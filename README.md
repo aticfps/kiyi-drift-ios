@@ -20,7 +20,7 @@ Bilgisayarda fareyi basılı tutarak da sürebilirsin. Dar dönüş için direks
 
 ## iPhone için derleme
 
-Bu paket Godot kaynak projesidir. iOS dışa aktarma ayarı ARM64, dikey ekran ve iOS 15.0 veya üstü için hazırlandı. Örnek uygulama kimliği `com.aticfps.kiyidrift` olarak ayarlandı. Apple ekibinde kayıtlı kimliğe göre değiştir. Bu projeye herhangi bir Apple sertifikası, profil veya özel anahtar eklenmedi.
+Bu paket Godot kaynak projesidir. iOS dışa aktarma ayarı ARM64, dikey ekran ve iOS 16.0 veya üstü için hazırlandı. Örnek uygulama kimliği `com.aticfps.kiyidrift` olarak ayarlandı. Apple ekibinde kayıtlı kimliğe göre değiştir. Bu projeye herhangi bir Apple sertifikası, profil veya özel anahtar eklenmedi.
 
 ### Mac ve Xcode
 

@@ -23,7 +23,7 @@ workflows:
       - name: Apply distribution signing for internal testing
         script: xcode-project use-profiles --custom-export-options='{"testFlightInternalTestingOnly":true}'
       - name: Archive iOS and export IPA
-        script: xcode-project build-ipa --project "build/ios-$BUILD_NUMBER/KiyiDrift.xcodeproj" --scheme KiyiDrift
+        script: bash ci/archive.sh
       - name: Verify distribution signature and bundle before upload
         script: bash ci/verify-ipa.sh
     artifacts:
