@@ -1,0 +1,60 @@
+workflows:
+  kiyi-ios-testflight:
+    name: Kiyi Drift TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    integrations:
+      app_store_connect: skorlab
+    environment:
+      xcode: "26.6"
+      ios_signing:
+        provisioning_profiles:
+          - kiyi_drift_app_store
+        certificates:
+          - last_human_distribution
+      vars:
+        APPLE_TEAM_ID: "4PSPS9W997"
+        BUNDLE_ID: com.aticfps.kiyidrift
+    scripts:
+      - name: Install Godot and iOS templates
+        script: bash ci/install.sh
+      - name: Validate game and export Xcode project
+        script: bash ci/export-ios.sh
+      - name: Apply distribution signing for internal testing
+        script: xcode-project use-profiles --custom-export-options='{"testFlightInternalTestingOnly":true}'
+      - name: Archive iOS and export IPA
+        script: xcode-project build-ipa --project "build/ios-$BUILD_NUMBER/KiyiDrift.xcodeproj" --scheme KiyiDrift
+      - name: Verify distribution signature and bundle before upload
+        script: bash ci/verify-ipa.sh
+    artifacts:
+      - build/**/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
+
+  kiyi-ios-build:
+    name: Kiyi Drift iPhone build check
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      xcode: "26.6"
+      vars:
+        APPLE_TEAM_ID: "4PSPS9W997"
+        BUNDLE_ID: com.aticfps.kiyidrift
+    scripts:
+      - name: Install Godot and iOS templates
+        script: bash ci/install.sh
+      - name: Test game and export Xcode project
+        script: bash ci/export-ios.sh
+      - name: Verify unsigned arm64 device build
+        script: |
+          set -eu
+          cd "build/ios-$BUILD_NUMBER"
+          xcodebuild -project KiyiDrift.xcodeproj -scheme KiyiDrift -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+          ditto -c -k --keepParent "$PWD" "$CM_BUILD_DIR/KiyiDrift-Xcode.zip"
+    artifacts:
+      - KiyiDrift-Xcode.zip
+
+

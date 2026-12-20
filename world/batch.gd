@@ -1,0 +1,64 @@
+extends RefCounted
+# Local geometry is combined into one indexed-free surface for each landscape tile.
+var verts:=PackedVector3Array()
+var normals:=PackedVector3Array()
+var colors:=PackedColorArray()
+var tint:=Color.WHITE
+
+func tri(a:Vector3,b:Vector3,c:Vector3,col:Color):
+	var n=(b-a).cross(c-a).normalized()
+	var color=col*tint
+	verts.append(a)
+	verts.append(c)
+	verts.append(b)
+	for i in 3:
+		normals.append(n)
+		colors.append(color)
+
+func quad(a:Vector3,b:Vector3,c:Vector3,d:Vector3,col:Color):
+	tri(a,b,c,col)
+	tri(a,c,d,col)
+
+func box(p:Vector3,s:Vector3,c:Color,rot:=Basis.IDENTITY):
+	var a=rot.x*s.x*0.5
+	var b=rot.y*s.y*0.5
+	var d=rot.z*s.z*0.5
+	quad(p-a+b+d,p+a+b+d,p+a+b-d,p-a+b-d,c)
+	quad(p-a-b-d,p+a-b-d,p+a-b+d,p-a-b+d,c)
+	quad(p-a-b+d,p+a-b+d,p+a+b+d,p-a+b+d,c)
+	quad(p+a-b-d,p-a-b-d,p-a+b-d,p+a+b-d,c)
+	quad(p+a-b+d,p+a-b-d,p+a+b-d,p+a+b+d,c)
+	quad(p-a-b-d,p-a-b+d,p-a+b+d,p-a+b-d,c)
+
+func rod(a:Vector3,b:Vector3,r:float,c:Color,n:=8,r2:=-1.0,cap:=true):
+	var u=(b-a).normalized()
+	var v=u.cross(Vector3.FORWARD if abs(u.z)<0.9 else Vector3.UP).normalized()
+	var w=u.cross(v)
+	if r2<0:r2=r
+	var f=v
+	for i in n:
+		var g=v*cos((i+1)*TAU/n)+w*sin((i+1)*TAU/n)
+		quad(a+f*r,a+g*r,b+g*r2,b+f*r2,c)
+		if cap:
+			tri(b,b+f*r2,b+g*r2,c)
+			tri(a,a+g*r,a+f*r,c)
+		f=g
+
+func mesh() -> ArrayMesh:
+	var m=ArrayMesh.new()
+	if verts.is_empty():return m
+	var a=[]
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX]=verts
+	a[Mesh.ARRAY_NORMAL]=normals
+	a[Mesh.ARRAY_COLOR]=colors
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+	return m
+
+func put(parent:Node,mat:Material,shadow:=true) -> MeshInstance3D:
+	var node=MeshInstance3D.new()
+	node.mesh=mesh()
+	node.material_override=mat
+	if not shadow:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
+	return node
