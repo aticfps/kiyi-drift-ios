@@ -25,3 +25,4 @@ if grep -Eq "SCRIPT ERROR|Parse Error|^ERROR:" "$stage/tests.log"; then exit 1; 
 "$GODOT" --headless --path "$stage" --export-release iOS "$out/KiyiDrift.ipa"
 test -d "$out/KiyiDrift.xcodeproj"
 echo "$out/KiyiDrift.xcodeproj"
+python3 ci/offline.py "$out"
