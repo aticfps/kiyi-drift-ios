@@ -2,8 +2,12 @@
 
 ## ŞU ANKİ DURUM (en güncel; önce bunu oku)
 
-- **Çalışma dalı `claude/amazing-bohr-8von8w`** (`codex/bolgesel-yerlesimler` üzerine kuruldu). Bütün işler bu dalda, itildi. `main` hâlâ eski; Build 14'ten sonra TestFlight gönderimi yok.
-- **Onay bekleyenler:** main'e birleştirme ve TestFlight **Build 15**. Oyuncu henüz onaylamadı; kendiliğinden yapma. Her biri için ayrı onay al.
+- **Çalışma dalı `claude/amazing-bohr-8von8w`** (`codex/bolgesel-yerlesimler` üzerine kuruldu). Bütün işler bu dalda, itildi. TestFlight'ta en son Build 14 var.
+- main bu dalla aynı (oyuncu onayıyla birleştirildi).
+- **TestFlight Build 15 gönderilemedi.** Oyuncu onayladı ve 21 Aralık akşamı iki kez denendi (Actions çalıştırma 10 ve 12, `runner=macos-26`). İkisi de "The job was not acquired by Runner of type hosted" hatasıyla iptal oldu: GitHub macOS arm64 kapasitesi yoktu, derleme hiç başlamadı, kod hatası değil. 11 numara yanlışlıkla açılan çift çalıştırmaydı, iptal edildi.
+  - Yeniden denemek için: `gh api -X POST repos/aticfps/kiyi-drift-ios/actions/workflows/ios-testflight.yml/dispatches -f ref=main -f 'inputs[build_number]=15' -f 'inputs[runner]=macos-26'`. Yalnız bir kez gönder, sonra `actions/runs` ile izle.
+  - `macos-latest` seçeneğinde Xcode 26/27 olmayabilir, SDK kontrolünde durabilir.
+  - Yeniden göndermeden önce oyuncuya sor. Sonraki main birleştirmeleri için de ayrı onay al.
 - Testler: `FAILURES=0` (tests/check.gd). Parça üretimi ortalama ~46 ms (masaüstü, işçi iş parçacığı). **iPhone XS Max'te hiç ölçülmedi**; 60 FPS iddia etme.
 - Yol haritası (oyuncunun belgesi): 8 aşama.
   - Bitti: **1** şehir planı ve bina kalitesi, **2** kamu ve ticari binalar, **3** yollar ve ulaşım.
