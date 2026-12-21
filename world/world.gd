@@ -74,7 +74,7 @@ func update(p:Vector2,now:=0.):
 				continue
 			if pending.has(k):continue
 			if distance_to(k,p)<now:
-				apply(generate(k))
+				apply(take(k))
 				continue
 			pending[k]=true
 			tasks.append(WorkerThreadPool.add_task(work.bind(k),false,"chunk"))
@@ -130,6 +130,27 @@ func slices(b,shadow:bool)->Array:
 				if a[i]!=null:a[i]=a[i].slice(from,mini(from+SLICE,count))
 		out.append([a,shadow])
 	return out
+
+# Chunks around places the player can start from, generated while the menu is open.
+# key -> [task, holder]; the holder is filled by the worker.
+var stock={}
+func prefetch(p:Vector2,radius:float):
+	for k in wanted(p,radius):
+		if stock.has(k) or chunks.has(k):continue
+		var holder={}
+		stock[k]=[WorkerThreadPool.add_task(func():holder.data=generate(k),false,"prefetch"),holder]
+
+func take(k:Vector2i)->Dictionary:
+	if not stock.has(k):return generate(k)
+	var item=stock[k]
+	stock.erase(k)
+	WorkerThreadPool.wait_for_task_completion(item[0])
+	return item[1].data
+
+# Unused ones finish on their own; collect() reaps the tasks without waiting.
+func drop_stock():
+	for k in stock:tasks.append(stock[k][0])
+	stock.clear()
 
 func work(k:Vector2i):
 	var data=generate(k)
@@ -267,5 +288,6 @@ func clear():
 	scanned=Vector2.INF
 
 func shutdown():
+	drop_stock()
 	for t in tasks:WorkerThreadPool.wait_for_task_completion(t)
 	tasks.clear()

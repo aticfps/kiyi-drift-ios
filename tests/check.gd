@@ -588,6 +588,15 @@ func budget_tests(g):
 	test(s.jobs.is_empty() and s.settlement.entries.size()<=s.obstacles.size(),"unloading a half-built chunk cancels it")
 	s.apply(s.generate(key))
 	test(s.chunks[key].solids==whole and s.obstacles.size()==total,"a rebuilt chunk brings back the same solids")
+	s.unload(key)
+	s.prefetch(town.p,1.)
+	test(s.stock.has(key),"the menu can order a chunk ahead")
+	s.update(town.p,1.)
+	test(s.stock.is_empty() and s.chunks[key].solids==whole and s.obstacles.size()==total,"a chunk prepared in the menu is used once and is the same")
+	s.prefetch(town.p+Vector2(5000,0),1.)
+	s.drop_stock()
+	s.finish()
+	test(s.stock.is_empty() and s.tasks.is_empty(),"unused menu chunks are dropped")
 	var biggest=0
 	for k in s.chunks:
 		for n in s.chunks[k].nodes:

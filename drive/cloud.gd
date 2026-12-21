@@ -85,6 +85,20 @@ func _ready():
 	shadow_buf.resize(MAX_PUFF*16)
 	ice_buf.resize(MAX_ICE*12)
 
+# One speck of each instanced effect, so their shaders are ready before the first use.
+func warm(parent:Node3D):
+	for source in [ice,shadow,smoke]:
+		var one=MultiMesh.new()
+		one.transform_format=MultiMesh.TRANSFORM_3D
+		one.use_colors=source.use_colors
+		one.mesh=source.mesh
+		one.instance_count=1
+		one.set_instance_transform(0,Transform3D(Basis.from_scale(Vector3.ONE*.0005),Vector3.ZERO))
+		var node=MultiMeshInstance3D.new()
+		node.multimesh=one
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(node)
+
 func clear():
 	for o in retired:o.queue_free()
 	retired.clear()

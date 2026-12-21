@@ -154,6 +154,11 @@ func _ready():
 var spawns={}
 func spawn(kind:String)->Array:
 	if spawns.has(kind):return spawns[kind]
+	if kind=="snow" and not snow_search.is_empty():
+		WorkerThreadPool.wait_for_task_completion(snow_search[0])
+		spawns.snow=snow_search[1].spot
+		snow_search=[]
+		return spawns.snow
 	var spot=L.road_spot(Vector2.ZERO,L.GRAVEL)
 	if kind=="snow":spot=snowy_road()
 	elif kind=="beach":
@@ -174,6 +179,56 @@ func snowy_road()->Array:
 					for k in range(2,pts.size()-2,3):
 						if L.snow(pts[k],0.)>.97:return [pts[k],(pts[k+1]-pts[k]).normalized()]
 	return L.road_spot(Vector2.ZERO)
+
+# While the menu is up, get both starting places ready and draw every effect once, too
+# small to see. Otherwise the first second of driving pays for all of it.
+var warmed:=false
+func prepare_start():
+	if DisplayServer.get_name()=="headless":return
+	scene.prefetch(spawn("free")[0],70.)
+	if spawns.has("snow"):scene.prefetch(spawns.snow[0],70.)
+	elif snow_search.is_empty():
+		var found={}
+		snow_search=[WorkerThreadPool.add_task(func():
+			found.spot=snowy_road()
+			snow_found.call_deferred()),found]
+	if warmed:return
+	warmed=true
+	# After on_action has set up the menu's own view.
+	warm_up.call_deferred()
+
+# The search for a snowy road takes most of a second, so it runs on a worker: [task, result].
+var snow_search=[]
+func snow_found():
+	if hud.mode=="home":scene.prefetch(spawn("snow")[0],70.)
+
+func warm_up():
+	var tiny=Node3D.new()
+	add_child(tiny)
+	tiny.position=aim
+	var speck=preload("res://world/batch.gd").new()
+	speck.box(Vector3.ZERO,Vector3.ONE*.0005,Color.BLACK)
+	speck.put(tiny,scene.settlement.intact)
+	speck.put(tiny,dust.ruts,false)
+	dust.warm(tiny)
+	# Graphics drivers prepare each material per kind of target, and driving in pixel view
+	# draws without antialiasing at another size. Show that for a few covered frames.
+	var cover=CanvasLayer.new()
+	cover.layer=10
+	add_child(cover)
+	var sheet=ColorRect.new()
+	sheet.color=ProjectSettings.get_setting("application/boot_splash/bg_color")
+	sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	cover.add_child(sheet)
+	pixel.visible=pixel_style
+	veil.show()
+	fit_resolution()
+	for i in 3:await get_tree().process_frame
+	tiny.queue_free()
+	cover.queue_free()
+	if hud.mode=="home":veil.hide()
+	pixel.visible=pixel_style and hud.mode!="home"
+	fit_resolution()
 
 func place_car(spot:Array):
 	sim.reset(spot[0],Vector2.UP.angle_to(spot[1]))
@@ -495,6 +550,7 @@ func on_action(what:String):
 			camera.position=L.xyz(sim.p,.82)+camera.basis.z*53.-Vector3(2.65,0,.35)
 			jump_camera()
 			car.reset_physics_interpolation()
+			prepare_start()
 		"pause":
 			paused=true
 			hud.mode="pause"
@@ -514,6 +570,7 @@ func on_action(what:String):
 			paused=false
 			hud.mode="drive"
 			restart()
+			scene.drop_stock.call_deferred()
 		"restart":
 			paused=false
 			hud.mode="drive"
@@ -560,6 +617,7 @@ func _notification(what):
 		if is_instance_valid(hud) and is_node_ready() and not paused:on_action("pause")
 
 func shutdown():
+	if not snow_search.is_empty():spawn("snow")
 	scene.shutdown()
 	fx.reset()
 	paused=true

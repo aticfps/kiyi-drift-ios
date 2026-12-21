@@ -201,8 +201,11 @@ func _draw():
 	var h=size.y*.5
 	var x=size.x*.5
 	if mode!="drive":
-		for i in 90:
-			draw_rect(Rect2(i*6,0,6.2,size.y),Color(.026,.088,.123,.93*(1.-smoothstep(28.,89.,float(i)))))
+		# Strips share their edges and blend between them: overlapping bars showed as lines.
+		for i in 18:
+			var from=Color(.026,.088,.123,.93*(1.-smoothstep(168.,534.,i*30.)))
+			var to=Color(from,.93*(1.-smoothstep(168.,534.,i*30.+30.)))
+			draw_polygon(PackedVector2Array([Vector2(i*30,0),Vector2(i*30+30,0),Vector2(i*30+30,size.y),Vector2(i*30,size.y)]),PackedColorArray([from,to,to,from]))
 		box(Rect2(size.x-294,22,127,38),DARK,19)
 		label(Vector2(size.x-230,46),"PİKSEL  AÇIK" if game.pixel_style else "PİKSEL  KAPALI",12,TEAL,true)
 		box(Rect2(size.x-158,22,99,38),DARK,19)

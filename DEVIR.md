@@ -4,14 +4,15 @@
 
 - **Build 16 TestFlight’ta aktif.** 22 Aralık 2026 saat 02.28’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #14](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50921564820), `macos-26`, tek deneme. Kaynak `main` dalındaki `d581808`; 1–8. aşamaların hepsi içinde. Build 16'yı tekrar gönderme, sonraki numara 17.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 189 kontrol geçti (yerelde ve derleme makinesinde), `FAILURES=0`.
-- **8. aşamanın kod tarafı bitti, cihaz ölçümü bekleniyor.** iPhone XS Max üzerinde hiçbir şey ölçülmedi. 60 FPS iddia etme.
+- **Godot 4.8** ile 192 kontrol geçti (Build 16'da 189), `FAILURES=0`.
+- **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
+- **Build 16'dan sonra dalda, henüz gönderilmedi:** sürüşe başlarken donma düzeltmesi ve menüdeki dikey çizgiler (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
 
 ### Yeni oturum için iş sırası
 
-1. **Cihaz ölçümü.** Build 16 ile oyuncunun 10 dakika kadar sürmesini, sonra duraklatıp sağ alttaki ölçüm kutusunun ekran görüntüsünü göndermesini iste. İlk dakika ile son dakika farkı ısınmayı gösterir. Bellek bu kutuda yok (dağıtım derlemesinde Godot statik belleği saymaz).
-2. **Sonuca göre.** Kare süresi sürekli yüksekse önce gölgelere bak (aşağıda). Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült.
+1. **Build 17 (onay gerekir).** Gelince oyuncudan ilk dakikanın "en uzun" değerini tekrar iste. Build 16'da 231 ms idi.
+2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
 3. **Sonra önerilen sıra.** Komşu parçalardan taşan ağaçlar ve çıkmaz sokaklar, Yazıçay meydanı, gölgede kaybolan kümesler. Yeni bölge seçimi yapılmadı.
 
 ### 8. aşama — Performans
@@ -32,6 +33,8 @@
 - **Dünya değişmedi.** Karasu çevresindeki 49 parçanın parmak izi aynı (2590999263). Merkez, sanayi ve dağ görüntüleri eski sürümle piksel piksel aynı. Kıyıda yalnız dalgalar farklı (zamana bağlı). Parça üretimi hâlâ ~50 ms, işçide.
 - **Oyun döngüsü:** yoğun merkezde kare başına iki fizik adımı 1,4 → 1,3 ms. Sis, yağmur ve arayüzün yükü ölçüm gürültüsü düzeyinde. Yazılımsal çizicide çizim süresinin yarısından fazlası gölgeler (48 → 22 ms, gölgesiz). Telefonun GPU'sunda oran farklı olabilir. Gölge haritasını 1024 yapmak ~%8 kazandırıp gölge kenarlarını bozdu, 2048 bırakıldı. 1536 bir şey değiştirmiyor.
 - **Bellek:** gezilen her bölge kalıcı ~0,11 MB yol verisi bırakıyor. 516 bölgede +57 MB. Çok uzun oturumlar için `L.buckets` temizliği eklenebilir, şu an gerek yok.
+- **Sürüşe başlama donması:** ilk dakikadaki 231 ms büyük olasılıkla "SERBEST SÜRÜŞ" sonrası ilk karedeydi (masaüstünde aynı yerde yeniden üretildi, telefonda doğrudan görülmedi). Yakın parçalar o anda üretiliyordu ve menü MSAA'lı, sürüş MSAA'sız çizildiği için malzemeler yeniden derleniyordu. Artık menü açıkken `World.prefetch` iki başlangıç yerini işçide hazırlar, `game.warm_up` açılışta üç kapalı kare boyunca bütün efektleri sürüş ayarlarıyla çizer. Karlı yol araması da işçide. Masaüstü, gölgelendirici önbelleği kapalı: düğmeden ilk kareye 1821 → 282 ms, düğmenin kendisi 539 → 61 ms. İlk gazda (toz) 495 → 120 ms.
+- Yeni bir efekt malzemesi eklersen `warm_up` içine de ekle.
 - **`drive/meter.gd`:** gerçek kare sürelerini ölçer, duraklat ekranında ilk ve son tamamlanan dakikayı gösterir. Menüde geçen süre sayılmaz.
 - `tests/check.gd` içindeki sürüş testi artık gerçeğin 4 katı hızında koşuyor. Önceden 17 kat hızlıydı ve sonucu ana iş parçacığının hızına bağlıydı.
 - Ölçüm komutu: `xvfb-run -a -s "-screen 0 1000x600x24" godot --rendering-driver opengl3 --audio-driver Dummy --path . --script res://tests/bench.gd`. `--headless` ile de çalışır, o zaman ağ yüklemesi sayılmaz.
