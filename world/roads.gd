@@ -505,7 +505,8 @@ static func bus_stop(p:Vector2,yaw:float,town:Dictionary,chill:float)->Dictionar
 		b.box(Vector3(0,2.2,.86),Vector3(w,.5,.06),Color("ece6d6"))
 		Sign.text(b,0.,2.2,.895,name,.065,Color("2f4f7a"))
 	# The stop sign on its post by the kerb.
-	b.box(Vector3(2.9,1.25,.9),Vector3(.07,2.5,.07),Color("9aa0a4"))
+	b.box(Vector3(2.9,1.1,.86),Vector3(.07,2.2,.07),Color("9aa0a4"))
+	b.box(Vector3(2.9,2.35,.89),Vector3(.05,.3,.03),Color("6e7376"))
 	Sign.board(b,2.9,2.35,.95,"DURAK",.45)
 	Props.finish_surfaces(b)
 	b.wear=minf(wear,.6)
