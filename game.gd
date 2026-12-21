@@ -5,6 +5,8 @@ var scene=preload("res://world/scenery.gd").new()
 var car=preload("res://drive/coupe.gd").new()
 var dust=preload("res://drive/cloud.gd").new()
 var birds=preload("res://world/gulls.gd").new()
+var snowfall=preload("res://world/snowfall.gd").new()
+var sunlight=Vector3.ONE
 var camera=Camera3D.new()
 var light=DirectionalLight3D.new()
 var aim=Vector3.ZERO
@@ -102,6 +104,7 @@ func _ready():
 	add_child(birds)
 	birds.build(scene.mat)
 	add_child(dust)
+	add_child(snowfall)
 	add_child(fx)
 	add_child(ambush)
 	ambush.setup(self)
@@ -300,7 +303,10 @@ func _process(dt):
 		var birdsound=gull if randf()<.50 else distant
 		if DisplayServer.get_name()!="headless":birdsound.play()
 		call_timer=randf_range(23.,38.)
-	if not paused:paint()
+	if not paused:
+		paint()
+		var ground=Vector2(aim.x,aim.z)
+		snowfall.tick(dt,aim,L.snow(ground,sim.winter)*float(ground.y>125.),sunlight,L.xyz(sim.p),Vector2.UP.rotated(sim.yaw))
 	if paused or ambush.active:
 		engine_audio.silence()
 		return
@@ -391,6 +397,7 @@ func paint():
 	if hud and hud.mode=="home":sun=Vector3.ONE
 	if ambush.active and not ambush.roam:
 		sun*=Vector3(.89,.82,.8)
+	sunlight=sun
 	foot_light()
 	dust.set_light(sun)
 	pixel.material.set_shader_parameter("haze",Vector3(.78,.83,.92)*sun)
@@ -439,6 +446,7 @@ func on_action(what:String):
 			story=false
 			paused=true
 			hud.mode="home"
+			snowfall.visible=false
 			restart()
 			sim.reset(Vector2(48,L.shore(48)+3.6),-2.18)
 			car.pose(sim.p,sim.yaw,.42,0.,0.,0.,.01,true)

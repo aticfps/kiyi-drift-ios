@@ -1,6 +1,7 @@
 extends RefCounted
 const L=preload("res://world/land.gd")
 const Batch=preload("res://world/batch.gd")
+const Flora=preload("res://world/flora.gd")
 var rng=RandomNumberGenerator.new()
 var obstacles:Array[Vector3]=[]
 var bins={}
@@ -59,28 +60,13 @@ func solid(p:Vector2,r:float):
 
 func boulder(p:Vector2,r:float):
 	var b=batch(p,r>.5)
-	var base=L.xyz(p,-.26*r)
-	var top=base+Vector3(rr(-.25,.25),rr(.76,1.58),rr(-.23,.23))*r
-	var c=Color("bb8d69")*rr(.78,1.13)
-	var rings=[]
-	var n=rng.randi_range(5,8)
-	for j in 3:
-		var layer=[]
-		for i in n:
-			var a=i*TAU/n+rr(-.19,.19)
-			var radius=rr(.79,1.13)*r*[1.,.91,.63][j]
-			var v=base.lerp(top,[0.,.73,1.][j])+Vector3(cos(a)*radius,rr(-.09,.09)*r,sin(a)*radius)
-			layer.append(v)
-		rings.append(layer)
-	for i in n:
-		var q=(i+1)%n
-		for j in 2:
-			b.quad(rings[j][i],rings[j+1][i],rings[j+1][q],rings[j][q],c*rr(.9,1.08))
-		b.tri(rings[2][q],rings[2][i],top+Vector3.UP*.06*r,c)
+	var sand=Color("b08a6a").lerp(Color("9c8e80"),rr(0,1))*rr(.85,1.1)
+	Flora.rock(b,rng,p,r,sand,1 if r>.5 else 0,rr(.55,.85))
 	if r>.56:solid(p,r*.90)
 
 func tuft(p:Vector2,s:float):
 	var b=batch(p,false)
+	b.tag=Vector2(Flora.GRASS,0.)
 	var a=L.xyz(p,-.055)
 	var h=rr(.57,1.1)*s
 	var rich=rr(.69,1.1)
@@ -96,6 +82,7 @@ func tuft(p:Vector2,s:float):
 		b.quad(start-side,start+side,mid+side*.52,mid-side*.52,c*.79)
 		b.tri(mid-side*.52,mid+side*.52,tip,c)
 		if i%4==0:b.rod(tip,tip+Vector3(.075,.17,0)*s,.032*s,c,3,.008,false)
+	b.tag=Vector2.ZERO
 
 func fence(a:Vector2,d:Vector2,count:int):
 	var b=batch(a)

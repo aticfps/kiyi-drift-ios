@@ -136,13 +136,6 @@ func _draw():
 	if mode=="foot":
 		foot_draw()
 		return
-	if mode=="drive" and game.sim.p.y>125.:
-		var snow=game.L.snow(game.sim.p,game.sim.winter)
-		var t=game.sim.elapsed
-		for i in int(snow*105.):
-			var x0=fposmod(i*149.81+t*24.+11.*sin(i+t)-game.sim.p.x*7.,size.x)
-			var y0=fposmod(i*57.17+t*(39.+i%27)-game.sim.p.y*7.,size.y)
-			draw_circle(Vector2(x0,y0),.6+.32*(i%4),Color(1.,1.,1.,.76),true,-1.,true)
 	var h=size.y*.5
 	var x=size.x*.5
 	if mode!="drive":

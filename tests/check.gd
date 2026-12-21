@@ -372,6 +372,11 @@ func tyre_tests(g,dt):
 	var saved=g.chapter
 	touch(h,4,h.menu_rect(1).get_center(),true)
 	test(g.snow_start and not g.paused and not g.story and g.chapter==saved and L.snow(g.sim.p,0.)>.99,"snow shortcut leaves story untouched")
+	g._process(1./60.)
+	test(g.snowfall.visible and g.snowfall.multimesh.visible_instance_count>3000,"snow falls in the pass")
+	var fallen=g.snowfall.clock
+	g._process(1./60.)
+	test(g.snowfall.clock>fallen and g.snowfall.material.get_shader_parameter("center").distance_to(g.aim)<.01,"snowfall follows the view")
 	var start=g.sim.p
 	var at=Vector2.ZERO
 	var wheel=Vector2.ZERO

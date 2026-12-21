@@ -1,6 +1,7 @@
 extends RefCounted
 const L=preload("res://world/land.gd")
 const Batch=preload("res://world/batch.gd")
+const Flora=preload("res://world/flora.gd")
 var root
 var mat
 var entries={}
@@ -161,17 +162,13 @@ func inland(scene):
 			if crowded:continue
 		elif absf(x-L.road(z))<20.:continue
 		var pt=Vector2(x,z)
-		var base=L.xyz(pt,-.45)
 		var b=scene.batch(pt)
 		var height=rng.randf_range(3.4,8.4)
 		if pt.distance_to(Vector2(16.,355.))<24.:continue
-		b.rod(base,base+Vector3.UP*height*.81,.23,Color("553825"),6,.12)
-		for j in 3:
-			var a=base+Vector3.UP*height*(.22+.19*j)
-			var top=a+Vector3.UP*height*.45
-			var radius=height*(.267-.047*j)
-			b.rod(a,top,radius,Color("244d46")*(.94+j*.16),8,.016)
-			if z>285:b.rod(a.lerp(top,.14),top+Vector3.UP*.1,radius*.91,Color("d5e9f3"),8,.02)
+		# Broadleaf trees thin out with altitude; the pass is all conifer.
+		var leafy=1.-smoothstep(190.,285.,z)
+		if rng.randf()<leafy*.5:Flora.broadleaf(b,rng,pt,height*.85)
+		else:Flora.pine(b,rng,pt,height)
 		scene.solid(pt,.23)
 	for i in 630:
 		var z=rng.randf_range(122.,475.)
@@ -182,13 +179,16 @@ func inland(scene):
 		var stone=z>280. or i%3==0
 		var b=scene.batch(p,stone)
 		if stone:
-			var grey=Color("bdced6") if z>280. else Color("656658")
-			b.rod(base,base+Vector3.UP*radius*.73,radius,grey,6,radius*.4)
-			if z>280.:b.rod(base+Vector3.UP*radius*.43,base+Vector3.UP*radius*.81,radius*.77,Color("eef8ff"),6,radius*.38)
+			var grey=Color("7d7f78").lerp(Color("8a8170"),rng.randf())*rng.randf_range(.85,1.12)
+			Flora.rock(b,rng,p,radius,grey,1 if radius>.5 else 0,rng.randf_range(.5,.8))
+			if radius>.45:
+				for k in 2:Flora.rock(b,rng,p+Vector2.from_angle(rng.randf_range(0,TAU))*radius*1.3,radius*rng.randf_range(.25,.4),grey,0)
 		else:
+			b.tag=Vector2(Flora.GRASS,0.)
 			for j in 6:
 				var v=Vector3(cos(float(j)),0,sin(float(j)))
 				b.tri(base+v*.15,base+v*.32,base+Vector3.UP*radius+v*.53,Color("a2ac64"))
+			b.tag=Vector2.ZERO
 	for z in range(126,462,13):
 		for side in [-1,1]:
 			var p=Vector2(L.road(z)+side*5.55,z)

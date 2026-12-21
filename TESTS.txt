@@ -20,7 +20,7 @@ PASS airborne wheels fall silent, crickets at night
 PASS dune crests throw the car briefly
 PASS ground types follow painted surfaces
 PASS paving grips and grass drags
-SCENE_READY ms=1287 solids=889
+SCENE_READY ms=1567 solids=896
 Menu home (896.0, 414.0) true
 PASS minor bump uses single recorded panel impact
 PASS chatter suppressed
@@ -34,6 +34,8 @@ Slip 0.5 s after steering, sand 7.48, snow 15.78, snow with countersteer 9.99
 PASS progressive rear breakaway on sand and snow
 PASS opposite lock arrests slide
 PASS snow shortcut leaves story untouched
+PASS snow falls in the pass
+PASS snowfall follows the view
 PASS clear run into powder
 PASS snow chunks replace beach spray
 Printed depth 0.91764705882353 center 0.0 residual 0.21376470588235

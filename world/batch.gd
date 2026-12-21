@@ -4,6 +4,10 @@ var verts:=PackedVector3Array()
 var normals:=PackedVector3Array()
 var colors:=PackedColorArray()
 var tint:=Color.WHITE
+# Per-vertex tag read by objects.gdshader as UV: x is the surface kind
+# (0 plain, 1 leaves, 2 needles, 3 rock, 4 grass), y a per-object random value.
+var tag:=Vector2.ZERO
+var uvs:=PackedVector2Array()
 
 func tri(a:Vector3,b:Vector3,c:Vector3,col:Color):
 	var n=(b-a).cross(c-a).normalized()
@@ -14,6 +18,7 @@ func tri(a:Vector3,b:Vector3,c:Vector3,col:Color):
 	for i in 3:
 		normals.append(n)
 		colors.append(color)
+		uvs.append(tag)
 
 func quad(a:Vector3,b:Vector3,c:Vector3,d:Vector3,col:Color):
 	tri(a,b,c,col)
@@ -52,6 +57,7 @@ func mesh() -> ArrayMesh:
 	a[Mesh.ARRAY_VERTEX]=verts
 	a[Mesh.ARRAY_NORMAL]=normals
 	a[Mesh.ARRAY_COLOR]=colors
+	a[Mesh.ARRAY_TEX_UV]=uvs
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
 	return m
 
