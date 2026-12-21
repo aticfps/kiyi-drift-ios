@@ -300,7 +300,7 @@ static func main_square(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,town
 				var turn=Basis(Vector3.UP,k*TAU/8.)
 				b.box(tree+turn*Vector3(0,.24,1.35),Vector3(1.2,.48,.42),stone,turn)
 			b.tag.x=5.
-			trees.append(Vector3(tree.x,tree.z,rng.randf_range(10.,12.)))
+			trees.append(Vector3(tree.x,tree.z,rng.randf_range(13.,15.)))
 			solids.append(Vector3(tree.x,tree.z,1.6))
 			var fountain=b.verts.size()
 			piece(b,"cesme",rng,stone,wear)
@@ -317,8 +317,8 @@ static func main_square(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,town
 			# Monument with flagpoles behind it, hedges along the sides.
 			var statue=b.verts.size()
 			piece(b,"monument",rng,stone,wear)
-			b.place(statue,Vector3.ZERO,Basis.IDENTITY,Vector3(0,0,-1.2))
-			solids.append(Vector3(0,-1.2,1.3))
+			b.place(statue,Vector3.ZERO,Basis.IDENTITY.scaled(Vector3.ONE*1.6),Vector3(0,0,-1.2))
+			solids.append(Vector3(0,-1.2,1.95))
 			for x in [-2.2,0.,2.2]:
 				b.rod(Vector3(x,0,-4.6),Vector3(x,7.5,-4.6),.06,Color("c8ccd0"),5)
 				if x==0. or wear<.55:

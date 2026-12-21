@@ -462,10 +462,23 @@ static func house(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,town
 		veranda(b,w,d,wall,trim,roof)
 	elif plan in ["villa","chalet"] and details.randf()<.4:
 		garage_door(b,w*.45,d)
+	# Back yards: a pool behind the better-off villas (green and leaf-strewn once the
+	# owners left), a chicken coop with its wire run behind the poor houses.
+	var yard=[]
+	var yard_kind=""
+	if shape=="" and plan in ["villa","chalet","lodge"] and rich>.68 and d<=4. and details.randf()<.55:
+		yard=pool(b,w,d,Decay.condition_at(p),details)
+		yard_kind="pool"
+	elif shape=="" and plan not in ["clock","mill","shop","flats","inn"] and rich<.42 and details.randf()<.4:
+		yard=coop(b,d,details)
+		yard_kind="coop"
 	Decay.dress(b,p,w,d,[top],.48 if timber and floors>1 else 0.)
 	finish_surfaces(b)
 	b.place(0,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
 	var solids=footprint(p,yaw,w,d)
+	for c in yard:
+		var q=p+Vector2(c.x,c.y).rotated(yaw)
+		solids.append(Vector3(q.x,q.y,c.z))
 	if shed!=0.:
 		for z in [-.8,.6]:
 			var q=p+Vector2(shed,z).rotated(yaw)
@@ -473,7 +486,7 @@ static func house(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,town
 	for wing in extras:
 		var centre=p+wing[0].rotated(yaw)
 		for q in footprint(centre,yaw,wing[1]+.3,wing[2]+.3):solids.append(Vector3(q.x,q.y,.9))
-	return {"kind":"house","plan":plan,"label":label,"shape":shape,"width":w,"depth":d,"batch":b,"p":p,"solids":solids}
+	return {"kind":"house","plan":plan,"label":label,"shape":shape,"yard":yard_kind if not yard.is_empty() else "","width":w,"depth":d,"batch":b,"p":p,"solids":solids}
 
 static func footprint(p,yaw,w,d):
 	var solids=[]
@@ -561,6 +574,48 @@ static func rebar(b,w,d,top,rng:RandomNumberGenerator):
 			for k in 4:
 				var o=Vector3((k%2-.5)*.18,0,(k/2-.5)*.18)
 				b.box(c+o+Vector3(0,stub+.55,0),Vector3(.025,1.1,.025),rust,Basis(Vector3.RIGHT,rng.randf_range(-.08,.08)))
+
+# Pool behind the house, kept inside the lot circle; returns local solids.
+static func pool(b,w,d,wear:float,rng:RandomNumberGenerator)->Array:
+	var hw=1.6
+	var hd=minf((5.4-d)*.5,1.5)
+	if hd<.7:return []
+	var z=-(d+.45+hd)
+	var stone=Color("d8d2c4")
+	var old=b.tag
+	b.tag=Vector2(1.,0.)
+	b.box(Vector3(0,.07,z),Vector3(hw*2.+.5,.14,hd*2.+.5),stone)
+	b.tag=Vector2(3.,0.)
+	var water=Color("3f9cc4").lerp(Color("4d6a3a"),smoothstep(.35,.7,wear))
+	b.box(Vector3(0,.145,z),Vector3(hw*2.-.1,.02,hd*2.-.1),water)
+	b.tag=Vector2(0.,0.)
+	if wear>.5:
+		for k in 5:b.box(Vector3(rng.randf_range(-hw,hw)*.8,.16,z+rng.randf_range(-hd,hd)*.8),Vector3(.25,.01,.18),Color("7a5a30"))
+	for x in [-.25,.25]:b.rod(Vector3(hw-.3+x,.15,z+hd+.1),Vector3(hw-.3+x,.9,z+hd+.1),.03,Color("c8ccd0"),4)
+	b.tag=old
+	return [Vector3(-hw*.5,z,hd+.2),Vector3(hw*.5,z,hd+.2)]
+
+# Plank coop with a wire run, in the corner of the back yard; returns local solids.
+static func coop(b,d,rng:RandomNumberGenerator)->Array:
+	var zc=-(d+1.05)
+	var room=6.3*6.3-(absf(zc)+.6)*(absf(zc)+.6)
+	if room<.8:return []
+	var side=1. if rng.randf()<.5 else -1.
+	var x=side*minf(sqrt(room)-.75,1.6)
+	var plank=Color("7a5d42")*rng.randf_range(.8,1.05)
+	b.box(Vector3(x,.55,zc),Vector3(1.3,1.1,1.)
+		,plank)
+	b.box(Vector3(x,1.17,zc),Vector3(1.5,.06,1.2),Color("8a8f8c")*rng.randf_range(.7,1.),Basis(Vector3.RIGHT,.15))
+	b.box(Vector3(x,.35,zc+.51),Vector3(.3,.35,.02),Color("2a2622"))
+	b.box(Vector3(x,.12,zc+.75),Vector3(.25,.04,.5),plank*.9,Basis(Vector3.RIGHT,-.3))
+	# Wire run beside it, toward the middle of the yard.
+	var rx=x-side*1.15
+	var mesh=Color("4c5356")
+	for c in [Vector2(-.5,-.45),Vector2(.5,-.45),Vector2(-.5,.45),Vector2(.5,.45)]:
+		b.box(Vector3(rx+c.x,.4,zc+c.y),Vector3(.05,.8,.05),Color("5d4a3a"))
+	b.box(Vector3(rx,.4,zc+.45),Vector3(1.,.7,.02),mesh)
+	b.box(Vector3(rx-side*.5,.4,zc),Vector3(.02,.7,.9),mesh)
+	return [Vector3(x,zc,.75),Vector3(rx,zc,.6)]
 
 # Returns the local x of the lean-to's centre.
 static func lean_to(b,w,d,rng:RandomNumberGenerator)->float:

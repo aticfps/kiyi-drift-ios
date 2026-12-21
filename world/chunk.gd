@@ -12,6 +12,7 @@ const Lots=preload("res://world/lots.gd")
 const Civic=preload("res://world/civic.gd")
 const Station=preload("res://world/station.gd")
 const Cemetery=preload("res://world/cemetery.gd")
+const Estate=preload("res://world/estate.gd")
 const Decay=preload("res://world/decay.gd")
 const SIZE:=64.
 const N:=32
@@ -215,6 +216,13 @@ func stations():
 			var town=L.node(c.x+dx,c.y+dy)
 			for site in Station.sites(town):
 				if Rect2(origin,Vector2.ONE*SIZE).grow(24.).has_point(site[0]):forecourts.append(Vector3(site[0].x,site[0].y,13.))
+			var estate=Estate.site(town)
+			if not estate.is_empty():
+				if Rect2(origin,Vector2.ONE*SIZE).grow(Estate.RADIUS+8.).has_point(estate[0]):forecourts.append(Vector3(estate[0].x,estate[0].y,Estate.RADIUS))
+				if inside(estate[0]):
+					var local=RandomNumberGenerator.new()
+					local.seed=hash(Vector2i(roundi(estate[0].x),roundi(estate[0].y)))^L.SEED^907
+					Estate.build(self,local,estate,near(estate[0])[2])
 			var yard=Cemetery.site(town)
 			if yard.is_empty():continue
 			if Rect2(origin,Vector2.ONE*SIZE).grow(24.).has_point(yard[0]):forecourts.append(Vector3(yard[0].x,yard[0].y,16.))
@@ -293,7 +301,7 @@ func add_pole(spec,segment,index,arm):
 
 # Away from water and from any road but the one we are beside.
 func clear(q:Vector2,min_road:float)->bool:
-	return near(q)[1]>3. and absf(L.road_at(q)[0])>=min_road
+	return near(q)[1]>3. and absf(L.road_at(q)[0])>=min_road and not on_forecourt(q)
 
 func scatter():
 	var cell=4.

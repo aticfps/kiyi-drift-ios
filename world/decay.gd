@@ -11,8 +11,8 @@ static func condition_at(p):
 	wet=maxf(wet,.78*(1.-smoothstep(50.,260.,L.shore_distance(p))))
 	return clampf(.07+area*.22+wet*.18+smoothstep(.19,.86,lot)*.61,.09,1.)
 
-static func dress(b,p,w,d,tops,overhang=0.):
-	b.wear=condition_at(p)
+static func dress(b,p,w,d,tops,overhang=0.,cap:=1.):
+	b.wear=minf(condition_at(p),cap)
 	if b.wear<.44:return
 	var rng=RandomNumberGenerator.new()
 	rng.seed=hash(Vector3i(roundi(p.x),roundi(p.y),L.SEED+407))

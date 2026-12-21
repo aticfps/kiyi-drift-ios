@@ -109,12 +109,18 @@ static func build(chunk,rng:RandomNumberGenerator,site:Array,chill:float)->Dicti
 	var ground=g.verts.size()
 	var old=g.tag
 	g.tag=Vector2(5.,0.)
-	g.box(Vector3(0,.06,1.5),Vector3(18.,.12,15.),Color("8e8a82") if not burned else Color("55524d"))
-	for x in [-6.,0.,6.]:g.box(Vector3(x,.125,1.5),Vector3(.06,.01,15.),Color("6a6760"))
+	var h=L.y(p)
+	for tx in 3:
+		for tz in 3:
+			var c=Vector2(-6.+tx*6.,-3.5+tz*5.)
+			var lift=L.y(p+c.rotated(yaw))-h
+			g.box(Vector3(c.x,lift-.98,c.y),Vector3(6.02,2.2,5.02),(Color("8e8a82") if not burned else Color("55524d"))*(1.-.03*float((tx+tz)%2)))
+			g.box(Vector3(c.x,lift+.125,c.y),Vector3(.06,.01,5.),Color("6a6760"))
 	if burned:g.box(Vector3(1.,.13,3.),Vector3(6.,.02,5.),soot)
 	g.tag.x=0.
 	for k in (14 if rusted else 6):
-		g.box(Vector3(rng.randf_range(-8.,8.),.25,rng.randf_range(-5.,7.)),Vector3(.4,.3+rng.randf()*.4,.4),Color("5d7a3c")*rng.randf_range(.8,1.1))
+		var w=Vector2(rng.randf_range(-8.,8.),rng.randf_range(-5.,7.))
+		g.box(Vector3(w.x,.25+L.y(p+w.rotated(yaw))-h,w.y),Vector3(.4,.3+rng.randf()*.4,.4),Color("5d7a3c")*rng.randf_range(.8,1.1))
 	g.tag=old
 	g.place(ground,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
 	var big=kind!="village"
@@ -139,7 +145,7 @@ static func build(chunk,rng:RandomNumberGenerator,site:Array,chill:float)->Dicti
 		var lift=Vector3(0,-1.1,0) if burned else Vector3.ZERO
 		b.box(Vector3(0,4.95,3.)+lift,Vector3(11.,.5,6.),paint,tilt)
 		b.box(Vector3(0,4.95,6.02)+lift,Vector3(11.,.5,.06),brand if not burned else soot,tilt)
-		if not burned:Avenue.signboard(b,0.,4.95,6.06,"AKARYAKIT")
+		if not burned:Avenue.signboard(b,0.,4.95,6.06,"AKARYAKIT",1.4)
 	else:
 		b.box(Vector3(0,2.6,3.),Vector3(3.,.15,4.),Color("8a8f8c"),Basis(Vector3.RIGHT,.05))
 		for z in [1.4,4.6]:

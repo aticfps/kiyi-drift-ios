@@ -35,8 +35,8 @@ static func fits(p,yaw):
 			if L.dist(q)<4. or absf(L.y(q)-h)>.61 or absf(L.road_at(q)[0])<5.9:return false
 	return true
 
-static func signboard(b,x,y,z,label):
-	Sign.board(b,x,y,z,label)
+static func signboard(b,x,y,z,label,size:=1.):
+	Sign.board(b,x,y,z,label,size)
 
 static func shop(b,x,z,label):
 	var trim=Color(SIGNS[label])

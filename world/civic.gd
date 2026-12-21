@@ -63,10 +63,15 @@ static func make_layout(town:Dictionary)->Dictionary:
 			if absf(sin(2.*(yaw-town.angle)))>.001:continue
 			var h=L.y(p)
 			var level=true
-			for dx in [-6.,0.,6.]:
-				for dz in [-6.,0.,6.]:
-					var q=p+Vector2(dx,dz)
-					if L.dist(q)<4. or absf(L.y(q)-h)>.6:level=false
+			for q in [p+Vector2(-6,-6),p+Vector2(6,6),p+Vector2(-6,6),p+Vector2(6,-6),p+Vector2(0,-6),p+Vector2(0,6),p+Vector2(-6,0),p+Vector2(6,0)]:
+				if absf(L.y(q)-h)>.6:
+					level=false
+					break
+			if level:
+				for q in [p,p+Vector2(-6,-6),p+Vector2(6,6),p+Vector2(-6,6),p+Vector2(6,-6),p+Vector2(0,-6),p+Vector2(0,6),p+Vector2(-6,0),p+Vector2(6,0)]:
+					if L.dist(q)<4.:
+						level=false
+						break
 			if level:spots[g]=yaw
 	var taken={}
 	var order=wanted(town)
@@ -122,7 +127,7 @@ static func build(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,kind
 			d=4.2
 			tops=[block(b,w,d,3,3.2,Color("e2d3a8"),Color("b4553a"),Color("c9b98e"))]
 			porch(b,0.,d,2.8,3.3,Color("b4553a"))
-			Avenue.signboard(b,0.,3.9,d+.06,"OKUL")
+			Avenue.signboard(b,0.,3.9,d+.06,"OKUL",1.4)
 			b.rod(Vector3(-5.6,0,d+1.6),Vector3(-5.6,8.,d+1.6),.05,Color("c8ccd0"),5)
 			b.box(Vector3(-4.85,7.5,d+1.6),Vector3(1.4,.9,.03),Color("c4302b")*(1.-Decay.condition_at(p)*.3))
 		"health":
@@ -133,10 +138,10 @@ static func build(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,kind
 			b.box(Vector3(-2.2,.2,d+.9),Vector3(3.2,.4,1.6),Color("b8b6ae"))
 			for x in [-3.8,-.6]:b.box(Vector3(x,.75,d+.9),Vector3(.05,.7,1.6),Color("8a9091"))
 			Props.panel(b,-2.2,1.5,d+.05,1.6,2.4,Avenue.GLASS)
-			Avenue.signboard(b,-2.2,3.5,d+.06,"SAGLIK")
+			Avenue.signboard(b,-2.2,3.5,d+.06,"SAGLIK",1.4)
 		"police":
 			tops=[block(b,w,d,2,3.1,Color("c9cdd0"),Color("2d3f5c"),Color("b4b8bb"))]
-			Avenue.signboard(b,0.,3.5,d+.06,"POLIS")
+			Avenue.signboard(b,0.,3.5,d+.06,"POLIS",1.4)
 			Props.panel(b,0.,1.4,d+.05,1.6,2.5,Color("2d3f5c"))
 			b.rod(Vector3(4.8,6.2,-2.),Vector3(4.8,11.,-2.),.06,Color("8a9091"),4)
 			# High front wall with wire on top, a gate and a guard booth.
@@ -160,7 +165,7 @@ static func build(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,kind
 			for x in [-1.8,-.6,.6,1.8]:b.box(Vector3(x,2.,d+1.6),Vector3(.35,3.2,.35),stone)
 			b.box(Vector3(0,3.75,d+1.2),Vector3(4.6,.4,2.4),stone)
 			b.box(Vector3(0,4.2,d+1.2),Vector3(4.2,.5,2.),stone*.95,Basis(Vector3.RIGHT,0.))
-			Avenue.signboard(b,0.,5.,d+.06,"BELEDIYE")
+			Avenue.signboard(b,0.,5.,d+.06,"BELEDIYE",1.4)
 			b.box(Vector3(0,10.6,d-.3),Vector3(1.6,1.6,.4),stone)
 			b.box(Vector3(0,10.6,d-.08),Vector3(1.2,1.2,.02),Color("ece6d6"))
 			b.box(Vector3(0,10.75,d-.06),Vector3(.06,.4,.02),Color("2a2a28"))
@@ -179,7 +184,7 @@ static func build(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,kind
 					Props.panel(b,x,1.55,d+.06,2.7,3.1,Color("1c1d1e"))
 				else:
 					for s in 6:Props.panel(b,x,.3+s*.52,d+.06,2.7,.48,Color("b8291f")*(.94+.02*s))
-			Avenue.signboard(b,0.,4.25,d+.07,"ITFAIYE")
+			Avenue.signboard(b,0.,4.25,d+.07,"ITFAIYE",1.4)
 			# Hose drying tower at the back corner.
 			b.box(Vector3(-4.9,6.,-2.6),Vector3(2.,12.,2.),Color("a2452f"))
 			b.box(Vector3(-4.9,12.2,-2.6),Vector3(2.4,.3,2.4),Color("e8e2d0"))
@@ -192,14 +197,14 @@ static func build(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,kind
 			for k in 6:Props.panel(b,-5.+k*2.,1.6,d+.05,1.85,2.8,Color("4d6470") if k!=2 else Color("2a3a44"))
 			b.tag.x=0.
 			b.box(Vector3(0,3.65,d+.15),Vector3(12.4,.8,.3),Color("2f6077"))
-			Avenue.signboard(b,0.,3.65,d+.32,"MARKET")
+			Avenue.signboard(b,0.,3.65,d+.32,"MARKET",1.4)
 			# Cart corral and a few carts; after a panic they lie where they were left.
 			b.box(Vector3(4.6,.5,d+1.3),Vector3(2.6,.05,.05),Color("9a9c9e"))
 			for k in 4:
 				var c=Vector3(rng.randf_range(-4.,3.),0,d+rng.randf_range(.7,1.2))
 				if fled and rng.randf()<.6:cart(b,c,Basis(Vector3.UP,rng.randf()*TAU)*Basis(Vector3.FORWARD,PI*.5),true)
 				else:cart(b,Vector3(3.6+k*.32,0,d+.95),Basis(Vector3.UP,PI*.5),false)
-	Decay.dress(b,p,w,d,tops)
+	Decay.dress(b,p,w,d,tops,0.,.6)
 	Props.finish_surfaces(b)
 	b.place(0,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
 	var solids=Props.footprint(p,yaw,w,d)
