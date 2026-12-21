@@ -3,9 +3,16 @@
 ## ŞU ANKİ DURUM (en güncel; önce bunu oku)
 
 - **Build 15 TestFlight’ta aktif.** 21 Aralık 2026 saat 23.46’da (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #13](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50891742129) tek denemede `macos-26` üzerinde başarılı oldu. Kaynak `main` dalındaki `b63aa97`. Build 15'i tekrar gönderme.
-- **4. aşama yalnızca `claude/amazing-bohr-8von8w` dalında.** Build 15 bunu içermiyor. Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 139 kontrol geçti, `FAILURES=0`. On sahne için aynı noktalardan gerçek motor görüntüleri karşılaştırıldı. Görüntü sondasında arayüz ve piksel filtresi kapalı, bazı açılar sahneye göre döndürüldü. iPhone XS Max performansı ölçülmedi.
-- **Sıradaki iş 5. aşama.** Kırsal alanlar ve doğa. Sonra araç çeşitliliği, hava ve atmosfer, en son cihazda performans ölçümü.
+- **4. ve 5. aşamalar yalnızca `claude/amazing-bohr-8von8w` dalında.** Build 15 bu değişiklikleri içermiyor. Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
+- **Godot 4.8** ile 153 kontrol geçti, `FAILURES=0`. 4. aşamada 10 ve 5. aşamada 7 sahne aynı konumlarda motor görüntüleriyle karşılaştırıldı. Sondada arayüz ve piksel filtresi kapalı, kamera açıları örneğe göre döndürüldü. iPhone XS Max performansı ölçülmedi.
+- **Sıradaki iş 6. aşama.** Araç çeşitliliği. Ardından hava ve atmosfer, en son gerçek cihazda performans ölçümü.
+
+### 5. aşama — Kırsal yaşam ve doğa
+
+- `world/plot.gd` ortak yerel dönüşümü ve çarpışma eklemeyi üstleniyor. `world/aftermath.gd` ile yeni `world/rural.gd` bunu paylaşıyor. Yeni dekorlar parça başına mevcut iki geometri grubunu kullanır.
+- `Chunk.neighbourhood` köy ve küçük kasaba kenarlarında boş parsellere açık kapılı ağıl ve suluk, asmalı çardak, sebze yataklı kümes ya da kömürlüklü sac garaj seçer. Kamu ve tahliye parsellerini korur. Avlular sabit çarpışmalı.
+- `Rural.field` nem, sıcaklık, yükselti farkı, su, yol ve önceden ayrılmış alanları denetler. Buğday, balyalı hasat alanı ve meyve bahçesi zeminin üçgenlerini izler. Ekinlerden araçla geçilir. Ağaç gövdeleri, balyalar, çitler ve vana engeldir. Düz parsellerde sığ sulama kanalı görseldir, yeni akış fiziği yok. Orman geçişlerinde çiçekler, döküntü ve devrilmiş gövdeler var. Yoğun buğday alanlarında cihazda bellek ve kare süresini kontrol et.
+- Tohum 1453 için örnekler (x, z). Buğday (95, 167), hasat (-412, 220), meyve bahçesi (99, 352), ağıl (-417, -445), kümes (-1635, 1344), sac garaj (-1572, 706), çardak (-530, 346). `tests/check.gd` içinde `rural_tests` parsel sınırlarını, yol ve su mesafesini, çarpışmaları ve açık traktör izlerini denetler.
 
 ### 4. aşama — Terk ediliş ve çevresel anlatım
 

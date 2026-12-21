@@ -1,6 +1,5 @@
-extends RefCounted
+extends "res://world/plot.gd"
 # Local +X is forward. Keep all geometry in the owning chunk's static batch.
-const L=preload("res://world/land.gd")
 const Identity=preload("res://world/identity.gd")
 const IVORY=Color("eee7d6")
 const INK=Color("262a31")
@@ -10,38 +9,6 @@ const GOLD=Color("edae3e")
 const WOOD=Color("a27148")
 const BLUE=Color("387fa6")
 const MOSS=Color("687549")
-var chunk
-var b
-var p:Vector2
-var yaw:float
-var base:float
-var start:int
-var saved:Vector2
-var cold:float
-
-func _init(owner,at:Vector2,angle:float,height=null):
-	chunk=owner
-	b=chunk.shadow
-	p=at
-	yaw=angle
-	base=L.y(p) if height==null else height
-	start=b.verts.size()
-	saved=b.tag
-	cold=b.chill
-	b.chill=owner.near(p)[2]
-	b.tag=Vector2(5.,.16)
-
-func finish():
-	b.place(start,Vector3.ZERO,Basis(Vector3.UP,-yaw),Vector3(p.x,base,p.y))
-	b.tag=saved
-	b.chill=cold
-
-func hit(x,z,r):
-	var q=p+Vector2(x,z).rotated(yaw)
-	chunk.solids.append(Vector3(q.x,q.y,r))
-
-func box(x,y,z,w,h,d,color,rot=Basis.IDENTITY):
-	b.box(Vector3(x,y,z),Vector3(w,h,d),color,rot)
 
 func bag(x,z,color,y=0.):
 	box(x,y+.27,z,.68,.54,.39,color)

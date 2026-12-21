@@ -1,5 +1,6 @@
 extends RefCounted
 const Identity=preload("res://world/identity.gd")
+const Rural=preload("res://world/rural.gd")
 const Story=preload("res://world/aftermath.gd")
 # Builds one 64 m chunk as plain data, safe on a worker thread: the ground mesh arrays,
 # two object batches (with and without shadows), fixed solids and breakable specs.
@@ -30,6 +31,7 @@ var flat=Batch.new()
 var solids=[]
 var props=[]
 var forecourts=[]
+var crops=[]
 var ground={}
 
 func build(k:Vector2i)->Dictionary:
@@ -44,6 +46,7 @@ func build(k:Vector2i)->Dictionary:
 	roadside()
 	Roads.bridges(self)
 	Roads.markings(self)
+	Rural.plant(self,Rural.field(self))
 	scatter()
 	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props}
 
@@ -172,6 +175,7 @@ func neighbourhood():
 						break
 			if not valid:continue
 			if empty:
+				if not interior and Rural.village(self,town,p,yaw,ring):continue
 				var kind=Lots.pick(local,town,i,j,ring)
 				if kind!="":Lots.build(self,local,p,yaw,kind,Decay.condition_at(p),rich)
 				continue
@@ -326,6 +330,9 @@ func scatter():
 		for i in count:
 			var p=origin+(Vector2(i,j)+Vector2(rng.randf(),rng.randf()))*cell
 			if on_forecourt(p):continue
+			if not crops.is_empty():
+				var v=(p-crops[0]).rotated(-crops[1]).abs()
+				if v.x<16.5 and v.y<12.:continue
 			var s=near(p)
 			var road=absf(s[7])
 			var water=minf(s[1],maxf(s[10],-1.8))
@@ -383,6 +390,9 @@ func scatter():
 			roll-=rock
 			if s[5]>.5 and not settled and roll<.006:
 				bale(p,chill)
+				continue
+			if not settled and s[3]>.17 and s[3]<.62 and roll<.17 and steep<.25 and chill<290. and road>8. and water>5. and (town.is_empty() or town.p.distance_to(p)>town.radius+5.):
+				Rural.margin(self,p,chill,roll/.17)
 				continue
 			var cover=(1.-s[3])*.55+s[3]*.35
 			if roll<cover:

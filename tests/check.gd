@@ -75,6 +75,7 @@ func run():
 	var t0=Time.get_ticks_msec()
 	generator_tests()
 	aftermath_tests()
+	rural_tests()
 	handling_tests()
 	print("Generator and handling checks ",Time.get_ticks_msec()-t0," ms")
 	root.size=Vector2i(896,414)
@@ -948,3 +949,41 @@ func aftermath_tests():
 	var camp_town=L.nearest_node(Vector2(-2705.641,6247.953))
 	var camp=Chunk.Story.camp(camp_town,Chunk.Estate.site(camp_town),Chunk.Cemetery.site(camp_town),Chunk.Station.sites(camp_town))
 	test(not camp.is_empty() and cos(camp[1]-Chunk.Identity.of(camp_town).escape)>.5 and absf(L.road_at(camp[0])[0])>8.,"camp beside the exit road")
+
+func rural_tests():
+	var c=Chunk.new()
+	for k in [Vector2i(1,2),Vector2i(-7,3),Vector2i(1,5),Vector2i(-9,5)]:
+		c=Chunk.new()
+		c.key=k
+		c.origin=Vector2(k)*Chunk.SIZE
+		c.sample_grid()
+		c.stations()
+		var field=Chunk.Rural.field(c)
+		test(not field.is_empty() and field==Chunk.Rural.field(c),"deterministic rural parcel "+str(k))
+		if field.is_empty():continue
+		var count=c.solids.size()
+		var start=c.shadow.verts.size()
+		Chunk.Rural.plant(c,field)
+		var bounded=true
+		for v in c.shadow.verts.slice(start):
+			if not c.inside(Vector2(v.x,v.z)):bounded=false
+		for disc in c.solids.slice(count):
+			var q=Vector2(disc.x,disc.y)
+			if not c.inside(q) or L.dist(q)<2. or absf(L.road_at(q)[0])<8.:bounded=false
+		test(bounded and c.solids.size()>count and c.shadow.verts.size()>start,"farm solids clear roads, water and tile edges "+field[2])
+		if field[2]=="wheat":
+			var lane=true
+			for disc in c.solids.slice(count):
+				var delta=(Vector2(disc.x,disc.y)-field[0]).rotated(-field[1])
+				if absf(delta.x-5.)<1.3+disc.z:lane=false
+			test(lane,"wheat tracks stay driveable")
+	for kind in ["pen","vine","coop","garage"]:
+		var count=c.solids.size()
+		var start=c.shadow.verts.size()
+		var mid=c.origin+Vector2.ONE*32.
+		Chunk.Rural.new(c,mid,.84).court(kind)
+		var valid=true
+		for disc in c.solids.slice(count):
+			var v=(Vector2(disc.x,disc.y)-mid).rotated(-.84).abs()
+			if maxf(v.x,v.y)+disc.z>6.45:valid=false
+		test(valid and c.solids.size()>count and c.shadow.verts.size()>start,"court footprint and collision "+kind)
