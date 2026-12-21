@@ -93,12 +93,14 @@ Son komut yaklaşık 14 saniyelik otomatik sürüşü açar. Normal açılışta
 - `drive/handling.gd` saniyede 120 sabit adımla yatay hız, yanal tutuş, kayma, fren, eğim ve çarpışmayı hesaplar. Motor ve lastik değerleri görüntüye göre yaklaşık ayarlandı. Tekerlek yükseklikleri ve gövde eğimi araziyi görsel olarak takip eder. Zıplama ve takla fiziği yok.
 - `world/land.gd` ile `world/scenery.gd` kıyı, kum tepeleri, kayalar ve kulübeyi üretir. Derin suya doğru yaklaşık 2,5 metrelik sınır ve düşük hızda kıyıya dönüş yardımı bulunur. Haritanın dış kenarlarında sürüş sınırı vardır.
 - `drive/cloud.gd` ön ve arka teker izleri ile iki ayrı toz kaynağını yönetir. Bellek kullanımı için eski izler sırayla silinir. Kum yüzeyi kalıcı olarak oyulmaz.
-- `tests/check.gd` 63 kontrol içerir. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
+- `tests/check.gd` 64 kontrol içerir. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
 
 ## Performans
 
 - Piksel görünümü açıkken 3D sahne, filtrenin tuttuğu satır sayısının iki katı çözünürlükte çizilir. iPhone XS Max’te bu ekran yüksekliğinin yaklaşık yarısıdır. Arayüz tam çözünürlükte kalır. Bu görünümde MSAA kapanır ve deniz parıltısı eşiği düşük çözünürlüğe göre ayarlanır. Piksel görünümü kapalıyken sahne tam çözünürlükte, 2x MSAA ile çizilir.
 - Kaporta ezikleri `drive/car.gdshader` içinde hesaplanır. Bir darbe yalnızca ezik listesini günceller, araç modeli yeniden kurulmaz.
+- Ev duvarı hasarı `world/house.gdshader` içinde hesaplanır. Hasarsız evler ortak bir malzeme kullanır, böylece shader açılışta derlenir. Bir darbe yalnızca o evin iz listesini günceller.
+- Pusudaki görüş hattı 25 cm aralıklı örneklemeyi korur. Hattın yakınından geçmeyen engeller örneklemeden önce elenir.
 - Lastik izlerinin her parçası tek çizim çağrısıdır. Açık iz karede en fazla bir kez kurulur. Toz ve kar parçacıkları tek arabellekle güncellenir. En fazla 352 toz bulutu tutulur.
 - Ot öbekleri, küçük taşlar ve yol kenarı süsleri gölge düşürmez. Kamera 20 m’den başlar ve gölge alanı 76 m’de biter.
 - Işık ve mevsim değerleri fizik adımında ilerler. Shader değerleri her çizilen karede bir kez gönderilir.

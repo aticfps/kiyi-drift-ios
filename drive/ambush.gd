@@ -55,11 +55,11 @@ func exit():
 	hurt=0.
 	marked=null
 
-func inside(p:Vector2,r:float)->bool:
+func inside(p:Vector2,r:float,solids=blocks)->bool:
 	if absf(p.x-center.x)>10. or absf(p.y-center.y)>14.:return true
 	var nearest=car_pos+car_axis*clampf((p-car_pos).dot(car_axis),-1.38,1.38)
 	if p.distance_squared_to(nearest)<(r+1.02)*(r+1.02):return true
-	for o in blocks:
+	for o in solids:
 		if p.distance_squared_to(Vector2(o.x,o.y))<(o.z+r)*(o.z+r):return true
 	return false
 
@@ -136,10 +136,18 @@ func waypoint()->Vector2:
 		if npc.hp>0:return npc.p
 	return radio
 
+# Samples every 25 cm as before, but only against solids whose radius reaches
+# the segment. A solid farther than that cannot contain any sample, so the result is unchanged.
 func clear_path(a:Vector2,b:Vector2)->bool:
 	var n=ceili(a.distance_to(b)*4.)
+	if n<2:return true
+	var near=[]
+	for o in blocks:
+		var c=Vector2(o.x,o.y)
+		var reach=o.z+.06
+		if Geometry2D.get_closest_point_to_segment(c,a,b).distance_squared_to(c)<reach*reach:near.append(o)
 	for i in range(1,n):
-		if inside(a.lerp(b,float(i)/n),.06):return false
+		if inside(a.lerp(b,float(i)/n),.06,near):return false
 	return true
 
 func move_actor(actor,velocity:Vector2):

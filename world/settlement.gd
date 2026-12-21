@@ -13,6 +13,7 @@ var rng=RandomNumberGenerator.new()
 func init(parent,material):
 	root=parent
 	mat=material
+	intact.shader=preload("res://world/house.gdshader")
 	rng.seed=7162
 	for i in 44:
 		var b=Batch.new()
@@ -22,15 +23,63 @@ func init(parent,material):
 		fragments.append([piece,Vector3.ZERO,0.])
 
 func register(b,p,kind):
-	var node=b.put(root,mat)
 	var base=L.xyz(p)
 	# Store geometry in its own frame so poles pivot about their roots.
 	for i in b.verts.size():b.verts[i]-=base
-	node.mesh=b.mesh()
+	var node=MeshInstance3D.new()
+	node.mesh=house_mesh(b) if kind=="house" else b.mesh()
+	node.material_override=intact if kind=="house" else mat
+	root.add_child(node)
 	node.position=base
-	var item={"node":node,"base":base,"kind":kind,"mesh":node.mesh,"verts":b.verts,"cols":b.colors,"marks":[],"wires":[],"health":1.,"axis":Vector3.RIGHT,"speed":0.,"angle":0.,"target":0.,"solid":Vector3.ZERO}
+	var item={"node":node,"base":base,"kind":kind,"mesh":node.mesh,"marks":[],"wires":[],"health":1.,"axis":Vector3.RIGHT,"speed":0.,"angle":0.,"target":0.,"solid":Vector3.ZERO,"paint":null}
 	structures.append(item)
 	return item
+
+# Houses carry each triangle's centre so house.gdshader can dent them in place.
+func house_mesh(b)->ArrayMesh:
+	var centres=PackedFloat32Array()
+	centres.resize(b.verts.size()*4)
+	for i in range(0,b.verts.size(),3):
+		var c=(b.verts[i]+b.verts[i+1]+b.verts[i+2])/3.
+		for k in 3:
+			var at=(i+k)*4
+			centres[at]=c.x
+			centres[at+1]=c.y
+			centres[at+2]=c.z
+	var arrays=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=b.verts
+	arrays[Mesh.ARRAY_NORMAL]=b.normals
+	arrays[Mesh.ARRAY_COLOR]=b.colors
+	arrays[Mesh.ARRAY_CUSTOM0]=centres
+	var m=ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	m.custom_aabb=m.get_aabb().grow(.8)
+	return m
+
+# Undamaged houses share one material with the dent shader, so the shader is
+# compiled at load rather than on the first crash. Damaged houses get their own.
+var intact=ShaderMaterial.new()
+# Lit materials of houses that are currently damaged. game.gd feeds them daylight.
+var damaged=[]
+
+func dent(obj):
+	if obj.paint==null:
+		obj.paint=intact.duplicate()
+	if obj.node.material_override!=obj.paint:
+		obj.node.material_override=obj.paint
+		damaged.append(obj.paint)
+	var at=PackedVector4Array()
+	var dir=PackedVector4Array()
+	at.resize(10)
+	dir.resize(10)
+	for i in obj.marks.size():
+		var m=obj.marks[i]
+		at[i]=Vector4(m[0].x,m[0].y,m[0].z,m[2])
+		dir[i]=Vector4(m[1].x,m[1].y,m[1].z,0.)
+	obj.paint.set_shader_parameter("mark_at",at)
+	obj.paint.set_shader_parameter("mark_dir",dir)
+	obj.paint.set_shader_parameter("marks",obj.marks.size())
 
 func register_house(b,p,scene):
 	var obj=register(b,p,"house")
@@ -182,19 +231,7 @@ func strike(sim,scene):
 	else:
 		if obj.marks.size()>=10:return
 		obj.marks.append([pt-obj.base,dir,sim.energy])
-		var b=Batch.new()
-		for i in range(0,obj.verts.size(),3):
-			var center=(obj.verts[i]+obj.verts[i+1]+obj.verts[i+2])/3.
-			var offset=Vector3.ZERO
-			var amount=0.
-			for mark in obj.marks:
-				var w=mark[2]*(1.-smoothstep(.32,2.62,center.distance_to(mark[0])))
-				amount+=w
-				offset+=mark[1]*w
-			if amount>.56 and center.y>.45 and center.y<2.7:continue
-			var d=offset.limit_length(.74)-Vector3.UP*minf(.28,amount*.35)
-			b.tri(obj.verts[i]+d,obj.verts[i+2]+d,obj.verts[i+1]+d,obj.cols[i].lerp(Color("32231e"),minf(amount,.85)))
-		obj.node.mesh=b.mesh()
+		dent(obj)
 	for i in mini(44,4+int(sim.energy*40)):
 		var f=fragments[i]
 		f[0].position=pt
@@ -232,9 +269,10 @@ func restore(scene):
 		obj.health=1.
 		obj.angle=0.
 		obj.node.basis=Basis.IDENTITY
-		obj.node.mesh=obj.mesh
+		if obj.kind=="house":obj.node.material_override=intact
 		obj.marks.clear()
 	for wire in wires:wire.show()
+	damaged.clear()
 	moving.clear()
 	for f in fragments:
 		f[2]=0.

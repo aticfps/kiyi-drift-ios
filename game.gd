@@ -353,7 +353,7 @@ func paint():
 		m.set_shader_parameter("fall",leaves)
 
 func lit():
-	return [scene.mat,scene.coast,car.panels.material]
+	return [scene.mat,scene.coast,car.panels.material,scene.settlement.intact]+scene.settlement.damaged
 
 func present_note():
 	if stage==1 and secured:

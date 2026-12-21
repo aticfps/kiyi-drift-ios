@@ -99,9 +99,9 @@ func run():
 	g.sim.v=Vector2(-19,0)
 	for i in 98:g._physics_process(dt)
 	var house=settlement.structures[0]
-	test(house.node.mesh!=house.mesh and house.marks.size()>0,"impact changes wall mesh")
+	test(house.node.material_override==house.paint and house.paint.get_shader_parameter("marks")>0 and house.marks.size()>0,"impact changes wall mesh")
 	g.on_action("restart")
-	test(house.node.mesh==house.mesh and house.marks.is_empty(),"repair restores house")
+	test(house.node.material_override==settlement.intact and settlement.damaged.is_empty() and house.marks.is_empty(),"repair restores house")
 	g.cycle=.999
 	g.season=1
 	g.sky(1.)
@@ -253,6 +253,20 @@ func complete_encounter(g,h,dt):
 	var parked=g.sim.p
 	test(a.active and h.mode=="foot" and a.hero.p.distance_to(parked)>1.28,"left driver seat at relay")
 	test(not a.clear_path(parked+Vector2.RIGHT*4.,parked-Vector2.RIGHT*4.),"parked car blocks gunfire")
+	var rng=RandomNumberGenerator.new()
+	rng.seed=5
+	var agree=true
+	var blocked=0
+	for i in 400:
+		var p0=a.center+Vector2(rng.randf_range(-10,10),rng.randf_range(-14,14))
+		var p1=a.center+Vector2(rng.randf_range(-10,10),rng.randf_range(-14,14))
+		var n=ceili(p0.distance_to(p1)*4.)
+		var sampled=true
+		for k in range(1,n):
+			if a.inside(p0.lerp(p1,float(k)/n),.06):sampled=false
+		if not sampled:blocked+=1
+		if sampled!=a.clear_path(p0,p1):agree=false
+	test(agree and blocked>50 and blocked<350,"line of sight matches full sampling")
 	var pad=Vector2(136,h.size.y-91)
 	var trigger=Vector2(h.size.x-119,h.size.y-89)
 	touch(h,8,pad,true)
