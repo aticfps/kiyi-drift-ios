@@ -28,6 +28,7 @@ jobs:
     env:
       APPLE_TEAM_ID: "4PSPS9W997"
       BUNDLE_ID: com.aticfps.kiyidrift
+      APP_APPLE_ID: "6849995745"
       BUILD_NUMBER: ${{ inputs.build_number }}
       TF_BUILD: ${{ inputs.build_number }}
       TF_GROUP: "Kıyı Drift Dahili"
@@ -81,37 +82,17 @@ jobs:
             -archivePath "$archive" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" \
             PROVISIONING_PROFILE_SPECIFIER= PROVISIONING_PROFILE= COMPILER_INDEX_STORE_ENABLE=NO "${auth[@]}" archive > build/archive.log 2>&1 || { tail -n 60 build/archive.log; exit 1; }
           grep -E -i 'error:|succeeded' build/archive.log | tail -n 5
-          cat > "$RUNNER_TEMP/export.plist" <<PLIST
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
-            <key>signingStyle</key><string>automatic</string>
-            <key>teamID</key><string>$APPLE_TEAM_ID</string>
-            <key>testFlightInternalTestingOnly</key><true/>
-            <key>manageAppVersionAndBuildNumber</key><false/>
-            <key>uploadSymbols</key><true/>
-          </dict></plist>
-          PLIST
-          if ! xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$PWD/build/ipa" "${auth[@]}"; then
-            # Diagnose a rejected signature: export the same archive locally and check it.
-            sed -i '' 's#<string>upload</string>#<string>export</string>#' "$RUNNER_TEMP/export.plist"
-            xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$PWD/build/local" "${auth[@]}" > build/local.log 2>&1 || tail -n 30 build/local.log
-            ipa=$(ls "$PWD"/build/local/*.ipa 2>/dev/null | head -n 1 || true)
-            if [ -n "$ipa" ]; then
-              rm -rf build/check && mkdir build/check && (cd build/check && unzip -q "$ipa")
-              app=$(ls -d build/check/Payload/*.app | head -n 1)
-              codesign -dv --verbose=4 "$app" 2>&1 | grep -E "Authority|TeamIdentifier|Identifier=" || true
-              codesign -d -r- "$app" 2>&1 | tail -n 2 || true
-              codesign --verify --deep --strict --verbose=4 "$app" 2>&1 | tail -n 4 || true
-              echo "Authority bytes:"; codesign -dv --verbose=4 "$app" 2>&1 | grep -m1 Authority | xxd | head -n 6 || true
-            fi
-            exit 1
-          fi
+          # Apple's export signs badly when the team name has letters like ö or ç,
+          # so sign with a temporary certificate and upload from here.
+          bash ci/resign_upload.sh "$archive"
       - name: Add the build to the internal group
         run: |
           "$RUNNER_TEMP/tf/bin/python" ci/testflight_status.py
+      - name: Remove the temporary certificate and keychain
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/ci-keychain-path" ]; then security delete-keychain "$(cat "$RUNNER_TEMP/ci-keychain-path")" || true; fi
+          if [ -x "$RUNNER_TEMP/tf/bin/python" ]; then "$RUNNER_TEMP/tf/bin/python" ci/temp_signing.py cleanup "$RUNNER_TEMP/sign/ids.json"; fi
       - name: Remove API key
         if: always()
         run: rm -f "$RUNNER_TEMP/AuthKey.p8"
