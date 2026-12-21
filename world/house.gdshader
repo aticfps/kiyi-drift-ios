@@ -58,6 +58,8 @@ void fragment(){
 		col*=.77+.43*fract((UV.y+.21*UV.x)*.52);
 	}else if(finish>3.5 && finish<4.5){
 		col*=1.+fade*.16*cos(UV.y*63.);
+	}else if(finish>5.5){
+		col*=1.+.13*cos(UV.y*27.)*(1.-smoothstep(.1,.22,fwidth(UV.y)));
 	}else if(finish>4.5){
 		col*=.84+.16*smoothstep(.0,.42,mod(UV.y-.22,2.8));
 	}

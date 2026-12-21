@@ -189,6 +189,7 @@ func neighbourhood_tests():
 	var clear_road=true
 	var repeated=false
 	var radius=0.
+	var half_extent=0.
 	var surfaces={}
 	for cell in [Vector2i(1,0),Vector2i(-1,0),Vector2i(2,0),Vector2i(3,-1),Vector2i(0,0),Vector2i(3,1)]:
 		var town=L.node(cell.x,cell.y)
@@ -211,7 +212,11 @@ func neighbourhood_tests():
 					plans[spec.plan]=plans.get(spec.plan,0)+1
 					for k in spec.batch.verts.size():
 						var v=spec.batch.verts[k]
-						radius=maxf(radius,Vector2(v.x,v.z).distance_to(spec.p))
+						var delta=Vector2(v.x,v.z)-spec.p
+						if spec.plan in ["apartments","workshops"]:
+							var local=delta.rotated(-town.angle).abs()
+							half_extent=maxf(half_extent,maxf(local.x,local.y))
+						else:radius=maxf(radius,delta.length())
 						surfaces[int(spec.batch.uv2s[k].y)]=true
 					for old in positions:
 						if old.distance_to(spec.p)<12.98:separated=false
@@ -222,7 +227,9 @@ func neighbourhood_tests():
 	test(styles.size()==4 and layouts.size()>=2,"regional architecture and different street layouts")
 	test(plans.size()>=9,"varied building types across settlements")
 	test(separated and clear_road,"neighbouring lots are separate and roads are clear")
-	print("Maximum building radius ",radius)
+	print("Detached radius ",radius," aligned half extent ",half_extent)
+	test(plans.has("apartments") and plans.has("workshops"),"mixed-use streets and workshop rows are generated")
+	test(half_extent>6.4 and half_extent<6.5,"aligned blocks reach party walls without crossing the lot boundary")
 	test(radius<6.49,"eaves, bay windows and balconies stay inside their lots")
 	test(surfaces.has(1) and surfaces.has(2) and surfaces.has(3) and surfaces.has(4),"stone, tiled roofs, glazing and shutters have material data")
 	test(repeated,"revisiting a lot reproduces its geometry")

@@ -267,6 +267,9 @@ static func house(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,town
 				panel(b,px+.04,py+.07,z+.21,.17,.15,blossom)
 	finish_surfaces(b)
 	b.place(0,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
+	return {"kind":"house","plan":plan,"batch":b,"p":p,"solids":footprint(p,yaw,w,d)}
+
+static func footprint(p,yaw,w,d):
 	var solids=[]
 	var nx=ceili((w-1.)*1.33)
 	var nz=ceili((d-1.)*1.33)
@@ -274,7 +277,7 @@ static func house(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,town
 		for z in nz+1:
 			var q=p+Vector2((2.*x/nx-1.)*(w-1.),(2.*z/nz-1.)*(d-1.)).rotated(yaw)
 			solids.append(Vector3(q.x,q.y,1.))
-	return {"kind":"house","plan":plan,"batch":b,"p":p,"solids":solids}
+	return solids
 
 static func pile(rng:RandomNumberGenerator,p:Vector2,yaw:float,rows:int,chill:float)->Dictionary:
 	var along=Vector3(cos(yaw),0,sin(yaw))

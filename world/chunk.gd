@@ -6,6 +6,7 @@ const L=preload("res://world/land.gd")
 const Batch=preload("res://world/batch.gd")
 const Flora=preload("res://world/flora.gd")
 const Props=preload("res://world/props.gd")
+const Avenue=preload("res://world/avenue.gd")
 const SIZE:=64.
 const N:=32
 const STEP:=SIZE/N
@@ -86,9 +87,8 @@ func road_segments()->Array:
 				out.append(s)
 	return out
 
-# Things placed along roads at fixed arc lengths, so neighbouring chunks agree.
-# Each centre belongs to exactly one chunk. Lattice spacing exceeds the
-# diagonal of the largest footprint, even for independently rotated buildings.
+# One owner chunk per 13 m square. Detached footprints may rotate freely;
+# blocks with shared walls must align with the edges of the square.
 func neighbourhood():
 	var town=L.nearest_node(origin+Vector2.ONE*32.)
 	if town.is_empty() or town.p.distance_to(origin+Vector2.ONE*32.)>town.radius+46.:return
@@ -102,6 +102,11 @@ func neighbourhood():
 			if setback<10.6 or setback>18.5:continue
 			var local=RandomNumberGenerator.new()
 			local.seed=hash(Vector4i(town.cell.x,town.cell.y,i,j))^L.SEED
+			var yaw=atan2(road[5],road[4])+(PI if road[0]>0. else 0.)
+			var zone=Avenue.zone(town,i,j,yaw)
+			if zone!="" and Avenue.fits(p,yaw):
+				props.append(Avenue.build(local,p,yaw,near(p)[2],zone))
+				continue
 			if local.randf()>[0.,.53,.71,.91][town.size]:continue
 			var h=L.y(p)
 			var valid=true
@@ -112,7 +117,6 @@ func neighbourhood():
 						valid=false
 						break
 			if not valid:continue
-			var yaw=atan2(road[5],road[4])+(PI if road[0]>0. else 0.)
 			var spec=Props.house(local,p,yaw,near(p)[2],town,i,j)
 			props.append(spec)
 
@@ -184,7 +188,9 @@ func scatter():
 			var settled=not town.is_empty() and p.distance_to(town.p)<town.radius*.9
 			if not town.is_empty() and p.distance_to(town.p)<town.radius:
 				var lot=(p-town.p).rotated(-town.angle)/13.
-				if lot.distance_to(lot.round())<.49:continue
+				var delta=(lot-lot.round()).abs()
+				if delta.length()<.49:continue
+				if town.size==3 and minf(delta.x,delta.y)<.43:continue
 			var roll=rng.randf()
 			var chill=s[2]
 			# Reeds stand in and around swamp pools.

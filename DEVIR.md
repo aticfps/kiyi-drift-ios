@@ -95,3 +95,9 @@ Bilinen sınırlar:
 - Kıyıda Ayvalık evlerinin taş cepheleri, kepenk ve kiremitleri, orman yerleşimlerinde Safranbolu'nun ahşap çıkmalı evleri örnek alındı. Yerleşimler hâlâ prosedürel. Parseller müstakil, bitişik nizam uygulanmadı.
 - props.gd içindeki facade, hip_roof ve finish_surfaces pencere, çatı ve yüzey verilerini üretir. Binalarda UV metre cinsinden yerel kaplama koordinatı, UV2.y malzeme türü. Çatı ve cephe malzemeleri house.gdshader içinde. Izgara kasabalarda iki merkez aksı kaldırıldı. Ağaç ve taş döşeme eklendi.
 - Godot 4.8 ile 113 kontrol geçti. Örneklerde en büyük bina yarıçapı 6,34 m. Cihazda performans ölçümü ve TestFlight yapılmadı.
+
+## Bitişik apartmanlar ve küçük sanayi
+
+- world/avenue.gd büyük kasabaların düz caddelerine çift cepheli apartmanlar ve sanayi atölyeleri yerleştiriyor. Dükkanlar ve atölyeler şimdilik dış model. Çift cephe aynı parselin hasar ve çarpışma sistemini paylaşıyor.
+- 13 m kare parsellerde yola paralel blokların her köşesi parsel eksenlerine göre ölçülüyor. Serbest dönen müstakil evlerin yarıçap testi korunuyor. Eğimli ve dar noktalarda müstakil yerleşim devam ediyor.
+- Godot 4.8 başsız testlerinde 115 kontrol geçti. Örneklerde 63 apartman, 25 atölye parseli var. Karasu ve Cevizçay görüntüleri kontrol edildi. iPhone'da yoğun caddelerin performansı ölçülmedi. Dalda kal, main ve TestFlight için ayrı onay gerekiyor.
