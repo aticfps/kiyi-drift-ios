@@ -102,7 +102,19 @@ void fragment(){
 			vec2 tile=floor(p*6.);
 			float cracks=texture(grains,tile*.017).g+.22*(fine.g-.5);
 			vec3 paving=vec3(.262,.269,.302)+.108*(fine.r-.5)+.08*(broad.g-.5);
-			road=mix(paving,road*.64,smoothstep(.68,.82,cracks));
+			// Faded wheel paths, utility cuts and hairline fractures in world space.
+			float rut=1.-smoothstep(.12,.54,abs(abs(across-2.)-.86));
+			paving+=rut*.034-.026*smoothstep(3.55,4.35,across);
+			vec2 block=p*vec2(.087,.118);
+			vec3 wear=texture(grains,(floor(block)+.5)*.071).rgb;
+			vec2 patch=fract(block)+.48*(wear.rg-.5)+.035*(fine.rg-.5);
+			float inset=max(abs(patch.x-.52)*(3.+wear.b*3.),abs(patch.y-.45)*(5.+wear.g*4.));
+			float repaired=(1.-smoothstep(.91,1.,inset))*smoothstep(.5,.64,wear.b);
+			paving=mix(paving,vec3(.184,.19,.208)+.06*(fine.b-.5),repaired*.65);
+			float split=abs(broad.b-.5+.065*(fine.g-.5));
+			float fracture=(1.-smoothstep(.002,.014,split))*smoothstep(.55,.68,broad.g);
+			paving*=1.-.32*fracture;
+			road=mix(paving,road*.64,smoothstep(.66,.82,cracks));
 			road+=vec3(.16,.14,.116)*smoothstep(3.58,4.6,across);
 		}
 		float width=kind<1.5?3.:4.6;

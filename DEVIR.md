@@ -101,3 +101,9 @@ Bilinen sınırlar:
 - world/avenue.gd büyük kasabaların düz caddelerine çift cepheli apartmanlar ve sanayi atölyeleri yerleştiriyor. Dükkanlar ve atölyeler şimdilik dış model. Çift cephe aynı parselin hasar ve çarpışma sistemini paylaşıyor.
 - 13 m kare parsellerde yola paralel blokların her köşesi parsel eksenlerine göre ölçülüyor. Serbest dönen müstakil evlerin yarıçap testi korunuyor. Eğimli ve dar noktalarda müstakil yerleşim devam ediyor.
 - Godot 4.8 başsız testlerinde 115 kontrol geçti. Örneklerde 63 apartman, 25 atölye parseli var. Karasu ve Cevizçay görüntüleri kontrol edildi. iPhone'da yoğun caddelerin performansı ölçülmedi. Dalda kal, main ve TestFlight için ayrı onay gerekiyor.
+
+## Sokak ayrıntıları
+
+- world/street.gd belirli düz cephelerde park araçları, konteynerler, bahçe duvarları ve otobüs durakları oluşturuyor. Sabit çarpışma alanları var. Park araçları sürülemez. Duraklara otobüs seferi eklenmedi.
+- world/land.gd yol kimliğini segmentlere ekliyor. world/settlement.gd aynı hattaki ardışık direkleri bölge yükleme sırasından bağımsız bağlıyor. Darbede teller gizleniyor, onarımda geri geliyor. world/coast.gdshader aşınma izlerini ve yamaları çiziyor.
+- Godot 4.8 ile 123 kontrol geçti. Karasu'da 53 m yaya testi ve araç geçişi, tel kopması, onarım ve parça yükleme testleri eklendi. Cevizçay ve Karasu oyun içi görüntüleri kontrol edildi. Fiziksel iPhone testi yapılmadı. Main ve TestFlight için ayrı onay bekleniyor.

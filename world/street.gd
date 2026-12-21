@@ -1,0 +1,138 @@
+extends RefCounted
+const L=preload("res://world/land.gd")
+const TYRE=Color("22272a")
+const STEEL=Color("727a7a")
+const GLASS=Color("324752")
+const LIGHT=Color("f2e6ca")
+const BODY=["ebebde","9c3931","35617b","b8bcb8","dfaa36","39464f","e3ded2","4c6f66"]
+
+# One owner per frontage, including objects that extend into the next streamed tile.
+# Local X runs along the street and +Z points from the door to the road centre.
+static func populate(chunk,spec,yaw,town,i,j):
+	if town.size<2 or absf(sin(2.*(yaw-town.angle)))>.001:return
+	var p=spec.p
+	var road=L.road_at(p)
+	if absf(absf(road[0])-13.)>.08:return
+	var dir=Vector2.from_angle(yaw)
+	var front=Vector2(-dir.y,dir.x)
+	var center=p+front*13.
+	var rng=RandomNumberGenerator.new()
+	rng.seed=hash(Vector4i(town.cell.x,town.cell.y,i,j))^742301
+	var b=chunk.shadow
+	b.chill=spec.batch.chill
+	var old=b.tag
+	b.tag=Vector2(5.,0.)
+	if spec.plan in ["villa","terrace","lodge","chalet","barn"] and rng.randf()<.83:
+		for sign_x in [-1.,1.]:
+			var at=p+front*5.22+dir*3.16*sign_x
+			if clear_span(at,dir,2.02,6.9):
+				var start=b.verts.size()
+				wall(b)
+				place(chunk,at,yaw,start,1.85,.21,10)
+	if road[1]!=L.PAVING:
+		b.tag=old
+		return
+	# Reject junctions, tight bends and shoulders that would put furniture on a lane.
+	for dx in [-4.6,0.,4.6]:
+		var lane=L.road_at(center+dir*dx)
+		if absf(lane[0])>.12 or absf(dir.dot(Vector2(lane[4],lane[5])))<.998:
+			b.tag=old
+			return
+	var service=spec.plan=="workshops"
+	var stop=not service and posmod(i*7+j*11+town.cell.x,9)==0
+	var slot=p+front*6.12
+	if stop and clear_span(slot,dir,2.25,6.59):
+		var start=b.verts.size()
+		shelter(b)
+		place(chunk,slot,yaw,start,1.82,.39,6)
+	else:
+		if rng.randf()<(.78 if service else .6):
+			var car_at=p+dir*rng.randf_range(-1.65,1.65)+front*9.45
+			if clear_span(car_at,dir,2.46,3.39):
+				var start=b.verts.size()
+				vehicle(b,rng,service)
+				place(chunk,car_at,yaw+(PI if rng.randf()<.5 else 0.),start,1.39,.87,4)
+		if rng.randf()<.37:
+			var bin_at=slot+dir*(3.54 if rng.randf()<.5 else -3.54)
+			if clear_span(bin_at,dir,.94,6.59):
+				var start=b.verts.size()
+				dumpster(b,rng)
+				place(chunk,bin_at,yaw,start,.37,.48,2)
+	b.tag=old
+
+static func clear_span(at,dir,span,minimum):
+	var y=L.y(at)
+	for t in [-span,0.,span]:
+		var q=at+dir*t
+		if L.dist(q)<3. or absf(L.road_at(q)[0])<minimum or absf(L.y(q)-y)>.31:return false
+	return true
+
+static func place(chunk,at,yaw,start,half_run,radius,steps):
+	var dir=Vector2.from_angle(yaw)
+	var slope=atan2(L.y(at+dir*half_run)-L.y(at-dir*half_run),half_run*2.)
+	chunk.shadow.place(start,Vector3.ZERO,Basis(Vector3.UP,-yaw)*Basis(Vector3.BACK,slope),L.xyz(at))
+	for k in steps+1:
+		var q=at+dir*lerpf(-half_run,half_run,float(k)/steps)
+		chunk.solids.append(Vector3(q.x,q.y,radius))
+
+static func vehicle(b,rng,service):
+	var van=rng.randf()<(.43 if service else .15)
+	var paint=Color(["e3dfcf","77868d","b35436","e3dcca"][rng.randi_range(0,3)]) if van else Color(BODY[rng.randi_range(0,BODY.size()-1)])
+	b.box(Vector3(0,.66,0),Vector3(4.4,.69,1.78),paint)
+	b.box(Vector3(0,.38,0),Vector3(4.53,.18,1.8),TYRE)
+	if van:
+		b.box(Vector3(-.44,1.39,0),Vector3(3.47,1.14,1.77),paint)
+		b.box(Vector3(.79,1.38,0),Vector3(1.12,.66,1.8),GLASS)
+		b.box(Vector3(1.31,1.39,0),Vector3(.07,.73,1.58),GLASS)
+		b.box(Vector3(-.94,1.31,0),Vector3(2.29,.17,1.8),paint*.55)
+		b.box(Vector3(-2.18,1.48,0),Vector3(.04,.49,1.48),GLASS)
+		for x in [-1.59,-.19]:
+			b.box(Vector3(x,2.,0),Vector3(.1,.12,1.85),TYRE)
+	else:
+		b.box(Vector3(-.17,1.18,0),Vector3(2.36,.53,1.6),GLASS)
+		b.box(Vector3(-.17,1.49,0),Vector3(2.38,.12,1.63),paint)
+		for side in [-1.,1.]:
+			b.box(Vector3(-.17+1.42*side,1.22,0),Vector3(.79,.09,1.61),GLASS,Basis(Vector3.BACK,-side*.74))
+		b.box(Vector3(-.23,1.2,0),Vector3(.13,.51,1.63),paint)
+	for s in [-1.,1.]:
+		b.box(Vector3(2.21*s,.63,0),Vector3(.05,.19,.56),LIGHT)
+		b.box(Vector3(2.21,.81,s*.62),Vector3(.06,.2,.43),LIGHT)
+		b.box(Vector3(-2.21,.81,s*.62),Vector3(.06,.24,.43),Color("b72520"))
+		b.box(Vector3(.92,1.07,s*.94),Vector3(.26,.15,.23),paint)
+		for x in [-1.42,1.42]:
+			var axle=Vector3(x,.34,.94*s)
+			b.rod(axle,axle-Vector3(0,0,.22*s),.35,TYRE,9)
+			b.rod(axle,axle+Vector3(0,0,.02*s),.19,STEEL,7)
+
+static func dumpster(b,rng):
+	var paint=Color("4d7361") if rng.randf()<.5 else Color("798788")
+	b.box(Vector3(0,.71,0),Vector3(1.51,1.05,.96),paint)
+	b.box(Vector3(0,1.27,0),Vector3(1.62,.16,1.06),paint*.6)
+	for x in [-.56,.56]:
+		b.box(Vector3(x,.94,0),Vector3(.19,.24,.98),LIGHT)
+		b.box(Vector3(x,.94,0),Vector3(.17,.1,1.),Color("a42e23"))
+		for z in [-.31,.31]:b.box(Vector3(x,.14,z),Vector3(.18,.28,.17),TYRE)
+
+static func wall(b):
+	b.box(Vector3(0,.32,0),Vector3(4.,1.04,.28),Color("b69c83"))
+	b.box(Vector3(0,.84,0),Vector3(4.06,.12,.37),Color("d8c5a3"))
+	for x in [-1.86,1.86]:
+		b.box(Vector3(x,.47,0),Vector3(.38,1.34,.4),Color("917964"))
+		b.box(Vector3(x,1.16,0),Vector3(.47,.12,.49),LIGHT)
+	for x in 11:b.box(Vector3((x-5)*.31,1.06,0),Vector3(.05,.38,.05),TYRE)
+	b.box(Vector3(0,1.25,0),Vector3(3.72,.06,.07),TYRE)
+
+static func shelter(b):
+	var blue=Color("156678")
+	for x in [-1.86,1.86]:
+		b.box(Vector3(x,1.27,-.28),Vector3(.13,2.69,.13),TYRE)
+		b.box(Vector3(x,.27,0),Vector3(.12,.54,.63),TYRE)
+	b.box(Vector3(0,2.58,0),Vector3(4.37,.18,1.65),blue)
+	b.box(Vector3(0,2.43,.8),Vector3(4.38,.19,.09),Color("e5af40"))
+	b.box(Vector3(0,.56,0),Vector3(3.84,.12,.54),Color("a67448"))
+	b.box(Vector3(0,1.08,-.28),Vector3(3.77,.29,.09),Color("a67448"))
+	b.box(Vector3(1.38,1.66,-.26),Vector3(.85,1.34,.11),LIGHT)
+	for k in 5:b.box(Vector3(1.38,1.94-.15*k,-.19),Vector3(.64,.05,.04),blue)
+	b.box(Vector3(-1.86,2.85,0),Vector3(.87,.69,.12),blue)
+	b.box(Vector3(-1.86,2.87,.08),Vector3(.54,.37,.06),LIGHT)
+	b.box(Vector3(-1.86,2.92,.12),Vector3(.44,.16,.04),GLASS)

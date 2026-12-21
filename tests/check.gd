@@ -92,6 +92,7 @@ func run():
 	streaming_tests(g)
 	controls_tests(g,h)
 	walk_tests(g,h)
+	street_tests(g)
 	breakable_tests(g)
 	await snow_tests(g,h)
 	weather_tests(g)
@@ -432,6 +433,57 @@ func teleport(g,p:Vector2,dir:=Vector2.UP):
 	g.aim=L.xyz(p)
 	g.camera.position=g.aim+g.camera.basis.z*53.
 	g.scene.finish()
+
+func street_tests(g):
+	var town=L.node(2,0)
+	var dir=Vector2.from_angle(town.angle)
+	var curb=Vector2(-dir.y,dir.x)
+	var centre=town.p-curb*39.
+	var start=centre-dir*30.
+	teleport(g,start,dir)
+	var s=g.scene
+	var net=s.settlement
+	var counts={}
+	for solid in s.obstacles:
+		var cm=roundi(solid.z*100.)
+		if cm in [87,48,21,39]:counts[cm]=counts.get(cm,0)+1
+	print("Street collision samples ",counts," spans ",net.wires.size())
+	test(counts.size()==4,"cars, bins, garden walls and bus stops have collision shapes")
+	var driver=Handling.new()
+	driver.surfaces=s.obstacles
+	driver.reset(start,Vector2.UP.angle_to(dir))
+	driver.v=dir*10.
+	var contact=false
+	for frame in 600:
+		driver.step(dt,.43,0.,false)
+		if driver.hit>0.:contact=true
+	test(not contact and (driver.p-start).dot(dir)>45.,"drive down a built-up street past parked vehicles")
+	var a=g.walker
+	a.start(g)
+	var walk_start=start-curb*5.79
+	a.hero.p=walk_start
+	for frame in 1060:
+		if a.gathered.distance_to(a.hero.p)>10.:a.gather(a.hero.p,s.version)
+		a.move(dir*.05)
+	print("Pavement ",(a.hero.p-walk_start).dot(dir))
+	test((a.hero.p-walk_start).dot(dir)>51.,"walk the pavement past the street furniture")
+	a.exit()
+	test(net.wires.size()>0,"streamed utility poles connect")
+	if net.wires.is_empty():return
+	var wire=net.wires[0]
+	var ends=wire.get_meta("ends")
+	var pole=net.poles[ends[0]]
+	var owner=s.key_of(Vector2(pole.base.x,pole.base.z))
+	var impact={"hit":15.,"energy":2.,"struck":pole.solid,"point":Vector2.ZERO,"p":start,"inward":Vector2.RIGHT,"yaw":0.}
+	net.strike(impact,s)
+	test(not wire.visible,"a broken pole drops its wires")
+	net.restore(s)
+	test(wire.visible,"repair restores the power span")
+	var total=net.wires.size()
+	s.unload(owner)
+	test(not net.wires.has(wire) and not net.poles.has(ends[0]),"unloading a pole removes its spans")
+	s.apply(s.generate(owner))
+	test(net.wires.size()==total,"reloading a tile reconnects wires exactly once")
 
 func streaming_tests(g):
 	var s=g.scene

@@ -86,6 +86,47 @@ func dent(obj):
 
 # Breakables arrive from chunk generation as specs (world/props.gd) and are made here,
 # on the main thread. forget() removes them when their chunk unloads.
+# Join consecutive stations on the same road even if chunks arrive in reverse.
+# Store keys, not references to neighbours, so unloading cannot retain a tile.
+var poles={}
+func connect_pole(item,spec):
+	var key=spec.station
+	item.station=key
+	item.arm=spec.arm
+	item.high=spec.high
+	poles[key]=item
+	for step in [-1,1]:
+		var next=key+Vector4i(0,0,0,step)
+		if not poles.has(next):continue
+		var other=poles[next]
+		if item.high!=other.high:continue
+		var batch=Batch.new()
+		for side in ([-1.,1.] if item.high else [0.]):
+			var up=Vector3.UP*(6.14 if item.high else 4.01)
+			var a=item.base+up+item.arm*side
+			var b=other.base+up+other.arm*side
+			var prev=a
+			for j in range(1,9):
+				var t=j/8.
+				var point=a.lerp(b,t)-Vector3.UP*(4.*t*(1.-t)*(.83 if item.high else .39))
+				batch.rod(prev,point,.037,Color("272525"),4,-1.,false)
+				prev=point
+		var wire=batch.put(root,mat,false)
+		wire.set_meta("ends",[key,next])
+		item.wires.append(wire)
+		other.wires.append(wire)
+		wires.append(wire)
+		if other.health<other.strength:wire.hide()
+
+func disconnect_pole(item):
+	poles.erase(item.station)
+	for wire in item.wires:
+		for end in wire.get_meta("ends"):
+			if poles.has(end):poles[end].wires.erase(wire)
+		wires.erase(wire)
+		wire.queue_free()
+	item.wires.clear()
+
 func place(spec:Dictionary,scene)->Dictionary:
 	var item=register(spec.batch,spec.p,spec.kind)
 	item.strength=spec.get("strength",1.)
@@ -95,6 +136,7 @@ func place(spec:Dictionary,scene)->Dictionary:
 		entries[s]=item
 		item.solids.append(s)
 	if spec.kind=="pole":item.solid=spec.solids[0]
+	if spec.has("station"):connect_pole(item,spec)
 	if spec.has("loose"):
 		var loose=spec.loose
 		for i in loose.verts.size():loose.verts[i]-=item.base
@@ -109,6 +151,7 @@ func place(spec:Dictionary,scene)->Dictionary:
 
 func forget(items:Array):
 	for item in items:
+		if item.has("station"):disconnect_pole(item)
 		structures.erase(item)
 		moving.erase(item)
 		if item.paint!=null:damaged.erase(item.paint)

@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 #include "res://world/light.gdshaderinc"
-// UV.x tags the surface (see world/batch.gd): 1 leaves, 2 needles, 3 rock, 4 grass.
+// UV.x tags the surface (see world/batch.gd): 1 leaves, 2 needles, 3 rock, 4 grass, 5 street objects.
 // UV.y is a random value per object.
 varying vec3 up_normal;
 void vertex(){
@@ -23,9 +23,9 @@ void fragment(){
 			c=mix(c,vec3(.4,.35,.31)*(.75+.5*UV.y),winter);
 			float h=fract(sin(dot(floor(pos*3.3),vec3(12.99,78.23,37.71)))*43758.55);
 			if(h<winter*.5)discard;
-		}else if(kind>3.5){
+		}else if(kind>3.5 && kind<4.5){
 			c=mix(c,vec3(.74,.55,.3)*lum*1.7,fall*.6);
-		}else if(kind>2.5){
+		}else if(kind>2.5 && kind<3.5){
 			// Moss on the tops of shaded rocks away from the coast.
 			float moss=smoothstep(.45,.9,up_normal.y)*(1.-line);
 			c=mix(c,vec3(.36,.42,.26)*(lum*2.4),moss*.3);
@@ -34,7 +34,7 @@ void fragment(){
 		float cover=line*smoothstep(.18,.5,facing);
 		// Needles hold snow in clumps; the drooping tips stay green.
 		if(kind>1.5 && kind<2.5)cover=line*smoothstep(.42,.72,facing+.28*sin(pos.x*5.3+pos.y*7.1)*sin(pos.z*4.7-pos.y*3.3));
-		if(kind>3.5)cover=line*.85;
+		if(kind>3.5 && kind<4.5)cover=line*.85;
 		c=mix(c,vec3(.86,.91,.98)*(.9+.1*up_normal.y),cover);
 	}
 	ALBEDO=c;

@@ -257,7 +257,7 @@ static func add_edge(e):
 		var kind=e.kind
 		var mid=(a+b)*.5
 		if (urban_start and mid.distance_to(pts[0])<120.) or (urban_end and mid.distance_to(pts[-1])<120.):kind=PAVING
-		var seg=PackedFloat32Array([a.x,a.y,b.x,b.y,hs[k],hs[k+1],kind,arc,float(e.id.z>=10)])
+		var seg=PackedFloat32Array([a.x,a.y,b.x,b.y,hs[k],hs[k+1],kind,arc,float(e.id.z>=10),e.id.x,e.id.y,e.id.z])
 		arc+=a.distance_to(b)
 		var lo=(Vector2(minf(a.x,b.x),minf(a.y,b.y))-Vector2(33,33))/BUCKET
 		var hi=(Vector2(maxf(a.x,b.x),maxf(a.y,b.y))+Vector2(33,33))/BUCKET

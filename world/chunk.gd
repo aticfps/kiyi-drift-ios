@@ -6,6 +6,7 @@ const L=preload("res://world/land.gd")
 const Batch=preload("res://world/batch.gd")
 const Flora=preload("res://world/flora.gd")
 const Props=preload("res://world/props.gd")
+const Street=preload("res://world/street.gd")
 const Avenue=preload("res://world/avenue.gd")
 const SIZE:=64.
 const N:=32
@@ -106,6 +107,7 @@ func neighbourhood():
 			var zone=Avenue.zone(town,i,j,yaw)
 			if zone!="" and Avenue.fits(p,yaw):
 				props.append(Avenue.build(local,p,yaw,near(p)[2],zone))
+				Street.populate(self,props.back(),yaw,town,i,j)
 				continue
 			if local.randf()>[0.,.53,.71,.91][town.size]:continue
 			var h=L.y(p)
@@ -119,6 +121,7 @@ func neighbourhood():
 			if not valid:continue
 			var spec=Props.house(local,p,yaw,near(p)[2],town,i,j)
 			props.append(spec)
+			Street.populate(self,spec,yaw,town,i,j)
 
 func roadside():
 	for s in road_segments():
@@ -137,10 +140,10 @@ func roadside():
 			while t<arc+length:
 				var p=a+dir*(t-arc)
 				var n=int(t/spacing)
-				place_by_road(p,side,yaw,kind,spacing,n)
+				place_by_road(p,side,yaw,kind,spacing,n,s)
 				t+=spacing
 
-func place_by_road(p:Vector2,side:Vector2,yaw:float,kind:int,spacing:float,n:int):
+func place_by_road(p:Vector2,side:Vector2,yaw:float,kind:int,spacing:float,n:int,segment):
 	if not Rect2(origin,Vector2.ONE*SIZE).grow(9.).has_point(p):return
 	var flip=1. if n%2==0 else -1.
 	var town=L.nearest_node(p)
@@ -153,8 +156,9 @@ func place_by_road(p:Vector2,side:Vector2,yaw:float,kind:int,spacing:float,n:int
 			if inside(q) and near(q)[3]>.55 and L.hash2(n,int(p.y),6)<.5 and clear(q,3.8):props.append(Props.sapling(rng,q,near(q)[2]))
 		21.:
 			if kind!=L.PAVING or not in_town:return
-			var q=p+side*flip*5.2
-			if inside(q) and clear(q,4.9):props.append(Props.lamp(q,near(q)[2]))
+			var q=p+side*5.2
+			if inside(q) and clear(q,4.9):
+				add_pole(Props.lamp(q,near(q)[2]),segment,n,Vector3.ZERO)
 		26.:
 			if kind==L.DIRT or in_town:return
 			for f in [-1.,1.]:
@@ -163,12 +167,21 @@ func place_by_road(p:Vector2,side:Vector2,yaw:float,kind:int,spacing:float,n:int
 		42.:
 			if kind!=L.GRAVEL or in_town:return
 			var q=p+side*7.5
-			if inside(q) and clear(q,7.):props.append(Props.power_pole(q,yaw,near(q)[2]))
+			if inside(q) and clear(q,7.):
+				add_pole(Props.power_pole(q,yaw+PI*.5,near(q)[2]),segment,n,Vector3(-side.x,0,-side.y)*1.2)
 		90.:
 			var q=p+side*flip*8.5
 			if not inside(q) or in_town:return
 			var s=near(q)
 			if s[3]>.5 and clear(q,7.):props.append(Props.pile(rng,q,yaw+rng.randf_range(-.3,.3),2+n%2,s[2]))
+
+func add_pole(spec,segment,index,arm):
+	spec.high=arm!=Vector3.ZERO
+	spec.arm=arm
+	spec.station=Vector4i(int(segment[9]),int(segment[10]),int(segment[11]),index)
+	# Rural poles and street lights have different spacing, even along the same road.
+	if spec.high:spec.station.w=-index-1
+	props.append(spec)
 
 # Away from water and from any road but the one we are beside.
 func clear(q:Vector2,min_road:float)->bool:

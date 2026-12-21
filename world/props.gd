@@ -323,7 +323,7 @@ static func post(p:Vector2,chill:float)->Dictionary:
 	b.box(a+Vector3.UP*.66,Vector3(.15,.23,.15),Color("b63520"))
 	return {"kind":"pole","batch":b,"p":p,"solids":[Vector3(p.x,p.y,.13)],"strength":.35}
 
-# Wooden power pole with a cross arm. No wires: they would cross chunk borders.
+# Wooden power pole with a cross arm. Spans are connected after both poles load.
 static func power_pole(p:Vector2,yaw:float,chill:float)->Dictionary:
 	var b=Batch.new()
 	b.chill=chill
