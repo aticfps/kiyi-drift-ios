@@ -10,23 +10,46 @@ const FONT={"A":[2,5,7,5,5],"C":[7,4,4,4,7],"E":[7,4,6,4,7],"F":[7,4,6,4,4],
 	"I":[7,2,2,2,7],"K":[5,5,6,5,5],"L":[4,4,4,4,7],"M":[5,7,7,5,5],
 	"N":[5,7,7,7,5],"O":[7,5,5,5,7],"R":[6,5,6,5,5],"S":[7,4,7,1,7],
 	"T":[7,2,2,2,2],"V":[5,5,5,5,2],"Z":[7,1,2,4,7],"U":[5,5,5,5,7],"P":[6,5,6,4,4],
-	"B":[6,5,6,5,6],"D":[6,5,5,5,6],"Y":[5,5,2,2,2],"G":[7,4,5,5,7],"H":[5,5,7,5,5]}
+	"B":[6,5,6,5,6],"D":[6,5,5,5,6],"Y":[5,5,2,2,2],"G":[7,4,5,5,7],"H":[5,5,7,5,5],
+	"J":[1,1,1,5,7],"W":[5,5,7,7,5],"X":[5,5,2,5,5]," ":[0,0,0,0,0],"-":[0,0,7,0,0],".":[0,0,0,0,2],
+	"0":[7,5,5,5,7],"1":[2,6,2,2,7],"2":[7,1,7,4,7],"3":[7,1,3,1,7],"4":[5,5,7,1,1],
+	"5":[7,4,7,1,7],"6":[7,4,7,5,7],"7":[7,1,1,2,2],"8":[7,5,7,5,7],"9":[7,5,7,1,7]}
+# Turkish letters: the base glyph and a mark above or below it.
+const MARKS={"Ç":["C","under"],"Ş":["S","under"],"Ö":["O","dots"],"Ü":["U","dots"],"Ğ":["G","bar"],"İ":["I","dot"]}
 
 static func panel(b,x,y,z,w,h,col):
 	var a=Vector3(x-w*.5,y-h*.5,z)
 	b.quad(a,a+Vector3.RIGHT*w,a+Vector3.RIGHT*w+Vector3.UP*h,a+Vector3.UP*h,col)
 
-static func board(b,x,y,z,label,size:=1.):
+static func board(b,x,y,z,label,size:=1.,col:=Color(0,0,0,0)):
 	var scale=.092*size
-	panel(b,x,y,z,3.82*size,.81*size,Color(SIGNS[label]))
+	if col.a==0.:col=Color(SIGNS[label])
+	panel(b,x,y,z,maxf(3.82*size,(label.length()*4+3)*scale),.81*size,col)
+	text(b,x,y,z+.025,label,scale,IVORY)
+
+# Blocky text centred on (x, y), facing +Z.
+static func text(b,x,y,z,label:String,scale:float,col:Color):
 	for k in label.length():
-		var glyph=FONT[label[k]]
+		var ch=label[k]
+		var mark=""
+		if MARKS.has(ch):
+			mark=MARKS[ch][1]
+			ch=MARKS[ch][0]
+		var glyph=FONT.get(ch,FONT[" "])
+		var left=(k*4-(label.length()*4-1)*.5)*scale
 		for j in 5:
 			var run=-1
 			for i in 4:
 				var lit=i<3 and (glyph[j]&(4>>i))!=0
 				if lit and run<0:run=i
 				if not lit and run>=0:
-					var sx=(k*4+(i+run)*.5-(label.length()*4-1)*.5)*scale
-					panel(b,x+sx,y+(2-j)*scale,z+.025,(i-run)*scale,scale*1.01,IVORY)
+					var sx=left+(i+run)*.5*scale
+					panel(b,x+sx,y+(2-j)*scale,z,(i-run)*scale,scale*1.01,col)
 					run=-1
+		match mark:
+			"under":panel(b,x+left+1.5*scale,y-3.1*scale,z,scale*.7,scale*.7,col)
+			"dots":
+				panel(b,x+left+.5*scale,y+3.1*scale,z,scale*.7,scale*.7,col)
+				panel(b,x+left+2.5*scale,y+3.1*scale,z,scale*.7,scale*.7,col)
+			"bar":panel(b,x+left+1.5*scale,y+3.1*scale,z,scale*2.4,scale*.5,col)
+			"dot":panel(b,x+left+1.5*scale,y+3.1*scale,z,scale*.7,scale*.7,col)

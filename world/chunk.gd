@@ -41,6 +41,7 @@ func build(k:Vector2i)->Dictionary:
 	roadside()
 	Roads.bridges(self)
 	Roads.markings(self)
+	Roads.town_signs(self)
 	scatter()
 	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props}
 

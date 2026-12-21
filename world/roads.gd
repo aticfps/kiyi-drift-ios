@@ -5,6 +5,9 @@ extends RefCounted
 # start point, at fixed arc-length steps, so neighbouring chunks never double them.
 const L=preload("res://world/land.gd")
 const Decay=preload("res://world/decay.gd")
+const Sign=preload("res://world/sign.gd")
+const Identity=preload("res://world/identity.gd")
+const Batch=preload("res://world/batch.gd")
 
 const STEP:=3.
 const RAIL:=L.BRIDGE_HALF+.25
@@ -95,7 +98,7 @@ static func decal(b,c:Vector2,u:Vector2,v:Vector2,col:Color,lift:=.035):
 	else:b.quad(a,e,f,g,col)
 
 # Where paved roads cross, from the segments around the chunk.
-static func crossings(chunk,paved:Array)->Array:
+static func crossings(chunk,paved:Array,dirs:=[])->Array:
 	var out=[]
 	for i in paved.size():
 		var s=paved[i]
@@ -114,7 +117,9 @@ static func crossings(chunk,paved:Array)->Array:
 			var known=false
 			for k in out:
 				if k.distance_to(x)<3.:known=true
-			if not known:out.append(x)
+			if not known:
+				out.append(x)
+				dirs.append([ab.normalized(),cd.normalized()])
 	return out
 
 static func markings(chunk):
@@ -125,7 +130,8 @@ static func markings(chunk):
 	var b=chunk.flat
 	var old=b.tag
 	b.tag=Vector2(5.,.2)
-	var junctions=crossings(chunk,paved)
+	var dirs=[]
+	var junctions=crossings(chunk,paved,dirs)
 	var wear=Decay.condition_at(chunk.origin+Vector2.ONE*32.)
 	var paint=PAINT.lerp(Color("5a5a5c"),wear*.45)
 	for s in paved:
@@ -197,3 +203,106 @@ static func markings(chunk):
 					if L.hash2(int(c.x*3.)+k,int(c.y*3.),903)<wear*.35:continue
 					decal(b,c+side*off,dir*1.4,side*.24,paint)
 	b.tag=old
+	# Dead traffic lights on two opposite corners of each crossing.
+	for n in junctions.size():
+		var x=junctions[n]
+		var u=dirs[n][0]
+		var v=dirs[n][1]
+		for sg in [-1.,1.]:
+			var spot=x+(u*sg+v*sg).normalized()*7.6
+			if not chunk.inside(spot) or absf(L.road_at(spot)[0])<4.7 or chunk.on_forecourt(spot):continue
+			chunk.props.append(traffic_light(spot,-u*sg,-v*sg,wear,chunk.near(spot)[2]))
+
+# --- Town limits -----------------------------------------------------------------------
+
+const ENDS=[Vector2i.ZERO,Vector2i(1,0),Vector2i(0,1),Vector2i(1,1)]
+const LIMIT_BLUE:=Color("1f4f8f")
+
+# Name board where each through road enters a town, on the right for drivers coming
+# in, with the population below; its back shows the name struck through in red. A
+# round 50 limit stands a little further out.
+static func town_signs(chunk):
+	for s in chunk.road_segments():
+		if s[8]!=0.:continue
+		var a=Vector2(s[0],s[1])
+		var e=Vector2(s[2],s[3])
+		var start=Vector2i(int(s[9]),int(s[10]))
+		for cell in [start,start+ENDS[int(s[11])]]:
+			var town=L.node(cell.x,cell.y)
+			if town.is_empty() or town.size<1:continue
+			var r=town.radius+12.
+			var da=a.distance_to(town.p)
+			var de=e.distance_to(town.p)
+			if (da<r)==(de<r):continue
+			# Where the segment crosses the circle, and the way in.
+			var t=(r-da)/(de-da)
+			var x=a.lerp(e,t)
+			var inward=(e-a).normalized()*(1. if de<da else -1.)
+			var right=-inward.orthogonal()
+			var face=-inward
+			var yaw=atan2(-face.x,face.y)
+			var spot=x+right*5.6
+			if chunk.inside(spot) and clear(chunk,spot):
+				chunk.props.append(name_sign(spot,yaw,town,chunk.near(spot)[2]))
+				chunk.forecourts.append(Vector3(spot.x,spot.y,3.))
+			spot=x-inward*14.+right*5.2
+			if chunk.inside(spot) and clear(chunk,spot):
+				chunk.props.append(limit_sign(spot,yaw,chunk.near(spot)[2]))
+				chunk.forecourts.append(Vector3(spot.x,spot.y,1.5))
+
+static func clear(chunk,p:Vector2)->bool:
+	return not chunk.on_forecourt(p) and absf(L.road_at(p)[0])>=4.8 and L.dist(p)>2.
+
+static func name_sign(p:Vector2,yaw:float,town:Dictionary,chill:float)->Dictionary:
+	var b=Batch.new()
+	b.chill=chill
+	b.tag=Vector2(5.,.25)
+	var name=L.upper(town.name)
+	var size=.82
+	var scale=.092*size
+	var w=maxf(3.82*size,(name.length()*4+3)*scale)
+	for x in [-w*.5+.35,w*.5-.35]:b.box(Vector3(x,1.3,0),Vector3(.07,2.6,.07),Color("9aa0a4"))
+	b.box(Vector3(0,2.2,0),Vector3(w+.06,.81*size+.06,.05),Color("c8ccd0"))
+	Sign.board(b,0.,2.2,.05,name,size,LIMIT_BLUE)
+	var pop="NÜFUS "+str(Identity.of(town).population)
+	b.box(Vector3(0,1.62,0),Vector3(maxf(3.82*.6,(pop.length()*4+3)*.092*.6)+.06,.81*.6+.06,.05),Color("c8ccd0"))
+	Sign.board(b,0.,1.62,.05,pop,.6,LIMIT_BLUE)
+	# The way out: the same name, struck through.
+	var back=b.verts.size()
+	Sign.board(b,0.,2.2,.05,name,size,LIMIT_BLUE)
+	b.box(Vector3(0,2.2,.085),Vector3(w*.98,.07,.01),Color("c0302a"),Basis(Vector3.BACK,.16))
+	b.place(back,Vector3.ZERO,Basis(Vector3.UP,PI),Vector3.ZERO)
+	b.place(0,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
+	return {"kind":"pole","batch":b,"p":p,"solids":[Vector3(p.x,p.y,minf(w*.4,1.6))],"strength":.8,"sign":"name"}
+
+static func limit_sign(p:Vector2,yaw:float,chill:float)->Dictionary:
+	var b=Batch.new()
+	b.chill=chill
+	b.tag=Vector2(5.,.25)
+	b.box(Vector3(0,1.1,0),Vector3(.07,2.2,.07),Color("9aa0a4"))
+	b.rod(Vector3(0,2.15,-.02),Vector3(0,2.15,.03),.36,Color("c0302a"),12)
+	b.rod(Vector3(0,2.15,.03),Vector3(0,2.15,.04),.28,Color("ece8e0"),12)
+	Sign.text(b,0.,2.15,.045,"50",.07,Color("1a1a1a"))
+	b.place(0,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
+	return {"kind":"pole","batch":b,"p":p,"solids":[Vector3(p.x,p.y,.12)],"strength":.4}
+
+# A signal post on a corner, one head toward each road; the lamps have long gone dark
+# and some posts lean after a knock.
+static func traffic_light(p:Vector2,face_a:Vector2,face_b:Vector2,wear:float,chill:float)->Dictionary:
+	var b=Batch.new()
+	b.chill=chill
+	b.tag=Vector2(5.,.3+.5*wear)
+	var grey=Color("4a4e50")
+	b.box(Vector3(0,1.7,0),Vector3(.12,3.4,.12),grey)
+	for face in [face_a,face_b]:
+		var start=b.verts.size()
+		b.box(Vector3(0,3.,.2),Vector3(.32,.95,.22),Color("2a2c2d"))
+		b.box(Vector3(0,3.5,.24),Vector3(.38,.06,.3),Color("2a2c2d"))
+		var lamps=[Color("4a1c18"),Color("4a3a16"),Color("1c3a22")]
+		for k in 3:b.rod(Vector3(0,3.3-k*.3,.31),Vector3(0,3.3-k*.3,.33),.1,lamps[k],8)
+		var yaw=atan2(-face.x,face.y)
+		b.place(start,Vector3.ZERO,Basis(Vector3.UP,-yaw),Vector3.ZERO)
+	var lean=L.hash2(int(p.x*7.),int(p.y*7.),905)
+	if lean<.3*wear:b.place(0,Vector3.ZERO,Basis(Vector3(face_a.x,0,face_a.y),.25*(lean/.3+.3)),Vector3.ZERO)
+	b.place(0,Vector3.ZERO,Basis.IDENTITY,L.xyz(p))
+	return {"kind":"pole","batch":b,"p":p,"solids":[Vector3(p.x,p.y,.14)],"strength":.7,"sign":"signal"}
