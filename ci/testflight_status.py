@@ -9,6 +9,7 @@ It never submits for external review, never changes export compliance and
 never touches App Store distribution. It only reads build state and, once the
 build is valid, links it to the internal group named in TF_GROUP.
 """
+import base64
 import json
 import os
 import sys
@@ -26,16 +27,51 @@ GROUP = os.environ.get("TF_GROUP", "Kıyı Drift Dahili")
 WAIT_MINUTES = int(os.environ.get("TF_WAIT_MINUTES", "30"))
 
 
+def signing_key(raw):
+    """Accept the key as PEM, PEM with collapsed newlines, base64 of a PEM,
+    bare base64 body, or @file:/@env: references. Only its shape is logged."""
+    raw = raw.strip()
+    if raw.startswith("@file:"):
+        raw = open(os.path.expanduser(raw[6:])).read().strip()
+    elif raw.startswith("@env:"):
+        raw = os.environ.get(raw[5:], "").strip()
+    raw = raw.replace("\\n", "\n").replace("\r", "")
+    if "BEGIN" not in raw:
+        try:
+            decoded = base64.b64decode(raw, validate=False).decode("utf-8", "ignore")
+            if "BEGIN" in decoded:
+                raw = decoded.strip()
+        except ValueError:
+            pass
+    body = raw
+    if "BEGIN" in raw:
+        body = raw.split("-----", 2)[2].split("-----END", 1)[0]
+    body = "".join(body.split())
+    pem = "-----BEGIN PRIVATE KEY-----\n" + "\n".join(body[i:i + 64] for i in range(0, len(body), 64)) + "\n-----END PRIVATE KEY-----\n"
+    return pem
+
+
+def describe_key(raw):
+    return f"len={len(raw)} begin={'BEGIN' in raw} newlines={raw.count(chr(10))} escaped_newlines={raw.count(chr(92) + 'n')} ref={raw.strip()[:1] == '@'}"
+
+
+KEY = None
+
+
 def token():
+    global KEY
     names = ["APP_STORE_CONNECT_ISSUER_ID", "APP_STORE_CONNECT_KEY_IDENTIFIER", "APP_STORE_CONNECT_PRIVATE_KEY"]
     missing = [n for n in names if not os.environ.get(n)]
     if missing:
         print("RESULT credentials_missing " + ",".join(missing))
         sys.exit(2)
+    if KEY is None:
+        print("key shape", describe_key(os.environ[names[2]]), flush=True)
+        KEY = signing_key(os.environ[names[2]])
     now = int(time.time())
     return jwt.encode(
         {"iss": os.environ[names[0]], "iat": now, "exp": now + 900, "aud": "appstoreconnect-v1"},
-        os.environ[names[2]].replace("\\n", "\n"),
+        KEY,
         algorithm="ES256",
         headers={"kid": os.environ[names[1]], "typ": "JWT"},
     )
