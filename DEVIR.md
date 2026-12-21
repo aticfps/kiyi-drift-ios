@@ -2,14 +2,15 @@
 
 ## ŞU ANKİ DURUM (en güncel; önce bunu oku)
 
-- **Build 15 TestFlight’ta aktif.** 21 Aralık 2026 saat 23.46’da (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #13](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50891742129) tek denemede `macos-26` üzerinde başarılı oldu. Kaynak `main` dalındaki `b63aa97`. Build 15'i tekrar gönderme.
-- **4–8. aşamalar yalnızca `claude/amazing-bohr-8von8w` dalında.** Build 15 bu değişiklikleri içermiyor. Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 189 kontrol geçti, `FAILURES=0`.
-- **8. aşamanın kod tarafı bitti, cihaz ölçümü açık.** iPhone XS Max üzerinde hiçbir şey ölçülmedi. 60 FPS iddia etme. Yeni derleme gerekiyor.
+- **Build 16 TestFlight’ta aktif.** 22 Aralık 2026 saat 02.28’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #14](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50921564820), `macos-26`, tek deneme. Kaynak `main` dalındaki `d581808`; 1–8. aşamaların hepsi içinde. Build 16'yı tekrar gönderme, sonraki numara 17.
+- Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
+- **Godot 4.8** ile 189 kontrol geçti (yerelde ve derleme makinesinde), `FAILURES=0`.
+- **8. aşamanın kod tarafı bitti, cihaz ölçümü bekleniyor.** iPhone XS Max üzerinde hiçbir şey ölçülmedi. 60 FPS iddia etme.
+- Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
 
 ### Yeni oturum için iş sırası
 
-1. **Cihaz ölçümü.** Yeni derleme oyuncuya ulaşınca 10 dakika kadar sürmesini, sonra duraklatıp sağ alttaki ölçüm kutusunun ekran görüntüsünü göndermesini iste. İlk dakika ile son dakika farkı ısınmayı gösterir. Bellek bu kutuda yok (dağıtım derlemesinde Godot statik belleği saymaz).
+1. **Cihaz ölçümü.** Build 16 ile oyuncunun 10 dakika kadar sürmesini, sonra duraklatıp sağ alttaki ölçüm kutusunun ekran görüntüsünü göndermesini iste. İlk dakika ile son dakika farkı ısınmayı gösterir. Bellek bu kutuda yok (dağıtım derlemesinde Godot statik belleği saymaz).
 2. **Sonuca göre.** Kare süresi sürekli yüksekse önce gölgelere bak (aşağıda). Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült.
 3. **Sonra önerilen sıra.** Komşu parçalardan taşan ağaçlar ve çıkmaz sokaklar, Yazıçay meydanı, gölgede kaybolan kümesler. Yeni bölge seçimi yapılmadı.
 
