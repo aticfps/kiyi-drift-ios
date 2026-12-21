@@ -10,7 +10,7 @@ Sonraki oturum için. Oyuncuyla kısa Türkçe konuş. Her main birleştirmesi v
   - Araba 2,5 m/s altındayken **İN** düğmesi çıkar. Haritanın her yerinde yürünür, düşman ve silah yoktur (`drive/ambush.gd` içindeki `roam` modu). Arabanın yanında **BİN** ile dönülür. Yürümek hikâye kaydını değiştirmez.
 - Yeni modeller `world/flora.gd` içinde: çam, yapraklı ağaç, köşeli kayalar.
   - Kar, sonbahar rengi, kışın yaprak dökme ve yosun `world/objects.gdshader` içinde mevsime göre hesaplanır. Yüzey türü `Batch.tag` ile UV'ye yazılır.
-- Yağan kar 3B: `world/snowfall.gd` ve `world/snowfall.gdshader`. HUD'daki kar noktaları kaldırıldı.
+- Yağan kar yeniden 2B oldu (oyuncunun isteği). `drive/touch.gd` içindeki `snow_flakes()` ekrana düz taneler çizer. 3B `world/snowfall.*` silindi.
 - Testler: 90 PASS, `FAILURES=0`.
 
 ## Derleme durumu

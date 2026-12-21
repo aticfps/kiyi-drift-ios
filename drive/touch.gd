@@ -131,11 +131,22 @@ func arrow(p,angle,col,scale_factor=1.):
 	for v in [Vector2(-6,-10),Vector2(5,0),Vector2(-6,10)]:pts.append(p+v.rotated(angle)*scale_factor)
 	draw_polyline(pts,col,4.,true)
 
+func snow_flakes()->int:
+	if mode!="drive" or game.sim.p.y<=125.:return 0
+	return int(game.L.snow(game.sim.p,game.sim.winter)*105.)
+
 func _draw():
 	if not game:return
 	if mode=="foot":
 		foot_draw()
 		return
+	# Falling snow is drawn flat over the view, drifting against the car's motion.
+	var flakes=snow_flakes()
+	var t=game.sim.elapsed
+	for i in flakes:
+		var x0=fposmod(i*149.81+t*24.+11.*sin(i+t)-game.sim.p.x*7.,size.x)
+		var y0=fposmod(i*57.17+t*(39.+i%27)-game.sim.p.y*7.,size.y)
+		draw_circle(Vector2(x0,y0),.6+.32*(i%4),Color(1.,1.,1.,.76),true,-1.,true)
 	var h=size.y*.5
 	var x=size.x*.5
 	if mode!="drive":

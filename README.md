@@ -125,7 +125,7 @@ Son komut yaklaşık 14 saniyelik otomatik sürüşü açar. Normal açılışta
 - `drive/engine_audio.gd` motor döngülerini devir ve gaza, lastik sesini zemin türü, kayma ve kara göre karıştırır. Havadayken lastik sesi kesilir. Gece cırcır böcekleri duyulur.
 - `world/land.gd` ile `world/scenery.gd` kıyı, kum tepeleri, kayalar ve kulübeyi üretir. Derin suya doğru yaklaşık 2,5 metrelik sınır ve düşük hızda kıyıya dönüş yardımı bulunur. Haritanın dış kenarlarında sürüş sınırı vardır.
 - `world/flora.gd` çam, yapraklı ağaç ve kaya modellerini düz yüzlü olarak üretir. Kar örtüsü, sonbahar rengi, kışın yaprağını döken ağaçlar ve kayalardaki yosun `world/objects.gdshader` içinde mevsime ve yüzeyin yukarı bakışına göre hesaplanır. Kış vadiye indiğinde ağaçlar da karlanır.
-- `world/snowfall.gd` yağan karı 3B tanecikler olarak çizer. Tanelerin konumu shader içinde zamandan hesaplanır, rüzgâr yavaşça döner. Kar piksel filtresinden ve paletten geçer, gece farların içinde parlar.
+- Yağan kar `drive/touch.gd` içinde ekrana düz taneler olarak çizilir. Tane sayısı arabanın bulunduğu yerdeki kar miktarına göre artar. Taneler arabanın hareketinin tersine kayar.
 - `drive/cloud.gd` ön ve arka teker izleri ile iki ayrı toz kaynağını yönetir. Bellek kullanımı için eski izler sırayla silinir. Kum yüzeyi kalıcı olarak oyulmaz.
 - `tests/check.gd` 90 kontrol içerir. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
 

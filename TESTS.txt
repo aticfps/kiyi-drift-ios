@@ -26,7 +26,7 @@ PASS forest and mountain region names
 PASS snow holds on high ground in summer
 PASS drive the forest track to the logging camp
 PASS western region is walled in
-SCENE_READY ms=2391 solids=2377
+SCENE_READY ms=2408 solids=2377
 Menu home (896.0, 414.0) true
 PASS minor bump uses single recorded panel impact
 PASS chatter suppressed
@@ -41,7 +41,7 @@ PASS progressive rear breakaway on sand and snow
 PASS opposite lock arrests slide
 PASS snow shortcut leaves story untouched
 PASS snow falls in the pass
-PASS snowfall follows the view
+PASS no snow on the coast
 PASS clear run into powder
 PASS snow chunks replace beach spray
 Printed depth 0.91764705882353 center 0.0 residual 0.21376470588235
