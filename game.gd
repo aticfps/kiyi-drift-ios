@@ -90,6 +90,10 @@ func _ready():
 	camera.current=true
 	# The view is interpolated by hand so it can be snapped to the pixel grid afterwards.
 	camera.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var recorder=EyeRecorder.new()
+	recorder.game=self
+	recorder.process_physics_priority=1000
+	add_child(recorder)
 	scene.build(self)
 	scene.coast.set_shader_parameter("tracks",sim.pack.texture)
 	sim.surfaces=scene.obstacles
@@ -345,15 +349,25 @@ func jump_camera():
 	eye_to=camera.position
 	eye_shown=camera.position
 
+# Runs after every other physics callback, so it sees the camera each step wrote.
+class EyeRecorder extends Node:
+	var game
+	func _physics_process(_dt):game.record_eye()
+
+# Called once per physics step. Recording here, not per frame, keeps the blend correct
+# when a slow frame runs two or three steps at once (first effects, shader warm-up).
+func record_eye():
+	var written=camera.position!=eye_shown
+	eye_from=eye_to
+	if written:eye_to=camera.position
+	if eye_from.distance_to(eye_to)>4.:eye_from=eye_to
+
 # Physics writes camera.position at 120 Hz. Each frame it is blended between the last two
 # steps, then in pixel view snapped to whole texels so still scenery does not shimmer.
 # The leftover fraction slides the filtered image instead, keeping motion smooth.
-func place_camera():
-	if camera.position!=eye_shown:
-		eye_from=eye_to
-		eye_to=camera.position
-		if eye_from.distance_to(eye_to)>4.:eye_from=eye_to
-	var eye=eye_from.lerp(eye_to,Engine.get_physics_interpolation_fraction())
+func place_camera(fraction:=-1.):
+	if fraction<0.:fraction=Engine.get_physics_interpolation_fraction()
+	var eye=eye_from.lerp(eye_to,fraction)
 	var shift=Vector2.ZERO
 	if pixel.visible:
 		var texel=camera.size/pixel.material.get_shader_parameter("grid").y

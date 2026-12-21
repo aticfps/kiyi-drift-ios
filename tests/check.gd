@@ -266,6 +266,23 @@ func run():
 	test(not g.pixel.visible and g.paused,"disable pixel style")
 	touch(h,11,Vector2(h.size.x-230,42),true)
 	test(g.pixel.visible,"restore pixel style")
+	var shown=g.pixel.visible
+	g.pixel.visible=false
+	var base=g.camera.position
+	g.jump_camera()
+	# One slow frame runs three physics steps; the view must sit between the last two.
+	for k in range(1,4):
+		g.camera.position=base+Vector3(k,0,0)
+		g.record_eye()
+	g.place_camera(.5)
+	var blended=g.camera.position.x-base.x
+	g.camera.position=base+Vector3(4,0,0)
+	g.record_eye()
+	g.place_camera(.25)
+	test(is_equal_approx(blended,2.5) and is_equal_approx(g.camera.position.x-base.x,3.25),"camera blends the last two physics steps after a slow frame")
+	g.camera.position=base
+	g.jump_camera()
+	g.pixel.visible=shown
 	root.size=Vector2i(2688,1242)
 	g.fit_resolution()
 	var grid=g.pixel.material.get_shader_parameter("grid")
