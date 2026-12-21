@@ -94,7 +94,21 @@ jobs:
             <key>uploadSymbols</key><true/>
           </dict></plist>
           PLIST
-          xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$PWD/build/ipa" "${auth[@]}"
+          if ! xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$PWD/build/ipa" "${auth[@]}"; then
+            # Diagnose a rejected signature: export the same archive locally and check it.
+            sed -i '' 's#<string>upload</string>#<string>export</string>#' "$RUNNER_TEMP/export.plist"
+            xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$PWD/build/local" "${auth[@]}" > build/local.log 2>&1 || tail -n 30 build/local.log
+            ipa=$(ls "$PWD"/build/local/*.ipa 2>/dev/null | head -n 1 || true)
+            if [ -n "$ipa" ]; then
+              rm -rf build/check && mkdir build/check && (cd build/check && unzip -q "$ipa")
+              app=$(ls -d build/check/Payload/*.app | head -n 1)
+              codesign -dv --verbose=4 "$app" 2>&1 | grep -E "Authority|TeamIdentifier|Identifier=" || true
+              codesign -d -r- "$app" 2>&1 | tail -n 2 || true
+              codesign --verify --deep --strict --verbose=4 "$app" 2>&1 | tail -n 4 || true
+              echo "Authority bytes:"; codesign -dv --verbose=4 "$app" 2>&1 | grep -m1 Authority | xxd | head -n 6 || true
+            fi
+            exit 1
+          fi
       - name: Add the build to the internal group
         run: |
           "$RUNNER_TEMP/tf/bin/python" ci/testflight_status.py
