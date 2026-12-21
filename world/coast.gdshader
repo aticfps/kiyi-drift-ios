@@ -4,6 +4,7 @@ render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 // vertex is made of; this shader only paints it.
 //   UV.x  distance to open water in metres (negative in the sea, lakes and pools)
 //   UV.y  absolute distance across the nearest road
+//   CUSTOM0.x the same with a sign per side, for paint near the centre line
 //   UV2.x chill: how cold the place is; snow lies above 264..322 with season and storms
 //   UV2.y road kind (1 dirt, 2 gravel, 3 paving)
 //   COLOR forest, swamp, farmland, dryness
@@ -24,6 +25,7 @@ uniform float wetness=0.;
 // Lowers the glint threshold when 3D is drawn below panel resolution, so sparkles survive upscaling.
 uniform float sparkle=0.;
 varying float chill;
+varying float lane;
 
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 
@@ -31,6 +33,7 @@ void vertex(){
 	pos=VERTEX;
 	norm=NORMAL;
 	chill=UV2.x;
+	lane=CUSTOM0.x;
 }
 
 void fragment(){
@@ -80,7 +83,8 @@ void fragment(){
 	vec3 land=mix(sand,pasture,smoothstep(14.,26.,d+4.*(broad.r-.5))*(1.-wet*(1.-swamp)));
 
 	// Roads.
-	float across=abs(UV.y+.55*(broad.b-.5));
+	// Far out, two roads may meet with opposite signs; only trust the sign on the road.
+	float across=UV.y<4.?abs(lane+.55*(broad.b-.5)):abs(UV.y+.55*(broad.b-.5));
 	float kind=UV2.y;
 	if(kind>2.5 && across<16.){
 		vec2 blocks=p*vec2(1.52,2.62);

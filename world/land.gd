@@ -174,7 +174,30 @@ static func edges_of(i:int,j:int)->Array:
 	lock.unlock()
 	return out
 
-static func make_edges(i:int,j:int)->Array:
+# Roads from node (i,j) to other nodes, without the streets of the town itself.
+static var trunk_cache:={}
+static func trunks_of(i:int,j:int)->Array:
+	var key=Vector2i(i,j)
+	lock.lock()
+	var hit=trunk_cache.get(key)
+	lock.unlock()
+	if hit!=null:return hit
+	var out=make_trunks(i,j)
+	lock.lock()
+	if trunk_cache.size()>4000:trunk_cache.clear()
+	trunk_cache[key]=out
+	lock.unlock()
+	return out
+
+# Roads that reach node (i,j) but belong to a neighbour.
+static func incoming(i:int,j:int)->Array:
+	var out=[]
+	for d in [Vector2i(1,0),Vector2i(0,1),Vector2i(1,1)]:
+		for e in trunks_of(i-d.x,j-d.y):
+			if e.id.z==d.x+d.y*2:out.append(e)
+	return out
+
+static func make_trunks(i:int,j:int)->Array:
 	var out=[]
 	var a=node(i,j)
 	if a.is_empty():return out
@@ -193,6 +216,12 @@ static func make_edges(i:int,j:int)->Array:
 		if steep:continue
 		var kind=GRAVEL if a.size+b.size>=3 and hash2(i,j,60+dir.x)>.25 else DIRT
 		out.append({"id":Vector3i(i,j,dir.x+dir.y*2),"pts":line[0],"hs":hs,"kind":kind})
+	return out
+
+static func make_edges(i:int,j:int)->Array:
+	var out=trunks_of(i,j).duplicate()
+	var a=node(i,j)
+	if a.is_empty():return out
 	# Local streets share one frame with building lots. Leave intercity edges untouched.
 	if a.size==0:return out
 	var reach=[0.,65.,88.,127.][a.size]
@@ -222,16 +251,75 @@ static func make_edges(i:int,j:int)->Array:
 			for k in 12:
 				var start=a.angle+k*TAU/12.
 				street(out,a,Vector2.from_angle(start)*radius,Vector2.from_angle(start+TAU/12.)*radius,kind)
-	dead_ends(out,a,kind)
-	alleys(out,a)
+	var passing=incoming(i,j)
+	trim(out,a,passing+trunks_of(i,j))
+	dead_ends(out,a,kind,passing)
+	alleys(out,a,passing)
 	return out
+
+# A street whose loose end would brush a road between towns is cut back, lot by lot, to
+# where it has room, to its last junction or to where it runs into that road. Ends that
+# meet the road squarely stay.
+static func trim(out:Array,town:Dictionary,passing:Array):
+	var streets=out.filter(func(e):return e.id.z>=10)
+	for e in streets:
+		for flip in [false,true]:
+			var pts:PackedVector2Array=e.pts
+			var hs:PackedFloat32Array=e.hs
+			if flip:
+				pts.reverse()
+				hs.reverse()
+			var tip=pts[-1]
+			var back=tip.direction_to(pts[0])
+			var length=tip.distance_to(pts[0])
+			if joins(streets,e,tip) or not brushes(passing,tip,back):continue
+			var cut=0.
+			for k in range(1,floori((length-26.)/13.)+1):
+				var q=tip+back*13.*k
+				if joins(streets,e,q) or joins(passing,e,q) or (roomy(passing,q) and not joins(streets,e,q+back*13.)):
+					cut=13.*k
+					break
+			if cut==0.:continue
+			while pts.size()>2 and tip.distance_to(pts[-2])<=cut+.01:
+				pts.remove_at(pts.size()-1)
+				hs.remove_at(hs.size()-1)
+			var last=pts[-1]
+			var q=tip+back*cut
+			if last.distance_to(q)>.02:
+				hs[-1]=lerpf(hs[-1],hs[-2],last.distance_to(q)/last.distance_to(pts[-2]))
+				pts[-1]=q
+			if flip:
+				pts.reverse()
+				hs.reverse()
+			e.pts=pts
+			e.hs=hs
+
+static func joins(streets:Array,own:Dictionary,p:Vector2)->bool:
+	for e in streets:
+		if e!=own and polyline_distance(e.pts,p)<2.:return true
+	return false
+
+static func roomy(roads:Array,p:Vector2)->bool:
+	for e in roads:
+		if polyline_distance(e.pts,p)<19.:return false
+	return true
+
+# True for an end beside a road without reaching it. On its centre line it is a junction.
+static func brushes(roads:Array,p:Vector2,along:Vector2)->bool:
+	var beside=false
+	for e in roads:
+		for k in e.pts.size()-1:
+			var d=p.distance_to(Geometry2D.get_closest_point_to_segment(p,e.pts[k],e.pts[k+1]))
+			if d<2.:return false
+			if d<13. and (d>5.5 or absf(along.dot(e.pts[k].direction_to(e.pts[k+1])))>.64):beside=true
+	return beside
 
 const ALLEY:=1.75
 
 # Alleys: narrow lanes through a block from one grid street to the parallel one, in the
 # built-up part of larger towns. They take one column of lots; the lots on either side
 # still face their streets, and the lane runs between garden walls.
-static func alleys(out:Array,town:Dictionary):
+static func alleys(out:Array,town:Dictionary,passing:Array):
 	if town.size<2:return
 	var wanted=[0,0,2,5][town.size]
 	var kind=GRAVEL if town.style in ["coast","timber"] else DIRT
@@ -266,7 +354,7 @@ static func alleys(out:Array,town:Dictionary):
 				var clear=true
 				for k in range(1,6):
 					var q=town.p+((start+step*k*.5)*13.).rotated(town.angle)
-					for other in out:
+					for other in out+passing:
 						if other!=e and other!=target and polyline_distance(other.pts,q)<19.:
 							clear=false
 							break
@@ -282,7 +370,7 @@ static func alleys(out:Array,town:Dictionary):
 # later plots were reached. They run on lot grid lines, so the lots beside them face
 # the new street and the lot it replaces is left out. Each keeps 19 m from every
 # other street, leaving a row of lots on each side.
-static func dead_ends(out:Array,town:Dictionary,kind:int):
+static func dead_ends(out:Array,town:Dictionary,kind:int,passing:Array):
 	var wanted=[0,3,8,14][town.size]
 	var made=0
 	var streets=out.filter(func(e):return e.id.z>=10)
@@ -303,7 +391,7 @@ static func dead_ends(out:Array,town:Dictionary,kind:int):
 			if hash2(town.cell.x*59+int(end0.x),town.cell.y*59+int(end0.y),403)>.55:continue
 			var ahead=Vector2.ZERO
 			ahead[along]=signf(tip[0][along]-tip[1][along])
-			if spur(out,town,e,end0,ahead,2+int(hash2(int(end0.x),int(end0.y),404)*3.),1,kind):made+=1
+			if spur(out,town,e,end0,ahead,2+int(hash2(int(end0.x),int(end0.y),404)*3.),1,kind,passing):made+=1
 		for n in range(ceili(minf(a[along],b[along]))+1,floori(maxf(a[along],b[along]))):
 			if made>=wanted:return
 			if hash2(town.cell.x*53+n,town.cell.y*53+int(line),e.id.z+400)>.3:continue
@@ -313,25 +401,28 @@ static func dead_ends(out:Array,town:Dictionary,kind:int):
 			start[1-along]=line
 			var step=Vector2.ZERO
 			step[1-along]=out_side
-			if spur(out,town,e,start,step,2+int(hash2(n,int(line),402)*3.),1,kind):made+=1
+			if spur(out,town,e,start,step,2+int(hash2(n,int(line),402)*3.),1,kind,passing):made+=1
 
 # Lays the longest spur that fits, from `length` lots down to two. Samples every half
-# lot from `first` on must keep 19 m from every street but the one it leaves.
-static func spur(out:Array,town:Dictionary,from:Dictionary,start:Vector2,step:Vector2,length:int,first:int,kind:int)->bool:
+# lot from `first` on must keep 19 m from every street but the one it leaves, and from
+# the roads that come in from neighbouring towns (`passing`).
+static func spur(out:Array,town:Dictionary,from:Dictionary,start:Vector2,step:Vector2,length:int,first:int,kind:int,passing:Array)->bool:
 	while length>=2:
 		var end=start+step*length
 		var clear=(end*13.).length()<=town.radius-14.
 		for k in range(first,length*2+1):
 			if not clear:break
 			var q=town.p+((start+step*k*.5)*13.).rotated(town.angle)
-			for other in out:
+			for other in out+passing:
 				if other!=from and polyline_distance(other.pts,q)<19.:
 					clear=false
 					break
 		if clear:
 			var before=out.size()
 			street(out,town,(start*13.).rotated(town.angle),(end*13.).rotated(town.angle),kind)
-			return out.size()>before
+			if out.size()==before:return false
+			out[-1].spur=true
+			return true
 		length-=1
 	return false
 
@@ -423,6 +514,9 @@ static func road_at(p:Vector2)->PackedFloat32Array:
 	var main_h=0.
 	var hit=null
 	var hit_t=0.
+	var lane=null
+	var lane_t=0.
+	var lane_d=999.
 	for s in segments_near(p):
 		var a=Vector2(s[0],s[1])
 		var ab=Vector2(s[2],s[3])-a
@@ -431,10 +525,20 @@ static func road_at(p:Vector2)->PackedFloat32Array:
 		if dist<main_d and s[8]==0.:
 			main_d=dist
 			main_h=lerpf(s[4],s[5],t)
-		if dist<best_d:
+		if s[12]>1.:
+			if dist<lane_d:
+				lane_d=dist
+				lane=s
+				lane_t=t
+		elif dist<best_d:
 			best_d=dist
 			hit=s
 			hit_t=t
+	# An alley starts on the centre line of its street, but its dirt stops at the kerb.
+	if lane_d<best_d and best_d>5.5:
+		best_d=lane_d
+		hit=lane
+		hit_t=lane_t
 	if hit==null:return PackedFloat32Array([999.,-1.,0.,0.,1.,0.,1.])
 	var from=Vector2(hit[0],hit[1])
 	var span=Vector2(hit[2],hit[3])-from

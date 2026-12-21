@@ -470,7 +470,7 @@ static func house(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,town
 		yard=pool(b,w,d,Decay.condition_at(p),details)
 		yard_kind="pool"
 	elif shape=="" and plan not in ["clock","mill","shop","flats","inn"] and rich<.42 and details.randf()<.4:
-		yard=coop(b,d,details)
+		yard=place_coop(b,p,yaw,w,d,shed,details)
 		yard_kind="coop"
 	Decay.dress(b,p,w,d,[top],.48 if timber and floors>1 else 0.)
 	finish_surfaces(b)
@@ -595,7 +595,35 @@ static func pool(b,w,d,wear:float,rng:RandomNumberGenerator)->Array:
 	b.tag=old
 	return [Vector3(-hw*.5,z,hd+.2),Vector3(hw*.5,z,hd+.2)]
 
-# Plank coop with a wire run, in the corner of the back yard; returns local solids.
+# The camera looks north and the sun stands in the north: behind a house a coop is out
+# of sight, in front of its south wall it is in shadow. Prefer the east or west wall.
+static func place_coop(b,p:Vector2,yaw:float,w:float,d:float,shed:float,rng:RandomNumberGenerator)->Array:
+	var spots=[]
+	for v in [Vector2(0,-1),Vector2(1,0),Vector2(-1,0)]:
+		if shed*v.x>0.:continue
+		var n=v.rotated(yaw)
+		spots.append([absf(n.y)-.1*n.x,v])
+	spots.sort_custom(func(m,o):return m[0]<o[0])
+	var state=rng.state
+	for spot in spots:
+		var v:Vector2=spot[1]
+		var from=b.verts.size()
+		rng.state=state
+		var solids=coop(b,d if v.x==0. else w,rng)
+		if solids.is_empty():continue
+		var turn=Basis(Vector3.UP,-PI*.5*v.x)
+		b.place(from,Vector3.ZERO,turn,Vector3.ZERO)
+		var out=[]
+		var clear=true
+		for s in solids:
+			var q=turn*Vector3(s.x,0,s.y)
+			out.append(Vector3(q.x,q.z,s.z))
+			if absf(L.road_at(p+Vector2(q.x,q.z).rotated(yaw))[0])<4.7+s.z:clear=false
+		if clear:return out
+		b.cut(from)
+	return []
+
+# Plank coop with a wire run, behind a wall `d` from the middle; returns local solids.
 static func coop(b,d,rng:RandomNumberGenerator)->Array:
 	var zc=-(d+1.15)
 	var room=6.3*6.3-(absf(zc)+.7)*(absf(zc)+.7)

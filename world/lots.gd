@@ -9,6 +9,7 @@ const L=preload("res://world/land.gd")
 const Flora=preload("res://world/flora.gd")
 const Street=preload("res://world/street.gd")
 const Identity=preload("res://world/identity.gd")
+const Decay=preload("res://world/decay.gd")
 
 const KINDS_RICH=["park","park","garden","parking","playground"]
 const KINDS_POOR=["parking","garages","ruin","ruin","garden"]
@@ -456,6 +457,138 @@ static func taxi(b,c:Vector3,wear:float):
 	b.box(c+Vector3(-.2,1.5,0),Vector3(2.,.06,1.5),paint)
 	b.box(c+Vector3(-.2,1.62,0),Vector3(.5,.18,.2),Color("1c1d1e"))
 	for x in [-1.35,1.35]:b.box(c+Vector3(x,.32,0),Vector3(.62,.62,1.8),Color("1c1d1e"))
+
+# Where streets curve away from the square lot grid, wide paved wedges are left over.
+# Plant them the way a town would: lawns where there is room, then raised beds, trees
+# in pits and benches. Candidates sit on a 4.3 m grid; each takes the largest piece
+# that fits between the pavement, the occupied lots and everything already solid.
+static func fill_courts(chunk,town:Dictionary):
+	var area=Rect2(chunk.origin,Vector2.ONE*chunk.SIZE)
+	var c=((chunk.origin+Vector2.ONE*32.-town.p).rotated(-town.angle)/4.3).round()
+	var solids=chunk.solids.duplicate()
+	# Eaves, steps and bay windows reach about a metre past the wall.
+	for spec in chunk.props:
+		for s in spec.solids:solids.append(Vector3(s.x,s.y,s.z+(.9 if spec.has("width") else 0.)))
+	# Lawns first: the small pieces would take their room.
+	var roads={}
+	for large in [true,false]:
+		for i in range(int(c.x)-11,int(c.x)+12):
+			for j in range(int(c.y)-11,int(c.y)+12):
+				var start=town.p+Vector2(i,j).rotated(town.angle)*4.3
+				if not area.has_point(start) or start.distance_to(town.p)>town.radius*.72:continue
+				var road=roads.get(start)
+				if road==null:
+					road=L.road_at(start)
+					roads[start]=road
+				if road[1]!=L.PAVING or absf(road[0])<(7.4 if large else 6.6) or absf(road[0])>14.5:continue
+				var out=Vector2(-road[5],road[4])*signf(road[0])
+				var best=start
+				var room=-1.
+				for step in [0.,1.4,2.8]:
+					var q=start+out*step
+					var r=court_room(chunk,town,area,solids,q,maxf(room,3.9 if large else 1.2))
+					if r>room+.2:
+						room=r
+						best=q
+				if room<(3.9 if large else 1.2):continue
+				var rng=RandomNumberGenerator.new()
+				rng.seed=hash(Vector4i(town.cell.x,town.cell.y,i,j))^L.SEED^77317
+				var kind="lawn" if large else ("bed" if room>2.3 else ("pit" if room>1.6 or rng.randf()<.5 else "bench"))
+				var made=court_piece(chunk,rng,best,atan2(road[5],road[4])+(PI if road[0]>0. else 0.),kind,Color("c4b49a")*rng.randf_range(.88,1.02),chunk.near(best)[2])
+				chunk.solids.append_array(made)
+				solids.append_array(made)
+				chunk.courts.append([best,kind])
+
+const COURT_REACH={"lawn":3.8,"bed":2.2,"pit":1.1,"bench":1.}
+
+# Free radius around q. Lots of a neighbouring chunk count as built unless a street
+# leaves no room for one, because their contents are not known here.
+static func court_room(chunk,town:Dictionary,area:Rect2,solids:Array,q:Vector2,least:float)->float:
+	# Cheap limits first; the road is the slowest question.
+	var edge=minf(minf(q.x-area.position.x,area.end.x-q.x),minf(q.y-area.position.y,area.end.y-q.y))
+	var room=minf(edge+.4,5.)
+	for done in chunk.courts:room=minf(room,q.distance_to(done[0])-COURT_REACH[done[1]]-.8)
+	if room<least:return room
+	var g=(q-town.p).rotated(-town.angle)/13.
+	for i in range(floori(g.x),floori(g.x)+2):
+		for j in range(floori(g.y),floori(g.y)+2):
+			var d=((g-Vector2(i,j))*13.).abs()
+			var gap=maxf(d.x,d.y)-6.3
+			var p=town.p+Vector2(i,j).rotated(town.angle)*13.
+			if area.has_point(p):
+				if not chunk.occupied.has(p):continue
+				if chunk.houses.has(p):
+					# The house itself is in `solids`; keep the way to its door open.
+					var o=(q-p).rotated(-chunk.houses[p])
+					if o.y>0.:room=minf(room,absf(o.x)-1.1)
+					continue
+			elif gap>=room or absf(L.road_at(p)[0])<6.8:continue
+			room=minf(room,gap)
+	if room<least:return room
+	for s in solids:
+		if absf(s.x-q.x)<8. and absf(s.y-q.y)<8.:room=minf(room,q.distance_to(Vector2(s.x,s.y))-s.z-.3)
+	if room<least:return room
+	# Kerb at 4.5 m, then room to walk; lamps and stops are in `solids`.
+	return minf(room,absf(L.road_at(q)[0])-6.2)
+
+static func court_piece(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,kind:String,stone:Color,chill:float)->Array:
+	var b=chunk.shadow
+	var start=b.verts.size()
+	var old=b.tag
+	b.chill=chill
+	b.tag=Vector2(1.,0.)
+	var wear=Decay.condition_at(p)
+	var solids=[]
+	var trees=[]
+	var grass=Color("5f7d3e").lerp(Color("8a8a4a"),wear*.5)*rng.randf_range(.92,1.06)
+	match kind:
+		"lawn":
+			var h=2.6
+			for sg in [-1.,1.]:
+				b.box(Vector3(0,.02,sg*h),Vector3(h*2.+.3,.44,.3),stone)
+				b.box(Vector3(sg*h,.02,0),Vector3(.3,.44,h*2.-.3),stone*.96)
+			b.tag=Vector2(0.,0.)
+			b.box(Vector3(0,0,0),Vector3(h*2.-.2,.36,h*2.-.2),grass)
+			for k in 7:
+				var at=Vector3(rng.randf_range(-2.2,2.2),.28,rng.randf_range(-2.2,2.2))
+				b.box(at,Vector3(.3,.24+wear*.35,.3),grass*rng.randf_range(.75,1.15),Basis(Vector3.UP,rng.randf()*TAU))
+			trees.append([Vector2(rng.randf_range(-1.,1.),rng.randf_range(-1.2,.2)),rng.randf_range(4.6,6.2)])
+			for x in [-1.9,1.9]:
+				for z in [-1.9,1.9]:solids.append(Vector3(x,z,.85))
+			solids.append(Vector3(0,0,1.6))
+		"bed":
+			for sg in [-1.,1.]:
+				b.box(Vector3(0,.1,sg*.8),Vector3(3.4,.6,.2),stone)
+				b.box(Vector3(sg*1.6,.1,0),Vector3(.2,.6,1.4),stone*.95)
+			b.tag=Vector2(0.,0.)
+			b.box(Vector3(0,.08,0),Vector3(3.1,.5,1.5),Color("5a4632"))
+			for k in 6:
+				var at=Vector3(-1.25+k*.5,.5,rng.randf_range(-.3,.3))
+				if rng.randf()<wear*.35:continue
+				b.box(at,Vector3(.55,.5+rng.randf()*.35,.6),grass*rng.randf_range(.7,1.),Basis(Vector3.UP,rng.randf()*TAU))
+				if rng.randf()<.35:b.box(at+Vector3(0,.42,0),Vector3(.2,.14,.2),Color(["c9544a","d9b04a","d8d4c4"][rng.randi_range(0,2)]))
+			for x in [-1.1,0.,1.1]:solids.append(Vector3(x,0,.85))
+		"pit":
+			for sg in [-1.,1.]:
+				b.box(Vector3(0,.03,sg*.65),Vector3(1.5,.22,.2),stone)
+				b.box(Vector3(sg*.65,.03,0),Vector3(.2,.22,1.1),stone*.95)
+			b.tag=Vector2(0.,0.)
+			b.box(Vector3(0,.02,0),Vector3(1.1,.16,1.1),Color("5a4632"))
+			trees.append([Vector2.ZERO,rng.randf_range(4.2,5.6)])
+			solids.append(Vector3(0,0,.5))
+		"bench":
+			b.tag=Vector2(5.,0.)
+			bench(b,Vector3.ZERO)
+			solids.append(Vector3(0,0,.55))
+	b.tag=old
+	b.place(start,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
+	for t in trees:Flora.broadleaf(b,rng,p+t[0].rotated(yaw),t[1])
+	var out=[]
+	for s in solids:
+		var q=p+Vector2(s.x,s.y).rotated(yaw)
+		out.append(Vector3(q.x,q.y,s.z))
+	return out
+
 
 # --- Alleys ------------------------------------------------------------------------
 # The lane through this lot: garden walls on both sides with a gate or two, fruit

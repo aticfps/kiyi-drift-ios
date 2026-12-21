@@ -109,6 +109,7 @@ func generate(k:Vector2i)->Dictionary:
 	a[Mesh.ARRAY_TEX_UV]=g.uv
 	a[Mesh.ARRAY_TEX_UV2]=g.uv2
 	a[Mesh.ARRAY_COLOR]=g.colors
+	a[Mesh.ARRAY_CUSTOM0]=g.lane
 	a[Mesh.ARRAY_INDEX]=g.idx
 	data.land=a
 	data.pieces=slices(data.shadow,true)+slices(data.flat,false)
@@ -212,7 +213,7 @@ func advance(job:Array)->bool:
 	job[1]+=1
 	if step==0:
 		var mesh=ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data.land)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data.land,[],{},Mesh.ARRAY_CUSTOM_R_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		var land=MeshInstance3D.new()
 		land.mesh=mesh
 		land.material_override=coast

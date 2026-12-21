@@ -78,6 +78,14 @@ func put(parent:Node,mat:Material,shadow:=true) -> MeshInstance3D:
 	parent.add_child(node)
 	return node
 
+# Drop everything added since `from`.
+func cut(from:int):
+	verts.resize(from)
+	normals.resize(from)
+	colors.resize(from)
+	uvs.resize(from)
+	uv2s.resize(from)
+
 # Rotate and move everything added since `from` about `pivot` (a local build frame).
 func place(from:int,pivot:Vector3,basis:Basis,at:Vector3):
 	for i in range(from,verts.size()):

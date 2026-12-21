@@ -4,16 +4,26 @@
 
 - **Build 16 TestFlight’ta aktif.** 22 Aralık 2026 saat 02.28’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #14](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50921564820), `macos-26`, tek deneme. Kaynak `main` dalındaki `d581808`; 1–8. aşamaların hepsi içinde. Build 16'yı tekrar gönderme, sonraki numara 17.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 192 kontrol geçti (Build 16'da 189), `FAILURES=0`.
+- **Godot 4.8** ile 199 kontrol geçti (Build 16'da 189), `FAILURES=0`.
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
-- **Build 16'dan sonra dalda, henüz gönderilmedi:** sürüşe başlarken donma düzeltmesi ve menüdeki dikey çizgiler (aşağıda).
+- **Build 16'dan sonra dalda, henüz gönderilmedi:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
 
 ### Yeni oturum için iş sırası
 
 1. **Build 17 (onay gerekir).** Gelince oyuncudan ilk dakikanın "en uzun" değerini tekrar iste. Build 16'da 231 ms idi.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
-3. **Sonra önerilen sıra.** Komşu parçalardan taşan ağaçlar ve çıkmaz sokaklar, Yazıçay meydanı, gölgede kaybolan kümesler. Yeni bölge seçimi yapılmadı.
+3. **Sonra.** Yeni bölge seçimi yapılmadı, oyuncuya sor.
+
+### Küçük kusurlar (8. aşamadan sonra)
+
+- **Levha ve durak önündeki ağaçlar:** `Roads.town_signs` komşu parçadaki levhaları da `chunk.views` ve `forecourts` listesine yazar. `Chunk.hides_view` levhanın kamera tarafındaki (güney) ağaçları eler. 70 levhada örtülen 12 → 2; kalan ikisinde ağaç levhanın 3 m arkasında, önünü kapatmıyor.
+- **Komşu kasabanın yolları:** `L.trunks_of` şehirlerarası yolları ayrı önbellekler, `L.incoming` kasabaya komşudan gelenleri verir (özyineleme yok). Çıkmaz ve ara sokaklar bunlara da 19 m bırakır. `L.trim` yola değmeden 2–13 m yanında biten normal sokakları son kavşağa ya da yolla birleştiği yere kadar kısaltır: 74 → 6 uç.
+- **Yaya geçitleri:** halka yolların dönemeçleri kavşak sayılıyordu. `Roads.arms` üç koldan azını eler, üst üste binen geçitler kalktı.
+- **Yazıçay ve büyük kasabalar (boyut 3):** `Lots.fill_courts` boş parkeyi çimenlik ada, çiçeklik, çukurda ağaç ve bankla doldurur. Hepsi çarpışmalı, kapı önleri ve yol açık kalır. Parça üretimi bu kasabalarda ortalama ~%13 uzadı (işçide), ana iş parçacığının süresi aynı (p99 2,3 ms).
+- **Kümesler:** `Props.place_coop` kümesi evin arkası yerine doğu ya da batı duvarına koyar. Kamera kuzeye bakar, güneş de kuzeyde, evin arkası görünmez, önü gölgedir.
+- **Ara sokak ağzı ve tekerlek izi:** ara sokağın toprağı asfaltın ortasına kadar uzanıyordu, artık kaldırımda biter (`road_at`). Toprak yollardaki baklava desenli izler düz iki çizgi oldu: işaretli yol uzaklığı `CUSTOM0` ile gölgelendiriciye gider.
+- Dünya bu yüzden değişti, `bench.gd` parmak izi artık 4007064759.
 
 ### 8. aşama — Performans
 
@@ -57,7 +67,7 @@
 - `world/plot.gd` ortak yerel dönüşümü ve çarpışma eklemeyi üstleniyor. `world/aftermath.gd` ile yeni `world/rural.gd` bunu paylaşıyor. Yeni dekorlar parça başına mevcut iki geometri grubunu kullanır.
 - `Chunk.neighbourhood` köy ve küçük kasaba kenarlarında boş parsellere açık kapılı ağıl ve suluk, asmalı çardak, sebze yataklı kümes ya da kömürlüklü sac garaj seçer. Kamu ve tahliye parsellerini korur. Avlular sabit çarpışmalı.
 - `Rural.field` nem, sıcaklık, yükselti farkı, su, yol ve önceden ayrılmış alanları denetler. Buğday, balyalı hasat alanı ve meyve bahçesi zeminin üçgenlerini izler. Ekinlerden araçla geçilir. Ağaç gövdeleri, balyalar, çitler ve vana engeldir. Düz parsellerde sığ sulama kanalı görseldir, yeni akış fiziği yok. Orman geçişlerinde çiçekler, döküntü ve devrilmiş gövdeler var. Yoğun buğday alanlarında cihazda bellek ve kare süresini kontrol et.
-- Tohum 1453 için örnekler (x, z). Buğday (95, 167), hasat (-412, 220), meyve bahçesi (99, 352), ağıl (-417, -445), kümes (-1635, 1344), sac garaj (-1572, 706), çardak (-530, 346). `tests/check.gd` içinde `rural_tests` parsel sınırlarını, yol ve su mesafesini, çarpışmaları ve açık traktör izlerini denetler.
+- Tohum 1453 için örnekler (x, z). Buğday (95, 167), hasat (-412, 220), meyve bahçesi (99, 352), ağıl (-417, -445), sac garaj (-1572, 706), çardak (-530, 346). `tests/check.gd` içinde `rural_tests` parsel sınırlarını, yol ve su mesafesini, çarpışmaları ve açık traktör izlerini denetler.
 
 ### 4. aşama — Terk ediliş ve çevresel anlatım
 
@@ -65,7 +75,7 @@
 - `Identity.of(town)` artık komşular arasındaki gerçek yol bağlantılarından kaçış kenarını ve açısını seçiyor. İstasyon kuyruğu, tek şeritli köprü kazası ve kamp aynı çıkış yolunu kullanıyor. Kamp uygun düz arazi bulursa kasaba sınırının 85–145 m ötesine kuruluyor. Her yerleşimde bütün sahneler oluşmaz.
 - `Civic` kamu yapılarından sonra parselleri ayırıyor. Aynı türden en fazla bir okul, pazar ve sağlık bahçesi tahliye sahnesi alıyor. Konutların önündeki aile sahnesi sokak mobilyasıyla aynı yeri paylaşmıyor.
 - Kader ağırlıkları korundu. Düzenli tahliyede daha az araç, panikte açık bagajlar, kuşatmada barikat ve kalaslar, yangın odağında is, alçak sel bölgelerinde çamur izleri, doğanın geri aldığı yerlerde sarmaşık, yarım inşaatta beton iskelet ve vinç, gizemli kasabalarda az yıpranma ve sessiz sokaklar var. Kurak bölgelerde sel eleniyor.
-- 1453 tohumu için örnek dünya koordinatları (x, z). Benzin (-2501, -4911), düğün (-4955, -790), okul (-4671, -2855), aile (5191, 2430), köprü (-11393, -5785), sağlık (-4774, -2950), pazar (-4762, -3027), piknik (-4645, -2851), tren (-4630, -2861), kamp (-2706, 6248). Tohum değişirse `tests/check.gd` içindeki sabit örnekleri yenile.
+- 1453 tohumu için örnek dünya koordinatları (x, z). Benzin (-2501, -4911), düğün (-4955, -790), okul (-4656, -2865), aile (5191, 2430), köprü (-11393, -5785), sağlık (-4774, -2950), pazar (-4762, -3027), piknik (-4775, -2858), tren (-4862, -2977), kamp (-2706, 6248). Tohum değişirse `tests/check.gd` içindeki sabit örnekleri yenile.
 - Her aşamada kurallar: araştır, doğrudan kodla, gerçek motor görüntüsü al (öncesi/sonrası), test et, bu notu güncelle. Zombi/düşman/silah/görev/açlık/envanter yok. Yeni nesnelerin çarpışması olsun. Oyuncuyla kısa Türkçe konuş.
 
 ### Bilinen kusurlar ve düzeltilmesi gerekenler
@@ -73,9 +83,7 @@
 - **Performans:** bir bölgeye ilk girişte tek parça ~80 ms istasyon/mezarlık/sanayi yeri arıyor (kasaba başına bir kez, işçi iş parçacığında, kareyi durdurmuyor). `Civic.make_layout` kasaba başına ~30 ms.
 - Görüntü çekim sondaları ve araçlar oturumun geçici klasöründeydi, depoda yok. Yeni oturumda aynı mantıkla yeniden yazılmalı. Mantık: `coast.tscn`'i yükle, `g.on_action("free")`, `g.scene.update(p,999.)`, `g.scene.finish()`, `g.paint()`, `g.aim`/`g.camera` ayarla, `root.get_texture().get_image().save_png`. Çalıştırma: `xvfb-run ... --rendering-driver opengl3`. Sonra `~/.local/share/godot/app_userdata/Kıyı Drift/driver.cfg` silinmeli.
 - Kamera hep aynı yönden baktığı için bazı yapılar (durak, levha) çoğu yerde arkadan görünüyor. Sonda, ön yüzü kameraya bakan örneği seçmeli: spec'lerde `face` alanı var.
-- Kümesler ev gölgesinde koyu ve yeşilimsi görünebiliyor (kusur değil ama seçilmesi zor).
-- Komşu parçadaki ağaçlar tabela, durak ve istasyon alanına girebilir (`chunk.forecourts` yalnız kendi parçasında biliniyor).
-- Yazıçay merkezinde geniş açık parke kalıyor. Ara sokak kenarları düz çizgi. Çıkmaz sokak kontrolü komşu kasabanın şehirlerarası yollarını görmüyor.
+- 664 serbest sokak ucundan 6'sı hâlâ bir şehirlerarası yolun yanında bitiyor (ör. Karayurt (-2826, -1981), Taşkaya (-4718, -2888)).
 - Asfalt yol yalnız boyut 3 kasabalarda var (şehirlerarası yollar toprak/çakıl). Şerit çizgisi, yaya geçidi ve trafik lambası bu yüzden yalnız oralarda.
 - Bataklık su birikintilerinde köprü yok (sığ, araç geçiyor). İsteğe bağlı: köprü yanında suya düşmüş korkuluk gibi hikâye ayrıntıları.
 - Kasaba giriş tabelasının arka yüzü üstü çizili ad (çıkış); yön ve hız levhalarının arkası gri takviyeli.
@@ -187,7 +195,6 @@ Yapılanlar (aşama 1'in ilk kısmı, `world/props.gd` ve `world/chunk.gd`):
 - Eksik düzeltmeleri: istasyon sahası 3×3 karo, 2,2 m kalın, karolar zemini izliyor (eğimde havada kalmıyor), şerit çizgileri ve otlar karoyla birlikte; yol kenarı direkleri ve lambalar artık direk noktası sahadaysa dikilmiyor (`chunk.clear` → `on_forecourt(q)`), böylece teller istasyon/mezarlık/sanayi üstünden geçmiyor. `Decay.dress(...,cap)`: kamu binaları en çok 0,6 yıpranır (belediye/itfaiye sarmaşığa gömülmüyor). `Sign.board(...,size)` / `Avenue.signboard(...,size)`: kamu ve istasyon tabelaları 1,4 kat. Cumhuriyet meydanı anıtı 1,6 kat (katı yarıçap 1,95); Anadolu meydanı çınarı 13–15 m. Zengin villa/dağ evi/kulübenin (shape "", derinlik ≤ 4) arka bahçesinde havuz (`Props.pool`; terk edilince yeşil su ve yaprak), yoksul evlerin arkasında tahta kümes ve tel kafes (`Props.coop`); ikisi de çarpışmalı ve 6,49 parsel dairesi içinde (test: 6,374). Spec'te `yard` alanı ("pool"/"coop"). `Civic.make_layout` düzlük kontrolünde erken çıkış (ilk kasaba ısınması 37→31 ms).
 - Saha zeminleri: `Station.apron(g,p,yaw,base,size,core,col,step)` zemini izleyen yükseklik alanı (1,5–1,75 m ızgara, yüzey zeminden 0,2 m yukarıda) ve çevresinde 1,6 m etek; içindeki `core` dikdörtgeni `base` yüksekliğinde düz kalır, dışarıya 2,5 m'de zemine iner (zemin yüksekse zemini izler). İstasyon: `base` saçak+dükkân alanındaki en yüksek nokta, bina oraya oturur; fiyat direği 8 m boyla aşağı uzar. Sanayi: düz çekirdek yok, avlu eşyaları yüzey yüksekliğini alır. Karo basamakları ve aradan çıkan çimen kalktı. Kümes büyüdü (1,6×1,3 m, açık tahta, renkli sac çatı, 1–3 tavuk), yosun katmanının dışında (finish 7) ki avluda seçilsin.
 - Performans notu (`prof/perf.gd`, Karasu çevresi 49 parça): ortalama parça örnekleme 17,4 ms, mahalle 15,0, istasyon/mezarlık/sanayi 1,7, dağınık objeler 14,3 ms. Bölgeye ilk girişte bir parça ~80 ms istasyon/mezarlık/sanayi yeri arar (komşu kasabaların yol ağı dahil, kasaba başına bir kez, işçi iş parçacığında). Cihazda ölçülmedi.
-- Kalan (isteğe bağlı): Yazıçay merkezinin geniş açık parkesi; ara sokak kenarlarının düz çizgisi; çıkmaz sokak kontrolü komşu kasabanın şehirlerarası yollarını görmüyor (`edges_of` özyinelemesi gerekir).
 - Testler: FAILURES=0.
 
 ### AŞAMA 3: yollar ve ulaşım (`world/roads.gd`, `chunk.build` içinde roadside'dan sonra, scatter'dan önce)
@@ -208,8 +215,8 @@ Yapılanlar (aşama 1'in ilk kısmı, `world/props.gd` ve `world/chunk.gd`):
 
 ## Derleme ve dağıtım
 
-- Godot 4.8 ile önce `godot --headless --import`, ardından `timeout 120 godot --headless --script res://tests/check.gd` çalıştır. Çıktıda betik hatası olmadığını ve `FAILURES=0` sonucunu kontrol et. Yeni klasör eklersen `ci/export-ios.sh` kopyalama listesini güncelle.
-- Build 15 gönderildi. TestFlight’ta son numara hâlâ 15 ise yeni aday **Build 16**. Göndermeden önce kullanılmamış numarayı doğrula. Onay verilirse GitHub Actions → iOS TestFlight → Run workflow üzerinden güncel dalı ve `macos-26` seç. `revoke_certificate_expiring` alanı boş kalacak. Mevcut sertifikaları silmek için ayrı açık onay gerekir.
+- Godot 4.8 ile önce `godot --headless --import`, ardından `timeout 120 godot --headless --script res://tests/check.gd` çalıştır. Çıktıda betik hatası olmadığını ve `FAILURES=0` sonucunu kontrol et. Hızlı olsun diye iki yarısı aynı anda çalıştırılabilir: `PART=world` ve `PART=game`. Yeni klasör eklersen `ci/export-ios.sh` kopyalama listesini güncelle.
+- Build 16 gönderildi. TestFlight’ta son numara hâlâ 16 ise yeni aday **Build 17**. Göndermeden önce kullanılmamış numarayı doğrula. Onay verilirse GitHub Actions → iOS TestFlight → Run workflow üzerinden güncel dalı ve `macos-26` seç. `revoke_certificate_expiring` alanı boş kalacak. Mevcut sertifikaları silmek için ayrı açık onay gerekir.
 - Build 14 bu daldan başarıyla gönderildi. Başka bir daldan imzalama dosyası almaya gerek yok. Geçici sertifika ve anahtar zincirini otomatik temizleyen adımları koru. Apple anahtarlarını veya oturum bilgilerini depoya yazma.
 - GitHub’ın yeşil sonucuna ek olarak `Add the build to the internal group` günlüğünde ilgili derleme için `RESULT ok`, `IN_BETA_TESTING` ve doğru dahili grup adını doğrula. `not_ready` durumunda aynı numarayı tekrar yüklemeden önce Apple’ın işleme durumunu kontrol et.
 

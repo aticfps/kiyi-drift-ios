@@ -33,6 +33,14 @@ var solids=[]
 var props=[]
 var forecourts=[]
 var crops=[]
+# Centres of the building lots in this chunk that something stands on.
+var occupied=[]
+# Lots with a plain house on them: point -> yaw. Their garden may be used up to the wall.
+var houses={}
+# Pieces planted on leftover paving: [point, kind].
+var courts=[]
+# Signs and stops near this chunk: [point, half width]. Tall trees must not hide them.
+var views=[]
 var ground={}
 
 func build(k:Vector2i)->Dictionary:
@@ -72,6 +80,8 @@ func make_ground():
 	var normals=PackedVector3Array()
 	var uv=PackedVector2Array()
 	var uv2=PackedVector2Array()
+	# Signed distance across the road: |d| alone kinks at the centre line between vertices.
+	var lane=PackedFloat32Array()
 	var colors=PackedColorArray()
 	var idx=PackedInt32Array()
 	for j in N+1:
@@ -84,12 +94,13 @@ func make_ground():
 			normals.append(Vector3(-dx/(2.*STEP),1.,-dz/(2.*STEP)).normalized())
 			var water=minf(s[1],maxf(s[10],-1.8))
 			uv.append(Vector2(water,minf(absf(s[7]),60.)))
+			lane.append(clampf(s[7],-60.,60.))
 			uv2.append(Vector2(s[2],s[8]))
 			colors.append(Color(s[3],s[4],s[5],s[6]))
 			if i<N and j<N:
 				var k=j*(N+1)+i
 				idx.append_array(PackedInt32Array([k,k+1,k+N+2,k,k+N+2,k+N+1]))
-	ground={"verts":verts,"normals":normals,"uv":uv,"uv2":uv2,"colors":colors,"idx":idx}
+	ground={"verts":verts,"normals":normals,"uv":uv,"uv2":uv2,"lane":lane,"colors":colors,"idx":idx}
 
 func inside(p:Vector2)->bool:
 	return p.x>=origin.x and p.y>=origin.y and p.x<origin.x+SIZE and p.y<origin.y+SIZE
@@ -114,9 +125,18 @@ func neighbourhood():
 	if town.is_empty() or town.p.distance_to(origin+Vector2.ONE*32.)>town.radius+46.:return
 	var c=((origin+Vector2.ONE*32.-town.p).rotated(-town.angle)/13.).round()
 	var plaza=Lots.square_lot(town)
+	occupied=[]
+	houses={}
+	courts=[]
+	var before=Vector3i(shadow.verts.size(),flat.verts.size(),props.size())
+	var last=Vector2.INF
 	for i in range(int(c.x)-4,int(c.x)+5):
 		for j in range(int(c.y)-4,int(c.y)+5):
 			var p=town.p+Vector2(i,j).rotated(town.angle)*13.
+			var made=Vector3i(shadow.verts.size(),flat.verts.size(),props.size())
+			if made!=before:occupied.append(last)
+			before=made
+			last=p
 			if not inside(p) or p.distance_to(town.p)>town.radius-8.:continue
 			var road=L.road_at(p)
 			var setback=absf(road[0])
@@ -187,8 +207,10 @@ func neighbourhood():
 				if kind!="":Lots.build(self,local,p,yaw,kind,Decay.condition_at(p),rich)
 				continue
 			var spec=Props.house(local,p,yaw,near(p)[2],town,i,j)
+			houses[p]=yaw
 			props.append(spec)
 			Street.populate(self,spec,facing,town,i,j)
+	if Vector3i(shadow.verts.size(),flat.verts.size(),props.size())!=before:occupied.append(last)
 	# Wide paved corners at junctions fall between lots. Use the half-way points;
 	# a building on a surrounding lot stays within 6.5 m of its centre, 9.2 m away.
 	if town.size<2:return
@@ -218,6 +240,7 @@ func neighbourhood():
 			if local.randf()>.6:continue
 			var yaw=atan2(road[5],road[4])+(PI if road[0]>0. else 0.)
 			Lots.square(self,local,p,yaw,road[1]==L.PAVING,Decay.condition_at(p),away==Vector2.ZERO)
+	if town.size==3:Lots.fill_courts(self,town)
 
 # Fuel stations of the towns around, built by the chunk that holds their centre.
 func stations():
@@ -262,6 +285,13 @@ func on_forecourt(p:Vector2)->bool:
 		if p.distance_to(Vector2(f.x,f.y))<f.z:return true
 	return false
 
+# A crown over a sign, or between it and the camera, which looks from +Z and down.
+func hides_view(p:Vector2)->bool:
+	for v in views:
+		var d=p-v[0]
+		if absf(d.x)<v[1]+2. and d.y>-3. and d.y<9.:return true
+	return false
+
 func roadside():
 	for s in road_segments():
 		# Alleys carry no lamps or posts; their walls come with the lots.
@@ -295,7 +325,7 @@ func place_by_road(p:Vector2,side:Vector2,yaw:float,kind:int,spacing:float,n:int
 			# Young pines crowd forest tracks.
 			if kind!=L.DIRT or in_town:return
 			var q=p+side*flip*(4.+.8*L.hash2(n,int(p.x),5))
-			if inside(q) and near(q)[3]>.55 and L.hash2(n,int(p.y),6)<.5 and clear(q,3.8):props.append(Props.sapling(rng,q,near(q)[2]))
+			if inside(q) and near(q)[3]>.55 and L.hash2(n,int(p.y),6)<.5 and clear(q,3.8) and not hides_view(q):props.append(Props.sapling(rng,q,near(q)[2]))
 		21.:
 			if kind!=L.PAVING or not in_town:return
 			var q=p+side*5.2
@@ -375,6 +405,7 @@ func scatter():
 			tree*=1.-.92*open
 			if s[4]>.5:tree=.05
 			if steep>1.1:tree*=.2
+			if roll<tree and hides_view(p):continue
 			if roll<tree:
 				shadow.chill=chill
 				var height=rng.randf_range(4.,9.6)*(1.-.4*smoothstep(290.,335.,chill))

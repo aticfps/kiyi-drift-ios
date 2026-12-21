@@ -187,10 +187,25 @@ static func crossings(chunk,paved:Array,dirs:=[])->Array:
 			var known=false
 			for k in out:
 				if k.distance_to(x)<3.:known=true
-			if not known:
+			if not known and arms(paved,x)>2:
 				out.append(x)
 				dirs.append([ab.normalized(),cd.normalized()])
 	return out
+
+# Streets leaving a point. Two is a bend in the road, not a junction.
+static func arms(paved:Array,x:Vector2)->int:
+	var out=[]
+	for s in paved:
+		var a=Vector2(s[0],s[1])
+		var e=Vector2(s[2],s[3])
+		var ab=e-a
+		var q=a+ab*clampf((x-a).dot(ab)/maxf(ab.length_squared(),.0001),0.,1.)
+		if q.distance_to(x)>1.:continue
+		for tip in [a,e]:
+			if tip.distance_to(x)<2.:continue
+			var dir=(tip-x).normalized()
+			if out.all(func(d):return d.dot(dir)<.95):out.append(dir)
+	return out.size()
 
 static func markings(chunk):
 	var paved=[]
@@ -261,7 +276,7 @@ static func markings(chunk):
 				if not chunk.inside(c):continue
 				var twice=false
 				for o in placed:
-					if o.distance_to(c)<2.:twice=true
+					if o.distance_to(c)<5.5:twice=true
 				if twice:continue
 				placed.append(c)
 				var road=L.road_at(c)
@@ -292,11 +307,17 @@ const LIMIT_BLUE:=Color("1f4f8f")
 # in, with the population below; its back shows the name struck through in red. A
 # round 50 limit stands a little further out.
 static func town_signs(chunk):
+	# Sites just outside: their own chunk builds them, but nothing here may cover them.
+	var beyond=[]
 	for s in chunk.road_segments():
 		if s[8]!=0.:continue
 		for site in sites(s):
 			var spot:Vector2=site[1]
-			if not chunk.inside(spot):continue
+			var area=Rect2(chunk.origin,Vector2.ONE*chunk.SIZE)
+			if area.grow(12.).has_point(spot):chunk.views.append([spot,4.2 if site[0]=="stop" else 3.])
+			if not area.has_point(spot):
+				if area.grow(6.).has_point(spot):beyond.append(Vector3(spot.x,spot.y,SPACE[site[0]]))
+				continue
 			var chill=chunk.near(spot)[2]
 			match site[0]:
 				"name":
@@ -316,6 +337,9 @@ static func town_signs(chunk):
 					var e=site[4]
 					chunk.props.append(direction_sign(spot,site[2],e[0],e[1],e[2],chill))
 					chunk.forecourts.append(Vector3(spot.x,spot.y,3.))
+	chunk.forecourts.append_array(beyond)
+
+const SPACE={"name":3.,"limit":1.5,"stop":5.,"direction":3.}
 
 # Every sign and stop a through-road segment carries at the limits of the towns at
 # its two ends: [kind, spot, yaw, town, extra]. Pure function of the segment, so the

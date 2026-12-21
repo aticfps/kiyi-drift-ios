@@ -4,6 +4,7 @@ extends SceneTree
 const Handling=preload("res://drive/handling.gd")
 const L=preload("res://world/land.gd")
 const Chunk=preload("res://world/chunk.gd")
+const Roads=preload("res://world/roads.gd")
 var faults:=0
 var dt:=1./120.
 func test(ok:bool,label:String):
@@ -71,7 +72,15 @@ func start_on(sim,pts:PackedVector2Array,at:=2):
 
 # --- Run ------------------------------------------------------------------------------
 
+# PART=world or PART=game runs one half, so both can run at the same time.
 func run():
+	var part=OS.get_environment("PART")
+	if part!="game":world_part()
+	if part!="world":await game_part()
+	print("FAILURES=",faults)
+	quit(1 if faults>0 else 0)
+
+func world_part():
 	var t0=Time.get_ticks_msec()
 	generator_tests()
 	aftermath_tests()
@@ -79,6 +88,8 @@ func run():
 	fleet_tests()
 	handling_tests()
 	print("Generator and handling checks ",Time.get_ticks_msec()-t0," ms")
+
+func game_part():
 	root.size=Vector2i(896,414)
 	var g=load("res://coast.tscn").instantiate()
 	root.add_child(g)
@@ -107,8 +118,6 @@ func run():
 	g.hud=null
 	g.queue_free()
 	await process_frame
-	print("FAILURES=",faults)
-	quit(1 if faults>0 else 0)
 
 # --- Generator ------------------------------------------------------------------------
 
@@ -164,6 +173,7 @@ func generator_tests():
 	test(steep<.3,"road grades stay drivable")
 	test(L.edges_of(1,1)==L.edges_of(1,1),"road layout is cached and stable")
 	neighbourhood_tests()
+	tidy_tests()
 	# Determinism: the same chunk twice gives the same world.
 	var a=Chunk.new().build(Vector2i(3,-2))
 	var b=Chunk.new().build(Vector2i(3,-2))
@@ -186,6 +196,111 @@ func generator_tests():
 	test(high!=Vector2.INF and valley!=Vector2.INF,"snow on the heights, winter brings it down")
 
 # --- Handling -------------------------------------------------------------------------
+
+# Small faults of the generated towns, once found by eye and now kept out by measure.
+func tidy_tests():
+	# Dead ends and alleys keep clear of the roads that come in from the next town.
+	var tips=0
+	var clash=0
+	for i in range(-4,5):
+		for j in range(-4,5):
+			var passing=L.incoming(i,j)
+			for e in L.edges_of(i,j):
+				if e.id.z<10 or not (e.has("spur") or e.get("narrow",1.)>1.):continue
+				tips+=1
+				var tip:Vector2=e.pts[-1]
+				for o in passing:
+					for k in o.pts.size()-1:
+						if tip.distance_to(Geometry2D.get_closest_point_to_segment(tip,o.pts[k],o.pts[k+1]))<13. and e.get("narrow",1.)==1.:clash+=1
+	print("Dead ends and alleys ",tips," clashing ",clash)
+	test(tips>50 and clash==0,"dead ends stay clear of roads from neighbouring towns")
+	# Ordinary streets do not end beside a road between towns, almost parallel to it.
+	var loose=0
+	var brushing=0
+	for i in range(-4,5):
+		for j in range(-4,5):
+			var roads=L.incoming(i,j)+L.trunks_of(i,j)
+			var streets=L.edges_of(i,j).filter(func(e):return e.id.z>=10 and not e.has("spur") and e.get("narrow",1.)==1.)
+			for e in streets:
+				for tip in [[e.pts[0],e.pts[-1]],[e.pts[-1],e.pts[0]]]:
+					if L.joins(streets,e,tip[0]):continue
+					loose+=1
+					if L.brushes(roads,tip[0],tip[0].direction_to(tip[1])):brushing+=1
+	print("Loose street ends ",loose," brushing a road ",brushing)
+	test(loose>100 and brushing<=loose*.05,"streets are cut back where they would brush a road between towns")
+	# Signs and stops: no trunk in front, seen from the camera in the south.
+	var signs=0
+	var hidden=0
+	for cell in [Vector2i(0,0),Vector2i(-1,0),Vector2i(1,0),Vector2i(0,1),Vector2i(-2,1)]:
+		var seen={}
+		for e in L.edges_of(cell.x,cell.y):
+			if e.id.z>=10:continue
+			for p in e.pts:
+				for s in L.segments_near(p):
+					if s[8]!=0.:continue
+					for site in Roads.sites(s):seen[Vector2i(site[1].round())]=site[1]
+		for key in seen:
+			if signs>=24:break
+			signs+=1
+			var q:Vector2=seen[key]
+			var home=Vector2i((q/64.).floor())
+			for dx in [-1,0,1]:
+				for dy in [-1,0,1]:
+					var k=home+Vector2i(dx,dy)
+					if not Rect2(Vector2(k)*64.,Vector2.ONE*64.).grow(8.).has_point(q):continue
+					var chunk=Chunk.new()
+					chunk.build(k)
+					for disc in chunk.solids:
+						var d=Vector2(disc.x,disc.y)-q
+						if absf(disc.z-.23)<.001 and absf(d.x)<2.8 and d.y>.5 and d.y<8.:hidden+=1
+	print("Signs ",signs," hidden ",hidden)
+	test(signs>=12 and hidden==0,"no tree stands in front of a sign or a bus stop")
+	# A bend of a ring road is not a junction.
+	var bend=[[0.,0.,20.,0.],[20.,0.,34.,14.]]
+	test(Roads.arms(bend,Vector2(20,0))==2 and Roads.arms(bend+[[20.,0.,20.,-20.]],Vector2(20,0))==3,"bends in a street get no zebra crossings")
+	# Leftover paving of the big radial town is planted, clear of roads and front doors.
+	var town=L.node(-1,0)
+	var pieces=0
+	var clear=true
+	var solid=true
+	var middle=Vector2i((town.p/64.).floor())
+	for dx in range(-1,2):
+		for dy in range(-1,2):
+			var chunk=Chunk.new()
+			chunk.build(middle+Vector2i(dx,dy))
+			for piece in chunk.courts:
+				pieces+=1
+				var at:Vector2=piece[0]
+				if absf(L.road_at(at)[0])<6.2+1.2:clear=false
+				var touched=false
+				for disc in chunk.solids:
+					if at.distance_to(Vector2(disc.x,disc.y))<disc.z+.9:touched=true
+				if not touched:solid=false
+				for p in chunk.houses:
+					var o=(at-p).rotated(-chunk.houses[p])
+					if o.y>0. and o.y<9. and absf(o.x)<2.:clear=false
+	print("Planted pieces ",pieces)
+	test(pieces>=40 and solid,"wide leftover paving is planted with solid beds, trees and benches")
+	test(clear,"planted pieces leave the road and the front doors open")
+	# Coops stand beside the house, not in its shadow.
+	var coops=0
+	var open=0
+	for cell in [Vector2i(1,0),Vector2i(-1,0),Vector2i(2,0)]:
+		var home=Vector2i((L.node(cell.x,cell.y).p/64.).floor())
+		for dx in range(-2,3):
+			for dy in range(-2,3):
+				var chunk=Chunk.new()
+				chunk.origin=Vector2(home+Vector2i(dx,dy))*Chunk.SIZE
+				chunk.sample_grid()
+				chunk.neighbourhood()
+				for spec in chunk.props:
+					if spec.get("yard","")!="coop":continue
+					coops+=1
+					for disc in spec.solids:
+						var d=Vector2(disc.x,disc.y)-spec.p
+						if absf(disc.z-.85)<.001 and absf(d.x)>absf(d.y):open+=1
+	print("Coops ",coops," beside the house ",open)
+	test(coops>4 and open>=coops*.7,"chicken coops stand where the camera sees them")
 
 func neighbourhood_tests():
 	var plans={}
