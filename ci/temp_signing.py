@@ -38,6 +38,15 @@ def create(csr, out):
     for c in existing.get("data", []):
         a = c["attributes"]
         print("  ", a.get("displayName"), a.get("expirationDate", "")[:10])
+    # Free a slot when asked: the one distribution certificate expiring on that date.
+    gone = os.environ.get("REVOKE_EXPIRING", "").strip()
+    if gone:
+        match = [c for c in existing.get("data", []) if c["attributes"].get("expirationDate", "").startswith(gone)]
+        if len(match) != 1:
+            print(f"RESULT revoke_ambiguous {len(match)} certificates expire on {gone}")
+            sys.exit(5)
+        t.call(f"/certificates/{match[0]['id']}", "DELETE")
+        print("revoked distribution certificate expiring", gone, match[0]["id"])
     cert = t.call("/certificates", "POST", {"data": {"type": "certificates", "attributes": {
         "certificateType": "DISTRIBUTION", "csrContent": csr_body(csr)}}})["data"]
     record = {"certificate": cert["id"]}

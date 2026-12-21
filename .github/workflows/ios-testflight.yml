@@ -9,6 +9,10 @@ on:
       build_number:
         description: Build number, higher than the last one on TestFlight
         required: true
+      revoke_certificate_expiring:
+        description: Only if the team has no free distribution certificate slot. Expiry date (YYYY-MM-DD) of the one to revoke first.
+        required: false
+        default: ""
       runner:
         description: macOS runner. Pick another if the job waits for a machine and fails (hosted capacity).
         type: choice
@@ -29,6 +33,7 @@ jobs:
       APPLE_TEAM_ID: "4PSPS9W997"
       BUNDLE_ID: com.aticfps.kiyidrift
       APP_APPLE_ID: "6849995745"
+      REVOKE_EXPIRING: ${{ inputs.revoke_certificate_expiring }}
       BUILD_NUMBER: ${{ inputs.build_number }}
       TF_BUILD: ${{ inputs.build_number }}
       TF_GROUP: "Kıyı Drift Dahili"
