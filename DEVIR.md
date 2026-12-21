@@ -1,4 +1,11 @@
-# Devir notu (21 Aralık 2026)
+# Devir notu (21 Aralık 2026, son durum)
+
+**Hızlı özet (buradan başla):**
+- Çalışma dalı `claude/eloquent-shannon-ous3ss`, main'in 3 commit önünde (şehirler, çökmüş dünya). Main'e birleştirilmedi; birleştirmek için oyuncudan onay al.
+- TestFlight'ta son derleme build 13. Build 14 başlatılmadı; oyuncu "şimdi başlatma" dedi. Onay gelirse: `macos-26`, `build_number=14`.
+- Oyunun teması: **çökmüş, ıssız bir dünya**. Oyuncu "dünyayı bu temelde kuracağız" dedi. Yeni her şey bu temaya uymalı: insan yok, ışık yok, yıkıntı, yosun, ot.
+- Oyuncuya önerilen ve bekleyen fikirler: bakımsız tarlalar (yabani ot), devrilmiş elektrik direkleri, yıkık köprüler.
+- Testler: `FAILURES=0` (TESTS.txt).
 
 Sonraki oturum için. Oyuncuyla kısa Türkçe konuş. Her main birleştirmesi ve TestFlight yüklemesi için ayrıca onay al.
 
@@ -91,9 +98,9 @@ Bilinen sınırlar:
 
 ## Yapılacaklar
 
-1. İş akışı düzeltmeleri dalda; main'e birleştirmek için onay al. Sonraki derleme numarası 14. `macos-latest` makinesinde Xcode 26 da yok, `macos-26` kullan. Makine bulunamazsa ("not acquired") yeniden başlat.
+1. İş akışı düzeltmeleri main'de. Dalda bekleyen oyun değişiklikleri için main onayı al. Sonraki derleme numarası 14. `macos-latest` makinesinde Xcode 26 da yok, `macos-26` kullan. Makine bulunamazsa ("not acquired") yeniden başlat.
 2. Cihazda kare hızını ve parça üretim süresini ölç. Gerekirse `LOAD` ve `PER_FRAME` değerlerini düşür.
-3. Sıradaki fikirler: şehirde trafik ışıkları ve tabelalar, orijin kaydırma, köprüler, elektrik telleri, harita ekranı.
+3. Sıradaki fikirler (çökmüş dünya temasına uygun): bakımsız tarlalar, devrilmiş direkler, yıkık köprüler, paslı tabelalar, orijin kaydırma, harita ekranı.
 4. Yeni bir klasör eklenirse `ci/export-ios.sh` içindeki kopyalama listesine de ekle.
 
 ## Araçlar
