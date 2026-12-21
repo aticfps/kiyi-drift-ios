@@ -1,0 +1,102 @@
+extends Node
+const BANK={
+	"panel":preload("res://art/panel.ogg"),
+	"dent":preload("res://art/dent.ogg"),
+	"grind":preload("res://art/grind.ogg"),
+	"buckling":preload("res://art/buckling.ogg"),
+	"crush":preload("res://art/crush.ogg"),
+	"shards":preload("res://art/shards.ogg"),
+	"wood":preload("res://art/field_wood.ogg"),
+	"report_a":preload("res://art/report_a.ogg"),
+	"report_b":preload("res://art/report_b.ogg"),
+	"distant":preload("res://art/distant_shot.ogg"),
+	"step0":preload("res://art/step0.ogg"),
+	"step1":preload("res://art/step1.ogg")
+}
+var voices=[]
+var pending=[]
+var cooldown=0.
+var last_force=0.
+var window_broken=false
+var alternate=false
+var bus=-1
+var last_event=[]
+var impacts=0
+
+func _ready():
+	# Leave ambience and music levels alone. Limit overlapping fast transients.
+	bus=AudioServer.bus_count
+	AudioServer.add_bus()
+	AudioServer.set_bus_name(bus,"KiyiFX")
+	var limiter=AudioEffectLimiter.new()
+	limiter.ceiling_db=-2.8
+	limiter.threshold_db=-2.8
+	AudioServer.add_bus_effect(bus,limiter)
+	for i in 12:
+		var player=AudioStreamPlayer.new()
+		add_child(player)
+		player.bus="KiyiFX"
+		voices.append(player)
+
+func _exit_tree():
+	if bus>=0 and AudioServer.get_bus_index("KiyiFX")==bus:AudioServer.remove_bus(bus)
+
+func reset():
+	for voice in voices:voice.stop()
+	pending.clear()
+	last_event.clear()
+	cooldown=0.
+	impacts=0
+	last_force=0.
+	window_broken=false
+
+func play_sound(key:String,gain:float,rate:=1.):
+	if DisplayServer.get_name()=="headless":return
+	var free_voice=voices[0]
+	for voice in voices:
+		if not voice.playing:
+			free_voice=voice
+			break
+		if voice.volume_db<free_voice.volume_db:free_voice=voice
+	free_voice.stream=BANK[key]
+	free_voice.volume_db=linear_to_db(gain)
+	free_voice.pitch_scale=rate*randf_range(.966,1.034)
+	free_voice.play()
+
+func layer(key:String,gain:float,rate:float,delay:=0.):
+	last_event.append(key)
+	if delay<=0.:play_sound(key,gain,rate)
+	else:pending.append([key,gain,rate,delay])
+
+func tick(dt:float):
+	cooldown=maxf(0.,cooldown-dt)
+	for i in range(pending.size()-1,-1,-1):
+		var cue=pending[i]
+		cue[3]-=dt
+		if cue[3]<=0.:
+			play_sound(cue[0],cue[1],cue[2])
+			pending.remove_at(i)
+
+func collide(speed:float,across:float,kind:String):
+	# The normal component drives the thump, the tangential component drives the scrape.
+	if speed<1.55 and not (speed>.45 and across>4.):return
+	if cooldown>0. and speed<last_force+3.:return
+	cooldown=.24 if across<6. else .43
+	impacts+=1
+	alternate=not alternate
+	last_force=speed
+	last_event=[]
+	var weight=smoothstep(1.,17.,speed)
+	var rate=1.06-.25*weight
+	if speed>1.55:
+		layer("panel" if speed<5. or not alternate else "dent",.15+.48*sqrt(weight),rate)
+	if across>4. and across>speed*.5:
+		layer("grind",.15+.26*smoothstep(4.,14.,across),1.1,.018)
+	if speed<4.:return
+	if kind=="house" or kind=="pole" or kind=="wood":
+		layer("wood",.17+.35*weight,.93 if kind=="house" else 1.11,.032)
+	if speed>12. and not window_broken:
+		window_broken=true
+		layer("crush" if alternate else "shards",.42+.14*weight,.99,.045)
+	elif speed>6. and across<speed:
+		layer("buckling" if alternate else "grind",.19+.21*weight,.88,.038)

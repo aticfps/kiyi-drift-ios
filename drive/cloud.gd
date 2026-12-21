@@ -137,8 +137,9 @@ func tick(dt:float,car,sim,gas:float):
 		return
 	if length<.22 and abs(angle_difference(last_yaw,sim.yaw))<.107:return
 	meter+=length
+	var paving=(1.-smoothstep(12.,19.,absf(sim.p.y-159.)))*(1.-smoothstep(4.1,5.3,absf(sim.p.x-L.road(sim.p.y))))*(1.-sim.frost)
 	if L.dist(sim.p)>.82 and sim.frost<.96:
-		stamp(car.marks,sim.yaw,1.-smoothstep(.17,.94,sim.frost))
+		stamp(car.marks,sim.yaw,(1.-smoothstep(.17,.94,sim.frost))*(1.-paving))
 	elif not strip.is_empty():
 		seal()
 		strip.clear()
@@ -157,7 +158,7 @@ func tick(dt:float,car,sim,gas:float):
 			var life=rng.randf_range(1.15,1.85)*(.83+k*.74)*(1.-.67*wet)
 			var size=rng.randf_range(.76,1.36)*k
 			var a=smoothstep(.6,7.,speed)*(.52+.56*k)
-			clouds.append([start,Vector3(fly.x,0,fly.y),elapsed,life,size,a*(1.-sim.frost),rng.randf(),wet*.5])
+			clouds.append([start,Vector3(fly.x,0,fly.y),elapsed,life,size,a*(1.-sim.frost)*(1.-paving*.985),rng.randf(),wet*.5])
 			made+=1
 			if clouds.size()>MAX_PUFF:clouds.pop_front()
 	last=sim.p

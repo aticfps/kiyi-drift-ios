@@ -8,6 +8,8 @@ varying vec3 norm;
 uniform vec3 daylight=vec3(1.);
 uniform vec3 lamp=vec3(0.);
 uniform vec2 heading=vec2(0.,-1.);
+uniform vec2 street=vec2(1.);
+uniform vec4 flash=vec4(0.);
 uniform float winter=0.;
 uniform float fall=0.;
 void vertex(){
@@ -67,6 +69,16 @@ void fragment(){
 		vec3 road=mix(vec3(.47,.402,.324),vec3(.65,.742,.806),frost)+.075*(fine.b-.5);
 		road-=.073*(1.-smoothstep(.11,.32,abs(abs(dist-2.)-.94)));
 		road+=.07*(1.-smoothstep(.035,.13,dist))*step(.43,fract(p.y*.21));
+		if(abs(p.y-159.)<20. && dist<5.85){
+			float w=(1.-smoothstep(12.,19.,abs(p.y-159.)))*(1.-frost);
+			vec2 tile=floor(p*6.);
+			float cracks=texture(grains,tile*.017).g+.22*(fine.g-.5);
+			vec3 paving=vec3(.262,.269,.302)+.108*(fine.r-.5)+.08*(broad.g-.5);
+			paving=mix(paving,road*.82,smoothstep(.56,.65,cracks));
+			float stripe=step(.48,fract(p.y*.21))*(1.-smoothstep(.05,.11,dist))+.57*(1.-smoothstep(.048,.09,abs(dist-4.)));
+			paving+=vec3(.59,.45,.204)*stripe*(1.-smoothstep(.48,.68,cracks));
+			road=mix(road,paving,w);
+		}
 		verge=mix(road,verge,smoothstep(4.2,5.7,dist+fine.r-.5));
 		if(frost>.001){
 			float bank=1.-smoothstep(.05,1.32,abs(dist-5.85+.5*(broad.r-.5)));
@@ -96,6 +108,12 @@ void light(){
 	float width=abs(dot(vec2(-heading.y,heading.x),rel));
 	float beam=(1.-smoothstep(7.,20.,ahead))*smoothstep(.2,2.,ahead)*(1.-smoothstep(.95+.18*ahead,2.+.38*ahead,width));
 	vec3 lighting=daylight+vec3(1.,.87,.62)*(beam+.23*(1.-smoothstep(1.,6.,length(rel))))*(1.-daylight.r);
+	if(flash.w>0.)lighting+=vec3(1.45,.69,.22)*flash.w*(1.-smoothstep(.28,3.1,distance(pos,flash.xyz)));
+	if(abs(pos.z-159.)<14. && daylight.r<.9){
+		vec2 lamp_a=pos.xz-vec2(-35.5,154.);
+		vec2 lamp_b=pos.xz-vec2(-25.7,164.);
+		lighting+=vec3(1.07,.64,.22)*(1.-daylight.r)*(1.-smoothstep(.7,6.1,min(length(lamp_a)+10.*(1.-street.x),length(lamp_b)+10.*(1.-street.y))));
+	}
 	float ndl=dot(NORMAL,LIGHT);
 	float br=clamp(.987+(ndl-.692)*.77,.46,1.18);
 	vec3 shade=mix(vec3(.311,.271,.249),vec3(.37,.485,.68),smoothstep(264.,322.,pos.z+winter*117.));

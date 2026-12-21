@@ -1,4 +1,4 @@
-# Kıyı Drift · R04 · Son Frekans
+# Kıyı Drift · R05 · Dereköy Pususu
 
 Godot 4.8 Standard ile çalışan, çevrimdışı ve tek oyunculu bir yol hikâyesi. Ekran yönü önceki sürümün tersine çevrildi. Projeyi içe aktarıp F5 ile başlat.
 
@@ -7,6 +7,12 @@ Godot 4.8 Standard ile çalışan, çevrimdışı ve tek oyunculu bir yol hikây
 **Serbest sürüş** kıyıda başlar. Dağ yolu için arkanı dönüp çelik kemerin altından geç ve güneye devam et. **Aracı toparla** bulunduğun bölümü baştan açar, aracı ve çevreyi onarır. Kaza izleri oturumlar arasında kaydedilmez.
 
 Yarış ve geri sayım kaldırıldı. Bir tam gün beş dakikadır. Her gün mevsim değişir, kışın kar vadinin aşağılarına iner. Farlar hava kararınca belirginleşir. Evlerde darbe noktasına yakın yüzey parçaları kırılır. Elektrik direklerinin eğilme ve devrilme yönü çarpışmaya bağlıdır. Kablo kopuşu görünürlükle modellenir. Evlerin taşıyıcı çekirdeği sabit kalır.
+
+## Dereköy pususu
+
+Son Frekans’ta ilk durak Dereköy. **Araçtan İn** ile karşılaşmaya başla. Soldaki çubukla hareket et. Sağdaki **Ateş** düğmesini basılı tutunca sürücü görüş alanındaki en yakın yağmacıya nişan alır. Araba, ağaçlar ve evler ateşi keser. İki yağmacıyı durdurduktan sonra sarı işaretli telsize yaklaş, araca dön ve **Bin** seçeneğine dokun. Aracın hasarı korunur. Başarısız olursan karşılaşmayı tekrarlayabilirsin. Bilgisayarda WASD, boşluk ve E kullanılır.
+
+Sağ üstteki **Piksel** seçeneği sahnedeki renk basamaklarını ve odak efektini açıp kapatır. Ekran düğmeleri her iki görünümde de tam çözünürlükte kalır.
 
 ## Karda sürüş
 
@@ -23,6 +29,16 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 - [se2001 – ES Seagulls from Window 01.wav](https://freesound.org/people/se2001/sounds/510204/)
 - [kyles – forest light wind through bare trees winter](https://freesound.org/people/kyles/sounds/637566/)
 - [modusmogulus – Wooden Structure Breaking](https://freesound.org/people/modusmogulus/sounds/794523/)
+
+### Darbe ve çatışma kayıtları
+
+Aşağıdaki CC0 seslerin bölümleri seçildi, ses seviyeleri düzenlendi ve Ogg Vorbis olarak paketlendi. Araç sesi için darbe açısına, şiddetine ve malzemeye göre farklı kayıtlar çalınır. Cam kırılması onarıma kadar yalnızca bir defa tetiklenir.
+
+- [BehanSean – metallic crash.wav](https://freesound.org/people/BehanSean/sounds/422438/) ve [qubodup – Collision](https://freesound.org/people/qubodup/sounds/332058/) kaporta darbesi
+- [craigsmith – S36-09](https://freesound.org/people/craigsmith/sounds/675475/) metal ezilmesi ve sürtünme
+- [magnuswaker – Car Crash (with Glass)](https://freesound.org/people/magnuswaker/sounds/592388/) ve [squareal – Car Crash](https://freesound.org/people/squareal/sounds/237375/) ağır çarpma ve cam
+- [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) kayıtları Ben Jaszczak, Brian Nelson, Kevin Heras ve Matthew Nanney. [Kaynak kesit listesi](https://github.com/yegors/hard-lines/blob/main/public/audio/README.md) içindeki PPQ ve M45 yakın sesleri, açık hava yankılarıyla eşleştirildi.
+- [Joseph Sardin / BigSoundBank – Footsteps](https://bigsoundbank.com/footsteps-shoe-on-concrete-s0514.html) aynı listedeki ilk iki adım kesiti.
 
 ## Kontroller
 
@@ -77,7 +93,7 @@ Son komut yaklaşık 14 saniyelik otomatik sürüşü açar. Normal açılışta
 - `drive/handling.gd` saniyede 120 sabit adımla yatay hız, yanal tutuş, kayma, fren, eğim ve çarpışmayı hesaplar. Motor ve lastik değerleri görüntüye göre yaklaşık ayarlandı. Tekerlek yükseklikleri ve gövde eğimi araziyi görsel olarak takip eder. Zıplama ve takla fiziği yok.
 - `world/land.gd` ile `world/scenery.gd` kıyı, kum tepeleri, kayalar ve kulübeyi üretir. Derin suya doğru yaklaşık 2,5 metrelik sınır ve düşük hızda kıyıya dönüş yardımı bulunur. Haritanın dış kenarlarında sürüş sınırı vardır.
 - `drive/cloud.gd` ön ve arka teker izleri ile iki ayrı toz kaynağını yönetir. Bellek kullanımı için eski izler sırayla silinir. Kum yüzeyi kalıcı olarak oyulmaz.
-- `tests/check.gd` 33 kontrol içerir. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
+- `tests/check.gd` 61 kontrol içerir. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
 
 ## Bağlantılar
 

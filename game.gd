@@ -28,29 +28,31 @@ var snow_start=false
 var story=false
 var stage=0
 var chapter=0
+var secured=false
+var radio_hint=0.
+var ambush=preload("res://drive/ambush.gd").new()
+var pixel=ColorRect.new()
+var pixel_style=true
 var total_slide=0.
 var cycle=.26
 var season=0
 var seasons=["Yaz","Sonbahar","Kış","İlkbahar"]
 var route=[Vector2(L.road(159.),159.),Vector2(L.road(217.),217.),Vector2(L.road(305.),305.),Vector2(L.road(424.),424.)]
 var objectives=["Dereköy’e git","Ormancı evini bul","Akçam rölesini aç","Karakaya’ya ulaş"]
-var titles=["SON FREKANS","BOŞ KÖY","ORMANCI EVİ","KARDAKİ SES","KARAKAYA"]
+var titles=["SON FREKANS","PUSU","ORMANCI EVİ","KARDAKİ SES","KARAKAYA"]
 var notes=[
 	["Kıyı telsizinde üç gündür sessizlik var.","Sonra kayıp kardeşin Ece’nin sesi geliyor.","“Abi, Dereköy’deki vericiyi bul.”"],
-	["Köy boş. Vericinin üstünde Ece’nin","kırmızı atkısı ve bir not var.","“Pili ormancı evine bıraktım.”"],
+	["İki yağmacı Ece’nin telsizini aldı.","Araçtan in, siper al ve ateş et.","Telsizi alıp arabaya dön."],
 	["Pili çantana koydun. Masadaki haritada","Akçam Geçidi işaretli. Ece’nin el yazısı…","“Röleyi açarsan beni duyarsın.”"],
 	["Röleye pili taktın. Telsiz cızırdıyor.","“Abi, Karakaya istasyonundayım.","Gelirken ana yoldan ayrılma.”"],
 	["Kapı açık. Kayıt cihazında Ece’nin sesi","başa sarıyor. Bütün mesajlar eski.","Sonra telsizden bir fısıltı… “Abi?”"]]
 var distant
 var wind
-var timber
 var gull
-var metal
-var glass
 var call_timer=.8
+var fx=preload("res://drive/effects.gd").new()
 var shake=0.
 var parts=[]
-var crash:AudioStreamPlayer
 
 func player(sample,vol):
 	var stream=AudioStreamPlayer.new()
@@ -88,16 +90,24 @@ func _ready():
 	add_child(birds)
 	birds.build(scene.mat)
 	add_child(dust)
+	add_child(fx)
+	add_child(ambush)
+	ambush.setup(self)
+	var grade=CanvasLayer.new()
+	grade.layer=0
+	add_child(grade)
+	grade.add_child(pixel)
+	pixel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pixel.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	pixel.material=ShaderMaterial.new()
+	pixel.material.shader=preload("res://drive/pixel.gdshader")
+	pixel.hide()
 	motor=player(preload("res://art/motor.wav"),-24)
 	sand=player(preload("res://art/gravel.wav"),-44)
 	sea=player(preload("res://art/field_145213.ogg"),-35)
 	wind=player(preload("res://art/field_wind.ogg"),-60)
-	timber=player(preload("res://art/field_wood.ogg"),0)
-	crash=player(preload("res://art/bump.wav"),0)
 	distant=player(preload("res://art/field_bird.ogg"),0)
 	gull=player(preload("res://art/field_gulls.ogg"),0)
-	metal=player(preload("res://art/metal.wav"),0)
-	glass=player(preload("res://art/glass.wav"),0)
 	var batch=preload("res://world/batch.gd")
 	for i in 20:
 		var b=batch.new()
@@ -117,6 +127,8 @@ func _ready():
 		hud.music=sound
 		hud.game=self
 		chapter=clampi(config.get_value("driver","chapter",0),0,route.size())
+		secured=config.get_value("driver","secured",false)
+		pixel_style=config.get_value("driver","pixel",true)
 		cycle=config.get_value("driver","cycle",.26)
 		season=clampi(config.get_value("driver","season",0),0,3)
 		AudioServer.set_bus_mute(0,not sound)
@@ -126,6 +138,10 @@ func _ready():
 
 func restart(beach=false):
 	stage=chapter if story else 0
+	ambush.exit()
+	radio_hint=0.
+	camera.rotation=Vector3(deg_to_rad(-53.),0.,0.)
+	fx.reset()
 	scene.settlement.restore(scene)
 	total_slide=0.
 	shake=0.
@@ -182,16 +198,23 @@ func _physics_process(dt):
 		return
 	sky(dt)
 	scene.settlement.tick(dt)
+	fx.tick(dt)
+	if ambush.active:
+		step_on_foot(dt)
+		return
+	radio_hint=maxf(0.,radio_hint-dt)
 	controls()
+	var velocity=sim.v
 	sim.step(dt,gas,steer,braking)
+	if sim.hit>.45:
+		var object=scene.settlement.entries.get(sim.struck)
+		var kind=object.kind if object!=null else ("wood" if sim.struck.z<.25 else "solid")
+		fx.collide(sim.hit,absf(velocity.cross(sim.inward.rotated(sim.yaw))),kind)
 	if sim.energy>0.:
-		if sim.hit>5. and scene.settlement.entries.has(sim.struck):play_once(timber,.62)
 		scene.settlement.strike(sim,scene)
 		car.panels.crush(sim.point,sim.inward,sim.energy,car.axles)
 		shake=.26*sqrt(sim.energy)
 		if sim.hit>6.:
-			play_once(metal,.32+sim.energy*.52)
-			if sim.hit>12.:play_once(glass,.48)
 			var impact=L.xyz(sim.p+sim.point.rotated(sim.yaw),.83)
 			for i in mini(20,int(sim.hit*1.15)):
 				var part=parts[i]
@@ -237,23 +260,18 @@ func _physics_process(dt):
 	shake=move_toward(shake,0.,dt*.91)
 	camera.position+=Vector3(sin(sim.elapsed*78.),0,cos(sim.elapsed*97.))*shake
 	camera.size=lerpf(camera.size,22.+sim.v.length()*.116,1.-exp(-dt*2.7))
-	if sim.hit>2 and DisplayServer.get_name()!="headless":
-		crash.volume_db=linear_to_db(minf(1.,sim.hit/13.))
-		crash.play()
 	if story and stage<route.size() and sim.p.distance_to(route[stage])<6.:
 		stage+=1
+		if stage==1:
+			secured=false
+			sim.v=Vector2.ZERO
+			sim.turn=0.
 		chapter=stage
 		present_note()
 	if hud:hud.queue_redraw()
 	if preview and "trace" in args and Engine.get_physics_frames()%60==0:
 		print("%.2f | %6.2f,%6.2f | %.2f speed %.1f angle %.2f slip %.2f" % [sim.elapsed,sim.p.x,sim.p.y,L.dist(sim.p),sim.v.length(),sim.yaw,sim.slip])
 	
-
-func play_once(s,volume):
-	if DisplayServer.get_name()=="headless":return
-	s.pitch_scale=randf_range(.91,1.09)
-	s.volume_db=linear_to_db(volume)
-	s.play()
 
 func _process(dt):
 	var near=1.-smoothstep(2.,43.,L.dist(sim.p))
@@ -266,7 +284,7 @@ func _process(dt):
 		var birdsound=gull if randf()<.50 else distant
 		if DisplayServer.get_name()!="headless":birdsound.play()
 		call_timer=randf_range(23.,38.)
-	if paused:
+	if paused or ambush.active:
 		motor.volume_db=-80.
 		sand.volume_db=-80.
 		return
@@ -290,6 +308,8 @@ func save_prefs():
 	config.set_value("driver","best",best)
 	config.set_value("driver","sound",sound)
 	config.set_value("driver","chapter",chapter)
+	config.set_value("driver","secured",secured)
+	config.set_value("driver","pixel",pixel_style)
 	config.set_value("driver","season",season)
 	config.set_value("driver","cycle",cycle)
 	config.save("user://driver.cfg")
@@ -309,6 +329,9 @@ func sky(dt):
 	sim.winter=lerpf(frozen[season],frozen[(season+1)%4],blend)
 	var leaves=lerpf(autumn[season],autumn[(season+1)%4],blend)
 	if hud and hud.mode=="home":sun=Vector3.ONE
+	if ambush.active:
+		sun*=Vector3(.89,.82,.8)
+	foot_light()
 	dust.set_light(sun)
 	for m in [scene.mat,scene.coast]:
 		m.set_shader_parameter("daylight",sun)
@@ -318,6 +341,12 @@ func sky(dt):
 		m.set_shader_parameter("fall",leaves)
 
 func present_note():
+	if stage==1 and secured:
+		titles[1]="DEREKÖY"
+		notes[1]=["Telsizi aldın. Ece’nin son kaydı","ormancı evinin frekansında.","“Pili orada bıraktım.”"]
+	elif stage==1:
+		titles[1]="PUSU"
+		notes[1]=["İki yağmacı Ece’nin telsizini aldı.","Araçtan in, siper al ve ateş et.","Telsizi alıp arabaya dön."]
 	paused=true
 	hud.reset_input()
 	hud.mode="note"
@@ -331,7 +360,16 @@ func inspect_car():
 	camera.reset_physics_interpolation()
 func on_action(what:String):
 	hud.reset_input()
+	if what=="play" and needs_foot() and not ambush.active:what="leave"
+	if what=="restart" and ambush.active:what="leave"
 	match what:
+		"pixel":
+			pixel_style=not pixel_style
+			save_prefs()
+		"leave":
+			if needs_foot():change_seat(false)
+		"board":
+			if ambush.active and ambush.can_board():change_seat(true)
 		"home":
 			snow_start=false
 			story=false
@@ -347,7 +385,7 @@ func on_action(what:String):
 		"pause":
 			paused=true
 			hud.mode="pause"
-			inspect_car()
+			if not ambush.active:inspect_car()
 			save_prefs()
 		"play":
 			camera.size=22.+sim.v.length()*.116
@@ -355,6 +393,9 @@ func on_action(what:String):
 			camera.reset_physics_interpolation()
 			paused=false
 			hud.mode="drive"
+			if ambush.active:
+				hud.mode="foot"
+				view_on_foot(0.,true)
 		"story","free","snow","restart":
 			if what!="restart":snow_start=what=="snow"
 			if what!="restart":story=what=="story"
@@ -362,11 +403,14 @@ func on_action(what:String):
 			paused=false
 			hud.mode="drive"
 			restart()
-			if what=="story":present_note()
+			if what=="story" or needs_foot():present_note()
 		"sound":
 			sound=not sound
 			hud.music=sound
 			save_prefs()
+	pixel.visible=pixel_style and hud.mode!="home"
+	pixel.material.set_shader_parameter("lines",234. if ambush.active else 307.)
+	pixel.material.set_shader_parameter("hurt",0.)
 	sky(0.)
 	AudioServer.set_bus_mute(0,not sound or hud.mode=="pause")
 	hud.queue_redraw()
@@ -378,13 +422,76 @@ func _notification(what):
 		if is_instance_valid(hud) and is_node_ready() and not paused:on_action("pause")
 
 func shutdown():
+	fx.reset()
 	paused=true
-	for stream in [motor,sand,sea,crash,wind,timber,distant,gull,metal,glass]:
+	for stream in [motor,sand,sea,wind,distant,gull]:
 		if is_instance_valid(stream):stream.stop()
 	await get_tree().create_timer(.12).timeout
 	get_tree().quit()
 
 func _exit_tree():
 	if hud!=null:save_prefs()
-	for s in [motor,sand,sea,crash,wind,timber,distant,gull,metal,glass]:
+	for s in [motor,sand,sea,wind,distant,gull]:
 		if is_instance_valid(s):s.stop()
+
+func view_on_foot(dt,instant=false):
+	var waypoint=ambush.waypoint()
+	var follow=ambush.hero.p+(waypoint-ambush.hero.p).limit_length(12.)*.38
+	var target=L.xyz(follow,.81)
+	aim=target if instant else aim.lerp(target,1.-exp(-dt*8.))
+	camera.rotation=Vector3(deg_to_rad(-44.),ambush.YAW,0.)
+	camera.size=13.2
+	camera.position=aim+camera.basis.z*53.
+	if instant:camera.reset_physics_interpolation()
+	pixel.material.set_shader_parameter("hurt",ambush.hurt*2.)
+
+func step_on_foot(dt):
+	var move=hud.stick
+	var keys=Input.get_vector("ui_left","ui_right","ui_up","ui_down")
+	keys+=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
+	if keys.length()>.01:move=keys
+	var shoot=hud.firing or Input.is_key_pressed(KEY_SPACE)
+	ambush.step(dt,self,move,shoot)
+	view_on_foot(dt)
+	if ambush.hero.hp<=0:
+		hud.mode="down"
+		hud.reset_input()
+		paused=true
+		fx.reset()
+	hud.queue_redraw()
+
+func change_seat(boarding):
+	hud.reset_input()
+	fx.reset()
+	paused=false
+	if boarding:
+		secured=true
+		radio_hint=5.
+		ambush.exit()
+		camera.rotation=Vector3(deg_to_rad(-53.),0.,0.)
+		camera.size=22.
+		aim=L.xyz(sim.p)
+		camera.position=aim+camera.basis.z*53.
+		camera.reset_physics_interpolation()
+		hud.mode="drive"
+		save_prefs()
+	else:
+		dust.clear()
+		hud.mode="foot"
+		ambush.start(self)
+		view_on_foot(0.,true)
+
+func needs_foot():
+	return story and stage==1 and not secured
+
+func foot_light():
+	var pos=Vector3.ZERO
+	var flash=0.
+	if ambush.active:
+		for actor in [ambush.hero]+ambush.foes:
+			if actor.pulse>flash:
+				flash=actor.pulse
+				pos=L.xyz(actor.p+actor.aim*.99,1.2)
+	for mat in [scene.mat,scene.coast]:
+		mat.set_shader_parameter("street",Vector2(float(ambush.lamps[0].health>0.),float(ambush.lamps[1].health>0.)))
+		mat.set_shader_parameter("flash",Vector4(pos.x,pos.y,pos.z,flash*11.))

@@ -56,6 +56,7 @@ func run():
 	await process_frame
 	var h=g.hud
 	print("Menu ",h.mode," ",h.size," ",g.paused)
+	impact_tests(g)
 	tyre_tests(g,dt)
 	test(h.mode=="home" and g.paused and h.size.x>h.size.y,"landscape menu")
 	touch(h,9,h.menu_rect(1).get_center(),true)
@@ -121,6 +122,9 @@ func run():
 			print("Chapter ",g.stage," ",g.sim.p)
 			if g.stage==4:break
 			g.on_action("play")
+			if g.stage==1:
+				complete_encounter(g,h,dt)
+				if faults>0:break
 		var z=g.sim.p.y+9.
 		var v=Vector2(L.road(z),z)-g.sim.p
 		var angle=Vector2.UP.rotated(g.sim.yaw).angle_to(v)
@@ -130,6 +134,28 @@ func run():
 	test(g.stage==4 and g.chapter==4 and h.mode=="note","continuous story drive across all regions")
 	g.on_action("play")
 	test(not g.paused and g.sim.p.y>415.,"free exploration after story")
+	g.chapter=1
+	g.on_action("story")
+	g.on_action("play")
+	test(not g.ambush.active and not g.paused and g.secured,"recovered radio persists on story resume")
+	g.secured=false
+	g.on_action("story")
+	touch(h,10,h.menu_rect(0).get_center(),true)
+	g.on_action("board")
+	test(g.ambush.active and h.mode=="foot" and not g.secured,"no early departure")
+	for i in 2400:
+		g._physics_process(dt)
+		if g.paused:break
+	test(h.mode=="down" and g.paused,"enemy fire can stop player")
+	touch(h,10,h.menu_rect(0).get_center(),true)
+	test(h.mode=="foot" and g.ambush.hero.hp==6 and g.ambush.remaining()==2,"retry resets encounter")
+	g.on_action("pause")
+	touch(h,11,Vector2(h.size.x-230,42),true)
+	test(not g.pixel.visible and g.paused,"disable pixel style")
+	touch(h,11,Vector2(h.size.x-230,42),true)
+	test(g.pixel.visible,"restore pixel style")
+	g.on_action("home")
+	test(not g.ambush.active and not g.ambush.visible and not g.pixel.visible,"clean return from ambush")
 	g.chapter=2
 	g.on_action("story")
 	test(g.stage==2 and g.sim.p==g.route[1],"resume chapter")
@@ -212,3 +238,56 @@ func tyre_tests(g,dt):
 	g.on_action("restart")
 	test(g.sim.p==start and pack.tiles.is_empty() and g.dust.ice.visible_instance_count==0,"restart restores fresh powder")
 	g.on_action("home")
+
+func complete_encounter(g,h,dt):
+	var a=g.ambush
+	var parked=g.sim.p
+	test(a.active and h.mode=="foot" and a.hero.p.distance_to(parked)>1.28,"left driver seat at relay")
+	test(not a.clear_path(parked+Vector2.RIGHT*4.,parked-Vector2.RIGHT*4.),"parked car blocks gunfire")
+	var pad=Vector2(136,h.size.y-91)
+	var trigger=Vector2(h.size.x-119,h.size.y-89)
+	touch(h,8,pad,true)
+	drag(h,8,pad+Vector2(0,39))
+	touch(h,6,trigger,true)
+	test(h.firing and h.stick.y>.7,"mobile simultaneous walk and shoot")
+	touch(h,6,trigger,false)
+	touch(h,8,pad,false)
+	g.on_action("pause")
+	g.on_action("play")
+	test(h.mode=="foot" and not h.firing and h.stick==Vector2.ZERO,"resume on foot without ghost input")
+	touch(h,6,trigger,true)
+	for i in 2900:
+		if g.paused:break
+		if a.remaining()==0:
+			if h.firing:touch(h,6,trigger,false)
+			if a.can_board():
+				touch(h,6,trigger,true)
+				break
+			var dir=(a.waypoint()-a.hero.p).normalized().rotated(a.YAW)
+			if h.stick_id<0:touch(h,8,pad,true)
+			drag(h,8,pad+dir*44.)
+		elif a.marked==null and i>40:
+			h.stick=Vector2.RIGHT.rotated(a.YAW)
+		else:h.stick=Vector2.ZERO
+		g._physics_process(dt)
+		if i%360==0:print("foot ",a.hero.p," hp ",a.hero.hp," foes ",a.remaining()," goal ",a.waypoint()," ammo ",a.shots)
+	test(a.hits==6 and a.remaining()==0 and a.taken,"shooters defeated and radio recovered")
+	test(not a.active and h.mode=="drive" and g.secured and g.sim.p==parked and g.stage==1,"same car and chapter after reboarding")
+
+func impact_tests(g):
+	var f=g.fx
+	f.reset()
+	f.collide(2.5,0.,"solid")
+	test(f.last_event==["panel"],"minor bump uses single recorded panel impact")
+	f.collide(2.8,0.,"solid")
+	test(f.impacts==1,"chatter suppressed")
+	f.collide(17.,1.,"pole")
+	test(f.window_broken and "wood" in f.last_event and f.pending.size()==2,"pole break with delayed glass")
+	f.tick(.6)
+	f.collide(18.,1.,"house")
+	test("shards" not in f.last_event and "crush" not in f.last_event and "wood" in f.last_event,"broken glass stays broken")
+	f.tick(.6)
+	f.collide(1.,9.,"solid")
+	test(f.last_event==["grind"],"glancing contact uses metal friction")
+	f.reset()
+	test(not f.window_broken and f.pending.is_empty(),"reset cancels audio tails")
