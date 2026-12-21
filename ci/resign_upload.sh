@@ -24,20 +24,20 @@ openssl x509 -inform DER -in "$work/cert.cer" -out "$work/cert.pem"
 sha1=$(openssl x509 -in "$work/cert.pem" -noout -fingerprint -sha1 | cut -d= -f2 | tr -d :)
 
 # 2. A temporary keychain with the identity and Apple's intermediate certificate.
-p12pass=$(uuidgen)
-legacy=""
-if openssl version | grep -q "^OpenSSL 3"; then legacy="-legacy"; fi
-openssl pkcs12 -export $legacy -inkey "$work/key.pem" -in "$work/cert.pem" -out "$work/id.p12" -passout "pass:$p12pass"
 kc="$work/ci.keychain-db"
 kcpass=$(uuidgen)
 security create-keychain -p "$kcpass" "$kc"
+echo "$kc" > "$RUNNER_TEMP/ci-keychain-path"
 security set-keychain-settings -lut 3600 "$kc"
 security unlock-keychain -p "$kcpass" "$kc"
-security import "$work/id.p12" -k "$kc" -P "$p12pass" -T /usr/bin/codesign >/dev/null
+# Key and certificate go in separately; macOS pairs them into an identity.
+openssl rsa -in "$work/key.pem" -out "$work/key.rsa.pem" -traditional 2>/dev/null || openssl rsa -in "$work/key.pem" -out "$work/key.rsa.pem"
+security import "$work/key.rsa.pem" -k "$kc" -t priv -f openssl -T /usr/bin/codesign >/dev/null
+security import "$work/cert.cer" -k "$kc" -t cert -f x509 >/dev/null
 curl -fsSL -o "$work/wwdr.cer" https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer && security import "$work/wwdr.cer" -k "$kc" >/dev/null || true
 security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpass" "$kc" >/dev/null
 security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
-echo "$kc" > "$RUNNER_TEMP/ci-keychain-path"
+security find-identity -v -p codesigning "$kc"
 
 # 3. The app from the archive, with the App Store profile and release entitlements.
 mkdir "$work/Payload"
