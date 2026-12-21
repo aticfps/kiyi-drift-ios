@@ -1,0 +1,89 @@
+# TestFlight upload on a GitHub-hosted Mac, without Codemagic. Signing is
+# cloud-managed through an App Store Connect API key kept in repository secrets:
+#   APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_KEY_IDENTIFIER, APP_STORE_CONNECT_PRIVATE_KEY
+# The key needs the Admin role so Xcode may use the cloud distribution certificate.
+name: iOS TestFlight
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: Build number, higher than the last one on TestFlight
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+jobs:
+  testflight:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      APPLE_TEAM_ID: "4PSPS9W997"
+      BUNDLE_ID: com.aticfps.kiyidrift
+      BUILD_NUMBER: ${{ inputs.build_number }}
+      TF_BUILD: ${{ inputs.build_number }}
+      TF_GROUP: "Kıyı Drift Dahili"
+      TF_WAIT_MINUTES: "40"
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode 27 and require the iOS 27 SDK
+        run: |
+          set -eu
+          [[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]] || { echo "build_number must be a number"; exit 1; }
+          xcode=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$xcode" ]; then sudo xcode-select -s "$xcode"; fi
+          ls -d /Applications/Xcode*.app
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iphoneos SDK $sdk"
+          [ "${sdk%%.*}" -ge 27 ] || { echo "Apple requires the iOS 27 SDK"; exit 1; }
+      - name: Check signing secrets
+        run: |
+          for n in APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_IDENTIFIER APP_STORE_CONNECT_PRIVATE_KEY; do
+            if [ -z "${!n}" ]; then echo "Missing repository secret $n"; exit 1; fi
+          done
+      - name: Install Godot and iOS templates
+        run: CM_BUILD_DIR="$GITHUB_WORKSPACE" CM_ENV="$GITHUB_ENV" bash ci/install.sh
+      - name: Validate game and export Xcode project
+        run: CM_BUILD_DIR="$GITHUB_WORKSPACE" bash ci/export-ios.sh
+      - name: Prepare API key
+        run: |
+          set -eu
+          python3 -m venv "$RUNNER_TEMP/tf"
+          "$RUNNER_TEMP/tf/bin/pip" install --quiet pyjwt cryptography
+          "$RUNNER_TEMP/tf/bin/python" -c "import os,sys;sys.path.insert(0,'ci');import testflight_status as t;open(os.environ['RUNNER_TEMP']+'/AuthKey.p8','w').write(t.signing_key(os.environ['APP_STORE_CONNECT_PRIVATE_KEY']))"
+          chmod 600 "$RUNNER_TEMP/AuthKey.p8"
+      - name: Archive and upload to TestFlight
+        run: |
+          set -euo pipefail
+          project="$PWD/build/ios-$BUILD_NUMBER/KiyiDrift.xcodeproj"
+          archive="$PWD/build/KiyiDrift.xcarchive"
+          auth=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" -authenticationKeyID "$APP_STORE_CONNECT_KEY_IDENTIFIER" -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID")
+          xcodebuild -project "$project" -scheme KiyiDrift -configuration Release -destination 'generic/platform=iOS' -sdk iphoneos \
+            -archivePath "$archive" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" \
+            PROVISIONING_PROFILE_SPECIFIER= PROVISIONING_PROFILE= COMPILER_INDEX_STORE_ENABLE=NO "${auth[@]}" archive > build/archive.log 2>&1 || { tail -n 60 build/archive.log; exit 1; }
+          grep -E -i 'error:|succeeded' build/archive.log | tail -n 5
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>testFlightInternalTestingOnly</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$PWD/build/ipa" "${auth[@]}"
+      - name: Add the build to the internal group
+        run: |
+          "$RUNNER_TEMP/tf/bin/python" ci/testflight_status.py
+      - name: Remove API key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"

@@ -90,6 +90,10 @@ APPLE_TEAM_ID=XXXXXXXXXX BUNDLE_ID=com.aticfps.kiyidrift BUILD_NUMBER=1 bash ci/
 
 Godot farklı bir konumdaysa `GODOT` değişkenini çalıştırılabilir dosyanın tam yoluna ayarla. Yeni derlemede BUILD_NUMBER değerini artır. Betik testleri çalıştırır ve çıktıyı `build/ios-1` gibi yeni bir klasöre yazar.
 
+### GitHub Actions
+
+`.github/workflows/ios-testflight.yml` Codemagic olmadan GitHub'ın Mac makinesinde derler ve TestFlight'a yükler. Depo ayarlarındaki **Secrets and variables → Actions** bölümüne üç gizli değer girilmeli: `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_IDENTIFIER` ve `.p8` dosyasının içeriğiyle `APP_STORE_CONNECT_PRIVATE_KEY`. Anahtarın App Store Connect'te **Admin** rolü olmalı, çünkü imza Apple'ın bulut dağıtım sertifikasıyla yapılır. **Actions → iOS TestFlight → Run workflow** ile TestFlight'taki son sürümden büyük bir derleme numarası verip başlat. Derleme bitince iç test grubuna eklenir.
+
 ### Codemagic
 
 Kıyı Drift için App Store Connect kaydı 6849995745 ve Bundle ID `com.aticfps.kiyidrift`. Apple uygulama kaydı [TestFlight](https://appstoreconnect.apple.com/apps/6849995745/testflight) üzerinden kontrol edilebilir.
