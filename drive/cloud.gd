@@ -130,7 +130,7 @@ func tick(dt:float,car,sim,gas:float):
 			var back=Vector2.DOWN.rotated(sim.yaw)*sign(sim.forward_speed)
 			var fly:Vector2=back*rng.randf_range(1.8,4.5)+out*rng.randf_range(.12,1.35)-out*sim.v.dot(out)*.36
 			var start=L.xyz(pt+back*.24,.22)
-			wet=1.-smoothstep(-.12,1.,L.dist(pt))
+			wet=maxf(1.-smoothstep(-.12,1.,L.dist(pt)),L.snow(pt,sim.winter))
 			var life=rng.randf_range(1.15,1.85)*(.83+k*.74)*(1.-.67*wet)
 			var size=rng.randf_range(.84,1.3)*k
 			var a=smoothstep(.6,7.,speed)*(.52+.56*k)

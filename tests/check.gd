@@ -58,7 +58,7 @@ func run():
 	print("Menu ",h.mode," ",h.size," ",g.paused)
 	test(h.mode=="home" and g.paused and h.size.x>h.size.y,"landscape menu")
 	touch(h,9,h.menu_rect(1).get_center(),true)
-	test(not g.paused and not g.racing,"free drive")
+	test(not g.paused and not g.story,"free drive")
 	touch(h,0,h.positions().gas,true)
 	touch(h,1,h.positions().right,true)
 	g.controls()
@@ -85,27 +85,58 @@ func run():
 	test(g.car.panels.dents.size()==1,"no repeated damage at rest")
 	g.on_action("restart")
 	test(g.sim.damage==0 and g.car.panels.skin.mesh==g.car.panels.original,"repair")
-	g.on_action("race")
-	g.clock=.001
-	g._physics_process(dt)
-	test(h.mode=="lost" and g.paused,"timeout")
+	var settlement=g.scene.settlement
+	var pole=settlement.entries[Vector3(0,46,.18)]
+	g.sim.reset(Vector2(0,50),0.)
+	g.sim.v=Vector2(0,-19.)
+	for i in 240:g._physics_process(dt)
+	test(pole.angle>1. and not g.sim.surfaces.has(pole.solid) and not pole.wires[0].visible,"pole breaks and disconnects")
 	g.on_action("restart")
-	g.sim.damage=1.
-	g._physics_process(dt)
-	test(h.mode=="wreck" and g.paused,"wreck ends run")
+	test(pole.angle==0. and g.sim.surfaces.has(pole.solid) and pole.wires[0].visible,"line restored")
+	g.sim.reset(Vector2(-5,64),-PI*.5)
+	g.sim.v=Vector2(-19,0)
+	for i in 98:g._physics_process(dt)
+	var house=settlement.structures[0]
+	test(house.node.mesh!=house.mesh and house.marks.size()>0,"impact changes wall mesh")
 	g.on_action("restart")
-	for i in 10800:
-		if g.paused:break
-		var v=g.route[g.stage]-g.sim.p
+	test(house.node.mesh==house.mesh and house.marks.is_empty(),"repair restores house")
+	g.cycle=.999
+	g.season=1
+	g.sky(1.)
+	test(g.season==2 and g.sim.winter==1. and L.snow(Vector2(0,220),g.sim.winter)>.9,"winter advances down valley")
+	g.cycle=.74
+	g.sky(0.)
+	test(g.scene.coast.get_shader_parameter("daylight").x<.4,"night")
+	g.cycle=.24
+	g.season=0
+	g.chapter=0
+	g.on_action("story")
+	test(h.mode=="note" and g.paused and g.stage==0,"opening story")
+	g.on_action("play")
+	for i in 11400:g._physics_process(dt)
+	test(g.stage==0 and not g.paused,"no timeout after 95 seconds")
+	for i in 12000:
+		if g.paused:
+			print("Chapter ",g.stage," ",g.sim.p)
+			if g.stage==4:break
+			g.on_action("play")
+		var z=g.sim.p.y+9.
+		var v=Vector2(L.road(z),z)-g.sim.p
 		var angle=Vector2.UP.rotated(g.sim.yaw).angle_to(v)
-		var target_speed=9. if abs(angle)>.5 or v.length()<14 else 14.
-		h.fingers={0:"gas" if g.sim.v.length()<target_speed else "",1:("right" if angle>0. else "left") if abs(angle-g.sim.turn*.15)>.1 else ""}
+		h.fingers={0:"gas" if g.sim.v.length()<13. else "",1:("right" if angle>0. else "left") if abs(angle-g.sim.turn*.15)>.09 else ""}
 		h.read()
 		g._physics_process(dt)
-	print("Route ",g.stage," left ",g.clock," position ",g.sim.p)
-	test(h.mode=="won" and g.record>2000,"complete rally with digital controls")
+	test(g.stage==4 and g.chapter==4 and h.mode=="note","continuous story drive across all regions")
+	g.on_action("play")
+	test(not g.paused and g.sim.p.y>415.,"free exploration after story")
+	g.chapter=2
+	g.on_action("story")
+	test(g.stage==2 and g.sim.p==g.route[1],"resume chapter")
+	test(g.sea.stream.loop and g.gull.stream.get_length()>10. and g.distant.stream.get_length()>10.,"recorded coastal ambience")
+	test(ProjectSettings.get_setting("display/window/handheld/orientation")==2,"opposite landscape")
 	g.on_action("free")
 	g.preview=true
+	g.restart()
 	for i in 1680:
 		g._physics_process(dt)
 		if i%4==0:g.dust.draw_puffs()

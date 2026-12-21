@@ -3,6 +3,11 @@ render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 uniform sampler2D grains : repeat_enable, filter_linear_mipmap;
 varying vec3 pos;
 varying vec3 norm;
+uniform vec3 daylight=vec3(1.);
+uniform vec3 lamp=vec3(0.);
+uniform vec2 heading=vec2(0.,-1.);
+uniform float winter=0.;
+uniform float fall=0.;
 void vertex(){
 	pos=VERTEX;
 	norm=NORMAL;
@@ -50,11 +55,29 @@ void fragment(){
 		float glint=smoothstep(.637+sx*sx*.126,.786+sx*sx*.156,shine);
 		col+=smoothstep(.3,3.,depth)*glint*vec3(.89,.85,.79);
 	}
+	if(p.y>94.){
+		float curve=-9.-28.*sin((p.y-94.)*.022)+.10*(p.y-94.);
+		float dist=abs(p.x-curve+.55*(broad.b-.5));
+		float frost=smoothstep(264.,322.,p.y+9.*sin(p.x*.07)+winter*117.+21.*(broad.g-.5)+6.*(fine.r-.5));
+		vec3 pasture=mix(vec3(.31,.435,.243),vec3(.63,.41,.18),fall)+.24*(broad.r-.5)+.16*(fine.g-.5);
+		vec3 snow=vec3(.87,.92,.98)+.145*(broad.b-.5)+.072*(fine.g-.5);
+		vec3 verge=mix(pasture,snow,frost);
+		vec3 road=mix(vec3(.47,.402,.324),vec3(.65,.742,.806),frost)+.075*(fine.b-.5);
+		road-=.073*(1.-smoothstep(.11,.32,abs(abs(dist-2.)-.94)));
+		road+=.07*(1.-smoothstep(.035,.13,dist))*step(.43,fract(p.y*.21));
+		verge=mix(road,verge,smoothstep(4.2,5.7,dist+fine.r-.5));
+		col=mix(col,verge,smoothstep(94.,124.,p.y));
+	}
 	ALBEDO=col;
 }
 void light(){
+	vec2 rel=pos.xz-lamp.xz;
+	float ahead=dot(heading,rel);
+	float width=abs(dot(vec2(-heading.y,heading.x),rel));
+	float beam=(1.-smoothstep(7.,20.,ahead))*smoothstep(.2,2.,ahead)*(1.-smoothstep(.95+.18*ahead,2.+.38*ahead,width));
+	vec3 lighting=daylight+vec3(1.,.87,.62)*(beam+.23*(1.-smoothstep(1.,6.,length(rel))))*(1.-daylight.r);
 	float ndl=dot(NORMAL,LIGHT);
 	float br=clamp(.987+(ndl-.692)*.77,.46,1.18);
 	vec3 shadow=mix(vec3(.311,.271,.249),vec3(1.),ATTENUATION);
-	DIFFUSE_LIGHT+=br*shadow;
+	DIFFUSE_LIGHT+=br*shadow*lighting;
 }

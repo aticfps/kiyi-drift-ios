@@ -4,19 +4,20 @@ const Batch=preload("res://world/batch.gd")
 var rng=RandomNumberGenerator.new()
 var obstacles:Array[Vector3]=[]
 var bins={}
+var coast=ShaderMaterial.new()
+var settlement=preload("res://world/settlement.gd").new()
 var mat=ShaderMaterial.new()
 
 func rr(a:float,b:float)->float:
 	return rng.randf_range(a,b)
 
 func ground(root:Node3D):
-	var coast=ShaderMaterial.new()
 	coast.shader=preload("res://world/coast.gdshader")
 	coast.set_shader_parameter("grains",preload("res://art/grains.png"))
 	for tx in range(-5,5):
-		for tz in range(-2,4):
+		for tz in range(-2,11):
 			var size=48
-			var n=60 if tz>=-1 else 12
+			var n=60 if tz>=-1 and tz<=2 else (24 if tz>2 else 12)
 			var vertices=PackedVector3Array()
 			var normals=PackedVector3Array()
 			var uv=PackedVector2Array()
@@ -108,7 +109,7 @@ func fence(a:Vector2,d:Vector2,count:int):
 func outpost():
 	var p=Vector2(-11,64)
 	var v=L.xyz(p,.12)
-	var b=batch(p)
+	var b=Batch.new()
 	var wood=Color("926041")
 	var metal=Color("5c4436")
 	for x in [-1,1]:
@@ -128,30 +129,12 @@ func outpost():
 		for j in 20:
 			b.box(v+Vector3(j*.313-2.97,4.42,signx*1.22),Vector3(.309,.15,2.68),Color("d8b18a")*rr(.84,1.14),Basis(Vector3.RIGHT,.29*signx))
 	for i in 9:b.box(v+Vector3(3.6,1.5-.18*i,1.89-.37*i),Vector3(1.28,.19,.41),wood)
-	for x in range(-2,3):
-		for z in [-1,1]:solid(p+Vector2(x,z),1.)
+	settlement.register_house(b,p,self)
+	b=batch(p)
 	fence(Vector2(-7,68),Vector2(-2.25,0),7)
 	fence(Vector2(6,79),Vector2(2.4,.67),7)
 	fence(Vector2(-21,53),Vector2(2.5,.55),5)
-	var prev=Vector3.ZERO
-	for i in range(-10,11):
-		var pt=Vector2(18*i,46+i*2.7)
-		var at=L.xyz(pt)
-		var m=batch(pt)
-		m.rod(at-Vector3.UP*.4,at+Vector3.UP*6.2,.145,wood,8,.105)
-		m.box(at+Vector3.UP*5.85,Vector3(.13,.16,2.9),metal)
-		for offset in [-1.2,0.,1.2]:
-			var a=at+Vector3(0,6.03,offset)
-			m.box(a,Vector3(.14,.29,.14),Color("382e29"))
-			if i>-10:
-				var start=prev+Vector3(0,6.03,offset)
-				var last=start
-				for j in range(1,9):
-					var q=start.lerp(a,j/8.)-Vector3.UP*(.83*sin(j*PI/8))
-					m.rod(last,q,.023,Color("392e26"),3,-1,false)
-					last=q
-		prev=at
-		solid(pt,.18)
+	settlement.power_line(self)
 	var base=L.xyz(Vector2(-4.4,78))
 	for i in [-1,1]:
 		var o=base+Vector3(i*6,0,i*1.82)
@@ -179,6 +162,7 @@ func build(root:Node3D):
 	rng.seed=806
 	mat.shader=preload("res://world/objects.gdshader")
 	ground(root)
+	settlement.init(root,mat)
 	outpost()
 	for i in 152:
 		var p=Vector2(rr(-199,199),rr(24,127))
@@ -203,5 +187,6 @@ func build(root:Node3D):
 		if abs(p.x+.31*(p.y-64))>4.:tuft(p,rr(.52,1.24))
 	for pt in [Vector2(-7,59),Vector2(13,63),Vector2(-12,68),Vector2(11,78),Vector2(-21,0),Vector2(9,15),Vector2(-4,5)]:
 		for i in 29:tuft(pt+Vector2(rr(-3.6,3.6),rr(-1.,1.)),rr(.66,1.24))
+	settlement.inland(self)
 	for b in bins.values():b.put(root,mat)
 	bins.clear()

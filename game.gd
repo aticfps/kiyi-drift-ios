@@ -24,18 +24,28 @@ var config=ConfigFile.new()
 var motor:AudioStreamPlayer
 var sand:AudioStreamPlayer
 var sea:AudioStreamPlayer
-var race_gate=Node3D.new()
-var route=[Vector2(5,40),Vector2(15,21),Vector2(48,L.shore(48)+6),Vector2(91,L.shore(91)+9),Vector2(124,L.shore(124)+5),Vector2(97,L.shore(97)+14),Vector2(35,L.shore(35)+5),Vector2(-28,L.shore(-28)+6)]
-var racing=false
+var story=false
 var stage=0
-var clock=90.
+var chapter=0
 var total_slide=0.
-var record=0
-var wash
+var cycle=.26
+var season=0
+var seasons=["Yaz","Sonbahar","Kış","İlkbahar"]
+var route=[Vector2(L.road(159.),159.),Vector2(L.road(217.),217.),Vector2(L.road(305.),305.),Vector2(L.road(424.),424.)]
+var objectives=["Dereköy’e git","Ormancı evini bul","Akçam rölesini aç","Karakaya’ya ulaş"]
+var titles=["SON FREKANS","BOŞ KÖY","ORMANCI EVİ","KARDAKİ SES","KARAKAYA"]
+var notes=[
+	["Kıyı telsizinde üç gündür sessizlik var.","Sonra kayıp kardeşin Ece’nin sesi geliyor.","“Abi, Dereköy’deki vericiyi bul.”"],
+	["Köy boş. Vericinin üstünde Ece’nin","kırmızı atkısı ve bir not var.","“Pili ormancı evine bıraktım.”"],
+	["Pili çantana koydun. Masadaki haritada","Akçam Geçidi işaretli. Ece’nin el yazısı…","“Röleyi açarsan beni duyarsın.”"],
+	["Röleye pili taktın. Telsiz cızırdıyor.","“Abi, Karakaya istasyonundayım.","Gelirken ana yoldan ayrılma.”"],
+	["Kapı açık. Kayıt cihazında Ece’nin sesi","başa sarıyor. Bütün mesajlar eski.","Sonra telsizden bir fısıltı… “Abi?”"]]
+var distant
+var wind
+var timber
 var gull
 var metal
 var glass
-var bell
 var call_timer=.8
 var shake=0.
 var parts=[]
@@ -78,22 +88,15 @@ func _ready():
 	add_child(dust)
 	motor=player(preload("res://art/motor.wav"),-24)
 	sand=player(preload("res://art/gravel.wav"),-44)
-	sea=player(preload("res://art/sea.wav"),-35)
+	sea=player(preload("res://art/field_145213.ogg"),-35)
+	wind=player(preload("res://art/field_wind.ogg"),-60)
+	timber=player(preload("res://art/field_wood.ogg"),0)
 	crash=player(preload("res://art/bump.wav"),0)
-	wash=player(preload("res://art/wash.wav"),-35)
-	gull=player(preload("res://art/gulls.wav"),0)
+	distant=player(preload("res://art/field_bird.ogg"),0)
+	gull=player(preload("res://art/field_gulls.ogg"),0)
 	metal=player(preload("res://art/metal.wav"),0)
 	glass=player(preload("res://art/glass.wav"),0)
-	bell=player(preload("res://art/gate.wav"),0)
-	add_child(race_gate)
-	race_gate.visible=false
 	var batch=preload("res://world/batch.gd")
-	for side in [-1,1]:
-		var b=batch.new()
-		b.box(Vector3(0,.9,0),Vector3(.12,4.4,.12),Color("292329"))
-		b.box(Vector3(0,2.08,0),Vector3(.68,2.08,.69),Color("fd681a"))
-		for y in [1.52,2.63]:b.box(Vector3(0,y,0),Vector3(.7,.26,.7),Color.WHITE)
-		b.put(race_gate,scene.mat).position.x=side*5.8
 	for i in 20:
 		var b=batch.new()
 		b.box(Vector3.ZERO,Vector3(.11,.054,.21),[Color("242228"),Color("c5dfdf"),Color("fff6e7")][i%3])
@@ -111,30 +114,36 @@ func _ready():
 		hud.action.connect(on_action)
 		hud.music=sound
 		hud.game=self
-		record=config.get_value("driver","points",0)
+		chapter=clampi(config.get_value("driver","chapter",0),0,route.size())
+		cycle=config.get_value("driver","cycle",.26)
+		season=clampi(config.get_value("driver","season",0),0,3)
 		AudioServer.set_bus_mute(0,not sound)
 	if preview:restart("beach" in args)
 	else:on_action("home")
 	print("SCENE_READY ms=",Time.get_ticks_msec()-begin," solids=",sim.surfaces.size())
 
 func restart(beach=false):
-	stage=0
-	clock=90.
+	stage=chapter if story else 0
+	scene.settlement.restore(scene)
 	total_slide=0.
 	shake=0.
 	car.panels.repair()
 	for part in parts:
 		part[0].hide()
 		part[2]=0.
-	race_gate.visible=racing
-	if racing:place_gate()
 	camera.size=22.
 	drift_length=0.
 	distance=0.
 	grace=0.
 	if hud:hud.reset_input()
 	sim.reset(Vector2(18,L.shore(18)+10) if beach else Vector2(-1,68),-1.48 if beach else .29)
+	if story:
+		var z=81. if stage==0 else route[stage-1].y
+		var spawn=Vector2(-5,81) if stage==0 else route[stage-1]
+		var tangent=Vector2(L.road(z+3.)-L.road(z),3.)
+		sim.reset(spawn,Vector2.UP.angle_to(tangent))
 	car.pose(sim.p,sim.yaw,0.,0.,0.,0.,.01,true)
+	sky(0.)
 	dust.clear()
 	aim=L.xyz(sim.p)
 	camera.position=aim+camera.basis.z*53.
@@ -166,9 +175,13 @@ func _physics_process(dt):
 	if paused:
 		if hud and hud.mode=="home":birds.tick(dt,sim.p)
 		return
+	sky(dt)
+	scene.settlement.tick(dt)
 	controls()
 	sim.step(dt,gas,steer,braking)
 	if sim.energy>0.:
+		if sim.hit>5. and scene.settlement.entries.has(sim.struck):play_once(timber,.62)
+		scene.settlement.strike(sim,scene)
 		car.panels.crush(sim.point,sim.inward,sim.energy,car.axles)
 		shake=.26*sqrt(sim.energy)
 		if sim.hit>6.:
@@ -219,15 +232,10 @@ func _physics_process(dt):
 	if sim.hit>2 and DisplayServer.get_name()!="headless":
 		crash.volume_db=linear_to_db(minf(1.,sim.hit/13.))
 		crash.play()
-	if racing:
-		clock=maxf(0.,clock-dt)
-		if sim.damage>=1.:finish("wreck")
-		elif clock<=0.:finish("lost")
-		elif sim.p.distance_to(route[stage])<=5.8:
-			stage+=1
-			play_once(bell,.27)
-			if stage==route.size():finish("won")
-			else:place_gate()
+	if story and stage<route.size() and sim.p.distance_to(route[stage])<6.:
+		stage+=1
+		chapter=stage
+		present_note()
 	if hud:hud.queue_redraw()
 	if preview and "trace" in args and Engine.get_physics_frames()%60==0:
 		print("%.2f | %6.2f,%6.2f | %.2f speed %.1f angle %.2f slip %.2f" % [sim.elapsed,sim.p.x,sim.p.y,L.dist(sim.p),sim.v.length(),sim.yaw,sim.slip])
@@ -241,12 +249,15 @@ func play_once(s,volume):
 
 func _process(dt):
 	var near=1.-smoothstep(2.,43.,L.dist(sim.p))
-	wash.volume_db=linear_to_db(.001+.44*near)
-	sea.volume_db=linear_to_db(.012+.24*near)
+	wind.volume_db=linear_to_db(.00001+.59*smoothstep(112.,252.,sim.p.y))
+	sea.volume_db=linear_to_db(maxf(.00001,.66*near))
+	gull.volume_db=linear_to_db(maxf(.00001,.62*near))
+	distant.volume_db=linear_to_db(maxf(.00001,.49*near))
 	call_timer-=dt
 	if call_timer<=0. and near>.25 and (not paused or hud.mode=="home"):
-		play_once(gull,near*.28)
-		call_timer=randf_range(5.8,11.)
+		var birdsound=gull if randf()<.50 else distant
+		if DisplayServer.get_name()!="headless":birdsound.play()
+		call_timer=randf_range(23.,38.)
 	if paused:
 		motor.volume_db=-80.
 		sand.volume_db=-80.
@@ -269,38 +280,50 @@ func save_prefs():
 	if DisplayServer.get_name()=="headless":return
 	config.set_value("driver","best",best)
 	config.set_value("driver","sound",sound)
-	config.set_value("driver","points",record)
+	config.set_value("driver","chapter",chapter)
+	config.set_value("driver","season",season)
+	config.set_value("driver","cycle",cycle)
 	config.save("user://driver.cfg")
 
-func score():
-	return int(stage*250+total_slide*5.+(clock*10.+500.*(1.-sim.damage) if stage==route.size() else 0.))
+func sky(dt):
+	cycle+=dt/300.
+	if cycle>=1.:
+		cycle-=1.
+		season=(season+1)%4
+	var noon=sin(cycle*TAU)
+	var bright=smoothstep(-.38,.34,noon)
+	var sun=Vector3(.22,.31,.53).lerp(Vector3(1.,1.,1.),bright)
+	sun+=Vector3(.26,.055,-.075)*(1.-smoothstep(.0,.4,absf(noon)))
+	var frozen=[0.,0.,1.,0.]
+	var autumn=[0.,1.,0.,0.]
+	var blend=smoothstep(.73,1.,cycle)
+	sim.winter=lerpf(frozen[season],frozen[(season+1)%4],blend)
+	var leaves=lerpf(autumn[season],autumn[(season+1)%4],blend)
+	if hud and hud.mode=="home":sun=Vector3.ONE
+	for m in [scene.mat,scene.coast]:
+		m.set_shader_parameter("daylight",sun)
+		m.set_shader_parameter("lamp",L.xyz(sim.p))
+		m.set_shader_parameter("heading",Vector2.UP.rotated(sim.yaw))
+		m.set_shader_parameter("winter",sim.winter)
+		m.set_shader_parameter("fall",leaves)
 
-func place_gate():
-	race_gate.position=L.xyz(route[stage])
-	var direction=route[stage]-(Vector2(-1,68) if stage==0 else route[stage-1])
-	race_gate.rotation.y=-Vector2.UP.angle_to(direction)
-	race_gate.reset_physics_interpolation()
+func present_note():
+	paused=true
+	hud.reset_input()
+	hud.mode="note"
+	inspect_car()
+	save_prefs()
+	hud.queue_redraw()
 
 func inspect_car():
 	camera.size=8.2
 	camera.position=L.xyz(sim.p,.8)+camera.basis.z*53.-Vector3(2.8,0,0)
 	camera.reset_physics_interpolation()
-	race_gate.hide()
-
-func finish(result):
-	inspect_car()
-	paused=true
-	hud.reset_input()
-	hud.mode=result
-	race_gate.hide()
-	if result=="won":record=maxi(record,score())
-	save_prefs()
-
 func on_action(what:String):
 	hud.reset_input()
 	match what:
 		"home":
-			racing=false
+			story=false
 			paused=true
 			hud.mode="home"
 			restart()
@@ -319,18 +342,20 @@ func on_action(what:String):
 			camera.size=22.+sim.v.length()*.116
 			camera.position=aim+camera.basis.z*53.
 			camera.reset_physics_interpolation()
-			race_gate.visible=racing
 			paused=false
 			hud.mode="drive"
-		"race","free","restart":
-			if what!="restart":racing=what=="race"
+		"story","free","restart":
+			if what!="restart":story=what=="story"
+			if what=="story" and chapter>=route.size():chapter=0
 			paused=false
 			hud.mode="drive"
 			restart()
+			if what=="story":present_note()
 		"sound":
 			sound=not sound
 			hud.music=sound
 			save_prefs()
+	sky(0.)
 	AudioServer.set_bus_mute(0,not sound or hud.mode=="pause")
 	hud.queue_redraw()
 
@@ -342,12 +367,12 @@ func _notification(what):
 
 func shutdown():
 	paused=true
-	for stream in [motor,sand,sea,crash,wash,gull,metal,glass,bell]:
+	for stream in [motor,sand,sea,crash,wind,timber,distant,gull,metal,glass]:
 		if is_instance_valid(stream):stream.stop()
 	await get_tree().create_timer(.12).timeout
 	get_tree().quit()
 
 func _exit_tree():
 	if hud!=null:save_prefs()
-	for s in [motor,sand,sea,crash,wash,gull,metal,glass,bell]:
+	for s in [motor,sand,sea,crash,wind,timber,distant,gull,metal,glass]:
 		if is_instance_valid(s):s.stop()

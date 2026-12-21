@@ -15,3 +15,4 @@ grep -Fxq "TeamIdentifier=$APPLE_TEAM_ID" "$work/signature"
 actual=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
 [[ "$actual" == "$BUNDLE_ID" ]]
 echo "KIYI_DISTRIBUTION_VERIFIED $actual"
+/usr/libexec/PlistBuddy -c 'Print :UISupportedInterfaceOrientations' "$app/Info.plist"

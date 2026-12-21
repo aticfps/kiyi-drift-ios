@@ -34,9 +34,10 @@ func read():
 
 func options():
 	match mode:
-		"home":return [["race","ETABA BAŞLA"],["free","SERBEST SÜRÜŞ"]]
-		"pause":return [["play","DEVAM ET"],["restart","YENİDEN BAŞLA"],["home","ANA MENÜ"]]
-	return [["restart","TEKRAR DENE"],["home","ANA MENÜ"]]
+		"home":return [["story","HİKÂYEYE DEVAM" if game.chapter>0 and game.chapter<4 else "SON FREKANS"],["free","SERBEST SÜRÜŞ"]]
+		"pause":return [["play","DEVAM ET"],["restart","ARACI TOPARLA"],["home","ANA MENÜ"]]
+		"note":return [["play",game.objectives[game.stage].to_upper() if game.stage<4 else "KEŞFE DEVAM ET"],["home","ANA MENÜ"]]
+	return []
 
 func menu_rect(i):
 	return Rect2(66,size.y*.5+18+i*55,256,45)
@@ -103,6 +104,13 @@ func arrow(p,angle,col,scale_factor=1.):
 
 func _draw():
 	if not game:return
+	if mode=="drive" and game.sim.p.y>125.:
+		var snow=game.L.snow(game.sim.p,game.sim.winter)
+		var t=game.sim.elapsed
+		for i in int(snow*105.):
+			var x0=fposmod(i*149.81+t*24.+11.*sin(i+t)-game.sim.p.x*7.,size.x)
+			var y0=fposmod(i*57.17+t*(39.+i%27)-game.sim.p.y*7.,size.y)
+			draw_circle(Vector2(x0,y0),.6+.32*(i%4),Color(1.,1.,1.,.76),true,-1.,true)
 	var h=size.y*.5
 	var x=size.x*.5
 	if mode!="drive":
@@ -111,16 +119,18 @@ func _draw():
 		box(Rect2(size.x-158,22,99,38),DARK,19)
 		label(Vector2(size.x-108,46),"SES  AÇIK" if music else "SES  KAPALI",12,WHITE,true)
 		for i in 3:draw_colored_polygon(PackedVector2Array([Vector2(68+13*i,h-146),Vector2(77+13*i,h-146),Vector2(84+13*i,h-161),Vector2(75+13*i,h-161)]),GOLD)
-		label(Vector2(120,h-148),"SAHİL ETABI   /   01" if mode=="home" or game.racing else "SERBEST SÜRÜŞ",12,GOLD)
+		label(Vector2(120,h-148),"SON FREKANS   /   01" if mode=="home" or game.story else "SERBEST SÜRÜŞ",12,GOLD)
 		if mode=="home":
 			label(Vector2(64,h-80),"KIYI",61)
 			label(Vector2(64,h-22),"DRIFT",61,GOLD)
-			label(Vector2(68,h+2),"8 NOKTA    /    90 SN    /    ARACI KORU",12)
-			label(Vector2(68,h+151),"EN İYİ  %d PUAN     •     DRİFT  %d m" % [game.record,game.best],12,TEAL)
+			label(Vector2(68,h+2),"KIYIDAN KARAKAYA’YA",12)
+			label(Vector2(68,h+151),"HİKÂYE    •    KEŞİF    •    SERBEST SÜRÜŞ",12,TEAL)
+		elif mode=="note":
+			label(Vector2(65,h-95),game.titles[game.stage],29)
+			for i in 3:label(Vector2(68,h-62+23*i),game.notes[game.stage][i],14,WHITE)
 		else:
-			var title={"pause":"MOLA","won":"FİNİŞ","lost":"SÜRE BİTTİ","wreck":"ARAÇ HASARLI"}[mode]
-			label(Vector2(65,h-76),title,36 if title.length()<11 else 30)
-			label(Vector2(68,h-39),("%d / 8 NOKTA    •    %d PUAN" % [game.stage,game.score()]) if game.racing else "%d m    •    %d PUAN" % [game.distance,game.score()],16,GOLD)
+			label(Vector2(65,h-76),"MOLA",36)
+			label(Vector2(68,h-39),game.L.region(game.sim.p),16,GOLD)
 			label(Vector2(68,h-10),"HASAR  %d%%     /     DRİFT  %d m" % [game.sim.damage*100,game.total_slide],13)
 		for i in options().size():
 			var rect=menu_rect(i)
@@ -135,9 +145,11 @@ func _draw():
 	label(Vector2(130,56),"HASAR  %d%%" % roundi(game.sim.damage*100),11,GOLD)
 	draw_rect(Rect2(207,49,36,5),Color("55646b"))
 	draw_rect(Rect2(207,49,36*(1.-game.sim.damage),5),TEAL)
-	box(Rect2(size.x-237,22,176,43),DARK)
-	label(Vector2(size.x-149,49),("%d / 8    •    %02d:%02d" % [game.stage,int(ceil(game.clock))/60,int(ceil(game.clock))%60]) if game.racing else "SERBEST SÜRÜŞ",16,WHITE,true)
-	if game.racing:
+	box(Rect2(size.x-261,22,200,43),DARK)
+	label(Vector2(size.x-161,40),game.L.region(game.sim.p)+"  /  "+game.seasons[game.season],12,WHITE,true)
+	var objective=game.objectives[game.stage] if game.story and game.stage<4 else "Serbest sürüş"
+	label(Vector2(size.x-161,56),objective,12,GOLD,true)
+	if game.story and game.stage<4:
 		var v=game.route[game.stage]-game.sim.p
 		var p=game.camera.unproject_position(game.L.xyz(game.route[game.stage],2.8))
 		p=p.clamp(Vector2(108,92),size-Vector2(108,74))
@@ -148,7 +160,7 @@ func _draw():
 		label(p+Vector2(8,5),"%d m"%ceil(v.length()),13,WHITE,true)
 	if game.drift_length>1.:
 		box(Rect2(x-63,23,126,36),INK,18)
-		label(Vector2(x,46),"DRİFT  +%d"%int(game.drift_length*5),14,GOLD,true)
+		label(Vector2(x,46),"DRİFT  %d m"%int(game.drift_length),14,GOLD,true)
 	for k in positions():
 		var pos=positions()[k]
 		var extent=Vector2(39,50 if k=="gas" else (29 if k=="brake" else 35))

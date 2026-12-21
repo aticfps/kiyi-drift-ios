@@ -16,7 +16,7 @@ window/size/window_width_override=896
 window/size/window_height_override=414
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-window/handheld/orientation=0
+window/handheld/orientation=2
 window/ios/hide_home_indicator=true
 
 [input_devices]

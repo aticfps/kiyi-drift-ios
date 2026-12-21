@@ -5,7 +5,7 @@ PASS lateral slide
 PASS handbrake
 PASS water edge recovery
 PASS obstacle collision
-SCENE_READY ms=1431 solids=190
+SCENE_READY ms=1967 solids=897
 Menu home (896.0, 414.0) true
 PASS landscape menu
 PASS free drive
@@ -18,10 +18,23 @@ PASS resume
 PASS impact deforms nose and harms engine
 PASS no repeated damage at rest
 PASS repair
-PASS timeout
-PASS wreck ends run
-Route 8 left 63.1833333333127 position (-22.91198, -3.474568)
-PASS complete rally with digital controls
+PASS pole breaks and disconnects
+PASS line restored
+PASS impact changes wall mesh
+PASS repair restores house
+PASS winter advances down valley
+PASS night
+PASS opening story
+PASS no timeout after 95 seconds
+Chapter 1 (-30.9191, 153.0915)
+Chapter 2 (-12.48487, 212.5472)
+Chapter 3 (39.90473, 299.0351)
+Chapter 4 (1.480937, 418.0785)
+PASS continuous story drive across all regions
+PASS free exploration after story
+PASS resume chapter
+PASS recorded coastal ambience
+PASS opposite landscape
 PASS tyre and dust emission
 PASS bounded particle and trail counts
 PASS drift and distance tracking

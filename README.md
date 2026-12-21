@@ -1,10 +1,24 @@
-# Kıyı Drift · R02
+# Kıyı Drift · R03 · Son Frekans
 
-Tek oyunculu, çevrimdışı sahil sürüşü. Godot 4.8 Standard ile çalışır. İlk sürümde bir otomobil, tek bir kıyı haritası ve en uzun drift mesafesi kaydı var. Oyun yatay ekran için tasarlandı.
+Godot 4.8 Standard ile çalışan, çevrimdışı ve tek oyunculu bir yol hikâyesi. Ekran yönü önceki sürümün tersine çevrildi. Projeyi içe aktarıp F5 ile başlat.
 
-## Hemen dene
+**Son Frekans** seçeneğiyle Ece’nin mesajlarını takip et. Ekrandaki ok sonraki konumu gösterir. Dereköy, Çam Vadisi, Akçam Geçidi ve Karakaya aynı haritada. Her not bulunduğunda bölüm kaydedilir. Son mesajdan sonra serbestçe gezebilirsin. Menüde hikâyeyi tekrar seçmek tamamlanmış hikâyeyi başa alır.
 
-Arşivi bir klasöre çıkar. Godot proje yöneticisinde `project.godot` dosyasını içe aktar. İlk kaynak aktarımı bitince F5 ile başlat. Etapta sekiz hedefi sırayla 90 saniye içinde geç. Her kapı 250 puan, her drift metresi 5 puan kazandırır. Finişte kalan süre ve araç sağlığı ek puan getirir. Tam hasar etabı bitirir. Serbest sürüşte süre sınırı yoktur.
+**Serbest sürüş** kıyıda başlar. Dağ yolu için arkanı dönüp çelik kemerin altından geç ve güneye devam et. **Aracı toparla** bulunduğun bölümü baştan açar, aracı ve çevreyi onarır. Kaza izleri oturumlar arasında kaydedilmez.
+
+Yarış ve geri sayım kaldırıldı. Bir tam gün beş dakikadır. Her gün mevsim değişir, kışın kar vadinin aşağılarına iner. Farlar hava kararınca belirginleşir. Evlerde darbe noktasına yakın yüzey parçaları kırılır. Elektrik direklerinin eğilme ve devrilme yönü çarpışmaya bağlıdır. Kablo kopuşu görünürlükle modellenir. Evlerin taşıyıcı çekirdeği sabit kalır.
+
+## Saha kayıtları
+
+Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) ile paylaşılmıştır. Dağıtılan Ogg Vorbis dosyaları yüksek kaliteli önizlemelerden dönüştürüldü. Rüzgâr kaydının ses düzeyi ve döngü uçları düzenlendi.
+
+- [Rmutt – oceanwaves-1.wav](https://freesound.org/people/Rmutt/sounds/145213/)
+- [Lydmakeren – Seagulls_short.wav](https://freesound.org/people/Lydmakeren/sounds/510917/)
+- [se2001 – ES Seagulls from Window 01.wav](https://freesound.org/people/se2001/sounds/510204/)
+- [kyles – forest light wind through bare trees winter](https://freesound.org/people/kyles/sounds/637566/)
+- [modusmogulus – Wooden Structure Breaking](https://freesound.org/people/modusmogulus/sounds/794523/)
+
+## Kontroller
 
 | Hareket | iPhone | Bilgisayar |
 | --- | --- | --- |
@@ -57,7 +71,7 @@ Son komut yaklaşık 14 saniyelik otomatik sürüşü açar. Normal açılışta
 - `drive/handling.gd` saniyede 120 sabit adımla yatay hız, yanal tutuş, kayma, fren, eğim ve çarpışmayı hesaplar. Motor ve lastik değerleri görüntüye göre yaklaşık ayarlandı. Tekerlek yükseklikleri ve gövde eğimi araziyi görsel olarak takip eder. Zıplama ve takla fiziği yok.
 - `world/land.gd` ile `world/scenery.gd` kıyı, kum tepeleri, kayalar ve kulübeyi üretir. Derin suya doğru yaklaşık 2,5 metrelik sınır ve düşük hızda kıyıya dönüş yardımı bulunur. Haritanın dış kenarlarında sürüş sınırı vardır.
 - `drive/cloud.gd` ön ve arka teker izleri ile iki ayrı toz kaynağını yönetir. Bellek kullanımı için eski izler sırayla silinir. Kum yüzeyi kalıcı olarak oyulmaz.
-- `tests/check.gd` 23 kontrol içerir. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
+- `tests/check.gd` 33 kontrol içerir. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
 
 ## Bağlantılar
 

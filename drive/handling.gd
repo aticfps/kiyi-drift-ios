@@ -17,8 +17,24 @@ var damage:=0.
 var engine:=0.
 var pull:=0.
 var energy:=0.
+var struck:=Vector3.ZERO
+var winter:=0.
 var surfaces=[]
+var grid={}
+var indexed=-1
 var elapsed:=0.
+
+func index_solids():
+	grid.clear()
+	indexed=surfaces.size()
+	for obj in surfaces:
+		var cell=Vector2i(floori(obj.x/16.),floori(obj.y/16.))
+		for dx in range(-1,2):
+			for dz in range(-1,2):
+				var key=cell+Vector2i(dx,dz)
+				if not grid.has(key):grid[key]=[]
+				grid[key].append(obj)
+
 
 func reset(start:Vector2,angle:float):
 	p=start
@@ -51,6 +67,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	# Yaw follows steering with finite response, while tyres shed lateral speed
 	# independently. Fast countersteer can catch the slide before the rear grips.
 	var grip=lerpf(4.35,2.12,smoothstep(3.,15.,speed)*abs(steering))
+	grip*=1.-.42*L.snow(p,winter)
 	if brake:grip*=.33
 	var rate=steering*lerpf(1.42,1.83,smoothstep(1.,11.,speed))*smoothstep(0.,5.,speed)
 	rate+=pull*smoothstep(1.,15.,speed)
@@ -86,11 +103,13 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		p.y=L.shore(p.x)-2.44
 		v-=n*minf(0.,v.dot(n))*1.08
 	for i in 2:
-		var bound=179. if i==0 else 112.
+		var bound=179. if i==0 else 462.
 		if abs(p[i])>bound:
 			p[i]=sign(p[i])*bound
 			v[i]*=-.29
-	for obj in surfaces:
+	struck=Vector3.ZERO
+	if indexed!=surfaces.size():index_solids()
+	for obj in grid.get(Vector2i(floori(p.x/16.),floori(p.y/16.)),[]):
 		if abs(obj.x-p.x)>6. or abs(obj.y-p.y)>6.:continue
 		var obstacle=Vector2(obj.x,obj.y)
 		var contact=p+f*clampf((obstacle-p).dot(f),-1.28,1.29)
@@ -103,6 +122,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		var lever=arm.cross(normal)
 		var impact=maxf(-v.dot(normal)-turn*lever,0.)
 		if impact>hit:
+			struck=obj
 			point=arm.rotated(-yaw)
 			inward=normal.rotated(-yaw)
 			hit=impact
