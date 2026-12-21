@@ -31,12 +31,18 @@ var surfaces=[]
 var grid={}
 var indexed=-1
 var elapsed:=0.
-# Five-speed automatic. Top road speed of each gear at the rev limit, in m/s.
-const GEAR_TOP=[7.,11.5,16.,20.,24.]
+# Five-speed automatic with saloon gearing: tall gears, early shifts when cruising,
+# so a steady run sits near 4000 rpm. Top road speed of each gear at the rev limit, in m/s.
+const GEAR_TOP=[8.5,14.,20.,27.,36.]
 # Force per gear relative to the old single-ratio drive (10.2), so average pull is unchanged.
-const GEAR_PULL=[1.3,1.16,1.11,1.09,1.04]
-const IDLE=900.
-const REDLINE=7200.
+const GEAR_PULL=[1.28,1.1,1.05,1.03,.97]
+const IDLE=800.
+const REDLINE=6200.
+# Upshift points: hard acceleration, and gentle running or cruising.
+const SHIFT_HARD=5200.
+const SHIFT_EASY=3300.
+# Time spent holding speed with the throttle open; early upshifts wait for it.
+var cruise:=0.
 var gear:=0
 var rpm:=IDLE
 # Engine speed the drivetrain actually sees; rpm above is smoothed for sound and gauges.
@@ -108,6 +114,7 @@ func reset(start:Vector2,angle:float):
 	shifted=0
 	lift_pop=false
 	last_gas=0.
+	cruise=0.
 	base=ride(start,Vector2.UP.rotated(angle))
 	height=base
 	climb=0.
@@ -150,7 +157,7 @@ func rise(dt:float,f:Vector2):
 
 # Torque falls away at both ends of the rev range and peaks around 4.5-5.5k.
 static func torque(r:float)->float:
-	return .7+.3*smoothstep(1500.,4500.,r)-.16*smoothstep(5600.,REDLINE,r)
+	return .7+.3*smoothstep(1200.,3600.,r)-.14*smoothstep(4800.,REDLINE,r)
 
 func gearbox(dt:float,gas:float,u:float):
 	shifted=0
@@ -158,26 +165,30 @@ func gearbox(dt:float,gas:float,u:float):
 	var road=absf(u)
 	var target=IDLE+(REDLINE-IDLE)*clampf(road/GEAR_TOP[gear],0.,1.)
 	# Wheelspin and a slipping clutch at low speed let the engine rev above road speed.
-	var free=maxf(gas,0.)*(1.-smoothstep(.5,3.,road))*(3800.+1200.*float(gear==0))
-	target=minf(REDLINE,maxf(target,IDLE+free)+spin*2200.)
+	var free=maxf(gas,0.)*(1.-smoothstep(.5,3.,road))*(1600.+600.*float(gear==0))
+	target=minf(REDLINE,maxf(target,IDLE+free)+spin*1200.)
 	if gas<=0. or shift_timer>0.:target=lerpf(target,IDLE+(REDLINE-IDLE)*clampf(road/GEAR_TOP[gear],0.,1.),.85)
 	drive_rpm=target
 	rpm=lerpf(rpm,target,1.-exp(-dt*(14. if gas>0. else 7.)))
-	lift_pop=last_gas>.6 and gas<.1 and rpm>5200.
+	lift_pop=last_gas>.6 and gas<.1 and rpm>SHIFT_HARD
 	last_gas=gas
 	if u< -.5:
 		gear=0
 		return
 	# Already past this gear's limit (respawn, long downhill): pick the right gear without a clutch gap.
-	while gear<GEAR_TOP.size()-1 and road>GEAR_TOP[gear]:gear+=1
+	while gear<GEAR_TOP.size()-1 and road>GEAR_TOP[gear]*.92:gear+=1
 	var road_rpm=IDLE+(REDLINE-IDLE)*clampf(road/GEAR_TOP[gear],0.,1.)
 	# Hold the gear in corners and slides until the limiter, as a driver would mid-drift.
-	var hold=(slip>.2 or absf(steering)>.45) and road_rpm<7150.
-	if gear<GEAR_TOP.size()-1 and road_rpm>6750. and gas>.2 and shift_timer<=0. and not hold:
+	var hold=(slip>.2 or absf(steering)>.45) and road_rpm<REDLINE-60.
+	# Pulling hard it revs out; once the car stops gaining speed it changes up early.
+	cruise=cruise+dt if longitudinal<1.2 and gas>.2 and slip<.2 else 0.
+	var easy=cruise>.6 and road/GEAR_TOP[gear+1 if gear<GEAR_TOP.size()-1 else gear]*REDLINE>1900.
+	var point=SHIFT_EASY if easy else SHIFT_HARD
+	if gear<GEAR_TOP.size()-1 and road_rpm>point and gas>.2 and shift_timer<=0. and not hold:
 		gear+=1
 		shifted=1
 		shift_timer=.13
-	elif gear>0 and road<GEAR_TOP[gear-1]*(.62 if gas>.2 else .45):
+	elif gear>0 and road<GEAR_TOP[gear-1]*(.5 if gas>.2 else .36):
 		gear-=1
 		shifted=-1
 		shift_timer=.08

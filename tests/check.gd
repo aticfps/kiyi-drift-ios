@@ -130,15 +130,17 @@ func run():
 	root.add_child(audio)
 	var probe=Handling.new()
 	probe.reset(Vector2(0,70),0.)
-	probe.rpm=3300.
+	probe.rpm=800.
+	audio.tick(dt,probe,0.,0.,false)
+	var idling=audio.level[audio.loops["idle"]]>audio.level[audio.loops["drive"]]
+	probe.rpm=3000.
 	for i in 60:audio.tick(dt,probe,1.,0.,false)
-	var pulling=audio.level[audio.loops["load"]]>audio.level[audio.loops["cruise"]]*2.
+	var pulling=[audio.level[audio.loops["drive"]],audio.filter.cutoff_hz,audio.loops["drive"].pitch_scale]
 	for i in 60:audio.tick(dt,probe,0.,0.,false)
-	var coasting=audio.level[audio.loops["cruise"]]>audio.level[audio.loops["load"]]*2.
-	probe.rpm=6600.
-	audio.tick(dt,probe,1.,0.,false)
-	var screaming=audio.level[audio.loops["high"]]>audio.level[audio.loops["idle"]] and absf(audio.loops["high"].pitch_scale-6600./6800.)<.05
-	test(pulling and coasting and screaming,"engine loops follow rpm and throttle")
+	probe.rpm=4500.
+	audio.tick(dt,probe,0.,0.,false)
+	var follows=idling and pulling[0]>audio.level[audio.loops["drive"]] and pulling[1]>audio.filter.cutoff_hz+800. and audio.loops["drive"].pitch_scale>pulling[2] and audio.loops["drive"].pitch_scale<1.7
+	test(follows and pulling[0]<.4,"engine idles, opens up on throttle and follows rpm gently")
 	probe.v=Vector2(0,-12.)
 	probe.slip=.7
 	probe.ground_kind=3
@@ -433,7 +435,7 @@ func impact_tests(g):
 	f.collide(2.8,0.,"solid")
 	test(f.impacts==1,"chatter suppressed")
 	f.collide(17.,1.,"pole")
-	test(f.window_broken and "wood" in f.last_event and f.pending.size()==2,"pole break with delayed glass")
+	test(f.window_broken and "wood" in f.last_event and "buckling" in f.last_event and f.pending.size()==4,"pole break with crunch and delayed glass")
 	f.tick(.6)
 	f.collide(18.,1.,"house")
 	test("shards" not in f.last_event and "crush" not in f.last_event and "wood" in f.last_event,"broken glass stays broken")

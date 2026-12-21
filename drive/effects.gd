@@ -87,16 +87,19 @@ func collide(speed:float,across:float,kind:String):
 	last_force=speed
 	last_event=[]
 	var weight=smoothstep(1.,17.,speed)
-	var rate=1.06-.25*weight
+	var rate=1.03-.12*weight
+	# Every hit gets the solid body thud; harder ones add a crunch, the hardest a real crash.
 	if speed>1.55:
-		layer("panel" if speed<5. or not alternate else "dent",.15+.48*sqrt(weight),rate)
+		layer("panel",.38+.55*sqrt(weight),rate)
 	if across>4. and across>speed*.5:
 		layer("grind",.15+.26*smoothstep(4.,14.,across),1.1,.018)
 	if speed<4.:return
+	if speed>5.:
+		layer("dent",.3+.6*weight,rate,.012)
 	if kind=="house" or kind=="pole" or kind=="wood":
 		layer("wood",.17+.35*weight,.93 if kind=="house" else 1.11,.032)
+	if speed>9.5 and across<speed:
+		layer("buckling",.35+.6*smoothstep(9.5,17.,speed),.98,.02)
 	if speed>12. and not window_broken:
 		window_broken=true
-		layer("crush" if alternate else "shards",.42+.14*weight,.99,.045)
-	elif speed>6. and across<speed:
-		layer("buckling" if alternate else "grind",.19+.21*weight,.88,.038)
+		layer("crush" if alternate else "shards",.32+.12*weight,.99,.06)

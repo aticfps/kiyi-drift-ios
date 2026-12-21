@@ -18,7 +18,7 @@ Sağ üstteki **Piksel** seçeneği piksel görünümünü ve odak efektini aç�
 
 **Karda Sürüş** ile Akçam Geçidi’ne doğrudan gidebilirsin. Hikâyedeki konumun korunur. Yolun sıkışmış karında hızlanmak açıklıktaki derin kara göre daha kolaydır. Gaz verirken dönüşe gir, kısa süre el frenine dokun ve arka aks kayarken ters yöne kısa bir düzeltme yap.
 
-Ön ve arka aksın yanal kayması, gazla patinaj, fren yükü ve zemin tutuşu ayrı hesaplanır. Kum, toprak, çakıl, parke ve çim zeminleri farklı tutuş, yuvarlanma direnci ve çekiş verir. Beş vitesli otomatik şanzıman tork eğrisi ve devirle çalışır; virajda ve kayarken vites tutulur. Panelde vites ve devir çubuğu görünür. Kum tepelerinin sırtlarında hızlı giden araba kısa süre havalanır; havadayken tutuş, iz ve toz kesilir, inişte süspansiyon çöker. Kumsal hattı düz kalır. Çarpışmada gövde, köşeleri hafif yuvarlatılmış bir dikdörtgendir; köşeden sürtünme arabayı döndürür. Dijital kontroller için dönüş desteği bulunur. Kar sıkışması 12,5 cm aralıklı hücrelere işlenir. Derinlik, teker direncini, süspansiyonu ve savrulan kar miktarını etkiler. Oluklar zeminde gölgelendirmeyle çizilir. Yakındaki 9 alan ekrana aktarılır, son 40 alan bellekte kalır. Yeniden başlatma veya ana menüye dönüş izleri temizler.
+Ön ve arka aksın yanal kayması, gazla patinaj, fren yükü ve zemin tutuşu ayrı hesaplanır. Kum, toprak, çakıl, parke ve çim zeminleri farklı tutuş, yuvarlanma direnci ve çekiş verir. Beş vitesli otomatik şanzıman binek araç gibi uzun viteslidir: sert hızlanmada yaklaşık 5200 devirde, sabit seyirde 3300 devirde vites büyütür; düz yolda son hızda motor 4000 devir civarındadır. Virajda ve kayarken vites tutulur. Panelde vites ve devir çubuğu görünür. Kum tepelerinin sırtlarında hızlı giden araba kısa süre havalanır; havadayken tutuş, iz ve toz kesilir, inişte süspansiyon çöker. Kumsal hattı düz kalır. Çarpışmada gövde, köşeleri hafif yuvarlatılmış bir dikdörtgendir; köşeden sürtünme arabayı döndürür. Dijital kontroller için dönüş desteği bulunur. Kar sıkışması 12,5 cm aralıklı hücrelere işlenir. Derinlik, teker direncini, süspansiyonu ve savrulan kar miktarını etkiler. Oluklar zeminde gölgelendirmeyle çizilir. Yakındaki 9 alan ekrana aktarılır, son 40 alan bellekte kalır. Yeniden başlatma veya ana menüye dönüş izleri temizler.
 
 ## Saha kayıtları
 
@@ -32,21 +32,22 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 
 ### Motor, lastik ve gece kayıtları
 
-Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) ile paylaşılmıştır. Yüksek kaliteli önizlemelerden kesitler alındı, döngü uçları çapraz geçişle birleştirildi, ses düzeyleri eşitlendi ve Ogg Vorbis olarak paketlendi. Motor sesi tek bir kayıttan kesilen rölanti (yaklaşık 810 d/d), seyir (2460), yük altında (3550) ve yüksek devir (6800) döngülerinin devre göre perdelenip karıştırılmasıyla oluşur. Gaz açıkken yük döngüsü, gaz kapalıyken seyir döngüsü öne çıkar.
+Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) ile paylaşılmıştır. Yüksek kaliteli önizlemelerden kesitler alındı, döngü uçları çapraz geçişle birleştirildi, ses düzeyleri eşitlendi ve Ogg Vorbis olarak paketlendi. Motor sesi sakin bir binek araç sesidir: uzun bir rölanti döngüsü ve uzun bir sürüş döngüsü devre göre yumuşak perdelenip karıştırılır, gaz açıldıkça alçak geçiren süzgeç açılır.
 
-- [lovretta – Renault 19 underhood acceleration](https://freesound.org/people/lovretta/sounds/141240/) motor döngüleri (`engine_idle`, `engine_cruise`, `engine_load`, `engine_high`)
+- [AndrewAlexander – car_idle_loop.wav](https://freesound.org/people/AndrewAlexander/sounds/369053/) rölanti döngüsü (`engine_idle`)
+- [Dmitry_mansurev64 – Sedan engine loop](https://freesound.org/people/Dmitry_mansurev64/sounds/748027/) sürüş döngüsü (`engine_drive`)
 - [OBXJohn – Tires on Gravel Road 2](https://freesound.org/people/OBXJohn/sounds/251662/) zemine göre perdelenen lastik yuvarlanması (`tyre_gravel`)
 - [audible-edge – Chrysler LHS tire squeal 04](https://freesound.org/people/audible-edge/sounds/71739/) parkede kayma ciyaklaması (`tyre_squeal`)
-- [Pól – S012_Engine_Backfire_Mono](https://freesound.org/people/P%C3%B3l/sounds/385935/) yüksek devirde gaz kesilince egzoz patlaması (`exhaust_pop`)
-- [greatsoundstube – gear select](https://freesound.org/people/greatsoundstube/sounds/629324/) vites geçişi (`gear_shift`)
 - [sengjinn – AMBIENCE NIGHT FIELD CRICKET 01](https://freesound.org/people/sengjinn/sounds/175020/) gece cırcır böcekleri (`night_crickets`)
 
 ### Darbe ve çatışma kayıtları
 
 Aşağıdaki CC0 seslerin bölümleri seçildi, ses seviyeleri düzenlendi ve Ogg Vorbis olarak paketlendi. Araç sesi için darbe açısına, şiddetine ve malzemeye göre farklı kayıtlar çalınır. Cam kırılması onarıma kadar yalnızca bir defa tetiklenir.
 
-- [BehanSean – metallic crash.wav](https://freesound.org/people/BehanSean/sounds/422438/) ve [qubodup – Collision](https://freesound.org/people/qubodup/sounds/332058/) kaporta darbesi
-- [craigsmith – S36-09](https://freesound.org/people/craigsmith/sounds/675475/) metal ezilmesi ve sürtünme
+- [monotraum – car door close.wav](https://freesound.org/people/monotraum/sounds/208695/) her darbedeki tok kaporta sesi (`panel`)
+- [craigsmith – S37-14 Two cars crash foley](https://freesound.org/people/craigsmith/sounds/675466/) orta darbede ezilme (`dent`)
+- [PauliusI – Car Crash_EXT.wav](https://freesound.org/people/PauliusI/sounds/346299/) gerçek bir Peugeot 406 ile Ford KA çarpışması, sert darbede (`buckling`)
+- [craigsmith – S36-09](https://freesound.org/people/craigsmith/sounds/675475/) sürtünme (`grind`)
 - [magnuswaker – Car Crash (with Glass)](https://freesound.org/people/magnuswaker/sounds/592388/) ve [squareal – Car Crash](https://freesound.org/people/squareal/sounds/237375/) ağır çarpma ve cam
 - [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) kayıtları Ben Jaszczak, Brian Nelson, Kevin Heras ve Matthew Nanney. [Kaynak kesit listesi](https://github.com/yegors/hard-lines/blob/main/public/audio/README.md) içindeki PPQ ve M45 yakın sesleri, açık hava yankılarıyla eşleştirildi.
 - [Joseph Sardin / BigSoundBank – Footsteps](https://bigsoundbank.com/footsteps-shoe-on-concrete-s0514.html) aynı listedeki ilk iki adım kesiti.
@@ -104,7 +105,7 @@ Son komut yaklaşık 14 saniyelik otomatik sürüşü açar. Normal açılışta
 
 - `drive/panels.gd` darbe konumu ve hızın normal bileşeniyle kaportayı büker. Ön darbe motoru, yanal darbe rot ayarını etkiler. Darbe hangi köşeye geldiyse o köşenin süspansiyonu eğilir: eğik ön aks daha az döner ve tutar, eğik arka aks kuyruğu gevşetir. Hasarlı motor gaz altında tekler, son hızı düşer, kaputtan duman çıkar ve sesi titrer. Sert inişler süspansiyonu her köşede biraz eğer. Yeniden başlatmak aracı onarır.
 - `drive/handling.gd` saniyede 120 sabit adımla yatay hız, yanal tutuş, kayma, fren, eğim ve çarpışmayı hesaplar. Motor ve lastik değerleri görüntüye göre yaklaşık ayarlandı. Tekerlek yükseklikleri ve gövde eğimi araziyi takip eder. Gövde yüksekliği yerçekimiyle hesaplanır, sırtlarda araba havalanabilir. Takla fiziği yok.
-- `drive/engine_audio.gd` motor döngülerini devir ve gaza, lastik sesini zemin türü, kayma ve kara göre karıştırır. Vites geçişinde ve yüksek devirde gaz kesilince tek seferlik sesler çalar. Havadayken lastik sesi kesilir. Gece cırcır böcekleri duyulur.
+- `drive/engine_audio.gd` motor döngülerini devir ve gaza, lastik sesini zemin türü, kayma ve kara göre karıştırır. Havadayken lastik sesi kesilir. Gece cırcır böcekleri duyulur.
 - `world/land.gd` ile `world/scenery.gd` kıyı, kum tepeleri, kayalar ve kulübeyi üretir. Derin suya doğru yaklaşık 2,5 metrelik sınır ve düşük hızda kıyıya dönüş yardımı bulunur. Haritanın dış kenarlarında sürüş sınırı vardır.
 - `drive/cloud.gd` ön ve arka teker izleri ile iki ayrı toz kaynağını yönetir. Bellek kullanımı için eski izler sırayla silinir. Kum yüzeyi kalıcı olarak oyulmaz.
 - `tests/check.gd` 64 kontrol içerir. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.

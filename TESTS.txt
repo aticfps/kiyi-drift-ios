@@ -14,29 +14,29 @@ PASS reset straightens the car
 PASS automatic gearbox climbs through the gears
 PASS gear held through a drift
 PASS beach line stays planted
-PASS engine loops follow rpm and throttle
+PASS engine idles, opens up on throttle and follows rpm gently
 PASS tyres squeal on paving and scrub on sand
 PASS airborne wheels fall silent, crickets at night
 PASS dune crests throw the car briefly
 PASS ground types follow painted surfaces
 PASS paving grips and grass drags
-SCENE_READY ms=1271 solids=889
+SCENE_READY ms=1322 solids=889
 Menu home (896.0, 414.0) true
 PASS minor bump uses single recorded panel impact
 PASS chatter suppressed
-PASS pole break with delayed glass
+PASS pole break with crunch and delayed glass
 PASS broken glass stays broken
 PASS glancing contact uses metal friction
 PASS reset cancels audio tails
 Braking from 14 m/s, sand 5.29 m, snow 8.03 m
 PASS snow braking
-Slip 0.5 s after steering, sand 7.33, snow 15.66, snow with countersteer 9.91
+Slip 0.5 s after steering, sand 7.48, snow 15.78, snow with countersteer 9.99
 PASS progressive rear breakaway on sand and snow
 PASS opposite lock arrests slide
 PASS snow shortcut leaves story untouched
 PASS clear run into powder
 PASS snow chunks replace beach spray
-Printed depth 0.96078431372549 center 0.0 residual 0.26360784313725
+Printed depth 0.91764705882353 center 0.0 residual 0.21376470588235
 PASS four wheels compress snow and reduce resistance on retrace
 PASS track texture aligned with physics
 PASS restart restores fresh powder
@@ -59,19 +59,19 @@ PASS winter advances down valley
 PASS night
 PASS opening story
 PASS no timeout after 95 seconds
-Chapter 1 (-30.6959, 153.1231)
+Chapter 1 (-30.68823, 153.0321)
 PASS left driver seat at relay
 PASS parked car blocks gunfire
 PASS line of sight matches full sampling
 PASS mobile simultaneous walk and shoot
 PASS resume on foot without ghost input
-foot (-28.95814, 153.2114) hp 6 foes 2 goal (-26.77571, 163.2871) ammo 1
-foot (-28.35073, 157.937) hp 6 foes 0 goal (-27.52293, 164.2) ammo 6
+foot (-28.95056, 153.1221) hp 6 foes 2 goal (-26.77568, 163.2871) ammo 1
+foot (-28.35107, 157.8494) hp 6 foes 0 goal (-27.52293, 164.2) ammo 6
 PASS shooters defeated and radio recovered
 PASS same car and chapter after reboarding
-Chapter 2 (-12.40124, 212.5181)
-Chapter 3 (39.72859, 299.093)
-Chapter 4 (1.725272, 418.1672)
+Chapter 2 (-12.43146, 212.4692)
+Chapter 3 (39.71643, 299.0443)
+Chapter 4 (1.733147, 418.157)
 PASS continuous story drive across all regions
 PASS free exploration after story
 PASS recovered radio persists on story resume
