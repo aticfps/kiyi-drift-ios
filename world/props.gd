@@ -597,25 +597,37 @@ static func pool(b,w,d,wear:float,rng:RandomNumberGenerator)->Array:
 
 # Plank coop with a wire run, in the corner of the back yard; returns local solids.
 static func coop(b,d,rng:RandomNumberGenerator)->Array:
-	var zc=-(d+1.05)
-	var room=6.3*6.3-(absf(zc)+.6)*(absf(zc)+.6)
-	if room<.8:return []
+	var zc=-(d+1.15)
+	var room=6.3*6.3-(absf(zc)+.7)*(absf(zc)+.7)
+	if room<1.:return []
 	var side=1. if rng.randf()<.5 else -1.
-	var x=side*minf(sqrt(room)-.75,1.6)
-	var plank=Color("7a5d42")*rng.randf_range(.8,1.05)
-	b.box(Vector3(x,.55,zc),Vector3(1.3,1.1,1.)
-		,plank)
-	b.box(Vector3(x,1.17,zc),Vector3(1.5,.06,1.2),Color("8a8f8c")*rng.randf_range(.7,1.),Basis(Vector3.RIGHT,.15))
-	b.box(Vector3(x,.35,zc+.51),Vector3(.3,.35,.02),Color("2a2622"))
-	b.box(Vector3(x,.12,zc+.75),Vector3(.25,.04,.5),plank*.9,Basis(Vector3.RIGHT,-.3))
-	# Wire run beside it, toward the middle of the yard.
-	var rx=x-side*1.15
+	var x=side*minf(sqrt(room)-.9,1.6)
+	var plank=Color("a68a68")*rng.randf_range(.85,1.05)
+	# Kept off the moss pass (finish 7, like cracks) so it reads against the yard.
+	var old=b.tag
+	b.tag=Vector2(7.,0.)
+	b.box(Vector3(x,.65,zc),Vector3(1.6,1.3,1.1),plank)
+	for k in 4:b.box(Vector3(x-.6+k*.4,.65,zc+.56),Vector3(.05,1.3,.02),plank*.7)
+	var sheet=Color(["8a8f8c","b0543a","4f6f8a"][rng.randi_range(0,2)])*rng.randf_range(.8,1.)
+	b.box(Vector3(x,1.38,zc),Vector3(1.8,.06,1.4),sheet,Basis(Vector3.RIGHT,.15))
+	b.box(Vector3(x+side*.35,.4,zc+.56),Vector3(.32,.38,.02),Color("2a2622"))
+	b.box(Vector3(x+side*.35,.14,zc+.8),Vector3(.25,.04,.5),plank*.9,Basis(Vector3.RIGHT,-.3))
+	# Wire run beside it, toward the middle of the yard, with a few birds left.
+	var rx=x-side*1.3
 	var mesh=Color("4c5356")
-	for c in [Vector2(-.5,-.45),Vector2(.5,-.45),Vector2(-.5,.45),Vector2(.5,.45)]:
-		b.box(Vector3(rx+c.x,.4,zc+c.y),Vector3(.05,.8,.05),Color("5d4a3a"))
-	b.box(Vector3(rx,.4,zc+.45),Vector3(1.,.7,.02),mesh)
-	b.box(Vector3(rx-side*.5,.4,zc),Vector3(.02,.7,.9),mesh)
-	return [Vector3(x,zc,.75),Vector3(rx,zc,.6)]
+	for c in [Vector2(-.55,-.5),Vector2(.55,-.5),Vector2(-.55,.5),Vector2(.55,.5)]:
+		b.box(Vector3(rx+c.x,.45,zc+c.y),Vector3(.06,.9,.06),Color("5d4a3a"))
+	b.box(Vector3(rx,.45,zc+.5),Vector3(1.1,.8,.02),mesh)
+	b.box(Vector3(rx-side*.55,.45,zc),Vector3(.02,.8,1.),mesh)
+	b.box(Vector3(rx,.9,zc),Vector3(1.1,.02,1.),mesh)
+	for k in rng.randi_range(1,3):
+		var hen=Vector3(rx+rng.randf_range(-.35,.35),.14,zc+rng.randf_range(-.3,.3))
+		var feather=Color("ece6d6") if rng.randf()<.6 else Color("9a5a2e")
+		b.box(hen,Vector3(.26,.2,.16),feather)
+		b.box(hen+Vector3(.13,.1,0),Vector3(.1,.12,.1),feather)
+		b.box(hen+Vector3(.17,.17,0),Vector3(.05,.04,.04),Color("c0392b"))
+	b.tag=old
+	return [Vector3(x,zc,.85),Vector3(rx,zc,.7)]
 
 # Returns the local x of the lean-to's centre.
 static func lean_to(b,w,d,rng:RandomNumberGenerator)->float:

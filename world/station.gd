@@ -91,6 +91,44 @@ static func blocks(p:Vector2)->bool:
 		if p.distance_to(s[0])<13.:return true
 	return false
 
+# Paved apron as a height field that follows the ground, with a skirt around it so
+# no edge floats. Inside `core` it stays flat at `base` (the forecourt under the
+# canopy) and ramps out to the ground within 2.5 m. Returns the surface height
+# (relative to base) for placing things on it.
+const SURF=.2
+static func apron(g,p:Vector2,yaw:float,base:float,size:Rect2,core:Rect2,col:Color,step:=1.5)->Callable:
+	var height=func(x:float,z:float)->float:
+		var f=L.y(p+Vector2(x,z).rotated(yaw))-base
+		if not core.has_area():return f+SURF
+		var dx=maxf(maxf(core.position.x-x,x-core.end.x),0.)
+		var dz=maxf(maxf(core.position.y-z,z-core.end.y),0.)
+		var t=smoothstep(0.,2.5,Vector2(dx,dz).length())
+		return maxf(lerpf(0.,f,t),f)+SURF
+	var nx=ceili(size.size.x/step)
+	var nz=ceili(size.size.y/step)
+	var sx=size.size.x/nx
+	var sz=size.size.y/nz
+	var y=[]
+	for i in nx+1:
+		var row=[]
+		for j in nz+1:row.append(height.call(size.position.x+i*sx,size.position.y+j*sz))
+		y.append(row)
+	var at=func(i:int,j:int)->Vector3:return Vector3(size.position.x+i*sx,y[i][j],size.position.y+j*sz)
+	for i in nx:
+		for j in nz:
+			g.quad(at.call(i,j+1),at.call(i+1,j+1),at.call(i+1,j),at.call(i,j),col*(1.-.025*float((i+j)%2)))
+	# Skirt, walked so every face looks outward.
+	var edge=[]
+	for i in nx+1:edge.append(Vector2i(i,nz))
+	for j in range(nz-1,-1,-1):edge.append(Vector2i(nx,j))
+	for i in range(nx-1,-1,-1):edge.append(Vector2i(i,0))
+	for j in range(1,nz+1):edge.append(Vector2i(0,j))
+	for k in edge.size()-1:
+		var a=at.call(edge[k].x,edge[k].y)
+		var b=at.call(edge[k+1].x,edge[k+1].y)
+		g.quad(a-Vector3(0,1.6,0),b-Vector3(0,1.6,0),b,a,col*.82)
+	return height
+
 static func build(chunk,rng:RandomNumberGenerator,site:Array,chill:float)->Dictionary:
 	var p:Vector2=site[0]
 	var yaw:float=site[1]
@@ -109,20 +147,23 @@ static func build(chunk,rng:RandomNumberGenerator,site:Array,chill:float)->Dicti
 	var ground=g.verts.size()
 	var old=g.tag
 	g.tag=Vector2(5.,0.)
-	var h=L.y(p)
-	for tx in 3:
-		for tz in 3:
-			var c=Vector2(-6.+tx*6.,-3.5+tz*5.)
-			var lift=L.y(p+c.rotated(yaw))-h
-			g.box(Vector3(c.x,lift-.98,c.y),Vector3(6.02,2.2,5.02),(Color("8e8a82") if not burned else Color("55524d"))*(1.-.03*float((tx+tz)%2)))
-			g.box(Vector3(c.x,lift+.125,c.y),Vector3(.06,.01,5.),Color("6a6760"))
-	if burned:g.box(Vector3(1.,.13,3.),Vector3(6.,.02,5.),soot)
+	# The forecourt sits on the highest point under the canopy and shop, so the
+	# ground never shows through it.
+	var h=-INF
+	for x in [-7.,-3.5,0.,3.5,7.]:
+		for z in [-6.,-3.,0.,3.,6.]:h=maxf(h,L.y(p+Vector2(x,z).rotated(yaw)))
+	var top=apron(g,p,yaw,h,Rect2(-9.,-6.,18.,15.),Rect2(-7.,-6.,14.,12.5),Color("8e8a82") if not burned else Color("55524d"))
+	for x in [-6.,0.,6.]:
+		for k in 5:
+			var z=-5.+k*3.
+			g.box(Vector3(x,top.call(x,z)+.005,z),Vector3(.06,.01,2.9),Color("6a6760"))
+	if burned:g.box(Vector3(1.,SURF+.01,3.),Vector3(6.,.02,5.),soot)
 	g.tag.x=0.
 	for k in (14 if rusted else 6):
 		var w=Vector2(rng.randf_range(-8.,8.),rng.randf_range(-5.,7.))
-		g.box(Vector3(w.x,.25+L.y(p+w.rotated(yaw))-h,w.y),Vector3(.4,.3+rng.randf()*.4,.4),Color("5d7a3c")*rng.randf_range(.8,1.1))
+		g.box(Vector3(w.x,top.call(w.x,w.y)+.1,w.y),Vector3(.4,.3+rng.randf()*.4,.4),Color("5d7a3c")*rng.randf_range(.8,1.1))
 	g.tag=old
-	g.place(ground,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
+	g.place(ground,Vector3.ZERO,Basis(Vector3.UP,-yaw),Vector3(p.x,h,p.y))
 	var big=kind!="village"
 	# Pump islands under the canopy.
 	var islands=[-3.,3.] if big else [0.]
@@ -176,7 +217,7 @@ static func build(chunk,rng:RandomNumberGenerator,site:Array,chill:float)->Dicti
 		b.place(car,Vector3.ZERO,Basis(Vector3.UP,PI*.5+.3),Vector3(6.5,-.25,2.))
 		for z in [1.,2.,3.]:solids.append(Vector3(6.5,z,.9))
 	# Price pylon at the road.
-	b.box(Vector3(7.6,3.,7.4),Vector3(.35,6.,.35),Color("8a8f8c"))
+	b.box(Vector3(7.6,2.,7.4),Vector3(.35,8.,.35),Color("8a8f8c"))
 	b.box(Vector3(7.6,5.4,7.4),Vector3(1.6,2.,.3),brand if not burned else soot)
 	if not burned:
 		for k in 3:b.box(Vector3(7.6,4.95+k*.4,7.57),Vector3(1.3,.28,.02),Color("e8e2d0")*(1.-.3*float(rusted)))
@@ -184,7 +225,7 @@ static func build(chunk,rng:RandomNumberGenerator,site:Array,chill:float)->Dicti
 	b.wear=Decay.condition_at(p)
 	if rusted:b.wear=maxf(b.wear,.8)
 	Props.finish_surfaces(b)
-	b.place(0,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
+	b.place(0,Vector3.ZERO,Basis(Vector3.UP,-yaw),Vector3(p.x,h+SURF-.12,p.y))
 	var world=[]
 	for s in solids:
 		var q=p+Vector2(s.x,s.y).rotated(yaw)

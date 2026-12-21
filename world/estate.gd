@@ -81,21 +81,15 @@ static func build(chunk,rng:RandomNumberGenerator,site:Array,chill:float):
 	var p=site[0]
 	var yaw=site[1]
 	var wear=Decay.condition_at(p)
-	# Concrete apron, thick enough to meet the ground on a gentle slope.
+	# Concrete apron following the ground, skirted so no edge floats.
 	var g=chunk.shadow
 	var ground=g.verts.size()
 	var old=g.tag
 	g.tag=Vector2(5.,0.)
 	var h=L.y(p)
-	for tx in 4:
-		for tz in 3:
-			var c=Vector2(-10.5+tx*7.,-6.33+tz*6.33)
-			var rise=L.y(p+c.rotated(yaw))-h
-			g.box(Vector3(c.x,rise-.98,c.y),Vector3(7.02,2.2,6.35),Color("8a857c")*(1.-.03*float((tx+tz)%2)))
-	# Height of the apron tile under a point.
-	var lift=func(x:float,z:float)->float:
-		var c=Vector2(-10.5+clampi(floori((x+14.)/7.),0,3)*7.,-6.33+clampi(floori((z+9.5)/6.33),0,2)*6.33)
-		return L.y(p+c.rotated(yaw))-h
+	var top=Station.apron(g,p,yaw,h,Rect2(-14.,-9.5,28.,19.),Rect2(),Color("8a857c"),1.75)
+	# Height of the apron under a point, as if it were the old flat slab top.
+	var lift=func(x:float,z:float)->float:return top.call(x,z)-.12
 	for k in 9:
 		var w=Vector2(rng.randf_range(-11.,11.),rng.randf_range(1.,8.))
 		g.box(Vector3(w.x,.125+lift.call(w.x,w.y),w.y),Vector3(rng.randf_range(.8,2.),.01,rng.randf_range(.6,1.4)),Color("3a3834"))
