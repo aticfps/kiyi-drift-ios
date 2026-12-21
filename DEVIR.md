@@ -6,7 +6,7 @@
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
 - **Godot 4.8** ile 199 kontrol geçti (Build 16'da 189), `FAILURES=0`.
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
-- **Build 16'dan sonra dalda, henüz gönderilmedi:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
+- **Build 16'dan sonra main'de, TestFlight'a henüz gönderilmedi:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
 
 ### Yeni oturum için iş sırası
