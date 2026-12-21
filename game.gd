@@ -389,7 +389,7 @@ func paint():
 	var sun=Vector3(.22,.31,.53).lerp(Vector3(1.,1.,1.),bright)
 	sun+=Vector3(.26,.055,-.075)*(1.-smoothstep(.0,.4,absf(noon)))
 	if hud and hud.mode=="home":sun=Vector3.ONE
-	if ambush.active:
+	if ambush.active and not ambush.roam:
 		sun*=Vector3(.89,.82,.8)
 	foot_light()
 	dust.set_light(sun)
@@ -425,15 +425,15 @@ func inspect_car():
 func on_action(what:String):
 	hud.reset_input()
 	if what=="play" and needs_foot() and not ambush.active:what="leave"
-	if what=="restart" and ambush.active:what="leave"
+	if what=="restart" and ambush.active:what="board" if ambush.roam else "leave"
 	match what:
 		"pixel":
 			pixel_style=not pixel_style
 			save_prefs()
 		"leave":
-			if needs_foot():change_seat(false)
+			if needs_foot() or can_walk():change_seat(false)
 		"board":
-			if ambush.active and ambush.can_board():change_seat(true)
+			if ambush.active and (ambush.roam or ambush.can_board()):change_seat(true)
 		"home":
 			snow_start=false
 			story=false
@@ -551,8 +551,10 @@ func change_seat(boarding):
 	fx.reset()
 	paused=false
 	if boarding:
-		secured=true
-		radio_hint=5.
+		var roaming=ambush.roam
+		if not roaming:
+			secured=true
+			radio_hint=5.
 		ambush.exit()
 		camera.rotation=Vector3(deg_to_rad(-53.),0.,0.)
 		camera.size=22.
@@ -560,15 +562,19 @@ func change_seat(boarding):
 		camera.position=aim+camera.basis.z*53.
 		jump_camera()
 		hud.mode="drive"
-		save_prefs()
+		if not roaming:save_prefs()
 	else:
 		dust.clear()
 		hud.mode="foot"
-		ambush.start(self)
+		ambush.start(self,not needs_foot())
 		view_on_foot(0.,true)
 
 func needs_foot():
 	return story and stage==1 and not secured
+
+# Sandbox: step out anywhere once the car has nearly stopped. Story keeps its own flow.
+func can_walk():
+	return not story and not ambush.active and not paused and hud!=null and hud.mode=="drive" and sim.v.length()<2.5
 
 func foot_light():
 	var pos=Vector3.ZERO

@@ -170,8 +170,10 @@ func run():
 	impact_tests(g)
 	tyre_tests(g,dt)
 	test(h.mode=="home" and g.paused and h.size.x>h.size.y,"landscape menu")
-	touch(h,9,h.menu_rect(1).get_center(),true)
+	test(h.options().size()==2 and h.options()[0][0]=="free","story hidden from sandbox menu")
+	touch(h,9,h.menu_rect(0).get_center(),true)
 	test(not g.paused and not g.story,"free drive")
+	sandbox_walk(g,h,dt)
 	touch(h,0,h.positions().gas,true)
 	touch(h,1,h.positions().right,true)
 	g.controls()
@@ -368,7 +370,7 @@ func tyre_tests(g,dt):
 	var h=g.hud
 	g.on_action("home")
 	var saved=g.chapter
-	touch(h,4,h.menu_rect(2).get_center(),true)
+	touch(h,4,h.menu_rect(1).get_center(),true)
 	test(g.snow_start and not g.paused and not g.story and g.chapter==saved and L.snow(g.sim.p,0.)>.99,"snow shortcut leaves story untouched")
 	var start=g.sim.p
 	var at=Vector2.ZERO
@@ -394,6 +396,33 @@ func tyre_tests(g,dt):
 	g.on_action("restart")
 	test(g.sim.p==start and pack.tiles.is_empty() and g.dust.ice.visible_instance_count==0,"restart restores fresh powder")
 	g.on_action("home")
+
+func sandbox_walk(g,h,dt):
+	var chapter=g.chapter
+	var secured=g.secured
+	var a=g.ambush
+	g.sim.v=Vector2(0,8.)
+	test(not g.can_walk() and h.at(h.exit_rect().get_center())!="leave","no stepping out at speed")
+	g.sim.v=Vector2.ZERO
+	var parked=g.sim.p
+	touch(h,5,h.exit_rect().get_center(),true)
+	touch(h,5,Vector2.ZERO,false)
+	test(a.active and a.roam and h.mode=="foot" and a.remaining()==0 and not a.case_node.visible and a.hero.p.distance_to(parked)>1.28,"step out anywhere without combat")
+	h.stick=Vector2(0,1)
+	h.firing=true
+	for i in 240:g._physics_process(dt)
+	h.stick=Vector2.ZERO
+	h.firing=false
+	test(a.hero.p.distance_to(parked)>6. and a.shots==0 and a.hero.hp==6 and g.sim.p==parked,"sandbox walk, no weapons")
+	a.hero.p=Vector2(L.road(240.)+6.,240.)
+	g._physics_process(dt)
+	test(a.gathered.distance_to(a.hero.p)<.5 and a.blocks.size()<a.world_solids.size(),"walk anywhere with nearby solids only")
+	a.hero.p=Vector2(0.,L.shore(0.)-4.)
+	test(a.inside(a.hero.p,.32),"sea stops the walker")
+	a.hero.p=parked+Vector2(2.2,0)
+	test(a.can_board(),"car waits where it was left")
+	g.on_action("board")
+	test(not a.active and h.mode=="drive" and not g.paused and g.chapter==chapter and g.secured==secured,"boarding keeps story save untouched")
 
 func complete_encounter(g,h,dt):
 	var a=g.ambush

@@ -20,7 +20,7 @@ PASS airborne wheels fall silent, crickets at night
 PASS dune crests throw the car briefly
 PASS ground types follow painted surfaces
 PASS paving grips and grass drags
-SCENE_READY ms=1263 solids=889
+SCENE_READY ms=1287 solids=889
 Menu home (896.0, 414.0) true
 PASS minor bump uses single recorded panel impact
 PASS chatter suppressed
@@ -41,7 +41,15 @@ PASS four wheels compress snow and reduce resistance on retrace
 PASS track texture aligned with physics
 PASS restart restores fresh powder
 PASS landscape menu
+PASS story hidden from sandbox menu
 PASS free drive
+PASS no stepping out at speed
+PASS step out anywhere without combat
+PASS sandbox walk, no weapons
+PASS walk anywhere with nearby solids only
+PASS sea stops the walker
+PASS car waits where it was left
+PASS boarding keeps story save untouched
 PASS steering with throttle
 PASS three finger handbrake
 PASS reverse

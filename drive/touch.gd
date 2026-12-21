@@ -43,9 +43,11 @@ func read():
 
 func options():
 	match mode:
-		"home":return [["story","HİKÂYEYE DEVAM" if game.chapter>0 and game.chapter<4 else "SON FREKANS"],["free","SERBEST SÜRÜŞ"],["snow","KARDA SÜRÜŞ"]]
+		# Story is hidden for the sandbox. Its code and save data stay; add the entry
+		# back here to bring it back: ["story","HİKÂYEYE DEVAM" if game.chapter>0 and game.chapter<4 else "SON FREKANS"]
+		"home":return [["free","SERBEST SÜRÜŞ"],["snow","KARDA SÜRÜŞ"]]
 		"down":return [["leave","YENİDEN DENE"],["home","ANA MENÜ"]]
-		"pause":return [["play","DEVAM ET"],["restart","TEKRAR DENE" if game.ambush.active else "ARACI TOPARLA"],["home","ANA MENÜ"]]
+		"pause":return [["play","DEVAM ET"],["restart",("ARACA DÖN" if game.ambush.roam else "TEKRAR DENE") if game.ambush.active else "ARACI TOPARLA"],["home","ANA MENÜ"]]
 		"note":return [["play","ARAÇTAN İN" if game.needs_foot() else game.objectives[game.stage].to_upper() if game.stage<4 else "KEŞFE DEVAM ET"],["home","ANA MENÜ"]]
 	return []
 
@@ -55,9 +57,14 @@ func menu_rect(i):
 func positions():
 	return {"left":Vector2(100,size.y-67),"right":Vector2(193,size.y-67),"reverse":Vector2(size.x-191,size.y-67),"gas":Vector2(size.x-98,size.y-76),"brake":Vector2(size.x-191,size.y-146)}
 
+# Step-out button under the region panel, shown only while the car has nearly stopped.
+func exit_rect():
+	return Rect2(size.x-131,74,70,40)
+
 func at(p):
 	if mode=="drive":
 		if p.distance_to(Vector2(83,43))<=27:return "pause"
+		if game.can_walk() and exit_rect().has_point(p):return "leave"
 		for k in positions():
 			var d=p-positions()[k]
 			if abs(d.x)<45 and abs(d.y)<(55 if k=="gas" else 39):return k
@@ -73,6 +80,7 @@ func _input(e):
 		if e.pressed and not e.echo:
 			if e.keycode==KEY_ESCAPE and mode in ["drive","foot","pause"]:action.emit("play" if mode=="pause" else "pause")
 			if mode=="foot" and e.keycode in [KEY_E,KEY_ENTER] and game.ambush.can_board():action.emit("board")
+			if mode=="drive" and e.keycode==KEY_E and game.can_walk():action.emit("leave")
 		elif e.keycode==KEY_ENTER and mode not in ["drive","foot"]:action.emit(options()[0][0])
 		return
 	var id=1000
@@ -145,7 +153,7 @@ func _draw():
 		box(Rect2(size.x-158,22,99,38),DARK,19)
 		label(Vector2(size.x-108,46),"SES  AÇIK" if music else "SES  KAPALI",12,WHITE,true)
 		for i in 3:draw_colored_polygon(PackedVector2Array([Vector2(68+13*i,h-146),Vector2(77+13*i,h-146),Vector2(84+13*i,h-161),Vector2(75+13*i,h-161)]),GOLD)
-		label(Vector2(120,h-148),"SON FREKANS   /   01" if mode=="home" or game.story else "SERBEST SÜRÜŞ",12,GOLD)
+		label(Vector2(120,h-148),"SON FREKANS   /   01" if game.story and mode!="home" else "SERBEST SÜRÜŞ",12,GOLD)
 		if mode=="home":
 			label(Vector2(64,h-80),"KIYI",61)
 			label(Vector2(64,h-22),"DRIFT",61,GOLD)
@@ -159,7 +167,7 @@ func _draw():
 		else:
 			label(Vector2(65,h-76),"MOLA",36)
 			label(Vector2(68,h-39),game.L.region(game.sim.p),16,GOLD)
-			label(Vector2(68,h-10),"Telsizi al ve arabaya dön" if game.ambush.active else "HASAR  %d%%     /     DRİFT  %d m" % [game.sim.damage*100,game.total_slide],13)
+			label(Vector2(68,h-10),("Yürüyorsun" if game.ambush.roam else "Telsizi al ve arabaya dön") if game.ambush.active else "HASAR  %d%%     /     DRİFT  %d m" % [game.sim.damage*100,game.total_slide],13)
 		for i in options().size():
 			var rect=menu_rect(i)
 			box(rect,GOLD if i==0 else DARK)
@@ -193,6 +201,10 @@ func _draw():
 		box(Rect2(p-Vector2(44,16),Vector2(88,32)),INK,16)
 		arrow(p-Vector2(26,0),v.angle(),GOLD,.55)
 		label(p+Vector2(8,5),"%d m"%ceil(v.length()),13,WHITE,true)
+	if game.can_walk():
+		var door=exit_rect()
+		box(door,GOLD,19)
+		label(door.position+Vector2(35,26),"İN",16,INK,true)
 	if game.radio_hint>0.:
 		box(Rect2(x-161,75,322,32),INK)
 		label(Vector2(x,96),"ECE   /   “Pili ormancı evine bıraktım.”",14,TEAL,true)
@@ -234,6 +246,7 @@ func foot_input(id,p,down,dragged):
 			if game.ambush.can_board():
 				action.emit("board")
 				return
+			if game.ambush.roam:return
 			shot_id=id
 			firing=true
 	if id==stick_id:stick=((p-stick_center)/44.).limit_length(1.)
@@ -244,13 +257,18 @@ func foot_draw():
 	var c=game.camera
 	draw_circle(Vector2(83,43),23,DARK,true,-1,true)
 	for dx in [-5,5]:draw_line(Vector2(83+dx,35),Vector2(83+dx,51),WHITE,4)
-	box(Rect2(117,22,144,42),DARK)
-	label(Vector2(129,40),"DEREKÖY",12)
-	for i in 6:box(Rect2(129+i*20,47,17,6),TEAL if i<a.hero.hp else Color("604341"),1)
-	var mission="Telsizi al" if not a.taken else "Arabaya dön"
-	if a.remaining()>0:mission="Yağmacılar   "+str(a.remaining())+" / 2"
-	box(Rect2(size.x-236,22,178,42),DARK)
-	label(Vector2(size.x-147,48),mission,15,GOLD,true)
+	if a.roam:
+		box(Rect2(117,22,144,42),DARK)
+		label(Vector2(129,40),game.L.region(a.hero.p),12)
+		label(Vector2(129,56),"YAYA",11,GOLD)
+	else:
+		box(Rect2(117,22,144,42),DARK)
+		label(Vector2(129,40),"DEREKÖY",12)
+		for i in 6:box(Rect2(129+i*20,47,17,6),TEAL if i<a.hero.hp else Color("604341"),1)
+		var mission="Telsizi al" if not a.taken else "Arabaya dön"
+		if a.remaining()>0:mission="Yağmacılar   "+str(a.remaining())+" / 2"
+		box(Rect2(size.x-236,22,178,42),DARK)
+		label(Vector2(size.x-147,48),mission,15,GOLD,true)
 	for actor in [a.hero]+a.foes:
 		if actor.hp<=0:continue
 		var p=c.unproject_position(game.L.xyz(actor.p,2.07))
@@ -266,10 +284,10 @@ func foot_draw():
 			var flash=c.unproject_position(game.L.xyz(actor.p+actor.aim*.99,1.2))
 			draw_circle(flash,14.*actor.pulse*9.,Color(1.,.56,.18,.34))
 			draw_circle(flash,5.,Color("ffebad"))
-	var goal=a.waypoint()
+	var goal=a.car_pos if a.roam else a.waypoint()
 	var point=c.unproject_position(game.L.xyz(goal,1.4))
 	var clamped=point.clamp(Vector2(74,98),size-Vector2(74,69))
-	if (point!=clamped or a.remaining()==0) and not a.can_board():
+	if (point!=clamped or (a.remaining()==0 and not a.roam)) and not a.can_board():
 		if a.remaining()==0 and point==clamped:
 			draw_arc(point,9,0.,TAU,4,GOLD,3.,true)
 		else:
@@ -280,6 +298,7 @@ func foot_draw():
 	draw_arc(pad,55,0,TAU,64,Color(1,1,1,.4),1.5,true)
 	draw_circle(pad+stick*39,23,Color(.89,.97,.95,.84),true,-1,true)
 	var shoot=Vector2(size.x-119,size.y-89)
+	if a.roam and not a.can_board():return
 	draw_circle(shoot,50,TEAL if firing or a.can_board() else GOLD,true,-1,true)
 	if a.can_board():label(shoot+Vector2(0,6),"BİN",18,INK,true)
 	else:

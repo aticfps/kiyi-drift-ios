@@ -4,6 +4,10 @@ const Props=preload("res://world/depot.gd")
 const B=preload("res://world/batch.gd")
 const YAW=-.55
 var active=false
+# Sandbox walk: no foes and no radio, the hero only walks and can board the car again.
+var roam=false
+var gathered:=Vector2(1e9,1e9)
+var world_solids=[]
 var hero
 var foes=[]
 var center:Vector2
@@ -56,7 +60,9 @@ func exit():
 	marked=null
 
 func inside(p:Vector2,r:float,solids=blocks)->bool:
-	if absf(p.x-center.x)>10. or absf(p.y-center.y)>14.:return true
+	if roam:
+		if L.dist(p)<-.5 or absf(p.x)>178. or absf(p.y)>461.:return true
+	elif absf(p.x-center.x)>10. or absf(p.y-center.y)>14.:return true
 	var nearest=car_pos+car_axis*clampf((p-car_pos).dot(car_axis),-1.38,1.38)
 	if p.distance_squared_to(nearest)<(r+1.02)*(r+1.02):return true
 	for o in solids:
@@ -69,11 +75,20 @@ func safe(origin:Vector2)->Vector2:
 		for k in 20:
 			var p=origin+Vector2.RIGHT.rotated(k*TAU/20.)*i*.47
 			if not inside(p,.34):return p
-	return center
+	return origin if roam else center
 
-func start(game):
+# While roaming, only solids near the hero are tested. The list is refreshed after
+# every 12 m walked, so a 30 m window always covers the hero and nearby shots.
+func gather(around:Vector2):
+	gathered=around
+	blocks.clear()
+	for o in world_solids:
+		if absf(o.x-around.x)<30. and absf(o.y-around.y)<30.:blocks.append(o)
+
+func start(game,wander:=false):
 	exit()
 	active=true
+	roam=wander
 	show()
 	shots=0
 	hits=0
@@ -87,14 +102,30 @@ func start(game):
 	game.sim.slip=0.
 	game.sim.steering=0.
 	blocks.clear()
-	for o in game.sim.surfaces:
-		if absf(o.x-center.x)<15. and absf(o.y-center.y)<18.:blocks.append(o)
+	world_solids=game.sim.surfaces
+	if roam:gather(car_pos)
+	else:
+		for o in game.sim.surfaces:
+			if absf(o.x-center.x)<15. and absf(o.y-center.y)<18.:blocks.append(o)
 	var side=Vector2.RIGHT.rotated(game.sim.yaw)
 	if side.x<0.:side=-side
 	hero.p=safe(car_pos+side*1.74)
 	hero.hp=6
 	hero.cool=0.
 	hero.aim=Vector2.DOWN
+	if roam:
+		taken=true
+		case_node.hide()
+		for npc in foes:
+			npc.hp=0
+			npc.body.hide()
+		hero.body.rotation.z=0.
+		hero.body.scale=Vector3.ONE
+		hero.body.show()
+		pose(hero,0.,false)
+		hero.body.reset_physics_interpolation()
+		reset_physics_interpolation()
+		return
 	var dir=1. if car_pos.y<=center.y else -1.
 	radio=safe(center+Vector2(2.7,dir*5.2))
 	case_node.position=L.xyz(radio)
@@ -130,6 +161,7 @@ func remaining()->int:
 	return int(foes[0].hp>0)+int(foes[1].hp>0)
 
 func waypoint()->Vector2:
+	if roam:return hero.p
 	if taken:return car_pos
 	if marked!=null:return marked.p
 	for npc in foes:
@@ -209,6 +241,9 @@ func can_board()->bool:
 func step(dt,game,move:Vector2,trigger:bool):
 	elapsed+=dt
 	hurt=maxf(0.,hurt-dt)
+	if roam:
+		if hero.p.distance_squared_to(gathered)>144.:gather(hero.p)
+		trigger=false
 	var walking=move.length()>.12
 	var walk=move.limit_length(1.).rotated(-YAW)
 	if walking:

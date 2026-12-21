@@ -2,6 +2,10 @@
 
 Godot 4.8 Standard ile çalışan, çevrimdışı ve tek oyunculu bir yol hikâyesi. Ekran yönü önceki sürümün tersine çevrildi. Projeyi içe aktarıp F5 ile başlat.
 
+Oyun artık bir kum havuzu. Menüde yalnızca **Serbest sürüş** ve **Karda sürüş** var. Araba neredeyse durduğunda sağ üstte **İN** düğmesi çıkar, arabadan inip haritanın her yerinde yürüyebilirsin. Yürürken çatışma ve düşman yoktur. Ekran kenarındaki ok arabayı gösterir, arabanın yanına gelince **BİN** düğmesi çıkar. Duraklatma menüsündeki **Araca dön** seni doğrudan arabaya bindirir. Yürüyüş hikâye kaydını değiştirmez.
+
+Hikâye modu şimdilik menüde gizli. Kodu ve `user://driver.cfg` içindeki bölüm kaydı korunuyor, `drive/touch.gd` içindeki ana menü satırı geri eklenince yeniden açılır. Aşağıdaki hikâye notları o mod için geçerli.
+
 **Son Frekans** seçeneğiyle Ece’nin mesajlarını takip et. Ekrandaki ok sonraki konumu gösterir. Dereköy, Çam Vadisi, Akçam Geçidi ve Karakaya aynı haritada. Her not bulunduğunda bölüm kaydedilir. Son mesajdan sonra serbestçe gezebilirsin. Menüde hikâyeyi tekrar seçmek tamamlanmış hikâyeyi başa alır.
 
 **Serbest sürüş** kıyıda başlar. Dağ yolu için arkanı dönüp çelik kemerin altından geç ve güneye devam et. **Aracı toparla** bulunduğun bölümü baştan açar, aracı ve çevreyi onarır. Kaza izleri oturumlar arasında kaydedilmez.
@@ -61,6 +65,9 @@ Aşağıdaki CC0 seslerin bölümleri seçildi, ses seviyeleri düzenlendi ve Og
 | Boşa al | Parmağı kaldır | Gazı bırak |
 | El freni | EL FRENİ | Boşluk |
 | Geri | FREN düğmesine basılı tut | S veya aşağı ok |
+| Arabadan in | İN (araba dururken) | E |
+| Yürü | Sol yarıda sürükle | WASD veya oklar |
+| Arabaya bin | BİN | E veya Enter |
 | Duraklat | Sol üstteki simge | Esc |
 
 Bilgisayarda fareyi basılı tutarak da sürebilirsin. Dar dönüş için direksiyonu kırıp el frenine kısaca dokun. Arka taraf kaymaya başladığında ters yöne hafifçe düzelt. En uzun drift ve ses tercihi cihazda saklanır.
@@ -108,7 +115,7 @@ Son komut yaklaşık 14 saniyelik otomatik sürüşü açar. Normal açılışta
 - `drive/engine_audio.gd` motor döngülerini devir ve gaza, lastik sesini zemin türü, kayma ve kara göre karıştırır. Havadayken lastik sesi kesilir. Gece cırcır böcekleri duyulur.
 - `world/land.gd` ile `world/scenery.gd` kıyı, kum tepeleri, kayalar ve kulübeyi üretir. Derin suya doğru yaklaşık 2,5 metrelik sınır ve düşük hızda kıyıya dönüş yardımı bulunur. Haritanın dış kenarlarında sürüş sınırı vardır.
 - `drive/cloud.gd` ön ve arka teker izleri ile iki ayrı toz kaynağını yönetir. Bellek kullanımı için eski izler sırayla silinir. Kum yüzeyi kalıcı olarak oyulmaz.
-- `tests/check.gd` 64 kontrol içerir. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
+- `tests/check.gd` 88 kontrol içerir. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
 
 ## Performans
 
