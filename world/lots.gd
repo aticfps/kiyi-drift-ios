@@ -156,3 +156,88 @@ static func fence(b,half:float,rng:RandomNumberGenerator,wear:float):
 			var lean=Basis(Vector3.RIGHT,rng.randf_range(-.1,.1)*(1.+wear*2.))
 			b.box(turn*Vector3(t,.5,half),Vector3(.08,1.,.08),wood,turn*lean)
 		b.box(turn*Vector3(0,.75,half),Vector3(half*2.,.05,.04),wood,turn)
+
+# Corners and wedges of the town core, too close to the road for a building:
+# fountains, a monument, a kiosk, trees in planters. Kept within 2.6 m of the
+# point and each piece at least 4.6 m plus its radius from the road centre.
+static func square(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,paved:bool,wear:float,spread:=true):
+	var sizes={"fountain":1.9,"monument":1.3,"kiosk":1.4,"planter":1.1,"cesme":1.}
+	var off=Vector2(rng.randf_range(-.8,.8),-rng.randf_range(0.,1.2)) if spread else Vector2.ZERO
+	var q=p+off.rotated(yaw)
+	var room=absf(L.road_at(q)[0])-5.
+	if L.dist(q)<4.:return
+	var kinds=[]
+	for k in (["fountain","monument","kiosk","planter","planter","cesme"] if paved else ["cesme","planter","planter"]):
+		if sizes[k]<=room:kinds.append(k)
+	if kinds.is_empty():return
+	var kind=kinds[rng.randi_range(0,kinds.size()-1)]
+	var radius=sizes[kind]
+	var b=chunk.shadow
+	var start=b.verts.size()
+	var old=b.tag
+	b.tag=Vector2(1.,0.)
+	var stone=Color("c4b49a")*rng.randf_range(.9,1.04)
+	var tree=false
+	match kind:
+		"fountain":
+			for k in 8:
+				var turn=Basis(Vector3.UP,k*TAU/8.)
+				b.box(turn*Vector3(0,.3,1.55),Vector3(1.3,.6,.3),stone,turn)
+			b.box(Vector3(0,.12,0),Vector3(2.9,.24,2.9),Color("4b6b78") if wear<.5 else Color("5a6048"))
+			b.box(Vector3(0,.8,0),Vector3(.45,1.6,.45),stone)
+			b.box(Vector3(0,1.25,0),Vector3(1.1,.12,1.1),stone)
+			b.box(Vector3(0,1.75,0),Vector3(.25,.5,.25),stone*.95)
+		"monument":
+			b.box(Vector3(0,.15,0),Vector3(2.4,.3,2.4),stone*.9)
+			b.box(Vector3(0,.4,0),Vector3(1.9,.2,1.9),stone)
+			b.box(Vector3(0,1.15,0),Vector3(1.1,1.3,1.1),stone*1.04)
+			b.box(Vector3(0,1.15,.56),Vector3(.7,.4,.02),Color("8a7a52"))
+			var bronze=Color("4f6a5a") if wear>.3 else Color("6a5a3a")
+			b.box(Vector3(-.13,2.25,0),Vector3(.18,.9,.22),bronze)
+			b.box(Vector3(.13,2.25,0),Vector3(.18,.9,.22),bronze)
+			b.box(Vector3(0,3.05,0),Vector3(.55,.8,.3),bronze)
+			b.box(Vector3(.36,3.25,.1),Vector3(.14,.7,.14),bronze,Basis(Vector3.RIGHT,-.5))
+			b.box(Vector3(0,3.6,0),Vector3(.24,.28,.24),bronze)
+		"kiosk":
+			b.tag.x=5.
+			var paint=Color(["2f5d8a","9a3a2e","3f6e4a","c79a3a"][rng.randi_range(0,3)])*(1.-wear*.25)
+			b.box(Vector3(0,1.15,0),Vector3(2.2,2.3,1.8),paint)
+			b.box(Vector3(0,2.38,0),Vector3(2.5,.16,2.1),Color("d8d2c4"))
+			b.box(Vector3(0,2.62,.9),Vector3(2.,.36,.05),Color("e8e2d0"))
+			if rng.randf()<.4+wear*.4:
+				for s in 4:b.box(Vector3(0,.95+s*.3,.92),Vector3(1.8,.27,.04),Color("8a8c88")*(.95+.02*s))
+			else:
+				b.tag.x=3.
+				b.box(Vector3(0,1.45,.91),Vector3(1.8,.9,.04),Color("2a3a44"))
+				b.tag.x=5.
+				b.box(Vector3(0,.95,1.05),Vector3(2.,.06,.3),Color("d8d2c4"))
+			b.box(Vector3(0,2.1,1.15),Vector3(2.4,.06,.6),Color("b84a3a"),Basis(Vector3.RIGHT,.35))
+		"planter":
+			b.box(Vector3(0,.25,0),Vector3(2.,.5,2.),stone)
+			b.tag.x=0.
+			b.box(Vector3(0,.52,0),Vector3(1.8,.06,1.8),Color("4a3a2a"))
+			b.tag.x=5.
+			for x in [-1.7,1.7]:
+				var at=Vector3(x,0,.2)
+				var s=b.verts.size()
+				bench(b,Vector3.ZERO)
+				b.place(s,Vector3.ZERO,Basis(Vector3.UP,PI*.5*signf(x)),at)
+			tree=true
+		"cesme":
+			b.box(Vector3(0,1.1,0),Vector3(1.6,2.2,.8),stone)
+			b.box(Vector3(0,2.3,0),Vector3(1.9,.2,1.),stone*.92)
+			b.box(Vector3(0,1.15,.41),Vector3(.8,1.2,.02),stone*.75)
+			b.box(Vector3(0,1.85,.41),Vector3(.5,.3,.02),stone*.75)
+			b.box(Vector3(0,.95,.48),Vector3(.06,.06,.2),Color("6a6a60"))
+			b.box(Vector3(0,.25,.75),Vector3(1.3,.5,.7),stone*.96)
+			b.box(Vector3(0,.48,.75),Vector3(1.1,.04,.5),Color("4b6b78") if wear<.5 else Color("3a3a2a"))
+	b.tag=old
+	b.place(start,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(q))
+	if kind=="planter":
+		chunk.solids.append(Vector3(q.x,q.y,1.05))
+		for x in [-1.7,1.7]:
+			var at=q+Vector2(x,.2).rotated(yaw)
+			if absf(L.road_at(at)[0])>=5.2:chunk.solids.append(Vector3(at.x,at.y,.5))
+	else:
+		chunk.solids.append(Vector3(q.x,q.y,radius*.85))
+	if tree:Flora.broadleaf(b,rng,q,rng.randf_range(4.5,6.5))

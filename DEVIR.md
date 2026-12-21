@@ -87,7 +87,8 @@ Yapılanlar (aşama 1'in ilk kısmı, `world/props.gd` ve `world/chunk.gd`):
 - `world/lots.gd`: binasız parseller artık boş kalmıyor. Mahalle zenginliği (`Lots.wealth`, 4×4 parsellik bölgeler) içeriği seçer: zengin bölgede cep parkı, oyun alanı (salıncak, kaydırak, bank), bostan; yoksul bölgede site otoparkı (park etmiş arabalarla), garaj sırası (bazı kapılar açık), yıkılmış ev temeli (duvar kalıntıları, moloz, ot), bostan ve kulübe. Kasaba kenarındaki parsellerin yarısı boş kalır. Hepsi `chunk.shadow` içinde, sabit çarpışma diskleriyle.
 - Ada içleri (yoldan 18,5–34 m uzak parseller) artık yalnızca açık kullanımlarla (otopark, bahçe, park, yıkıntı) %60 olasılıkla doluyor.
 - Açılı yerleştirilen evlerin önündeki sokak eşyaları kayboluyordu: `Street.populate` artık sokağın kendi yönünü (`facing`) alıyor.
-- Bilinen eksik: Yazıçay gibi kavşak yerleşimlerinin merkezindeki geniş parke alanlar hâlâ boş. Bunlar kavşağa 10,6 m'den yakın parseller; meydan, cami avlusu veya çarşı ile doldurulmalı (aşama 2 ile birlikte).
+- Kavşak köşeleri ve kama biçimli parke alanlar (yola 6,8–10,6 m, bina sığmıyor): `Lots.square` küçük meydan donatısı koyar: havuzlu çeşme, anıt kaidesi ve heykel, büfe (bazıları kepenkli), ağaçlı saksı ve iki bank, duvar çeşmesi. Ayrıca 13 m ızgaranın ara noktaları (i+.5, j+.5) da kullanılır; çevredeki dört parselden en çok biri bina alabiliyorsa nokta ondan 1,6 m uzaklaştırılır (blok köşesi 6,49 m'ye kadar uzanabilir). Kasaba çekirdeği (yarıçapın %70'i), boyut ≥ 2. Katı cisim çakışma sayısı değişmedi (dört kasabada 493 → 493).
+- Kalan: Yazıçay'ın merkezi hâlâ çoğunlukla açık parke; gerçek bir meydan (cami/hükümet konağı/çarşı) aşama 2'de kamu yapılarıyla gelecek.
 - Testler: FAILURES=0.
 
 Sıradaki adımlar: aşama 1'in kalanı (kasaba merkezlerindeki boş meydanlar, çıkmaz sokaklar, site içi apartman ve otoparklar, zengin ve yoksul mahalle farkı), sonra aşama 2 (kamu ve ticari binalar).

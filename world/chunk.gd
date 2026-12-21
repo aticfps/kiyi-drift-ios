@@ -104,10 +104,15 @@ func neighbourhood():
 			var setback=absf(road[0])
 			# Deeper lots, inside blocks, take open uses only: yards, car parks, gardens.
 			var interior=setback>18.5
-			if setback<10.6 or setback>34.:continue
+			if setback<6.8 or setback>34.:continue
 			var local=RandomNumberGenerator.new()
 			local.seed=hash(Vector4i(town.cell.x,town.cell.y,i,j))^L.SEED
 			var yaw=atan2(road[5],road[4])+(PI if road[0]>0. else 0.)
+			# Corners of the core, too tight for a building, become small squares.
+			if setback<10.6:
+				if town.size>=2 and p.distance_to(town.p)<town.radius*.7 and local.randf()<.6:
+					Lots.square(self,local,p,yaw,road[1]==L.PAVING,Decay.condition_at(p))
+				continue
 			var zone=Avenue.zone(town,i,j,yaw)
 			if not interior and zone!="" and Avenue.fits(p,yaw):
 				props.append(Avenue.build(local,p,yaw,near(p)[2],zone))
@@ -138,6 +143,35 @@ func neighbourhood():
 			var spec=Props.house(local,p,yaw,near(p)[2],town,i,j)
 			props.append(spec)
 			Street.populate(self,spec,facing,town,i,j)
+	# Wide paved corners at junctions fall between lots. Use the half-way points;
+	# a building on a surrounding lot stays within 6.5 m of its centre, 9.2 m away.
+	if town.size<2:return
+	for i in range(int(c.x)-4,int(c.x)+4):
+		for j in range(int(c.y)-4,int(c.y)+4):
+			var p=town.p+(Vector2(i,j)+Vector2(.5,.5)).rotated(town.angle)*13.
+			if p.distance_to(town.p)>town.radius*.7:continue
+			# A block on a surrounding lot may reach 6.49 m along both axes, right up
+			# to this point: allow one such lot and step 1.6 m away from it. Lots set
+			# exactly on the street line also carry walls and parked cars; avoid them.
+			var built=0
+			var away=Vector2.ZERO
+			for o in [Vector2(0,0),Vector2(1,0),Vector2(0,1),Vector2(1,1)]:
+				var q=town.p+(Vector2(i,j)+o).rotated(town.angle)*13.
+				var front=absf(L.road_at(q)[0])
+				if front<10.6:continue
+				built+=1
+				if absf(front-13.)<.1:built+=9
+				away=(Vector2(.5,.5)-o)*3.2
+			if built>1:continue
+			p+=away.rotated(town.angle)
+			if not inside(p):continue
+			var road=L.road_at(p)
+			if absf(road[0])<6.8:continue
+			var local=RandomNumberGenerator.new()
+			local.seed=hash(Vector4i(town.cell.x,town.cell.y,i*2+1,j*2+1))^L.SEED
+			if local.randf()>.6:continue
+			var yaw=atan2(road[5],road[4])+(PI if road[0]>0. else 0.)
+			Lots.square(self,local,p,yaw,road[1]==L.PAVING,Decay.condition_at(p),away==Vector2.ZERO)
 
 func roadside():
 	for s in road_segments():
