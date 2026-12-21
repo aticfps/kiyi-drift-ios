@@ -216,7 +216,73 @@ static func make_edges(i:int,j:int)->Array:
 			for k in 12:
 				var start=a.angle+k*TAU/12.
 				street(out,a,Vector2.from_angle(start)*radius,Vector2.from_angle(start+TAU/12.)*radius,kind)
+	dead_ends(out,a,kind)
 	return out
+
+# Short dead-end streets from a grid street into the open side of a block, the way
+# later plots were reached. They run on lot grid lines, so the lots beside them face
+# the new street and the lot it replaces is left out. Each keeps 19 m from every
+# other street, leaving a row of lots on each side.
+static func dead_ends(out:Array,town:Dictionary,kind:int):
+	var wanted=[0,3,8,14][town.size]
+	var made=0
+	var streets=out.filter(func(e):return e.id.z>=10)
+	for e in streets:
+		if made>=wanted:return
+		var pts:PackedVector2Array=e.pts
+		var a=(pts[0]-town.p).rotated(-town.angle)/13.
+		var b=(pts[-1]-town.p).rotated(-town.angle)/13.
+		var along=0 if absf(b.x-a.x)>absf(b.y-a.y) else 1
+		# Grid streets only: the ring segments of radial towns are left alone.
+		if absf(a[1-along]-b[1-along])>.02:continue
+		var line=a[1-along]
+		if absf(line-roundf(line))>.02:continue
+		# At the edge of town a grid street runs on as a dead end into the fields.
+		for tip in [[a,b],[b,a]]:
+			if made>=wanted:return
+			var end0:Vector2=tip[0]
+			if hash2(town.cell.x*59+int(end0.x),town.cell.y*59+int(end0.y),403)>.55:continue
+			var ahead=Vector2.ZERO
+			ahead[along]=signf(tip[0][along]-tip[1][along])
+			if spur(out,town,e,end0,ahead,2+int(hash2(int(end0.x),int(end0.y),404)*3.),1,kind):made+=1
+		for n in range(ceili(minf(a[along],b[along]))+1,floori(maxf(a[along],b[along]))):
+			if made>=wanted:return
+			if hash2(town.cell.x*53+n,town.cell.y*53+int(line),e.id.z+400)>.3:continue
+			var out_side=signf(line) if absf(line)>.01 else (1. if hash2(n,int(line),401)<.5 else -1.)
+			var start=Vector2.ZERO
+			start[along]=n
+			start[1-along]=line
+			var step=Vector2.ZERO
+			step[1-along]=out_side
+			if spur(out,town,e,start,step,2+int(hash2(n,int(line),402)*3.),1,kind):made+=1
+
+# Lays the longest spur that fits, from `length` lots down to two. Samples every half
+# lot from `first` on must keep 19 m from every street but the one it leaves.
+static func spur(out:Array,town:Dictionary,from:Dictionary,start:Vector2,step:Vector2,length:int,first:int,kind:int)->bool:
+	while length>=2:
+		var end=start+step*length
+		var clear=(end*13.).length()<=town.radius-14.
+		for k in range(first,length*2+1):
+			if not clear:break
+			var q=town.p+((start+step*k*.5)*13.).rotated(town.angle)
+			for other in out:
+				if other!=from and polyline_distance(other.pts,q)<19.:
+					clear=false
+					break
+		if clear:
+			var before=out.size()
+			street(out,town,(start*13.).rotated(town.angle),(end*13.).rotated(town.angle),kind)
+			return out.size()>before
+		length-=1
+	return false
+
+static func polyline_distance(pts:PackedVector2Array,p:Vector2)->float:
+	var best=INF
+	for k in pts.size()-1:
+		var ab=pts[k+1]-pts[k]
+		var t=clampf((p-pts[k]).dot(ab)/maxf(ab.length_squared(),.0001),0.,1.)
+		best=minf(best,p.distance_to(pts[k]+ab*t))
+	return best
 
 static func street(out:Array,town:Dictionary,start:Vector2,end:Vector2,kind:int):
 	var n=ceili(start.distance_to(end)/15.)
