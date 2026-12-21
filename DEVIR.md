@@ -112,10 +112,11 @@ Yapılanlar (aşama 1'in ilk kısmı, `world/props.gd` ve `world/chunk.gd`):
 - `Sign.text(b,x,y,z,yazı,ölçek,renk)` ayrı; `Sign.board(...,size,col)` artık genişliği yazıya göre büyütüyor ve renk alabiliyor; FONT'a rakamlar, J, W, X, boşluk, nokta, tire eklendi.
 - Performans: yol eşyaları parça başına ~1,5 ms (Karasu çevresi 49 parça ortalaması).
 - Yön levhaları (`Roads.direction_sign`): şehirlerarası yolun kasaba yarıçapı+50 m'yi kestiği yerde, kasabadan çıkanın sağında: mavi levhada yolun öbür ucundaki kasabanın adı ve kalan yol (km, virgüllü tek ondalık; `Roads.edge_length` kenar polilininden, önbellekli), üstte beyaz "D-xxx" devlet yolu plakası (kenar kimliğinden). Öbür uç kavşak düğümüyse (boyut 0) levha yok.
-- Otobüs durakları (`Roads.bus_stop`, plan "stop", house gölgelendiricisi): yarıçap+36 m'de, kasabaya gelenin sağında yoldan 7,4 m; beton zemin, boyut ≥ 2'de çelik durak (`Street.shelter`), köylerde (boyut 1) üç duvarlı badanalı beton durak ve içinde boyalı köy adı; kenarda DURAK levhalı direk. Çarpışmalı; 5 m çevresine ağaç yok.
-- `chunk.build` sırası: `Roads.town_signs` artık `roadside`'dan önce; böylece yol kenarı direkleri ve lambalar tabela/durak alanına dikilmiyor (komşu parçanın teli yine geçebilir).
+- Otobüs durakları (`Roads.bus_stop`, plan "stop", house gölgelendiricisi): yarıçap+36 m'de, kasabaya gelenin sağında yoldan 7,4 m; beton zemin, boyut ≥ 2'de çelik durak (`Street.shelter`), köylerde (boyut 1) üç duvarlı badanalı beton durak, köy adı ön saçak levhasında (içeriye boyanınca üstten bakan kamerada çatı kapatıyordu); yıpranma en çok 0,6; kenarda DURAK levhalı direk. Çarpışmalı; 5 m çevresine ağaç yok.
+- Tabela ve durak yerleri `Roads.sites(segment)` ile yalnız segmentten hesaplanır (saf fonksiyon); `Roads.town_signs` bunları kurar. Elektrik direği (42 m) dikilmeden önce `Roads.wire_blocked` iki komşu açıklığın (±42 m) bir tabelaya 3,5 m'den (durakta 4,5 m) yakın geçip geçmediğine bakar; geçiyorsa direk atlanır, böylece hangi parçadan gelirse gelsin tel tabela ve durak üstünden geçmez. `town_signs` `roadside`'dan önce çalışır.
 - Sign FONT'a virgül eklendi; DURAK tabela rengi.
-- Kalan (aşama 3, isteğe bağlı): köprü çevresinde suya düşmüş korkuluk gibi hikâye detayları; levhaların arka yüzü düz gri.
+- Levha arkaları: yön levhasında galvaniz takviye çubukları ve kelepçeler, hız levhasında gri arka disk ve bağlantı lamı, giriş levhasında orta dikme.
+- Kalan (aşama 3, isteğe bağlı): köprü çevresinde suya düşmüş korkuluk gibi hikâye detayları.
 
 Sıradaki adımlar: aşama 4 (terk ediliş ve çevresel anlatım: 10 sahne, ortak kaçış yönü, kasaba kaderleri).
 

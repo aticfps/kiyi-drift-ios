@@ -288,60 +288,81 @@ const LIMIT_BLUE:=Color("1f4f8f")
 static func town_signs(chunk):
 	for s in chunk.road_segments():
 		if s[8]!=0.:continue
-		var a=Vector2(s[0],s[1])
-		var e=Vector2(s[2],s[3])
-		var start=Vector2i(int(s[9]),int(s[10]))
-		for cell in [start,start+ENDS[int(s[11])]]:
-			var town=L.node(cell.x,cell.y)
-			if town.is_empty() or town.size<1:continue
-			var r=town.radius+12.
-			var da=a.distance_to(town.p)
-			var de=e.distance_to(town.p)
-			if (da<r)==(de<r):continue
-			# Where the segment crosses the circle, and the way in.
-			var t=(r-da)/(de-da)
-			var x=a.lerp(e,t)
-			var inward=(e-a).normalized()*(1. if de<da else -1.)
-			var right=-inward.orthogonal()
-			var face=-inward
-			var yaw=atan2(-face.x,face.y)
-			var spot=x+right*5.6
-			if chunk.inside(spot) and clear(chunk,spot):
-				chunk.props.append(name_sign(spot,yaw,town,chunk.near(spot)[2]))
-				chunk.forecourts.append(Vector3(spot.x,spot.y,3.))
-			spot=x-inward*14.+right*5.2
-			if chunk.inside(spot) and clear(chunk,spot):
-				chunk.props.append(limit_sign(spot,yaw,chunk.near(spot)[2]))
-				chunk.forecourts.append(Vector3(spot.x,spot.y,1.5))
-		# Further out, the bus stop for people coming in and the direction sign for
-		# those leaving.
-		for cell in [start,start+ENDS[int(s[11])]]:
-			var town=L.node(cell.x,cell.y)
-			if town.is_empty() or town.size<1:continue
-			var hit=cross(a,e,town,town.radius+36.)
-			if hit!=null:
-				var inward:Vector2=hit[1]
-				var right=-inward.orthogonal()
-				var spot=hit[0]+right*7.4
-				if chunk.inside(spot) and clear_span(chunk,spot,inward,2.6,5.6):
-					var face=-right
-					chunk.props.append(bus_stop(spot,atan2(-face.x,face.y),town,chunk.near(spot)[2]))
+		for site in sites(s):
+			var spot:Vector2=site[1]
+			if not chunk.inside(spot):continue
+			var chill=chunk.near(spot)[2]
+			match site[0]:
+				"name":
+					if not clear(chunk,spot):continue
+					chunk.props.append(name_sign(spot,site[2],site[3],chill))
+					chunk.forecourts.append(Vector3(spot.x,spot.y,3.))
+				"limit":
+					if not clear(chunk,spot):continue
+					chunk.props.append(limit_sign(spot,site[2],chill))
+					chunk.forecourts.append(Vector3(spot.x,spot.y,1.5))
+				"stop":
+					if not clear_span(chunk,spot,site[4],2.6,5.6):continue
+					chunk.props.append(bus_stop(spot,site[2],site[3],chill))
 					chunk.forecourts.append(Vector3(spot.x,spot.y,5.))
-			hit=cross(a,e,town,town.radius+50.)
-			if hit==null:continue
-			var dest=start if cell!=start else start+ENDS[int(s[11])]
-			var goal=L.node(dest.x,dest.y)
-			if goal.is_empty() or goal.size<1:continue
+				"direction":
+					if not clear(chunk,spot):continue
+					var e=site[4]
+					chunk.props.append(direction_sign(spot,site[2],e[0],e[1],e[2],chill))
+					chunk.forecourts.append(Vector3(spot.x,spot.y,3.))
+
+# Every sign and stop a through-road segment carries at the limits of the towns at
+# its two ends: [kind, spot, yaw, town, extra]. Pure function of the segment, so the
+# power line along the road can keep clear of them from any chunk.
+static func sites(s)->Array:
+	var out=[]
+	var a=Vector2(s[0],s[1])
+	var e=Vector2(s[2],s[3])
+	var start=Vector2i(int(s[9]),int(s[10]))
+	for cell in [start,start+ENDS[int(s[11])]]:
+		var town=L.node(cell.x,cell.y)
+		if town.is_empty() or town.size<1:continue
+		var hit=cross(a,e,town,town.radius+12.)
+		if hit!=null:
 			var inward:Vector2=hit[1]
-			var spot=hit[0]+inward.orthogonal()*5.8
-			if not chunk.inside(spot) or not clear(chunk,spot):continue
-			# Distance to go along the road, from the arc length where it crosses.
-			var total=edge_length(Vector3i(int(s[9]),int(s[10]),int(s[11])))
-			var at=s[7]+a.distance_to(hit[0])
-			var left=total-at if cell==start else at
-			var number=100+int(L.hash2(int(s[9])*4+int(s[11]),int(s[10]),920)*8.)*50+int(L.hash2(int(s[9]),int(s[10])*4+int(s[11]),921)*5.)*10
-			chunk.props.append(direction_sign(spot,atan2(-inward.x,inward.y),L.upper(goal.name),left,number,chunk.near(spot)[2]))
-			chunk.forecourts.append(Vector3(spot.x,spot.y,3.))
+			var right=-inward.orthogonal()
+			var yaw=atan2(inward.x,-inward.y)
+			out.append(["name",hit[0]+right*5.6,yaw,town,null])
+			out.append(["limit",hit[0]-inward*14.+right*5.2,yaw,town,null])
+		hit=cross(a,e,town,town.radius+36.)
+		if hit!=null:
+			var inward:Vector2=hit[1]
+			var right=-inward.orthogonal()
+			out.append(["stop",hit[0]+right*7.4,atan2(right.x,-right.y),town,inward])
+		hit=cross(a,e,town,town.radius+50.)
+		if hit==null:continue
+		var dest=start if cell!=start else start+ENDS[int(s[11])]
+		var goal=L.node(dest.x,dest.y)
+		if goal.is_empty() or goal.size<1:continue
+		var inward:Vector2=hit[1]
+		# Distance to go along the road, from the arc length where it crosses.
+		var total=edge_length(Vector3i(int(s[9]),int(s[10]),int(s[11])))
+		var at=s[7]+a.distance_to(hit[0])
+		var left=total-at if cell==start else at
+		var number=100+int(L.hash2(int(s[9])*4+int(s[11]),int(s[10]),920)*8.)*50+int(L.hash2(int(s[9]),int(s[10])*4+int(s[11]),921)*5.)*10
+		out.append(["direction",hit[0]+inward.orthogonal()*5.8,atan2(-inward.x,inward.y),town,[L.upper(goal.name),left,number]])
+	return out
+
+# True when a wire from a to b would pass over a sign or a stop.
+static func wire_blocked(a:Vector2,b:Vector2)->bool:
+	var seen={}
+	for p in [a,(a+b)*.5,b]:
+		for s in L.segments_near(p):
+			if s[8]!=0.:continue
+			var key=Vector4(s[0],s[1],s[2],s[3])
+			if seen.has(key):continue
+			seen[key]=true
+			for site in sites(s):
+				var q:Vector2=site[1]
+				var ab=b-a
+				var t=clampf((q-a).dot(ab)/maxf(ab.length_squared(),.0001),0.,1.)
+				if q.distance_to(a+ab*t)<(4.5 if site[0]=="stop" else 3.5):return true
+	return false
 
 # Where segment a-e crosses the circle of radius r around a town: [point, way in].
 static func cross(a:Vector2,e:Vector2,town:Dictionary,r:float):
@@ -387,6 +408,7 @@ static func name_sign(p:Vector2,yaw:float,town:Dictionary,chill:float)->Dictiona
 	var w=maxf(3.82*size,(name.length()*4+3)*scale)
 	for x in [-w*.5+.35,w*.5-.35]:b.box(Vector3(x,1.3,0),Vector3(.07,2.6,.07),Color("9aa0a4"))
 	b.box(Vector3(0,2.2,0),Vector3(w+.06,.81*size+.06,.05),Color("c8ccd0"))
+	b.box(Vector3(0,1.62,0),Vector3(.1,1.2,.03),Color("8e9396"))
 	Sign.board(b,0.,2.2,.05,name,size,LIMIT_BLUE)
 	var pop="NÜFUS "+str(Identity.of(town).population)
 	b.box(Vector3(0,1.62,0),Vector3(maxf(3.82*.6,(pop.length()*4+3)*.092*.6)+.06,.81*.6+.06,.05),Color("c8ccd0"))
@@ -404,7 +426,9 @@ static func limit_sign(p:Vector2,yaw:float,chill:float)->Dictionary:
 	b.chill=chill
 	b.tag=Vector2(5.,.25)
 	b.box(Vector3(0,1.1,0),Vector3(.07,2.2,.07),Color("9aa0a4"))
+	b.rod(Vector3(0,2.15,-.04),Vector3(0,2.15,-.02),.36,Color("9aa0a4"),12)
 	b.rod(Vector3(0,2.15,-.02),Vector3(0,2.15,.03),.36,Color("c0302a"),12)
+	b.box(Vector3(0,2.15,-.06),Vector3(.12,.5,.04),Color("6e7376"))
 	b.rod(Vector3(0,2.15,.03),Vector3(0,2.15,.04),.28,Color("ece8e0"),12)
 	Sign.text(b,0.,2.15,.045,"50",.07,Color("1a1a1a"))
 	b.place(0,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
@@ -444,6 +468,10 @@ static func direction_sign(p:Vector2,yaw:float,goal:String,metres:float,number:i
 	for x in [-w*.5+.35,w*.5-.35]:b.box(Vector3(x,1.35,0),Vector3(.07,2.7,.07),Color("9aa0a4"))
 	b.box(Vector3(0,2.05,0),Vector3(w+.06,.81*size+.06,.05),Color("c8ccd0"))
 	Sign.board(b,0.,2.05,.05,text,size,LIMIT_BLUE)
+	# Galvanised stiffeners and clamps on the back.
+	for y in [1.86,2.24]:b.box(Vector3(0,y,-.045),Vector3(w-.2,.07,.04),Color("8e9396"))
+	for x in [-w*.5+.35,w*.5-.35]:
+		for y in [1.86,2.24]:b.box(Vector3(x,y,-.02),Vector3(.14,.1,.1),Color("6e7376"))
 	var road="D-"+str(number)
 	b.box(Vector3(0,2.65,0),Vector3(1.5,.42,.05),Color("c8ccd0"))
 	Sign.board(b,0.,2.65,.05,road,.48,Color("f2efe6"))
@@ -471,12 +499,16 @@ static func bus_stop(p:Vector2,yaw:float,town:Dictionary,chill:float)->Dictionar
 		b.box(Vector3(0,2.5,-.05),Vector3(4.7,.18,1.9),Color("8a8478"),Basis(Vector3.RIGHT,-.08))
 		b.box(Vector3(0,.45,-.45),Vector3(3.6,.1,.45),Color("7a5d42"))
 		b.box(Vector3(0,.22,-.45),Vector3(3.4,.44,.3),wall*.9)
-		Sign.text(b,0.,1.65,-.63,L.upper(town.name),.075,Color("2f4f7a"))
+		# The village's name on a fascia board under the front of the roof.
+		var name=L.upper(town.name)
+		var w=maxf(2.4,(name.length()*4+3)*.065)
+		b.box(Vector3(0,2.2,.86),Vector3(w,.5,.06),Color("ece6d6"))
+		Sign.text(b,0.,2.2,.895,name,.065,Color("2f4f7a"))
 	# The stop sign on its post by the kerb.
 	b.box(Vector3(2.9,1.25,.9),Vector3(.07,2.5,.07),Color("9aa0a4"))
-	Sign.board(b,2.9,2.35,.95,"DURAK",.32)
+	Sign.board(b,2.9,2.35,.95,"DURAK",.45)
 	Props.finish_surfaces(b)
-	b.wear=wear
+	b.wear=minf(wear,.6)
 	b.place(0,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
 	var solids=[]
 	for x in [-1.9,0.,1.9]:
@@ -484,4 +516,4 @@ static func bus_stop(p:Vector2,yaw:float,town:Dictionary,chill:float)->Dictionar
 		solids.append(Vector3(q.x,q.y,.75))
 	var post=p+Vector2(2.9,.9).rotated(yaw)
 	solids.append(Vector3(post.x,post.y,.12))
-	return {"kind":"house","plan":"stop","width":2.6,"depth":1.4,"batch":b,"p":p,"solids":solids}
+	return {"kind":"house","plan":"stop","width":2.6,"depth":1.4,"batch":b,"p":p,"solids":solids,"face":Vector2(0,1).rotated(yaw)}

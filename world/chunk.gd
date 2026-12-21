@@ -287,7 +287,8 @@ func place_by_road(p:Vector2,side:Vector2,yaw:float,kind:int,spacing:float,n:int
 		42.:
 			if kind!=L.GRAVEL or in_town:return
 			var q=p+side*7.5
-			if inside(q) and clear(q,7.):
+			var span=Vector2.from_angle(yaw)*42.
+			if inside(q) and clear(q,7.) and not Roads.wire_blocked(q-span,q) and not Roads.wire_blocked(q,q+span):
 				add_pole(Props.power_pole(q,yaw+PI*.5,near(q)[2]),segment,n,Vector3(-side.x,0,-side.y)*1.2)
 		90.:
 			var q=p+side*flip*8.5
