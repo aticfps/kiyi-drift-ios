@@ -232,7 +232,8 @@ func run():
 	test(g.pixel.visible,"restore pixel style")
 	root.size=Vector2i(2688,1242)
 	g.fit_resolution()
-	var scaled=absf(root.scaling_3d_scale-2.*234./1242.)<.01 and root.msaa_3d==Viewport.MSAA_DISABLED
+	var grid=g.pixel.material.get_shader_parameter("grid")
+	var scaled=absf(root.scaling_3d_scale-234./1242.)<.01 and grid.y==234. and root.msaa_3d==Viewport.MSAA_DISABLED
 	g.on_action("pixel")
 	test(scaled and root.scaling_3d_scale==1. and root.msaa_3d==Viewport.MSAA_2X,"pixel view renders 3D at filter resolution")
 	root.size=Vector2i(896,414)

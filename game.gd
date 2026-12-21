@@ -8,6 +8,10 @@ var birds=preload("res://world/gulls.gd").new()
 var camera=Camera3D.new()
 var light=DirectionalLight3D.new()
 var aim=Vector3.ZERO
+# Camera positions written by the last two physics steps, and the value last shown.
+var eye_from=Vector3.ZERO
+var eye_to=Vector3.ZERO
+var eye_shown=Vector3.INF
 var gas=0.
 var steer=0.
 var braking=false
@@ -84,6 +88,8 @@ func _ready():
 	camera.size=22.
 	camera.rotation.x=deg_to_rad(-53.)
 	camera.current=true
+	# The view is interpolated by hand so it can be snapped to the pixel grid afterwards.
+	camera.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
 	scene.build(self)
 	scene.coast.set_shader_parameter("tracks",sim.pack.texture)
 	sim.surfaces=scene.obstacles
@@ -103,6 +109,7 @@ func _ready():
 	pixel.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	pixel.material=ShaderMaterial.new()
 	pixel.material.shader=preload("res://drive/pixel.gdshader")
+	pixel.material.set_shader_parameter("palette",preload("res://art/palette_lut.png"))
 	pixel.hide()
 	engine_audio=preload("res://drive/engine_audio.gd").new()
 	add_child(engine_audio)
@@ -171,7 +178,7 @@ func restart(beach=false):
 	aim=L.xyz(sim.p)
 	camera.position=aim+camera.basis.z*53.
 	car.reset_physics_interpolation()
-	camera.reset_physics_interpolation()
+	jump_camera()
 
 func controls():
 	gas=float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))-float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))
@@ -278,6 +285,7 @@ func _physics_process(dt):
 	
 
 func _process(dt):
+	place_camera()
 	var near=1.-smoothstep(2.,43.,L.dist(sim.p))
 	wind.volume_db=linear_to_db(.00001+.59*smoothstep(112.,252.,sim.p.y))
 	sea.volume_db=linear_to_db(maxf(.00001,.66*near))
@@ -332,6 +340,34 @@ func advance(dt):
 func night()->float:
 	return 1.-smoothstep(-.3,.05,sin(cycle*TAU))
 
+func jump_camera():
+	eye_from=camera.position
+	eye_to=camera.position
+	eye_shown=camera.position
+
+# Physics writes camera.position at 120 Hz. Each frame it is blended between the last two
+# steps, then in pixel view snapped to whole texels so still scenery does not shimmer.
+# The leftover fraction slides the filtered image instead, keeping motion smooth.
+func place_camera():
+	if camera.position!=eye_shown:
+		eye_from=eye_to
+		eye_to=camera.position
+		if eye_from.distance_to(eye_to)>4.:eye_from=eye_to
+	var eye=eye_from.lerp(eye_to,Engine.get_physics_interpolation_fraction())
+	var shift=Vector2.ZERO
+	if pixel.visible:
+		var texel=camera.size/pixel.material.get_shader_parameter("grid").y
+		var right=camera.basis.x
+		var up=camera.basis.y
+		var x=eye.dot(right)/texel
+		var y=eye.dot(up)/texel
+		shift=Vector2(x-roundf(x),y-roundf(y))
+		pixel.material.set_shader_parameter("origin",Vector2(posmod(roundi(x),4),posmod(roundi(y),4)))
+		eye-=(right*shift.x+up*shift.y)*texel
+	pixel.material.set_shader_parameter("shift",shift)
+	camera.position=eye
+	eye_shown=eye
+
 # Shader inputs only change what is drawn, so they are sent once per rendered frame.
 func paint():
 	var noon=sin(cycle*TAU)
@@ -343,6 +379,7 @@ func paint():
 		sun*=Vector3(.89,.82,.8)
 	foot_light()
 	dust.set_light(sun)
+	pixel.material.set_shader_parameter("haze",Vector3(.78,.83,.92)*sun)
 	for m in lit():
 		m.set_shader_parameter("daylight",sun)
 		m.set_shader_parameter("lamp",L.xyz(sim.p))
@@ -370,7 +407,7 @@ func present_note():
 func inspect_car():
 	camera.size=8.2
 	camera.position=L.xyz(sim.p,.8)+camera.basis.z*53.-Vector3(2.8,0,0)
-	camera.reset_physics_interpolation()
+	jump_camera()
 func on_action(what:String):
 	hud.reset_input()
 	if what=="play" and needs_foot() and not ambush.active:what="leave"
@@ -393,7 +430,7 @@ func on_action(what:String):
 			car.pose(sim.p,sim.yaw,.42,0.,0.,0.,.01,true)
 			camera.size=7.6
 			camera.position=L.xyz(sim.p,.82)+camera.basis.z*53.-Vector3(2.65,0,.35)
-			camera.reset_physics_interpolation()
+			jump_camera()
 			car.reset_physics_interpolation()
 		"pause":
 			paused=true
@@ -403,7 +440,7 @@ func on_action(what:String):
 		"play":
 			camera.size=22.+sim.v.length()*.116
 			camera.position=aim+camera.basis.z*53.
-			camera.reset_physics_interpolation()
+			jump_camera()
 			paused=false
 			hud.mode="drive"
 			if ambush.active:
@@ -429,18 +466,23 @@ func on_action(what:String):
 	AudioServer.set_bus_mute(0,not sound or hud.mode=="pause")
 	hud.queue_redraw()
 
-# The pixel filter keeps about 300 rows. Render 3D at twice that instead of the
-# full panel height (1242 rows on iPhone XS Max). Menus and the plain view stay sharp.
+# The pixel filter keeps about 300 rows. 3D is drawn at exactly that size, one render
+# pixel per texel, instead of the full panel height (1242 rows on iPhone XS Max). With the
+# camera snapped to that grid, still scenery rasterises identically from frame to frame.
+# Menus and the plain view stay sharp.
 func fit_resolution():
 	var view=get_viewport()
-	var rows=float(get_window().size.y)
+	var size=Vector2(get_window().size)
 	var lines=pixel.material.get_shader_parameter("lines")
-	if pixel.visible and rows>0.:
-		view.scaling_3d_scale=clampf(2.*lines/rows,.34,1.)
+	if pixel.visible and size.y>0.:
+		# A hair over, so the renderer's truncation lands on exactly `lines` rows.
+		view.scaling_3d_scale=clampf((lines+.02)/size.y,.05,1.)
 		view.msaa_3d=Viewport.MSAA_DISABLED
 	else:
 		view.scaling_3d_scale=1.
 		view.msaa_3d=Viewport.MSAA_2X
+	# Same rounding as the renderer uses for the 3D buffer.
+	pixel.material.set_shader_parameter("grid",(size*view.scaling_3d_scale).floor().max(Vector2.ONE))
 	scene.coast.set_shader_parameter("sparkle",.1*(1.-view.scaling_3d_scale))
 
 func _notification(what):
@@ -472,7 +514,7 @@ func view_on_foot(dt,instant=false):
 	camera.rotation=Vector3(deg_to_rad(-44.),ambush.YAW,0.)
 	camera.size=13.2
 	camera.position=aim+camera.basis.z*53.
-	if instant:camera.reset_physics_interpolation()
+	if instant:jump_camera()
 	pixel.material.set_shader_parameter("hurt",ambush.hurt*2.)
 
 func step_on_foot(dt):
@@ -502,7 +544,7 @@ func change_seat(boarding):
 		camera.size=22.
 		aim=L.xyz(sim.p)
 		camera.position=aim+camera.basis.z*53.
-		camera.reset_physics_interpolation()
+		jump_camera()
 		hud.mode="drive"
 		save_prefs()
 	else:

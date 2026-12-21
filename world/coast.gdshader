@@ -118,7 +118,7 @@ void light(){
 	}
 	float ndl=dot(NORMAL,LIGHT);
 	float br=clamp(.987+(ndl-.692)*.77,.46,1.18);
-	vec3 shade=mix(vec3(.311,.271,.249),vec3(.37,.485,.68),smoothstep(264.,322.,pos.z+winter*117.));
-	vec3 shadow=mix(shade,vec3(1.),ATTENUATION);
+	vec3 shade=mix(vec3(.252,.258,.336),vec3(.37,.485,.68),smoothstep(264.,322.,pos.z+winter*117.));
+	vec3 shadow=mix(shade,vec3(1.025,1.,.955),ATTENUATION);
 	DIFFUSE_LIGHT+=br*shadow*lighting;
 }

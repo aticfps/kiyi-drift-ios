@@ -12,7 +12,7 @@ Yarış ve geri sayım kaldırıldı. Bir tam gün beş dakikadır. Her gün mev
 
 Son Frekans’ta ilk durak Dereköy. **Araçtan İn** ile karşılaşmaya başla. Soldaki çubukla hareket et. Sağdaki **Ateş** düğmesini basılı tutunca sürücü görüş alanındaki en yakın yağmacıya nişan alır. Araba, ağaçlar ve evler ateşi keser. İki yağmacıyı durdurduktan sonra sarı işaretli telsize yaklaş, araca dön ve **Bin** seçeneğine dokun. Aracın hasarı korunur. Başarısız olursan karşılaşmayı tekrarlayabilirsin. Bilgisayarda WASD, boşluk ve E kullanılır.
 
-Sağ üstteki **Piksel** seçeneği sahnedeki renk basamaklarını ve odak efektini açıp kapatır. Ekran düğmeleri her iki görünümde de tam çözünürlükte kalır.
+Sağ üstteki **Piksel** seçeneği piksel görünümünü ve odak efektini açıp kapatır. Piksel görünümünde sahne 80 renklik sabit bir paletle, yere sabitlenmiş hafif bir titreşim deseniyle çizilir. Palet, oyunun bölge, gün saati ve mevsim görüntülerinden OKLab uzayında kümelenerek çıkarıldı ve `art/palette_lut.png` içinde 32×32×32 arama tablosu olarak durur. Kamera piksel ızgarasına oturtulur; kalan kesir filtrede kaydırılır, böylece duran nesneler kayarken titremez. Güneş ışığı sıcak, gölge dolgusu serindir; görüşün uzak kenarı hafif pusa karışır. Ekran düğmeleri her iki görünümde de tam çözünürlükte kalır.
 
 ## Karda sürüş
 
@@ -111,7 +111,7 @@ Son komut yaklaşık 14 saniyelik otomatik sürüşü açar. Normal açılışta
 
 ## Performans
 
-- Piksel görünümü açıkken 3D sahne, filtrenin tuttuğu satır sayısının iki katı çözünürlükte çizilir. iPhone XS Max’te bu ekran yüksekliğinin yaklaşık yarısıdır. Arayüz tam çözünürlükte kalır. Bu görünümde MSAA kapanır ve deniz parıltısı eşiği düşük çözünürlüğe göre ayarlanır. Piksel görünümü kapalıyken sahne tam çözünürlükte, 2x MSAA ile çizilir.
+- Piksel görünümü açıkken 3D sahne tam olarak filtrenin satır sayısında çizilir; her çizim pikseli bir palet pikselidir. iPhone XS Max’te bu ekran yüksekliğinin yaklaşık dörtte biridir. Arayüz tam çözünürlükte kalır. Bu görünümde MSAA kapanır ve deniz parıltısı eşiği düşük çözünürlüğe göre ayarlanır. Piksel görünümü kapalıyken sahne tam çözünürlükte, 2x MSAA ile çizilir.
 - Kaporta ezikleri `drive/car.gdshader` içinde hesaplanır. Bir darbe yalnızca ezik listesini günceller, araç modeli yeniden kurulmaz.
 - Ev duvarı hasarı `world/house.gdshader` içinde hesaplanır. Hasarsız evler ortak bir malzeme kullanır, böylece shader açılışta derlenir. Bir darbe yalnızca o evin iz listesini günceller.
 - Pusudaki görüş hattı 25 cm aralıklı örneklemeyi korur. Hattın yakınından geçmeyen engeller örneklemeden önce elenir.
