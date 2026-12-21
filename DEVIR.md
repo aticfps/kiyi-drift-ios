@@ -84,6 +84,10 @@ Yapılanlar (aşama 1'in ilk kısmı, `world/props.gd` ve `world/chunk.gd`):
 - Merkez dışındaki villa, dağ evi, köşk, sıra ev, han ve apartmanların yaklaşık %60'ı arkaya kanat alır: L, T veya U planı. Kanat bir kat alçak, kendi pencereleri ve düz ya da tek eğimli çatısı var. Kanatlar ayrı çarpışma diskleri ekler. Kanatlı evlerde ana gövde w≤3,5 ve d≤2,35 ile sınırlı, böylece her şey 6,49 m parsel yarıçapında kalır (test).
 - Yeni ekipman: köşelerde yağmur borusu, eğimli çatıda oluk, yan duvarlarda klima dış üniteleri, uydu çanağı, düz çatılarda 0–3 güneş enerjili su ısıtıcısı (ahşap üslupta yok), eğimli çatılarda TV anteni, 3+ katlı apartmanlarda paslı yangın merdiveni, kat kat değişen balkonlar (açık korkuluk, cam balkon, yok), tek ya da iki katlı evlerde veranda, villalarda garaj kapısı.
 - Kasaba yoğunluğu merkezden kenara azalır (`density`), merkez dışındaki evler yola göre ±0,16 rad döner.
+- `world/lots.gd`: binasız parseller artık boş kalmıyor. Mahalle zenginliği (`Lots.wealth`, 4×4 parsellik bölgeler) içeriği seçer: zengin bölgede cep parkı, oyun alanı (salıncak, kaydırak, bank), bostan; yoksul bölgede site otoparkı (park etmiş arabalarla), garaj sırası (bazı kapılar açık), yıkılmış ev temeli (duvar kalıntıları, moloz, ot), bostan ve kulübe. Kasaba kenarındaki parsellerin yarısı boş kalır. Hepsi `chunk.shadow` içinde, sabit çarpışma diskleriyle.
+- Ada içleri (yoldan 18,5–34 m uzak parseller) artık yalnızca açık kullanımlarla (otopark, bahçe, park, yıkıntı) %60 olasılıkla doluyor.
+- Açılı yerleştirilen evlerin önündeki sokak eşyaları kayboluyordu: `Street.populate` artık sokağın kendi yönünü (`facing`) alıyor.
+- Bilinen eksik: Yazıçay gibi kavşak yerleşimlerinin merkezindeki geniş parke alanlar hâlâ boş. Bunlar kavşağa 10,6 m'den yakın parseller; meydan, cami avlusu veya çarşı ile doldurulmalı (aşama 2 ile birlikte).
 - Testler: FAILURES=0.
 
 Sıradaki adımlar: aşama 1'in kalanı (kasaba merkezlerindeki boş meydanlar, çıkmaz sokaklar, site içi apartman ve otoparklar, zengin ve yoksul mahalle farkı), sonra aşama 2 (kamu ve ticari binalar).

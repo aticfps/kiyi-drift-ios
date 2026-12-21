@@ -8,6 +8,8 @@ const Flora=preload("res://world/flora.gd")
 const Props=preload("res://world/props.gd")
 const Street=preload("res://world/street.gd")
 const Avenue=preload("res://world/avenue.gd")
+const Lots=preload("res://world/lots.gd")
+const Decay=preload("res://world/decay.gd")
 const SIZE:=64.
 const N:=32
 const STEP:=SIZE/N
@@ -100,21 +102,26 @@ func neighbourhood():
 			if not inside(p) or p.distance_to(town.p)>town.radius-8.:continue
 			var road=L.road_at(p)
 			var setback=absf(road[0])
-			if setback<10.6 or setback>18.5:continue
+			# Deeper lots, inside blocks, take open uses only: yards, car parks, gardens.
+			var interior=setback>18.5
+			if setback<10.6 or setback>34.:continue
 			var local=RandomNumberGenerator.new()
 			local.seed=hash(Vector4i(town.cell.x,town.cell.y,i,j))^L.SEED
 			var yaw=atan2(road[5],road[4])+(PI if road[0]>0. else 0.)
 			var zone=Avenue.zone(town,i,j,yaw)
-			if zone!="" and Avenue.fits(p,yaw):
+			if not interior and zone!="" and Avenue.fits(p,yaw):
 				props.append(Avenue.build(local,p,yaw,near(p)[2],zone))
 				Street.populate(self,props.back(),yaw,town,i,j)
 				continue
 			# Built-up near the centre, thinning toward the edge of town.
 			var ring=p.distance_to(town.p)/town.radius
 			var density=[0.,.53,.71,.91][town.size]*lerpf(1.15,.55,smoothstep(.35,1.,ring))
-			if local.randf()>density:continue
+			var empty=interior or local.randf()>density
+			if interior and local.randf()<.4:continue
 			# Outside the core, houses sit a little off the street line, as on real plots.
-			if ring>.45:yaw+=local.randf_range(-.16,.16)
+			# Street furniture keeps the street's own direction.
+			var facing=yaw
+			if not empty and ring>.45:yaw+=local.randf_range(-.16,.16)
 			var h=L.y(p)
 			var valid=true
 			for dx in [-4.,4.]:
@@ -124,9 +131,13 @@ func neighbourhood():
 						valid=false
 						break
 			if not valid:continue
+			if empty:
+				var kind=Lots.pick(local,town,i,j,ring)
+				if kind!="":Lots.build(self,local,p,yaw,kind,Decay.condition_at(p))
+				continue
 			var spec=Props.house(local,p,yaw,near(p)[2],town,i,j)
 			props.append(spec)
-			Street.populate(self,spec,yaw,town,i,j)
+			Street.populate(self,spec,facing,town,i,j)
 
 func roadside():
 	for s in road_segments():
