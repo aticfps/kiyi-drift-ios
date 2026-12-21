@@ -127,11 +127,12 @@ func inland(scene):
 	for i in 630:
 		var z=rng.randf_range(122.,475.)
 		var p=Vector2(L.road(z)+(-1 if i%2 else 1)*rng.randf_range(5.65,22.),z)
-		var b=scene.batch(p)
 		var base=L.xyz(p,-.12)
 		var radius=rng.randf_range(.19,.82)
 		if p.distance_to(Vector2(16.,355.))<22.:continue
-		if z>280. or i%3==0:
+		var stone=z>280. or i%3==0
+		var b=scene.batch(p,stone)
+		if stone:
 			var grey=Color("bdced6") if z>280. else Color("656658")
 			b.rod(base,base+Vector3.UP*radius*.73,radius,grey,6,radius*.4)
 			if z>280.:b.rod(base+Vector3.UP*radius*.43,base+Vector3.UP*radius*.81,radius*.77,Color("eef8ff"),6,radius*.38)

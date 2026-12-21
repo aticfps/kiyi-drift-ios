@@ -102,10 +102,16 @@ func _input(e):
 		elif k!="":action.emit(k)
 	read()
 
+# Panels are drawn every frame. Reuse one style per colour and corner radius.
+var styles={}
 func box(rect,color,r=12):
-	var s=StyleBoxFlat.new()
-	s.bg_color=color
-	s.set_corner_radius_all(r)
+	var key=Vector4(color.r,color.g,color.b,color.a*100.+r)
+	var s=styles.get(key)
+	if s==null:
+		s=StyleBoxFlat.new()
+		s.bg_color=color
+		s.set_corner_radius_all(r)
+		styles[key]=s
 	draw_style_box(s,rect)
 
 func label(p,t,px=14,col=WHITE,center=false):

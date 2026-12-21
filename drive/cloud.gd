@@ -1,6 +1,6 @@
 extends Node3D
 const L=preload("res://world/land.gd")
-const MAX_PUFF=496
+const MAX_PUFF=352
 const WIDTH=.235
 const MAX_ICE=160
 const POWDER=1.
@@ -23,6 +23,10 @@ var meter=0.
 var elapsed=0.
 var made=0
 var mark_count=0
+var pending=false
+var smoke_buf=PackedFloat32Array()
+var shadow_buf=PackedFloat32Array()
+var ice_buf=PackedFloat32Array()
 
 func _ready():
 	rng.seed=939
@@ -75,11 +79,15 @@ func _ready():
 	trail.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(trail)
 	physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
+	smoke_buf.resize(MAX_PUFF*16)
+	shadow_buf.resize(MAX_PUFF*16)
+	ice_buf.resize(MAX_ICE*12)
 
 func clear():
 	for o in retired:o.queue_free()
 	retired.clear()
 	trail.mesh=null
+	pending=false
 	strip.clear()
 	last_wheels.clear()
 	clouds.clear()
@@ -103,19 +111,41 @@ func stamp(wheels:Array,angle:float,amount:float):
 	strip.append(row)
 	mark_count+=1
 	if strip.size()<2:return
-	var mesh=ImmediateMesh.new()
-	for i in 4:
-		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
-		for seg in strip:
-			for k in 2:
-				mesh.surface_set_color(Color(1.,1.,1.,seg[i][4]))
-				mesh.surface_set_uv(Vector2(k,seg[i][3]))
-				mesh.surface_add_vertex(seg[i][k])
-		mesh.surface_end()
-	trail.mesh=mesh
+	pending=true
 	if strip.size()>=33:seal()
 
+# All four wheel ribbons share one surface, so each sealed stretch is one draw call.
+# The open ribbon is rebuilt at most once per rendered frame.
+func flush():
+	if not pending:return
+	pending=false
+	var verts=PackedVector3Array()
+	var colors=PackedColorArray()
+	var uvs=PackedVector2Array()
+	var index=PackedInt32Array()
+	var rows=strip.size()
+	for i in 4:
+		var first=verts.size()
+		for seg in strip:
+			for k in 2:
+				verts.append(seg[i][k])
+				colors.append(Color(1.,1.,1.,seg[i][4]))
+				uvs.append(Vector2(k,seg[i][3]))
+		for j in range(1,rows):
+			var a=first+(j-1)*2
+			index.append_array([a,a+1,a+2,a+1,a+3,a+2])
+	var arrays=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=verts
+	arrays[Mesh.ARRAY_COLOR]=colors
+	arrays[Mesh.ARRAY_TEX_UV]=uvs
+	arrays[Mesh.ARRAY_INDEX]=index
+	var mesh=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	trail.mesh=mesh
+
 func seal():
+	flush()
 	if trail.mesh:
 		var m=MeshInstance3D.new()
 		m.mesh=trail.mesh
@@ -165,9 +195,18 @@ func tick(dt:float,car,sim,gas:float):
 	last_yaw=sim.yaw
 	last_wheels=car.marks.duplicate()
 
+# Instances are written into flat buffers and sent once per frame.
+# Layout per instance: 3x4 transform rows, then RGBA when colours are used.
+func write(buf:PackedFloat32Array,at:int,basis:Basis,origin:Vector3):
+	buf[at]=basis.x.x;buf[at+1]=basis.y.x;buf[at+2]=basis.z.x;buf[at+3]=origin.x
+	buf[at+4]=basis.x.y;buf[at+5]=basis.y.y;buf[at+6]=basis.z.y;buf[at+7]=origin.y
+	buf[at+8]=basis.x.z;buf[at+9]=basis.y.z;buf[at+10]=basis.z.z;buf[at+11]=origin.z
+
 func draw_puffs():
+	flush()
 	draw_ice()
 	var i=0
+	var shade=0
 	while not clouds.is_empty() and elapsed-clouds[0][2]>clouds[0][3]:clouds.pop_front()
 	for c in clouds:
 		var t:float=elapsed-c[2]
@@ -178,14 +217,22 @@ func draw_puffs():
 		var snow=c[7]==POWDER
 		p.y+=.156*size+.45*age+(.21 if snow else c[7]*.9)*sin(age*PI)
 		var power:float=c[5]*pow(1.-age,1.18)
-		var low:Vector3=c[0].lerp(p,.36)+Vector3(-.25,.0,.75)*(.45+age)
-		low.y=c[0].y-.08
-		shadow.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3(size*1.31,1.,size*1.48)),low))
-		shadow.set_instance_color(i,Color(1.,1.,1.,.081*power*maxf(0.,1.-2.*c[7])))
-		smoke.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3(size,size*.82,1.)),p))
-		smoke.set_instance_color(i,Color(age,c[7],.28+.44*c[6]+.18*age,power))
+		# Ground shade fades out on spray and powder, so those disks are skipped.
+		var shade_alpha=.081*power*maxf(0.,1.-2.*c[7])
+		if shade_alpha>.002:
+			var low:Vector3=c[0].lerp(p,.36)+Vector3(-.25,.0,.75)*(.45+age)
+			low.y=c[0].y-.08
+			var at=shade*16
+			write(shadow_buf,at,Basis.from_scale(Vector3(size*1.31,1.,size*1.48)),low)
+			shadow_buf[at+12]=1.;shadow_buf[at+13]=1.;shadow_buf[at+14]=1.;shadow_buf[at+15]=shade_alpha
+			shade+=1
+		var at=i*16
+		write(smoke_buf,at,Basis.from_scale(Vector3(size,size*.82,1.)),p)
+		smoke_buf[at+12]=age;smoke_buf[at+13]=c[7];smoke_buf[at+14]=.28+.44*c[6]+.18*age;smoke_buf[at+15]=power
 		i+=1
-	shadow.visible_instance_count=i
+	if i>0:smoke.buffer=smoke_buf
+	if shade>0:shadow.buffer=shadow_buf
+	shadow.visible_instance_count=shade
 	smoke.visible_instance_count=i
 
 func set_light(sun:Vector3):
@@ -223,6 +270,7 @@ func draw_ice():
 		at.y-=4.905*t*t
 		if at.y<L.y(Vector2(at.x,at.z)):continue
 		var basis=Basis(Vector3.RIGHT,t*15.+count).scaled(Vector3(1.4,.83,1.)*chip[3])
-		ice.set_instance_transform(count,Transform3D(basis,at))
+		write(ice_buf,count*12,basis,at)
 		count+=1
+	if count>0:ice.buffer=ice_buf
 	ice.visible_instance_count=count

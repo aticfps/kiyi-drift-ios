@@ -5,7 +5,7 @@ PASS lateral slide
 PASS handbrake
 PASS water edge recovery
 PASS obstacle collision
-SCENE_READY ms=2411 solids=889
+SCENE_READY ms=1287 solids=889
 Menu home (896.0, 414.0) true
 PASS minor bump uses single recorded panel impact
 PASS chatter suppressed
@@ -64,12 +64,14 @@ PASS enemy fire can stop player
 PASS retry resets encounter
 PASS disable pixel style
 PASS restore pixel style
+PASS pixel view renders 3D at filter resolution
 PASS clean return from ambush
 PASS resume chapter
 PASS recorded coastal ambience
 PASS opposite landscape
 PASS tyre and dust emission
 PASS bounded particle and trail counts
+PASS one draw call per trail stretch
 PASS drift and distance tracking
 PASS clean reset
 FAILURES=0

@@ -36,6 +36,7 @@ var pixel_style=true
 var total_slide=0.
 var cycle=.26
 var season=0
+var leaves=0.
 var seasons=["Yaz","Sonbahar","Kış","İlkbahar"]
 var route=[Vector2(L.road(159.),159.),Vector2(L.road(217.),217.),Vector2(L.road(305.),305.),Vector2(L.road(424.),424.)]
 var objectives=["Dereköy’e git","Ormancı evini bul","Akçam rölesini aç","Karakaya’ya ulaş"]
@@ -68,7 +69,7 @@ func _ready():
 	preview="demo" in args
 	light.shadow_enabled=true
 	light.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
-	light.directional_shadow_max_distance=84.
+	light.directional_shadow_max_distance=76.
 	light.shadow_bias=.035
 	light.shadow_normal_bias=.72
 	light.shadow_blur=.76
@@ -77,7 +78,9 @@ func _ready():
 	add_child(camera)
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
 	camera.keep_aspect=Camera3D.KEEP_HEIGHT
-	camera.near=.5
+	# The camera sits 53 m from the car. Nothing is drawn in the first 20 m,
+	# so starting the frustum there also shrinks the shadow volume.
+	camera.near=20.
 	camera.far=124.
 	camera.size=22.
 	camera.rotation.x=deg_to_rad(-53.)
@@ -196,7 +199,7 @@ func _physics_process(dt):
 	if paused:
 		if hud and hud.mode=="home":birds.tick(dt,sim.p)
 		return
-	sky(dt)
+	advance(dt)
 	scene.settlement.tick(dt)
 	fx.tick(dt)
 	if ambush.active:
@@ -284,6 +287,7 @@ func _process(dt):
 		var birdsound=gull if randf()<.50 else distant
 		if DisplayServer.get_name()!="headless":birdsound.play()
 		call_timer=randf_range(23.,38.)
+	if not paused:paint()
 	if paused or ambush.active:
 		motor.volume_db=-80.
 		sand.volume_db=-80.
@@ -315,30 +319,41 @@ func save_prefs():
 	config.save("user://driver.cfg")
 
 func sky(dt):
+	advance(dt)
+	paint()
+
+# Time of day and season feed the tyre model, so they advance with physics.
+func advance(dt):
 	cycle+=dt/300.
 	if cycle>=1.:
 		cycle-=1.
 		season=(season+1)%4
-	var noon=sin(cycle*TAU)
-	var bright=smoothstep(-.38,.34,noon)
-	var sun=Vector3(.22,.31,.53).lerp(Vector3(1.,1.,1.),bright)
-	sun+=Vector3(.26,.055,-.075)*(1.-smoothstep(.0,.4,absf(noon)))
 	var frozen=[0.,0.,1.,0.]
 	var autumn=[0.,1.,0.,0.]
 	var blend=smoothstep(.73,1.,cycle)
 	sim.winter=lerpf(frozen[season],frozen[(season+1)%4],blend)
-	var leaves=lerpf(autumn[season],autumn[(season+1)%4],blend)
+	leaves=lerpf(autumn[season],autumn[(season+1)%4],blend)
+
+# Shader inputs only change what is drawn, so they are sent once per rendered frame.
+func paint():
+	var noon=sin(cycle*TAU)
+	var bright=smoothstep(-.38,.34,noon)
+	var sun=Vector3(.22,.31,.53).lerp(Vector3(1.,1.,1.),bright)
+	sun+=Vector3(.26,.055,-.075)*(1.-smoothstep(.0,.4,absf(noon)))
 	if hud and hud.mode=="home":sun=Vector3.ONE
 	if ambush.active:
 		sun*=Vector3(.89,.82,.8)
 	foot_light()
 	dust.set_light(sun)
-	for m in [scene.mat,scene.coast]:
+	for m in lit():
 		m.set_shader_parameter("daylight",sun)
 		m.set_shader_parameter("lamp",L.xyz(sim.p))
 		m.set_shader_parameter("heading",Vector2.UP.rotated(sim.yaw))
 		m.set_shader_parameter("winter",sim.winter)
 		m.set_shader_parameter("fall",leaves)
+
+func lit():
+	return [scene.mat,scene.coast,car.panels.material]
 
 func present_note():
 	if stage==1 and secured:
@@ -410,10 +425,25 @@ func on_action(what:String):
 			save_prefs()
 	pixel.visible=pixel_style and hud.mode!="home"
 	pixel.material.set_shader_parameter("lines",234. if ambush.active else 307.)
+	fit_resolution()
 	pixel.material.set_shader_parameter("hurt",0.)
 	sky(0.)
 	AudioServer.set_bus_mute(0,not sound or hud.mode=="pause")
 	hud.queue_redraw()
+
+# The pixel filter keeps about 300 rows. Render 3D at twice that instead of the
+# full panel height (1242 rows on iPhone XS Max). Menus and the plain view stay sharp.
+func fit_resolution():
+	var view=get_viewport()
+	var rows=float(get_window().size.y)
+	var lines=pixel.material.get_shader_parameter("lines")
+	if pixel.visible and rows>0.:
+		view.scaling_3d_scale=clampf(2.*lines/rows,.34,1.)
+		view.msaa_3d=Viewport.MSAA_DISABLED
+	else:
+		view.scaling_3d_scale=1.
+		view.msaa_3d=Viewport.MSAA_2X
+	scene.coast.set_shader_parameter("sparkle",.1*(1.-view.scaling_3d_scale))
 
 func _notification(what):
 	if what==NOTIFICATION_WM_CLOSE_REQUEST:
@@ -492,6 +522,6 @@ func foot_light():
 			if actor.pulse>flash:
 				flash=actor.pulse
 				pos=L.xyz(actor.p+actor.aim*.99,1.2)
-	for mat in [scene.mat,scene.coast]:
+	for mat in lit():
 		mat.set_shader_parameter("street",Vector2(float(ambush.lamps[0].health>0.),float(ambush.lamps[1].health>0.)))
 		mat.set_shader_parameter("flash",Vector4(pos.x,pos.y,pos.z,flash*11.))

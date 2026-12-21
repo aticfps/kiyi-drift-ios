@@ -26,7 +26,7 @@ static func build(root,mat,center):
 			var z=center.y+rng.randf_range(-15.,17.)
 			var p=Vector2(L.road(z)+side*rng.randf_range(2.25,5.9),z)
 			b.box(L.xyz(p,.037),Vector3(.043+rng.randf()*.095,.022,.09+rng.randf()*.074),Color("856342").lerp(Color("e1a246"),rng.randf()),Basis(Vector3.UP,rng.randf()*PI))
-	b.put(root,mat)
+	b.put(root,mat,false)
 	for side in [-1.,1.]:
 		b=Batch.new()
 		var z=center.y+side*5.

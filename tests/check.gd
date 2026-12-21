@@ -83,10 +83,10 @@ func run():
 	g.sim.reset(Vector2(0,49),0.)
 	g.sim.v=Vector2(0,-18.)
 	for i in 12:g._physics_process(dt)
-	test(g.sim.damage>.3 and g.sim.engine>.6 and g.car.panels.skin.mesh!=g.car.panels.original,"impact deforms nose and harms engine")
+	test(g.sim.damage>.3 and g.sim.engine>.6 and g.car.panels.deformed() and g.car.panels.material.get_shader_parameter("dents")>0,"impact deforms nose and harms engine")
 	test(g.car.panels.dents.size()==1,"no repeated damage at rest")
 	g.on_action("restart")
-	test(g.sim.damage==0 and g.car.panels.skin.mesh==g.car.panels.original,"repair")
+	test(g.sim.damage==0 and not g.car.panels.deformed() and g.car.panels.material.get_shader_parameter("dents")==0,"repair")
 	var settlement=g.scene.settlement
 	var pole=settlement.entries[Vector3(0,46,.18)]
 	g.sim.reset(Vector2(0,50),0.)
@@ -150,10 +150,18 @@ func run():
 	touch(h,10,h.menu_rect(0).get_center(),true)
 	test(h.mode=="foot" and g.ambush.hero.hp==6 and g.ambush.remaining()==2,"retry resets encounter")
 	g.on_action("pause")
+	g.pixel_style=true
 	touch(h,11,Vector2(h.size.x-230,42),true)
 	test(not g.pixel.visible and g.paused,"disable pixel style")
 	touch(h,11,Vector2(h.size.x-230,42),true)
 	test(g.pixel.visible,"restore pixel style")
+	root.size=Vector2i(2688,1242)
+	g.fit_resolution()
+	var scaled=absf(root.scaling_3d_scale-2.*234./1242.)<.01 and root.msaa_3d==Viewport.MSAA_DISABLED
+	g.on_action("pixel")
+	test(scaled and root.scaling_3d_scale==1. and root.msaa_3d==Viewport.MSAA_2X,"pixel view renders 3D at filter resolution")
+	root.size=Vector2i(896,414)
+	g.on_action("pixel")
 	g.on_action("home")
 	test(not g.ambush.active and not g.ambush.visible and not g.pixel.visible,"clean return from ambush")
 	g.chapter=2
@@ -168,7 +176,8 @@ func run():
 		g._physics_process(dt)
 		if i%4==0:g.dust.draw_puffs()
 	test(g.dust.made>400 and g.dust.mark_count>380,"tyre and dust emission")
-	test(g.dust.clouds.size()<=496 and g.dust.retired.size()<=54,"bounded particle and trail counts")
+	test(g.dust.clouds.size()<=g.dust.MAX_PUFF and g.dust.retired.size()<=54,"bounded particle and trail counts")
+	test(not g.dust.retired.is_empty() and g.dust.retired.all(func(m):return m.mesh.get_surface_count()==1),"one draw call per trail stretch")
 	test(g.distance>167 and g.best>5.,"drift and distance tracking")
 	g.restart()
 	test(g.dust.retired.is_empty() and g.dust.clouds.is_empty() and g.distance==0,"clean reset")

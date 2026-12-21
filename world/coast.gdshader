@@ -12,6 +12,8 @@ uniform vec2 street=vec2(1.);
 uniform vec4 flash=vec4(0.);
 uniform float winter=0.;
 uniform float fall=0.;
+// Lowers the glint threshold when 3D is drawn below panel resolution, so sparkles survive upscaling.
+uniform float sparkle=0.;
 void vertex(){
 	pos=VERTEX;
 	norm=NORMAL;
@@ -56,7 +58,7 @@ void fragment(){
 		vec2 rip=p*vec2(.27,.52);
 		float shine=texture(grains,rip+flow*1.58).g*.73+texture(grains,rip*.82-flow.yx).g*.27+.083*n;
 		float sx=(SCREEN_UV.x-.47)*2.;
-		float glint=smoothstep(.637+sx*sx*.126,.786+sx*sx*.156,shine);
+		float glint=smoothstep(.637+sx*sx*.126-sparkle,.786+sx*sx*.156-sparkle,shine);
 		col+=smoothstep(.3,3.,depth)*glint*vec3(.89,.85,.79);
 	}
 	if(p.y>94.){

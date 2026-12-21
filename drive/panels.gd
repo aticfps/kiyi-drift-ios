@@ -1,7 +1,9 @@
 extends RefCounted
 const Batch=preload("res://world/batch.gd")
+const MAX_DENTS=20
 var skin
 var original
+var material=ShaderMaterial.new()
 var rest=Batch.new()
 var dents=[]
 var toe=[0.,0.,0.,0.]
@@ -19,16 +21,64 @@ func split(a:Vector3,b:Vector3,c:Vector3,color:Color):
 	elif bc>=ca:split(b,c,a,color)
 	else:split(c,a,b,color)
 
+# The fine mesh is built once. car.gdshader bends it from the dent uniforms,
+# so a crash no longer rebuilds 13k vertices on the CPU.
 func setup(b,body,mat):
-	skin=b.put(body,mat)
-	original=skin.mesh
 	for i in range(0,b.verts.size(),3):
 		split(b.verts[i],b.verts[i+2],b.verts[i+1],b.colors[i])
+	var corners=[PackedFloat32Array(),PackedFloat32Array(),PackedFloat32Array()]
+	for list in corners:list.resize(rest.verts.size()*4)
+	var v=rest.verts
+	for i in range(0,v.size(),3):
+		var scorch=.56+.43*absf(sin(float(i)))
+		var tri=[v[i],v[i+2],v[i+1]]
+		for k in 3:
+			for c in 3:
+				var at=(i+k)*4
+				corners[c][at]=tri[c].x
+				corners[c][at+1]=tri[c].y
+				corners[c][at+2]=tri[c].z
+				corners[c][at+3]=scorch
+	var arrays=[]
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX]=rest.verts
+	arrays[Mesh.ARRAY_NORMAL]=rest.normals
+	arrays[Mesh.ARRAY_COLOR]=rest.colors
+	arrays[Mesh.ARRAY_CUSTOM0]=corners[0]
+	arrays[Mesh.ARRAY_CUSTOM1]=corners[1]
+	arrays[Mesh.ARRAY_CUSTOM2]=corners[2]
+	var flags=(Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)|(Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)|(Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)
+	var mesh=ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},flags)
+	mesh.custom_aabb=mesh.get_aabb().grow(.75)
+	material.shader=preload("res://drive/car.gdshader")
+	skin=MeshInstance3D.new()
+	skin.mesh=mesh
+	skin.material_override=material
+	body.add_child(skin)
+	original=mesh
+	upload()
 
 func repair():
 	dents.clear()
 	toe.fill(0.)
-	skin.mesh=original
+	upload()
+
+func upload():
+	var at=PackedVector4Array()
+	var dir=PackedVector4Array()
+	at.resize(MAX_DENTS)
+	dir.resize(MAX_DENTS)
+	for i in dents.size():
+		var d=dents[i]
+		at[i]=Vector4(d[0].x,d[0].y,d[0].z,d[2])
+		dir[i]=Vector4(d[1].x,d[1].y,d[1].z,0.)
+	material.set_shader_parameter("dent_at",at)
+	material.set_shader_parameter("dent_dir",dir)
+	material.set_shader_parameter("dents",dents.size())
+
+func deformed()->bool:
+	return not dents.is_empty()
 
 func crush(point:Vector2,inward:Vector2,energy:float,axles):
 	for i in 4:
@@ -43,26 +93,5 @@ func crush(point:Vector2,inward:Vector2,energy:float,axles):
 			d[2]=minf(1.15,d[2]+energy)
 			merged=true
 			break
-	if not merged and dents.size()<20:dents.append([center,direction,energy])
-	var b=Batch.new()
-	var v=rest.verts.duplicate()
-	var stain=PackedFloat32Array()
-	stain.resize(v.size())
-	for i in v.size():
-		var p=v[i]
-		var shift=Vector3.ZERO
-		for d in dents:
-			var delta=p-d[0]
-			delta.y*=1.34
-			var radius=.75+.92*sqrt(d[2])
-			if delta.length_squared()>radius*radius:continue
-			var w=d[2]*(1.-smoothstep(.12,radius,delta.length()))
-			var fold=sin(delta.dot(d[1])*10.+delta.x*3.)
-			shift+=d[1]*w*(.56+.07*fold)
-			shift.y+=w*(.11+.19*fold)*smoothstep(.46,1.,p.y)
-			stain[i]+=w*(.7+.26*fold)
-		v[i]+=shift.limit_length(.71)
-	for i in range(0,v.size(),3):
-		var burn=maxf(stain[i],maxf(stain[i+1],stain[i+2]))
-		b.tri(v[i],v[i+2],v[i+1],rest.colors[i].lerp(Color("302c2b"),smoothstep(.08,.75,burn)*(.56+.43*absf(sin(float(i))))))
-	skin.mesh=b.mesh()
+	if not merged and dents.size()<MAX_DENTS:dents.append([center,direction,energy])
+	upload()

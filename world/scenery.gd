@@ -46,16 +46,19 @@ func ground(root:Node3D):
 			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			root.add_child(node)
 
-func batch(p:Vector2):
+# Grass and pebbles go in separate tiles that cast no shadow.
+var flat={}
+func batch(p:Vector2,shadow:=true):
 	var key=(p/25.0).floor()
-	if not bins.has(key): bins[key]=Batch.new()
-	return bins[key]
+	var group=bins if shadow else flat
+	if not group.has(key): group[key]=Batch.new()
+	return group[key]
 
 func solid(p:Vector2,r:float):
 	obstacles.append(Vector3(p.x,p.y,r))
 
 func boulder(p:Vector2,r:float):
-	var b=batch(p)
+	var b=batch(p,r>.5)
 	var base=L.xyz(p,-.26*r)
 	var top=base+Vector3(rr(-.25,.25),rr(.76,1.58),rr(-.23,.23))*r
 	var c=Color("bb8d69")*rr(.78,1.13)
@@ -77,7 +80,7 @@ func boulder(p:Vector2,r:float):
 	if r>.56:solid(p,r*.90)
 
 func tuft(p:Vector2,s:float):
-	var b=batch(p)
+	var b=batch(p,false)
 	var a=L.xyz(p,-.055)
 	var h=rr(.57,1.1)*s
 	var rich=rr(.69,1.1)
@@ -189,4 +192,6 @@ func build(root:Node3D):
 		for i in 29:tuft(pt+Vector2(rr(-3.6,3.6),rr(-1.,1.)),rr(.66,1.24))
 	settlement.inland(self)
 	for b in bins.values():b.put(root,mat)
+	for b in flat.values():b.put(root,mat,false)
 	bins.clear()
+	flat.clear()
