@@ -127,6 +127,8 @@ static func base_height(p:Vector2)->float:
 
 # --- Roads --------------------------------------------------------------------------
 
+const BRIDGE_DECK:=1.9
+
 # Polyline of a road with smoothed bed heights and arc length at each point.
 static func road_line(a:Vector2,b:Vector2,ha:float,hb:float,salt:int,wiggle:float)->Array:
 	var length=a.distance_to(b)
@@ -138,7 +140,8 @@ static func road_line(a:Vector2,b:Vector2,ha:float,hb:float,salt:int,wiggle:floa
 		var t=float(k)/n
 		var q=a.lerp(b,t)+side*sin(PI*t)*wiggle*n_wiggle.get_noise_2d(t*length,float(salt%9973))
 		pts.append(q)
-		hs.append(maxf(base_height(q),.7))
+		# Over lakes and the sea the road becomes a bridge, carried above the water.
+		hs.append(maxf(base_height(q),BRIDGE_DECK if shore_distance(q)<4. else .7))
 	hs[0]=ha
 	hs[n]=hb
 	for pass_i in 3:
@@ -150,8 +153,11 @@ static func road_line(a:Vector2,b:Vector2,ha:float,hb:float,salt:int,wiggle:floa
 				var kk=clampi(k+o,0,n)
 				sum+=hs[kk]
 				w+=1.
-			out[k]=maxf(sum/w,.7)
+			out[k]=maxf(sum/w,BRIDGE_DECK if shore_distance(pts[k])<4. else .7)
 		hs=out
+	# Bridge ramps next to a low town end keep the grade drivable.
+	for k in range(1,n):hs[k]=clampf(hs[k],hs[k-1]-.22*pts[k].distance_to(pts[k-1]),hs[k-1]+.22*pts[k].distance_to(pts[k-1]))
+	for k in range(n-1,0,-1):hs[k]=clampf(hs[k],hs[k+1]-.22*pts[k].distance_to(pts[k+1]),hs[k+1]+.22*pts[k].distance_to(pts[k+1]))
 	return [pts,hs]
 
 # Roads that leave node (i,j): to the east, north and sometimes north-east neighbour.
@@ -446,7 +452,8 @@ static func sample(p:Vector2)->PackedFloat32Array:
 	var h=settlement_pad(p,f[0])
 	var road=road_at(p)
 	var dist=absf(road[0])
-	if dist<20.:h=lerpf(h,road[2],1.-smoothstep(4.5,17.,dist))
+	# Under a bridge the ground stays at the water; the embankment rises at the shore.
+	if dist<20.:h=lerpf(h,road[2],(1.-smoothstep(4.5,17.,dist))*smoothstep(-3.,1.,f[1]))
 	var d=f[1]
 	var m=f[4]
 	var swamp=f[3]
@@ -480,6 +487,18 @@ static func dist(p:Vector2)->float:
 	var f=natural(p)
 	var pool=(.22-n_pool.get_noise_2dv(p))*30.+(1.-f[3])*60.
 	return minf(d,maxf(pool,-1.8))
+
+# Water as the car and the walker meet it: a bridge deck is dry.
+static func drive_dist(p:Vector2)->float:
+	var d=dist(p)
+	if d>=2. or shore_distance(p)>=4.:return d
+	return maxf(d,2.) if on_bridge(p) else d
+
+static func on_bridge(p:Vector2)->bool:
+	var road=road_at(p)
+	return absf(road[0])<BRIDGE_HALF and road[6]<=1. and shore_distance(p)<4.
+
+const BRIDGE_HALF:=4.3
 
 # Direction from water towards land.
 static func shore_normal(p:Vector2)->Vector2:

@@ -175,7 +175,7 @@ func tick(dt:float,car,sim,gas:float):
 	if length<.22 and abs(angle_difference(last_yaw,sim.yaw))<.107:return
 	meter+=length
 	var paving=L.ground_weights(sim.p)[L.PAVING]*(1.-sim.frost)
-	if L.dist(sim.p)>.82 and sim.frost<.96 and not sim.flying:
+	if L.drive_dist(sim.p)>.82 and sim.frost<.96 and not sim.flying:
 		stamp(car.marks,sim.yaw,(1.-smoothstep(.17,.94,sim.frost))*(1.-paving))
 	elif not strip.is_empty():
 		seal()
@@ -191,7 +191,7 @@ func tick(dt:float,car,sim,gas:float):
 			if i%2==0 or sim.frost>.95:continue
 			var fly:Vector2=back*rng.randf_range(1.8,4.5)+out*rng.randf_range(.17,1.53)-out*sim.v.dot(out)*.63
 			var start=L.xyz(pt+back*.24,.22)
-			wet=1.-smoothstep(-.12,1.,L.dist(pt))
+			wet=1.-smoothstep(-.12,1.,L.drive_dist(pt))
 			var life=rng.randf_range(1.15,1.85)*(.83+k*.74)*(1.-.67*wet)
 			var size=rng.randf_range(.76,1.36)*k
 			var a=smoothstep(.6,7.,speed)*(.52+.56*k)

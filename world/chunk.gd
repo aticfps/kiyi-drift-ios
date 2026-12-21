@@ -14,6 +14,7 @@ const Station=preload("res://world/station.gd")
 const Cemetery=preload("res://world/cemetery.gd")
 const Estate=preload("res://world/estate.gd")
 const Decay=preload("res://world/decay.gd")
+const Roads=preload("res://world/roads.gd")
 const SIZE:=64.
 const N:=32
 const STEP:=SIZE/N
@@ -38,6 +39,8 @@ func build(k:Vector2i)->Dictionary:
 	neighbourhood()
 	stations()
 	roadside()
+	Roads.bridges(self)
+	Roads.markings(self)
 	scatter()
 	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props}
 

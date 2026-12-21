@@ -581,7 +581,7 @@ func walk_tests(g,h):
 	a.hero.p=parked+Vector2(40,30)
 	g._physics_process(dt)
 	test(a.gathered.distance_to(a.hero.p)<.5 and a.blocks.size()<=a.world_solids.size(),"walk anywhere with nearby solids only")
-	var wet=spot(func(q):return L.dist(q)< -2.,parked,20.,120)
+	var wet=spot(func(q):return L.drive_dist(q)< -2.,parked,20.,120)
 	test(wet!=Vector2.INF and a.inside(wet,.32),"water stops the walker")
 	a.hero.p=parked+Vector2(2.2,0)
 	test(a.can_board(),"car waits where it was left")

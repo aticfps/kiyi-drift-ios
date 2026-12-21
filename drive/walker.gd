@@ -57,7 +57,7 @@ func exit():
 	hide()
 
 func inside(p:Vector2,r:float,solids=blocks)->bool:
-	if L.dist(p)<-.5:return true
+	if L.drive_dist(p)<-.5:return true
 	var nearest=car_pos+car_axis*clampf((p-car_pos).dot(car_axis),-1.38,1.38)
 	if p.distance_squared_to(nearest)<(r+1.02)*(r+1.02):return true
 	for o in solids:

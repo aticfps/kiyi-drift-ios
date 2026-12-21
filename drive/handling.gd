@@ -213,7 +213,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	var u=v.dot(f)
 	var side=v.dot(r)
 	var speed=v.length()
-	wet=1.-smoothstep(-.93,1.68,L.dist(p))
+	wet=1.-smoothstep(-.93,1.68,L.drive_dist(p))
 	# Separate front and rear contacts so crossing the verge changes grip progressively.
 	var front=p+f*1.46
 	var rear=p-f*1.42
@@ -265,7 +265,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	rate+=pull*smoothstep(1.,15.,speed)
 	if wet>.84 and speed<4.5:
 		rate=steering*1.3*signf(gas if gas!=0. else u)
-	var water=L.dist(p)
+	var water=L.drive_dist(p)
 	if water<-1.25 and gas>0.:
 		var land=L.shore_normal(p)
 		var tangent=land.orthogonal()
@@ -302,7 +302,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	v=v.limit_length(21.*(1.-.22*engine))
 	p+=v*dt
 	rise(dt,f)
-	var depth=L.dist(p)
+	var depth=L.drive_dist(p)
 	if depth< -2.45:
 		var n=L.shore_normal(p)
 		p+=n*(-2.44-depth)
