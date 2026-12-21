@@ -74,6 +74,20 @@
 
 - Altı yerleşimdeki 317 örneğin 107’si ağır yıpranmış, 149’u iyi korunmuş. Kalıcı görünüm konumdan tekrar üretilir. Çarpışma sonrası geçici hasar ayrı tutulur.
 
+## 21 Aralık 2026 akşam oturumu (Claude): bina kalitesi ve kasaba planı
+
+Oyuncunun uzun vadeli istek listesi (12 aşama: şehir planı, kamu ve ticari binalar, yollar, terk edilmişlik, kırsal ve doğa, araçlar, hava, performans) bu oturumda başladı. Sıra ve kurallar: zombi, düşman, silah, görev, açlık, envanter yok; main ve TestFlight için onay bekle; diğer işlerde onay istemeden ilerle; her aşamada gerçek oyun görüntüsüyle önce/sonra göster.
+
+Referans araştırması: Türk apartmanlarında çatıda güneş enerjili su ısıtıcısı (TOKİ projelerinde yaygın) ve camla kapatılmış balkonlar; Detroit'te büyük ön verandalar ve ilk çöken kısmın veranda olması; Doğu Avrupa bloklarında dar balkonlar, zemin katta balkon olmaması, sonradan camlanan balkonlar.
+
+Yapılanlar (aşama 1'in ilk kısmı, `world/props.gd` ve `world/chunk.gd`):
+- Merkez dışındaki villa, dağ evi, köşk, sıra ev, han ve apartmanların yaklaşık %60'ı arkaya kanat alır: L, T veya U planı. Kanat bir kat alçak, kendi pencereleri ve düz ya da tek eğimli çatısı var. Kanatlar ayrı çarpışma diskleri ekler. Kanatlı evlerde ana gövde w≤3,5 ve d≤2,35 ile sınırlı, böylece her şey 6,49 m parsel yarıçapında kalır (test).
+- Yeni ekipman: köşelerde yağmur borusu, eğimli çatıda oluk, yan duvarlarda klima dış üniteleri, uydu çanağı, düz çatılarda 0–3 güneş enerjili su ısıtıcısı (ahşap üslupta yok), eğimli çatılarda TV anteni, 3+ katlı apartmanlarda paslı yangın merdiveni, kat kat değişen balkonlar (açık korkuluk, cam balkon, yok), tek ya da iki katlı evlerde veranda, villalarda garaj kapısı.
+- Kasaba yoğunluğu merkezden kenara azalır (`density`), merkez dışındaki evler yola göre ±0,16 rad döner.
+- Testler: FAILURES=0.
+
+Sıradaki adımlar: aşama 1'in kalanı (kasaba merkezlerindeki boş meydanlar, çıkmaz sokaklar, site içi apartman ve otoparklar, zengin ve yoksul mahalle farkı), sonra aşama 2 (kamu ve ticari binalar).
+
 ## Derleme ve dağıtım
 
 - Godot 4.8 ile önce `godot --headless --import`, ardından `timeout 120 godot --headless --script res://tests/check.gd` çalıştır. Çıktıda betik hatası olmadığını ve `FAILURES=0` sonucunu kontrol et. Yeni klasör eklersen `ci/export-ios.sh` kopyalama listesini güncelle.
