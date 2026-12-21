@@ -111,9 +111,13 @@ Yapılanlar (aşama 1'in ilk kısmı, `world/props.gd` ve `world/chunk.gd`):
 - Kasaba giriş tabelaları (`Roads.town_signs`): her şehirlerarası yolun kasaba yarıçapı+12 m'yi kestiği yerde, içeri gelenin sağında 5,6 m: mavi levhada kasaba adı (Türkçe harfler: Ç/Ş kuyruk, Ö/Ü nokta, Ğ çizgi, İ nokta; `Sign.MARKS`), altında "NÜFUS <sanal nüfus>"; arka yüzde kırmızı çizgiyle üstü çizili ad (çıkış). 14 m dışarıda yuvarlak 50 hız levhası. İkisi de devrilebilir direk; çevrelerine ağaç dikilmez (`chunk.forecourts`).
 - `Sign.text(b,x,y,z,yazı,ölçek,renk)` ayrı; `Sign.board(...,size,col)` artık genişliği yazıya göre büyütüyor ve renk alabiliyor; FONT'a rakamlar, J, W, X, boşluk, nokta, tire eklendi.
 - Performans: yol eşyaları parça başına ~1,5 ms (Karasu çevresi 49 parça ortalaması).
-- Kalan (aşama 3): yön levhaları (komşu kasaba adı ve mesafe), otobüs durakları, köprü çevresinde suya düşmüş korkuluk gibi hikâye detayları.
+- Yön levhaları (`Roads.direction_sign`): şehirlerarası yolun kasaba yarıçapı+50 m'yi kestiği yerde, kasabadan çıkanın sağında: mavi levhada yolun öbür ucundaki kasabanın adı ve kalan yol (km, virgüllü tek ondalık; `Roads.edge_length` kenar polilininden, önbellekli), üstte beyaz "D-xxx" devlet yolu plakası (kenar kimliğinden). Öbür uç kavşak düğümüyse (boyut 0) levha yok.
+- Otobüs durakları (`Roads.bus_stop`, plan "stop", house gölgelendiricisi): yarıçap+36 m'de, kasabaya gelenin sağında yoldan 7,4 m; beton zemin, boyut ≥ 2'de çelik durak (`Street.shelter`), köylerde (boyut 1) üç duvarlı badanalı beton durak ve içinde boyalı köy adı; kenarda DURAK levhalı direk. Çarpışmalı; 5 m çevresine ağaç yok.
+- `chunk.build` sırası: `Roads.town_signs` artık `roadside`'dan önce; böylece yol kenarı direkleri ve lambalar tabela/durak alanına dikilmiyor (komşu parçanın teli yine geçebilir).
+- Sign FONT'a virgül eklendi; DURAK tabela rengi.
+- Kalan (aşama 3, isteğe bağlı): köprü çevresinde suya düşmüş korkuluk gibi hikâye detayları; levhaların arka yüzü düz gri.
 
-Sıradaki adımlar: aşama 3'ün kalanı, sonra aşama 4 (terk ediliş ve çevresel anlatım: 10 sahne, ortak kaçış yönü, kasaba kaderleri).
+Sıradaki adımlar: aşama 4 (terk ediliş ve çevresel anlatım: 10 sahne, ortak kaçış yönü, kasaba kaderleri).
 
 ## Derleme ve dağıtım
 

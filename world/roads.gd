@@ -8,6 +8,8 @@ const Decay=preload("res://world/decay.gd")
 const Sign=preload("res://world/sign.gd")
 const Identity=preload("res://world/identity.gd")
 const Batch=preload("res://world/batch.gd")
+const Street=preload("res://world/street.gd")
+const Props=preload("res://world/props.gd")
 
 const STEP:=3.
 const RAIL:=L.BRIDGE_HALF+.25
@@ -311,6 +313,66 @@ static func town_signs(chunk):
 			if chunk.inside(spot) and clear(chunk,spot):
 				chunk.props.append(limit_sign(spot,yaw,chunk.near(spot)[2]))
 				chunk.forecourts.append(Vector3(spot.x,spot.y,1.5))
+		# Further out, the bus stop for people coming in and the direction sign for
+		# those leaving.
+		for cell in [start,start+ENDS[int(s[11])]]:
+			var town=L.node(cell.x,cell.y)
+			if town.is_empty() or town.size<1:continue
+			var hit=cross(a,e,town,town.radius+36.)
+			if hit!=null:
+				var inward:Vector2=hit[1]
+				var right=-inward.orthogonal()
+				var spot=hit[0]+right*7.4
+				if chunk.inside(spot) and clear_span(chunk,spot,inward,2.6,5.6):
+					var face=-right
+					chunk.props.append(bus_stop(spot,atan2(-face.x,face.y),town,chunk.near(spot)[2]))
+					chunk.forecourts.append(Vector3(spot.x,spot.y,5.))
+			hit=cross(a,e,town,town.radius+50.)
+			if hit==null:continue
+			var dest=start if cell!=start else start+ENDS[int(s[11])]
+			var goal=L.node(dest.x,dest.y)
+			if goal.is_empty() or goal.size<1:continue
+			var inward:Vector2=hit[1]
+			var spot=hit[0]+inward.orthogonal()*5.8
+			if not chunk.inside(spot) or not clear(chunk,spot):continue
+			# Distance to go along the road, from the arc length where it crosses.
+			var total=edge_length(Vector3i(int(s[9]),int(s[10]),int(s[11])))
+			var at=s[7]+a.distance_to(hit[0])
+			var left=total-at if cell==start else at
+			var number=100+int(L.hash2(int(s[9])*4+int(s[11]),int(s[10]),920)*8.)*50+int(L.hash2(int(s[9]),int(s[10])*4+int(s[11]),921)*5.)*10
+			chunk.props.append(direction_sign(spot,atan2(-inward.x,inward.y),L.upper(goal.name),left,number,chunk.near(spot)[2]))
+			chunk.forecourts.append(Vector3(spot.x,spot.y,3.))
+
+# Where segment a-e crosses the circle of radius r around a town: [point, way in].
+static func cross(a:Vector2,e:Vector2,town:Dictionary,r:float):
+	var da=a.distance_to(town.p)
+	var de=e.distance_to(town.p)
+	if (da<r)==(de<r):return null
+	return [a.lerp(e,(r-da)/(de-da)),(e-a).normalized()*(1. if de<da else -1.)]
+
+static func clear_span(chunk,p:Vector2,along:Vector2,half:float,road:float)->bool:
+	for k in [-1.,0.,1.]:
+		var q=p+along*half*k
+		if chunk.on_forecourt(q) or absf(L.road_at(q)[0])<road or L.dist(q)<2.:return false
+	return true
+
+static var lengths:={}
+static var lock:=Mutex.new()
+static func edge_length(id:Vector3i)->float:
+	lock.lock()
+	var hit=lengths.get(id)
+	lock.unlock()
+	if hit!=null:return hit
+	var total=0.
+	for e in L.edges_of(id.x,id.y):
+		if e.id!=id:continue
+		var pts:PackedVector2Array=e.pts
+		for k in pts.size()-1:total+=pts[k].distance_to(pts[k+1])
+	lock.lock()
+	if lengths.size()>2000:lengths.clear()
+	lengths[id]=total
+	lock.unlock()
+	return total
 
 static func clear(chunk,p:Vector2)->bool:
 	return not chunk.on_forecourt(p) and absf(L.road_at(p)[0])>=4.8 and L.dist(p)>2.
@@ -368,3 +430,58 @@ static func traffic_light(p:Vector2,face_a:Vector2,face_b:Vector2,wear:float,chi
 	if lean<.3*wear:b.place(0,Vector3.ZERO,Basis(Vector3(face_a.x,0,face_a.y),.25*(lean/.3+.3)),Vector3.ZERO)
 	b.place(0,Vector3.ZERO,Basis.IDENTITY,L.xyz(p))
 	return {"kind":"pole","batch":b,"p":p,"solids":[Vector3(p.x,p.y,.14)],"strength":.7,"sign":"signal"}
+
+# Blue direction board for drivers leaving: the next town and the distance in km,
+# the state road number on a small plate above.
+static func direction_sign(p:Vector2,yaw:float,goal:String,metres:float,number:int,chill:float)->Dictionary:
+	var b=Batch.new()
+	b.chill=chill
+	b.tag=Vector2(5.,.25)
+	var km=maxf(.1,metres/1000.)
+	var text=goal+" "+("%.1f" % km).replace(".",",")
+	var size=.8
+	var w=maxf(3.82*size,(text.length()*4+3)*.092*size)
+	for x in [-w*.5+.35,w*.5-.35]:b.box(Vector3(x,1.35,0),Vector3(.07,2.7,.07),Color("9aa0a4"))
+	b.box(Vector3(0,2.05,0),Vector3(w+.06,.81*size+.06,.05),Color("c8ccd0"))
+	Sign.board(b,0.,2.05,.05,text,size,LIMIT_BLUE)
+	var road="D-"+str(number)
+	b.box(Vector3(0,2.65,0),Vector3(1.5,.42,.05),Color("c8ccd0"))
+	Sign.board(b,0.,2.65,.05,road,.48,Color("f2efe6"))
+	Sign.text(b,0.,2.65,.075,road,.092*.48,LIMIT_BLUE)
+	b.place(0,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
+	return {"kind":"pole","batch":b,"p":p,"solids":[Vector3(p.x,p.y,minf(w*.4,1.6))],"strength":.8,"sign":"direction","face":Vector2(0,1).rotated(yaw)}
+
+# Bus stop at the edge of town: the steel shelter of the bigger places, a whitewashed
+# block shelter with the village's name painted on it in the small ones.
+static func bus_stop(p:Vector2,yaw:float,town:Dictionary,chill:float)->Dictionary:
+	var b=Batch.new()
+	b.chill=chill
+	var wear=Decay.condition_at(p)
+	b.tag=Vector2(1.,0.)
+	b.box(Vector3(0,-.3,.2),Vector3(5.2,.72,2.8),Color("9a968e"))
+	b.tag=Vector2.ZERO
+	if town.size>=2:
+		Street.shelter(b)
+	else:
+		var wall=Color("e6e0d2")*(1.-wear*.15)
+		b.tag.x=5.
+		b.box(Vector3(0,1.2,-.75),Vector3(4.2,2.4,.22),wall)
+		for x in [-2.,2.]:b.box(Vector3(x,1.2,-.1),Vector3(.22,2.4,1.5),wall)
+		b.tag.x=0.
+		b.box(Vector3(0,2.5,-.05),Vector3(4.7,.18,1.9),Color("8a8478"),Basis(Vector3.RIGHT,-.08))
+		b.box(Vector3(0,.45,-.45),Vector3(3.6,.1,.45),Color("7a5d42"))
+		b.box(Vector3(0,.22,-.45),Vector3(3.4,.44,.3),wall*.9)
+		Sign.text(b,0.,1.65,-.63,L.upper(town.name),.075,Color("2f4f7a"))
+	# The stop sign on its post by the kerb.
+	b.box(Vector3(2.9,1.25,.9),Vector3(.07,2.5,.07),Color("9aa0a4"))
+	Sign.board(b,2.9,2.35,.95,"DURAK",.32)
+	Props.finish_surfaces(b)
+	b.wear=wear
+	b.place(0,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
+	var solids=[]
+	for x in [-1.9,0.,1.9]:
+		var q=p+Vector2(x,-.3).rotated(yaw)
+		solids.append(Vector3(q.x,q.y,.75))
+	var post=p+Vector2(2.9,.9).rotated(yaw)
+	solids.append(Vector3(post.x,post.y,.12))
+	return {"kind":"house","plan":"stop","width":2.6,"depth":1.4,"batch":b,"p":p,"solids":solids}

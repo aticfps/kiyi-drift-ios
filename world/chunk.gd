@@ -38,10 +38,10 @@ func build(k:Vector2i)->Dictionary:
 	make_ground()
 	neighbourhood()
 	stations()
+	Roads.town_signs(self)
 	roadside()
 	Roads.bridges(self)
 	Roads.markings(self)
-	Roads.town_signs(self)
 	scatter()
 	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props}
 
