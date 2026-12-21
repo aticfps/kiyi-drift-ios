@@ -130,7 +130,9 @@ func neighbourhood():
 				continue
 			# Built-up near the centre, thinning toward the edge of town.
 			var ring=p.distance_to(town.p)/town.radius
-			var density=[0.,.53,.71,.91][town.size]*lerpf(1.15,.55,smoothstep(.35,1.,ring))
+			# Poor streets are built tight, wealthy ones leave lots to gardens.
+			var rich=Lots.wealth(town,i,j)
+			var density=[0.,.53,.71,.91][town.size]*lerpf(1.15,.55,smoothstep(.35,1.,ring))*lerpf(1.12,.8,rich)
 			var empty=interior or local.randf()>density
 			if interior and local.randf()<.4:continue
 			# Outside the core, houses sit a little off the street line, as on real plots.
@@ -148,7 +150,7 @@ func neighbourhood():
 			if not valid:continue
 			if empty:
 				var kind=Lots.pick(local,town,i,j,ring)
-				if kind!="":Lots.build(self,local,p,yaw,kind,Decay.condition_at(p))
+				if kind!="":Lots.build(self,local,p,yaw,kind,Decay.condition_at(p),rich)
 				continue
 			var spec=Props.house(local,p,yaw,near(p)[2],town,i,j)
 			props.append(spec)

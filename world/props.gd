@@ -3,6 +3,7 @@ extends RefCounted
 # Each returns a spec: kind (house, pole, pile), batch in world space, ground point p,
 # solids, and strength. Piles also carry the loose logs they collapse into.
 const Decay=preload("res://world/decay.gd")
+const Identity=preload("res://world/identity.gd")
 const L=preload("res://world/land.gd")
 const Batch=preload("res://world/batch.gd")
 const Flora=preload("res://world/flora.gd")
@@ -432,6 +433,14 @@ static func house(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,town
 		antenna(b,Vector3(w*.35,top+.6,-d*.25),3.4)
 	if plan=="flats" and floors>=3 and not historic and details.randf()<.6:
 		fire_escape(b,w,floors,d)
+	var rich=Identity.wealth(town,i,j)
+	# Poor streets: starter bars left on flat roofs for a floor never built, and a
+	# corrugated lean-to against the side wall for coal and tools.
+	if rich<.45 and flat and modern and plan not in ["shop","clock"] and details.randf()<.55:
+		rebar(b,w,d,top,details)
+	var shed=0.
+	if rich<.36 and shape=="" and plan not in ["clock","mill","terrace","shop"] and details.randf()<.5:
+		shed=lean_to(b,w,d,details)
 	if plan in ["chalet","lodge","villa","barn"] and floors<=2 and not (timber and floors>=2) and details.randf()<.45:
 		veranda(b,w,d,wall,trim,roof)
 	elif plan in ["villa","chalet"] and details.randf()<.4:
@@ -440,6 +449,10 @@ static func house(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,town
 	finish_surfaces(b)
 	b.place(0,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
 	var solids=footprint(p,yaw,w,d)
+	if shed!=0.:
+		for z in [-.8,.6]:
+			var q=p+Vector2(shed,z).rotated(yaw)
+			solids.append(Vector3(q.x,q.y,.8))
 	for wing in extras:
 		var centre=p+wing[0].rotated(yaw)
 		for q in footprint(centre,yaw,wing[1]+.3,wing[2]+.3):solids.append(Vector3(q.x,q.y,.9))
@@ -519,3 +532,29 @@ static func lamp(p:Vector2,chill:float)->Dictionary:
 	b.box(at+Vector3(0,4.25,0),Vector3(.5,.16,.34),Color("2d3134"))
 	b.box(at+Vector3(0,4.14,0),Vector3(.36,.06,.24),Color("ffe2a1"))
 	return {"kind":"pole","batch":b,"p":p,"solids":[Vector3(p.x,p.y,.12)],"strength":.7}
+
+# Columns cast up to a stub with steel starter bars standing out of them.
+static func rebar(b,w,d,top,rng:RandomNumberGenerator):
+	var rust=Color("6e4a34")
+	for x in [-1.,1.]:
+		for z in [-1.,1.]:
+			var c=Vector3(x*(w-.25),top,z*(d-.25))
+			var stub=rng.randf_range(.1,.7)
+			b.box(c+Vector3(0,stub*.5,0),Vector3(.32,stub,.32),Color("9a968e"))
+			for k in 4:
+				var o=Vector3((k%2-.5)*.18,0,(k/2-.5)*.18)
+				b.box(c+o+Vector3(0,stub+.55,0),Vector3(.025,1.1,.025),rust,Basis(Vector3.RIGHT,rng.randf_range(-.08,.08)))
+
+# Returns the local x of the lean-to's centre.
+static func lean_to(b,w,d,rng:RandomNumberGenerator)->float:
+	var side=1. if rng.randf()<.5 else -1.
+	var sheet=Color("8a8f8c")*rng.randf_range(.8,1.05)
+	var depth=minf(d*1.4,2.6)
+	var x=side*(w+.75)
+	b.box(Vector3(x,1.05,-.1),Vector3(1.4,.05,depth),sheet,Basis(Vector3.BACK,side*.18))
+	for z in [-1.,1.]:
+		b.box(Vector3(side*(w+1.35),.5,z*(depth*.5-.1)-.1),Vector3(.07,1.,.07),Color("5d4a3a"))
+	b.box(Vector3(side*(w+1.38),.45,-.1),Vector3(.04,.9,depth-.2),sheet*.85)
+	for k in 3:
+		b.box(Vector3(side*(w+.6),.2+k*.06,rng.randf_range(-.6,.6)),Vector3(.5,.18,.4),Color("2a2a28"))
+	return side*(w+.75)

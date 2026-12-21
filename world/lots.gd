@@ -15,7 +15,7 @@ const KINDS_POOR=["parking","garages","ruin","ruin","garden"]
 
 # 0 poor .. 1 wealthy, constant over 4 x 4 lot districts.
 static func wealth(town:Dictionary,i:int,j:int)->float:
-	return L.hash2(town.cell.x*37+floori(i/4.),town.cell.y*37+floori(j/4.),207)
+	return Identity.wealth(town,i,j)
 
 static func pick(rng:RandomNumberGenerator,town:Dictionary,i:int,j:int,ring:float)->String:
 	var rich=wealth(town,i,j)
@@ -24,7 +24,7 @@ static func pick(rng:RandomNumberGenerator,town:Dictionary,i:int,j:int,ring:floa
 	if ring>.8 and rng.randf()<.5:return ""
 	return list[rng.randi_range(0,list.size()-1)]
 
-static func build(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,kind:String,wear:float):
+static func build(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,kind:String,wear:float,rich:=.5):
 	var b=chunk.shadow
 	var start=b.verts.size()
 	var solids=[]
@@ -68,7 +68,7 @@ static func build(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,kind:Strin
 			for k in count:
 				var x=-2.7+k*2.6
 				var car=b.verts.size()
-				Street.vehicle(b,rng,false)
+				Street.vehicle(b,rng,false,rich)
 				b.place(car,Vector3.ZERO,Basis(Vector3.UP,PI*.5+(PI if rng.randf()<.5 else 0.)),Vector3(x,0,-1.5))
 				for z in [-3.,-1.5,0.]:solids.append(Vector3(x,z,.9))
 		"garages":

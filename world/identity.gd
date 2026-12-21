@@ -69,3 +69,18 @@ static func escape(town:Dictionary,t:float)->float:
 			best=score
 			angle=(n.p-town.p).angle()
 	return angle
+
+# Wealth of a lot, 0 poor .. 1 wealthy. Neighbourhoods of 4 x 4 lots share a base so
+# the change spreads over several streets. The shore and views raise it, the workshop
+# side lowers it, and the old centre mixes rich and poor lot by lot. Independent of how
+# far a place has decayed.
+static func wealth(town:Dictionary,i:int,j:int)->float:
+	var base=L.hash2(town.cell.x*37+floori(i/4.),town.cell.y*37+floori(j/4.),207)
+	var p=town.p+Vector2(i,j).rotated(town.angle)*13.
+	base+=.22*(1.-smoothstep(60.,240.,L.shore_distance(p)))
+	if town.size==3:
+		var side=-1 if town.style in ["timber","plain"] else 1
+		if (j*side>=4 or i*side>=4) and abs(i)<=7 and abs(j)<=7:base-=.25
+	var ring=p.distance_to(town.p)/town.radius
+	if ring<.3:base=lerpf(base,L.hash2(town.cell.x*41+i,town.cell.y*41+j,208),.5)
+	return clampf(base,0.,1.)
