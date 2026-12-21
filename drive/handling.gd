@@ -16,6 +16,10 @@ var inward:=Vector2.ZERO
 var damage:=0.
 var engine:=0.
 var pull:=0.
+# Bent suspension per corner: front left, front right, rear left, rear right.
+var corners:=[0.,0.,0.,0.]
+# True while a damaged engine misfires this step; read by sound and smoke.
+var misfire:=false
 var energy:=0.
 var struck:=Vector3.ZERO
 var winter:=0.
@@ -86,6 +90,8 @@ func reset(start:Vector2,angle:float):
 	damage=0.
 	engine=0.
 	pull=0.
+	corners=[0.,0.,0.,0.]
+	misfire=false
 	wet=0.
 	energy=0.
 	v=Vector2.ZERO
@@ -206,6 +212,8 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	ground=(gf+gr)*.5
 	ground_kind=L.ground_kind(p)
 	var packed_grip=lerpf(1.,.62,frost)
+	var front_bent=(corners[0]+corners[1])*.5
+	var rear_bent=(corners[2]+corners[3])*.5
 	var fast=smoothstep(3.,15.,speed)
 	var coasting=absf(gas)<.03
 	var stopping=u*gas<0.
@@ -215,7 +223,8 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	var catching=steer*side>0. and absf(side)>1.
 	var response=6.7 if catching else (5.6 if absf(steer)<.08 else 4.2)
 	steering=move_toward(steering,steer,dt*response)
-	var angle=steering*lerpf(.49,.295,fast)
+	# A bent front axle limits how far the wheels turn.
+	var angle=steering*lerpf(.49,.295,fast)*(1.-.22*front_bent)
 	var front_scrub=side+1.46*turn-u*tan(angle)
 	var rear_scrub=side-1.42*turn
 	var front_cap=10.4*(1.-.44*sf-.085*df)*(1.-load_shift)
@@ -225,6 +234,9 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	var lock_factor=.12 if brake else 1.-.39*spin-.2*fast*absf(steering)*throttle
 	front_cap*=gf.x
 	rear_cap*=gr.x
+	# A bent corner scrubs and holds less.
+	front_cap*=1.-.24*front_bent
+	rear_cap*=1.-.26*rear_bent
 	front_cap*=1.-.19*fast*absf(steering)
 	var front_force=clampf(-front_scrub*(2.68-sf*.95)*gf.x,-front_cap,front_cap)*c
 	var rear_force=clampf(-rear_scrub*(2.64-1.01*sr)*gr.x*lock_factor,-rear_cap*lock_factor,rear_cap*lock_factor)*c
@@ -253,6 +265,9 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		var limiter=1.-smoothstep(.985,1.,absf(u)/GEAR_TOP[gear]) if gear==GEAR_TOP.size()-1 else 1.
 		drive=gas*10.2*GEAR_PULL[gear]*torque(drive_rpm)/.94*cut*limiter*(1.-engine*.34)
 	drive*=1.-.24*sr-.10*dr
+	# A hurt engine stumbles under load.
+	misfire=engine>.3 and gas>.3 and sin(elapsed*17.3+sin(elapsed*2.9)*3.)*sin(elapsed*5.1)>.72-engine*.5
+	if misfire:drive*=1.-.6*engine
 	drive*=ground.z*c
 	if stopping:drive=gas*15.*packed_grip*lerpf(1.,ground.x,.8)*c
 	if u< -6.4 and gas<0:drive=0.
@@ -265,7 +280,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	v+=(f*drive+r*friction-slope*5.6*c)*dt
 	v=v.move_toward(Vector2.ZERO,(drag+wet*(1.95+speed*.24)*c)*dt)
 	if speed<.14 and abs(gas)<.01 and c>.9:v=Vector2.ZERO
-	v=v.limit_length(21.)
+	v=v.limit_length(21.*(1.-.22*engine))
 	p+=v*dt
 	rise(dt,f)
 	var depth=L.dist(p)
@@ -318,6 +333,13 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		damage=minf(1.,damage+energy*.64)
 		engine=minf(1.,engine+energy*smoothstep(.8,2.,-point.y))
 		pull=clampf(pull+energy*point.x*.21,-.18,.18)
+		var corner=(0 if point.y<0. else 2)+(1 if point.x>0. else 0)
+		corners[corner]=minf(1.,corners[corner]+energy*.9)
+	if landed>7.:
+		# Hard landings bend the suspension a little everywhere.
+		var jolt=minf(.25,(landed-7.)*.04)
+		damage=minf(1.,damage+jolt*.5)
+		for i in 4:corners[i]=minf(1.,corners[i]+jolt)
 	forward_speed=v.dot(f)
 	slip=clampf((abs(side)+abs(turn)*1.26)/8.,0.,1.)
 	longitudinal=clampf((v-old_v).dot(f)/dt,-15.,12.)

@@ -4,6 +4,8 @@ const MAX_PUFF=352
 const WIDTH=.235
 const MAX_ICE=160
 const POWDER=1.
+# Dark engine smoke shares the puff draw call; see dust.gdshader.
+const SMOKE=.62
 var ice=MultiMesh.new()
 var flakes=[]
 var shadow:=MultiMesh.new()
@@ -159,6 +161,11 @@ func seal():
 
 func tick(dt:float,car,sim,gas:float):
 	elapsed+=dt
+	# A badly hit engine smokes from under the bonnet, more when it misfires.
+	if sim.engine>.4 and rng.randf()<dt*(6.+(10. if sim.misfire else 0.))*sim.engine:
+		var hood=sim.p+Vector2.UP.rotated(sim.yaw)*1.5
+		clouds.append([L.xyz(hood,1.),Vector3(sim.v.x,0.,sim.v.y)*.5,elapsed,rng.randf_range(1.3,2.1),rng.randf_range(.6,.95),.95*sim.engine,rng.randf(),SMOKE])
+		if clouds.size()>MAX_PUFF:clouds.pop_front()
 	var speed=sim.v.length()
 	var length=last.distance_to(sim.p)
 	if last_wheels.is_empty():

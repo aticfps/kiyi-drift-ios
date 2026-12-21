@@ -59,6 +59,40 @@ func run():
 			impact=sim.hit
 			corner=sim.point
 	test(impact>3. and corner.y< -2. and corner.x>.6 and sim.yaw<0.,"front corner clips a post and turns the car")
+	test(sim.corners[1]>0. and sim.corners[0]==0. and sim.corners[2]==0. and sim.corners[3]==0.,"corner hit bends that corner only")
+	var tops=[]
+	var stumbles=0
+	for hurt in [0.,.8]:
+		sim.reset(Vector2(-150,L.shore(-150)+6.),PI/2)
+		sim.surfaces=[]
+		sim.indexed=-1
+		sim.engine=hurt
+		for i in 960:
+			var ahead=sim.p.x+12.
+			sim.step(dt,1.,clampf(Vector2.UP.rotated(sim.yaw).angle_to(Vector2(ahead,L.shore(ahead)+6.)-sim.p)*1.6,-1,1),false)
+			stumbles+=int(sim.misfire)
+		tops.append(sim.v.length())
+	test(tops[1]<tops[0]*.86 and stumbles>20,"engine damage caps speed and stutters")
+	var tails=[]
+	for bent in [0.,1.]:
+		sim.reset(Vector2(20,40),0.)
+		sim.v=Vector2(0,-14.)
+		sim.corners=[0.,0.,bent,bent]
+		var peak=0.
+		for i in 90:
+			sim.step(dt,1.,1.,false)
+			peak=maxf(peak,absf(sim.v.dot(Vector2.RIGHT.rotated(sim.yaw))))
+		tails.append(peak)
+	test(tails[1]>tails[0]*1.08,"bent rear corners loosen the tail")
+	sim.reset(Vector2(20,40),0.)
+	sim.height=sim.base+.6
+	sim.air=.6
+	sim.flying=true
+	sim.climb=-12.
+	for i in 30:sim.step(dt,0.,0.,false)
+	test(sim.damage>0. and sim.corners[0]>0. and sim.corners[3]>0.,"hard landing bends the suspension")
+	sim.reset(Vector2(20,40),0.)
+	test(sim.corners==[0.,0.,0.,0.] and not sim.misfire,"reset straightens the car")
 	sim.reset(Vector2(0,70),.1)
 	sim.surfaces=[]
 	var ups=0

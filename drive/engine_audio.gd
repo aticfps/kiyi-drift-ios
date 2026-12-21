@@ -84,7 +84,7 @@ func tick(dt:float,sim,gas:float,night:float,on_foot:bool):
 	var high=smoothstep(4300.,6100.,rpm)
 	var mid=maxf(0.,1.-idle-high)
 	var weights={"idle":idle,"cruise":mid*(1.-throttle),"load":mid*throttle,"high":high*(.55+.45*throttle)}
-	var master=(.34+.3*throttle+.12*rpm/sim.REDLINE)*(1.-.45*dip)
+	var master=(.34+.3*throttle+.12*rpm/sim.REDLINE)*(1.-.45*dip)*(.5 if sim.misfire else 1.)
 	# A damaged engine wavers.
 	var rough=1.+sim.engine*.035*sin(sim.elapsed*37.)*sin(sim.elapsed*5.3)
 	for key in loops:

@@ -102,7 +102,7 @@ godot --path . -- demo
 
 Son komut yaklaşık 14 saniyelik otomatik sürüşü açar. Normal açılışta sürücü oyuncudur. Demo aynı hareket modelini önceden ayarlanmış gaz ve direksiyon girdileriyle kullanır. Demoda arayüz gizlenir. Cihazdaki kare hızı henüz ölçülmedi.
 
-- `drive/panels.gd` darbe konumu ve hızın normal bileşeniyle kaportayı büker. Ön darbe motoru, yanal darbe rot ayarını etkiler. Yeniden başlatmak aracı onarır.
+- `drive/panels.gd` darbe konumu ve hızın normal bileşeniyle kaportayı büker. Ön darbe motoru, yanal darbe rot ayarını etkiler. Darbe hangi köşeye geldiyse o köşenin süspansiyonu eğilir: eğik ön aks daha az döner ve tutar, eğik arka aks kuyruğu gevşetir. Hasarlı motor gaz altında tekler, son hızı düşer, kaputtan duman çıkar ve sesi titrer. Sert inişler süspansiyonu her köşede biraz eğer. Yeniden başlatmak aracı onarır.
 - `drive/handling.gd` saniyede 120 sabit adımla yatay hız, yanal tutuş, kayma, fren, eğim ve çarpışmayı hesaplar. Motor ve lastik değerleri görüntüye göre yaklaşık ayarlandı. Tekerlek yükseklikleri ve gövde eğimi araziyi takip eder. Gövde yüksekliği yerçekimiyle hesaplanır, sırtlarda araba havalanabilir. Takla fiziği yok.
 - `drive/engine_audio.gd` motor döngülerini devir ve gaza, lastik sesini zemin türü, kayma ve kara göre karıştırır. Vites geçişinde ve yüksek devirde gaz kesilince tek seferlik sesler çalar. Havadayken lastik sesi kesilir. Gece cırcır böcekleri duyulur.
 - `world/land.gd` ile `world/scenery.gd` kıyı, kum tepeleri, kayalar ve kulübeyi üretir. Derin suya doğru yaklaşık 2,5 metrelik sınır ve düşük hızda kıyıya dönüş yardımı bulunur. Haritanın dış kenarlarında sürüş sınırı vardır.
