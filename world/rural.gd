@@ -1,4 +1,5 @@
 extends "res://world/plot.gd"
+const Fleet=preload("res://world/fleet.gd")
 # One walkable court per 13 m lot. A separate stream keeps the street layout
 # and the shape of neighbouring houses independent of details here.
 const Flora=preload("res://world/flora.gd")
@@ -219,9 +220,14 @@ static func plant(owner,site):
 	if site.is_empty():return
 	var center=site[0]
 	var angle=site[1]
+	var left=-14. if site[3]=="" else -1.
+	if site[3]=="" and site[4]<3.6 and L.hash2(owner.key.x,owner.key.y,1210)<.54:
+		var kind="combine" if site[2]=="harvest" else "tractor"
+		var at=center+Vector2(-11.,3.).rotated(angle)
+		if Fleet.park(owner,at,angle-PI*.5,kind,.56):left=-7.
+	# Open the crop batch only after the machine has its world transform.
 	var plot=new(owner,center,angle)
 	plot.r.seed=hash(owner.key)^9314
-	var left=-14. if site[3]=="" else -1.
 	if site[2]=="orchard":plot.orchard(left)
 	else:plot.rows(left,site[2]=="wheat")
 	if site[4]<1.1:plot.channel(left)

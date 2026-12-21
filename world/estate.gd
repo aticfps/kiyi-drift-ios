@@ -1,4 +1,5 @@
 extends RefCounted
+const Fleet=preload("res://world/fleet.gd")
 # Sanayi sitesi: the repair estate a larger town keeps outside itself, on a through
 # road away from the escape route. Two rows of workshop units face the road across
 # an oily apron of wrecks waiting for parts, tyre stacks and drums.
@@ -108,9 +109,14 @@ static func build(chunk,rng:RandomNumberGenerator,site:Array,chill:float):
 	b.chill=chill
 	var solids=[]
 	var rust=Color("7a4a2e")
+	# Replace the left three wrecks with a lorry on the long service apron.
+	var kind="semi" if L.hash2(roundi(p.x),roundi(p.y),1205)<.66 else "truck"
+	var loaded=Fleet.park(chunk,p+Vector2(-4.6,3.35).rotated(yaw),yaw,kind,.68,Station.SURF)
+	var recovery=loaded and Fleet.park(chunk,p+Vector2(7.5,3.52).rotated(yaw),yaw+PI,"tow",.48,Station.SURF)
 	for k in 4:
 		var c=Vector3(-10.5+k*6.4+rng.randf_range(-.8,.8),0,rng.randf_range(2.6,4.))
 		c.y=lift.call(c.x,c.z)
+		if recovery or (loaded and k<3):continue
 		var start=b.verts.size()
 		Street.vehicle(b,rng,k==2,.2)
 		var age=rng.randf_range(.3,.7)
@@ -129,6 +135,7 @@ static func build(chunk,rng:RandomNumberGenerator,site:Array,chill:float):
 	for k in 4:
 		var c=Vector3(rng.randf_range(-12.,12.),0,rng.randf_range(.5,1.2))
 		c.y=lift.call(c.x,c.z)
+		if recovery or (loaded and c.x<3.5):continue
 		var drum=[Color("2e5a8a"),Color("8a2e24"),rust][rng.randi_range(0,2)]
 		if rng.randf()<.3:b.rod(c+Vector3(0,.3,-.45),c+Vector3(0,.3,.45),.3,drum,8)
 		else:b.rod(c,c+Vector3(0,.9,0),.3,drum,8)

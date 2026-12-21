@@ -1,4 +1,5 @@
 extends RefCounted
+const Fleet=preload("res://world/fleet.gd")
 const Story=preload("res://world/aftermath.gd")
 const Decay=preload("res://world/decay.gd")
 const L=preload("res://world/land.gd")
@@ -52,12 +53,22 @@ static func populate(chunk,spec,yaw,town,i,j):
 		b.tag=old
 		return
 	var service=spec.plan=="workshops"
+	var roll=L.hash2(roundi(p.x),roundi(p.y),1209)
+	if service and roll<.68 and clear_span(curb,dir,3.7,4.3):
+		if Fleet.park(chunk,curb,yaw,"tow" if roll<.32 else "loader",spec.batch.wear):
+			b.tag=old
+			return
+	if not service and roll<.13 and clear_span(curb,dir,1.21,4.2):
+		Fleet.park(chunk,curb,yaw+.31,"moto",spec.batch.wear)
+		b.tag=old
+		return
 	var stop=not service and posmod(i*7+j*11+town.cell.x,9)==0
 	var slot=p+front*6.12
 	if stop and clear_span(slot,dir,2.25,6.59):
 		var start=b.verts.size()
 		shelter(b)
 		place(chunk,slot,yaw,start,1.82,.39,6)
+		if roll<.74 and clear_span(curb,dir,5.34,4.3):Fleet.park(chunk,curb,yaw,"city",spec.batch.wear)
 	else:
 		if rng.randf()<(.78 if service else .6):
 			var car_at=p+dir*rng.randf_range(-1.65,1.65)+front*9.45
@@ -65,6 +76,11 @@ static func populate(chunk,spec,yaw,town,i,j):
 				var start=b.verts.size()
 				b.tag.y=spec.batch.wear
 				vehicle(b,rng,service,rich)
+				var fate=Identity.of(town).fate
+				var state=L.hash2(roundi(p.x),roundi(p.y),1212)
+				if fate=="reclaimed":ivy(b)
+				elif fate in ["panic","flood"] and state<.19:overturn(b,start)
+				elif fate not in ["silent","orderly"] and state<.41:flatten(b,start)
 				b.tag.y=0.
 				place(chunk,car_at,yaw+(PI if rng.randf()<.5 else 0.),start,1.39,.87,4)
 		if rng.randf()<.37:
@@ -99,11 +115,25 @@ static func vehicle(b,rng,service,rich:=.5):
 	elif not van and rich<.36 and roll<.4:body="pickup"
 	var paint=Color(["e3dfcf","77868d","b35436","e3dcca"][rng.randi_range(0,3)]) if van else Color(BODY[rng.randi_range(0,BODY.size()-1)])
 	if rich<.36:paint=paint.lerp(Color("8a8478"),.3)
+	if body=="car" and roll>.69:body="hatch"
+	if body=="van" and service and roll>.43:body="flatbed"
 	var up=.16 if body=="suv" else 0.
 	var lift=Vector3(0,up,0)
 	b.box(Vector3(0,.66,0)+lift,Vector3(4.4,.69+up,1.78),paint)
 	b.box(Vector3(0,.38,0)+lift*.5,Vector3(4.53,.18,1.8),TYRE)
 	match body:
+		"hatch":
+			b.box(Vector3(-.54,1.26,0),Vector3(2.89,.62,1.63),GLASS)
+			b.box(Vector3(-.59,1.58,0),Vector3(2.84,.13,1.69),paint)
+			b.box(Vector3(1.14,1.26,0),Vector3(.86,.1,1.64),GLASS,Basis(Vector3.BACK,-.78))
+			for x in [-1.93,-1.28,-.33]:b.box(Vector3(x,1.28,0),Vector3(.12,.56,1.67),paint)
+			b.box(Vector3(-2.,1.61,0),Vector3(.34,.09,1.72),paint)
+		"flatbed":
+			b.box(Vector3(1.17,1.38,0),Vector3(1.58,.85,1.76),GLASS)
+			b.box(Vector3(1.17,1.86,0),Vector3(1.68,.12,1.8),paint)
+			b.box(Vector3(.34,1.42,0),Vector3(.11,.84,1.78),paint)
+			for z in [-.86,.86]:b.box(Vector3(-.94,1.21,z),Vector3(2.53,.46,.09),STEEL)
+			for x in [-1.62,-.47]:b.box(Vector3(x,1.32,0),Vector3(1.,.65,1.32),Color("986a43"))
 		"van":
 			b.box(Vector3(-.44,1.39,0),Vector3(3.47,1.14,1.77),paint)
 			b.box(Vector3(.79,1.38,0),Vector3(1.12,.66,1.8),GLASS)
@@ -196,3 +226,29 @@ static func shelter(b):
 	b.box(Vector3(-1.86,2.85,0),Vector3(.87,.69,.12),blue)
 	b.box(Vector3(-1.86,2.87,.08),Vector3(.54,.37,.06),LIGHT)
 	b.box(Vector3(-1.86,2.92,.12),Vector3(.44,.16,.04),GLASS)
+
+
+static func overturn(b,start):
+	var top=0.
+	for i in range(start,b.verts.size()):top=maxf(top,b.verts[i].y)
+	b.place(start,Vector3.ZERO,Basis(Vector3.RIGHT,PI),Vector3.UP*top)
+	b.box(Vector3(0,top-.25,0),Vector3(3.66,.12,1.31),TYRE)
+	for x in [-1.42,1.42]:b.box(Vector3(x,top-.28,0),Vector3(.16,.16,1.71),STEEL)
+
+static func flatten(b,start):
+	# Buckled bonnet and one collapsed front tyre. Keep the contact patch.
+	for i in range(start,b.verts.size()):
+		var v=b.verts[i]
+		if v.x<.68:continue
+		var crush=smoothstep(1.54,2.2,v.x)
+		v.x-=crush*.32
+		v.y=maxf(0.,v.y-.19*smoothstep(.05,.71,v.z)+crush*.25)
+		b.verts[i]=v
+
+static func ivy(b):
+	var old=b.tag
+	b.tag=Vector2(1.,.53)
+	for i in 8:
+		var c=Vector3(1.53+.34*cos(i),.83+.23*sin(i),.81-.17*i)
+		b.rod(c,c+Vector3.UP*.43,.42,Color("596837"),6,.24)
+	b.tag=old

@@ -1,11 +1,18 @@
-# Kıyı Drift · Claude için oturum devri · 21 Aralık 2026
+# Kıyı Drift · Claude için oturum devri · 22 Aralık 2026
 
 ## ŞU ANKİ DURUM (en güncel; önce bunu oku)
 
 - **Build 15 TestFlight’ta aktif.** 21 Aralık 2026 saat 23.46’da (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #13](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50891742129) tek denemede `macos-26` üzerinde başarılı oldu. Kaynak `main` dalındaki `b63aa97`. Build 15'i tekrar gönderme.
-- **4. ve 5. aşamalar yalnızca `claude/amazing-bohr-8von8w` dalında.** Build 15 bu değişiklikleri içermiyor. Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 153 kontrol geçti, `FAILURES=0`. 4. aşamada 10 ve 5. aşamada 7 sahne aynı konumlarda motor görüntüleriyle karşılaştırıldı. Sondada arayüz ve piksel filtresi kapalı, kamera açıları örneğe göre döndürüldü. iPhone XS Max performansı ölçülmedi.
-- **Sıradaki iş 6. aşama.** Araç çeşitliliği. Ardından hava ve atmosfer, en son gerçek cihazda performans ölçümü.
+- **4, 5 ve 6. aşamalar yalnızca `claude/amazing-bohr-8von8w` dalında.** Build 15 bu değişiklikleri içermiyor. Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
+- **Godot 4.8** ile 169 kontrol geçti, `FAILURES=0`. 4. aşamada 10, 5. aşamada 7 ve 6. aşamada 15 sahne aynı konumlarda motor görüntüleriyle karşılaştırıldı. Sondada arayüz ve piksel filtresi kapalı, kamera açıları örneğe göre döndürüldü. iPhone XS Max performansı ölçülmedi.
+- **Sıradaki iş 7. aşama.** Hava ve atmosfer. Mevcut gün, mevsim, kar, iz ve sürüş sistemlerini koru. 8. aşamada gerçek cihazda performans ölçümü yapılacak.
+
+### 6. aşama — Araç çeşitliliği
+
+- `world/fleet.gd` ortak parça geometrisinde 14 model üretiyor. İtfaiye ve polis araçları ilgili kurumların, bisiklet okulların, şehir otobüsü durakların, motosiklet dükkânların yakınında. Atölyelerde çekici ve yükleyici, sanayi avlusunda tır veya kamyon, sahilde iki tekne tipi ve karavan, tarlalarda traktör ve biçerdöver görülebilir. Eğim ve alan kontrolü başarısızsa araç atlanır. Biçerdöver tablası ek çarpışma diskleri kullanır.
+- `world/street.gd` hatchback ve açık kasalı kamyonet, çökmüş lastik ve ezilmiş kaput, ters dönmüş veya bitkilerle kaplı araçlar ekler. Önceki ambulanslar, servisler, minibüsler ve açık bagajlı araçlar korundu. Yeni araçlar sabit çevre dekorudur. Oyuncunun sürüş sistemi değişmedi.
+- `world/roads.gd` panik ve kuşatma kasabalarının uygun çıkışlarında gerçek yolun tek şeridine kuyruk koyar. `tests/check.gd` içindeki fleet_tests modellerin tekrar üretimini, çarpışma alanını ve karşı şeridi denetler. Tarla makinelerini ekinlerin yerel dönüşümünden önce yerleştir. Aksi halde araç ikinci kez döner.
+- 1453 tohumu için örnekler (x, z). İtfaiye (-3844,4663), polis (-3749,4538), otobüs (-442,689), sanayi (-94,-3844), traktör (-149,91), biçerdöver (-425,338), balıkçı teknesi (352,-20), karavan (88,-160), kaçış kuyruğu (-2617,-5096).
 
 ### 5. aşama — Kırsal yaşam ve doğa
 

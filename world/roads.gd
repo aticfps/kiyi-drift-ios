@@ -1,4 +1,5 @@
 extends RefCounted
+const Fleet=preload("res://world/fleet.gd")
 const Story=preload("res://world/aftermath.gd")
 # Road furniture built per chunk from the road segments that cross it: bridges where a
 # road crosses a lake or the sea, painted lines, crossings and manholes on paved
@@ -81,6 +82,7 @@ static func bridges(chunk):
 		var timber=int(segs[0][6])==L.DIRT
 		var deck=Color("6b5038") if timber else Color("a9a59c")
 		var rail=Color("5a4330") if timber else Color("8a9096")
+		var far_end=roundi(edge_length(id)/STEP)-128
 		var t=ceilf(lo/STEP)*STEP
 		while t<hi:
 			var n=int(roundf(t/STEP))
@@ -89,7 +91,9 @@ static func bridges(chunk):
 			t+=STEP
 			var p:Vector2=start[0]
 			var q:Vector2=finish[0]
-			if not chunk.inside(p) or not (L.on_bridge(p) or L.on_bridge(q)):continue
+			if not chunk.inside(p):continue
+			if n==128 or (far_end>145 and n==far_end):Fleet.queue(chunk,p,(q-p).normalized(),id)
+			if not (L.on_bridge(p) or L.on_bridge(q)):continue
 			if p.distance_to(q)<.05:continue
 			var dir=(q-p).normalized()
 			if n%8==0:Story.jam(chunk,p,dir,id)

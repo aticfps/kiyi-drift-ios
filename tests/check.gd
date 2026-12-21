@@ -76,6 +76,7 @@ func run():
 	generator_tests()
 	aftermath_tests()
 	rural_tests()
+	fleet_tests()
 	handling_tests()
 	print("Generator and handling checks ",Time.get_ticks_msec()-t0," ms")
 	root.size=Vector2i(896,414)
@@ -987,3 +988,42 @@ func rural_tests():
 			var v=(Vector2(disc.x,disc.y)-mid).rotated(-.84).abs()
 			if maxf(v.x,v.y)+disc.z>6.45:valid=false
 		test(valid and c.solids.size()>count and c.shadow.verts.size()>start,"court footprint and collision "+kind)
+
+func fleet_tests():
+	var c=Chunk.new()
+	c.origin=Vector2(64,128)
+	c.sample_grid()
+	var p=c.origin+Vector2.ONE*32.
+	for kind in Chunk.Fleet.SIZE:
+		var n=c.solids.size()
+		var k=c.shadow.verts.size()
+		Chunk.Fleet.new(c,p,.68).build(kind)
+		var verts=c.shadow.verts.slice(k)
+		var discs=c.solids.slice(n)
+		var valid=not discs.is_empty() and not verts.is_empty()
+		for v in verts:
+			if not v.is_finite() or Vector2(v.x,v.z).distance_to(p)>8.:valid=false
+		for d in discs:
+			var q=Vector2(d.x,d.y)
+			var close=false
+			for v in verts:
+				if Vector2(v.x,v.z).distance_to(q)<d.z+1.:
+					close=true
+					break
+			if d.z<=0. or not close:valid=false
+		Chunk.Fleet.new(c,p,.68).build(kind)
+		test(valid and verts==c.shadow.verts.slice(k+verts.size()) and discs==c.solids.slice(n+discs.size()),"stable vehicle geometry and footprint "+kind)
+	var at=Vector2(-2616.634,-5096.271)
+	var dir=Vector2(.818519,.574479).normalized()
+	var edge=Vector3i(-3,-6,2)
+	var jam=Chunk.new()
+	jam.origin=(at/64.).floor()*64.
+	jam.sample_grid()
+	Chunk.Fleet.queue(jam,at,dir,edge)
+	var clear=jam.solids.size()>=20
+	for d in jam.solids:
+		if (-dir).cross(Vector2(d.x,d.y)-at)<=d.z:clear=false
+	test(clear,"exit traffic remains on one side of a real road")
+	var count=jam.solids.size()
+	Chunk.Fleet.queue(jam,at,dir,Vector3i(0,0,0))
+	test(count==jam.solids.size(),"unrelated routes never inherit the queue")

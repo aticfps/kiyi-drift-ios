@@ -1,4 +1,5 @@
 extends RefCounted
+const Fleet=preload("res://world/fleet.gd")
 const Identity=preload("res://world/identity.gd")
 const Rural=preload("res://world/rural.gd")
 const Story=preload("res://world/aftermath.gd")
@@ -46,6 +47,7 @@ func build(k:Vector2i)->Dictionary:
 	roadside()
 	Roads.bridges(self)
 	Roads.markings(self)
+	Fleet.shore(self)
 	Rural.plant(self,Rural.field(self))
 	scatter()
 	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props}
@@ -138,7 +140,12 @@ func neighbourhood():
 				if civic[1]=="main":
 					var spec=Civic.build(local,p,yaw,near(p)[2],civic[0],town)
 					props.append(spec)
-					# Parked cars and bins only before the market and the health centre.
+					# Reserve one kerb slot per service, keeping building entrances free.
+					if civic[0] in ["fire","police","school"]:
+						var kind={"fire":"fire","police":"police","school":"bike"}[civic[0]]
+						var at=p+Vector2(0.,8.45).rotated(yaw)
+						if Street.clear_span(at,Vector2.from_angle(yaw),Fleet.SIZE[kind].x,4.25):
+							Fleet.park(self,at,yaw,kind,spec.batch.wear)
 					if civic[0] in ["market","health"]:Street.populate(self,spec,yaw,town,i,j)
 				elif civic[1]=="scene":
 					Story.new(self,p,Story.forward(yaw,Identity.of(town).escape)).yard(civic[0])
