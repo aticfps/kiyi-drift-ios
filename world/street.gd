@@ -1,4 +1,5 @@
 extends RefCounted
+const Story=preload("res://world/aftermath.gd")
 const Decay=preload("res://world/decay.gd")
 const L=preload("res://world/land.gd")
 const Identity=preload("res://world/identity.gd")
@@ -34,7 +35,7 @@ static func populate(chunk,spec,yaw,town,i,j):
 				var start=b.verts.size()
 				wall(b,rich,rng)
 				place(chunk,at,yaw,start,1.85,.21,10)
-	if road[1]!=L.PAVING:
+	if road[1]!=L.PAVING and Identity.of(town).fate in ["silent","orderly"]:
 		b.tag=old
 		return
 	# Reject junctions, tight bends and shoulders that would put furniture on a lane.
@@ -43,6 +44,13 @@ static func populate(chunk,spec,yaw,town,i,j):
 		if absf(lane[0])>.12 or absf(dir.dot(Vector2(lane[4],lane[5])))<.998:
 			b.tag=old
 			return
+	var curb=p+front*8.48
+	if clear_span(curb,dir,4.,4.3) and Story.curb(chunk,town,spec,curb,yaw,L.hash2(i,j,842)):
+		b.tag=old
+		return
+	if road[1]!=L.PAVING:
+		b.tag=old
+		return
 	var service=spec.plan=="workshops"
 	var stop=not service and posmod(i*7+j*11+town.cell.x,9)==0
 	var slot=p+front*6.12

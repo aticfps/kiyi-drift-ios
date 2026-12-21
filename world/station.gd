@@ -16,7 +16,7 @@ const KINDS=["village","standard","burned","rusted"]
 static var lock:=Mutex.new()
 static var cache:={}
 
-# [centre, yaw, kind] for each station of a town.
+# [centre, yaw, kind, edge] for each station of a town.
 static func sites(town:Dictionary)->Array:
 	if town.is_empty() or town.size<1:return []
 	lock.lock()
@@ -47,7 +47,7 @@ static func find(town:Dictionary)->Array:
 				var ab=sb-sa
 				var t=clampf((p-sa).dot(ab)/maxf(ab.length_squared(),.0001),0.,1.)
 				if p.distance_to(sa+ab*t)>2.5:continue
-				crossings.append([a,sa+ab*t,ab.normalized()])
+				crossings.append([a,sa+ab*t,ab.normalized(),Vector3i(int(s[9]),int(s[10]),int(s[11]))])
 	# The road people left by first.
 	crossings.sort_custom(func(x,y):return absf(angle_difference(x[0],id.escape))<absf(angle_difference(y[0],id.escape)))
 	var out=[]
@@ -70,7 +70,7 @@ static func find(town:Dictionary)->Array:
 			if not level(centre,yaw):continue
 		var roll=L.hash2(town.cell.x*73+n,town.cell.y*73,601)
 		var kind="village" if town.size==1 else ("burned" if id.fate=="fire" and n==0 else ("standard" if roll<.5 else ("rusted" if roll<.85 else "burned")))
-		out.append([centre,yaw,kind])
+		out.append([centre,yaw,kind,c[3]])
 	return out
 
 static func level(centre:Vector2,yaw:float)->bool:
@@ -230,4 +230,4 @@ static func build(chunk,rng:RandomNumberGenerator,site:Array,chill:float)->Dicti
 	for s in solids:
 		var q=p+Vector2(s.x,s.y).rotated(yaw)
 		world.append(Vector3(q.x,q.y,s.z))
-	return {"kind":"house","plan":"station","width":9.,"depth":7.5,"batch":b,"p":p,"solids":world}
+	return {"apron_y":h+top.call(0.,8.05),"kind":"house","plan":"station","width":9.,"depth":7.5,"batch":b,"p":p,"solids":world}

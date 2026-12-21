@@ -1,4 +1,5 @@
 extends RefCounted
+const Story=preload("res://world/aftermath.gd")
 # Road furniture built per chunk from the road segments that cross it: bridges where a
 # road crosses a lake or the sea, painted lines, crossings and manholes on paved
 # streets, and the signs at town limits. Pieces are owned by the chunk holding their
@@ -91,6 +92,7 @@ static func bridges(chunk):
 			if not chunk.inside(p) or not (L.on_bridge(p) or L.on_bridge(q)):continue
 			if p.distance_to(q)<.05:continue
 			var dir=(q-p).normalized()
+			if n%8==0:Story.jam(chunk,p,dir,id)
 			var side=-dir.orthogonal()
 			var b=chunk.shadow
 			b.chill=chunk.near(p)[2]

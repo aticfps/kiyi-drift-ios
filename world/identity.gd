@@ -21,6 +21,9 @@ const FATES={"orderly":20.,"panic":25.,"siege":10.,"fire":10.,"flood":8.,"reclai
 const SQUARES={"anatolian":30.,"republic":20.,"market":15.,"harbour":10.,"transit":10.}
 const POPULATION=[[20,149],[150,1499],[1500,19999],[20000,79999]]
 
+static var routes={}
+static var route_lock=Mutex.new()
+
 static func of(town:Dictionary)->Dictionary:
 	if town.is_empty():return {}
 	var c=town.cell
@@ -37,13 +40,15 @@ static func of(town:Dictionary)->Dictionary:
 	if town.size<3:
 		squares.erase("transit")
 		squares.erase("republic")
+	var exit=route(town,r.call(5))
 	return {
 		"founding":founding,
 		"population":population,
 		"landmark":LANDMARK[founding],
 		"fate":weighted(fates,r.call(3)),
 		"square":weighted(squares,r.call(4)),
-		"escape":escape(town,r.call(5)),
+		"escape":exit.angle,
+		"edge":exit.edge,
 		"square_corner":int(r.call(6)*3.),
 	}
 
@@ -58,17 +63,35 @@ static func weighted(table:Dictionary,t:float)->String:
 
 # Direction people left in: toward one of the neighbouring settlements, larger ones
 # preferred. Radians in world x/z.
-static func escape(town:Dictionary,t:float)->float:
+# Use actual edges. The road generator can omit even a close neighbour.
+static func route(town,t):
+	route_lock.lock()
+	var known=routes.get(town.cell)
+	route_lock.unlock()
+	if known!=null:return known
 	var best=-1.
-	var angle=0.
-	for d in [Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1),Vector2i(1,1),Vector2i(-1,-1)]:
-		var n=L.node(town.cell.x+d.x,town.cell.y+d.y)
+	var choice={"angle":town.angle,"edge":Vector3i(-1,-1,0)}
+	for d in [Vector2i.RIGHT,Vector2i.LEFT,Vector2i.DOWN,Vector2i.UP,Vector2i.ONE,-Vector2i.ONE]:
+		var dest=town.cell+d
+		var n=L.node(dest.x,dest.y)
 		if n.is_empty():continue
-		var score=n.size+L.hash2(n.cell.x,n.cell.y,int(t*977.))
-		if score>best:
+		var score=n.size+L.hash2(dest.x,dest.y,int(t*977.))
+		if score<=best:continue
+		var c=town.cell.min(dest)
+		var key=Vector3i(c.x,c.y,absi(d.x)+2*absi(d.y))
+		for e in L.edges_of(c.x,c.y):
+			if e.id!=key:continue
 			best=score
-			angle=(n.p-town.p).angle()
-	return angle
+			choice={"angle":(n.p-town.p).angle(),"edge":key}
+			break
+	route_lock.lock()
+	if routes.size()>400:routes.clear()
+	routes[town.cell]=choice
+	route_lock.unlock()
+	return choice
+
+static func escape(town:Dictionary,t:float)->float:
+	return route(town,t).angle
 
 # Wealth of a lot, 0 poor .. 1 wealthy. Neighbourhoods of 4 x 4 lots share a base so
 # the change spreads over several streets. The shore and views raise it, the workshop

@@ -2,16 +2,18 @@
 
 ## ŞU ANKİ DURUM (en güncel; önce bunu oku)
 
-- **Çalışma dalı `claude/amazing-bohr-8von8w`** (`codex/bolgesel-yerlesimler` üzerine kuruldu). Bütün işler bu dalda, itildi. TestFlight'ta en son Build 14 var.
-- main bu dalla aynı (oyuncu onayıyla birleştirildi).
-- **TestFlight Build 15 gönderilemedi.** Oyuncu onayladı ve 21 Aralık akşamı iki kez denendi (Actions çalıştırma 10 ve 12, `runner=macos-26`). İkisi de "The job was not acquired by Runner of type hosted" hatasıyla iptal oldu: GitHub macOS arm64 kapasitesi yoktu, derleme hiç başlamadı, kod hatası değil. 11 numara yanlışlıkla açılan çift çalıştırmaydı, iptal edildi.
-  - Yeniden denemek için: `gh api -X POST repos/aticfps/kiyi-drift-ios/actions/workflows/ios-testflight.yml/dispatches -f ref=main -f 'inputs[build_number]=15' -f 'inputs[runner]=macos-26'`. Yalnız bir kez gönder, sonra `actions/runs` ile izle.
-  - `macos-latest` seçeneğinde Xcode 26/27 olmayabilir, SDK kontrolünde durabilir.
-  - Yeniden göndermeden önce oyuncuya sor. Sonraki main birleştirmeleri için de ayrı onay al.
-- Testler: `FAILURES=0` (tests/check.gd). Parça üretimi ortalama ~46 ms (masaüstü, işçi iş parçacığı). **iPhone XS Max'te hiç ölçülmedi**; 60 FPS iddia etme.
-- Yol haritası (oyuncunun belgesi): 8 aşama.
-  - Bitti: **1** şehir planı ve bina kalitesi, **2** kamu ve ticari binalar, **3** yollar ve ulaşım.
-  - Kalan: **4** terk ediliş ve çevresel anlatım (10 sahne, ortak kaçış yönü, kasaba kaderleri: düzenli 20, panik 25, kuşatma 10, yangın 10, sel 8, doğa 15, yarım inşaat 7, gizemli 5; `Identity.of(town).fate` ve `.escape` zaten var, sahneler yok), **5** kırsal alanlar ve doğa (tarla, çardak, ağıl, kümes, kömürlük, sac garaj), **6** araç çeşitliliği, **7** hava ve atmosfer, **8** performans (cihazda ölçüm şart).
+- **Build 15 TestFlight’ta aktif.** 21 Aralık 2026 saat 23.46’da (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #13](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50891742129) tek denemede `macos-26` üzerinde başarılı oldu. Kaynak `main` dalındaki `b63aa97`. Build 15'i tekrar gönderme.
+- **4. aşama yalnızca `claude/amazing-bohr-8von8w` dalında.** Build 15 bunu içermiyor. Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
+- **Godot 4.8** ile 139 kontrol geçti, `FAILURES=0`. On sahne için aynı noktalardan gerçek motor görüntüleri karşılaştırıldı. Görüntü sondasında arayüz ve piksel filtresi kapalı, bazı açılar sahneye göre döndürüldü. iPhone XS Max performansı ölçülmedi.
+- **Sıradaki iş 5. aşama.** Kırsal alanlar ve doğa. Sonra araç çeşitliliği, hava ve atmosfer, en son cihazda performans ölçümü.
+
+### 4. aşama — Terk ediliş ve çevresel anlatım
+
+- `world/aftermath.gd` sahneleri mevcut parça geometrisine ve sabit çarpışma listesine ekliyor. Araçlar ve eşyalar dekor olarak sabit. Tren kısa bir yan hatta duruyor. İşleyen demiryolu ağı yok.
+- `Identity.of(town)` artık komşular arasındaki gerçek yol bağlantılarından kaçış kenarını ve açısını seçiyor. İstasyon kuyruğu, tek şeritli köprü kazası ve kamp aynı çıkış yolunu kullanıyor. Kamp uygun düz arazi bulursa kasaba sınırının 85–145 m ötesine kuruluyor. Her yerleşimde bütün sahneler oluşmaz.
+- `Civic` kamu yapılarından sonra parselleri ayırıyor. Aynı türden en fazla bir okul, pazar ve sağlık bahçesi tahliye sahnesi alıyor. Konutların önündeki aile sahnesi sokak mobilyasıyla aynı yeri paylaşmıyor.
+- Kader ağırlıkları korundu. Düzenli tahliyede daha az araç, panikte açık bagajlar, kuşatmada barikat ve kalaslar, yangın odağında is, alçak sel bölgelerinde çamur izleri, doğanın geri aldığı yerlerde sarmaşık, yarım inşaatta beton iskelet ve vinç, gizemli kasabalarda az yıpranma ve sessiz sokaklar var. Kurak bölgelerde sel eleniyor.
+- 1453 tohumu için örnek dünya koordinatları (x, z). Benzin (-2501, -4911), düğün (-4955, -790), okul (-4671, -2855), aile (5191, 2430), köprü (-11393, -5785), sağlık (-4774, -2950), pazar (-4762, -3027), piknik (-4645, -2851), tren (-4630, -2861), kamp (-2706, 6248). Tohum değişirse `tests/check.gd` içindeki sabit örnekleri yenile.
 - Her aşamada kurallar: araştır, doğrudan kodla, gerçek motor görüntüsü al (öncesi/sonrası), test et, bu notu güncelle. Zombi/düşman/silah/görev/açlık/envanter yok. Yeni nesnelerin çarpışması olsun. Oyuncuyla kısa Türkçe konuş.
 
 ### Bilinen kusurlar ve düzeltilmesi gerekenler
@@ -26,7 +28,7 @@
 - Bataklık su birikintilerinde köprü yok (sığ, araç geçiyor). İsteğe bağlı: köprü yanında suya düşmüş korkuluk gibi hikâye ayrıntıları.
 - Kasaba giriş tabelasının arka yüzü üstü çizili ad (çıkış); yön ve hız levhalarının arkası gri takviyeli.
 
-### Bu oturumda eklenen dosyalar
+### İlk üç aşamada eklenen dosyalar
 
 `world/lots.gd` (boş parsel türleri, meydan, ara sokak), `world/identity.gd` (nüfus, kader, kaçış yönü, varlık), `world/civic.gd` (kamu binaları), `world/station.gd` (benzinlik + `apron` zemin), `world/cemetery.gd`, `world/estate.gd` (sanayi sitesi), `world/sign.gd` (tabela yazısı, Türkçe harfler, rakamlar), `world/roads.gd` (köprü, yol boyası, kavşak, trafik lambası, giriş/hız/yön levhası, otobüs durağı). Ayrıntılar aşağıdaki "21 Aralık 2026 akşam oturumu" ve "AŞAMA 3" bölümlerinde.
 

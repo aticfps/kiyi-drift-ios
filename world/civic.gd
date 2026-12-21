@@ -1,4 +1,5 @@
 extends RefCounted
+const Story=preload("res://world/aftermath.gd")
 # Public and commercial buildings. Which ones a town has follows its virtual
 # population (Identity); where they stand is decided once per town on street-front
 # lots, the town hall beside the main square, the school with its yard, the market
@@ -108,6 +109,7 @@ static func make_layout(town:Dictionary)->Dictionary:
 		if best[1]!=null:
 			out[best[1]]=[kind,"yard"]
 			taken[best[1]]=true
+	Story.reserve(town,spots,out)
 	return out
 
 static func at(town:Dictionary,i:int,j:int)->Array:

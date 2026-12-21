@@ -1,4 +1,6 @@
 extends RefCounted
+const Identity=preload("res://world/identity.gd")
+const Story=preload("res://world/aftermath.gd")
 # Builds one 64 m chunk as plain data, safe on a worker thread: the ground mesh arrays,
 # two object batches (with and without shadows), fixed solids and breakable specs.
 # The same chunk key always gives the same result.
@@ -135,6 +137,8 @@ func neighbourhood():
 					props.append(spec)
 					# Parked cars and bins only before the market and the health centre.
 					if civic[0] in ["market","health"]:Street.populate(self,spec,yaw,town,i,j)
+				elif civic[1]=="scene":
+					Story.new(self,p,Story.forward(yaw,Identity.of(town).escape)).yard(civic[0])
 				else:Civic.yard(self,local,p,yaw,civic[0],Decay.condition_at(p),Lots.wealth(town,i,j))
 				continue
 			# Corners of the core, too tight for a building, become small squares.
@@ -215,6 +219,8 @@ func stations():
 				var local=RandomNumberGenerator.new()
 				local.seed=hash(Vector2i(roundi(site[0].x),roundi(site[0].y)))^L.SEED
 				props.append(Station.build(self,local,site,near(site[0])[2]))
+				if site==Station.sites(town)[0]:
+					Story.fuel(self,town,site,props.back().apron_y)
 	for dx in range(-1,2):
 		for dy in range(-1,2):
 			var town=L.node(c.x+dx,c.y+dy)
@@ -228,6 +234,11 @@ func stations():
 					local.seed=hash(Vector2i(roundi(estate[0].x),roundi(estate[0].y)))^L.SEED^907
 					Estate.build(self,local,estate,near(estate[0])[2])
 			var yard=Cemetery.site(town)
+			if not town.is_empty() and town.size>0 and absf((origin+Vector2.ONE*32.).distance_to(town.p)-town.radius-115.)<112.:
+				var camp=Story.camp(town,estate,yard,Station.sites(town))
+				if not camp.is_empty() and Rect2(origin,Vector2.ONE*SIZE).grow(15.).has_point(camp[0]):
+					forecourts.append(Vector3(camp[0].x,camp[0].y,10.))
+					if inside(camp[0]):Story.new(self,camp[0],camp[1]).yard("camp")
 			if yard.is_empty():continue
 			if Rect2(origin,Vector2.ONE*SIZE).grow(24.).has_point(yard[0]):forecourts.append(Vector3(yard[0].x,yard[0].y,16.))
 			if inside(yard[0]):

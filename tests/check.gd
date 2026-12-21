@@ -74,6 +74,7 @@ func start_on(sim,pts:PackedVector2Array,at:=2):
 func run():
 	var t0=Time.get_ticks_msec()
 	generator_tests()
+	aftermath_tests()
 	handling_tests()
 	print("Generator and handling checks ",Time.get_ticks_msec()-t0," ms")
 	root.size=Vector2i(896,414)
@@ -898,3 +899,52 @@ func impact_tests(g):
 	test(f.last_event==["grind"],"glancing contact uses metal friction")
 	f.reset()
 	test(not f.window_broken and f.pending.is_empty(),"reset cancels audio tails")
+
+# Fixed seed 1453 regression sites. Every scene must add both geometry and
+# physical obstacles. Compare the rebuilt batch, independent of the chunk RNG.
+func aftermath_tests():
+	var town=L.node(-5,-3)
+	var id=Chunk.Identity.of(town)
+	var layout=Chunk.Civic.layout(town)
+	var unique={}
+	var valid=true
+	for lot in layout:
+		var entry=layout[lot]
+		if entry[1]!="scene":continue
+		if unique.has(entry[0]):valid=false
+		unique[entry[0]]=true
+	test(valid and unique.has_all(["health","school","market"]),"one emergency scene per service per town")
+	var p=town.p
+	var direction=Chunk.Story.forward(town.angle,id.escape)
+	test(cos(direction-id.escape)>=0. and id.edge.z>0,"evacuation follows a connected road")
+	var chunk=Chunk.new()
+	chunk.origin=(p/64.).floor()*64.
+	chunk.sample_grid()
+	for kind in ["school","market","health","wedding","train","camp","picnic","frame"]:
+		var k=chunk.shadow.verts.size()
+		var n=chunk.solids.size()
+		Chunk.Story.new(chunk,p,direction).yard(kind)
+		var mesh=chunk.shadow.verts.slice(k)
+		var discs=chunk.solids.slice(n)
+		Chunk.Story.new(chunk,p,direction).yard(kind)
+		test(mesh.size()>0 and discs.size()>0 and mesh==chunk.shadow.verts.slice(k+mesh.size()) and discs==chunk.solids.slice(n+discs.size()),"persistent geometry and collision for "+kind)
+	var panic=L.nearest_node(Vector2(5191,2430))
+	var count=chunk.solids.size()
+	Chunk.Story.curb(chunk,panic,{"p":panic.p,"plan":"apartments"},p,0.,.1)
+	test(chunk.solids.size()>count,"abandoned family car and luggage")
+	var fuel=L.nearest_node(Vector2(-2500,-4911))
+	var sites=Chunk.Station.sites(fuel)
+	count=chunk.solids.size()
+	if not sites.is_empty():Chunk.Story.fuel(chunk,fuel,sites[0],0.)
+	test(chunk.solids.size()>count,"queue on the selected fuel forecourt")
+	var bridge=Vector2(-11393.45,-5784.729)
+	var along=Vector2(.365729,.930721).normalized()
+	count=chunk.solids.size()
+	Chunk.Story.jam(chunk,bridge,along,Vector3i(-11,-6,3))
+	var clear=chunk.solids.size()==count+15
+	for disc in chunk.solids.slice(count):
+		if along.cross(Vector2(disc.x,disc.y)-bridge)<=disc.z:clear=false
+	test(clear,"three outbound wrecks leave opposing lane clear")
+	var camp_town=L.nearest_node(Vector2(-2705.641,6247.953))
+	var camp=Chunk.Story.camp(camp_town,Chunk.Estate.site(camp_town),Chunk.Cemetery.site(camp_town),Chunk.Station.sites(camp_town))
+	test(not camp.is_empty() and cos(camp[1]-Chunk.Identity.of(camp_town).escape)>.5 and absf(L.road_at(camp[0])[0])>8.,"camp beside the exit road")

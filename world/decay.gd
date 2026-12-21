@@ -2,6 +2,7 @@ extends RefCounted
 # Permanent neglect is independent of the temporary collision damage. Use a
 # separate random stream so adding facade details never changes the street plan.
 const L=preload("res://world/land.gd")
+const Identity=preload("res://world/identity.gd")
 const IVY=[Color("394a27"),Color("53652f"),Color("697733"),Color("344529"),Color("4a612d")]
 
 static func condition_at(p):
@@ -13,6 +14,30 @@ static func condition_at(p):
 
 static func dress(b,p,w,d,tops,overhang=0.,cap:=1.):
 	b.wear=minf(condition_at(p),cap)
+	var town=L.nearest_node(p)
+	if not town.is_empty() and town.p.distance_to(p)<town.radius:
+		var id=Identity.of(town)
+		var local=(p-town.p)/town.radius
+		var radius=local.distance_to(Vector2.from_angle(id.escape)*.28)
+		match id.fate:
+			"silent":b.wear=minf(.16,b.wear)
+			"orderly":b.wear=minf(.49,b.wear)
+			"reclaimed":b.wear=maxf(.89,b.wear)
+			"fire":
+				if radius<.56:
+					var soot=.82*(1.-smoothstep(.29,.56,radius))
+					for i in b.colors.size():
+						b.colors[i]=b.colors[i].lerp(Color("292623"),soot)
+			"flood":
+				if L.y(p)<town.h+.65:
+					for side in [-1.,1.]:
+						for h in [.28,.68]:
+							b.box(Vector3(0,h,side*(d+.035)),Vector3(w*1.98,.38,.05),Color("836349") if h<.5 else Color("a68962"))
+			"siege":
+				if radius<.55:
+					for x in [-w*.56,w*.56]:
+						for h in [1.17,1.69]:
+							b.box(Vector3(x,h,d+.19),Vector3(w*.62,.24,.09),Color("74563e"),Basis(Vector3.BACK,.16 if h>1.4 else -.16))
 	if b.wear<.44:return
 	var rng=RandomNumberGenerator.new()
 	rng.seed=hash(Vector3i(roundi(p.x),roundi(p.y),L.SEED+407))
