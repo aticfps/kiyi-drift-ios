@@ -1,9 +1,11 @@
 Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
-Biomes { "dağ": 262, "ova": 400, "bozkır": 31, "bataklık": 89, "yayla": 34, "orman": 362, "kıyı": 43 } water 379/1600
+
+Biomes { "orman": 394, "şehir": 29, "ova": 335, "bataklık": 141, "dağ": 209, "bozkır": 63, "yayla": 28, "kıyı": 23 } water 378/1600
 PASS every biome appears within 6 km
 PASS sea and lakes cover a fair share, not most
-PASS hamlets, villages and towns
-Road network: 143 of 147 linked cells reachable, steepest 0.3
+Settlements by size [31, 38, 24, 21, 3]
+PASS hamlets, villages, towns and a city
+Road network: 112 of 125 linked cells reachable, steepest 0.3
 PASS roads join settlements into one network
 PASS road grades stay drivable
 PASS road layout is cached and stable
@@ -11,7 +13,7 @@ PASS chunks are deterministic
 PASS the world goes on 25 km out
 PASS towns and their countryside are named
 PASS snow on the heights, winter brings it down
-Ground spots grass (18.0, 0.0) sand (101.8234, -101.8234) dirt (-423.6992, -84.27899) gravel (-363.8699, -503.2293) paving (-387.6335, 596.038) mud (-794.1125, 464.527)
+Ground spots grass (18.0, 0.0) sand (367.0546, -171.1605) dirt (-456.2032, -139.311) gravel (90.4325, 282.8974) paving (-370.5388, 222.0924) mud (-1807.125, -1254.71)
 PASS all six ground types exist
 PASS a long gravel road near the start
 PASS acceleration
@@ -21,7 +23,7 @@ PASS water edge holds the car
 PASS obstacle collision
 PASS front corner clips a post and turns the car
 PASS corner hit bends that corner only
-Top speed healthy 19.3 hurt 14.8
+Top speed healthy 19.8 hurt 14.6
 PASS engine damage caps speed and stutters
 PASS bent rear corners loosen the tail
 PASS hard landing bends the suspension
@@ -30,15 +32,15 @@ PASS automatic gearbox climbs through the gears
 Road drive hops 0 widest 1.1 m
 PASS a gravel road can be driven end to end
 PASS gear held through a drift
-Ground grip slide/speed: paving 5.6/21.0 grass 8.1/17.4 mud 13.5
+Ground grip slide/speed: paving 5.6/20.6 grass 8.1/17.4 mud 12.3
 PASS paving grips and grass drags
 PASS swamp mud bogs the car down
 PASS engine idles, opens up on throttle and follows rpm gently
 PASS tyres squeal on paving and scrub on sand
 PASS mud has its own rolling sound
 PASS airborne wheels fall silent, crickets at night
-Generator and handling checks 4062 ms
-SCENE_READY ms=244 solids=168
+Generator and handling checks 5821 ms
+SCENE_READY ms=207 solids=18
 PASS minor bump uses single recorded panel impact
 PASS chatter suppressed
 PASS pole break with crunch and delayed glass
@@ -49,11 +51,11 @@ PASS landscape menu
 PASS sandbox menu: free and snow
 PASS free drive
 PASS start on a gravel road with the ground around it
-Streaming: 25 chunks, 848 solids, 0 breakables, jump 1289 ms, avg chunk 45 ms
+Streaming: 27 chunks, 38 solids, 0 breakables, jump 1168 ms, avg chunk 40 ms
 PASS chunks load around the car and unload behind
 PASS unloading removes exactly its solids and objects
 PASS the car collides with streamed solids
-Drove 268.0 m, frames without ground 60 m ahead: 0
+Drove 269.0 m, frames without ground 60 m ahead: 0
 PASS ground is ready ahead of the car
 PASS steering with throttle
 PASS three finger handbrake
@@ -63,12 +65,13 @@ PASS inspection
 PASS resume
 PASS no stepping out at speed
 PASS step out anywhere
-Walked 5.3 m in 1 s
+Walked 5.2 m in 1 s
 PASS walk away from the car
 PASS walk anywhere with nearby solids only
 PASS water stops the walker
 PASS car waits where it was left
 PASS ARACA DÖN boards the car
+Village YAZIÇAY houses 21 poles 53
 PASS houses and poles stand in a village
 PASS impact deforms nose and harms engine
 PASS impact changes wall mesh
@@ -82,20 +85,27 @@ PASS log piles by forest tracks
 PASS log pile collapses
 PASS log pile restored
 PASS objects unload with their chunk
-Breakables before jump 19 after 0
-Braking from 14 m/s, sand 5.37 m, snow 7.76 m
+Breakables before jump 17 after 0
+PASS a city within 9 km
+City Akkale solids 2735
+PASS buildings stand in the city
+PASS the city centre is urban
+PASS paved city streets on the grid
+PASS no wild forest inside the city
+PASS buildings fade in front of the car
+Braking from 14 m/s, sand 5.37 m, snow 7.99 m
 PASS snow braking
-Slip 0.5 s after steering, sand 9.00, snow 14.78, snow with countersteer 9.28
+Slip 0.5 s after steering, sand 9.11, snow 15.33, snow with countersteer 9.66
 PASS progressive rear breakaway on sand and snow
 PASS opposite lock arrests slide
 PASS snow mode starts on a snowy road
 PASS snow falls up high
 PASS no snow on the coast
 PASS an open snowfield to drive into
-Powder run 15.8 m/s frost 1.0 damage 0.0
+Powder run 14.3 m/s frost 1.0 damage 0.0
 PASS clear run into powder
 PASS snow chunks replace spray
-Printed depth 1.0 center 0.0 residual 0.18
+Printed depth 1.0 center 0.0 residual 0.0252
 PASS four wheels compress snow and reduce resistance on retrace
 PASS track texture aligned with physics
 PASS restart restores fresh powder
@@ -117,7 +127,7 @@ PASS home screen on a beach
 PASS recorded coastal ambience
 PASS opposite landscape
 PASS an open field for doughnuts
-Doughnuts: puffs 1712 marks 612 distance 139.0 best drift 130.8 damage 0.0
+Doughnuts: puffs 1626 marks 613 distance 139.0 best drift 130.6 damage 0.0
 PASS tyre and dust emission
 PASS bounded particle and trail counts
 PASS one draw call per trail stretch

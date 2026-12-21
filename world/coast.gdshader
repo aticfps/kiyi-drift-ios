@@ -3,10 +3,12 @@ render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 // Ground of every chunk. The world generator (world/land.gd sample) writes what each
 // vertex is made of; this shader only paints it.
 //   UV.x  distance to open water in metres (negative in the sea, lakes and pools)
-//   UV.y  signed distance across the nearest road
+//   UV.y  distance to the nearest road (unsigned: a signed value flips between two roads
+//         and would draw a false road where it crosses zero)
 //   UV2.x chill: how cold the place is; snow lies above 264..322 with season and storms
 //   UV2.y road kind (1 dirt, 2 gravel, 3 paving)
 //   COLOR forest, swamp, farmland, dryness
+//   CUSTOM0.x how far inside a city or town (0..1): sidewalks, curbs and concrete
 uniform sampler2D grains : repeat_enable, filter_linear_mipmap;
 uniform sampler2D tracks : filter_linear, repeat_disable;
 uniform vec2 track_corner=vec2(9999.);
@@ -22,6 +24,7 @@ uniform float fall=0.;
 // Lowers the glint threshold when 3D is drawn below panel resolution, so sparkles survive upscaling.
 uniform float sparkle=0.;
 varying float chill;
+varying float urban;
 
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 
@@ -29,6 +32,7 @@ void vertex(){
 	pos=VERTEX;
 	norm=NORMAL;
 	chill=UV2.x;
+	urban=CUSTOM0.x;
 }
 
 void fragment(){
@@ -63,9 +67,11 @@ void fragment(){
 		vec3 crop=h<.33?vec3(.71,.6,.3):(h<.66?vec3(.38,.5,.23):vec3(.45,.33,.22));
 		crop=mix(crop,vec3(.6,.45,.25),fall*.6);
 		crop*=1.+.09*rows+.1*(fine.r-.5);
+		// Keep crops close to the grass around them so fields do not read as holes.
+		crop=mix(crop,pasture,.35);
 		vec2 edge=abs(fract(p/64.+vec2(.37*sin(p.y*.011),.31*sin(p.x*.013)))-.5);
 		float margin=smoothstep(.47,.49,max(edge.x,edge.y));
-		pasture=mix(pasture,mix(crop,pasture,margin),farm);
+		pasture=mix(pasture,mix(crop,pasture,margin),smoothstep(.25,.8,farm));
 	}
 	vec3 litter=mix(vec3(.25,.31,.17),vec3(.42,.29,.15),.35+.4*fall)+.2*(broad.g-.5)+.14*(fine.r-.5);
 	pasture=mix(pasture,litter,forest*smoothstep(.3,.6,broad.r+.3*fine.g));
@@ -77,10 +83,13 @@ void fragment(){
 	sand=mix(sand,mud*.85,smoothstep(.15,.5,swamp));
 	vec3 land=mix(sand,pasture,smoothstep(14.,26.,d+4.*(broad.r-.5))*(1.-wet*(1.-swamp)));
 
+	// Town ground between the houses is worn grass and gravel paths.
+	land=mix(land,mix(land,vec3(.5,.47,.41)+.06*(fine.r-.5),.35*smoothstep(.55,.8,broad.g)),urban);
+
 	// Roads.
-	float across=abs(UV.y+.55*(broad.b-.5));
+	float across=UV.y+.35*(broad.b-.5)*(1.-urban);
 	float kind=UV2.y;
-	if(across<6.){
+	if(across<7.){
 		vec3 road=kind<1.5?vec3(.47,.37,.26):vec3(.47,.402,.324);
 		road+=.075*(fine.b-.5);
 		if(kind<1.5){
@@ -91,14 +100,24 @@ void fragment(){
 			road-=.073*(1.-smoothstep(.11,.32,abs(abs(across-2.)-.94)));
 		}
 		if(kind>2.5){
-			vec2 tile=floor(p*6.);
-			float cracks=texture(grains,tile*.017).g+.22*(fine.g-.5);
-			vec3 paving=vec3(.262,.269,.302)+.108*(fine.r-.5)+.08*(broad.g-.5);
-			road=mix(paving,road*.82,smoothstep(.56,.65,cracks));
-			road+=vec3(.59,.45,.204)*.57*(1.-smoothstep(.048,.09,abs(across-4.)));
+			// Asphalt: even dark grey with faint wear, a thin centre line and edge lines.
+			vec3 asphalt=vec3(.255,.262,.282)+.035*(fine.r-.5)+.025*(broad.g-.5);
+			asphalt+=.03*(1.-smoothstep(.15,.45,abs(across-1.9)))*(1.-urban*.5);
+			asphalt=mix(asphalt,vec3(.86,.78,.5),(1.-smoothstep(.06,.12,across)));
+			asphalt=mix(asphalt,vec3(.82,.82,.78),(1.-smoothstep(.06,.11,abs(across-4.)))*(1.-urban));
+			road=asphalt;
 		}
 		float width=kind<1.5?3.:4.6;
-		land=mix(road,land,smoothstep(width,width+1.4,across+fine.r-.5));
+		land=mix(road,land,smoothstep(width,width+(kind>2.5?.12:1.4),across+(kind>2.5?0.:fine.r-.5)));
+		if(kind>2.5 && urban>.01){
+			// Curb and sidewalk slabs in towns and cities.
+			vec3 slab=vec3(.6,.585,.55)+.04*(fine.g-.5);
+			vec2 joint=abs(fract(p*.7)-.5);
+			slab*=1.-.06*smoothstep(.44,.5,max(joint.x,joint.y));
+			float walk=smoothstep(4.6,4.7,across)*(1.-smoothstep(6.6,6.8,across));
+			land=mix(land,slab,walk*urban);
+			land=mix(land,vec3(.74,.73,.7),(1.-smoothstep(.06,.14,abs(across-4.68)))*urban);
+		}
 	}
 
 	// Snow over everything that is cold enough, with banks along the roads.

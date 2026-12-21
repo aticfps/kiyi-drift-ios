@@ -158,7 +158,7 @@ func snowy_road()->Array:
 				for e in L.edges_of(dx,dy):
 					var pts:PackedVector2Array=e.pts
 					for k in range(2,pts.size()-2,3):
-						if L.snow(pts[k],0.)>.97:return [pts[k],(pts[k+1]-pts[k]).normalized()]
+						if L.snow(pts[k],0.)>.97 and L.slope(pts[k]).length()<.06:return [pts[k],(pts[k+1]-pts[k]).normalized()]
 	return L.road_spot(Vector2.ZERO)
 
 func place_car(spot:Array):
@@ -425,6 +425,7 @@ func paint():
 		m.set_shader_parameter("winter",sim.winter)
 		m.set_shader_parameter("fresh",weather.fresh)
 		m.set_shader_parameter("fall",leaves)
+	scene.mat.set_shader_parameter("focus",aim)
 
 func lit():
 	return [scene.mat,scene.coast,car.panels.material,scene.settlement.intact]+scene.settlement.damaged

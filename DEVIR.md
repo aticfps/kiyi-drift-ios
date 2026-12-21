@@ -69,11 +69,22 @@ Bilinen sınırlar:
 - Çözüm: `ci/resign_upload.sh` ve `ci/temp_signing.py`. Her derlemede API ile geçici dağıtım sertifikası ve App Store profili oluşturulur, uygulama adı sertifikadaki baytlarla yazılmış açık bir gereksinimle imzalanır, `altool` ile yüklenir. "Remove the temporary certificate and keychain" adımı ikisini de her durumda siler.
 - Takımın dağıtım sertifikası sınırı 2. Oyuncunun onayıyla 14 Aralık 2027 tarihli eski (muhtemelen Codemagic) sertifika silindi. Kalan: 20 Aralık 2027 tarihli. Sınır dolarsa iş akışındaki `revoke_certificate_expiring` girdisi bir tanesini tarihle siler, yalnızca oyuncu onaylarsa kullan.
 
+## Bu oturumda (21 Aralık, dördüncü bölüm): büyük şehirler ve build 13 geri bildirimi
+
+- Büyük şehirler: `world/land.gd` içinde `city()`, `settle()`, sokak ızgarası (`to_city`, `from_city`, `street_reach`, `city_gate`). Blok içerikleri `world/city.gd`. En yakın şehir Akkale (3768, -2844).
+- Oyuncunun build 13 notları ve yapılanlar:
+  - Yollar bozuktu: zemin işaretli yol mesafesini iki yol arasında karıştırıyordu, işaretsize çevrildi.
+  - Biyomlar çok küçüktü: gürültü ölçekleri yaklaşık 3 kat büyütüldü, tarla ve bozkır kenarları yumuşadı.
+  - Kar arabayı takip ediyordu: kar taneleri piksel yerine metrede, dünyaya sabit çiziliyor.
+  - Yazın alçakta kar yağıyordu: `snowing()` artık yalnızca yüksek soğuklukta.
+  - Binalar düzensizdi: şehir ve kasabalarda gerçek şehir gibi blok ızgarası.
+- Testler 0 hata (TESTS.txt). Kar alanı testi her yönü dener, şehir testi eklendi.
+
 ## Yapılacaklar
 
 1. İş akışı düzeltmeleri dalda; main'e birleştirmek için onay al. Sonraki derleme numarası 14. `macos-latest` makinesinde Xcode 26 da yok, `macos-26` kullan. Makine bulunamazsa ("not acquired") yeniden başlat.
 2. Cihazda kare hızını ve parça üretim süresini ölç. Gerekirse `LOAD` ve `PER_FRAME` değerlerini düşür.
-3. Sıradaki fikirler: sokak ızgaralı büyük şehirler, orijin kaydırma, köprüler, elektrik telleri, harita ekranı.
+3. Sıradaki fikirler: şehirde trafik ışıkları ve tabelalar, orijin kaydırma, köprüler, elektrik telleri, harita ekranı.
 4. Yeni bir klasör eklenirse `ci/export-ios.sh` içindeki kopyalama listesine de ekle.
 
 ## Araçlar

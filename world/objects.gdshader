@@ -1,17 +1,38 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 #include "res://world/light.gdshaderinc"
-// UV.x tags the surface (see world/batch.gd): 1 leaves, 2 needles, 3 rock, 4 grass.
+// UV.x tags the surface (see world/batch.gd): 1 leaves, 2 needles, 3 rock, 4 grass,
+// 5 building (snow on top), 6 window (lit at night).
 // UV.y is a random value per object.
 varying vec3 up_normal;
 void vertex(){
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	up_normal=normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz);
 }
+// Camera target; tall city buildings in front of it dissolve so the car stays visible.
+uniform vec3 focus=vec3(0.,-999.,0.);
 void fragment(){
 	vec3 c=COLOR.rgb;
 	float kind=UV.x;
-	if(kind>.5){
+	if(kind>4.5){
+		vec3 ahead=-INV_VIEW_MATRIX[2].xyz;
+		if(pos.y>focus.y+2. && ahead.y<-.01){
+			vec3 q=pos+ahead*((focus.y+1.-pos.y)/ahead.y);
+			float gone=smoothstep(8.,4.5,length(q.xz-focus.xz));
+			float n=fract(52.98*fract(dot(FRAGCOORD.xy,vec2(.06711,.00584))));
+			if(n<gone*.8)discard;
+		}
+		float line=smoothstep(264.,322.,UV2.x+winter*117.+fresh*75.);
+		if(kind<5.5){
+			c=mix(c,vec3(.86,.91,.98)*(.9+.1*up_normal.y),line*smoothstep(.5,.8,up_normal.y));
+		}else{
+			// Windows: some light up after dark.
+			float dark=1.-smoothstep(.3,.75,daylight.g);
+			float on=step(.45,UV.y)*dark;
+			c=mix(c,vec3(1.,.8,.48)*1.4,on);
+			EMISSION=vec3(1.,.78,.45)*on*.55;
+		}
+	}else if(kind>.5){
 		float lum=dot(c,vec3(.3,.59,.11));
 		// Same snow line as the ground in world/coast.gdshader, with a ragged edge.
 		float line=smoothstep(264.,322.,UV2.x+winter*117.+fresh*75.+7.*sin(pos.x*.37+pos.z*.29)+4.*sin(pos.x*1.3-pos.z*.9));

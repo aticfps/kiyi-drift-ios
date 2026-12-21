@@ -111,8 +111,9 @@ func apply(data:Dictionary):
 	a[Mesh.ARRAY_TEX_UV2]=g.uv2
 	a[Mesh.ARRAY_COLOR]=g.colors
 	a[Mesh.ARRAY_INDEX]=g.idx
+	a[Mesh.ARRAY_CUSTOM0]=g.custom
 	var mesh=ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	var land=MeshInstance3D.new()
 	land.mesh=mesh
 	land.material_override=coast

@@ -6,6 +6,7 @@ const L=preload("res://world/land.gd")
 const Batch=preload("res://world/batch.gd")
 const Flora=preload("res://world/flora.gd")
 const Props=preload("res://world/props.gd")
+const City=preload("res://world/city.gd")
 const SIZE:=64.
 const N:=32
 const STEP:=SIZE/N
@@ -27,6 +28,7 @@ func build(k:Vector2i)->Dictionary:
 	sample_grid()
 	make_ground()
 	roadside()
+	City.fill(self)
 	scatter()
 	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props}
 
@@ -51,6 +53,7 @@ func make_ground():
 	var uv=PackedVector2Array()
 	var uv2=PackedVector2Array()
 	var colors=PackedColorArray()
+	var custom=PackedFloat32Array()
 	var idx=PackedInt32Array()
 	for j in N+1:
 		for i in N+1:
@@ -61,13 +64,14 @@ func make_ground():
 			var dz=at(i,j+1)[0]-at(i,j-1)[0]
 			normals.append(Vector3(-dx/(2.*STEP),1.,-dz/(2.*STEP)).normalized())
 			var water=minf(s[1],maxf(s[10],-1.8))
-			uv.append(Vector2(water,clampf(s[7],-60.,60.)))
+			uv.append(Vector2(water,minf(absf(s[7]),60.)))
 			uv2.append(Vector2(s[2],s[8]))
 			colors.append(Color(s[3],s[4],s[5],s[6]))
+			custom.append_array([s[11],0.,0.,0.])
 			if i<N and j<N:
 				var k=j*(N+1)+i
 				idx.append_array(PackedInt32Array([k,k+1,k+N+2,k,k+N+2,k+N+1]))
-	ground={"verts":verts,"normals":normals,"uv":uv,"uv2":uv2,"colors":colors,"idx":idx}
+	ground={"verts":verts,"normals":normals,"uv":uv,"uv2":uv2,"colors":colors,"custom":custom,"idx":idx}
 
 func inside(p:Vector2)->bool:
 	return p.x>=origin.x and p.y>=origin.y and p.x<origin.x+SIZE and p.y<origin.y+SIZE
@@ -118,8 +122,8 @@ func place_by_road(p:Vector2,side:Vector2,yaw:float,kind:int,spacing:float,n:int
 			var q=p+side*flip*(4.+.8*L.hash2(n,int(p.x),5))
 			if inside(q) and near(q)[3]>.55 and L.hash2(n,int(p.y),6)<.5 and clear(q,3.8):props.append(Props.sapling(rng,q,near(q)[2]))
 		13.:
-			# Houses line the roads inside settlements.
-			if not in_town or p.distance_to(town.p)<12.:return
+			# Houses line the roads inside settlements; cities build whole blocks instead.
+			if not in_town or town.has("blocks") or p.distance_to(town.p)<12.:return
 			var q=p+side*flip*11.5
 			if not inside(q):return
 			var s=near(q)
@@ -166,6 +170,7 @@ func scatter():
 			var settled=not town.is_empty() and p.distance_to(town.p)<town.radius*.9
 			var roll=rng.randf()
 			var chill=s[2]
+			if s[11]>.3:continue
 			# Reeds stand in and around swamp pools.
 			if s[4]>.4 and s[10]<3.5 and s[10]>-1.5:
 				if roll<.7:reeds(p,chill)

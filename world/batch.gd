@@ -5,7 +5,8 @@ var normals:=PackedVector3Array()
 var colors:=PackedColorArray()
 var tint:=Color.WHITE
 # Per-vertex tag read by objects.gdshader as UV: x is the surface kind
-# (0 plain, 1 leaves, 2 needles, 3 rock, 4 grass), y a per-object random value.
+# (0 plain, 1 leaves, 2 needles, 3 rock, 4 grass, 5 building, 6 window), y a per-object
+# random value.
 var tag:=Vector2.ZERO
 var uvs:=PackedVector2Array()
 # Per-vertex UV2.x: how cold the place is (land.gd chill_at), for snow on objects.

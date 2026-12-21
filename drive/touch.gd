@@ -125,7 +125,7 @@ func arrow(p,angle,col,scale_factor=1.):
 
 const MAX_FLAKES:=330
 # Three depths of flakes: parallax against the ground, size, opacity, fall speed.
-const FLAKE_LAYERS:=[[.78,.55,.45,.55],[.9,.85,.68,.8],[1.05,1.35,.9,1.15]]
+const FLAKE_LAYERS:=[[.96,.55,.45,.55],[1.,.85,.68,.8],[1.03,1.35,.9,1.15]]
 
 func snow_flakes()->int:
 	if mode!="drive" and mode!="foot":return 0
@@ -139,18 +139,27 @@ func draw_snow():
 	var t=game.weather.clock
 	var scale_px=size.y/720.
 	var ppm=size.y/game.camera.size
+	# Flakes live on a patch of ground that wraps around the camera target, in metres, so
+	# they keep their place on the ground while the camera moves or zooms with speed.
+	# Screen y is world z foreshortened by the camera tilt.
+	var tile=Vector2(78.,40.)
 	var eye=Vector2(game.aim.x,game.aim.z*.8)
 	var texel=0.
 	if game.pixel.visible:texel=size.y/game.pixel.material.get_shader_parameter("lines")
 	var glow=.55+.45*(1.-game.night())
-	var drift=game.weather.wind.x*70.*scale_px
-	for i in count:
+	var drift=game.weather.wind.x*2.1
+	var spread=clampf(float(count)/MAX_FLAKES,0.,1.)
+	for i in MAX_FLAKES:
+		if fposmod(i*.7548776,1.)>spread:continue
 		var layer=FLAKE_LAYERS[i%3]
 		var seed=fposmod(i*.6180339,1.)
-		var fall=(34.+30.*seed)*layer[3]*scale_px
-		var sway=(9.+8.*seed)*scale_px*sin(t*(.7+.6*seed)+i*1.7)
-		var x0=fposmod(i*149.81+t*drift*layer[3]+sway-eye.x*ppm*layer[0],size.x+24.)-12.
-		var y0=fposmod(i*57.17+t*fall-eye.y*ppm*layer[0],size.y+24.)-12.
+		var fall=(1.05+.9*seed)*layer[3]
+		var sway=(.28+.25*seed)*sin(t*(.7+.6*seed)+i*1.7)
+		var rx=fposmod(i*7.3127+t*drift*layer[3]+sway-eye.x*layer[0],tile.x)-tile.x*.5
+		var ry=fposmod(i*3.1771+t*fall-eye.y*layer[0],tile.y)-tile.y*.5
+		var x0=size.x*.5+rx*ppm
+		var y0=size.y*.5+ry*ppm
+		if x0< -12. or y0< -12. or x0>size.x+12. or y0>size.y+12.:continue
 		var col=Color(1.,1.,1.,layer[2]*(.75+.25*seed))*Color(glow,glow,glow*1.04,1.)
 		if texel>0.:
 			var side=texel*[1.,2.,2. if seed<.6 else 3.][i%3]

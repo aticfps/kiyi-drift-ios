@@ -15,9 +15,12 @@ Bir tam gün beş dakikadır. Her gün mevsim değişir, kışın kar aşağıla
 - `world/land.gd` bütün sorguları yapar. Her şey noktanın konumundan hesaplanır, bu yüzden dünyanın kenarı yoktur.
   - Kıta, göl, tepe, dağ ve sırt, sıcaklık ve nem için ayrı gürültü katmanları vardır. Deniz ve göller kıta ve göl katmanlarından çıkar. Dağlar yükseklik ve "chill" (soğukluk) değeriyle kar tutar.
   - Nem ormanı, tarlayı ve bozkırı belirler. Alçak ve nemli yerlerde bataklık havuzları ve çamur oluşur.
-  - Her 1,1 km'lik hücrede kuru ve düz bir yer bulunursa bir düğüm olur: kavşak, mezra, köy ya da kasaba. Komşu düğümler kıvrımlı yollarla bağlanır. Derin yarma gerektiren yollar atlanır. Kasabaların içinde kısa sokaklar vardır.
+  - Her 1,1 km'lik hücrede kuru ve düz bir yer bulunursa bir düğüm olur: kavşak, mezra, köy ya da kasaba. Komşu düğümler kıvrımlı yollarla bağlanır. Derin yarma gerektiren yollar atlanır. Biyomlar birkaç kilometre genişliğindedir, geçişler yumuşaktır.
+  - Büyük şehirler (yaklaşık 660 m çapında) seyrek ve düz, kuru yerlerde kurulur. Kendi açılarıyla dönmüş 72 m'lik bir sokak ızgaraları vardır: merkezde meydan ve çeşme, çevresinde pencereli apartman blokları, parklar, otoparklar; kenarda bahçeli evler. Dışarıdan gelen yollar ana caddelerin ucuna bağlanır. Kasabalar da 2 blokluk küçük bir ızgara alır. Bu bloklar `world/city.gd` ile kurulur.
 - `world/chunk.gd` 64 m'lik parçaları iş parçacıklarında üretir: zemin ağı, ağaçlar, kayalar, sazlar, saman balyaları, yol kenarındaki evler, direkler, fenerler ve odun yığınları. `world/world.gd` arabanın çevresindeki 150 m'yi yükler, 215 m'den uzaktakileri siler.
-- Zemin rengi `world/coast.gdshader` içinde, köşe verilerinden okunan su mesafesi, yol mesafesi, yol türü, soğukluk, orman, bataklık, tarla ve kuruluk değerleriyle çizilir.
+- Zemin rengi `world/coast.gdshader` içinde, köşe verilerinden okunan su mesafesi, yol mesafesi (işaretsiz; işaretli mesafe iki yol arasında sahte zikzak yollar çiziyordu), yol türü, soğukluk, orman, bataklık, tarla, kuruluk ve şehir (CUSTOM0) değerleriyle çizilir. Asfaltta şerit çizgileri, şehirde kaldırım ve bordür vardır.
+- Bina arabanın önünü kapatıyorsa titreşimli desenle saydamlaşır. Gece pencereler yanar.
+- Yağan kar dünyaya sabitlenmiştir; hız ve yakınlaştırma onu kaydırmaz. Yazın ova ve kıyıda kar yağmaz, yalnızca yükseklerde.
 
 Sağ üstteki **Piksel** seçeneği piksel görünümünü ve odak efektini açıp kapatır. Piksel görünümünde sahne 80 renklik sabit bir paletle, yere sabitlenmiş hafif bir titreşim deseniyle çizilir. Palet, oyunun bölge, gün saati ve mevsim görüntülerinden OKLab uzayında kümelenerek çıkarıldı ve `art/palette_lut.png` içinde 32×32×32 arama tablosu olarak durur. Kamera piksel ızgarasına oturtulur; kalan kesir filtrede kaydırılır, böylece duran nesneler kayarken titremez. Güneş ışığı sıcak, gölge dolgusu serindir; görüşün uzak kenarı hafif pusa karışır. Ekran düğmeleri her iki görünümde de tam çözünürlükte kalır.
 

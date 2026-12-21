@@ -93,6 +93,7 @@ func run():
 	controls_tests(g,h)
 	walk_tests(g,h)
 	breakable_tests(g)
+	city_tests(g)
 	await snow_tests(g,h)
 	weather_tests(g)
 	view_tests(g,h)
@@ -120,16 +121,17 @@ func generator_tests():
 			counts[b]=counts.get(b,0)+1
 	print("Biomes ",counts," water ",water,"/",n)
 	var all=true
-	for b in L.BIOME_NAMES:all=all and counts.get(b,0)>=8
+	for b in L.BIOME_NAMES:all=all and (b=="şehir" or counts.get(b,0)>=8)
 	test(all,"every biome appears within 6 km")
 	test(water>n*.08 and water<n*.33,"sea and lakes cover a fair share, not most")
 	# Settlements and the road network.
-	var sizes=[0,0,0,0]
-	for i in range(-5,6):
-		for j in range(-5,6):
+	var sizes=[0,0,0,0,0]
+	for i in range(-6,7):
+		for j in range(-6,7):
 			var nd=L.node(i,j)
 			if not nd.is_empty():sizes[nd.size]+=1
-	test(sizes[1]>5 and sizes[2]>5 and sizes[3]>3,"hamlets, villages and towns")
+	print("Settlements by size ",sizes)
+	test(sizes[1]>5 and sizes[2]>5 and sizes[3]>3 and sizes[4]>=1,"hamlets, villages, towns and a city")
 	var links={}
 	var steep=0.
 	for i in range(-6,7):
@@ -246,9 +248,9 @@ func handling_tests():
 	test(tops[1]<tops[0]*.86 and stumbles>20,"engine damage caps speed and stutters")
 	var tails=[]
 	for bent in [0.,1.]:
-		sim.reset(sand,0.)
+		sim.reset(sand,Vector2.UP.angle_to(beach_dir(sand)))
 		sim.surfaces=[]
-		sim.v=Vector2(0,-14.)
+		sim.v=beach_dir(sand)*14.
 		sim.corners=[0.,0.,bent,bent]
 		var peak=0.
 		for i in 90:
@@ -288,8 +290,8 @@ func handling_tests():
 		if f[2]:break
 	print("Road drive hops ",hops," widest ",snappedf(far,.1)," m")
 	test(far<5. and hops<=2,"a gravel road can be driven end to end")
-	sim.reset(sand,0.)
-	sim.v=Vector2(0,-14.)
+	sim.reset(sand,Vector2.UP.angle_to(beach_dir(sand)))
+	sim.v=beach_dir(sand)*14.
 	var start_gear=-1
 	for i in 90:
 		sim.step(dt,1.,1.,false)
@@ -405,7 +407,11 @@ func streaming_tests(g):
 	s.update(g.sim.p,70.)
 	s.finish()
 	var bare=0
+	# Real time, as on a phone: the worker threads get the time a player would give them.
+	var clock=Time.get_ticks_usec()
 	for i in 1800:
+		var due=clock+int(i*dt*1e6)
+		while Time.get_ticks_usec()<due:OS.delay_usec(500)
 		var f=follow(g.sim,pts,22.)
 		g.hud.fingers={0:"gas" if f[0]>0. else ""}
 		g.hud.read()
@@ -414,7 +420,9 @@ func streaming_tests(g):
 		g.aim=L.xyz(g.sim.p)
 		g.stream()
 		if i%2==0:s.collect()
-		if not s.chunks.has(s.key_of(g.sim.p+g.sim.v.normalized()*60.)):bare+=1
+		if not s.chunks.has(s.key_of(g.sim.p+g.sim.v.normalized()*60.)):
+			bare+=1
+			if bare%200==1:print("  bare at ",g.sim.p.round()," pending ",s.pending.size()," chunks ",s.chunks.size())
 	g.hud.fingers={}
 	g.hud.read()
 	print("Drove ",snappedf(g.sim.p.distance_to(pts[2]),1.)," m, frames without ground 60 m ahead: ",bare)
@@ -517,9 +525,10 @@ func breakable_tests(g):
 			for j in range(-r,r+1):
 				var nd=L.node(i,j)
 				if town==Vector2.INF and not nd.is_empty() and nd.size>=2:town=nd.p
-	teleport(g,L.road_spot(town)[0])
+	teleport(g,town)
 	var house=find_item(g,"house")
 	var pole=find_item(g,"pole",func(o):return o.strength<1.5 and o.strength>.6)
+	print("Village ",L.region(town)," houses ",g.scene.settlement.structures.filter(func(o):return o.kind=="house").size()," poles ",g.scene.settlement.structures.filter(func(o):return o.kind=="pole").size())
 	test(not house.is_empty() and not pole.is_empty(),"houses and poles stand in a village")
 	if house.is_empty() or pole.is_empty():return
 	ram(g,house,60)
@@ -565,6 +574,24 @@ func breakable_tests(g):
 	print("Breakables before jump ",count," after ",s.structures.size())
 	g.restart()
 
+func city_tests(g):
+	var c={}
+	for r in 8:
+		for i in range(-r,r+1):
+			for j in range(-r,r+1):
+				if c.is_empty():c=L.city(i,j)
+	test(not c.is_empty(),"a city within 9 km")
+	if c.is_empty():return
+	teleport(g,c.p)
+	var near=g.scene.obstacles.filter(func(o):return Vector2(o.x,o.y).distance_to(c.p)<c.radius)
+	print("City ",c.name," solids ",near.size())
+	test(near.size()>40,"buildings stand in the city")
+	test(L.sample(c.p)[11]>.9 and L.biome(c.p)=="şehir","the city centre is urban")
+	var street=L.road_at(L.from_city(c,Vector2(L.BLOCK*1.5,L.BLOCK)))
+	test(absf(street[0])<1. and int(street[1])==L.PAVING,"paved city streets on the grid")
+	var green=g.scene.obstacles.filter(func(o):return Vector2(o.x,o.y).distance_to(c.p)<c.radius*.8 and o.z<.6).size()
+	test(green<near.size()/4,"no wild forest inside the city")
+
 func snow_tests(g,h):
 	var sand=kind_spot(L.SAND)
 	var road=g.spawn("snow")
@@ -595,17 +622,20 @@ func snow_tests(g,h):
 	var heading=Vector2.UP
 	var q0=road[0]
 	for tries in 12:
-		var q=spot(func(q):return L.chill(q,0.)>334. and absf(L.road_at(q)[0])>14. and L.slope(q).length()<.2 and L.dist(q)>20.,q0,14.,60)
+		var q=spot(func(q):return L.chill(q,0.)>326. and absf(L.road_at(q)[0])>14. and L.slope(q).length()<.2 and L.dist(q)>20.,q0,40.,120)
 		if q==Vector2.INF:break
 		teleport(g,q)
-		heading=-L.slope(q).normalized() if L.slope(q).length()>.01 else Vector2.UP
-		var clear=true
-		for s in g.scene.obstacles:
-			var d=Vector2(s.x,s.y)-q
-			if d.length()<38. and d.dot(heading)>-3. and absf(d.cross(heading))<s.z+2.:clear=false
-		if clear and L.chill(q+heading*40.,0.)>330. and L.dist(q+heading*40.)>5.:
-			field=q
-			break
+		for turn in 8:
+			var dir=Vector2.UP.rotated(turn*TAU/8.)
+			var clear=true
+			for s in g.scene.obstacles:
+				var d=Vector2(s.x,s.y)-q
+				if d.length()<38. and d.dot(dir)>-3. and absf(d.cross(dir))<s.z+2.:clear=false
+			if clear and L.chill(q+dir*40.,0.)>322. and L.dist(q+dir*40.)>5. and absf(L.road_at(q+dir*30.)[0])>8.:
+				field=q
+				heading=dir
+				break
+		if field!=Vector2.INF:break
 		q0=q+Vector2(150,90)
 	test(field!=Vector2.INF,"an open snowfield to drive into")
 	if field==Vector2.INF:return
