@@ -1,6 +1,34 @@
 # Kıyı Drift · Claude için oturum devri · 21 Aralık 2026
 
-**Güncel çalışma dalı `codex/bolgesel-yerlesimler`.** Önce bu dalın en son hâlini al ve buradaki DEVIR.md’yi oku. `main` hâlâ `ca244b4` sürümünde. Yeni şehirler ve terk edilmiş mahalleler geliştirme dalında. Yeni bir dal gerekiyorsa bu dalın ucundan oluştur. Oyuncuyla kısa Türkçe konuş.
+## ŞU ANKİ DURUM (en güncel; önce bunu oku)
+
+- **Çalışma dalı `claude/amazing-bohr-8von8w`** (`codex/bolgesel-yerlesimler` üzerine kuruldu). Bütün işler bu dalda, itildi. `main` hâlâ eski; Build 14'ten sonra TestFlight gönderimi yok.
+- **Onay bekleyenler:** main'e birleştirme ve TestFlight **Build 15**. Oyuncu henüz onaylamadı; kendiliğinden yapma. Her biri için ayrı onay al.
+- Testler: `FAILURES=0` (tests/check.gd). Parça üretimi ortalama ~46 ms (masaüstü, işçi iş parçacığı). **iPhone XS Max'te hiç ölçülmedi**; 60 FPS iddia etme.
+- Yol haritası (oyuncunun belgesi): 8 aşama.
+  - Bitti: **1** şehir planı ve bina kalitesi, **2** kamu ve ticari binalar, **3** yollar ve ulaşım.
+  - Kalan: **4** terk ediliş ve çevresel anlatım (10 sahne, ortak kaçış yönü, kasaba kaderleri: düzenli 20, panik 25, kuşatma 10, yangın 10, sel 8, doğa 15, yarım inşaat 7, gizemli 5; `Identity.of(town).fate` ve `.escape` zaten var, sahneler yok), **5** kırsal alanlar ve doğa (tarla, çardak, ağıl, kümes, kömürlük, sac garaj), **6** araç çeşitliliği, **7** hava ve atmosfer, **8** performans (cihazda ölçüm şart).
+- Her aşamada kurallar: araştır, doğrudan kodla, gerçek motor görüntüsü al (öncesi/sonrası), test et, bu notu güncelle. Zombi/düşman/silah/görev/açlık/envanter yok. Yeni nesnelerin çarpışması olsun. Oyuncuyla kısa Türkçe konuş.
+
+### Bilinen kusurlar ve düzeltilmesi gerekenler
+
+- **Performans:** bir bölgeye ilk girişte tek parça ~80 ms istasyon/mezarlık/sanayi yeri arıyor (kasaba başına bir kez, işçi iş parçacığında). Cihazda takılma yapıyor mu bakılmalı. `Civic.make_layout` kasaba başına ~30 ms.
+- Görüntü çekim sondaları ve araçlar oturumun geçici klasöründeydi, depoda yok. Yeni oturumda aynı mantıkla yeniden yazılmalı. Mantık: `coast.tscn`'i yükle, `g.on_action("free")`, `g.scene.update(p,999.)`, `g.scene.finish()`, `g.paint()`, `g.aim`/`g.camera` ayarla, `root.get_texture().get_image().save_png`. Çalıştırma: `xvfb-run ... --rendering-driver opengl3`. Sonra `~/.local/share/godot/app_userdata/Kıyı Drift/driver.cfg` silinmeli.
+- Kamera hep aynı yönden baktığı için bazı yapılar (durak, levha) çoğu yerde arkadan görünüyor. Sonda, ön yüzü kameraya bakan örneği seçmeli: spec'lerde `face` alanı var.
+- Kümesler ev gölgesinde koyu ve yeşilimsi görünebiliyor (kusur değil ama seçilmesi zor).
+- Komşu parçadaki ağaçlar tabela, durak ve istasyon alanına girebilir (`chunk.forecourts` yalnız kendi parçasında biliniyor).
+- Yazıçay merkezinde geniş açık parke kalıyor. Ara sokak kenarları düz çizgi. Çıkmaz sokak kontrolü komşu kasabanın şehirlerarası yollarını görmüyor.
+- Asfalt yol yalnız boyut 3 kasabalarda var (şehirlerarası yollar toprak/çakıl). Şerit çizgisi, yaya geçidi ve trafik lambası bu yüzden yalnız oralarda.
+- Bataklık su birikintilerinde köprü yok (sığ, araç geçiyor). İsteğe bağlı: köprü yanında suya düşmüş korkuluk gibi hikâye ayrıntıları.
+- Kasaba giriş tabelasının arka yüzü üstü çizili ad (çıkış); yön ve hız levhalarının arkası gri takviyeli.
+
+### Bu oturumda eklenen dosyalar
+
+`world/lots.gd` (boş parsel türleri, meydan, ara sokak), `world/identity.gd` (nüfus, kader, kaçış yönü, varlık), `world/civic.gd` (kamu binaları), `world/station.gd` (benzinlik + `apron` zemin), `world/cemetery.gd`, `world/estate.gd` (sanayi sitesi), `world/sign.gd` (tabela yazısı, Türkçe harfler, rakamlar), `world/roads.gd` (köprü, yol boyası, kavşak, trafik lambası, giriş/hız/yön levhası, otobüs durağı). Ayrıntılar aşağıdaki "21 Aralık 2026 akşam oturumu" ve "AŞAMA 3" bölümlerinde.
+
+---
+
+(Eski not) **O zamanki çalışma dalı `codex/bolgesel-yerlesimler`.** Önce bu dalın en son hâlini al ve buradaki DEVIR.md’yi oku. `main` hâlâ `ca244b4` sürümünde. Yeni şehirler ve terk edilmiş mahalleler geliştirme dalında. Yeni bir dal gerekiyorsa bu dalın ucundan oluştur. Oyuncuyla kısa Türkçe konuş.
 
 ## Teslim edilen sürüm
 
