@@ -3,7 +3,7 @@ render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 // Ground of every chunk. The world generator (world/land.gd sample) writes what each
 // vertex is made of; this shader only paints it.
 //   UV.x  distance to open water in metres (negative in the sea, lakes and pools)
-//   UV.y  signed distance across the nearest road
+//   UV.y  absolute distance across the nearest road
 //   UV2.x chill: how cold the place is; snow lies above 264..322 with season and storms
 //   UV2.y road kind (1 dirt, 2 gravel, 3 paving)
 //   COLOR forest, swamp, farmland, dryness
@@ -80,7 +80,7 @@ void fragment(){
 	// Roads.
 	float across=abs(UV.y+.55*(broad.b-.5));
 	float kind=UV2.y;
-	if(across<6.){
+	if(across<7.){
 		vec3 road=kind<1.5?vec3(.47,.37,.26):vec3(.47,.402,.324);
 		road+=.075*(fine.b-.5);
 		if(kind<1.5){
@@ -94,11 +94,19 @@ void fragment(){
 			vec2 tile=floor(p*6.);
 			float cracks=texture(grains,tile*.017).g+.22*(fine.g-.5);
 			vec3 paving=vec3(.262,.269,.302)+.108*(fine.r-.5)+.08*(broad.g-.5);
-			road=mix(paving,road*.82,smoothstep(.56,.65,cracks));
+			road=mix(paving,road*.82,smoothstep(.65,.77,cracks));
 			road+=vec3(.59,.45,.204)*.57*(1.-smoothstep(.048,.09,abs(across-4.)));
 		}
 		float width=kind<1.5?3.:4.6;
-		land=mix(road,land,smoothstep(width,width+1.4,across+fine.r-.5));
+		if(kind>2.5){
+			vec2 joints=abs(fract(p*.82)-.5);
+			float seam=smoothstep(.442,.498,max(joints.x,joints.y));
+			vec3 walk=vec3(.56,.535,.493)+.085*(fine.g-.5)-.074*seam;
+			walk+=.11*(1.-smoothstep(.08,.17,abs(UV.y-4.74)));
+			land=mix(mix(road,walk,smoothstep(4.52,4.63,UV.y)),land,smoothstep(6.38,6.74,UV.y));
+		}else{
+			land=mix(road,land,smoothstep(width,width+1.4,across+fine.r-.5));
+		}
 	}
 
 	// Snow over everything that is cold enough, with banks along the roads.

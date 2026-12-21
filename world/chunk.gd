@@ -26,6 +26,7 @@ func build(k:Vector2i)->Dictionary:
 	rng.seed=hash(Vector3i(k.x,k.y,L.SEED))
 	sample_grid()
 	make_ground()
+	neighbourhood()
 	roadside()
 	scatter()
 	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props}
@@ -61,7 +62,7 @@ func make_ground():
 			var dz=at(i,j+1)[0]-at(i,j-1)[0]
 			normals.append(Vector3(-dx/(2.*STEP),1.,-dz/(2.*STEP)).normalized())
 			var water=minf(s[1],maxf(s[10],-1.8))
-			uv.append(Vector2(water,clampf(s[7],-60.,60.)))
+			uv.append(Vector2(water,minf(absf(s[7]),60.)))
 			uv2.append(Vector2(s[2],s[8]))
 			colors.append(Color(s[3],s[4],s[5],s[6]))
 			if i<N and j<N:
@@ -86,8 +87,36 @@ func road_segments()->Array:
 	return out
 
 # Things placed along roads at fixed arc lengths, so neighbouring chunks agree.
+# Each centre belongs to exactly one chunk. Lattice spacing exceeds the
+# diagonal of the largest footprint, even for independently rotated buildings.
+func neighbourhood():
+	var town=L.nearest_node(origin+Vector2.ONE*32.)
+	if town.is_empty() or town.p.distance_to(origin+Vector2.ONE*32.)>town.radius+46.:return
+	var c=((origin+Vector2.ONE*32.-town.p).rotated(-town.angle)/13.).round()
+	for i in range(int(c.x)-4,int(c.x)+5):
+		for j in range(int(c.y)-4,int(c.y)+5):
+			var p=town.p+Vector2(i,j).rotated(town.angle)*13.
+			if not inside(p) or p.distance_to(town.p)>town.radius-8.:continue
+			var road=L.road_at(p)
+			var setback=absf(road[0])
+			if setback<10.6 or setback>18.5:continue
+			var local=RandomNumberGenerator.new()
+			local.seed=hash(Vector4i(town.cell.x,town.cell.y,i,j))^L.SEED
+			if local.randf()>[0.,.53,.71,.91][town.size]:continue
+			var h=L.y(p)
+			var valid=true
+			for dx in [-4.,4.]:
+				for dz in [-4.,4.]:
+					var q=p+Vector2(dx,dz)
+					if L.dist(q)<4. or absf(L.y(q)-h)>.85:
+						valid=false
+						break
+			if not valid:continue
+			var yaw=atan2(road[5],road[4])+(PI if road[0]>0. else 0.)
+			var spec=Props.house(local,p,yaw,near(p)[2],town,i,j)
+			props.append(spec)
+
 func roadside():
-	var houses=[]
 	for s in road_segments():
 		var a=Vector2(s[0],s[1])
 		var b=Vector2(s[2],s[3])
@@ -98,16 +127,17 @@ func roadside():
 		var kind=int(s[6])
 		var arc=s[7]
 		var yaw=atan2(dir.y,dir.x)
-		for spacing in [11.,13.,21.,26.,42.,90.]:
+		for spacing in [11.,21.,26.,42.,90.]:
 			var first=ceilf(arc/spacing)*spacing
 			var t=first
 			while t<arc+length:
 				var p=a+dir*(t-arc)
 				var n=int(t/spacing)
-				place_by_road(p,side,yaw,kind,spacing,n,houses)
+				place_by_road(p,side,yaw,kind,spacing,n)
 				t+=spacing
 
-func place_by_road(p:Vector2,side:Vector2,yaw:float,kind:int,spacing:float,n:int,houses:Array):
+func place_by_road(p:Vector2,side:Vector2,yaw:float,kind:int,spacing:float,n:int):
+	if not Rect2(origin,Vector2.ONE*SIZE).grow(9.).has_point(p):return
 	var flip=1. if n%2==0 else -1.
 	var town=L.nearest_node(p)
 	var in_town=not town.is_empty() and p.distance_to(town.p)<town.radius
@@ -117,18 +147,6 @@ func place_by_road(p:Vector2,side:Vector2,yaw:float,kind:int,spacing:float,n:int
 			if kind!=L.DIRT or in_town:return
 			var q=p+side*flip*(4.+.8*L.hash2(n,int(p.x),5))
 			if inside(q) and near(q)[3]>.55 and L.hash2(n,int(p.y),6)<.5 and clear(q,3.8):props.append(Props.sapling(rng,q,near(q)[2]))
-		13.:
-			# Houses line the roads inside settlements.
-			if not in_town or p.distance_to(town.p)<12.:return
-			var q=p+side*flip*11.5
-			if not inside(q):return
-			var s=near(q)
-			if s[1]<8. or absf(L.road_at(q)[0])<9.:return
-			for h in houses:
-				if h.distance_to(q)<9.:return
-			if L.hash2(int(q.x),int(q.y),3)<.18:return
-			houses.append(q)
-			props.append(Props.house(rng,q,yaw+(PI if flip<0. else 0.),s[2],town.size>=3))
 		21.:
 			if kind!=L.PAVING or not in_town:return
 			var q=p+side*flip*5.2
@@ -164,6 +182,9 @@ func scatter():
 			var steep=Vector2(near(p+Vector2(2,0))[0]-near(p-Vector2(2,0))[0],near(p+Vector2(0,2))[0]-near(p-Vector2(0,2))[0]).length()/4.
 			var town=L.nearest_node(p)
 			var settled=not town.is_empty() and p.distance_to(town.p)<town.radius*.9
+			if not town.is_empty() and p.distance_to(town.p)<town.radius:
+				var lot=(p-town.p).rotated(-town.angle)/13.
+				if lot.distance_to(lot.round())<.49:continue
 			var roll=rng.randf()
 			var chill=s[2]
 			# Reeds stand in and around swamp pools.

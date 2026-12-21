@@ -33,6 +33,7 @@ static var n_moist:=_noise(8,1./1500.,3)
 static var n_pool:=_noise(9,1./38.,2)
 static var n_wiggle:=_noise(10,1./260.,2)
 
+static var region_lock:=Mutex.new()
 static var lock:=Mutex.new()
 static var nodes:={}
 static var buckets:={}
@@ -101,7 +102,8 @@ static func node(i:int,j:int)->Dictionary:
 		var size=int(hash2(i,j,40)*4.)
 		if f[1]<220. and size<3:size=maxi(size,1)
 		var name=PREFIX[int(hash2(i,j,41)*PREFIX.size())]+SUFFIX[int(hash2(i,j,42)*SUFFIX.size())]
-		found={"p":p,"h":f[0],"size":size,"name":name,"cell":key,"radius":50.+45.*size}
+		var style="coast" if f[1]<225. else ("highland" if chill_at(p,f[0],f[1])>268. else ("timber" if f[4]>.05 else "plain"))
+		found={"style":style,"angle":hash2(i,j,91)*PI,"layout":int(hash2(i,j,92)*3.),"p":p,"h":f[0],"size":size,"name":name,"cell":key,"radius":50.+45.*size}
 		break
 	lock.lock()
 	nodes[key]=found
@@ -185,13 +187,47 @@ static func make_edges(i:int,j:int)->Array:
 		if steep:continue
 		var kind=GRAVEL if a.size+b.size>=3 and hash2(i,j,60+dir.x)>.25 else DIRT
 		out.append({"id":Vector3i(i,j,dir.x+dir.y*2),"pts":line[0],"hs":hs,"kind":kind})
-	# Short streets inside villages and towns.
-	for s in a.size:
-		var ang=hash2(i,j,70+s)*TAU
-		var end=a.p+Vector2.from_angle(ang)*(55.+40.*a.size)
-		var line=road_line(a.p,end,a.h,base_height(end),i*31+j*57+s,8.)
-		out.append({"id":Vector3i(i,j,10+s),"pts":line[0],"hs":line[1],"kind":PAVING if a.size==3 else DIRT})
+	# Local streets share one frame with building lots. Leave intercity edges untouched.
+	if a.size==0:return out
+	var reach=[0.,65.,88.,127.][a.size]
+	var kind=PAVING if a.size==3 else DIRT
+	var axes=[Vector2.RIGHT.rotated(a.angle),Vector2.DOWN.rotated(a.angle)]
+	for axis in 2:
+		var u=axes[axis]
+		var v=axes[1-axis]
+		if axis==1 and a.size==1:break
+		street(out,a,-u*reach,u*reach,kind)
+		if a.size==1 or a.layout==1:continue
+		var rows=2 if a.size==3 else 1
+		for row in range(-rows,rows+1):
+			if row==0:continue
+			var offset=v*39.*row
+			if a.layout==0:
+				street(out,a,offset-u*reach*.81,offset+u*reach*.81,kind)
+			elif axis==0:
+				street(out,a,offset,offset+u*reach*signi(row),kind)
+			elif abs(row)==1:
+				street(out,a,offset-u*reach*.66,offset+u*reach*.66,kind)
+	if a.size>1 and a.layout==1:
+		for ring in (2 if a.size==3 else 1):
+			var radius=51.+ring*46.
+			for k in 12:
+				var start=a.angle+k*TAU/12.
+				street(out,a,Vector2.from_angle(start)*radius,Vector2.from_angle(start+TAU/12.)*radius,kind)
 	return out
+
+static func street(out:Array,town:Dictionary,start:Vector2,end:Vector2,kind:int):
+	var n=ceili(start.distance_to(end)/15.)
+	var points=PackedVector2Array()
+	var heights=PackedFloat32Array()
+	for k in n+1:
+		var p=town.p+start.lerp(end,float(k)/n)
+		if dist(p)<6.:return
+		var h=base_height(p)
+		if k>0 and absf(h-heights[k-1])>.22*p.distance_to(points[k-1]):return
+		points.append(p)
+		heights.append(h)
+	out.append({"id":Vector3i(town.cell.x,town.cell.y,10+out.size()),"pts":points,"hs":heights,"kind":kind})
 
 static func build_region(r:Vector2i):
 	for dx in range(-1,2):
@@ -211,14 +247,18 @@ static func add_edge(e):
 	var pts:PackedVector2Array=e.pts
 	var hs:PackedFloat32Array=e.hs
 	var arc=0.
-	var town=0.
+	var urban_start=e.id.z<10 and node(e.id.x,e.id.y).size==3
+	var urban_end=e.id.z<10 and node(e.id.x+(e.id.z&1),e.id.y+(e.id.z>>1)).size==3
 	for k in pts.size()-1:
 		var a=pts[k]
 		var b=pts[k+1]
-		var seg=PackedFloat32Array([a.x,a.y,b.x,b.y,hs[k],hs[k+1],e.kind,arc])
+		var kind=e.kind
+		var mid=(a+b)*.5
+		if (urban_start and mid.distance_to(pts[0])<120.) or (urban_end and mid.distance_to(pts[-1])<120.):kind=PAVING
+		var seg=PackedFloat32Array([a.x,a.y,b.x,b.y,hs[k],hs[k+1],kind,arc,float(e.id.z>=10)])
 		arc+=a.distance_to(b)
-		var lo=(Vector2(minf(a.x,b.x),minf(a.y,b.y))-Vector2(24,24))/BUCKET
-		var hi=(Vector2(maxf(a.x,b.x),maxf(a.y,b.y))+Vector2(24,24))/BUCKET
+		var lo=(Vector2(minf(a.x,b.x),minf(a.y,b.y))-Vector2(33,33))/BUCKET
+		var hi=(Vector2(maxf(a.x,b.x),maxf(a.y,b.y))+Vector2(33,33))/BUCKET
 		lock.lock()
 		for bx in range(floori(lo.x),floori(hi.x)+1):
 			for by in range(floori(lo.y),floori(hi.y)+1):
@@ -232,7 +272,14 @@ static func segments_near(p:Vector2)->Array:
 	lock.lock()
 	var ready=built.has(r)
 	lock.unlock()
-	if not ready:build_region(r)
+	if not ready:
+		# Finish shared edges before the next worker marks its region ready.
+		region_lock.lock()
+		lock.lock()
+		ready=built.has(r)
+		lock.unlock()
+		if not ready:build_region(r)
+		region_lock.unlock()
 	lock.lock()
 	var list=buckets.get(Vector2i(floori(p.x/BUCKET),floori(p.y/BUCKET)),[])
 	lock.unlock()
@@ -243,6 +290,8 @@ static func segments_near(p:Vector2)->Array:
 static func road_at(p:Vector2)->PackedFloat32Array:
 	var best=PackedFloat32Array([999.,-1.,0.,0.,1.,0.])
 	var best_d=999.
+	var main_d=999.
+	var main_h=0.
 	for s in segments_near(p):
 		var a=Vector2(s[0],s[1])
 		var b=Vector2(s[2],s[3])
@@ -250,11 +299,19 @@ static func road_at(p:Vector2)->PackedFloat32Array:
 		var t=clampf((p-a).dot(ab)/maxf(ab.length_squared(),.0001),0.,1.)
 		var q=a+ab*t
 		var dist=p.distance_to(q)
+		if s[8]==0. and dist<main_d:
+			main_d=dist
+			main_h=lerpf(s[4],s[5],t)
 		if dist<best_d:
 			best_d=dist
 			var dir=ab.normalized()
 			var sgn=1. if dir.cross(p-a)>=0. else -1.
 			best=PackedFloat32Array([dist*sgn,s[6],lerpf(s[4],s[5],t),s[7]+ab.length()*t,dir.x,dir.y])
+	# Local streets follow the levelled town pad. The through road keeps
+	# its continuous bed across every crossing, even at a change of surface.
+	if best_d<main_d and best_d<20. and main_d<32.:
+		var pad=base_height(p)
+		best[2]=lerpf(main_h,pad,smoothstep(4.5,17.,main_d)) if main_d<17. else lerpf(pad,best[2],smoothstep(17.,32.,main_d))
 	return best
 
 # --- Everything at a point ------------------------------------------------------------

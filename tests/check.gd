@@ -156,6 +156,7 @@ func generator_tests():
 	test(seen.size()>60,"roads join settlements into one network")
 	test(steep<.3,"road grades stay drivable")
 	test(L.edges_of(1,1)==L.edges_of(1,1),"road layout is cached and stable")
+	neighbourhood_tests()
 	# Determinism: the same chunk twice gives the same world.
 	var a=Chunk.new().build(Vector2i(3,-2))
 	var b=Chunk.new().build(Vector2i(3,-2))
@@ -178,6 +179,44 @@ func generator_tests():
 	test(high!=Vector2.INF and valley!=Vector2.INF,"snow on the heights, winter brings it down")
 
 # --- Handling -------------------------------------------------------------------------
+
+func neighbourhood_tests():
+	var plans={}
+	var styles={}
+	var layouts={}
+	var positions=[]
+	var separated=true
+	var clear_road=true
+	var repeated=false
+	for cell in [Vector2i(1,0),Vector2i(-1,0),Vector2i(2,0),Vector2i(3,-1),Vector2i(0,0),Vector2i(3,1)]:
+		var town=L.node(cell.x,cell.y)
+		var center=Vector2i((town.p/Chunk.SIZE).floor())
+		for dx in range(-1,2):
+			for dz in range(-1,2):
+				var chunk=Chunk.new()
+				chunk.origin=Vector2(center+Vector2i(dx,dz))*Chunk.SIZE
+				chunk.sample_grid()
+				chunk.neighbourhood()
+				if chunk.props.is_empty():continue
+				styles[town.style]=true
+				if town.size>1:layouts[town.layout]=true
+				if not repeated:
+					var first=chunk.props[0]
+					chunk.props.clear()
+					chunk.neighbourhood()
+					repeated=first.batch.verts==chunk.props[0].batch.verts
+				for spec in chunk.props:
+					plans[spec.plan]=plans.get(spec.plan,0)+1
+					for old in positions:
+						if old.distance_to(spec.p)<12.98:separated=false
+					positions.append(spec.p)
+					for disc in spec.solids:
+						if absf(L.road_at(Vector2(disc.x,disc.y))[0])<4.6+disc.z:clear_road=false
+	print("Districts ",layouts," ",styles," ",plans)
+	test(styles.size()==4 and layouts.size()>=2,"regional architecture and different street layouts")
+	test(plans.size()>=9,"varied building types across settlements")
+	test(separated and clear_road,"neighbouring lots are separate and roads are clear")
+	test(repeated,"revisiting a lot reproduces its geometry")
 
 func handling_tests():
 	var sim=Handling.new()

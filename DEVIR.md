@@ -81,3 +81,11 @@ Bilinen sınırlar:
 - Godot 4.8 Linux ikilisi GitHub releases'tan indirilebilir.
 - Testler: `godot --headless --path . --script res://tests/check.gd`. Parse hatasında takılabildiği için `timeout` ile çalıştır.
 - Görsel kontrol için `xvfb-run` ve `--rendering-driver opengl3` kullanılabilir. Çalıştırdıktan sonra `user://driver.cfg` dosyasını sil.
+
+## 21 Aralık 2026 — Bölgesel yerleşimler
+
+- Oyuncunun güncel hedefi sandbox hayatta kalma. Şimdilik yalnızca sonsuz dünyanın bölgeleri üzerinde çalışıyoruz.
+- `codex/bolgesel-yerlesimler` dalı main ca244b4 üzerinden açıldı. Henüz main'e alınmadı, TestFlight'a gönderilmedi. Yukarıdaki ayrı iş akışı düzeltmelerini kontrol et. Birleştirme ve yükleme için ayrı onay al.
+- land.gd yerleşimin konumundan kıyı, yayla, orman ve ova mimarisini seçer. Büyük yerleşimlerde ızgara, halkalı veya kademeli sokaklar oluşur. Ana yollar merkezde asfaltlanır. Kavşaklarda ana yolun yüksekliği korunur.
+- chunk.gd parselleri 13 m aralıkla yerleştirir. props.gd içinde 11 bina planı var. Arazi ve doluluğa göre bazı tipler çıkmayabilir. Bina çarpışma alanı cepheyle birlikte döner. Kaldırımlar ve çatılarda mevsimsel kar var.
+- Godot 4.8 ile 111 kontrol geçti. Altı yerleşimde üç düzen, dört mimari tarz ve on bina tipi görüldü. Karasu, Yazıçay, Cevizçay ve Elmaören görsel olarak incelendi. Cihazda yoğun merkezlerin performansı henüz ölçülmedi.

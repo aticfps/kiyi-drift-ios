@@ -53,6 +53,7 @@ func house_mesh(b)->ArrayMesh:
 	arrays[Mesh.ARRAY_NORMAL]=b.normals
 	arrays[Mesh.ARRAY_COLOR]=b.colors
 	arrays[Mesh.ARRAY_CUSTOM0]=centres
+	arrays[Mesh.ARRAY_TEX_UV2]=b.uv2s
 	var m=ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 	m.custom_aabb=m.get_aabb().grow(.8)
