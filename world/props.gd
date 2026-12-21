@@ -15,33 +15,67 @@ static func house(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,town
 	b.chill=chill
 	var snow=chill>292.
 	var wall=[Color("9e5040"),Color("bd9060"),Color("558582"),Color("d7c4a2"),Color("c9b28c"),Color("8f6b52")][rng.randi_range(0,5)]
-	var trim=Color("fae7c6")
+	# Years of rain and sun: faded, greyed walls; moss in the roof.
+	wall=wall.lerp(Color("85817a"),rng.randf_range(.25,.5))
+	var trim=Color("fae7c6").lerp(Color("8f8a80"),.5)
 	var dark=Color("342c2a")
 	var at=Vector3.ZERO
 	var floors=2 if town and rng.randf()<.45 else 1
 	var top=.4+11*.28*floors
+	# 0 standing but empty, 1 roof fallen in, 2 roofless shell.
+	var ruin=0 if rng.randf()<.3 else (1 if rng.randf()<.6 else 2)
+	var courses=11*floors
+	var keep=courses if ruin==0 else courses-rng.randi_range(2,6)*(ruin)
 	b.box(at+Vector3.UP*.03,Vector3(5.12,.65,4.12),Color("75706a"))
-	for i in 11*floors:
+	for i in courses:
 		var h=.4+i*.28
 		for side in [-1,1]:
-			b.box(at+Vector3(0,h,side*1.88),Vector3(5.,.273,.19),wall*(.9+.1*(i%2)))
-			b.box(at+Vector3(side*2.43,h,0),Vector3(.19,.273,3.65),wall*.84)
+			for wall_axis in 2:
+				var long=5. if wall_axis==0 else 3.65
+				var col=wall*(.9+.1*(i%2)) if wall_axis==0 else wall*.84
+				var lo=-long*.5
+				var hi=long*.5
+				if i>=keep:
+					# Broken top of the wall: ragged courses, fewer the higher they go.
+					if rng.randf()<float(i-keep+1)/float(courses-keep+1):continue
+					lo=rng.randf_range(-long*.5,0.)
+					hi=rng.randf_range(lo+.6,long*.5)
+				var mid=(lo+hi)*.5
+				if wall_axis==0:b.box(at+Vector3(mid,h,side*1.88),Vector3(hi-lo,.273,.19),col)
+				else:b.box(at+Vector3(side*2.43,h,mid),Vector3(.19,.273,hi-lo),col)
 	for f in floors:
 		var y=1.91+f*3.08
+		if y+.6>.4+keep*.28:continue
 		for side in [-1,1]:
 			for x in [-1.56,1.56]:
 				b.box(at+Vector3(x,y,side*2.),Vector3(1.18,1.23,.09),trim)
-				b.box(at+Vector3(x,y,side*2.06),Vector3(.99,1.04,.05),Color("263b42"))
+				b.box(at+Vector3(x,y,side*2.06),Vector3(.99,1.04,.05),Color("263b42") if rng.randf()<.35 else Color("0d0d0f"))
 				b.box(at+Vector3(x,y,side*2.1),Vector3(.055,1.,.05),trim)
 	for side in [-1,1]:
-		b.box(at+Vector3(0,1.31,side*2.),Vector3(.98,2.34,.13),dark)
+		b.box(at+Vector3(0,1.31,side*2.),Vector3(.98,2.34,.13),dark if rng.randf()<.5 else Color("0d0d0f"))
 		b.box(at+Vector3(side*2.52,1.65,0),Vector3(.12,1.26,1.32),trim)
-		b.box(at+Vector3(side*2.60,1.65,0),Vector3(.1,1.11,1.12),Color("2e4146"))
-		b.tri(at+Vector3(side*2.49,top-.08,-2.),at+Vector3(side*2.49,top+1.44,0),at+Vector3(side*2.49,top-.08,2.),wall)
+		b.box(at+Vector3(side*2.60,1.65,0),Vector3(.1,1.11,1.12),Color("0d0d0f"))
+		if ruin==0:
+			b.tri(at+Vector3(side*2.49,top-.08,-2.),at+Vector3(side*2.49,top+1.44,0),at+Vector3(side*2.49,top-.08,2.),wall)
+		if ruin==2:continue
 		for j in 18:
 			var rot=Basis(Vector3.RIGHT,side*.56)
-			b.box(at+Vector3(j*.325-2.76,top+.64,side*1.22),Vector3(.33,.22,2.95),Color("e5f4fd") if snow else Color("664338")*(.92+.1*(j%2)),rot)
-	b.box(at+Vector3(1.61,top+1.08,-.66),Vector3(.59,2.,.64),dark)
+			var y=top+.64
+			if ruin==1:
+				# The roof has fallen in: missing boards, the rest sagging into the house.
+				if rng.randf()<.4:continue
+				rot=Basis(Vector3.RIGHT,side*rng.randf_range(-.1,.5))*Basis(Vector3.FORWARD,rng.randf_range(-.15,.15))
+				y=.4+keep*.28-rng.randf_range(.2,1.2)
+			var tile=Color("664338")*(.92+.1*(j%2))
+			tile=tile.lerp(Color("4f5a33"),rng.randf_range(0.,.6))
+			b.box(at+Vector3(j*.325-2.76,y,side*1.22),Vector3(.33,.22,2.95),Color("e5f4fd") if snow else tile,rot)
+	if ruin==0:b.box(at+Vector3(1.61,top+1.08,-.66),Vector3(.59,2.,.64),dark)
+	else:
+		# Fallen bricks and beams inside and round the walls.
+		for k in 4+ruin*4:
+			var q=Vector3(rng.randf_range(-3.2,3.2),0,rng.randf_range(-2.6,2.6))
+			var size=Vector3(rng.randf_range(.3,1.),rng.randf_range(.15,.5),rng.randf_range(.3,.9))
+			b.box(at+q+Vector3.UP*(.35+size.y*.3),size,wall*rng.randf_range(.75,.95),Basis(Vector3.UP,rng.randf_range(0.,TAU)))
 	b.place(0,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
 	var solids=[]
 	for x in range(-2,3):
@@ -115,3 +149,39 @@ static func lamp(p:Vector2,chill:float)->Dictionary:
 	# The power is gone: the lens is dead grey glass.
 	b.box(at+Vector3(0,4.14,0),Vector3(.36,.06,.24),Color("4b5054"))
 	return {"kind":"pole","batch":b,"p":p,"solids":[Vector3(p.x,p.y,.12)],"strength":.7}
+
+# An abandoned car left on the shoulder years ago: faded paint, rust, flat or missing
+# wheels, black empty windows; a few lie on their side. Built straight into a chunk
+# batch (static, not breakable). Tag 5 so moss and snow settle on it.
+static func wreck(b:Batch,rng:RandomNumberGenerator,p:Vector2,yaw:float,solids:Array):
+	var from=b.verts.size()
+	var paint=[Color("8d9aa0"),Color("9a5a4c"),Color("b5a88a"),Color("62705a"),Color("6f6a78"),Color("c2bcb0")][rng.randi_range(0,5)]
+	paint=paint.lerp(Color("7b6a5c"),rng.randf_range(.2,.5))
+	var rust=Color("6b3f26")*rng.randf_range(.8,1.1)
+	var dark=Color("151515")
+	b.tag=Vector2(5.,rng.randf())
+	var crushed=rng.randf()<.3
+	b.box(Vector3(0,.62,0),Vector3(4.2,.66,1.78),paint)
+	b.box(Vector3(-.25,1.17 if not crushed else 1.02,0),Vector3(2.1,.5 if not crushed else .22,1.56),paint*.95)
+	for k in rng.randi_range(2,5):
+		b.box(Vector3(rng.randf_range(-1.8,1.8),rng.randf_range(.4,.9),.9*(1 if rng.randf()<.5 else -1)),Vector3(rng.randf_range(.3,1.1),rng.randf_range(.2,.45),.03),rust)
+	b.box(Vector3(rng.randf_range(-1.2,1.2),.96,rng.randf_range(-.4,.4)),Vector3(rng.randf_range(.5,1.3),.02,rng.randf_range(.4,.9)),rust)
+	b.tag=Vector2.ZERO
+	if not crushed:
+		for s in [-1,1]:b.box(Vector3(-.25,1.2,s*.79),Vector3(1.8,.36,.02),dark)
+		b.box(Vector3(.83,1.2,0),Vector3(.02,.36,1.4),dark)
+	var tilt=Basis.IDENTITY
+	for x in [-1.35,1.35]:
+		for s in [-1,1]:
+			if rng.randf()<.25:
+				tilt=tilt*Basis(Vector3.RIGHT if x>0 else Vector3.FORWARD,.05*s)
+				continue
+			b.box(Vector3(x,.27,s*.82),Vector3(.62,.5,.26),Color("222222"))
+	var side=rng.randf()<.1
+	var basis=Basis(Vector3.UP,-yaw)*(Basis(Vector3.RIGHT,PI*.5) if side else tilt)
+	var lift=Vector3(0,.9,0) if side else Vector3(0,-.12,0)
+	b.place(from,Vector3.ZERO,basis,L.xyz(p)+lift)
+	var along=Vector2(cos(yaw),sin(yaw))
+	for k in [-1.15,1.15]:
+		var q=p+along*k
+		solids.append(Vector3(q.x,q.y,.95))

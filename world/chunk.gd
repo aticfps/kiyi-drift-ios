@@ -102,7 +102,7 @@ func roadside():
 		var kind=int(s[6])
 		var arc=s[7]
 		var yaw=atan2(dir.y,dir.x)
-		for spacing in [11.,13.,21.,26.,42.,90.]:
+		for spacing in [11.,13.,21.,26.,42.,57.,90.]:
 			var first=ceilf(arc/spacing)*spacing
 			var t=first
 			while t<arc+length:
@@ -146,6 +146,16 @@ func place_by_road(p:Vector2,side:Vector2,yaw:float,kind:int,spacing:float,n:int
 			if kind!=L.GRAVEL or in_town:return
 			var q=p+side*7.5
 			if inside(q) and clear(q,7.):props.append(Props.power_pole(q,yaw,near(q)[2]))
+		57.:
+			# Cars abandoned on the shoulder when everyone left.
+			if kind==L.DIRT or L.hash2(n,int(p.x)+int(p.y),9)>(.55 if in_town else .25):return
+			var q=p+side*flip*3.9
+			if not inside(q) or near(q)[1]<3. or absf(L.road_at(q)[0])<3.:return
+			var w=RandomNumberGenerator.new()
+			w.seed=hash(Vector2i(int(q.x*4.),int(q.y*4.)))
+			shadow.chill=near(q)[2]
+			Props.wreck(shadow,w,q,yaw+w.randf_range(-.25,.25)+(PI if w.randf()<.5 else 0.),solids)
+			shadow.chill=0.
 		90.:
 			var q=p+side*flip*8.5
 			if not inside(q) or in_town:return

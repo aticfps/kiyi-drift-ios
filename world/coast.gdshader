@@ -35,6 +35,21 @@ void vertex(){
 	urban=CUSTOM0.x;
 }
 
+// Cracks: distance to the nearest border between random cells (F2-F1).
+vec2 cell_rand(vec2 i){return fract(sin(vec2(dot(i,vec2(127.1,311.7)),dot(i,vec2(269.5,183.3))))*43758.55);}
+float crack(vec2 x){
+	vec2 i=floor(x);
+	vec2 f=fract(x);
+	float d1=8.;
+	float d2=8.;
+	for(int a=-1;a<=1;a++)for(int b=-1;b<=1;b++){
+		vec2 o=vec2(float(a),float(b));
+		vec2 r=o+cell_rand(i+o)-f;
+		float d=dot(r,r);
+		if(d<d1){d2=d1;d1=d;}else if(d<d2){d2=d;}
+	}
+	return sqrt(d2)-sqrt(d1);
+}
 void fragment(){
 	vec2 p=pos.xz;
 	vec3 broad=texture(grains,p*0.018).rgb;
@@ -103,8 +118,24 @@ void fragment(){
 			// Asphalt: even dark grey with faint wear, a thin centre line and edge lines.
 			vec3 asphalt=vec3(.255,.262,.282)+.035*(fine.r-.5)+.025*(broad.g-.5);
 			asphalt+=.03*(1.-smoothstep(.15,.45,abs(across-1.9)))*(1.-urban*.5);
-			asphalt=mix(asphalt,vec3(.86,.78,.5),(1.-smoothstep(.06,.12,across)));
-			asphalt=mix(asphalt,vec3(.82,.82,.78),(1.-smoothstep(.06,.11,abs(across-4.)))*(1.-urban));
+			// Paint left from before the fall: faded, flaked off in places.
+			float paint=.45*smoothstep(.35,.6,fine.g+.3*(broad.r-.5));
+			asphalt=mix(asphalt,vec3(.72,.67,.5),(1.-smoothstep(.06,.12,across))*paint);
+			asphalt=mix(asphalt,vec3(.7,.7,.66),(1.-smoothstep(.06,.11,abs(across-4.)))*(1.-urban)*paint);
+			// Nobody has mended the road for years: a web of cracks, wider and greener
+			// towards the edges, with grass and weeds pushing up through them.
+			float worn=smoothstep(.35,.7,broad.g+.25*(fine.r-.5)+.12*smoothstep(1.5,4.6,across));
+			float c1=crack(p*.55+.35*(fine.rg-.5));
+			float c2=crack(p*1.9+.5*(fine.gb-.5));
+			float split=(1.-smoothstep(.03,.07+.08*worn,c1))+(1.-smoothstep(.02,.05,c2))*worn;
+			split=clamp(split,0.,1.);
+			asphalt=mix(asphalt,asphalt*.55,split);
+			vec3 weed=mix(vec3(.27,.34,.19),vec3(.42,.43,.26),fine.b)+.12*(fine.r-.5);
+			weed=mix(weed,vec3(.5,.4,.24),fall*.6);
+			float green=split*smoothstep(.45,.75,worn+.3*(fine.g-.5));
+			// Grass reclaims the shoulders and whole patches of broken surface.
+			green=max(green,smoothstep(.74,.9,worn+.2*(fine.b-.5)+.22*smoothstep(3.,4.6,across))*.85);
+			asphalt=mix(asphalt,weed,green*(1.-frost));
 			road=asphalt;
 		}
 		float width=kind<1.5?3.:4.6;
@@ -113,7 +144,12 @@ void fragment(){
 			// Curb and sidewalk slabs in towns and cities.
 			vec3 slab=vec3(.6,.585,.55)+.04*(fine.g-.5);
 			vec2 joint=abs(fract(p*.7)-.5);
-			slab*=1.-.06*smoothstep(.44,.5,max(joint.x,joint.y));
+			float seam=smoothstep(.42,.5,max(joint.x,joint.y));
+			slab*=1.-.06*seam;
+			// Weeds in the joints; some slabs gone, leaving earth and grass.
+			vec2 tile=floor(p*.7);
+			float gone=step(.82,fract(sin(dot(tile,vec2(41.3,17.9)))*4375.5));
+			slab=mix(slab,vec3(.33,.42,.22)+.08*(fine.r-.5),clamp(seam*smoothstep(.4,.7,broad.g+fine.g*.4)+gone*.85,0.,1.)*(1.-frost));
 			float walk=smoothstep(4.6,4.7,across)*(1.-smoothstep(6.6,6.8,across));
 			land=mix(land,slab,walk*urban);
 			land=mix(land,vec3(.74,.73,.7),(1.-smoothstep(.06,.14,abs(across-4.68)))*urban);

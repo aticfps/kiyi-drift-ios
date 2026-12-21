@@ -82,7 +82,10 @@ Bilinen sınırlar:
   - Gece pencereler ve lambalar yanmıyor.
   - Şehir binalarının %30'u kabuk, %50'si yarı yıkık (`city.gd` `building()`, `ruin`).
   - `objects.gdshader` içinde etiket 5 için yağmur izi, sarmaşık ve çatı yosunu.
-  - Kalanlar: çatlak, otlu asfalt; terk edilmiş arabalar; kasaba evlerinin yıkıntısı; solmuş yol çizgileri.
+  - Çatlak, otlu asfalt ve silik çizgiler (`coast.gdshader`, `crack()`), eksik kaldırım taşları.
+  - Yol kenarında terk edilmiş arabalar (`chunk.gd` 57 m aralık, `Props.wreck`).
+  - Kasaba evleri: %30 boş ama ayakta, gerisi çatısı çökmüş ya da çatısız (`Props.house`, `ruin`).
+  - Sonraki fikirler: bakımsız tarlalar (yabani ot), devrilmiş direkler, yıkık köprüler.
 - Build 14 başlatılmayacak; oyuncu istemedi, onay bekle.
 - Testler 0 hata (TESTS.txt). Kar alanı testi her yönü dener, şehir testi eklendi.
 
