@@ -10,6 +10,7 @@ const Street=preload("res://world/street.gd")
 const Avenue=preload("res://world/avenue.gd")
 const Lots=preload("res://world/lots.gd")
 const Civic=preload("res://world/civic.gd")
+const Station=preload("res://world/station.gd")
 const Decay=preload("res://world/decay.gd")
 const SIZE:=64.
 const N:=32
@@ -23,6 +24,7 @@ var shadow=Batch.new()
 var flat=Batch.new()
 var solids=[]
 var props=[]
+var forecourts=[]
 var ground={}
 
 func build(k:Vector2i)->Dictionary:
@@ -32,6 +34,7 @@ func build(k:Vector2i)->Dictionary:
 	sample_grid()
 	make_ground()
 	neighbourhood()
+	stations()
 	roadside()
 	scatter()
 	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props}
@@ -195,6 +198,27 @@ func neighbourhood():
 			var yaw=atan2(road[5],road[4])+(PI if road[0]>0. else 0.)
 			Lots.square(self,local,p,yaw,road[1]==L.PAVING,Decay.condition_at(p),away==Vector2.ZERO)
 
+# Fuel stations of the towns around, built by the chunk that holds their centre.
+func stations():
+	var c=Vector2i(floori((origin.x+32.)/L.CELL),floori((origin.y+32.)/L.CELL))
+	for dx in range(-1,2):
+		for dy in range(-1,2):
+			var town=L.node(c.x+dx,c.y+dy)
+			for site in Station.sites(town):
+				if not inside(site[0]):continue
+				var local=RandomNumberGenerator.new()
+				local.seed=hash(Vector2i(roundi(site[0].x),roundi(site[0].y)))^L.SEED
+				props.append(Station.build(self,local,site,near(site[0])[2]))
+	for dx in range(-1,2):
+		for dy in range(-1,2):
+			for site in Station.sites(L.node(c.x+dx,c.y+dy)):
+				if Rect2(origin,Vector2.ONE*SIZE).grow(24.).has_point(site[0]):forecourts.append(site[0])
+
+func on_forecourt(p:Vector2)->bool:
+	for f in forecourts:
+		if p.distance_to(f)<13.:return true
+	return false
+
 func roadside():
 	for s in road_segments():
 		# Alleys carry no lamps or posts; their walls come with the lots.
@@ -219,6 +243,7 @@ func roadside():
 
 func place_by_road(p:Vector2,side:Vector2,yaw:float,kind:int,spacing:float,n:int,segment):
 	if not Rect2(origin,Vector2.ONE*SIZE).grow(9.).has_point(p):return
+	if on_forecourt(p):return
 	var flip=1. if n%2==0 else -1.
 	var town=L.nearest_node(p)
 	var in_town=not town.is_empty() and p.distance_to(town.p)<town.radius
@@ -267,6 +292,7 @@ func scatter():
 	for j in count:
 		for i in count:
 			var p=origin+(Vector2(i,j)+Vector2(rng.randf(),rng.randf()))*cell
+			if on_forecourt(p):continue
 			var s=near(p)
 			var road=absf(s[7])
 			var water=minf(s[1],maxf(s[10],-1.8))
