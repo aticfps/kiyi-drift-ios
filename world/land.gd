@@ -196,7 +196,9 @@ static func make_edges(i:int,j:int)->Array:
 		var u=axes[axis]
 		var v=axes[1-axis]
 		if axis==1 and a.size==1:break
-		street(out,a,-u*reach,u*reach,kind)
+		# Through roads already serve the centre of a large grid. Keep its
+		# inner blocks intact instead of cutting the crossroads twice more.
+		if a.size!=3 or a.layout!=0:street(out,a,-u*reach,u*reach,kind)
 		if a.size==1 or a.layout==1:continue
 		var rows=2 if a.size==3 else 1
 		for row in range(-rows,rows+1):

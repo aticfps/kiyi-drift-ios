@@ -89,3 +89,9 @@ Bilinen sınırlar:
 - land.gd yerleşimin konumundan kıyı, yayla, orman ve ova mimarisini seçer. Büyük yerleşimlerde ızgara, halkalı veya kademeli sokaklar oluşur. Ana yollar merkezde asfaltlanır. Kavşaklarda ana yolun yüksekliği korunur.
 - chunk.gd parselleri 13 m aralıkla yerleştirir. props.gd içinde 11 bina planı var. Arazi ve doluluğa göre bazı tipler çıkmayabilir. Bina çarpışma alanı cepheyle birlikte döner. Kaldırımlar ve çatılarda mevsimsel kar var.
 - Godot 4.8 ile 111 kontrol geçti. Altı yerleşimde üç düzen, dört mimari tarz ve on bina tipi görüldü. Karasu, Yazıçay, Cevizçay ve Elmaören görsel olarak incelendi. Cihazda yoğun merkezlerin performansı henüz ölçülmedi.
+
+## Türkiye’den mimari referanslar
+
+- Kıyıda Ayvalık evlerinin taş cepheleri, kepenk ve kiremitleri, orman yerleşimlerinde Safranbolu'nun ahşap çıkmalı evleri örnek alındı. Yerleşimler hâlâ prosedürel. Parseller müstakil, bitişik nizam uygulanmadı.
+- props.gd içindeki facade, hip_roof ve finish_surfaces pencere, çatı ve yüzey verilerini üretir. Binalarda UV metre cinsinden yerel kaplama koordinatı, UV2.y malzeme türü. Çatı ve cephe malzemeleri house.gdshader içinde. Izgara kasabalarda iki merkez aksı kaldırıldı. Ağaç ve taş döşeme eklendi.
+- Godot 4.8 ile 113 kontrol geçti. Örneklerde en büyük bina yarıçapı 6,34 m. Cihazda performans ölçümü ve TestFlight yapılmadı.

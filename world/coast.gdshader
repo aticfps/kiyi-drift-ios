@@ -80,6 +80,14 @@ void fragment(){
 	// Roads.
 	float across=abs(UV.y+.55*(broad.b-.5));
 	float kind=UV2.y;
+	if(kind>2.5 && across<16.){
+		vec2 blocks=p*vec2(1.52,2.62);
+		blocks.x+=.5*mod(floor(blocks.y),2.);
+		vec2 edge=abs(fract(blocks)-.5);
+		float grout=smoothstep(.413,.5,max(edge.x,edge.y));
+		vec3 court=vec3(.545,.494,.418)+.1*(fine.g-.5)+.12*(broad.r-.5)-.068*grout;
+		land=mix(court,land,smoothstep(10.,15.,across+2.*(fine.r-.5)));
+	}
 	if(across<7.){
 		vec3 road=kind<1.5?vec3(.47,.37,.26):vec3(.47,.402,.324);
 		road+=.075*(fine.b-.5);
@@ -94,8 +102,8 @@ void fragment(){
 			vec2 tile=floor(p*6.);
 			float cracks=texture(grains,tile*.017).g+.22*(fine.g-.5);
 			vec3 paving=vec3(.262,.269,.302)+.108*(fine.r-.5)+.08*(broad.g-.5);
-			road=mix(paving,road*.82,smoothstep(.65,.77,cracks));
-			road+=vec3(.59,.45,.204)*.57*(1.-smoothstep(.048,.09,abs(across-4.)));
+			road=mix(paving,road*.64,smoothstep(.68,.82,cracks));
+			road+=vec3(.16,.14,.116)*smoothstep(3.58,4.6,across);
 		}
 		float width=kind<1.5?3.:4.6;
 		if(kind>2.5){

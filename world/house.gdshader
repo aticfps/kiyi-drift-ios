@@ -31,6 +31,35 @@ void vertex(){
 	paint=mix(paint,vec3(.86,.91,.98),snow*smoothstep(.34,.66,NORMAL.y));
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }
+float grain(vec2 cell){
+	vec3 v=fract(cell.xyx*vec3(.1031,.103,.0973));
+	v+=dot(v,v.yzx+33.33);
+	return fract((v.x+v.y)*v.z);
+}
 void fragment(){
-	ALBEDO=paint;
+	vec3 col=paint;
+	float finish=UV2.y;
+	float fade=1.-smoothstep(.105,.34,length(fwidth(UV)));
+	if(finish>.5 && finish<1.5){
+		vec2 block=UV*vec2(1.77,3.45);
+		block.x+=mod(floor(block.y),2.)*.5;
+		vec2 edge=abs(fract(block)-.5);
+		float lime=smoothstep(.425,.49,max(edge.x,edge.y));
+		col*=.92+.16*grain(floor(block))+.13*lime*fade;
+		col*=.75+.25*smoothstep(.15,1.4,UV.y);
+	}else if(finish>1.5 && finish<2.5){
+		vec2 tile=UV*vec2(5.35,3.7);
+		vec2 curve=fract(tile);
+		float crest=cos(curve.x*6.283);
+		float ledge=smoothstep(.32,.5,abs(curve.y-.5));
+		float patina=grain(floor(tile));
+		col*=1.+fade*(.158*crest-.23*ledge+.24*(patina-.5));
+	}else if(finish>2.5 && finish<3.5){
+		col*=.77+.43*fract((UV.y+.21*UV.x)*.52);
+	}else if(finish>3.5 && finish<4.5){
+		col*=1.+fade*.16*cos(UV.y*63.);
+	}else if(finish>4.5){
+		col*=.84+.16*smoothstep(.0,.42,mod(UV.y-.22,2.8));
+	}
+	ALBEDO=col;
 }

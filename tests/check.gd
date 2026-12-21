@@ -188,6 +188,8 @@ func neighbourhood_tests():
 	var separated=true
 	var clear_road=true
 	var repeated=false
+	var radius=0.
+	var surfaces={}
 	for cell in [Vector2i(1,0),Vector2i(-1,0),Vector2i(2,0),Vector2i(3,-1),Vector2i(0,0),Vector2i(3,1)]:
 		var town=L.node(cell.x,cell.y)
 		var center=Vector2i((town.p/Chunk.SIZE).floor())
@@ -207,6 +209,10 @@ func neighbourhood_tests():
 					repeated=first.batch.verts==chunk.props[0].batch.verts
 				for spec in chunk.props:
 					plans[spec.plan]=plans.get(spec.plan,0)+1
+					for k in spec.batch.verts.size():
+						var v=spec.batch.verts[k]
+						radius=maxf(radius,Vector2(v.x,v.z).distance_to(spec.p))
+						surfaces[int(spec.batch.uv2s[k].y)]=true
 					for old in positions:
 						if old.distance_to(spec.p)<12.98:separated=false
 					positions.append(spec.p)
@@ -216,6 +222,9 @@ func neighbourhood_tests():
 	test(styles.size()==4 and layouts.size()>=2,"regional architecture and different street layouts")
 	test(plans.size()>=9,"varied building types across settlements")
 	test(separated and clear_road,"neighbouring lots are separate and roads are clear")
+	print("Maximum building radius ",radius)
+	test(radius<6.49,"eaves, bay windows and balconies stay inside their lots")
+	test(surfaces.has(1) and surfaces.has(2) and surfaces.has(3) and surfaces.has(4),"stone, tiled roofs, glazing and shutters have material data")
 	test(repeated,"revisiting a lot reproduces its geometry")
 
 func handling_tests():

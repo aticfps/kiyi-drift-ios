@@ -196,6 +196,13 @@ func scatter():
 				continue
 			var treeline=1.-smoothstep(300.,335.,chill)
 			var tree=s[3]*.6*treeline+.015+.04*s[9]*treeline
+			if settled and town.size==3 and s[8]==L.PAVING:
+				# Only plant in gaps between the lots. Leave kerbs and lamps clear.
+				if road>7.1 and roll<.37 and absf(L.road_at(p)[0])>7.1:
+					shadow.chill=chill
+					Flora.broadleaf(shadow,rng,p,rng.randf_range(3.9,6.8))
+					solids.append(Vector3(p.x,p.y,.23))
+				continue
 			if settled:tree*=.12
 			# Fields and steppe stay open: room to drift.
 			var open=maxf(s[5],s[6])
