@@ -18,7 +18,7 @@ Sağ üstteki **Piksel** seçeneği sahnedeki renk basamaklarını ve odak efekt
 
 **Karda Sürüş** ile Akçam Geçidi’ne doğrudan gidebilirsin. Hikâyedeki konumun korunur. Yolun sıkışmış karında hızlanmak açıklıktaki derin kara göre daha kolaydır. Gaz verirken dönüşe gir, kısa süre el frenine dokun ve arka aks kayarken ters yöne kısa bir düzeltme yap.
 
-Ön ve arka aksın yanal kayması, gazla patinaj, fren yükü ve zemin tutuşu ayrı hesaplanır. Dijital kontroller için dönüş desteği bulunur. Kar sıkışması 12,5 cm aralıklı hücrelere işlenir. Derinlik, teker direncini, süspansiyonu ve savrulan kar miktarını etkiler. Oluklar zeminde gölgelendirmeyle çizilir. Yakındaki 9 alan ekrana aktarılır, son 40 alan bellekte kalır. Yeniden başlatma veya ana menüye dönüş izleri temizler.
+Ön ve arka aksın yanal kayması, gazla patinaj, fren yükü ve zemin tutuşu ayrı hesaplanır. Kum, toprak, çakıl, parke ve çim zeminleri farklı tutuş, yuvarlanma direnci ve çekiş verir. Beş vitesli otomatik şanzıman tork eğrisi ve devirle çalışır; virajda ve kayarken vites tutulur. Panelde vites ve devir çubuğu görünür. Dijital kontroller için dönüş desteği bulunur. Kar sıkışması 12,5 cm aralıklı hücrelere işlenir. Derinlik, teker direncini, süspansiyonu ve savrulan kar miktarını etkiler. Oluklar zeminde gölgelendirmeyle çizilir. Yakındaki 9 alan ekrana aktarılır, son 40 alan bellekte kalır. Yeniden başlatma veya ana menüye dönüş izleri temizler.
 
 ## Saha kayıtları
 

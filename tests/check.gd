@@ -48,6 +48,22 @@ func run():
 		sim.step(dt,1.,0.,false)
 		impact=maxf(impact,sim.hit)
 	test(sim.p.y>66. and impact>5.,"obstacle collision")
+	sim.reset(Vector2(0,70),.1)
+	sim.surfaces=[]
+	var ups=0
+	var peak=0.
+	for i in 480:
+		sim.step(dt,1.,0.,false)
+		ups+=int(sim.shifted>0)
+		peak=maxf(peak,sim.rpm)
+	test(sim.gear>=3 and ups==sim.gear and peak<=sim.REDLINE and sim.v.length()>18.,"automatic gearbox climbs through the gears")
+	sim.reset(Vector2(20,40),0.)
+	sim.v=Vector2(0,-14.)
+	var start_gear=-1
+	for i in 90:
+		sim.step(dt,1.,1.,false)
+		if i==0:start_gear=sim.gear
+	test(sim.gear==start_gear,"gear held through a drift")
 	var paved=Vector2(L.road(150.),150.)
 	var verge=Vector2(L.road(235.)+14.,235.)
 	test(L.ground_kind(Vector2(20,40))==0 and L.ground_kind(Vector2(0,70))==1 and L.ground_kind(Vector2(L.road(235.),235.))==2 and L.ground_kind(paved)==3 and L.ground_kind(verge)==4,"ground types follow painted surfaces")

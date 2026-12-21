@@ -173,6 +173,13 @@ func _draw():
 	label(Vector2(130,56),"HASAR  %d%%" % roundi(game.sim.damage*100),11,GOLD)
 	draw_rect(Rect2(207,49,36,5),Color("55646b"))
 	draw_rect(Rect2(207,49,36*(1.-game.sim.damage),5),TEAL)
+	# Gear and a thin rev strip that turns gold near the limiter.
+	var sim=game.sim
+	var reverse=sim.forward_speed< -.5
+	label(Vector2(225,41),"R" if reverse else str(sim.gear+1),15,GOLD if not reverse else WHITE,true)
+	var rev=clampf((sim.rpm-sim.IDLE)/(sim.REDLINE-sim.IDLE),0.,1.)
+	draw_rect(Rect2(130,60,113,2),Color("55646b"))
+	draw_rect(Rect2(130,60,113*rev,2),GOLD if rev>.86 else WHITE)
 	box(Rect2(size.x-261,22,200,43),DARK)
 	label(Vector2(size.x-161,40),game.L.region(game.sim.p)+"  /  "+game.seasons[game.season],12,WHITE,true)
 	var objective=game.objectives[game.stage] if game.story and game.stage<4 else "Serbest sürüş"
