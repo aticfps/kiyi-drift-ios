@@ -19,49 +19,111 @@ static func beam(b,a:Vector3,c:Vector3,half:float,thick:float,col:Color):
 	var y=z.cross(x)
 	b.box((a+c)*.5-y*thick*.5,Vector3(half*2.,thick,a.distance_to(c)+.02),col,Basis(x,y,z))
 
-static func bridges(chunk):
-	for s in chunk.road_segments():
-		if s[8]!=0. or s[12]>1.:continue
+# Point on an edge at an arc length, from the segments around the chunk; with the
+# left normal there. Both neighbouring pieces ask for the same arc at a joint, so the
+# deck and rails meet without gaps on bends.
+static func along(segs:Array,arc:float)->Array:
+	var best=null
+	for s in segs:
 		var a=Vector2(s[0],s[1])
 		var e=Vector2(s[2],s[3])
 		var length=a.distance_to(e)
 		if length<.01:continue
-		var dir=(e-a)/length
-		var side=dir.orthogonal()
-		var arc=s[7]
-		var timber=int(s[6])==L.DIRT
+		var over=maxf(s[7]-arc,arc-(s[7]+length))
+		if best==null or over<best[0]:best=[over,s,a,(e-a)/length]
+	var dir:Vector2=best[3]
+	var p:Vector2=best[2]+dir*(arc-best[1][7])
+	# At a joint the normal bisects both directions.
+	var other=null
+	for s in segs:
+		if s==best[1]:continue
+		var a=Vector2(s[0],s[1])
+		var e=Vector2(s[2],s[3])
+		if a.distance_to(p)<.05 or e.distance_to(p)<.05:other=(e-a).normalized()
+	var mid=dir if other==null else (dir+other).normalized()
+	var normal=Vector2(-mid.y,mid.x)
+	if other!=null:normal/=maxf(mid.dot(dir),.7)
+	return [p,normal]
+
+# Box-like slab from four top corners (left/right at start and end), thick downward.
+static func slab(b,l0:Vector3,r0:Vector3,l1:Vector3,r1:Vector3,thick:float,col:Color):
+	var d=Vector3(0,thick,0)
+	var c=(l0+r0+l1+r1)*.25-d*.5
+	var face=func(a:Vector3,e:Vector3,f:Vector3,g:Vector3,shade:float):
+		var n=(e-a).cross(f-a)
+		var mid=(a+e+f+g)*.25
+		if n.dot(mid-c)<0.:b.quad(g,f,e,a,col*shade)
+		else:b.quad(a,e,f,g,col*shade)
+	face.call(l0,r0,r1,l1,1.)
+	face.call(l0-d,l1-d,r1-d,r0-d,.7)
+	face.call(l0,l1,l1-d,l0-d,.85)
+	face.call(r0,r0-d,r1-d,r1,.85)
+	face.call(l0,l0-d,r0-d,r0,.85)
+	face.call(l1,r1,r1-d,l1-d,.85)
+
+static func bridges(chunk):
+	var edges={}
+	for s in chunk.road_segments():
+		if s[8]!=0. or s[12]>1.:continue
+		var id=Vector3i(int(s[9]),int(s[10]),int(s[11]))
+		edges.get_or_add(id,[]).append(s)
+	chunk.shadow.tag=Vector2(5.,.3)
+	for id in edges:
+		var segs=edges[id]
+		var lo=INF
+		var hi=-INF
+		for s in segs:
+			lo=minf(lo,s[7])
+			hi=maxf(hi,s[7]+Vector2(s[0],s[1]).distance_to(Vector2(s[2],s[3])))
+		var timber=int(segs[0][6])==L.DIRT
 		var deck=Color("6b5038") if timber else Color("a9a59c")
 		var rail=Color("5a4330") if timber else Color("8a9096")
-		var t=ceilf(arc/STEP)*STEP
-		chunk.shadow.tag=Vector2(5.,.3)
-		while t<arc+length:
-			var p=a+dir*(t-arc)
-			var q=a+dir*(t+STEP-arc)
+		var t=ceilf(lo/STEP)*STEP
+		while t<hi:
 			var n=int(roundf(t/STEP))
+			var start=along(segs,t)
+			var finish=along(segs,minf(t+STEP,hi))
 			t+=STEP
+			var p:Vector2=start[0]
+			var q:Vector2=finish[0]
 			if not chunk.inside(p) or not (L.on_bridge(p) or L.on_bridge(q)):continue
+			if p.distance_to(q)<.05:continue
+			var dir=(q-p).normalized()
+			var side=-dir.orthogonal()
 			var b=chunk.shadow
 			b.chill=chunk.near(p)[2]
-			var top=L.xyz(p,.03)
-			var end=L.xyz(q,.03)
-			if top.distance_to(end)<.05:continue
-			beam(b,top,end,L.BRIDGE_HALF+.4,.45 if timber else .6,deck)
+			var hp=L.y(p)+.03
+			var hq=L.y(q)+.03
+			var edge=func(c:Vector2,normal:Vector2,off:float,h:float)->Vector3:
+				var w=c+normal*off
+				return Vector3(w.x,h,w.y)
+			var half=L.BRIDGE_HALF+.4
+			slab(b,edge.call(p,start[1],half,hp),edge.call(p,start[1],-half,hp),edge.call(q,finish[1],half,hq),edge.call(q,finish[1],-half,hq),.45 if timber else .6,deck)
 			if timber:
 				for k in 3:
 					var f=(k+.5)/3.
-					var plank=top.lerp(end,f)
-					beam(b,plank-Vector3(dir.x,0,dir.y)*.12+Vector3(0,.02,0),plank+Vector3(dir.x,0,dir.y)*.12+Vector3(0,.02,0),L.BRIDGE_HALF+.35,.03,deck*.8)
+					var c=p.lerp(q,f)
+					var h=lerpf(hp,hq,f)+.02
+					var nrm=start[1].lerp(finish[1],f)
+					var w=dir*.12
+					slab(b,edge.call(c-w,nrm,half-.05,h),edge.call(c-w,nrm,-half+.05,h),edge.call(c+w,nrm,half-.05,h),edge.call(c+w,nrm,-half+.05,h),.03,deck*.8)
 			# Kerbs, posts and the hand rail on both sides.
-			for sign in [-1.,1.]:
-				var off=Vector3(side.x,0,side.y)*sign
-				var post=top+off*RAIL
-				if not timber:beam(b,top+off*(L.BRIDGE_HALF+.1)+Vector3(0,.22,0),end+off*(L.BRIDGE_HALF+.1)+Vector3(0,.22,0),.3,.24,deck*.92)
+			for sg in [-1.,1.]:
+				var post=edge.call(p,start[1],sg*RAIL,hp)
+				var post_end=edge.call(q,finish[1],sg*RAIL,hq)
+				if not timber:
+					var k0=L.BRIDGE_HALF-.2
+					var k1=L.BRIDGE_HALF+.4
+					slab(b,edge.call(p,start[1],sg*k0,hp+.24),edge.call(p,start[1],sg*k1,hp+.24),edge.call(q,finish[1],sg*k0,hq+.24),edge.call(q,finish[1],sg*k1,hq+.24),.24,deck*.92)
 				b.box(post+Vector3(0,.55,0),Vector3(.14,1.1,.14),rail)
-				beam(b,post+Vector3(0,1.05,0),end+off*RAIL+Vector3(0,1.05,0),.06,.08,rail)
-				beam(b,post+Vector3(0,.6,0),end+off*RAIL+Vector3(0,.6,0),.04,.05,rail)
+				for y in [[1.05,.06,.08],[.6,.04,.05]]:
+					var u=Vector3(0,y[0],0)
+					var o=Vector3(side.x,0,side.y)*y[1]
+					slab(b,post+u-o,post+u+o,post_end+u-o,post_end+u+o,y[2],rail)
 				for k in 2:
-					var w=p.lerp(q,k*.5)+side*sign*RAIL
+					var w=p.lerp(q,k*.5)+start[1].lerp(finish[1],k*.5)*sg*RAIL
 					chunk.solids.append(Vector3(w.x,w.y,.28))
+			var top=Vector3(p.x,hp,p.y)
 			# Piers down into the water every 12 m.
 			if n%4==0:
 				var low=minf(L.base_height(p),0.)-2.5
