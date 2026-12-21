@@ -6,8 +6,7 @@ Sonraki oturum için. Oyuncuyla kısa Türkçe konuş. Her main birleştirmesi v
 
 - Build 10–12 TestFlight'ta: fizik, sedan motor sesi, kamera titremesi düzeltmesi.
 - Oyun **sandbox** oldu (oyuncunun kararı):
-  - Hikâye menüden gizli. Kodu ve `user://driver.cfg` içindeki kayıt duruyor. `drive/touch.gd` içindeki ana menü satırı geri eklenince açılır.
-  - Araba 2,5 m/s altındayken **İN** düğmesi çıkar. Haritanın her yerinde yürünür, düşman ve silah yoktur (`drive/ambush.gd` içindeki `roam` modu). Arabanın yanında **BİN** ile dönülür. Yürümek hikâye kaydını değiştirmez.
+    - Araba 2,5 m/s altındayken **İN** düğmesi çıkar. Her yerde yürünür, düşman ve silah yoktur. Arabanın yanında **BİN** ile dönülür.
 - Yeni modeller `world/flora.gd` içinde: çam, yapraklı ağaç, köşeli kayalar.
   - Kar, sonbahar rengi, kışın yaprak dökme ve yosun `world/objects.gdshader` içinde mevsime göre hesaplanır. Yüzey türü `Batch.tag` ile UV'ye yazılır.
 - Yağan kar yeniden 2B oldu (oyuncunun isteği). 3B `world/snowfall.*` silindi. `drive/touch.gd` `draw_snow()` üç katmanlı tanelerle çizer.
@@ -38,14 +37,38 @@ Sonraki oturum için. Oyuncuyla kısa Türkçe konuş. Her main birleştirmesi v
   - Kırılabilir nesneler: fidanlar, işaret direkleri, kavşak tabelası ve yangın kulesi `settlement.topple` ile devrilir (`strength` alanı). Odun yığınları yeni `pile` türüyle dağılır.
 - Testler: 109 PASS, `FAILURES=0`. Sahne yükleme süresi bu makinede yaklaşık 1,6 sn'den 2,4 sn'ye çıktı.
 
+## Bu oturumda (21 Aralık, üçüncü bölüm): sınırsız üretilen dünya
+
+Oyuncu "Sınırsız olsun, her şey üretilsin" dedi. Elle çizilmiş harita tamamen kaldırıldı.
+
+- Silinenler: `world/forest.gd`, `world/scenery.gd`, `world/depot.gd`, `drive/ambush.gd`. Hikâye modu ve Dereköy çatışması da gitti, çünkü sabit haritaya bağlıydılar. Eski hâli `b22cfa8` commit'inde.
+- `world/land.gd` baştan yazıldı:
+  - Gürültü katmanları: kıta, göl, tepe, dağ, sırt, sıcaklık, nem, havuz. `natural(p)` yükseklik, kıyı mesafesi, dağ, bataklık ve nem döndürür.
+  - Yerleşim: `CELL=1100` ızgarasında `node(i,j)`. Boyut 0 kavşak, 1 mezra, 2 köy, 3 kasaba. Adlar ön ek ve son ekten üretilir.
+  - Yollar: `edges_of(i,j)` doğu, kuzey ve bazen kuzeydoğu komşuya kıvrımlı yol üretir (önbellekli). `road_at(p)` 32 m'lik kovalarla en yakın yol parçasını bulur.
+  - `sample(p)` zemin ağının bütün değerlerini tek çağrıda verir. `biome(p)` yedi türden birini döndürür. `region(p)` HUD'daki adı verir.
+  - Zemin türlerine çamur (MUD=5) eklendi.
+- `world/chunk.gd`: 64 m'lik parça, iş parçacığında üretilir, aynı anahtar her zaman aynı sonucu verir. `world/props.gd` evleri, direkleri, fenerleri, fidanları ve odun yığınlarını tarif olarak üretir. `world/settlement.gd` `place` ve `forget` ile bunları sahneye ekler ve çıkarır.
+- `world/world.gd` (`game.scene`): yükleme 150 m, silme 215 m. `update(p, now)` yakındaki parçaları hemen kurar, kalanları `WorkerThreadPool`'a verir.
+- `drive/walker.gd` yalnızca yürüyüş yapar (silahsız).
+- Testler baştan yazıldı: 107 PASS, `FAILURES=0`. Sahne açılışı yaklaşık 0,3 sn, parça başına yaklaşık 50 ms.
+
+Bilinen sınırlar:
+- Koordinatlar float. Yaklaşık 30 km'den sonra titreme başlayabilir. Çözüm olarak ileride orijin kaydırma gerekir.
+- Kırılan nesneler, parçaları silinip yeniden yüklenince sağlam döner.
+- "Şehir" şimdilik yol kenarına dizilmiş köy ve kasaba evleri. Gerçek sokak ızgaralı şehir yok.
+- Elektrik telleri yok, yalnızca direkler var.
+- Demo (`-- demo`) eski kumsala göre ayarlı direksiyon girdileri kullanıyor, yeni dünyada bir yere çarpabilir.
+
 ## Yapılacaklar
 
 1. Build 13'ü yeniden çalıştır (gerekirse `runner: macos-latest`). Hata varsa adım günlüğüne göre düzelt. Riskler:
    - Makinede Xcode 27 olmayabilir.
    - Bulut imzası bu projede ilk kez deneniyor.
    - Uzun süre kuyrukta kalırsa `runs-on` etiketini kontrol et.
-2. Bölgeleri tek tek ekle: orman ve dağlık alan tamam. Sıradakiler göl, terk edilmiş kasaba ve mağara. Her bölgeye kırılabilir nesneler koy ve haritayı genişlet.
-3. Yeni bir klasör eklenirse `ci/export-ios.sh` içindeki kopyalama listesine de ekle.
+2. Cihazda kare hızını ve parça üretim süresini ölç. Gerekirse `LOAD` ve `PER_FRAME` değerlerini düşür.
+3. Sıradaki fikirler: sokak ızgaralı büyük şehirler, orijin kaydırma, köprüler, elektrik telleri, harita ekranı.
+4. Yeni bir klasör eklenirse `ci/export-ios.sh` içindeki kopyalama listesine de ekle.
 
 ## Araçlar
 

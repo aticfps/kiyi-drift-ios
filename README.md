@@ -1,34 +1,31 @@
-# Kıyı Drift · R05 · Dereköy Pususu
+# Kıyı Drift · Sınırsız Dünya
 
-Godot 4.8 Standard ile çalışan, çevrimdışı ve tek oyunculu bir yol hikâyesi. Ekran yönü önceki sürümün tersine çevrildi. Projeyi içe aktarıp F5 ile başlat.
+Godot 4.8 Standard ile çalışan, çevrimdışı ve tek oyunculu bir açık dünya sürüş oyunu. Projeyi içe aktarıp F5 ile başlat.
 
-Oyun artık bir kum havuzu. Menüde yalnızca **Serbest sürüş** ve **Karda sürüş** var. Araba neredeyse durduğunda sağ üstte **İN** düğmesi çıkar, arabadan inip haritanın her yerinde yürüyebilirsin. Yürürken çatışma ve düşman yoktur. Ekran kenarındaki ok arabayı gösterir, arabanın yanına gelince **BİN** düğmesi çıkar. Duraklatma menüsündeki **Araca dön** seni doğrudan arabaya bindirir. Yürüyüş hikâye kaydını değiştirmez.
+Dünya sınırsızdır ve tamamı üretilir. Elle çizilmiş bir harita yoktur. Aynı tohum (`L.SEED`) her açılışta aynı dünyayı verir. Kıyılar, göller, ovalar, tarlalar, bozkır, ormanlar, bataklıklar, dağlar ve karlı yaylalar birbirine geçer. Köyler ve kasabalar 1,1 km'lik bir ızgaraya dağılır ve toprak, çakıl ve parke yollarla bağlanır. Sağ üstte bulunduğun yerin adı yazar, örneğin "KAVAKSU" ya da "YAZIÇAY BATAKLIĞI".
 
-Hikâye modu şimdilik menüde gizli. Kodu ve `user://driver.cfg` içindeki bölüm kaydı korunuyor, `drive/touch.gd` içindeki ana menü satırı geri eklenince yeniden açılır. Aşağıdaki hikâye notları o mod için geçerli.
+Menüde **Serbest sürüş** ve **Karda sürüş** var. Araba neredeyse durduğunda sağ üstte **İN** düğmesi çıkar, arabadan inip her yerde yürüyebilirsin. Arabanın yanında **BİN** düğmesi çıkar. Duraklatma menüsündeki **Araca dön** seni doğrudan arabaya bindirir. **Aracı toparla** arabayı ve çevredeki kırılanları olduğun yerde onarır.
 
-**Son Frekans** seçeneğiyle Ece’nin mesajlarını takip et. Ekrandaki ok sonraki konumu gösterir. Dereköy, Çam Vadisi, Akçam Geçidi ve Karakaya aynı haritada. Her not bulunduğunda bölüm kaydedilir. Son mesajdan sonra serbestçe gezebilirsin. Menüde hikâyeyi tekrar seçmek tamamlanmış hikâyeyi başa alır.
+Hikâye modu ve Dereköy çatışması kaldırıldı, çünkü elle çizilmiş haritaya bağlıydılar. Eski hâli git geçmişinde `b22cfa8` commit'inde duruyor.
 
-**Serbest sürüş** kıyıda başlar. Dağ yolu için arkanı dönüp çelik kemerin altından geç ve güneye devam et. **Aracı toparla** bulunduğun bölümü baştan açar, aracı ve çevreyi onarır. Kaza izleri oturumlar arasında kaydedilmez.
+Bir tam gün beş dakikadır. Her gün mevsim değişir, kışın kar aşağılara iner. Farlar hava kararınca belirginleşir. Evlerde darbe noktasına yakın yüzey parçaları kırılır. Direkler ve fidanlar çarpışma yönüne göre devrilir, odun yığınları dağılır.
 
-Yarış ve geri sayım kaldırıldı. Bir tam gün beş dakikadır. Her gün mevsim değişir, kışın kar vadinin aşağılarına iner. Farlar hava kararınca belirginleşir. Evlerde darbe noktasına yakın yüzey parçaları kırılır. Elektrik direklerinin eğilme ve devrilme yönü çarpışmaya bağlıdır. Kablo kopuşu görünürlükle modellenir. Evlerin taşıyıcı çekirdeği sabit kalır.
+## Dünya nasıl üretilir
 
-## Dereköy pususu
-
-Son Frekans’ta ilk durak Dereköy. **Araçtan İn** ile karşılaşmaya başla. Soldaki çubukla hareket et. Sağdaki **Ateş** düğmesini basılı tutunca sürücü görüş alanındaki en yakın yağmacıya nişan alır. Araba, ağaçlar ve evler ateşi keser. İki yağmacıyı durdurduktan sonra sarı işaretli telsize yaklaş, araca dön ve **Bin** seçeneğine dokun. Aracın hasarı korunur. Başarısız olursan karşılaşmayı tekrarlayabilirsin. Bilgisayarda WASD, boşluk ve E kullanılır.
+- `world/land.gd` bütün sorguları yapar. Her şey noktanın konumundan hesaplanır, bu yüzden dünyanın kenarı yoktur.
+  - Kıta, göl, tepe, dağ ve sırt, sıcaklık ve nem için ayrı gürültü katmanları vardır. Deniz ve göller kıta ve göl katmanlarından çıkar. Dağlar yükseklik ve "chill" (soğukluk) değeriyle kar tutar.
+  - Nem ormanı, tarlayı ve bozkırı belirler. Alçak ve nemli yerlerde bataklık havuzları ve çamur oluşur.
+  - Her 1,1 km'lik hücrede kuru ve düz bir yer bulunursa bir düğüm olur: kavşak, mezra, köy ya da kasaba. Komşu düğümler kıvrımlı yollarla bağlanır. Derin yarma gerektiren yollar atlanır. Kasabaların içinde kısa sokaklar vardır.
+- `world/chunk.gd` 64 m'lik parçaları iş parçacıklarında üretir: zemin ağı, ağaçlar, kayalar, sazlar, saman balyaları, yol kenarındaki evler, direkler, fenerler ve odun yığınları. `world/world.gd` arabanın çevresindeki 150 m'yi yükler, 215 m'den uzaktakileri siler.
+- Zemin rengi `world/coast.gdshader` içinde, köşe verilerinden okunan su mesafesi, yol mesafesi, yol türü, soğukluk, orman, bataklık, tarla ve kuruluk değerleriyle çizilir.
 
 Sağ üstteki **Piksel** seçeneği piksel görünümünü ve odak efektini açıp kapatır. Piksel görünümünde sahne 80 renklik sabit bir paletle, yere sabitlenmiş hafif bir titreşim deseniyle çizilir. Palet, oyunun bölge, gün saati ve mevsim görüntülerinden OKLab uzayında kümelenerek çıkarıldı ve `art/palette_lut.png` içinde 32×32×32 arama tablosu olarak durur. Kamera piksel ızgarasına oturtulur; kalan kesir filtrede kaydırılır, böylece duran nesneler kayarken titremez. Güneş ışığı sıcak, gölge dolgusu serindir; görüşün uzak kenarı hafif pusa karışır. Ekran düğmeleri her iki görünümde de tam çözünürlükte kalır.
 
-## Karaçam Ormanı ve Boztepe Dağları
-
-Çam Vadisi’nde, yeşil tabelanın olduğu kavşaktan ana yoldan batıya, toprak orman yoluna sap. Yol sık çam ve yapraklı ağaçların arasından Boztepe Dağları’na tırmanır ve kereste kampında biter. Yolun iki yanındaki dağlar yükselir, yüksek tepelerde yazın da kar kalır. Bölgenin güneyini ve batısını sırtlar kapatır.
-
-Yol kenarındaki fidanlar ve turuncu bantlı işaret direkleri çarpınca devrilir. Odun yığınları sert darbede dağılır. Yola bakan yamaçtaki ahşap yangın gözetleme kulesi birkaç sert darbeden sonra yıkılır. Kampta bir kulübe, bir hızar sundurması ve odun yığınları vardır. Devrik kütükler ve büyük kayalar arabayı durdurur. **Aracı toparla** her şeyi eski haline getirir.
-
 ## Karda sürüş
 
-**Karda Sürüş** ile Akçam Geçidi’ne doğrudan gidebilirsin. Hikâyedeki konumun korunur. Yolun sıkışmış karında hızlanmak açıklıktaki derin kara göre daha kolaydır. Gaz verirken dönüşe gir, kısa süre el frenine dokun ve arka aks kayarken ters yöne kısa bir düzeltme yap.
+**Karda sürüş** seni en yakın karlı yola götürür. Yolun sıkışmış karında hızlanmak açıklıktaki derin kara göre daha kolaydır. Gaz verirken dönüşe gir, kısa süre el frenine dokun ve arka aks kayarken ters yöne kısa bir düzeltme yap.
 
-Ön ve arka aksın yanal kayması, gazla patinaj, fren yükü ve zemin tutuşu ayrı hesaplanır. Kum, toprak, çakıl, parke ve çim zeminleri farklı tutuş, yuvarlanma direnci ve çekiş verir. Beş vitesli otomatik şanzıman binek araç gibi uzun viteslidir: sert hızlanmada yaklaşık 5200 devirde, sabit seyirde 3300 devirde vites büyütür; düz yolda son hızda motor 4000 devir civarındadır. Virajda ve kayarken vites tutulur. Panelde vites ve devir çubuğu görünür. Kum tepelerinin sırtlarında hızlı giden araba kısa süre havalanır; havadayken tutuş, iz ve toz kesilir, inişte süspansiyon çöker. Kumsal hattı düz kalır. Çarpışmada gövde, köşeleri hafif yuvarlatılmış bir dikdörtgendir; köşeden sürtünme arabayı döndürür. Dijital kontroller için dönüş desteği bulunur. Kar sıkışması 12,5 cm aralıklı hücrelere işlenir. Derinlik, teker direncini, süspansiyonu ve savrulan kar miktarını etkiler. Oluklar zeminde gölgelendirmeyle çizilir. Yakındaki 9 alan ekrana aktarılır, son 40 alan bellekte kalır. Yeniden başlatma veya ana menüye dönüş izleri temizler.
+Ön ve arka aksın yanal kayması, gazla patinaj, fren yükü ve zemin tutuşu ayrı hesaplanır. Kum, toprak, çakıl, parke, çim ve çamur zeminleri farklı tutuş, yuvarlanma direnci ve çekiş verir. Beş vitesli otomatik şanzıman binek araç gibi uzun viteslidir: sert hızlanmada yaklaşık 5200 devirde, sabit seyirde 3300 devirde vites büyütür; düz yolda son hızda motor 4000 devir civarındadır. Virajda ve kayarken vites tutulur. Panelde vites ve devir çubuğu görünür. Tepe sırtlarında hızlı giden araba kısa süre havalanır; havadayken tutuş, iz ve toz kesilir, inişte süspansiyon çöker. Çarpışmada gövde, köşeleri hafif yuvarlatılmış bir dikdörtgendir; köşeden sürtünme arabayı döndürür. Dijital kontroller için dönüş desteği bulunur. Kar sıkışması 12,5 cm aralıklı hücrelere işlenir. Derinlik, teker direncini, süspansiyonu ve savrulan kar miktarını etkiler. Oluklar zeminde gölgelendirmeyle çizilir. Yakındaki 9 alan ekrana aktarılır, son 40 alan bellekte kalır. Yeniden başlatma veya ana menüye dönüş izleri temizler.
 
 ## Saha kayıtları
 
@@ -123,19 +120,19 @@ Son komut yaklaşık 14 saniyelik otomatik sürüşü açar. Normal açılışta
 - `drive/panels.gd` darbe konumu ve hızın normal bileşeniyle kaportayı büker. Ön darbe motoru, yanal darbe rot ayarını etkiler. Darbe hangi köşeye geldiyse o köşenin süspansiyonu eğilir: eğik ön aks daha az döner ve tutar, eğik arka aks kuyruğu gevşetir. Hasarlı motor gaz altında tekler, son hızı düşer, kaputtan duman çıkar ve sesi titrer. Sert inişler süspansiyonu her köşede biraz eğer. Yeniden başlatmak aracı onarır.
 - `drive/handling.gd` saniyede 120 sabit adımla yatay hız, yanal tutuş, kayma, fren, eğim ve çarpışmayı hesaplar. Motor ve lastik değerleri görüntüye göre yaklaşık ayarlandı. Tekerlek yükseklikleri ve gövde eğimi araziyi takip eder. Gövde yüksekliği yerçekimiyle hesaplanır, sırtlarda araba havalanabilir. Takla fiziği yok.
 - `drive/engine_audio.gd` motor döngülerini devir ve gaza, lastik sesini zemin türü, kayma ve kara göre karıştırır. Havadayken lastik sesi kesilir. Gece cırcır böcekleri duyulur.
-- `world/land.gd` ile `world/scenery.gd` kıyı, kum tepeleri, kayalar ve kulübeyi üretir. Derin suya doğru yaklaşık 2,5 metrelik sınır ve düşük hızda kıyıya dönüş yardımı bulunur. Haritanın dış kenarlarında sürüş sınırı vardır.
+- `world/land.gd` ve `world/chunk.gd` dünyayı üretir (yukarıya bak). Derin suya doğru yaklaşık 2,5 metrelik sınır ve düşük hızda kıyıya dönüş yardımı bulunur. Bataklık havuzları sığdır, arabayı yavaşlatır ama tutmaz.
 - `world/flora.gd` çam, yapraklı ağaç ve kaya modellerini düz yüzlü olarak üretir. Kar örtüsü, sonbahar rengi, kışın yaprağını döken ağaçlar ve kayalardaki yosun `world/objects.gdshader` içinde mevsime ve yüzeyin yukarı bakışına göre hesaplanır. Kış vadiye indiğinde ağaçlar da karlanır.
 - Yağan kar `drive/touch.gd` içinde ekrana düz taneler olarak çizilir. Taneler üç derinlikte düşer, rüzgârla salınır ve kamera kayınca dünyada yerinde kalır. Piksel görünümünde piksel ızgarasına oturur, gece sönükleşir.
-- `world/weather.gd` kar fırtınalarını yönetir. Fırtınalar birkaç dakikada bir gelip geçer. Yağan kar biriktikçe kar çizgisi vadiye iner, yazın Çam Vadisi bile beyazlaşır. Teker izleri dolar, park halindeki arabanın tavanı ve kaputu kar tutar, araba hızlanınca kar savrulur. Fırtına dinince taze kar erir, kışın daha yavaş. Biriken kar tutuşu ve izleri fizikte de değiştirir.
+- `world/weather.gd` kar fırtınalarını yönetir. Fırtınalar birkaç dakikada bir gelip geçer. Yağan kar biriktikçe kar çizgisi vadiye iner, yazın vadiler bile beyazlaşır. Teker izleri dolar, park halindeki arabanın tavanı ve kaputu kar tutar, araba hızlanınca kar savrulur. Fırtına dinince taze kar erir, kışın daha yavaş. Biriken kar tutuşu ve izleri fizikte de değiştirir.
 - `drive/cloud.gd` ön ve arka teker izleri ile iki ayrı toz kaynağını yönetir. Bellek kullanımı için eski izler sırayla silinir. Kum yüzeyi kalıcı olarak oyulmaz.
-- `tests/check.gd` 90 kontrol içerir. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
+- `tests/check.gd` 107 kontrol içerir. Yerleri sabit koordinatla değil, üretici sorgularıyla bulur: biyom dağılımı, yol ağı, parça yükleme ve silme, belirlenimcilik, zeminler, yürüyüş, kırılabilir nesneler ve hava. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
 
 ## Performans
 
 - Piksel görünümü açıkken 3D sahne tam olarak filtrenin satır sayısında çizilir; her çizim pikseli bir palet pikselidir. iPhone XS Max’te bu ekran yüksekliğinin yaklaşık dörtte biridir. Arayüz tam çözünürlükte kalır. Bu görünümde MSAA kapanır ve deniz parıltısı eşiği düşük çözünürlüğe göre ayarlanır. Piksel görünümü kapalıyken sahne tam çözünürlükte, 2x MSAA ile çizilir.
 - Kaporta ezikleri `drive/car.gdshader` içinde hesaplanır. Bir darbe yalnızca ezik listesini günceller, araç modeli yeniden kurulmaz.
 - Ev duvarı hasarı `world/house.gdshader` içinde hesaplanır. Hasarsız evler ortak bir malzeme kullanır, böylece shader açılışta derlenir. Bir darbe yalnızca o evin iz listesini günceller.
-- Pusudaki görüş hattı 25 cm aralıklı örneklemeyi korur. Hattın yakınından geçmeyen engeller örneklemeden önce elenir.
+- Dünya parçaları `WorkerThreadPool` ile arka planda üretilir, ana iş parçacığında karede en fazla iki parça sahneye eklenir. Bu makinede bir parça yaklaşık 50 ms sürer, sahne açılışı yaklaşık 0,3 sn.
 - Lastik izlerinin her parçası tek çizim çağrısıdır. Açık iz karede en fazla bir kez kurulur. Toz ve kar parçacıkları tek arabellekle güncellenir. En fazla 352 toz bulutu tutulur.
 - Ot öbekleri, küçük taşlar ve yol kenarı süsleri gölge düşürmez. Kamera 20 m’den başlar ve gölge alanı 76 m’de biter.
 - Işık ve mevsim değerleri fizik adımında ilerler. Shader değerleri her çizilen karede bir kez gönderilir.

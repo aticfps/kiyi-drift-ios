@@ -1,7 +1,7 @@
 extends Node3D
 const L=preload("res://world/land.gd")
 var sim=preload("res://drive/handling.gd").new()
-var scene=preload("res://world/scenery.gd").new()
+var scene=preload("res://world/world.gd").new()
 var car=preload("res://drive/coupe.gd").new()
 var dust=preload("res://drive/cloud.gd").new()
 var birds=preload("res://world/gulls.gd").new()
@@ -31,12 +31,7 @@ var config=ConfigFile.new()
 var engine_audio
 var sea:AudioStreamPlayer
 var snow_start=false
-var story=false
-var stage=0
-var chapter=0
-var secured=false
-var radio_hint=0.
-var ambush=preload("res://drive/ambush.gd").new()
+var walker=preload("res://drive/walker.gd").new()
 var pixel=ColorRect.new()
 var pixel_style=true
 var total_slide=0.
@@ -44,15 +39,6 @@ var cycle=.26
 var season=0
 var leaves=0.
 var seasons=["Yaz","Sonbahar","Kış","İlkbahar"]
-var route=[Vector2(L.road(159.),159.),Vector2(L.road(217.),217.),Vector2(L.road(305.),305.),Vector2(L.road(424.),424.)]
-var objectives=["Dereköy’e git","Ormancı evini bul","Akçam rölesini aç","Karakaya’ya ulaş"]
-var titles=["SON FREKANS","PUSU","ORMANCI EVİ","KARDAKİ SES","KARAKAYA"]
-var notes=[
-	["Kıyı telsizinde üç gündür sessizlik var.","Sonra kayıp kardeşin Ece’nin sesi geliyor.","“Abi, Dereköy’deki vericiyi bul.”"],
-	["İki yağmacı Ece’nin telsizini aldı.","Araçtan in, siper al ve ateş et.","Telsizi alıp arabaya dön."],
-	["Pili çantana koydun. Masadaki haritada","Akçam Geçidi işaretli. Ece’nin el yazısı…","“Röleyi açarsan beni duyarsın.”"],
-	["Röleye pili taktın. Telsiz cızırdıyor.","“Abi, Karakaya istasyonundayım.","Gelirken ana yoldan ayrılma.”"],
-	["Kapı açık. Kayıt cihazında Ece’nin sesi","başa sarıyor. Bütün mesajlar eski.","Sonra telsizden bir fısıltı… “Abi?”"]]
 var distant
 var wind
 var gull
@@ -106,8 +92,8 @@ func _ready():
 	birds.build(scene.mat)
 	add_child(dust)
 	add_child(fx)
-	add_child(ambush)
-	ambush.setup(self)
+	add_child(walker)
+	walker.setup(self)
 	var grade=CanvasLayer.new()
 	grade.layer=0
 	add_child(grade)
@@ -142,8 +128,6 @@ func _ready():
 		hud.action.connect(on_action)
 		hud.music=sound
 		hud.game=self
-		chapter=clampi(config.get_value("driver","chapter",0),0,route.size())
-		secured=config.get_value("driver","secured",false)
 		pixel_style=config.get_value("driver","pixel",true)
 		cycle=config.get_value("driver","cycle",.26)
 		season=clampi(config.get_value("driver","season",0),0,3)
@@ -152,10 +136,37 @@ func _ready():
 	else:on_action("home")
 	print("SCENE_READY ms=",Time.get_ticks_msec()-begin," solids=",sim.surfaces.size())
 
+# Where a mode starts: a gravel road near the world origin, or the nearest snowy road.
+var spawns={}
+func spawn(kind:String)->Array:
+	if spawns.has(kind):return spawns[kind]
+	var spot=L.road_spot(Vector2.ZERO,L.GRAVEL)
+	if kind=="snow":spot=snowy_road()
+	elif kind=="beach":
+		var q=L.find(spot[0],24.,60,func(q):
+			var d=L.shore_distance(q)
+			return d>3. and d<6. and L.snow(q,0.)<.1)
+		if q!=Vector2.INF:spot=[q,L.shore_normal(q).orthogonal()]
+	spawns[kind]=spot
+	return spot
+
+func snowy_road()->Array:
+	for ring in 12:
+		for dx in range(-ring,ring+1):
+			for dy in range(-ring,ring+1):
+				if maxi(absi(dx),absi(dy))!=ring:continue
+				for e in L.edges_of(dx,dy):
+					var pts:PackedVector2Array=e.pts
+					for k in range(2,pts.size()-2,3):
+						if L.snow(pts[k],0.)>.97:return [pts[k],(pts[k+1]-pts[k]).normalized()]
+	return L.road_spot(Vector2.ZERO)
+
+func place_car(spot:Array):
+	sim.reset(spot[0],Vector2.UP.angle_to(spot[1]))
+	scene.update(spot[0],70.)
+
 func restart(beach=false):
-	stage=chapter if story else 0
-	ambush.exit()
-	radio_hint=0.
+	walker.exit()
 	camera.rotation=Vector3(deg_to_rad(-53.),0.,0.)
 	fx.reset()
 	scene.settlement.restore(scene)
@@ -172,14 +183,7 @@ func restart(beach=false):
 	distance=0.
 	grace=0.
 	if hud:hud.reset_input()
-	sim.reset(Vector2(18,L.shore(18)+10) if beach else Vector2(-1,68),-1.48 if beach else .29)
-	if snow_start:
-		sim.reset(Vector2(33.,370.),-.68)
-	if story:
-		var z=81. if stage==0 else route[stage-1].y
-		var spawn=Vector2(-5,81) if stage==0 else route[stage-1]
-		var tangent=Vector2(L.road(z+3.)-L.road(z),3.)
-		sim.reset(spawn,Vector2.UP.angle_to(tangent))
+	place_car(spawn("snow" if snow_start else ("beach" if beach else "free")))
 	car.pose(sim.p,sim.yaw,0.,0.,0.,0.,.01,true)
 	sky(0.)
 	dust.clear()
@@ -188,6 +192,21 @@ func restart(beach=false):
 	camera.position=aim+camera.basis.z*53.
 	car.reset_physics_interpolation()
 	jump_camera()
+
+# Aracı toparla: the car is mended and set straight where it stands; the world stays.
+func recover():
+	fx.reset()
+	car.panels.repair()
+	car_snow=0.
+	scene.settlement.restore(scene)
+	var here=sim.p
+	var road=L.road_at(here)
+	var dir=Vector2(road[4],road[5]) if absf(road[0])<30. else Vector2.UP.rotated(sim.yaw)
+	if L.dist(here)<1.:here=L.road_spot(here)[0]
+	sim.reset(here,Vector2.UP.angle_to(dir))
+	car.pose(sim.p,sim.yaw,0.,0.,0.,0.,.01,true)
+	dust.clear()
+	car.reset_physics_interpolation()
 
 func controls():
 	gas=float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))-float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))
@@ -217,10 +236,10 @@ func _physics_process(dt):
 	advance(dt)
 	scene.settlement.tick(dt)
 	fx.tick(dt)
-	if ambush.active:
+	stream()
+	if walker.active:
 		step_on_foot(dt)
 		return
-	radio_hint=maxf(0.,radio_hint-dt)
 	controls()
 	var velocity=sim.v
 	sim.step(dt,gas,steer,braking)
@@ -280,14 +299,6 @@ func _physics_process(dt):
 	shake=move_toward(shake,0.,dt*.91)
 	camera.position+=Vector3(sin(sim.elapsed*78.),0,cos(sim.elapsed*97.))*shake
 	camera.size=lerpf(camera.size,22.+sim.v.length()*.116,1.-exp(-dt*2.7))
-	if story and stage<route.size() and sim.p.distance_to(route[stage])<6.:
-		stage+=1
-		if stage==1:
-			secured=false
-			sim.v=Vector2.ZERO
-			sim.turn=0.
-		chapter=stage
-		present_note()
 	if hud:hud.queue_redraw()
 	if preview and "trace" in args and Engine.get_physics_frames()%60==0:
 		print("%.2f | %6.2f,%6.2f | %.2f speed %.1f angle %.2f slip %.2f" % [sim.elapsed,sim.p.x,sim.p.y,L.dist(sim.p),sim.v.length(),sim.yaw,sim.slip])
@@ -296,7 +307,7 @@ func _physics_process(dt):
 func _process(dt):
 	place_camera()
 	var near=1.-smoothstep(2.,43.,L.dist(sim.p))
-	wind.volume_db=linear_to_db(.00001+.59*smoothstep(112.,252.,sim.p.y))
+	wind.volume_db=linear_to_db(.00001+.59*maxf(smoothstep(12.,55.,aim.y),smoothstep(230.,300.,L.chill(sim.p,sim.winter))))
 	sea.volume_db=linear_to_db(maxf(.00001,.66*near))
 	gull.volume_db=linear_to_db(maxf(.00001,.62*near))
 	distant.volume_db=linear_to_db(maxf(.00001,.49*near))
@@ -306,10 +317,11 @@ func _process(dt):
 		if DisplayServer.get_name()!="headless":birdsound.play()
 		call_timer=randf_range(23.,38.)
 	if not paused:paint()
-	if paused or ambush.active:
+	if not paused:scene.collect()
+	if paused or walker.active:
 		engine_audio.silence()
 		return
-	if sim.p.y>125.:sim.pack.upload(scene.coast,sim.p,dt)
+	if sim.frost>.01 or not sim.pack.tiles.is_empty():sim.pack.upload(scene.coast,sim.p,dt)
 	dust.draw_puffs()
 
 	if preview and sim.elapsed>13.9:
@@ -323,8 +335,6 @@ func save_prefs():
 	if DisplayServer.get_name()=="headless":return
 	config.set_value("driver","best",best)
 	config.set_value("driver","sound",sound)
-	config.set_value("driver","chapter",chapter)
-	config.set_value("driver","secured",secured)
 	config.set_value("driver","pixel",pixel_style)
 	config.set_value("driver","season",season)
 	config.set_value("driver","cycle",cycle)
@@ -405,9 +415,6 @@ func paint():
 	var sun=Vector3(.22,.31,.53).lerp(Vector3(1.,1.,1.),bright)
 	sun+=Vector3(.26,.055,-.075)*(1.-smoothstep(.0,.4,absf(noon)))
 	if hud and hud.mode=="home":sun=Vector3.ONE
-	if ambush.active and not ambush.roam:
-		sun*=Vector3(.89,.82,.8)
-	foot_light()
 	car.panels.material.set_shader_parameter("snow_on",car_snow)
 	dust.set_light(sun)
 	pixel.material.set_shader_parameter("haze",Vector3(.78,.83,.92)*sun)
@@ -422,43 +429,26 @@ func paint():
 func lit():
 	return [scene.mat,scene.coast,car.panels.material,scene.settlement.intact]+scene.settlement.damaged
 
-func present_note():
-	if stage==1 and secured:
-		titles[1]="DEREKÖY"
-		notes[1]=["Telsizi aldın. Ece’nin son kaydı","ormancı evinin frekansında.","“Pili orada bıraktım.”"]
-	elif stage==1:
-		titles[1]="PUSU"
-		notes[1]=["İki yağmacı Ece’nin telsizini aldı.","Araçtan in, siper al ve ateş et.","Telsizi alıp arabaya dön."]
-	paused=true
-	hud.reset_input()
-	hud.mode="note"
-	inspect_car()
-	save_prefs()
-	hud.queue_redraw()
-
 func inspect_car():
 	camera.size=8.2
 	camera.position=L.xyz(sim.p,.8)+camera.basis.z*53.-Vector3(2.8,0,0)
 	jump_camera()
 func on_action(what:String):
 	hud.reset_input()
-	if what=="play" and needs_foot() and not ambush.active:what="leave"
-	if what=="restart" and ambush.active:what="board" if ambush.roam else "leave"
+	if what=="restart" and walker.active:what="board"
 	match what:
 		"pixel":
 			pixel_style=not pixel_style
 			save_prefs()
 		"leave":
-			if needs_foot() or can_walk():change_seat(false)
+			if can_walk():change_seat(false)
 		"board":
-			if ambush.active and (ambush.roam or ambush.can_board()):change_seat(true)
+			if walker.active and walker.can_board():change_seat(true)
 		"home":
 			snow_start=false
-			story=false
 			paused=true
 			hud.mode="home"
-			restart()
-			sim.reset(Vector2(48,L.shore(48)+3.6),-2.18)
+			restart(true)
 			car.pose(sim.p,sim.yaw,.42,0.,0.,0.,.01,true)
 			camera.size=7.6
 			camera.position=L.xyz(sim.p,.82)+camera.basis.z*53.-Vector3(2.65,0,.35)
@@ -467,7 +457,7 @@ func on_action(what:String):
 		"pause":
 			paused=true
 			hud.mode="pause"
-			if not ambush.active:inspect_car()
+			if not walker.active:inspect_car()
 			save_prefs()
 		"play":
 			camera.size=22.+sim.v.length()*.116
@@ -475,23 +465,28 @@ func on_action(what:String):
 			jump_camera()
 			paused=false
 			hud.mode="drive"
-			if ambush.active:
+			if walker.active:
 				hud.mode="foot"
 				view_on_foot(0.,true)
-		"story","free","snow","restart":
-			if what!="restart":snow_start=what=="snow"
-			if what!="restart":story=what=="story"
-			if what=="story" and chapter>=route.size():chapter=0
+		"free","snow":
+			snow_start=what=="snow"
 			paused=false
 			hud.mode="drive"
 			restart()
-			if what=="story" or needs_foot():present_note()
+		"restart":
+			paused=false
+			hud.mode="drive"
+			recover()
+			camera.size=22.
+			aim=L.xyz(sim.p)
+			camera.position=aim+camera.basis.z*53.
+			jump_camera()
 		"sound":
 			sound=not sound
 			hud.music=sound
 			save_prefs()
 	pixel.visible=pixel_style and hud.mode!="home"
-	pixel.material.set_shader_parameter("lines",234. if ambush.active else 307.)
+	pixel.material.set_shader_parameter("lines",234. if walker.active else 307.)
 	fit_resolution()
 	pixel.material.set_shader_parameter("hurt",0.)
 	sky(0.)
@@ -524,6 +519,7 @@ func _notification(what):
 		if is_instance_valid(hud) and is_node_ready() and not paused:on_action("pause")
 
 func shutdown():
+	scene.shutdown()
 	fx.reset()
 	paused=true
 	engine_audio.stop()
@@ -533,35 +529,27 @@ func shutdown():
 	get_tree().quit()
 
 func _exit_tree():
+	scene.shutdown()
 	if hud!=null:save_prefs()
 	if is_instance_valid(engine_audio):engine_audio.stop()
 	for s in [sea,wind,distant,gull]:
 		if is_instance_valid(s):s.stop()
 
 func view_on_foot(dt,instant=false):
-	var waypoint=ambush.waypoint()
-	var follow=ambush.hero.p+(waypoint-ambush.hero.p).limit_length(12.)*.38
-	var target=L.xyz(follow,.81)
+	var target=L.xyz(walker.hero.p,.81)
 	aim=target if instant else aim.lerp(target,1.-exp(-dt*8.))
-	camera.rotation=Vector3(deg_to_rad(-44.),ambush.YAW,0.)
+	camera.rotation=Vector3(deg_to_rad(-44.),walker.YAW,0.)
 	camera.size=13.2
 	camera.position=aim+camera.basis.z*53.
 	if instant:jump_camera()
-	pixel.material.set_shader_parameter("hurt",ambush.hurt*2.)
 
 func step_on_foot(dt):
 	var move=hud.stick
 	var keys=Input.get_vector("ui_left","ui_right","ui_up","ui_down")
 	keys+=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
 	if keys.length()>.01:move=keys
-	var shoot=hud.firing or Input.is_key_pressed(KEY_SPACE)
-	ambush.step(dt,self,move,shoot)
+	walker.step(dt,self,move)
 	view_on_foot(dt)
-	if ambush.hero.hp<=0:
-		hud.mode="down"
-		hud.reset_input()
-		paused=true
-		fx.reset()
 	hud.queue_redraw()
 
 func change_seat(boarding):
@@ -569,39 +557,26 @@ func change_seat(boarding):
 	fx.reset()
 	paused=false
 	if boarding:
-		var roaming=ambush.roam
-		if not roaming:
-			secured=true
-			radio_hint=5.
-		ambush.exit()
+		walker.exit()
 		camera.rotation=Vector3(deg_to_rad(-53.),0.,0.)
 		camera.size=22.
 		aim=L.xyz(sim.p)
 		camera.position=aim+camera.basis.z*53.
 		jump_camera()
 		hud.mode="drive"
-		if not roaming:save_prefs()
 	else:
 		dust.clear()
 		hud.mode="foot"
-		ambush.start(self,not needs_foot())
+		walker.start(self)
 		view_on_foot(0.,true)
 
-func needs_foot():
-	return story and stage==1 and not secured
-
-# Sandbox: step out anywhere once the car has nearly stopped. Story keeps its own flow.
+# Step out anywhere once the car has nearly stopped.
 func can_walk():
-	return not story and not ambush.active and not paused and hud!=null and hud.mode=="drive" and sim.v.length()<2.5
+	return not walker.active and not paused and hud!=null and hud.mode=="drive" and sim.v.length()<2.5
 
-func foot_light():
-	var pos=Vector3.ZERO
-	var flash=0.
-	if ambush.active:
-		for actor in [ambush.hero]+ambush.foes:
-			if actor.pulse>flash:
-				flash=actor.pulse
-				pos=L.xyz(actor.p+actor.aim*.99,1.2)
-	for mat in lit():
-		mat.set_shader_parameter("street",Vector2(float(ambush.lamps[0].health>0.),float(ambush.lamps[1].health>0.)))
-		mat.set_shader_parameter("flash",Vector4(pos.x,pos.y,pos.z,flash*11.))
+# Chunks follow the camera target; the car sees the solids they bring.
+var stream_tick:=0
+func stream():
+	stream_tick+=1
+	if stream_tick%6==0:scene.update(Vector2(aim.x,aim.z))
+	sim.solids_version=scene.version

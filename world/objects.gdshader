@@ -14,7 +14,7 @@ void fragment(){
 	if(kind>.5){
 		float lum=dot(c,vec3(.3,.59,.11));
 		// Same snow line as the ground in world/coast.gdshader, with a ragged edge.
-		float line=smoothstep(264.,322.,pos.z+9.*sin(pos.x*.07)+winter*117.+smoothstep(-150.,-215.,pos.x)*max(0.,pos.y-20.)*3.2+fresh*75.+7.*sin(pos.x*.37+pos.z*.29)+4.*sin(pos.x*1.3-pos.z*.9));
+		float line=smoothstep(264.,322.,UV2.x+winter*117.+fresh*75.+7.*sin(pos.x*.37+pos.z*.29)+4.*sin(pos.x*1.3-pos.z*.9));
 		if(kind<1.5){
 			vec3 autumn=mix(vec3(.86,.46,.13),vec3(.72,.2,.11),UV.y);
 			autumn=mix(autumn,vec3(.88,.7,.2),step(.78,UV.y));
@@ -27,7 +27,7 @@ void fragment(){
 			c=mix(c,vec3(.74,.55,.3)*lum*1.7,fall*.6);
 		}else if(kind>2.5){
 			// Moss on the tops of shaded rocks away from the coast.
-			float moss=smoothstep(.45,.9,up_normal.y)*smoothstep(125.,150.,pos.z)*(1.-line);
+			float moss=smoothstep(.45,.9,up_normal.y)*(1.-line);
 			c=mix(c,vec3(.36,.42,.26)*(lum*2.4),moss*.3);
 		}
 		float facing=up_normal.y+.18*sin(pos.x*3.1+pos.z*2.3);

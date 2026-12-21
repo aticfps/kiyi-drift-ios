@@ -8,6 +8,9 @@ var tint:=Color.WHITE
 # (0 plain, 1 leaves, 2 needles, 3 rock, 4 grass), y a per-object random value.
 var tag:=Vector2.ZERO
 var uvs:=PackedVector2Array()
+# Per-vertex UV2.x: how cold the place is (land.gd chill_at), for snow on objects.
+var chill:=0.
+var uv2s:=PackedVector2Array()
 
 func tri(a:Vector3,b:Vector3,c:Vector3,col:Color):
 	var n=(b-a).cross(c-a).normalized()
@@ -19,6 +22,7 @@ func tri(a:Vector3,b:Vector3,c:Vector3,col:Color):
 		normals.append(n)
 		colors.append(color)
 		uvs.append(tag)
+		uv2s.append(Vector2(chill,0.))
 
 func quad(a:Vector3,b:Vector3,c:Vector3,d:Vector3,col:Color):
 	tri(a,b,c,col)
@@ -58,6 +62,7 @@ func mesh() -> ArrayMesh:
 	a[Mesh.ARRAY_NORMAL]=normals
 	a[Mesh.ARRAY_COLOR]=colors
 	a[Mesh.ARRAY_TEX_UV]=uvs
+	a[Mesh.ARRAY_TEX_UV2]=uv2s
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
 	return m
 
@@ -68,3 +73,9 @@ func put(parent:Node,mat:Material,shadow:=true) -> MeshInstance3D:
 	if not shadow:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(node)
 	return node
+
+# Rotate and move everything added since `from` about `pivot` (a local build frame).
+func place(from:int,pivot:Vector3,basis:Basis,at:Vector3):
+	for i in range(from,verts.size()):
+		verts[i]=basis*(verts[i]-pivot)+at
+		normals[i]=basis*normals[i]

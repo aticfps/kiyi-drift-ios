@@ -1,120 +1,123 @@
 Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
-
+Biomes { "dağ": 262, "ova": 400, "bozkır": 31, "bataklık": 89, "yayla": 34, "orman": 362, "kıyı": 43 } water 379/1600
+PASS every biome appears within 6 km
+PASS sea and lakes cover a fair share, not most
+PASS hamlets, villages and towns
+Road network: 143 of 147 linked cells reachable, steepest 0.3
+PASS roads join settlements into one network
+PASS road grades stay drivable
+PASS road layout is cached and stable
+PASS chunks are deterministic
+PASS the world goes on 25 km out
+PASS towns and their countryside are named
+PASS snow on the heights, winter brings it down
+Ground spots grass (18.0, 0.0) sand (101.8234, -101.8234) dirt (-423.6992, -84.27899) gravel (-363.8699, -503.2293) paving (-387.6335, 596.038) mud (-794.1125, 464.527)
+PASS all six ground types exist
+PASS a long gravel road near the start
 PASS acceleration
 PASS lateral slide
 PASS handbrake
-PASS water edge recovery
+PASS water edge holds the car
 PASS obstacle collision
 PASS front corner clips a post and turns the car
 PASS corner hit bends that corner only
+Top speed healthy 19.3 hurt 14.8
 PASS engine damage caps speed and stutters
 PASS bent rear corners loosen the tail
 PASS hard landing bends the suspension
 PASS reset straightens the car
 PASS automatic gearbox climbs through the gears
+Road drive hops 0 widest 1.1 m
+PASS a gravel road can be driven end to end
 PASS gear held through a drift
-PASS beach line stays planted
+Ground grip slide/speed: paving 5.6/21.0 grass 8.1/17.4 mud 13.5
+PASS paving grips and grass drags
+PASS swamp mud bogs the car down
 PASS engine idles, opens up on throttle and follows rpm gently
 PASS tyres squeal on paving and scrub on sand
+PASS mud has its own rolling sound
 PASS airborne wheels fall silent, crickets at night
-PASS dune crests throw the car briefly
-PASS ground types follow painted surfaces
-PASS paving grips and grass drags
-PASS forest track is packed dirt and climbable
-PASS mountains rise beside the track
-PASS forest and mountain region names
-PASS snow holds on high ground in summer
-PASS drive the forest track to the logging camp
-PASS western region is walled in
-SCENE_READY ms=2467 solids=2377
-Menu home (896.0, 414.0) true
+Generator and handling checks 4062 ms
+SCENE_READY ms=244 solids=168
 PASS minor bump uses single recorded panel impact
 PASS chatter suppressed
 PASS pole break with crunch and delayed glass
 PASS broken glass stays broken
 PASS glancing contact uses metal friction
 PASS reset cancels audio tails
-Braking from 14 m/s, sand 5.29 m, snow 8.03 m
-PASS snow braking
-Slip 0.5 s after steering, sand 7.48, snow 15.78, snow with countersteer 9.99
-PASS progressive rear breakaway on sand and snow
-PASS opposite lock arrests slide
-PASS snow shortcut leaves story untouched
-PASS snow falls in the pass
-PASS no snow on the coast
-PASS clear run into powder
-PASS snow chunks replace beach spray
-Printed depth 0.92156862745098 center 0.0 residual 0.2121568627451
-PASS four wheels compress snow and reduce resistance on retrace
-PASS track texture aligned with physics
-PASS restart restores fresh powder
-PASS storm snow builds up down the valley
-PASS fresh snow melts after the storm
-PASS storms come and go
-PASS falling snow fills the ruts
-PASS snow settles on the parked car and blows off
-PASS weather reaches the shaders
-PASS restart clears the car
 PASS landscape menu
-PASS story hidden from sandbox menu
+PASS sandbox menu: free and snow
 PASS free drive
-PASS no stepping out at speed
-PASS step out anywhere without combat
-PASS sandbox walk, no weapons
-PASS walk anywhere with nearby solids only
-PASS sea stops the walker
-PASS car waits where it was left
-PASS boarding keeps story save untouched
+PASS start on a gravel road with the ground around it
+Streaming: 25 chunks, 848 solids, 0 breakables, jump 1289 ms, avg chunk 45 ms
+PASS chunks load around the car and unload behind
+PASS unloading removes exactly its solids and objects
+PASS the car collides with streamed solids
+Drove 268.0 m, frames without ground 60 m ahead: 0
+PASS ground is ready ahead of the car
 PASS steering with throttle
 PASS three finger handbrake
 PASS reverse
 PASS release
 PASS inspection
 PASS resume
+PASS no stepping out at speed
+PASS step out anywhere
+Walked 5.3 m in 1 s
+PASS walk away from the car
+PASS walk anywhere with nearby solids only
+PASS water stops the walker
+PASS car waits where it was left
+PASS ARACA DÖN boards the car
+PASS houses and poles stand in a village
 PASS impact deforms nose and harms engine
-PASS no repeated damage at rest
-PASS repair
-PASS pole breaks and disconnects
-PASS line restored
-PASS forest breakables placed
-PASS sapling topples
-PASS log pile collapses
-PASS forest restored
-PASS fire tower takes more than one hit
-PASS fire tower restored
 PASS impact changes wall mesh
-PASS repair restores house
-PASS winter advances down valley
+PASS no repeated damage at rest
+PASS ARACI TOPARLA repairs the car and the house
+PASS pole breaks and falls
+PASS pole restored
+PASS saplings line forest tracks
+PASS sapling topples
+PASS log piles by forest tracks
+PASS log pile collapses
+PASS log pile restored
+PASS objects unload with their chunk
+Breakables before jump 19 after 0
+Braking from 14 m/s, sand 5.37 m, snow 7.76 m
+PASS snow braking
+Slip 0.5 s after steering, sand 9.00, snow 14.78, snow with countersteer 9.28
+PASS progressive rear breakaway on sand and snow
+PASS opposite lock arrests slide
+PASS snow mode starts on a snowy road
+PASS snow falls up high
+PASS no snow on the coast
+PASS an open snowfield to drive into
+Powder run 15.8 m/s frost 1.0 damage 0.0
+PASS clear run into powder
+PASS snow chunks replace spray
+Printed depth 1.0 center 0.0 residual 0.18
+PASS four wheels compress snow and reduce resistance on retrace
+PASS track texture aligned with physics
+PASS restart restores fresh powder
+PASS storm snow builds up below the snow line
+PASS fresh snow melts after the storm
+PASS storms come and go
+PASS falling snow fills the ruts
+PASS snow settles on the parked car and blows off
+PASS weather reaches the shaders
+PASS restart clears the car
+PASS winter follows autumn
 PASS night
-PASS opening story
-PASS no timeout after 95 seconds
-Chapter 1 (-30.68823, 153.0321)
-PASS left driver seat at relay
-PASS parked car blocks gunfire
-PASS line of sight matches full sampling
-PASS mobile simultaneous walk and shoot
-PASS resume on foot without ghost input
-foot (-28.95056, 153.1221) hp 6 foes 2 goal (-26.77568, 163.2871) ammo 1
-foot (-28.35107, 157.8494) hp 6 foes 0 goal (-27.52293, 164.2) ammo 6
-PASS shooters defeated and radio recovered
-PASS same car and chapter after reboarding
-Chapter 2 (-12.43146, 212.4692)
-Chapter 3 (39.8168, 299.0677)
-Chapter 4 (1.764823, 418.0829)
-PASS continuous story drive across all regions
-PASS free exploration after story
-PASS recovered radio persists on story resume
-PASS no early departure
-PASS enemy fire can stop player
-PASS retry resets encounter
 PASS disable pixel style
 PASS restore pixel style
 PASS camera blends the last two physics steps after a slow frame
 PASS pixel view renders 3D at filter resolution
-PASS clean return from ambush
-PASS resume chapter
+PASS clean return home
+PASS home screen on a beach
 PASS recorded coastal ambience
 PASS opposite landscape
+PASS an open field for doughnuts
+Doughnuts: puffs 1712 marks 612 distance 139.0 best drift 130.8 damage 0.0
 PASS tyre and dust emission
 PASS bounded particle and trail counts
 PASS one draw call per trail stretch

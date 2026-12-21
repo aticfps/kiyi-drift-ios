@@ -1,0 +1,284 @@
+extends RefCounted
+# Builds one 64 m chunk as plain data, safe on a worker thread: the ground mesh arrays,
+# two object batches (with and without shadows), fixed solids and breakable specs.
+# The same chunk key always gives the same result.
+const L=preload("res://world/land.gd")
+const Batch=preload("res://world/batch.gd")
+const Flora=preload("res://world/flora.gd")
+const Props=preload("res://world/props.gd")
+const SIZE:=64.
+const N:=32
+const STEP:=SIZE/N
+
+var rng=RandomNumberGenerator.new()
+var key:Vector2i
+var origin:Vector2
+var grid=[]
+var shadow=Batch.new()
+var flat=Batch.new()
+var solids=[]
+var props=[]
+var ground={}
+
+func build(k:Vector2i)->Dictionary:
+	key=k
+	origin=Vector2(k)*SIZE
+	rng.seed=hash(Vector3i(k.x,k.y,L.SEED))
+	sample_grid()
+	make_ground()
+	roadside()
+	scatter()
+	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props}
+
+# Samples on the vertex grid plus a one-vertex border for normals.
+func sample_grid():
+	grid.resize((N+3)*(N+3))
+	for j in N+3:
+		for i in N+3:
+			grid[j*(N+3)+i]=L.sample(origin+Vector2(i-1,j-1)*STEP)
+
+func at(i:int,j:int)->PackedFloat32Array:
+	return grid[(j+1)*(N+3)+i+1]
+
+# Nearest grid sample to a point inside the chunk.
+func near(p:Vector2)->PackedFloat32Array:
+	var q=((p-origin)/STEP).round()
+	return at(clampi(int(q.x),0,N),clampi(int(q.y),0,N))
+
+func make_ground():
+	var verts=PackedVector3Array()
+	var normals=PackedVector3Array()
+	var uv=PackedVector2Array()
+	var uv2=PackedVector2Array()
+	var colors=PackedColorArray()
+	var idx=PackedInt32Array()
+	for j in N+1:
+		for i in N+1:
+			var s=at(i,j)
+			var p=origin+Vector2(i,j)*STEP
+			verts.append(Vector3(p.x,s[0],p.y))
+			var dx=at(i+1,j)[0]-at(i-1,j)[0]
+			var dz=at(i,j+1)[0]-at(i,j-1)[0]
+			normals.append(Vector3(-dx/(2.*STEP),1.,-dz/(2.*STEP)).normalized())
+			var water=minf(s[1],maxf(s[10],-1.8))
+			uv.append(Vector2(water,clampf(s[7],-60.,60.)))
+			uv2.append(Vector2(s[2],s[8]))
+			colors.append(Color(s[3],s[4],s[5],s[6]))
+			if i<N and j<N:
+				var k=j*(N+1)+i
+				idx.append_array(PackedInt32Array([k,k+1,k+N+2,k,k+N+2,k+N+1]))
+	ground={"verts":verts,"normals":normals,"uv":uv,"uv2":uv2,"colors":colors,"idx":idx}
+
+func inside(p:Vector2)->bool:
+	return p.x>=origin.x and p.y>=origin.y and p.x<origin.x+SIZE and p.y<origin.y+SIZE
+
+# Segments of roads passing through this chunk, each once.
+func road_segments()->Array:
+	var seen={}
+	var out=[]
+	for bx in range(floori(origin.x/L.BUCKET),floori((origin.x+SIZE)/L.BUCKET)+1):
+		for by in range(floori(origin.y/L.BUCKET),floori((origin.y+SIZE)/L.BUCKET)+1):
+			for s in L.segments_near(Vector2(bx+.5,by+.5)*L.BUCKET):
+				var id=Vector4(s[0],s[1],s[2],s[3])
+				if seen.has(id):continue
+				seen[id]=true
+				out.append(s)
+	return out
+
+# Things placed along roads at fixed arc lengths, so neighbouring chunks agree.
+func roadside():
+	var houses=[]
+	for s in road_segments():
+		var a=Vector2(s[0],s[1])
+		var b=Vector2(s[2],s[3])
+		var length=a.distance_to(b)
+		if length<.01:continue
+		var dir=(b-a)/length
+		var side=dir.orthogonal()
+		var kind=int(s[6])
+		var arc=s[7]
+		var yaw=atan2(dir.y,dir.x)
+		for spacing in [11.,13.,21.,26.,42.,90.]:
+			var first=ceilf(arc/spacing)*spacing
+			var t=first
+			while t<arc+length:
+				var p=a+dir*(t-arc)
+				var n=int(t/spacing)
+				place_by_road(p,side,yaw,kind,spacing,n,houses)
+				t+=spacing
+
+func place_by_road(p:Vector2,side:Vector2,yaw:float,kind:int,spacing:float,n:int,houses:Array):
+	var flip=1. if n%2==0 else -1.
+	var town=L.nearest_node(p)
+	var in_town=not town.is_empty() and p.distance_to(town.p)<town.radius
+	match spacing:
+		11.:
+			# Young pines crowd forest tracks.
+			if kind!=L.DIRT or in_town:return
+			var q=p+side*flip*(4.+.8*L.hash2(n,int(p.x),5))
+			if inside(q) and near(q)[3]>.55 and L.hash2(n,int(p.y),6)<.5 and clear(q,3.8):props.append(Props.sapling(rng,q,near(q)[2]))
+		13.:
+			# Houses line the roads inside settlements.
+			if not in_town or p.distance_to(town.p)<12.:return
+			var q=p+side*flip*11.5
+			if not inside(q):return
+			var s=near(q)
+			if s[1]<8. or absf(L.road_at(q)[0])<9.:return
+			for h in houses:
+				if h.distance_to(q)<9.:return
+			if L.hash2(int(q.x),int(q.y),3)<.18:return
+			houses.append(q)
+			props.append(Props.house(rng,q,yaw+(PI if flip<0. else 0.),s[2],town.size>=3))
+		21.:
+			if kind!=L.PAVING or not in_town:return
+			var q=p+side*flip*5.2
+			if inside(q) and clear(q,4.9):props.append(Props.lamp(q,near(q)[2]))
+		26.:
+			if kind==L.DIRT or in_town:return
+			for f in [-1.,1.]:
+				var q=p+side*f*5.6
+				if inside(q) and clear(q,5.2):props.append(Props.post(q,near(q)[2]))
+		42.:
+			if kind!=L.GRAVEL or in_town:return
+			var q=p+side*7.5
+			if inside(q) and clear(q,7.):props.append(Props.power_pole(q,yaw,near(q)[2]))
+		90.:
+			var q=p+side*flip*8.5
+			if not inside(q) or in_town:return
+			var s=near(q)
+			if s[3]>.5 and clear(q,7.):props.append(Props.pile(rng,q,yaw+rng.randf_range(-.3,.3),2+n%2,s[2]))
+
+# Away from water and from any road but the one we are beside.
+func clear(q:Vector2,min_road:float)->bool:
+	return near(q)[1]>3. and absf(L.road_at(q)[0])>=min_road
+
+func scatter():
+	var cell=4.
+	var count=int(SIZE/cell)
+	for j in count:
+		for i in count:
+			var p=origin+(Vector2(i,j)+Vector2(rng.randf(),rng.randf()))*cell
+			var s=near(p)
+			var road=absf(s[7])
+			var water=minf(s[1],maxf(s[10],-1.8))
+			var steep=Vector2(near(p+Vector2(2,0))[0]-near(p-Vector2(2,0))[0],near(p+Vector2(0,2))[0]-near(p-Vector2(0,2))[0]).length()/4.
+			var town=L.nearest_node(p)
+			var settled=not town.is_empty() and p.distance_to(town.p)<town.radius*.9
+			var roll=rng.randf()
+			var chill=s[2]
+			# Reeds stand in and around swamp pools.
+			if s[4]>.4 and s[10]<3.5 and s[10]>-1.5:
+				if roll<.7:reeds(p,chill)
+				continue
+			if water<2.5 or road<5.5:
+				if water>0. and water<14. and roll<.25:tuft(p,rng.randf_range(.5,1.1),chill)
+				continue
+			var treeline=1.-smoothstep(300.,335.,chill)
+			var tree=s[3]*.6*treeline+.015+.04*s[9]*treeline
+			if settled:tree*=.12
+			# Fields and steppe stay open: room to drift.
+			var open=maxf(s[5],s[6])
+			tree*=1.-.92*open
+			if s[4]>.5:tree=.05
+			if steep>1.1:tree*=.2
+			if roll<tree:
+				shadow.chill=chill
+				var height=rng.randf_range(4.,9.6)*(1.-.4*smoothstep(290.,335.,chill))
+				var leafy=(1.-smoothstep(240.,290.,chill))*(.55 if s[4]<.3 else .9)
+				if s[4]>.5:dead_tree(p,height*.7,chill)
+				elif rng.randf()<leafy*.5:Flora.broadleaf(shadow,rng,p,height*.85)
+				else:Flora.pine(shadow,rng,p,height)
+				solids.append(Vector3(p.x,p.y,.23))
+				continue
+			roll-=tree
+			var rock=(.008+.14*s[9]+.1*smoothstep(.8,1.3,steep))*(1.-.8*open)
+			if roll<rock:
+				var r=rng.randf_range(.35,1.4)+(rng.randf_range(0.,2.4) if s[9]>.4 else 0.)
+				var grey=Color("7b7d78").lerp(Color("9c8e80"),rng.randf())*rng.randf_range(.82,1.1)
+				var b=shadow if r>.5 else flat
+				b.chill=chill
+				Flora.rock(b,rng,p,r,grey,1 if r>.5 else 0,rng.randf_range(.5,.85))
+				if r>.6:solids.append(Vector3(p.x,p.y,r*.88))
+				continue
+			roll-=rock
+			if s[5]>.5 and not settled and roll<.006:
+				bale(p,chill)
+				continue
+			var cover=(1.-s[3])*.55+s[3]*.35
+			if roll<cover:
+				if s[3]>.5:fern(p,chill)
+				else:tuft(p,rng.randf_range(.45,1.1),chill,s[6])
+
+func tuft(p:Vector2,size:float,chill:float,dry:=0.):
+	var b=flat
+	b.chill=chill
+	b.tag=Vector2(Flora.GRASS,0.)
+	var a=L.xyz(p,-.055)
+	var h=rng.randf_range(.57,1.1)*size
+	var rich=rng.randf_range(.69,1.1)
+	for i in 9:
+		var ang=rng.randf_range(0,TAU)
+		var v=Vector3(cos(ang),0,sin(ang))
+		var start=a+v*rng.randf_range(.01,.19)*size
+		var k=rng.randf_range(.21,.91)
+		var tip=start+(v*k*.66+Vector3.UP*(1.18-k*.65)+Vector3(.18,0,0))*h
+		var side=v.cross(Vector3.UP)*rng.randf_range(.023,.077)*size
+		var mid=start.lerp(tip,.6)+Vector3.UP*.13*size
+		var c=Color("7f9a4f").lerp(Color("c7b062"),dry*.8+rng.randf()*.3)*rich
+		b.quad(start-side,start+side,mid+side*.52,mid-side*.52,c*.79)
+		b.tri(mid-side*.52,mid+side*.52,tip,c)
+	b.tag=Vector2.ZERO
+
+func fern(p:Vector2,chill:float):
+	var b=flat
+	b.chill=chill
+	b.tag=Vector2(Flora.GRASS,rng.randf())
+	var base=L.xyz(p,-.05)
+	var size=rng.randf_range(.45,.95)
+	var green=Color("4f6a37").lerp(Color("6b7d3a"),rng.randf())
+	for j in 7:
+		var a=j*TAU/7.+rng.randf_range(-.2,.2)
+		var dir=Vector3(cos(a),0,sin(a))
+		var side=dir.cross(Vector3.UP)*.09*size
+		var mid=base+dir*.45*size+Vector3.UP*.42*size
+		var tip=base+dir*size+Vector3.UP*.18*size
+		b.tri(base-side,base+side,mid,green*.8)
+		b.quad(mid-side*1.4,mid+side*1.4,tip,tip,green)
+	b.tag=Vector2.ZERO
+
+func reeds(p:Vector2,chill:float):
+	var b=flat
+	b.chill=chill
+	b.tag=Vector2(Flora.GRASS,rng.randf())
+	var base=L.xyz(p,-.1)
+	for k in rng.randi_range(5,11):
+		var at=base+Vector3(rng.randf_range(-.6,.6),0,rng.randf_range(-.6,.6))
+		var h=rng.randf_range(.9,1.9)
+		var lean=Vector3(rng.randf_range(-.25,.25),h,rng.randf_range(-.25,.25))
+		var w=Vector3(.035,0,0)
+		var c=Color("6f7a3c").lerp(Color("a08f55"),rng.randf())
+		b.tri(at-w,at+w,at+lean,c)
+		if k%3==0:b.rod(at+lean*.82,at+lean*.97,.05,Color("5a3b26"),4)
+	b.tag=Vector2.ZERO
+
+func dead_tree(p:Vector2,height:float,chill:float):
+	var b=shadow
+	b.chill=chill
+	var base=L.xyz(p,-.2)
+	var bark=Color("4a4038")
+	var top=base+Vector3(rng.randf_range(-.4,.4),height,rng.randf_range(-.4,.4))
+	b.rod(base,top,.2,bark,5,.06,false)
+	for i in 4:
+		var from=base.lerp(top,rng.randf_range(.45,.85))
+		var a=rng.randf_range(0,TAU)
+		b.rod(from,from+Vector3(cos(a)*1.4,rng.randf_range(.3,1.1),sin(a)*1.4),.07,bark,4,.02,false)
+
+func bale(p:Vector2,chill:float):
+	var b=shadow
+	b.chill=chill
+	var a=rng.randf_range(0,PI)
+	var dir=Vector3(cos(a),0,sin(a))*.6
+	var c=L.xyz(p,.62)
+	b.rod(c-dir,c+dir,.65,Color("d4b26a"),10)
+	b.rod(c+dir,c+dir*1.01,.5,Color("b8964e"),10)
+	solids.append(Vector3(p.x,p.y,.7))

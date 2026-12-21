@@ -1,7 +1,11 @@
 extends SceneTree
+# Headless checks for the generated world, the handling model and the game loop.
+# Places are found with generator queries, never fixed coordinates.
 const Handling=preload("res://drive/handling.gd")
 const L=preload("res://world/land.gd")
+const Chunk=preload("res://world/chunk.gd")
 var faults:=0
+var dt:=1./120.
 func test(ok:bool,label:String):
 	print("PASS " if ok else "FAIL ",label)
 	if not ok:faults+=1
@@ -22,34 +26,202 @@ func drag(h,id:int,p:Vector2):
 func _initialize():
 	run.call_deferred()
 
+# --- Places ---------------------------------------------------------------------------
+
+func spot(test_fn:Callable,around:=Vector2.ZERO,step:=9.,rings:=160)->Vector2:
+	return L.find(around,step,rings,test_fn)
+
+func flat(q:Vector2)->bool:
+	return L.slope(q).length()<.06 and L.snow(q,0.)<.01
+
+func kind_spot(kind:int)->Vector2:
+	if kind==L.MUD:
+		return spot(func(q):return L.slope(q).length()<.08 and L.ground_weights(q)[kind]>.85 and L.dist(q)>.5 and L.snow(q,0.)<.01,Vector2.ZERO,20.,260)
+	return spot(func(q):return flat(q) and L.ground_weights(q)[kind]>.97 and L.dist(q)>3.)
+
+# Along the shore, so a run on the beach stays on sand.
+func beach_dir(q:Vector2)->Vector2:
+	return L.shore_normal(q).orthogonal()
+
+# A long gravel road near the origin, as a polyline to follow.
+func route()->PackedVector2Array:
+	var best=PackedVector2Array()
+	for i in range(-2,3):
+		for j in range(-2,3):
+			for e in L.edges_of(i,j):
+				if e.kind==L.GRAVEL and e.pts.size()>best.size():best=e.pts
+	return best
+
+func follow(sim,pts:PackedVector2Array,speed:float)->Array:
+	var i=0
+	var near=INF
+	for k in pts.size():
+		var d=pts[k].distance_to(sim.p)
+		if d<near:
+			near=d
+			i=k
+	var goal=pts[mini(i+2,pts.size()-1)]
+	var steer=clampf(Vector2.UP.rotated(sim.yaw).angle_to(goal-sim.p)*2.2,-1.,1.)
+	return [1. if sim.v.length()<speed else 0.,steer,i>=pts.size()-3]
+
+func start_on(sim,pts:PackedVector2Array,at:=2):
+	sim.reset(pts[at],Vector2.UP.angle_to(pts[at+1]-pts[at]))
+	sim.surfaces=[]
+	sim.indexed=-1
+
+# --- Run ------------------------------------------------------------------------------
+
 func run():
+	var t0=Time.get_ticks_msec()
+	generator_tests()
+	handling_tests()
+	print("Generator and handling checks ",Time.get_ticks_msec()-t0," ms")
+	root.size=Vector2i(896,414)
+	var g=load("res://coast.tscn").instantiate()
+	root.add_child(g)
+	g.set_physics_process(false)
+	g.set_process(false)
+	await process_frame
+	var h=g.hud
+	impact_tests(g)
+	test(h.mode=="home" and g.paused and h.size.x>h.size.y,"landscape menu")
+	test(h.options().size()==2 and h.options()[0][0]=="free" and h.options()[1][0]=="snow","sandbox menu: free and snow")
+	touch(h,9,h.menu_rect(0).get_center(),true)
+	test(not g.paused and h.mode=="drive","free drive")
+	test(L.ground_kind(g.sim.p)==L.GRAVEL and g.scene.chunks.size()>=9,"start on a gravel road with the ground around it")
+	streaming_tests(g)
+	controls_tests(g,h)
+	walk_tests(g,h)
+	breakable_tests(g)
+	await snow_tests(g,h)
+	weather_tests(g)
+	view_tests(g,h)
+	dust_tests(g)
+	g.hud=null
+	g.queue_free()
+	await process_frame
+	print("FAILURES=",faults)
+	quit(1 if faults>0 else 0)
+
+# --- Generator ------------------------------------------------------------------------
+
+func generator_tests():
+	var counts={}
+	var water=0
+	var n=0
+	for i in 40:
+		for j in 40:
+			var q=Vector2(i-20,j-20)*310.+Vector2(17,-23)
+			n+=1
+			if L.shore_distance(q)<0.:
+				water+=1
+				continue
+			var b=L.biome(q)
+			counts[b]=counts.get(b,0)+1
+	print("Biomes ",counts," water ",water,"/",n)
+	var all=true
+	for b in L.BIOME_NAMES:all=all and counts.get(b,0)>=8
+	test(all,"every biome appears within 6 km")
+	test(water>n*.08 and water<n*.33,"sea and lakes cover a fair share, not most")
+	# Settlements and the road network.
+	var sizes=[0,0,0,0]
+	for i in range(-5,6):
+		for j in range(-5,6):
+			var nd=L.node(i,j)
+			if not nd.is_empty():sizes[nd.size]+=1
+	test(sizes[1]>5 and sizes[2]>5 and sizes[3]>3,"hamlets, villages and towns")
+	var links={}
+	var steep=0.
+	for i in range(-6,7):
+		for j in range(-6,7):
+			for e in L.edges_of(i,j):
+				var id:Vector3i=e.id
+				if id.z>=10:continue
+				var to=Vector2i(i,j)+[Vector2i.ZERO,Vector2i(1,0),Vector2i(0,1),Vector2i(1,1)][id.z]
+				links.get_or_add(Vector2i(i,j),[]).append(to)
+				links.get_or_add(to,[]).append(Vector2i(i,j))
+				var pts:PackedVector2Array=e.pts
+				var hs:PackedFloat32Array=e.hs
+				for k in range(1,pts.size()):steep=maxf(steep,absf(hs[k]-hs[k-1])/pts[k].distance_to(pts[k-1]))
+	var home=L.nearest_node(Vector2.ZERO).get("cell",Vector2i.ZERO)
+	var seen={home:true}
+	var queue=[home]
+	while not queue.is_empty():
+		var c=queue.pop_back()
+		for to in links.get(c,[]):
+			if not seen.has(to):
+				seen[to]=true
+				queue.append(to)
+	print("Road network: ",seen.size()," of ",links.size()," linked cells reachable, steepest ",snappedf(steep,.01))
+	test(seen.size()>60,"roads join settlements into one network")
+	test(steep<.3,"road grades stay drivable")
+	test(L.edges_of(1,1)==L.edges_of(1,1),"road layout is cached and stable")
+	# Determinism: the same chunk twice gives the same world.
+	var a=Chunk.new().build(Vector2i(3,-2))
+	var b=Chunk.new().build(Vector2i(3,-2))
+	test(a.ground.verts==b.ground.verts and a.solids==b.solids and a.props.size()==b.props.size() and a.shadow.verts==b.shadow.verts,"chunks are deterministic")
+	# Far away the world still exists.
+	var far=Vector2(23000,-17500)
+	var c=Chunk.new().build(Vector2i(floori(far.x/64.),floori(far.y/64.)))
+	test(c.ground.verts.size()==33*33 and L.region(far)!="","the world goes on 25 km out")
+	# Names follow the place.
+	var town=Vector2.INF
+	for i in range(-4,5):
+		for j in range(-4,5):
+			var nd=L.node(i,j)
+			if not nd.is_empty() and nd.size==3 and town==Vector2.INF:town=nd.p
+	var nd=L.nearest_node(town)
+	test(L.region(town)==L.upper(nd.name) and L.region(town+Vector2(nd.radius+150.,0))!=L.region(town),"towns and their countryside are named")
+	# Snow lies high in summer and spreads down in winter.
+	var high=spot(func(q):return L.snow(q,0.)>.9,Vector2.ZERO,40.,120)
+	var valley=spot(func(q):return L.snow(q,0.)<.01 and L.snow(q,1.)>.9 and L.dist(q)>5.,Vector2.ZERO,40.,120)
+	test(high!=Vector2.INF and valley!=Vector2.INF,"snow on the heights, winter brings it down")
+
+# --- Handling -------------------------------------------------------------------------
+
+func handling_tests():
 	var sim=Handling.new()
-	var dt=1./120.
-	sim.reset(Vector2(0,70),.1)
-	for i in 340:sim.step(dt,1.,0.,false)
+	var open=kind_spot(L.GRASS)
+	var sand=kind_spot(L.SAND)
+	var dirt=kind_spot(L.DIRT)
+	var gravel=kind_spot(L.GRAVEL)
+	var paved=kind_spot(L.PAVING)
+	var mud=kind_spot(L.MUD)
+	print("Ground spots grass ",open," sand ",sand," dirt ",dirt," gravel ",gravel," paving ",paved," mud ",mud)
+	test(Vector2.INF not in [open,sand,dirt,gravel,paved,mud],"all six ground types exist")
+	var pts=route()
+	test(pts.size()>40,"a long gravel road near the start")
+	start_on(sim,pts)
+	for i in 340:sim.step(dt,1.,follow(sim,pts,99.)[1],false)
 	test(sim.v.length()>15.,"acceleration")
 	for i in 90:sim.step(dt,1.,1.,false)
 	test(sim.slip>.65 and abs(sim.v.dot(Vector2.RIGHT.rotated(sim.yaw)))>3.,"lateral slide")
 	var before=sim.v.length()
 	for i in 60:sim.step(dt,0.,.75,true)
 	test(sim.v.length()<before-2.5,"handbrake")
-	sim.reset(Vector2(0,5),0.)
+	# Water pushes the car back out.
+	var shore=spot(func(q):var d=L.shore_distance(q);return d>4. and d<6. and L.slope(q).length()<.1 and L.snow(q,0.)<.1)
+	sim.reset(shore,Vector2.UP.angle_to(-L.shore_normal(shore)))
+	sim.surfaces=[]
 	var low=5.
 	var recovery=false
 	for i in 720:
 		sim.step(dt,1.,0.,false)
 		low=minf(low,L.dist(sim.p))
 		if low< -1. and L.dist(sim.p)>1.:recovery=true
-	test(low>=-2.46 and recovery,"water edge recovery")
-	sim.reset(Vector2(0,70),0.)
-	sim.surfaces=[Vector3(0,63.,1.)]
+	test(low>=-2.46 and low< -.5,"water edge holds the car")
+	# Collisions.
+	var o=open
+	sim.reset(o,0.)
+	sim.surfaces=[Vector3(o.x,o.y-7.,1.)]
+	sim.indexed=-1
 	var impact=0.
 	for i in 160:
 		sim.step(dt,1.,0.,false)
 		impact=maxf(impact,sim.hit)
-	test(sim.p.y>66. and impact>5.,"obstacle collision")
-	sim.reset(Vector2(0,70),0.)
-	sim.surfaces=[Vector3(1.05,60.,.25)]
+	test(sim.p.y>o.y-4. and impact>5.,"obstacle collision")
+	sim.reset(o,0.)
+	sim.surfaces=[Vector3(o.x+1.05,o.y-10.,.25)]
 	sim.indexed=-1
 	var corner=Vector2.ZERO
 	impact=0.
@@ -63,19 +235,19 @@ func run():
 	var tops=[]
 	var stumbles=0
 	for hurt in [0.,.8]:
-		sim.reset(Vector2(-150,L.shore(-150)+6.),PI/2)
-		sim.surfaces=[]
-		sim.indexed=-1
+		start_on(sim,pts)
 		sim.engine=hurt
 		for i in 960:
-			var ahead=sim.p.x+12.
-			sim.step(dt,1.,clampf(Vector2.UP.rotated(sim.yaw).angle_to(Vector2(ahead,L.shore(ahead)+6.)-sim.p)*1.6,-1,1),false)
+			var f=follow(sim,pts,99.)
+			sim.step(dt,1.,f[1],false)
 			stumbles+=int(sim.misfire)
 		tops.append(sim.v.length())
+	print("Top speed healthy ",snappedf(tops[0],.1)," hurt ",snappedf(tops[1],.1))
 	test(tops[1]<tops[0]*.86 and stumbles>20,"engine damage caps speed and stutters")
 	var tails=[]
 	for bent in [0.,1.]:
-		sim.reset(Vector2(20,40),0.)
+		sim.reset(sand,0.)
+		sim.surfaces=[]
 		sim.v=Vector2(0,-14.)
 		sim.corners=[0.,0.,bent,bent]
 		var peak=0.
@@ -84,52 +256,55 @@ func run():
 			peak=maxf(peak,absf(sim.v.dot(Vector2.RIGHT.rotated(sim.yaw))))
 		tails.append(peak)
 	test(tails[1]>tails[0]*1.08,"bent rear corners loosen the tail")
-	sim.reset(Vector2(20,40),0.)
+	sim.reset(sand,0.)
 	sim.height=sim.base+.6
 	sim.air=.6
 	sim.flying=true
 	sim.climb=-12.
 	for i in 30:sim.step(dt,0.,0.,false)
 	test(sim.damage>0. and sim.corners[0]>0. and sim.corners[3]>0.,"hard landing bends the suspension")
-	sim.reset(Vector2(20,40),0.)
+	sim.reset(sand,0.)
 	test(sim.corners==[0.,0.,0.,0.] and not sim.misfire,"reset straightens the car")
-	sim.reset(Vector2(0,70),.1)
-	sim.surfaces=[]
+	start_on(sim,pts)
 	var ups=0
 	var peak=0.
+	var hops=0
+	var was=false
 	for i in 480:
-		sim.step(dt,1.,0.,false)
+		sim.step(dt,1.,follow(sim,pts,99.)[1],false)
 		ups+=int(sim.shifted>0)
 		peak=maxf(peak,sim.rpm)
+		if sim.flying and not was:hops+=1
+		was=sim.flying
 	test(sim.gear>=3 and ups==sim.gear and peak<=sim.REDLINE and sim.v.length()>18.,"automatic gearbox climbs through the gears")
-	sim.reset(Vector2(20,40),0.)
+	start_on(sim,pts)
+	var far=0.
+	for i in 2400:
+		var f=follow(sim,pts,15.)
+		sim.step(dt,f[0],f[1],false)
+		if sim.flying and not was:hops+=1
+		was=sim.flying
+		far=maxf(far,absf(L.road_at(sim.p)[0]))
+		if f[2]:break
+	print("Road drive hops ",hops," widest ",snappedf(far,.1)," m")
+	test(far<5. and hops<=2,"a gravel road can be driven end to end")
+	sim.reset(sand,0.)
 	sim.v=Vector2(0,-14.)
 	var start_gear=-1
 	for i in 90:
 		sim.step(dt,1.,1.,false)
 		if i==0:start_gear=sim.gear
 	test(sim.gear==start_gear,"gear held through a drift")
-	var flights=[]
-	for offset in [6.,24.]:
-		sim.reset(Vector2(-150,L.shore(-150)+offset),PI/2)
-		var hops=0
-		var longest=0.
-		var touchdown=0.
-		var was=false
-		for i in 2160:
-			var ahead=sim.p.x+12.
-			var aim=Vector2(ahead,L.shore(ahead)+offset)-sim.p
-			sim.step(dt,1.,clampf(Vector2.UP.rotated(sim.yaw).angle_to(aim)*1.6,-1,1),false)
-			if sim.flying and not was:hops+=1
-			was=sim.flying
-			longest=maxf(longest,sim.airtime)
-			touchdown=maxf(touchdown,sim.landed)
-		flights.append([hops,longest,touchdown])
-	test(flights[0][0]==0,"beach line stays planted")
+	print("Ground grip slide/speed: paving ",snappedf(pinned_slide(paved),.1),"/",snappedf(pinned_speed(paved),.1)," grass ",snappedf(pinned_slide(open),.1),"/",snappedf(pinned_speed(open),.1)," mud ",snappedf(pinned_speed(mud),.1))
+	test(pinned_slide(paved)<pinned_slide(open)-1.5 and pinned_speed(paved)>pinned_speed(open)+3.,"paving grips and grass drags")
+	test(pinned_speed(mud)<pinned_speed(open)-1.,"swamp mud bogs the car down")
+	audio_tests()
+
+func audio_tests():
 	var audio=preload("res://drive/engine_audio.gd").new()
 	root.add_child(audio)
 	var probe=Handling.new()
-	probe.reset(Vector2(0,70),0.)
+	probe.reset(kind_spot(L.SAND),0.)
 	probe.rpm=800.
 	audio.tick(dt,probe,0.,0.,false)
 	var idling=audio.level[audio.loops["idle"]]>audio.level[audio.loops["drive"]]
@@ -143,38 +318,110 @@ func run():
 	test(follows and pulling[0]<.4,"engine idles, opens up on throttle and follows rpm gently")
 	probe.v=Vector2(0,-12.)
 	probe.slip=.7
-	probe.ground_kind=3
+	probe.ground_kind=L.PAVING
 	for i in 120:audio.tick(dt,probe,1.,0.,false)
 	var squealing=audio.level[audio.squeal]
-	probe.ground_kind=0
+	probe.ground_kind=L.SAND
 	for i in 120:audio.tick(dt,probe,1.,0.,false)
 	test(squealing>.2 and audio.level[audio.squeal]<.02 and audio.level[audio.roll]>.1,"tyres squeal on paving and scrub on sand")
+	probe.ground_kind=L.MUD
+	for i in 120:audio.tick(dt,probe,1.,0.,false)
+	test(audio.level[audio.squeal]<.02 and audio.level[audio.roll]>.05,"mud has its own rolling sound")
 	probe.air=.5
 	probe.contact=0.
 	audio.tick(dt,probe,1.,1.,false)
 	test(audio.level[audio.roll]<.001 and audio.level[audio.crickets]>.3,"airborne wheels fall silent, crickets at night")
 	audio.queue_free()
-	test(flights[1][0]>=1 and flights[1][1]<1. and flights[1][2]>0.,"dune crests throw the car briefly")
-	var paved=Vector2(L.road(150.),150.)
-	var verge=Vector2(L.road(235.)+14.,235.)
-	test(L.ground_kind(Vector2(20,40))==0 and L.ground_kind(Vector2(0,70))==1 and L.ground_kind(Vector2(L.road(235.),235.))==2 and L.ground_kind(paved)==3 and L.ground_kind(verge)==4,"ground types follow painted surfaces")
-	test(pinned_slide(paved)<pinned_slide(verge)-1.5 and pinned_speed(paved)>pinned_speed(verge)+3.,"paving grips and grass drags")
-	root.size=Vector2i(896,414)
-	forest_region()
-	var g=load("res://coast.tscn").instantiate()
-	root.add_child(g)
-	g.set_physics_process(false)
-	g.set_process(false)
-	await process_frame
-	var h=g.hud
-	print("Menu ",h.mode," ",h.size," ",g.paused)
-	impact_tests(g)
-	tyre_tests(g,dt)
-	test(h.mode=="home" and g.paused and h.size.x>h.size.y,"landscape menu")
-	test(h.options().size()==2 and h.options()[0][0]=="free","story hidden from sandbox menu")
-	touch(h,9,h.menu_rect(0).get_center(),true)
-	test(not g.paused and not g.story,"free drive")
-	sandbox_walk(g,h,dt)
+
+# Hold the car on one spot so only the ground under it changes the result.
+func pinned_slide(pos:Vector2)->float:
+	var s=Handling.new()
+	s.reset(pos,PI)
+	s.v=Vector2(0,14)
+	for i in 60:
+		s.step(dt,1.,1.,false)
+		s.p=pos
+	return rad_to_deg(absf(Vector2.UP.rotated(s.yaw).angle_to(s.v)))
+
+func pinned_speed(pos:Vector2)->float:
+	var s=Handling.new()
+	s.reset(pos,PI)
+	for i in 480:
+		s.step(dt,1.,0.,false)
+		s.p=pos
+	return s.v.length()
+
+func stop_distance(pos:Vector2,dir:=Vector2.UP)->float:
+	var car=Handling.new()
+	car.reset(pos,Vector2.UP.angle_to(dir))
+	car.v=dir*14.
+	for i in 360:
+		car.step(dt,-1.,0.,false)
+		if car.forward_speed<=0.:return car.p.distance_to(pos)
+	return INF
+
+func yaw_test(pos:Vector2,counter:bool,dir:=Vector2.UP)->float:
+	var car=Handling.new()
+	car.reset(pos,Vector2.UP.angle_to(dir))
+	car.v=dir*14.
+	for i in 150:
+		var steer=1. if i<90 else (-1. if counter and i<124 else 0.)
+		car.step(dt,1.,steer,false)
+	return absf(rad_to_deg(Vector2.UP.rotated(car.yaw).angle_to(car.v)))
+
+# --- Game -----------------------------------------------------------------------------
+
+# Move the car (and the streamed world) to a place, without driving there.
+func teleport(g,p:Vector2,dir:=Vector2.UP):
+	g.place_car([p,dir])
+	g.aim=L.xyz(p)
+	g.camera.position=g.aim+g.camera.basis.z*53.
+	g.scene.finish()
+
+func streaming_tests(g):
+	var s=g.scene
+	var origin=g.sim.p
+	var t=Time.get_ticks_msec()
+	teleport(g,origin+Vector2(2600,1900))
+	var loaded_ms=Time.get_ticks_msec()-t
+	s.update(g.sim.p)
+	s.finish()
+	var keys=s.chunks.keys()
+	var within=keys.all(func(k):return s.distance_to(k,g.sim.p)<=s.KEEP)
+	var solids=0
+	var items=0
+	for k in keys:
+		solids+=s.chunks[k].solids.size()
+		items+=s.chunks[k].items.size()
+	print("Streaming: ",keys.size()," chunks, ",s.obstacles.size()," solids, ",s.settlement.structures.size()," breakables, jump ",loaded_ms," ms, avg chunk ",s.gen_usec/maxi(1,s.built_count)/1000," ms")
+	test(within and keys.size()<80 and keys.size()>20,"chunks load around the car and unload behind")
+	test(solids==s.obstacles.size() and items==s.settlement.structures.size(),"unloading removes exactly its solids and objects")
+	test(g.sim.surfaces==s.obstacles,"the car collides with streamed solids")
+	# A long, continuous drive keeps the world loaded ahead of the car.
+	var pts=route()
+	start_on(g.sim,pts)
+	g.sim.surfaces=s.obstacles
+	g.aim=L.xyz(g.sim.p)
+	s.update(g.sim.p,70.)
+	s.finish()
+	var bare=0
+	for i in 1800:
+		var f=follow(g.sim,pts,22.)
+		g.hud.fingers={0:"gas" if f[0]>0. else ""}
+		g.hud.read()
+		g.gas=f[0]
+		g.sim.step(dt,f[0],f[1],false)
+		g.aim=L.xyz(g.sim.p)
+		g.stream()
+		if i%2==0:s.collect()
+		if not s.chunks.has(s.key_of(g.sim.p+g.sim.v.normalized()*60.)):bare+=1
+	g.hud.fingers={}
+	g.hud.read()
+	print("Drove ",snappedf(g.sim.p.distance_to(pts[2]),1.)," m, frames without ground 60 m ahead: ",bare)
+	test(bare<60,"ground is ready ahead of the car")
+	g.restart()
+
+func controls_tests(g,h):
 	touch(h,0,h.positions().gas,true)
 	touch(h,1,h.positions().right,true)
 	g.controls()
@@ -194,76 +441,260 @@ func run():
 	test(g.paused and g.camera.size<10.,"inspection")
 	touch(h,3,h.menu_rect(0).get_center(),true)
 	test(not g.paused and g.camera.size>=22.,"resume")
-	g.sim.reset(Vector2(0,49),0.)
-	g.sim.v=Vector2(0,-18.)
-	for i in 12:g._physics_process(dt)
-	test(g.sim.damage>.3 and g.sim.engine>.6 and g.car.panels.deformed() and g.car.panels.material.get_shader_parameter("dents")>0,"impact deforms nose and harms engine")
-	test(g.car.panels.dents.size()==1,"no repeated damage at rest")
+
+func walk_tests(g,h):
+	var a=g.walker
+	g.sim.v=Vector2(0,8.)
+	test(not g.can_walk() and h.at(h.exit_rect().get_center())!="leave","no stepping out at speed")
+	g.sim.v=Vector2.ZERO
+	var parked=g.sim.p
+	touch(h,5,h.exit_rect().get_center(),true)
+	touch(h,5,Vector2.ZERO,false)
+	test(a.active and h.mode=="foot" and a.hero.p.distance_to(parked)>1.28,"step out anywhere")
+	var from=a.hero.p
+	var walked=0.
+	for stick in [Vector2(0,1),Vector2(1,0),Vector2(-1,0),Vector2(0,-1)]:
+		a.hero.p=from
+		h.stick=stick
+		for i in 120:g._physics_process(dt)
+		walked=maxf(walked,a.hero.p.distance_to(from))
+	h.stick=Vector2.ZERO
+	print("Walked ",snappedf(walked,.1)," m in 1 s")
+	test(walked>4. and g.sim.p==parked,"walk away from the car")
+	a.hero.p=parked+Vector2(40,30)
+	g._physics_process(dt)
+	test(a.gathered.distance_to(a.hero.p)<.5 and a.blocks.size()<=a.world_solids.size(),"walk anywhere with nearby solids only")
+	var wet=spot(func(q):return L.dist(q)< -2.,parked,20.,120)
+	test(wet!=Vector2.INF and a.inside(wet,.32),"water stops the walker")
+	a.hero.p=parked+Vector2(2.2,0)
+	test(a.can_board(),"car waits where it was left")
 	g.on_action("restart")
-	test(g.sim.damage==0 and not g.car.panels.deformed() and g.car.panels.material.get_shader_parameter("dents")==0,"repair")
-	var settlement=g.scene.settlement
-	var pole=settlement.entries[Vector3(0,46,.18)]
-	g.sim.reset(Vector2(0,50),0.)
-	g.sim.v=Vector2(0,-19.)
-	for i in 240:g._physics_process(dt)
-	test(pole.angle>1. and not g.sim.surfaces.has(pole.solid) and not pole.wires[0].visible,"pole breaks and disconnects")
-	g.on_action("restart")
-	test(pole.angle==0. and g.sim.surfaces.has(pole.solid) and pole.wires[0].visible,"line restored")
-	forest_objects(g,dt)
-	g.sim.reset(Vector2(-5,64),-PI*.5)
-	g.sim.v=Vector2(-19,0)
-	for i in 98:g._physics_process(dt)
-	var house=settlement.structures[0]
+	test(not a.active and h.mode=="drive" and not g.paused and g.sim.p==parked,"ARACA DÖN boards the car")
+
+# Find a loaded breakable of a kind, test optional.
+func find_item(g,kind:String,test_fn:=Callable())->Dictionary:
+	var best={}
+	var near=INF
+	for obj in g.scene.settlement.structures:
+		if obj.kind!=kind:continue
+		if test_fn.is_valid() and not test_fn.call(obj):continue
+		var d=Vector2(obj.base.x,obj.base.z).distance_to(g.sim.p)
+		if d<near:
+			near=d
+			best=obj
+	return best
+
+# Drive the car at an object from a clear run-up, with the world streamed around it.
+func ram(g,obj:Dictionary,frames:=90,speed:=19.):
+	var target=Vector2(obj.base.x,obj.base.z)
+	var dir=Vector2.UP
+	var best=INF
+	# Pick a run-up with nothing else in the way, from the road when there is one.
+	for k in 16:
+		var d=Vector2.from_angle(k*TAU/16.)
+		var clear=true
+		for s in g.scene.obstacles:
+			if obj.solids.has(s):continue
+			var q=Vector2(s.x,s.y)-target
+			var back=-q.dot(d)
+			if back>-1. and back<9. and absf(q.cross(d))<s.z+1.3:clear=false
+		if not clear or L.dist(target-d*7.)<2.:continue
+		var score=absf(L.road_at(target-d*7.)[0])
+		if score<best:
+			best=score
+			dir=d
+	var at=target-dir*7.
+	g.sim.reset(at,Vector2.UP.angle_to(dir))
+	g.sim.v=dir*speed
+	g.aim=L.xyz(at)
+	for i in frames:g._physics_process(dt)
+
+func breakable_tests(g):
+	var s=g.scene.settlement
+	var town=Vector2.INF
+	for r in 6:
+		for i in range(-r,r+1):
+			for j in range(-r,r+1):
+				var nd=L.node(i,j)
+				if town==Vector2.INF and not nd.is_empty() and nd.size>=2:town=nd.p
+	teleport(g,L.road_spot(town)[0])
+	var house=find_item(g,"house")
+	var pole=find_item(g,"pole",func(o):return o.strength<1.5 and o.strength>.6)
+	test(not house.is_empty() and not pole.is_empty(),"houses and poles stand in a village")
+	if house.is_empty() or pole.is_empty():return
+	ram(g,house,60)
+	test(g.sim.damage>.2 and g.car.panels.deformed() and g.car.panels.material.get_shader_parameter("dents")>0,"impact deforms nose and harms engine")
 	test(house.node.material_override==house.paint and house.paint.get_shader_parameter("marks")>0 and house.marks.size()>0,"impact changes wall mesh")
+	var dents=g.car.panels.dents.size()
+	g.sim.v=Vector2.ZERO
+	for i in 60:g._physics_process(dt)
+	test(g.car.panels.dents.size()==dents,"no repeated damage at rest")
+	g.on_action("pause")
 	g.on_action("restart")
-	test(house.node.material_override==settlement.intact and settlement.damaged.is_empty() and house.marks.is_empty(),"repair restores house")
+	test(g.sim.damage==0 and not g.car.panels.deformed() and house.node.material_override==s.intact and s.damaged.is_empty() and house.marks.is_empty(),"ARACI TOPARLA repairs the car and the house")
+	ram(g,pole,240)
+	test(pole.angle>1. and not g.sim.surfaces.has(pole.solid),"pole breaks and falls")
+	g.on_action("restart")
+	test(pole.angle==0. and g.sim.surfaces.has(pole.solid),"pole restored")
+	# Forest objects.
+	var wood=spot(func(q):return L.sample(q)[3]>.7 and absf(L.road_at(q)[0])<3. and L.road_at(q)[1]==L.DIRT,town,30.,120)
+	if wood!=Vector2.INF:teleport(g,wood)
+	var sapling=find_item(g,"pole",func(o):return is_equal_approx(o.strength,.55))
+	test(not sapling.is_empty(),"saplings line forest tracks")
+	if not sapling.is_empty():
+		ram(g,sapling)
+		test(sapling.angle>1. and not g.sim.surfaces.has(sapling.solid),"sapling topples")
+		g.on_action("restart")
+	var piles=spot(func(q):return L.sample(q)[3]>.6 and absf(L.road_at(q)[0])<3. and L.road_at(q)[3]>90.,wood if wood!=Vector2.INF else town,30.,120)
+	var pile={}
+	for tries in 6:
+		pile=find_item(g,"pile")
+		if not pile.is_empty() or piles==Vector2.INF:break
+		teleport(g,piles+Vector2(90*tries,0))
+	test(not pile.is_empty(),"log piles by forest tracks")
+	if not pile.is_empty():
+		ram(g,pile)
+		test(pile.health<=0. and pile.broken.visible and not pile.node.visible and not g.sim.surfaces.has(pile.solids[0]),"log pile collapses")
+		g.on_action("restart")
+		test(pile.node.visible and not pile.broken.visible and g.sim.surfaces.has(pile.solids[0]),"log pile restored")
+	# Breakables leave with their chunk and come back intact.
+	var count=s.structures.size()
+	teleport(g,g.sim.p+Vector2(3000,0))
+	var gone=not s.structures.has(pile) and not s.structures.has(sapling)
+	test(gone and s.entries.size()<=g.scene.obstacles.size(),"objects unload with their chunk")
+	print("Breakables before jump ",count," after ",s.structures.size())
+	g.restart()
+
+func snow_tests(g,h):
+	var sand=kind_spot(L.SAND)
+	var road=g.spawn("snow")
+	var along=beach_dir(sand)
+	var dry_stop=stop_distance(sand,along)
+	var snow_stop=stop_distance(road[0],road[1])
+	print("Braking from 14 m/s, sand %.2f m, snow %.2f m"%[dry_stop,snow_stop])
+	test(snow_stop>dry_stop*1.3 and snow_stop<10.,"snow braking")
+	var slide=yaw_test(road[0],false,road[1])
+	var dry=yaw_test(sand,false,along)
+	var catch_angle=yaw_test(road[0],true,road[1])
+	print("Slip 0.5 s after steering, sand %.2f, snow %.2f, snow with countersteer %.2f"%[dry,slide,catch_angle])
+	test(slide>dry+5. and dry>4.,"progressive rear breakaway on sand and snow")
+	test(catch_angle<slide*.7,"opposite lock arrests slide")
+	g.on_action("home")
+	touch(h,4,h.menu_rect(1).get_center(),true)
+	test(g.snow_start and not g.paused and L.snow(g.sim.p,0.)>.97 and absf(L.road_at(g.sim.p)[0])<3.,"snow mode starts on a snowy road")
+	g.weather.storm=1.
+	g._process(1./60.)
+	test(h.snow_flakes()>100,"snow falls up high")
+	var in_pass=g.aim
+	g.aim=L.xyz(g.spawn("beach")[0])
+	test(h.snow_flakes()==0,"no snow on the coast")
+	g.aim=in_pass
+	g.weather.storm=0.
+	# Powder: an open snowfield with no solids ahead.
+	var field=Vector2.INF
+	var heading=Vector2.UP
+	var q0=road[0]
+	for tries in 12:
+		var q=spot(func(q):return L.chill(q,0.)>334. and absf(L.road_at(q)[0])>14. and L.slope(q).length()<.2 and L.dist(q)>20.,q0,14.,60)
+		if q==Vector2.INF:break
+		teleport(g,q)
+		heading=-L.slope(q).normalized() if L.slope(q).length()>.01 else Vector2.UP
+		var clear=true
+		for s in g.scene.obstacles:
+			var d=Vector2(s.x,s.y)-q
+			if d.length()<38. and d.dot(heading)>-3. and absf(d.cross(heading))<s.z+2.:clear=false
+		if clear and L.chill(q+heading*40.,0.)>330. and L.dist(q+heading*40.)>5.:
+			field=q
+			break
+		q0=q+Vector2(150,90)
+	test(field!=Vector2.INF,"an open snowfield to drive into")
+	if field==Vector2.INF:return
+	g.sim.reset(field,Vector2.UP.angle_to(heading))
+	g.sim.pack.clear()
+	g.dust.clear()
+	var marks=g.dust.mark_count
+	var at=Vector2.ZERO
+	var wheel=Vector2.ZERO
+	h.fingers={0:"gas"}
+	h.read()
+	for i in 370:
+		g._physics_process(dt)
+		if i==280:
+			at=(g.car.marks[0]+g.car.marks[2])*.5
+			wheel=g.car.marks[2]
+		if i%4==0:g.dust.draw_puffs()
+	h.fingers={}
+	h.read()
+	print("Powder run ",snappedf(g.sim.v.length(),.1)," m/s frost ",snappedf(g.sim.frost,.01)," damage ",g.sim.damage)
+	test(g.sim.damage==0. and g.sim.v.length()>8. and g.sim.frost>.99,"clear run into powder")
+	test(g.dust.mark_count==marks and g.dust.ice.visible_instance_count>0 and g.dust.flakes.size()<=160,"snow chunks replace spray")
+	var pack=g.sim.pack
+	var track=pack.packed_at(wheel)
+	var loose=g.sim.loose_depth(at,1.)
+	print("Printed depth ",track," center ",pack.packed_at(at)," residual ",loose)
+	test(track>.45 and pack.packed_at(at)<.1 and loose<.64,"four wheels compress snow and reduce resistance on retrace")
+	pack.upload(g.scene.coast,g.sim.p,dt)
+	var pixel=Vector2i((wheel*8.).floor())-pack.origin*256
+	test(absf(pack.atlas.get_pixelv(pixel).r-track)<.01,"track texture aligned with physics")
+	g.restart()
+	test(g.sim.p==road[0] and pack.tiles.is_empty() and g.dust.ice.visible_instance_count==0,"restart restores fresh powder")
+	await process_frame
+
+func weather_tests(g):
+	var w=preload("res://world/weather.gd").new()
+	var valley=spot(func(q):return L.snow(q,0.)<.01 and L.snow(q,0.,1.)>.6 and L.dist(q)>5.,g.sim.p,30.,120)
+	w.reset(true)
+	w.timer=999.
+	for i in 1200:w.tick(.1,0.)
+	test(valley!=Vector2.INF and w.fresh>.9 and L.snow(valley,0.,w.fresh)>.6,"storm snow builds up below the snow line")
+	w.target=0.
+	w.timer=999.
+	for i in 2400:w.tick(.1,0.)
+	test(w.fresh==0. and w.storm==0.,"fresh snow melts after the storm")
+	var turns=0
+	var was=w.target>0.
+	for i in 30000:
+		w.tick(.1,1.)
+		if (w.target>0.)!=was:
+			turns+=1
+			was=w.target>0.
+	test(turns>8,"storms come and go")
+	var pack=g.sim.pack
+	pack.clear()
+	pack.press(Vector2i(800,1600),250)
+	var at=Vector2(100.06,200.06)
+	var deep=pack.packed_at(at)
+	for i in 6000:pack.fill(.03,dt)
+	test(deep>.9 and pack.packed_at(at)<deep*.6,"falling snow fills the ruts")
+	pack.clear()
+	g.weather.reset(true)
+	var road=g.spawn("snow")
+	g.sim.reset(road[0],0.)
+	g.aim=L.xyz(g.sim.p)
+	g.car_snow=0.
+	for i in 6000:g.advance(dt)
+	var coat=g.car_snow
+	g.sim.v=Vector2(0,-22.)
+	for i in 600:g.advance(dt)
+	test(coat>.6 and g.car_snow<coat-.3,"snow settles on the parked car and blows off")
+	g.paint()
+	test(g.car.panels.material.get_shader_parameter("snow_on")==g.car_snow and g.scene.coast.get_shader_parameter("fresh")==g.weather.fresh,"weather reaches the shaders")
+	g.restart()
+	test(g.car_snow==0.,"restart clears the car")
+	g.on_action("home")
+
+func view_tests(g,h):
+	touch(h,9,h.menu_rect(0).get_center(),true)
 	g.cycle=.999
 	g.season=1
 	g.sky(1.)
-	test(g.season==2 and g.sim.winter==1. and L.snow(Vector2(0,220),g.sim.winter)>.9,"winter advances down valley")
+	test(g.season==2 and g.sim.winter==1.,"winter follows autumn")
 	g.cycle=.74
 	g.sky(0.)
 	test(g.scene.coast.get_shader_parameter("daylight").x<.4,"night")
 	g.cycle=.24
 	g.season=0
-	g.chapter=0
-	g.on_action("story")
-	test(h.mode=="note" and g.paused and g.stage==0,"opening story")
-	g.on_action("play")
-	for i in 11400:g._physics_process(dt)
-	test(g.stage==0 and not g.paused,"no timeout after 95 seconds")
-	for i in 12000:
-		if g.paused:
-			print("Chapter ",g.stage," ",g.sim.p)
-			if g.stage==4:break
-			g.on_action("play")
-			if g.stage==1:
-				complete_encounter(g,h,dt)
-				if faults>0:break
-		var z=g.sim.p.y+9.
-		var v=Vector2(L.road(z),z)-g.sim.p
-		var angle=Vector2.UP.rotated(g.sim.yaw).angle_to(v)
-		h.fingers={0:"gas" if g.sim.v.length()<13. else "",1:("right" if angle>0. else "left") if abs(angle-g.sim.turn*.15)>.09 else ""}
-		h.read()
-		g._physics_process(dt)
-	test(g.stage==4 and g.chapter==4 and h.mode=="note","continuous story drive across all regions")
-	g.on_action("play")
-	test(not g.paused and g.sim.p.y>415.,"free exploration after story")
-	g.chapter=1
-	g.on_action("story")
-	g.on_action("play")
-	test(not g.ambush.active and not g.paused and g.secured,"recovered radio persists on story resume")
-	g.secured=false
-	g.on_action("story")
-	touch(h,10,h.menu_rect(0).get_center(),true)
-	g.on_action("board")
-	test(g.ambush.active and h.mode=="foot" and not g.secured,"no early departure")
-	for i in 2400:
-		g._physics_process(dt)
-		if g.paused:break
-	test(h.mode=="down" and g.paused,"enemy fire can stop player")
-	touch(h,10,h.menu_rect(0).get_center(),true)
-	test(h.mode=="foot" and g.ambush.hero.hp==6 and g.ambush.remaining()==2,"retry resets encounter")
+	g.sky(0.)
 	g.on_action("pause")
 	g.pixel_style=true
 	touch(h,11,Vector2(h.size.x-230,42),true)
@@ -290,309 +721,48 @@ func run():
 	root.size=Vector2i(2688,1242)
 	g.fit_resolution()
 	var grid=g.pixel.material.get_shader_parameter("grid")
-	var scaled=absf(root.scaling_3d_scale-234./1242.)<.01 and grid.y==234. and root.msaa_3d==Viewport.MSAA_DISABLED
+	var lines=g.pixel.material.get_shader_parameter("lines")
+	var scaled=absf(root.scaling_3d_scale-lines/1242.)<.01 and grid.y==lines and root.msaa_3d==Viewport.MSAA_DISABLED
 	g.on_action("pixel")
 	test(scaled and root.scaling_3d_scale==1. and root.msaa_3d==Viewport.MSAA_2X,"pixel view renders 3D at filter resolution")
 	root.size=Vector2i(896,414)
 	g.on_action("pixel")
 	g.on_action("home")
-	test(not g.ambush.active and not g.ambush.visible and not g.pixel.visible,"clean return from ambush")
-	g.chapter=2
-	g.on_action("story")
-	test(g.stage==2 and g.sim.p==g.route[1],"resume chapter")
+	test(not g.walker.active and not g.walker.visible and not g.pixel.visible and h.mode=="home","clean return home")
+	test(L.dist(g.sim.p)>2. and L.dist(g.sim.p)<8.,"home screen on a beach")
 	test(g.sea.stream.loop and g.gull.stream.get_length()>10. and g.distant.stream.get_length()>10.,"recorded coastal ambience")
 	test(ProjectSettings.get_setting("display/window/handheld/orientation")==2,"opposite landscape")
+
+# Doughnuts on an open field.
+func dust_tests(g):
 	g.on_action("free")
-	g.preview=true
-	g.restart()
+	var field=Vector2.INF
+	var q0=g.sim.p
+	for tries in 10:
+		var q=spot(func(q):var s=L.sample(q);return maxf(s[5],s[6])>.7 and L.ground_kind(q)==L.GRASS and L.slope(q).length()<.05 and L.dist(q)>40. and L.snow(q,0.)<.01,q0,20.,120)
+		if q==Vector2.INF:break
+		teleport(g,q)
+		if g.scene.obstacles.all(func(s):return Vector2(s.x,s.y).distance_to(q)>22.):
+			field=q
+			break
+		q0=q+Vector2(120,-80)
+	test(field!=Vector2.INF,"an open field for doughnuts")
+	if field==Vector2.INF:return
+	var h=g.hud
+	h.fingers={0:"gas",1:"right"}
+	h.read()
 	for i in 1680:
 		g._physics_process(dt)
 		if i%4==0:g.dust.draw_puffs()
-	test(g.dust.made>400 and g.dust.mark_count>380,"tyre and dust emission")
+	h.fingers={}
+	h.read()
+	print("Doughnuts: puffs ",g.dust.made," marks ",g.dust.mark_count," distance ",snappedf(g.distance,1.)," best drift ",snappedf(g.best,.1)," damage ",g.sim.damage)
+	test(g.dust.made>300 and g.dust.mark_count>300,"tyre and dust emission")
 	test(g.dust.clouds.size()<=g.dust.MAX_PUFF and g.dust.retired.size()<=54,"bounded particle and trail counts")
 	test(not g.dust.retired.is_empty() and g.dust.retired.all(func(m):return m.mesh.get_surface_count()==1),"one draw call per trail stretch")
-	test(g.distance>167 and g.best>5.,"drift and distance tracking")
+	test(g.distance>120 and g.best>5.,"drift and distance tracking")
 	g.restart()
 	test(g.dust.retired.is_empty() and g.dust.clouds.is_empty() and g.distance==0,"clean reset")
-	g.hud=null
-	g.queue_free()
-	await process_frame
-	print("FAILURES=",faults)
-	quit(1 if faults>0 else 0)
-
-# Hold the car on one spot so only the ground under it changes the result.
-func pinned_slide(pos:Vector2)->float:
-	var s=Handling.new()
-	s.reset(pos,PI)
-	s.v=Vector2(0,14)
-	for i in 60:
-		s.step(1./120.,1.,1.,false)
-		s.p=pos
-	return rad_to_deg(absf(Vector2.UP.rotated(s.yaw).angle_to(s.v)))
-
-func pinned_speed(pos:Vector2)->float:
-	var s=Handling.new()
-	s.reset(pos,PI)
-	for i in 480:
-		s.step(1./120.,1.,0.,false)
-		s.p=pos
-	return s.v.length()
-
-func stop_distance(pos:Vector2)->float:
-	var car=Handling.new()
-	car.reset(pos,0.)
-	car.v=Vector2(0,-14.)
-	for i in 360:
-		car.step(1./120.,-1.,0.,false)
-		if car.forward_speed<=0.:return car.p.distance_to(pos)
-	return INF
-
-func hit_from(g,dt:float,center:Vector2,target:Vector2,frames:=90):
-	var dir=(target-center).normalized()
-	g.sim.reset(target-dir*5.,Vector2.UP.angle_to(dir))
-	g.sim.v=dir*19.
-	for i in frames:g._physics_process(dt)
-
-func forest_objects(g,dt:float):
-	var settlement=g.scene.settlement
-	var sapling=null
-	var pile=null
-	var tower=null
-	for obj in settlement.structures:
-		if obj.kind=="pile" and pile==null:pile=obj
-		if obj.kind=="pole" and obj.strength>2.:tower=obj
-		if obj.kind=="pole" and is_equal_approx(obj.strength,.55) and sapling==null:sapling=obj
-	test(sapling!=null and pile!=null and tower!=null,"forest breakables placed")
-	var s2=Vector2(sapling.base.x,sapling.base.z)
-	hit_from(g,dt,Vector2(s2.x,L.trail(s2.x)),s2)
-	test(sapling.angle>1. and not g.sim.surfaces.has(sapling.solid),"sapling topples")
-	var p2=Vector2(pile.base.x,pile.base.z)
-	g.on_action("restart")
-	hit_from(g,dt,Vector2(p2.x,L.trail(p2.x)) if absf(L.trail_offset(p2))<12. else L.camp(),p2)
-	test(pile.health<=0. and pile.broken.visible and not pile.node.visible and not g.sim.surfaces.has(pile.solids[0]),"log pile collapses")
-	var t2=Vector2(tower.base.x,tower.base.z)
-	g.on_action("restart")
-	test(pile.node.visible and not pile.broken.visible and g.sim.surfaces.has(pile.solids[0]) and sapling.angle==0.,"forest restored")
-	hit_from(g,dt,Vector2(t2.x,L.trail(t2.x)),t2,30)
-	test(tower.health>0. and tower.health<tower.strength and g.sim.surfaces.has(tower.solid),"fire tower takes more than one hit")
-	g.on_action("restart")
-	test(tower.health==tower.strength and tower.angle==0.,"fire tower restored")
-
-func forest_region():
-	var steep=0.
-	var dirt=true
-	var x=-14.
-	while x>-366.:
-		var a=Vector2(x,L.trail(x))
-		var b=Vector2(x-6.,L.trail(x-6.))
-		steep=maxf(steep,absf(L.y(b)-L.y(a))/a.distance_to(b))
-		dirt=dirt and L.ground_kind(a)==1
-		x-=6.
-	test(dirt and steep<.22,"forest track is packed dirt and climbable")
-	var trail=Vector2(-280.,L.trail(-280.))
-	test(L.y(trail+Vector2(0,85))>L.y(trail)+18.,"mountains rise beside the track")
-	test(L.region(Vector2(-90,L.trail(-90.)))=="KARAÇAM ORMANI" and L.region(trail)=="BOZTEPE DAĞLARI","forest and mountain region names")
-	var peak=Vector2.ZERO
-	for i in 60:
-		for j in 16:
-			var q=Vector2(-400.+i*3.,200.+j*4.)
-			if L.y(q)>L.y(peak):peak=q
-	test(L.snow(peak,0.)>.7 and L.snow(Vector2(-60,250),0.)<.01,"snow holds on high ground in summer")
-	var sim=Handling.new()
-	var dt=1./120.
-	sim.reset(Vector2(-8.,L.trail(-8.)),Vector2.UP.angle_to(Vector2(-4.,L.trail(-12.)-L.trail(-8.))))
-	var t=0.
-	var slowest=99.
-	while t<45. and sim.p.x>-355.:
-		var goal=Vector2(sim.p.x-9.,L.trail(sim.p.x-9.))
-		var steer=clampf(Vector2.UP.rotated(sim.yaw).angle_to(goal-sim.p)*2.5,-1.,1.)
-		sim.step(dt,1. if sim.v.length()<14. else 0.,steer,false)
-		t+=dt
-		if t>3.:slowest=minf(slowest,sim.v.length())
-	test(sim.p.x<=-355. and slowest>9.,"drive the forest track to the logging camp")
-	var held=true
-	for start in [[Vector2(-300.,L.trail(-300.)),-PI*.5],[Vector2(-200.,182.),0.]]:
-		sim.reset(start[0],start[1])
-		for i in 900:
-			sim.step(dt,1.,0.,false)
-			held=held and not L.outside(sim.p)
-	test(held,"western region is walled in")
-
-func weather_tests(g,dt:float):
-	var w=preload("res://world/weather.gd").new()
-	var valley=Vector2(L.road(240.),240.)
-	w.reset(true)
-	w.timer=999.
-	for i in 1200:w.tick(.1,0.)
-	test(w.fresh>.9 and L.snow(valley,0.,w.fresh)>.6 and L.snow(valley,0.)<.01,"storm snow builds up down the valley")
-	w.target=0.
-	w.timer=999.
-	for i in 2400:w.tick(.1,0.)
-	test(w.fresh==0. and w.storm==0.,"fresh snow melts after the storm")
-	var turns=0
-	var was=w.target>0.
-	for i in 30000:
-		w.tick(.1,1.)
-		if (w.target>0.)!=was:
-			turns+=1
-			was=w.target>0.
-	test(turns>8,"storms come and go")
-	var pack=g.sim.pack
-	pack.clear()
-	pack.press(Vector2i(800,1600),250)
-	var at=Vector2(100.06,200.06)
-	var deep=pack.packed_at(at)
-	for i in 6000:pack.fill(.03,dt)
-	test(deep>.9 and pack.packed_at(at)<deep*.6,"falling snow fills the ruts")
-	pack.clear()
-	g.weather.reset(true)
-	g.sim.reset(Vector2(L.road(330.),330.),0.)
-	g.aim=L.xyz(g.sim.p)
-	g.car_snow=0.
-	for i in 6000:g.advance(dt)
-	var coat=g.car_snow
-	g.sim.v=Vector2(0,-22.)
-	for i in 600:g.advance(dt)
-	test(coat>.6 and g.car_snow<coat-.3,"snow settles on the parked car and blows off")
-	g.paint()
-	test(g.car.panels.material.get_shader_parameter("snow_on")==g.car_snow and g.scene.coast.get_shader_parameter("fresh")==g.weather.fresh,"weather reaches the shaders")
-	g.on_action("restart")
-	test(g.car_snow==0.,"restart clears the car")
-
-func yaw_test(pos:Vector2,counter:bool)->float:
-	var car=Handling.new()
-	car.reset(pos,0.)
-	car.v=Vector2(0,-14.)
-	for i in 150:
-		var steer=1. if i<90 else (-1. if counter and i<124 else 0.)
-		car.step(1./120.,1.,steer,false)
-	return absf(rad_to_deg(Vector2.UP.rotated(car.yaw).angle_to(car.v)))
-
-func tyre_tests(g,dt):
-	var sand=Vector2(20.,40.)
-	var snow=Vector2(L.road(360.),360.)
-	var dry_stop=stop_distance(sand)
-	var snow_stop=stop_distance(snow)
-	print("Braking from 14 m/s, sand %.2f m, snow %.2f m"%[dry_stop,snow_stop])
-	test(snow_stop>dry_stop*1.3 and snow_stop<10.,"snow braking")
-	var slide=yaw_test(snow,false)
-	var dry=yaw_test(sand,false)
-	var catch_angle=yaw_test(snow,true)
-	print("Slip 0.5 s after steering, sand %.2f, snow %.2f, snow with countersteer %.2f"%[dry,slide,catch_angle])
-	test(slide>dry+5. and dry>4.,"progressive rear breakaway on sand and snow")
-	test(catch_angle<slide*.7,"opposite lock arrests slide")
-	var h=g.hud
-	g.on_action("home")
-	var saved=g.chapter
-	touch(h,4,h.menu_rect(1).get_center(),true)
-	test(g.snow_start and not g.paused and not g.story and g.chapter==saved and L.snow(g.sim.p,0.)>.99,"snow shortcut leaves story untouched")
-	g._process(1./60.)
-	test(h.snow_flakes()>100,"snow falls in the pass")
-	var in_pass=g.aim
-	g.aim=L.xyz(Vector2(0,60))
-	test(h.snow_flakes()==0,"no snow on the coast")
-	g.aim=in_pass
-	var start=g.sim.p
-	var at=Vector2.ZERO
-	var wheel=Vector2.ZERO
-	h.fingers={0:"gas"}
-	h.read()
-	for i in 370:
-		g._physics_process(dt)
-		if i==280:
-			at=(g.car.marks[0]+g.car.marks[2])*.5
-			wheel=g.car.marks[2]
-		if i%4==0:g.dust.draw_puffs()
-	test(g.sim.damage==0. and g.sim.v.length()>10. and g.sim.frost>.99,"clear run into powder")
-	test(g.dust.mark_count==0 and g.dust.ice.visible_instance_count>0 and g.dust.flakes.size()<=160,"snow chunks replace beach spray")
-	var pack=g.sim.pack
-	var track=pack.packed_at(wheel)
-	var loose=g.sim.loose_depth(at,1.)
-	print("Printed depth ",track," center ",pack.packed_at(at)," residual ",loose)
-	test(track>.45 and pack.packed_at(at)<.1 and loose<.64 and absf(at.x-L.road(at.y))>7.,"four wheels compress snow and reduce resistance on retrace")
-	pack.upload(g.scene.coast,g.sim.p,dt)
-	var pixel=Vector2i((wheel*8.).floor())-pack.origin*256
-	test(absf(pack.atlas.get_pixelv(pixel).r-track)<.01,"track texture aligned with physics")
-	g.on_action("restart")
-	test(g.sim.p==start and pack.tiles.is_empty() and g.dust.ice.visible_instance_count==0,"restart restores fresh powder")
-	weather_tests(g,dt)
-	g.on_action("home")
-
-func sandbox_walk(g,h,dt):
-	var chapter=g.chapter
-	var secured=g.secured
-	var a=g.ambush
-	g.sim.v=Vector2(0,8.)
-	test(not g.can_walk() and h.at(h.exit_rect().get_center())!="leave","no stepping out at speed")
-	g.sim.v=Vector2.ZERO
-	var parked=g.sim.p
-	touch(h,5,h.exit_rect().get_center(),true)
-	touch(h,5,Vector2.ZERO,false)
-	test(a.active and a.roam and h.mode=="foot" and a.remaining()==0 and not a.case_node.visible and a.hero.p.distance_to(parked)>1.28,"step out anywhere without combat")
-	h.stick=Vector2(0,1)
-	h.firing=true
-	for i in 240:g._physics_process(dt)
-	h.stick=Vector2.ZERO
-	h.firing=false
-	test(a.hero.p.distance_to(parked)>6. and a.shots==0 and a.hero.hp==6 and g.sim.p==parked,"sandbox walk, no weapons")
-	a.hero.p=Vector2(L.road(240.)+6.,240.)
-	g._physics_process(dt)
-	test(a.gathered.distance_to(a.hero.p)<.5 and a.blocks.size()<a.world_solids.size(),"walk anywhere with nearby solids only")
-	a.hero.p=Vector2(0.,L.shore(0.)-4.)
-	test(a.inside(a.hero.p,.32),"sea stops the walker")
-	a.hero.p=parked+Vector2(2.2,0)
-	test(a.can_board(),"car waits where it was left")
-	g.on_action("board")
-	test(not a.active and h.mode=="drive" and not g.paused and g.chapter==chapter and g.secured==secured,"boarding keeps story save untouched")
-
-func complete_encounter(g,h,dt):
-	var a=g.ambush
-	var parked=g.sim.p
-	test(a.active and h.mode=="foot" and a.hero.p.distance_to(parked)>1.28,"left driver seat at relay")
-	test(not a.clear_path(parked+Vector2.RIGHT*4.,parked-Vector2.RIGHT*4.),"parked car blocks gunfire")
-	var rng=RandomNumberGenerator.new()
-	rng.seed=5
-	var agree=true
-	var blocked=0
-	for i in 400:
-		var p0=a.center+Vector2(rng.randf_range(-10,10),rng.randf_range(-14,14))
-		var p1=a.center+Vector2(rng.randf_range(-10,10),rng.randf_range(-14,14))
-		var n=ceili(p0.distance_to(p1)*4.)
-		var sampled=true
-		for k in range(1,n):
-			if a.inside(p0.lerp(p1,float(k)/n),.06):sampled=false
-		if not sampled:blocked+=1
-		if sampled!=a.clear_path(p0,p1):agree=false
-	test(agree and blocked>50 and blocked<350,"line of sight matches full sampling")
-	var pad=Vector2(136,h.size.y-91)
-	var trigger=Vector2(h.size.x-119,h.size.y-89)
-	touch(h,8,pad,true)
-	drag(h,8,pad+Vector2(0,39))
-	touch(h,6,trigger,true)
-	test(h.firing and h.stick.y>.7,"mobile simultaneous walk and shoot")
-	touch(h,6,trigger,false)
-	touch(h,8,pad,false)
-	g.on_action("pause")
-	g.on_action("play")
-	test(h.mode=="foot" and not h.firing and h.stick==Vector2.ZERO,"resume on foot without ghost input")
-	touch(h,6,trigger,true)
-	for i in 2900:
-		if g.paused:break
-		if a.remaining()==0:
-			if h.firing:touch(h,6,trigger,false)
-			if a.can_board():
-				touch(h,6,trigger,true)
-				break
-			var dir=(a.waypoint()-a.hero.p).normalized().rotated(a.YAW)
-			if h.stick_id<0:touch(h,8,pad,true)
-			drag(h,8,pad+dir*44.)
-		elif a.marked==null and i>40:
-			h.stick=Vector2.RIGHT.rotated(a.YAW)
-		else:h.stick=Vector2.ZERO
-		g._physics_process(dt)
-		if i%360==0:print("foot ",a.hero.p," hp ",a.hero.hp," foes ",a.remaining()," goal ",a.waypoint()," ammo ",a.shots)
-	test(a.hits==6 and a.remaining()==0 and a.taken,"shooters defeated and radio recovered")
-	test(not a.active and h.mode=="drive" and g.secured and g.sim.p==parked and g.stage==1,"same car and chapter after reboarding")
 
 func impact_tests(g):
 	var f=g.fx

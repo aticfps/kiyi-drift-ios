@@ -32,6 +32,9 @@ var spin:=0.
 var surfaces=[]
 var grid={}
 var indexed=-1
+# The world bumps this when chunks add or remove solids.
+var solids_version:=0
+var indexed_version:=-1
 var elapsed:=0.
 # Five-speed automatic with saloon gearing: tall gears, early shifts when cruising,
 # so a steady run sits near 4000 rpm. Top road speed of each gear at the rev limit, in m/s.
@@ -78,6 +81,7 @@ const CORNER:=.3
 func index_solids():
 	grid.clear()
 	indexed=surfaces.size()
+	indexed_version=solids_version
 	for obj in surfaces:
 		var cell=Vector2i(floori(obj.x/16.),floori(obj.y/16.))
 		for dx in range(-1,2):
@@ -261,11 +265,13 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	rate+=pull*smoothstep(1.,15.,speed)
 	if wet>.84 and speed<4.5:
 		rate=steering*1.3*signf(gas if gas!=0. else u)
-	if L.dist(p)<-1.25 and gas>0.:
-		var tangent=Vector2(1.,(L.shore(p.x+.25)-L.shore(p.x-.25))*2.).normalized()
+	var water=L.dist(p)
+	if water<-1.25 and gas>0.:
+		var land=L.shore_normal(p)
+		var tangent=land.orthogonal()
 		if tangent.dot(f)<0.:tangent=-tangent
-		var away=(tangent+Vector2.DOWN*.43).normalized()
-		rate+=clampf(f.angle_to(away)*2.7,-2.2,2.2)*smoothstep(1.25,2.4,-L.dist(p))
+		var away=(tangent+land*.43).normalized()
+		rate+=clampf(f.angle_to(away)*2.7,-2.2,2.2)*smoothstep(1.25,2.4,-water)
 	var response_yaw=(5.75-1.95*frost)*(1.32 if catching else 1.)
 	# In the air the body keeps the spin it left the ground with.
 	turn=lerpf(turn,rate+moment/response_yaw,1.-exp(-dt*response_yaw*c))
@@ -298,16 +304,11 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	rise(dt,f)
 	var depth=L.dist(p)
 	if depth< -2.45:
-		var n=Vector2((L.shore(p.x-.1)-L.shore(p.x+.1))*5.,1.).normalized()
-		p.y=L.shore(p.x)-2.44
+		var n=L.shore_normal(p)
+		p+=n*(-2.44-depth)
 		v-=n*minf(0.,v.dot(n))*1.08
-	if L.outside(p):
-		var kept=L.keep_in(p)
-		p=kept[0]
-		for i in 2:
-			if kept[1][i]>0.:v[i]*=-.29
 	struck=Vector3.ZERO
-	if indexed!=surfaces.size():index_solids()
+	if indexed!=surfaces.size() or indexed_version!=solids_version:index_solids()
 	for obj in grid.get(Vector2i(floori(p.x/16.),floori(p.y/16.)),[]):
 		var reach=obj.z+BODY.y+CORNER
 		if abs(obj.x-p.x)>reach or abs(obj.y-p.y)>reach:continue

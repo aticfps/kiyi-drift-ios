@@ -82,134 +82,37 @@ func dent(obj):
 	obj.paint.set_shader_parameter("mark_dir",dir)
 	obj.paint.set_shader_parameter("marks",obj.marks.size())
 
-func register_house(b,p,scene):
-	var obj=register(b,p,"house")
-	for x in range(-2,3):
-		for z in [-1,1]:
-			scene.solid(p+Vector2(x,z),1.)
-			entries[scene.obstacles.back()]=obj
+# Breakables arrive from chunk generation as specs (world/props.gd) and are made here,
+# on the main thread. forget() removes them when their chunk unloads.
+func place(spec:Dictionary,scene)->Dictionary:
+	var item=register(spec.batch,spec.p,spec.kind)
+	item.strength=spec.get("strength",1.)
+	item.health=item.strength
+	for s in spec.solids:
+		scene.obstacles.append(s)
+		entries[s]=item
+		item.solids.append(s)
+	if spec.kind=="pole":item.solid=spec.solids[0]
+	if spec.has("loose"):
+		var loose=spec.loose
+		for i in loose.verts.size():loose.verts[i]-=item.base
+		var node=MeshInstance3D.new()
+		node.mesh=loose.mesh()
+		node.material_override=mat
+		node.position=item.base
+		node.hide()
+		root.add_child(node)
+		item.broken=node
+	return item
 
-func power_line(scene):
-	var last
-	for i in range(-10,11):
-		var pt=Vector2(18*i,46+i*2.7)
-		var at=L.xyz(pt)
-		var b=Batch.new()
-		b.rod(at-Vector3.UP*.4,at+Vector3.UP*6.2,.145,Color("926041"),8,.105)
-		b.box(at+Vector3.UP*5.85,Vector3(.13,.16,2.9),Color("5c4436"))
-		for z in [-1.2,0.,1.2]:
-			b.box(at+Vector3(0,6.03,z),Vector3(.14,.29,.14),Color("382e29"))
-		var item=register(b,pt,"pole")
-		scene.solid(pt,.18)
-		item.solid=scene.obstacles.back()
-		entries[item.solid]=item
-		if last!=null:
-			var cable=Batch.new()
-			for z in [-1.2,0.,1.2]:
-				var a=last.base+Vector3(0,6.03,z)
-				var previous=a
-				for j in range(1,9):
-					var q=a.lerp(at+Vector3(0,6.03,z),j/8.)-Vector3.UP*(.83*sin(j*PI/8))
-					cable.rod(previous,q,.023,Color("392e26"),3,-1,false)
-					previous=q
-			var wire=cable.put(root,mat)
-			last.wires.append(wire)
-			item.wires.append(wire)
-			wires.append(wire)
-		last=item
-
-func cabin(scene,p,snow):
-	var b=Batch.new()
-	var at=L.xyz(p)
-	var wall=[Color("9e5040"),Color("bd9060"),Color("558582"),Color("d7c4a2")][rng.randi_range(0,3)]
-	var trim=Color("fae7c6")
-	var dark=Color("342c2a")
-	b.box(at+Vector3.UP*.03,Vector3(5.12,.65,4.12),Color("75706a"))
-	for i in 11:
-		var h=.4+i*.28
-		for side in [-1,1]:
-			b.box(at+Vector3(0,h,side*1.88),Vector3(5.,.273,.19),wall*(.9+.1*(i%2)))
-			b.box(at+Vector3(side*2.43,h,0),Vector3(.19,.273,3.65),wall*.84)
-	for side in [-1,1]:
-		for x in [-1.56,1.56]:
-			b.box(at+Vector3(x,1.91,side*2.),Vector3(1.18,1.23,.09),trim)
-			b.box(at+Vector3(x,1.91,side*2.06),Vector3(.99,1.04,.05),Color("263b42"))
-			b.box(at+Vector3(x,1.91,side*2.1),Vector3(.055,1.,.05),trim)
-		b.box(at+Vector3(0,1.31,side*2.),Vector3(.98,2.34,.13),dark)
-		b.box(at+Vector3(side*2.52,1.65,0),Vector3(.12,1.26,1.32),trim)
-		b.box(at+Vector3(side*2.60,1.65,0),Vector3(.1,1.11,1.12),Color("2e4146"))
-		b.tri(at+Vector3(side*2.49,3.,-2.),at+Vector3(side*2.49,4.52,0),at+Vector3(side*2.49,3.,2.),wall)
-		for j in 18:
-			var rot=Basis(Vector3.RIGHT,side*.56)
-			b.box(at+Vector3(j*.325-2.76,3.72,side*1.22),Vector3(.33,.22,2.95),Color("e5f4fd") if snow else Color("664338")*(.92+.1*(j%2)),rot)
-	b.box(at+Vector3(1.61,4.16,-.66),Vector3(.59,2.,.64),dark)
-	register_house(b,p,scene)
-
-func inland(scene):
-	for z in [141,161,184,217,309,397,425]:
-		for side in [-1,1]:
-			if z==217 and side<0:continue
-			var p=Vector2(L.road(z)+side*rng.randf_range(10.,14.),z)
-			cabin(scene,p,z>285)
-	for i in 676:
-		var z=rng.randf_range(126.,484.)
-		var x=rng.randf_range(-191.,191.)
-		if i>=490:
-			x=L.road(z)+(-1 if i%2 else 1)*rng.randf_range(8.3,21.)
-			var crowded=false
-			for site in [141.,161.,184.,217.,309.,397.,425.]:
-				if absf(site-z)<7.:crowded=true
-			if crowded:continue
-		elif absf(x-L.road(z))<20.:continue
-		var pt=Vector2(x,z)
-		var b=scene.batch(pt)
-		var height=rng.randf_range(3.4,8.4)
-		if pt.distance_to(Vector2(16.,355.))<24. or L.track_gap(pt)<5.5:continue
-		# Broadleaf trees thin out with altitude; the pass is all conifer.
-		var leafy=1.-smoothstep(190.,285.,z)
-		if rng.randf()<leafy*.5:Flora.broadleaf(b,rng,pt,height*.85)
-		else:Flora.pine(b,rng,pt,height)
-		scene.solid(pt,.23)
-	for i in 630:
-		var z=rng.randf_range(122.,475.)
-		var p=Vector2(L.road(z)+(-1 if i%2 else 1)*rng.randf_range(5.65,22.),z)
-		var base=L.xyz(p,-.12)
-		var radius=rng.randf_range(.19,.82)
-		if p.distance_to(Vector2(16.,355.))<22. or L.track_gap(p)<3.8:continue
-		var stone=z>280. or i%3==0
-		var b=scene.batch(p,stone)
-		if stone:
-			var grey=Color("7d7f78").lerp(Color("8a8170"),rng.randf())*rng.randf_range(.85,1.12)
-			Flora.rock(b,rng,p,radius,grey,1 if radius>.5 else 0,rng.randf_range(.5,.8))
-			if radius>.45:
-				for k in 2:Flora.rock(b,rng,p+Vector2.from_angle(rng.randf_range(0,TAU))*radius*1.3,radius*rng.randf_range(.25,.4),grey,0)
-		else:
-			b.tag=Vector2(Flora.GRASS,0.)
-			for j in 6:
-				var v=Vector3(cos(float(j)),0,sin(float(j)))
-				b.tri(base+v*.15,base+v*.32,base+Vector3.UP*radius+v*.53,Color("a2ac64"))
-			b.tag=Vector2.ZERO
-	for z in range(126,462,13):
-		for side in [-1,1]:
-			var p=Vector2(L.road(z)+side*5.55,z)
-			if L.track_gap(p)<3.8:continue
-			var b=scene.batch(p)
-			var a=L.xyz(p)
-			b.box(a+Vector3.UP*.4,Vector3(.145,.91,.145),Color("f3e7cf"))
-			b.box(a+Vector3.UP*.66,Vector3(.15,.23,.15),Color("b63520"))
-	for z in [159.,305.,424.]:
-		var p=Vector2(L.road(z)+6.4,z)
-		var base=L.xyz(p)
-		var b=scene.batch(p)
-		for j in 4:
-			var angle=j*PI*.5
-			var leg=Vector3(cos(angle),0,sin(angle))
-			var other=leg.rotated(Vector3.UP,PI*.5)
-			b.rod(base+leg,base+Vector3.UP*9.,.079,Color("6d4540"),5)
-			for k in 8:
-				b.rod(base+leg*(1.-k/9.)+Vector3.UP*k,base+other*(1.-(k+1)/9.)+Vector3.UP*(k+1),.044,Color("ab6254"),4)
-		b.box(base+Vector3.UP*9.,Vector3(.43,.55,.43),Color("ff4213"))
-		scene.solid(p,.82)
+func forget(items:Array):
+	for item in items:
+		structures.erase(item)
+		moving.erase(item)
+		if item.paint!=null:damaged.erase(item.paint)
+		for s in item.solids:entries.erase(s)
+		item.node.queue_free()
+		if item.broken!=null:item.broken.queue_free()
 
 func strike(sim,scene):
 	if not entries.has(sim.struck) or sim.hit<3.5:return
@@ -291,50 +194,3 @@ func restore(scene):
 		f[0].hide()
 
 # A stack of logs that collapses into loose logs on a hard hit.
-func pile(scene,p:Vector2,yaw:float,rows:=3):
-	var along=Vector3(cos(yaw),0,sin(yaw))
-	var across=Vector3(-along.z,0,along.x)
-	var base=L.xyz(p)
-	var length=rng.randf_range(2.6,3.4)
-	var b=Batch.new()
-	var r=.19
-	for row in rows:
-		var count=rows+1-row
-		for i in count:
-			var at=base+across*((i-(count-1)*.5)*r*2.05)+Vector3.UP*(r+row*r*1.75)
-			var shift=along*rng.randf_range(-.15,.15)
-			b.rod(at-along*length*.5+shift,at+along*length*.5+shift,r*rng.randf_range(.88,1.08),Color("6b4a30")*rng.randf_range(.85,1.1),7)
-			b.rod(at+along*(length*.5+.01)+shift,at+along*(length*.5+.03)+shift,r*.8,Color("d8b07a"),7)
-	b.box(base+across*(rows*r*1.1+.1)+Vector3.UP*.6,Vector3(.12,1.3,.12),Color("4d3322"))
-	b.box(base-across*(rows*r*1.1+.1)+Vector3.UP*.6,Vector3(.12,1.3,.12),Color("4d3322"))
-	var item=register(b,p,"pile")
-	var loose=Batch.new()
-	for i in int(rows*(rows+3)*.5):
-		var a=yaw+rng.randf_range(-.9,.9)
-		var dir=Vector3(cos(a),0,sin(a))
-		var at=Vector2(p.x,p.y)+Vector2(rng.randf_range(-2.2,2.2),rng.randf_range(-2.2,2.2))
-		var y=L.xyz(at,r*.9)
-		loose.rod(y-dir*length*.5-base,y+dir*length*.5-base,r,Color("6b4a30")*rng.randf_range(.8,1.05),7)
-	var node=MeshInstance3D.new()
-	node.mesh=loose.mesh()
-	node.material_override=mat
-	node.position=base
-	node.hide()
-	root.add_child(node)
-	item.broken=node
-	for k in [-.6,.6]:
-		var at=p+Vector2(along.x,along.z)*length*.5*k
-		scene.solid(at,.62+rows*.08)
-		item.solids.append(scene.obstacles.back())
-		entries[scene.obstacles.back()]=item
-	return item
-
-# Anything that topples as a whole about its root: saplings, signs, the fire tower.
-func topple(scene,b,p:Vector2,radius:float,strength:=1.):
-	var item=register(b,p,"pole")
-	scene.solid(p,radius)
-	item.solid=scene.obstacles.back()
-	item.strength=strength
-	item.health=strength
-	entries[item.solid]=item
-	return item

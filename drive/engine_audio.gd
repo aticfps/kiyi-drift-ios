@@ -8,14 +8,14 @@ const DRIVE_LOOP=preload("res://art/engine_drive.ogg")
 # rpm at which each loop plays at its recorded pitch.
 const LOOP_RPM={"idle":800.,"drive":2000.}
 # Per ground kind (sand, dirt, gravel, paving, grass): rolling level and pitch.
-const ROLL_GAIN=[.62,.8,1.,.22,.42]
-const ROLL_PITCH=[.68,.84,1.,1.18,.78]
+const ROLL_GAIN=[.62,.8,1.,.22,.42,.55]
+const ROLL_PITCH=[.68,.84,1.,1.18,.78,.62]
 var loops={}
 var roll:AudioStreamPlayer
 var squeal:AudioStreamPlayer
 var crickets:AudioStreamPlayer
 var throttle:=0.
-var surface:=[1.,0.,0.,0.,0.]
+var surface:=[1.,0.,0.,0.,0.,0.]
 var live:=false
 var level:={}
 var bus:=-1
@@ -79,10 +79,10 @@ func tick(dt:float,sim,gas:float,night:float,on_foot:bool):
 	filter.cutoff_hz=lerpf(filter.cutoff_hz,700.+2300.*throttle+.35*rpm,1.-exp(-dt*8.))
 	var speed=sim.v.length()
 	var k=1.-exp(-dt*5.)
-	for i in 5:surface[i]=lerpf(surface[i],1. if i==sim.ground_kind else 0.,k)
+	for i in 6:surface[i]=lerpf(surface[i],1. if i==sim.ground_kind else 0.,k)
 	var gain=0.
 	var pitch=0.
-	for i in 5:
+	for i in 6:
 		gain+=surface[i]*ROLL_GAIN[i]
 		pitch+=surface[i]*ROLL_PITCH[i]
 	# Snow muffles the gravel crunch; sliding scrubs louder than rolling.

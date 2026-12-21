@@ -174,7 +174,7 @@ func tick(dt:float,car,sim,gas:float):
 		return
 	if length<.22 and abs(angle_difference(last_yaw,sim.yaw))<.107:return
 	meter+=length
-	var paving=(1.-smoothstep(12.,19.,absf(sim.p.y-159.)))*(1.-smoothstep(4.1,5.3,absf(sim.p.x-L.road(sim.p.y))))*(1.-sim.frost)
+	var paving=L.ground_weights(sim.p)[L.PAVING]*(1.-sim.frost)
 	if L.dist(sim.p)>.82 and sim.frost<.96 and not sim.flying:
 		stamp(car.marks,sim.yaw,(1.-smoothstep(.17,.94,sim.frost))*(1.-paving))
 	elif not strip.is_empty():
