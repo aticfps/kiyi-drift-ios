@@ -48,6 +48,17 @@ func run():
 		sim.step(dt,1.,0.,false)
 		impact=maxf(impact,sim.hit)
 	test(sim.p.y>66. and impact>5.,"obstacle collision")
+	sim.reset(Vector2(0,70),0.)
+	sim.surfaces=[Vector3(1.05,60.,.25)]
+	sim.indexed=-1
+	var corner=Vector2.ZERO
+	impact=0.
+	for i in 240:
+		sim.step(dt,.6,0.,false)
+		if sim.hit>impact:
+			impact=sim.hit
+			corner=sim.point
+	test(impact>3. and corner.y< -2. and corner.x>.6 and sim.yaw<0.,"front corner clips a post and turns the car")
 	sim.reset(Vector2(0,70),.1)
 	sim.surfaces=[]
 	var ups=0

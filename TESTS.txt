@@ -5,13 +5,14 @@ PASS lateral slide
 PASS handbrake
 PASS water edge recovery
 PASS obstacle collision
+PASS front corner clips a post and turns the car
 PASS automatic gearbox climbs through the gears
 PASS gear held through a drift
 PASS beach line stays planted
 PASS dune crests throw the car briefly
 PASS ground types follow painted surfaces
 PASS paving grips and grass drags
-SCENE_READY ms=1325 solids=889
+SCENE_READY ms=1266 solids=889
 Menu home (896.0, 414.0) true
 PASS minor bump uses single recorded panel impact
 PASS chatter suppressed

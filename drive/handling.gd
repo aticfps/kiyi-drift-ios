@@ -59,6 +59,9 @@ var airtime:=0.
 # Downward speed at touchdown in m/s, set for one step.
 var landed:=0.
 var flying:=false
+# Half width and half length of the body for collisions, and the corner rounding.
+const BODY:=Vector2(1.,2.4)
+const CORNER:=.3
 
 func index_solids():
 	grid.clear()
@@ -278,15 +281,27 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	struck=Vector3.ZERO
 	if indexed!=surfaces.size():index_solids()
 	for obj in grid.get(Vector2i(floori(p.x/16.),floori(p.y/16.)),[]):
-		if abs(obj.x-p.x)>6. or abs(obj.y-p.y)>6.:continue
+		var reach=obj.z+BODY.y+CORNER
+		if abs(obj.x-p.x)>reach or abs(obj.y-p.y)>reach:continue
 		var obstacle=Vector2(obj.x,obj.y)
-		var contact=p+f*clampf((obstacle-p).dot(f),-1.28,1.29)
-		var offset=contact-obstacle
+		# Closest point on the body: a rectangle with slightly rounded corners.
+		var rel=obstacle-p
+		var across=rel.dot(r)
+		var along=rel.dot(f)
+		var inner=BODY-Vector2(CORNER,CORNER)
+		var clamped=Vector2(clampf(across,-inner.x,inner.x),clampf(along,-inner.y,inner.y))
+		var core=p+r*clamped.x+f*clamped.y
+		var offset=core-obstacle
 		var sep=offset.length()
-		if sep>=obj.z+1.:continue
+		if sep>=obj.z+CORNER:continue
 		var normal=offset/maxf(.0001,sep)
-		if sep<.0001:normal=r
-		var arm=contact-p-normal
+		if sep<.0001:
+			# Centre of the obstacle is inside the body: leave by the nearest side.
+			var gap=inner-Vector2(absf(across),absf(along))
+			normal=-r*signf(across) if gap.x<gap.y else -f*signf(along)
+			if across==0. and gap.x<gap.y:normal=r
+			sep=-minf(gap.x,gap.y)
+		var arm=core-p-normal*CORNER
 		var lever=arm.cross(normal)
 		var impact=maxf(-v.dot(normal)-turn*lever,0.)
 		if impact>hit:
@@ -294,7 +309,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 			point=arm.rotated(-yaw)
 			inward=normal.rotated(-yaw)
 			hit=impact
-		p+=normal*(obj.z+1.-sep)
+		p+=normal*(obj.z+CORNER-sep)
 		var impulse=impact*1.23/(1.+lever*lever*.52)
 		v+=normal*impulse
 		turn=clampf(turn+lever*impulse*.52,-4.,4.)
