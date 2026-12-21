@@ -11,6 +11,7 @@ const Avenue=preload("res://world/avenue.gd")
 const Lots=preload("res://world/lots.gd")
 const Civic=preload("res://world/civic.gd")
 const Station=preload("res://world/station.gd")
+const Cemetery=preload("res://world/cemetery.gd")
 const Decay=preload("res://world/decay.gd")
 const SIZE:=64.
 const N:=32
@@ -211,12 +212,20 @@ func stations():
 				props.append(Station.build(self,local,site,near(site[0])[2]))
 	for dx in range(-1,2):
 		for dy in range(-1,2):
-			for site in Station.sites(L.node(c.x+dx,c.y+dy)):
-				if Rect2(origin,Vector2.ONE*SIZE).grow(24.).has_point(site[0]):forecourts.append(site[0])
+			var town=L.node(c.x+dx,c.y+dy)
+			for site in Station.sites(town):
+				if Rect2(origin,Vector2.ONE*SIZE).grow(24.).has_point(site[0]):forecourts.append(Vector3(site[0].x,site[0].y,13.))
+			var yard=Cemetery.site(town)
+			if yard.is_empty():continue
+			if Rect2(origin,Vector2.ONE*SIZE).grow(24.).has_point(yard[0]):forecourts.append(Vector3(yard[0].x,yard[0].y,16.))
+			if inside(yard[0]):
+				var local=RandomNumberGenerator.new()
+				local.seed=hash(Vector2i(roundi(yard[0].x),roundi(yard[0].y)))^L.SEED^811
+				Cemetery.build(self,local,yard[0],yard[1],Decay.condition_at(yard[0]))
 
 func on_forecourt(p:Vector2)->bool:
 	for f in forecourts:
-		if p.distance_to(f)<13.:return true
+		if p.distance_to(Vector2(f.x,f.y))<f.z:return true
 	return false
 
 func roadside():

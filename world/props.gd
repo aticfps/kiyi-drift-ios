@@ -4,6 +4,8 @@ extends RefCounted
 # solids, and strength. Piles also carry the loose logs they collapse into.
 const Decay=preload("res://world/decay.gd")
 const Identity=preload("res://world/identity.gd")
+const Sign=preload("res://world/sign.gd")
+const TRADES=["BAKKAL","BAKKAL","BAKKAL","FIRIN","BERBER","KAFE","ECZANE"]
 const L=preload("res://world/land.gd")
 const Batch=preload("res://world/batch.gd")
 const Flora=preload("res://world/flora.gd")
@@ -252,6 +254,14 @@ static func house(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,town
 		elif trade<.35:plan="mill" if rng.randf()<.58 else "garage"
 		elif rng.randf()<.53:plan="flats"
 	elif town.size==2 and core and rng.randf()<.5:plan="shop" if trade<.65 else "inn"
+	# Trade on the ground floor: every shop has a sign, and some blocks of flats near
+	# the centre let their street floor to a grocer, a barber, a bakery or a bank.
+	var label=""
+	var ring=p.distance_to(town.p)/town.radius
+	var pick=L.hash2(town.cell.x*79+i,town.cell.y*79+j,700)
+	if plan=="shop":label=TRADES[int(pick*TRADES.size())]
+	elif plan in ["flats","inn"] and town.size>=2 and ring<.6 and L.hash2(town.cell.x*83+i,town.cell.y*83+j,701)<.32:
+		label="BANKA" if ring<.35 and pick<.15 else TRADES[int(pick*TRADES.size())]
 	var coast=town.style=="coast"
 	var timber=town.style=="timber" and plan not in ["garage","mill","barn","clock"]
 	var historic=(coast or timber) and plan not in ["garage","mill","barn","clock"]
@@ -300,7 +310,7 @@ static func house(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,town
 		b.tag.x=0.
 		for f in range(1,floors+1):
 			b.box(Vector3(0,f*2.8+.22,0),Vector3(2*(w+extra)+.2,.19,2*(d+extra)+.2),trim if timber else wall*.75)
-	var service=plan in ["mill","barn","garage","shop","inn"]
+	var service=plan in ["mill","barn","garage","shop","inn"] or label!=""
 	for side in 4:
 		var width=w if side%2==0 else d
 		var depth=d if side%2==0 else w
@@ -313,8 +323,15 @@ static func house(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,town
 		panel(b,0,1.37,d+.06,1.4,2.36,trim)
 		panel(b,0,1.51,d+.08,1.15,1.83,dark)
 		for x in [-.62,.62]:b.box(Vector3(w*x,1.36,d+.17),Vector3(w*.67,1.95,.13),dark)
-		b.box(Vector3(0,3.24,d),Vector3(2.6,.8,.25),trim)
-		for k in 4:b.box(Vector3(k*.48-.7,3.23,d+.14),Vector3(.27,.38,.04),cream)
+		b.box(Vector3(0,3.24,d),Vector3(4.,.9,.25),trim)
+		if label!="":Sign.board(b,0.,3.24,d+.14,label)
+	if label!="" and plan!="shop":
+		# Shopfront let into the ground floor of the block.
+		panel(b,0,1.4,d+.07,2*w-.4,2.5,Color("383d40"))
+		b.tag.x=3.
+		for k in 3:panel(b,(k-1)*(2*w-.6)/3.,1.35,d+.09,(2*w-.6)/3.-.15,2.1,Color("2a3a44") if k!=1 else Color("1f2a30"))
+		b.tag.x=0.
+		Sign.board(b,0.,2.95,d+.1,label)
 	if plan in ["barn","garage","mill"]:
 		var paint=cream if plan=="barn" else Color("e3a33c")
 		b.box(Vector3(0,1.42,d+.16),Vector3(3.8,2.77,.15),trim)
@@ -456,7 +473,7 @@ static func house(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,town
 	for wing in extras:
 		var centre=p+wing[0].rotated(yaw)
 		for q in footprint(centre,yaw,wing[1]+.3,wing[2]+.3):solids.append(Vector3(q.x,q.y,.9))
-	return {"kind":"house","plan":plan,"shape":shape,"width":w,"depth":d,"batch":b,"p":p,"solids":solids}
+	return {"kind":"house","plan":plan,"label":label,"shape":shape,"width":w,"depth":d,"batch":b,"p":p,"solids":solids}
 
 static func footprint(p,yaw,w,d):
 	var solids=[]

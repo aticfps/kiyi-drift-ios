@@ -5,20 +5,15 @@ const Decay=preload("res://world/decay.gd")
 const L=preload("res://world/land.gd")
 const Props=preload("res://world/props.gd")
 const Batch=preload("res://world/batch.gd")
+const Sign=preload("res://world/sign.gd")
 const WIDTH=6.48
 const DEPTH=4.25
 const GLASS=Color("394953")
 const IVORY=Color("e7dfcd")
 const INK=Color("383d40")
 const PAINT=["c58561","e0ccaa","d7a895","a8b1a1","d1bc9c","c2c6bd","bdb1ac"]
-const SIGNS={"FIRIN":"9b5526","KAFE":"385747","ECZANE":"ae3030","MARKET":"2f6077","OTO":"ae3d2c","LASTIK":"35557a","SERVIS":"41484d",
-	"OKUL":"8a3a2c","SAGLIK":"2e6e9e","POLIS":"2d3f5c","BELEDIYE":"5a4632","ITFAIYE":"a8291f","AKARYAKIT":"2f6b3a"}
-# Five rows of three bits per letter. Faces are part of the damage mesh.
-const FONT={"A":[2,5,7,5,5],"C":[7,4,4,4,7],"E":[7,4,6,4,7],"F":[7,4,6,4,4],
-	"I":[7,2,2,2,7],"K":[5,5,6,5,5],"L":[4,4,4,4,7],"M":[5,7,7,5,5],
-	"N":[5,7,7,7,5],"O":[7,5,5,5,7],"R":[6,5,6,5,5],"S":[7,4,7,1,7],
-	"T":[7,2,2,2,2],"V":[5,5,5,5,2],"Z":[7,1,2,4,7],"U":[5,5,5,5,7],"P":[6,5,6,4,4],
-	"B":[6,5,6,5,6],"D":[6,5,5,5,6],"Y":[5,5,2,2,2],"G":[7,4,5,5,7],"H":[5,5,7,5,5]}
+const SIGNS=Sign.SIGNS
+const FONT=Sign.FONT
 
 static func zone(town,i,j,yaw):
 	if town.size!=3 or absf(sin(2.*(yaw-town.angle)))>.001:return ""
@@ -41,19 +36,7 @@ static func fits(p,yaw):
 	return true
 
 static func signboard(b,x,y,z,label):
-	var scale=.092
-	Props.panel(b,x,y,z,3.82,.81,Color(SIGNS[label]))
-	for k in label.length():
-		var glyph=FONT[label[k]]
-		for j in 5:
-			var run=-1
-			for i in 4:
-				var lit=i<3 and (glyph[j]&(4>>i))!=0
-				if lit and run<0:run=i
-				if not lit and run>=0:
-					var sx=(k*4+(i+run)*.5-(label.length()*4-1)*.5)*scale
-					Props.panel(b,x+sx,y+(2-j)*scale,z+.025,(i-run)*scale,scale*1.01,IVORY)
-					run=-1
+	Sign.board(b,x,y,z,label)
 
 static func shop(b,x,z,label):
 	var trim=Color(SIGNS[label])
