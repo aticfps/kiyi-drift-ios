@@ -30,6 +30,14 @@ void fragment(){
 			float moss=smoothstep(.45,.9,up_normal.y)*(1.-line);
 			c=mix(c,vec3(.36,.42,.26)*(lum*2.4),moss*.3);
 		}
+		if(kind>4.5 && UV.y>.45){
+			vec3 cell=floor(pos*9.);
+			float chip=fract(sin(dot(cell,vec3(12.99,78.23,37.71)))*43758.55);
+			float bloom=sin(pos.x*3.7+pos.z*2.4)+sin(pos.z*6.5+pos.y*2.1)+chip;
+			float rust=smoothstep(1.32,1.94,bloom)*smoothstep(.5,.92,UV.y);
+			c=mix(c,vec3(lum)*vec3(.70,.66,.56),UV.y*.64);
+			c=mix(c,vec3(.44,.23,.12)*(.61+.52*chip),rust*.84);
+		}
 		float facing=up_normal.y+.18*sin(pos.x*3.1+pos.z*2.3);
 		float cover=line*smoothstep(.18,.5,facing);
 		// Needles hold snow in clumps; the drooping tips stay green.

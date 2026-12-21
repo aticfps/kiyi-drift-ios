@@ -107,3 +107,9 @@ Bilinen sınırlar:
 - world/street.gd belirli düz cephelerde park araçları, konteynerler, bahçe duvarları ve otobüs durakları oluşturuyor. Sabit çarpışma alanları var. Park araçları sürülemez. Duraklara otobüs seferi eklenmedi.
 - world/land.gd yol kimliğini segmentlere ekliyor. world/settlement.gd aynı hattaki ardışık direkleri bölge yükleme sırasından bağımsız bağlıyor. Darbede teller gizleniyor, onarımda geri geliyor. world/coast.gdshader aşınma izlerini ve yamaları çiziyor.
 - Godot 4.8 ile 123 kontrol geçti. Karasu'da 53 m yaya testi ve araç geçişi, tel kopması, onarım ve parça yükleme testleri eklendi. Cevizçay ve Karasu oyun içi görüntüleri kontrol edildi. Fiziksel iPhone testi yapılmadı. Main ve TestFlight için ayrı onay bekleniyor.
+
+## Terk edilmiş mahalleler
+
+- world/decay.gd nem, kıyıya yakınlık, mahalle ve parsel konumu üzerinden kalıcı yıpranma üretir. Cephe çatlakları, sarmaşıklar, kırık camlar, pencere tahtaları, duvar dibinde ot ve sıva parçaları ekler. Ağır yıpranma her binada görülmez.
+- house.gdshader CUSTOM0.w üzerinden yıpranmayı alır. Yosun, akıntı lekeleri, tuğlalar ve pas kar katmanının altında kalır. Yıpranma görseldir, çarpışma hasarından ayrıdır. Park araçlarına da konuma göre pas uygulanır. Yeni düşman veya görev yok.
+- Godot 4.8 ile 125 kontrol geçti. 317 örneğin 107'sinde ağır yıpranma var. Karasu ve Cevizçay görüntüleri kontrol edildi. Telefon performansı ölçülmedi. Main birleştirmesi ve TestFlight gönderimi için ayrı onay gerekiyor.

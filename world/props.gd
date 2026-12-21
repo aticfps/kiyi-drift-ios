@@ -2,6 +2,7 @@ extends RefCounted
 # Breakable things, built as data on a worker thread. settlement.place() makes the nodes.
 # Each returns a spec: kind (house, pole, pile), batch in world space, ground point p,
 # solids, and strength. Piles also carry the loose logs they collapse into.
+const Decay=preload("res://world/decay.gd")
 const L=preload("res://world/land.gd")
 const Batch=preload("res://world/batch.gd")
 const Flora=preload("res://world/flora.gd")
@@ -265,9 +266,10 @@ static func house(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,town
 				var py=details.randf_range(3.79,4.01)
 				panel(b,px,py,z+.19,.32,details.randf_range(.26,.61),Color("42623b"))
 				panel(b,px+.04,py+.07,z+.21,.17,.15,blossom)
+	Decay.dress(b,p,w,d,[top],.48 if timber and floors>1 else 0.)
 	finish_surfaces(b)
 	b.place(0,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
-	return {"kind":"house","plan":plan,"batch":b,"p":p,"solids":footprint(p,yaw,w,d)}
+	return {"kind":"house","plan":plan,"width":w,"depth":d,"batch":b,"p":p,"solids":footprint(p,yaw,w,d)}
 
 static func footprint(p,yaw,w,d):
 	var solids=[]

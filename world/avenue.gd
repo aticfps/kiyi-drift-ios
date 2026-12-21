@@ -1,6 +1,7 @@
 extends RefCounted
 # Street walls share the town's 13 m lattice. Only straight streets can
 # support party walls. Radial streets retain detached, freely rotated lots.
+const Decay=preload("res://world/decay.gd")
 const L=preload("res://world/land.gd")
 const Props=preload("res://world/props.gd")
 const Batch=preload("res://world/batch.gd")
@@ -185,14 +186,17 @@ static func build(rng,p,yaw,chill,plan):
 		b.box(Vector3((k-5.5)*WIDTH/6.,1.41,0),Vector3(WIDTH/6.,4.13,DEPTH*2),Color("b4aa9a"))
 	b.tag.x=0.
 	var floors=rng.randi_range(2,4)
+	var tops=[]
 	for j in 2:
 		var x=(j-.5)*WIDTH
 		var wall=Color(PAINT[rng.randi_range(0,PAINT.size()-1)])
 		var label=labels[(offset+j)%labels.size()]
+		tops.append(5.87 if industrial else 3.55+floors*2.82)
 		if industrial:workshop(b,x,wall,label)
 		else:
 			apartment(b,rng,x,floors,wall,label)
 			floors=clampi(floors+rng.randi_range(-1,1),2,4)
+	Decay.dress(b,p,WIDTH,DEPTH,tops)
 	Props.finish_surfaces(b)
 	b.place(0,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
-	return {"kind":"house","plan":plan,"batch":b,"p":p,"solids":Props.footprint(p,yaw,WIDTH,DEPTH)}
+	return {"kind":"house","plan":plan,"width":WIDTH,"depth":DEPTH,"batch":b,"p":p,"solids":Props.footprint(p,yaw,WIDTH,DEPTH)}

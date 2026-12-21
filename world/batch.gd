@@ -3,6 +3,7 @@ extends RefCounted
 var verts:=PackedVector3Array()
 var normals:=PackedVector3Array()
 var colors:=PackedColorArray()
+var wear:=0.
 var tint:=Color.WHITE
 # Per-vertex tag read by objects.gdshader as UV: x is the surface kind
 # (0 plain, 1 leaves, 2 needles, 3 rock, 4 grass), y a per-object random value.

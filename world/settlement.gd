@@ -15,6 +15,7 @@ func init(parent,material):
 	root=parent
 	mat=material
 	intact.shader=preload("res://world/house.gdshader")
+	intact.set_shader_parameter("weathering",preload("res://art/grains.png"))
 	rng.seed=7162
 	for i in 44:
 		var b=Batch.new()
@@ -47,6 +48,7 @@ func house_mesh(b)->ArrayMesh:
 			centres[at]=c.x
 			centres[at+1]=c.y
 			centres[at+2]=c.z
+			centres[at+3]=b.wear
 	var arrays=[]
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX]=b.verts

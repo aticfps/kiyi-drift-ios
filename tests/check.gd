@@ -191,6 +191,9 @@ func neighbourhood_tests():
 	var repeated=false
 	var radius=0.
 	var half_extent=0.
+	var neglected=0
+	var preserved=0
+	var stable_wear=false
 	var surfaces={}
 	for cell in [Vector2i(1,0),Vector2i(-1,0),Vector2i(2,0),Vector2i(3,-1),Vector2i(0,0),Vector2i(3,1)]:
 		var town=L.node(cell.x,cell.y)
@@ -209,7 +212,10 @@ func neighbourhood_tests():
 					chunk.props.clear()
 					chunk.neighbourhood()
 					repeated=first.batch.verts==chunk.props[0].batch.verts
+					stable_wear=first.batch.wear==chunk.props[0].batch.wear and first.batch.colors==chunk.props[0].batch.colors
 				for spec in chunk.props:
+					if spec.batch.wear>.68:neglected+=1
+					if spec.batch.wear<.42:preserved+=1
 					plans[spec.plan]=plans.get(spec.plan,0)+1
 					for k in spec.batch.verts.size():
 						var v=spec.batch.verts[k]
@@ -233,6 +239,9 @@ func neighbourhood_tests():
 	test(half_extent>6.4 and half_extent<6.5,"aligned blocks reach party walls without crossing the lot boundary")
 	test(radius<6.49,"eaves, bay windows and balconies stay inside their lots")
 	test(surfaces.has(1) and surfaces.has(2) and surfaces.has(3) and surfaces.has(4),"stone, tiled roofs, glazing and shutters have material data")
+	print("Weathered ",neglected," sheltered ",preserved," total ",positions.size())
+	test(neglected>0 and preserved>0,"both heavily weathered and sheltered buildings occur")
+	test(stable_wear and surfaces.has(7) and surfaces.has(8),"cracks, ivy and weathering persist on return")
 	test(repeated,"revisiting a lot reproduces its geometry")
 
 func handling_tests():

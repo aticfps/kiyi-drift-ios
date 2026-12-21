@@ -1,4 +1,5 @@
 extends RefCounted
+const Decay=preload("res://world/decay.gd")
 const L=preload("res://world/land.gd")
 const TYRE=Color("22272a")
 const STEEL=Color("727a7a")
@@ -9,6 +10,8 @@ const BODY=["ebebde","9c3931","35617b","b8bcb8","dfaa36","39464f","e3ded2","4c6f
 # One owner per frontage, including objects that extend into the next streamed tile.
 # Local X runs along the street and +Z points from the door to the road centre.
 static func populate(chunk,spec,yaw,town,i,j):
+	chunk.flat.chill=spec.batch.chill
+	Decay.verge(chunk.flat,spec.p,yaw,spec.width,spec.depth,spec.batch.wear)
 	if town.size<2 or absf(sin(2.*(yaw-town.angle)))>.001:return
 	var p=spec.p
 	var road=L.road_at(p)
@@ -50,7 +53,9 @@ static func populate(chunk,spec,yaw,town,i,j):
 			var car_at=p+dir*rng.randf_range(-1.65,1.65)+front*9.45
 			if clear_span(car_at,dir,2.46,3.39):
 				var start=b.verts.size()
+				b.tag.y=spec.batch.wear
 				vehicle(b,rng,service)
+				b.tag.y=0.
 				place(chunk,car_at,yaw+(PI if rng.randf()<.5 else 0.),start,1.39,.87,4)
 		if rng.randf()<.37:
 			var bin_at=slot+dir*(3.54 if rng.randf()<.5 else -3.54)
