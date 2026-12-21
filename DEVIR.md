@@ -7,6 +7,16 @@
 - **Godot 4.8** ile 182 kontrol geçti, `FAILURES=0`. Önce ve sonra motor görüntüleri 4. aşamada 10, 5. aşamada 7, 6. aşamada 15 ve 7. aşamada 5 sahnede karşılaştırıldı.
 - **Sıradaki iş 8. aşama.** iPhone XS Max üzerinde ölçüm yapılmadı. Gerçek cihazda kare süresi, takılma, bellek ve ısınmayı kontrol et. 4–7 için yeni derleme gerekecek.
 
+### Yeni oturum için iş sırası
+
+Son oyun kodu [721ab88](https://github.com/aticfps/kiyi-drift-ios/commit/721ab884862cf856bc7d2af159a8300fc639515a). Çalışma dalının güncel ucundan devam et. 4. aşamada terk ediliş, 5’te kırsal yaşam, 6’da araç çeşitliliği, 7’de hava ve atmosfer tamamlandı. 8. aşama henüz başlamadı. Oyuncuyla kısa Türkçe konuş.
+
+1. **Başlangıç ölçümü.** Godot 4.8 ile aşağıdaki testleri çalıştır. 1453 tohumunda Gölpınar merkezinde açık hava ve gece sağanağını, dağ yolunda tipiyi, hızlı sürüşte yeni bölgeye ilk girişi ve aynı yoldan dönüşü karşılaştır. Araçtan inip binmeyi de dene.
+2. **Takılmanın kaynağını bul.** Kare sürelerinin medyanını, p95 ve p99 değerlerini, en uzun kareyi ve bellek tepesini kaydet. Bölge üretimi ile ana iş parçacığındaki sahne yükünü ayrı ölç. Aşağıdaki 80 ve 30 ms tahminleri cihazda ölçülmüş kare süreleri değil. Yağmur, sis ve yansımaları ayrı ayrı karşılaştır.
+3. **Ölçüme göre iyileştir.** En pahalı işlemi önce ele al. Aynı rota, kamera, hava ve grafik ayarlarıyla tekrar ölç. Sürüş, kar izleri, nesne yerleşimi ve görsel kaliteyi karşılaştır. 182 mevcut kontrolü ve eklenen testleri tekrar çalıştır.
+4. **Cihaz doğrulaması.** Yerel sonuçları ayrı raporla. iPhone XS Max erişimi yoksa cihaz ölçümünü açık bırak. TestFlight gerekiyorsa aşağıdaki dağıtım adımlarını ve onayları takip et. Telefonda uzun sürüşte ısınma ve kare süresi değişimini de kaydet.
+5. **Performanstan sonra önerilen sıra.** Önce komşu parçalardan taşan ağaçları ve çıkmaz sokakları, ardından Yazıçay meydanını ve gölgede kaybolan kümesleri ele al. Yeni bölge seçimi henüz yapılmadı.
+
 ### 7. aşama — Hava ve atmosfer
 
 - `world/weather.gd` mevcut fırtınayı yerel sıcaklığa göre yağmur ve kara ayırır. Gün doğumunda nem ve kıyıya yakınlık sisi artırır. Rüzgâr kar ve yağmuru sürükler, bitkiler sallanır. Islak zemin yağıştan sonra nem oranına göre kurur. `world/coast.gdshader` su birikintilerini, damla halkalarını ve far yansımalarını gösterir. Islaklık görseldir. Lastik tutuşu, kar birikmesi, sıkışma ve erime korunur.
@@ -56,7 +66,7 @@
 
 (Eski not) **O zamanki çalışma dalı `codex/bolgesel-yerlesimler`.** Önce bu dalın en son hâlini al ve buradaki DEVIR.md’yi oku. `main` hâlâ `ca244b4` sürümünde. Yeni şehirler ve terk edilmiş mahalleler geliştirme dalında. Yeni bir dal gerekiyorsa bu dalın ucundan oluştur. Oyuncuyla kısa Türkçe konuş.
 
-## Teslim edilen sürüm
+## Geçmiş sürüm — Build 14
 
 - **Build 14 TestFlight’ta aktif.** Apple 21 Aralık 2026 saat 19.08’de (Türkiye) derlemeyi `VALID` olarak işledi. `Kıyı Drift Dahili` grubuna eklendi ve `IN_BETA_TESTING` durumu doğrulandı. Bekleyen yükleme yok.
 - [GitHub Actions #9](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50839825438) başarılı. [Build 14 oyun kodu](https://github.com/aticfps/kiyi-drift-ios/commit/81dd34f71cf1151ab1a50fe59aa366e9c8558a86) sonrasında bu devir için yalnızca belge değişti.
@@ -67,7 +77,7 @@
 
 Çevrimdışı, tek oyunculu, yatay iOS oyunu. Hedef açık dünya sandbox hayatta kalma. Şu anda yalnızca sonsuz dünyanın bölgeleri ve atmosferi geliştiriliyor. Süre baskısı istenmiyor. Oyuncu zombi kıyametini ileride düşünüyor. Şimdilik zombi, çatışma, görev veya hikâye ekleme. Araçtan inme ve serbest yürüyüş korunacak.
 
-Önce Build 14 geri bildirimini dikkate al. Özellikle iPhone XS Max’te yoğun merkezlerde ve yeni parçalar yüklenirken kare süresi, takılma ve bellek kullanımını kontrol et. Araç ve yaya geçişlerini, kar altında çatıları ve mahalleye dönüldüğünde aynı yıpranmanın oluştuğunu karşılaştır. Sonraki bölge için henüz karar verilmedi. Rize yamaçları, Kars taş köyleri ve Muğla marinaları yalnızca fikir.
+8. aşamada mevcut sürüş ve dünya davranışını koru. Özellikle iPhone XS Max’te yoğun merkezlerde ve yeni parçalar yüklenirken kare süresi, takılma ve bellek kullanımını kontrol et. Araç ve yaya geçişlerini, kar altında çatıları ve mahalleye dönüldüğünde aynı yıpranmanın oluştuğunu karşılaştır. Sonraki bölge için henüz karar verilmedi. Rize yamaçları, Kars taş köyleri ve Muğla marinaları yalnızca fikir.
 
 ## Aynı konumları yeniden bulma
 
@@ -172,12 +182,12 @@ Yapılanlar (aşama 1'in ilk kısmı, `world/props.gd` ve `world/chunk.gd`):
 - Levha arkaları: yön levhasında galvaniz takviye çubukları ve kelepçeler, hız levhasında gri arka disk ve bağlantı lamı, giriş levhasında orta dikme.
 - Kalan (aşama 3, isteğe bağlı): köprü çevresinde suya düşmüş korkuluk gibi hikâye detayları.
 
-Sıradaki adımlar: aşama 4 (terk ediliş ve çevresel anlatım: 10 sahne, ortak kaçış yönü, kasaba kaderleri).
+4. aşama tamamlandı. Güncel iş sırası dosyanın başında.
 
 ## Derleme ve dağıtım
 
 - Godot 4.8 ile önce `godot --headless --import`, ardından `timeout 120 godot --headless --script res://tests/check.gd` çalıştır. Çıktıda betik hatası olmadığını ve `FAILURES=0` sonucunu kontrol et. Yeni klasör eklersen `ci/export-ios.sh` kopyalama listesini güncelle.
-- Sonraki aday **Build 15**. Göndermeden önce TestFlight’taki son numarayı kontrol et. Onay verilirse GitHub Actions → iOS TestFlight → Run workflow üzerinden güncel dalı ve `macos-26` seç. `revoke_certificate_expiring` alanı boş kalacak. Mevcut sertifikaları silmek için ayrı açık onay gerekir.
+- Build 15 gönderildi. TestFlight’ta son numara hâlâ 15 ise yeni aday **Build 16**. Göndermeden önce kullanılmamış numarayı doğrula. Onay verilirse GitHub Actions → iOS TestFlight → Run workflow üzerinden güncel dalı ve `macos-26` seç. `revoke_certificate_expiring` alanı boş kalacak. Mevcut sertifikaları silmek için ayrı açık onay gerekir.
 - Build 14 bu daldan başarıyla gönderildi. Başka bir daldan imzalama dosyası almaya gerek yok. Geçici sertifika ve anahtar zincirini otomatik temizleyen adımları koru. Apple anahtarlarını veya oturum bilgilerini depoya yazma.
 - GitHub’ın yeşil sonucuna ek olarak `Add the build to the internal group` günlüğünde ilgili derleme için `RESULT ok`, `IN_BETA_TESTING` ve doğru dahili grup adını doğrula. `not_ready` durumunda aynı numarayı tekrar yüklemeden önce Apple’ın işleme durumunu kontrol et.
 
