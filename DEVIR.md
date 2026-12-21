@@ -60,12 +60,18 @@ Bilinen sınırlar:
 - Elektrik telleri yok, yalnızca direkler var.
 - Demo (`-- demo`) eski kumsala göre ayarlı direksiyon girdileri kullanıyor, yeni dünyada bir yere çarpabilir.
 
+## Build 13 TestFlight'ta (21 Aralık)
+
+- Build 13 (sınırsız dünya) yüklendi ve "Kıyı Drift Dahili" grubuna eklendi. Yükleme daldan yapıldı (`claude/eloquent-shannon-ous3ss`), oyun kodu main ile aynı.
+- Önce karşılaşılan sorunlar:
+  - GitHub makinelerinde Xcode 27 yok, en yenisi 26.6. İş akışı Nisan 2027'ye kadar iOS 26 SDK'ya izin veriyor (Apple uyarı veriyor ama kabul ediyor).
+  - Apple'ın imzası takım adındaki "ö", "ç" yüzünden geçersiz oluyordu: tasarlanan gereksinim (designated requirement) adı ayrıştırılmış Unicode ile yazıyor, sertifikadaki adla eşleşmiyor. Apple hatası, FB24633162.
+- Çözüm: `ci/resign_upload.sh` ve `ci/temp_signing.py`. Her derlemede API ile geçici dağıtım sertifikası ve App Store profili oluşturulur, uygulama adı sertifikadaki baytlarla yazılmış açık bir gereksinimle imzalanır, `altool` ile yüklenir. "Remove the temporary certificate and keychain" adımı ikisini de her durumda siler.
+- Takımın dağıtım sertifikası sınırı 2. Oyuncunun onayıyla 14 Aralık 2027 tarihli eski (muhtemelen Codemagic) sertifika silindi. Kalan: 20 Aralık 2027 tarihli. Sınır dolarsa iş akışındaki `revoke_certificate_expiring` girdisi bir tanesini tarihle siler, yalnızca oyuncu onaylarsa kullan.
+
 ## Yapılacaklar
 
-1. Build 13'ü yeniden çalıştır (gerekirse `runner: macos-latest`). Hata varsa adım günlüğüne göre düzelt. Riskler:
-   - Makinede Xcode 27 olmayabilir.
-   - Bulut imzası bu projede ilk kez deneniyor.
-   - Uzun süre kuyrukta kalırsa `runs-on` etiketini kontrol et.
+1. İş akışı düzeltmeleri dalda; main'e birleştirmek için onay al. Sonraki derleme numarası 14. `macos-latest` makinesinde Xcode 26 da yok, `macos-26` kullan. Makine bulunamazsa ("not acquired") yeniden başlat.
 2. Cihazda kare hızını ve parça üretim süresini ölç. Gerekirse `LOAD` ve `PER_FRAME` değerlerini düşür.
 3. Sıradaki fikirler: sokak ızgaralı büyük şehirler, orijin kaydırma, köprüler, elektrik telleri, harita ekranı.
 4. Yeni bir klasör eklenirse `ci/export-ios.sh` içindeki kopyalama listesine de ekle.
