@@ -37,17 +37,24 @@ jobs:
       APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
     steps:
       - uses: actions/checkout@v4
-      - name: Select Xcode 27 and require the iOS 27 SDK
+      - name: Select the newest Xcode and check the iOS SDK
         run: |
           set -eu
           [[ "$BUILD_NUMBER" =~ ^[0-9]+$ ]] || { echo "build_number must be a number"; exit 1; }
+          # Newest Xcode 27 if the image has one, else the newest Xcode 26.
           xcode=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          [ -n "$xcode" ] || xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)
           if [ -n "$xcode" ]; then sudo xcode-select -s "$xcode"; fi
           ls -d /Applications/Xcode*.app
           xcodebuild -version
           sdk=$(xcrun --sdk iphoneos --show-sdk-version)
           echo "iphoneos SDK $sdk"
-          [ "${sdk%%.*}" -ge 27 ] || { echo "Apple requires the iOS 27 SDK"; exit 1; }
+          # Apple accepts the iOS 26 SDK until April 2027; after that it requires 27.
+          if [ "${sdk%%.*}" -lt 27 ]; then
+            [ "$(date -u +%Y%m)" -lt 202704 ] || { echo "Apple requires the iOS 27 SDK"; exit 1; }
+            [ "${sdk%%.*}" -ge 26 ] || { echo "iOS 26 SDK or newer needed"; exit 1; }
+            echo "::warning::Building with iOS $sdk SDK; iOS 27 SDK is required from April 2027"
+          fi
       - name: Check signing secrets
         run: |
           for n in APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_KEY_IDENTIFIER APP_STORE_CONNECT_PRIVATE_KEY; do
