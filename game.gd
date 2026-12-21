@@ -251,8 +251,9 @@ func _physics_process(dt):
 	else:
 		grace-=dt
 		if grace<=0:drift_length=0.
-	car.pose(sim.p,sim.yaw,sim.steering,sim.forward_speed,sim.longitudinal,sim.side_acc,dt,false,sim.powder,sim.spin,braking)
-	if sim.frost>.01:
+	car.pose(sim.p,sim.yaw,sim.steering,sim.forward_speed,sim.longitudinal,sim.side_acc,dt,false,sim.powder,sim.spin,braking,sim.air,sim.landed)
+	if sim.landed>3.5:shake=maxf(shake,.05*minf(sim.landed-2.5,4.))
+	if sim.frost>.01 and not sim.flying:
 		sim.pack.print_wheels(car.marks,sim.slip)
 	elif not sim.pack.last.is_empty():sim.pack.last.clear()
 	dust.tick(dt,car,sim,gas)

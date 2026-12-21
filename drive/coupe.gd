@@ -89,7 +89,7 @@ func build(mat):
 	b.box(Vector3(0,1.609,.57),Vector3(.358,.042,.045),BLACK)
 	panels.setup(b,body,mat)
 
-func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:float,instant:=false,powder:=0.,wheelspin:=0.,locked:=false):
+func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:float,instant:=false,powder:=0.,wheelspin:=0.,locked:=false,air:=0.,landed:=0.):
 	var mean=0.
 	for i in 4:
 		marks[i]=p+axles[i].rotated(yaw)
@@ -97,6 +97,10 @@ func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:flo
 		mean+=heights[i]*.25
 	var pitch=atan((heights[0]+heights[2]-heights[1]-heights[3])/5.76)
 	var bank=atan((heights[2]+heights[3]-heights[0]-heights[1])/3.812)
+	# Off the ground the body keeps its attitude instead of following the terrain.
+	var aloft=smoothstep(.04,.3,air)
+	pitch=lerpf(pitch,tilt,aloft)
+	bank=lerpf(bank,roll,aloft)
 	var k=1. if instant else 1.-exp(-dt*10.)
 	if instant:
 		tilt_rate=0.
@@ -104,21 +108,23 @@ func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:flo
 		tilt=pitch
 		roll=bank
 	else:
+		tilt_rate-=landed*.5
 		tilt_rate+=((pitch+acc*.0048-tilt)*164.-tilt_rate*18.)*dt
 		roll_rate+=((bank+lateral*.0065-roll)*123.-roll_rate*14.)*dt
 		tilt+=dt*tilt_rate
 		roll+=dt*roll_rate
 	compression=mean if instant else move_toward(lerpf(compression,mean,k),mean,dt*1.45)
+	if landed>0.:compression-=minf(.06,landed*.015)
 	compression=clampf(compression,mean-.064,mean+.14)
-	position=Vector3(p.x,compression,p.y)
+	position=Vector3(p.x,compression+air,p.y)
 	rotation.y=-yaw
 	body.rotation=Vector3(tilt,0,roll)
 	contact.rotation=Vector3(pitch,0,bank)
-	contact.position.y=L.y(p)-compression+.075
+	contact.position.y=L.y(p)-compression-air+.075
 	spin=fmod(spin-v*dt/.415,TAU)
 	if not locked:rear_spin=fmod(rear_spin-(v+signf(v)*wheelspin*4.)*dt/.415,TAU)
 	for i in 4:
-		wheels[i][0].position=Vector3(axles[i].x,heights[i]-compression+.417,axles[i].y)
+		wheels[i][0].position=Vector3(axles[i].x,maxf(heights[i]-compression-air,-.16)+.417,axles[i].y)
 		wheels[i][0].rotation.y=-steer*lerpf(.49,.295,smoothstep(3.,15.,absf(v))) if i%2==0 else 0.
 		wheels[i][0].rotation.y+=panels.toe[i]
 		wheels[i][0].rotation.z=panels.toe[i]*.75

@@ -64,6 +64,24 @@ func run():
 		sim.step(dt,1.,1.,false)
 		if i==0:start_gear=sim.gear
 	test(sim.gear==start_gear,"gear held through a drift")
+	var flights=[]
+	for offset in [6.,24.]:
+		sim.reset(Vector2(-150,L.shore(-150)+offset),PI/2)
+		var hops=0
+		var longest=0.
+		var touchdown=0.
+		var was=false
+		for i in 2160:
+			var ahead=sim.p.x+12.
+			var aim=Vector2(ahead,L.shore(ahead)+offset)-sim.p
+			sim.step(dt,1.,clampf(Vector2.UP.rotated(sim.yaw).angle_to(aim)*1.6,-1,1),false)
+			if sim.flying and not was:hops+=1
+			was=sim.flying
+			longest=maxf(longest,sim.airtime)
+			touchdown=maxf(touchdown,sim.landed)
+		flights.append([hops,longest,touchdown])
+	test(flights[0][0]==0,"beach line stays planted")
+	test(flights[1][0]>=1 and flights[1][1]<1. and flights[1][2]>0.,"dune crests throw the car briefly")
 	var paved=Vector2(L.road(150.),150.)
 	var verge=Vector2(L.road(235.)+14.,235.)
 	test(L.ground_kind(Vector2(20,40))==0 and L.ground_kind(Vector2(0,70))==1 and L.ground_kind(Vector2(L.road(235.),235.))==2 and L.ground_kind(paved)==3 and L.ground_kind(verge)==4,"ground types follow painted surfaces")

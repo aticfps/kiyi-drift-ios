@@ -46,6 +46,19 @@ var last_gas:=0.
 # Ground under the car for grip and sound (see land.gd).
 var ground_kind:=0
 var ground:=Vector3.ONE
+# Vertical motion over crests. height is the body's ride height, base the ground under it.
+const GRAVITY:=16.
+# How quickly the body's vertical speed catches the ground's on a rise.
+const LAG:=14.
+var height:=0.
+var base:=0.
+var climb:=0.
+var air:=0.
+var contact:=1.
+var airtime:=0.
+# Downward speed at touchdown in m/s, set for one step.
+var landed:=0.
+var flying:=false
 
 func index_solids():
 	grid.clear()
@@ -86,6 +99,18 @@ func reset(start:Vector2,angle:float):
 	shifted=0
 	lift_pop=false
 	last_gas=0.
+	base=ride(start,Vector2.UP.rotated(angle))
+	height=base
+	climb=0.
+	air=0.
+	contact=1.
+	airtime=0.
+	landed=0.
+	flying=false
+
+# Average of the axle heights, so short ripples are filtered by the wheelbase.
+func ride(at:Vector2,f:Vector2)->float:
+	return (L.y(at+f*1.46)+L.y(at-f*1.42))*.5
 
 func loose_depth(axle:Vector2,cover:float)->float:
 	if cover<=0.:return 0.
@@ -93,6 +118,26 @@ func loose_depth(axle:Vector2,cover:float)->float:
 	var offset=Vector2.RIGHT.rotated(yaw)*.953
 	var packed=(pack.packed_at(axle-offset)+pack.packed_at(axle+offset))*.5
 	return cover*loose*(1.-.82*packed)
+
+# The body follows the ground while the ground falls slower than gravity pulls.
+# Over a sharp crest at speed the ground drops away and the car flies.
+func rise(dt:float,f:Vector2):
+	var under=ride(p,f)
+	var ground_rate=(under-base)/dt
+	base=under
+	climb-=GRAVITY*dt
+	height+=climb*dt
+	if height<=under:
+		if flying:
+			landed=maxf(0.,ground_rate-climb)
+			airtime=0.
+			flying=false
+		height=under
+		# Springs soak up part of a sudden rise, so short kickers throw the car less.
+		climb=minf(lerpf(climb,ground_rate,1.-exp(-dt*LAG)),7.)
+	air=height-under
+	if air>.04:flying=true
+	if flying:airtime+=dt
 
 # Torque falls away at both ends of the rev range and peaks around 4.5-5.5k.
 static func torque(r:float)->float:
@@ -132,6 +177,10 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	elapsed+=dt
 	energy=0.
 	hit=0.
+	landed=0.
+	# Tyres lose their hold as the suspension runs out of travel.
+	contact=1.-smoothstep(.04,.16,air)
+	var c=contact
 	var f=Vector2.UP.rotated(yaw)
 	var r=Vector2.RIGHT.rotated(yaw)
 	var old_v=v
@@ -174,10 +223,10 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	front_cap*=gf.x
 	rear_cap*=gr.x
 	front_cap*=1.-.19*fast*absf(steering)
-	var front_force=clampf(-front_scrub*(2.68-sf*.95)*gf.x,-front_cap,front_cap)
-	var rear_force=clampf(-rear_scrub*(2.64-1.01*sr)*gr.x*lock_factor,-rear_cap*lock_factor,rear_cap*lock_factor)
+	var front_force=clampf(-front_scrub*(2.68-sf*.95)*gf.x,-front_cap,front_cap)*c
+	var rear_force=clampf(-rear_scrub*(2.64-1.01*sr)*gr.x*lock_factor,-rear_cap*lock_factor,rear_cap*lock_factor)*c
 	# Blend tyre torque with speed-sensitive steering assist for digital controls.
-	var rate=steering*lerpf(1.41,1.62,fast)*smoothstep(0.,5.,speed)*direction
+	var rate=steering*lerpf(1.41,1.62,fast)*smoothstep(0.,5.,speed)*direction*c
 	rate*=1.-frost*.28-.075*powder
 	if brake:rate*=1.33
 	var moment=(front_force*1.46-rear_force*1.42)*.145
@@ -190,7 +239,8 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		var away=(tangent+Vector2.DOWN*.43).normalized()
 		rate+=clampf(f.angle_to(away)*2.7,-2.2,2.2)*smoothstep(1.25,2.4,-L.dist(p))
 	var response_yaw=(5.75-1.95*frost)*(1.32 if catching else 1.)
-	turn=lerpf(turn,rate+moment/response_yaw,1.-exp(-dt*response_yaw))
+	# In the air the body keeps the spin it left the ground with.
+	turn=lerpf(turn,rate+moment/response_yaw,1.-exp(-dt*response_yaw*c))
 	yaw=wrapf(yaw+turn*dt,-PI,PI)
 	gearbox(dt,gas,u)
 	var drive=gas*7.*(1.-engine*.34)
@@ -200,20 +250,21 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		var limiter=1.-smoothstep(.985,1.,absf(u)/GEAR_TOP[gear]) if gear==GEAR_TOP.size()-1 else 1.
 		drive=gas*10.2*GEAR_PULL[gear]*torque(drive_rpm)/.94*cut*limiter*(1.-engine*.34)
 	drive*=1.-.24*sr-.10*dr
-	drive*=ground.z
-	if stopping:drive=gas*15.*packed_grip*lerpf(1.,ground.x,.8)
+	drive*=ground.z*c
+	if stopping:drive=gas*15.*packed_grip*lerpf(1.,ground.x,.8)*c
 	if u< -6.4 and gas<0:drive=0.
 	if brake:drive*=.22
-	var drag=.48+speed*.064+.021*speed*speed+powder*(.44+.079*speed)+ground.y*(1.+speed*.05)
-	if coasting:drag+=2.45*packed_grip
-	if brake:drag+=5.2*packed_grip*ground.x
+	var drag=(.48+speed*.064+powder*(.44+.079*speed)+ground.y*(1.+speed*.05))*c+.021*speed*speed
+	if coasting:drag+=2.45*packed_grip*c
+	if brake:drag+=5.2*packed_grip*ground.x*c
 	var friction=front_force+rear_force
 	var slope=L.slope(p)
-	v+=(f*drive+r*friction-slope*5.6)*dt
-	v=v.move_toward(Vector2.ZERO,(drag+wet*(1.95+speed*.24))*dt)
-	if speed<.14 and abs(gas)<.01:v=Vector2.ZERO
+	v+=(f*drive+r*friction-slope*5.6*c)*dt
+	v=v.move_toward(Vector2.ZERO,(drag+wet*(1.95+speed*.24)*c)*dt)
+	if speed<.14 and abs(gas)<.01 and c>.9:v=Vector2.ZERO
 	v=v.limit_length(21.)
 	p+=v*dt
+	rise(dt,f)
 	var depth=L.dist(p)
 	if depth< -2.45:
 		var n=Vector2((L.shore(p.x-.1)-L.shore(p.x+.1))*5.,1.).normalized()
