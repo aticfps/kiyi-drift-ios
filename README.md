@@ -78,6 +78,7 @@ Kıyı Drift için App Store Connect kaydı 6849995745 ve Bundle ID `com.aticfps
 - **Kiyi Drift TestFlight** iş akışını elle başlat. Depoya her gönderim otomatik yükleme yapmaz. İmzalama için Codemagic ekibindeki `skorlab` App Store Connect bağlantısı, `last_human_distribution` dağıtım sertifikası ve yalnızca Kıyı Drift'e ait `kiyi_drift_app_store` profili kullanılır. Gizli anahtarlar depoya konmaz.
 - Testler başarılı olursa Xcode arşivi ve imzalı IPA üretilir. Uygulama kimliği ve dağıtım imzası doğrulandıktan sonra Codemagic bu paketi Apple’a yükler. Yapı yalnızca dahili test içindir. Harici beta incelemesi ve App Store yayını kapalıdır.
 - **Kiyi Drift iPhone build check** ayrı bir imzasız derleme kontrolüdür ve yükleme yapmaz.
+- **Kiyi Drift TestFlight status** aynı App Store Connect bağlantısıyla bir derlemenin işlenmesini bekler, durumunu yazar ve derlemeyi dahili `Kıyı Drift Dahili` grubuna ekler. `TF_BUILD` ile derleme numarası seçilebilir, boşsa en son yüklenen derleme kullanılır. Harici incelemeye göndermez ve şifreleme beyanını değiştirmez.
 
 ## Test ve kapsam
 
