@@ -89,6 +89,7 @@ func _ready():
 	scene.build(self)
 	scene.coast.set_shader_parameter("tracks",sim.pack.texture)
 	sim.surfaces=scene.obstacles
+	sim.world=scene
 	add_child(car)
 	car.build(scene.mat)
 	add_child(birds)

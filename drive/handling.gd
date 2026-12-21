@@ -78,17 +78,48 @@ var flying:=false
 const BODY:=Vector2(1.,2.4)
 const CORNER:=.3
 
+# Only solids around the car are indexed: whole towns come and go in the distance, and
+# indexing all of them stalled the frame each time. A lookup reaches 32 m at most, so the
+# index holds until the car has moved INDEX_MOVE.
+const INDEX_REACH:=64.
+const INDEX_MOVE:=28.
+var indexed_at:=Vector2.INF
+# The streamed world (world/world.gd). It hands out nearby solids by chunk and raises
+# solids_version only for changes near the car. Without it `surfaces` is searched.
+var world=null
+
+func streamed()->bool:
+	return world!=null and is_same(surfaces,world.obstacles)
+
+func stale()->bool:
+	if indexed_version!=solids_version or p.distance_squared_to(indexed_at)>INDEX_MOVE*INDEX_MOVE:return true
+	return indexed<0 or (indexed!=surfaces.size() and not streamed())
+
 func index_solids():
 	grid.clear()
 	indexed=surfaces.size()
 	indexed_version=solids_version
-	for obj in surfaces:
+	indexed_at=p
+	for obj in (world.solids_near(p,INDEX_REACH) if streamed() else surfaces):
+		if absf(obj.x-p.x)>INDEX_REACH or absf(obj.y-p.y)>INDEX_REACH:continue
 		var cell=Vector2i(floori(obj.x/16.),floori(obj.y/16.))
+		if not grid.has(cell):grid[cell]=[]
+		grid[cell].append(obj)
+
+# Solids in the car's own 16 m cell and the eight around it, collected as it enters one.
+var around:=[]
+var around_cell:=Vector2i(999999,999999)
+func close_solids()->Array:
+	var fresh=stale()
+	if fresh:index_solids()
+	var cell=Vector2i(floori(p.x/16.),floori(p.y/16.))
+	if fresh or cell!=around_cell:
+		around_cell=cell
+		around=[]
 		for dx in range(-1,2):
 			for dz in range(-1,2):
-				var key=cell+Vector2i(dx,dz)
-				if not grid.has(key):grid[key]=[]
-				grid[key].append(obj)
+				around.append_array(grid.get(cell+Vector2i(dx,dz),[]))
+	return around
 
 
 func reset(start:Vector2,angle:float):
@@ -134,9 +165,10 @@ func reset(start:Vector2,angle:float):
 func ride(at:Vector2,f:Vector2)->float:
 	return (L.y(at+f*1.46)+L.y(at-f*1.42))*.5
 
-func loose_depth(axle:Vector2,cover:float)->float:
+func loose_depth(axle:Vector2,cover:float,road:=PackedFloat32Array())->float:
 	if cover<=0.:return 0.
-	var loose=lerpf(.14,1.,smoothstep(4.,6.4,L.lane_gap(axle)))
+	if road.is_empty():road=L.road_at(axle)
+	var loose=lerpf(.14,1.,smoothstep(4.,6.4,absf(road[0])))
 	var offset=Vector2.RIGHT.rotated(yaw)*.953
 	var packed=(pack.packed_at(axle-offset)+pack.packed_at(axle+offset))*.5
 	return cover*loose*(1.-.82*packed)
@@ -217,15 +249,17 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	# Separate front and rear contacts so crossing the verge changes grip progressively.
 	var front=p+f*1.46
 	var rear=p-f*1.42
-	var sf=L.snow(front,winter,fresh)
-	var sr=L.snow(rear,winter,fresh)
+	var road_front=L.road_at(front)
+	var road_rear=L.road_at(rear)
+	var sf=L.snow(front,winter,fresh,road_front)
+	var sr=L.snow(rear,winter,fresh,road_rear)
 	frost=(sf+sr)*.5
-	var df=loose_depth(front,sf)
-	var dr=loose_depth(rear,sr)
+	var df=loose_depth(front,sf,road_front)
+	var dr=loose_depth(rear,sr,road_rear)
 	powder=(df+dr)*.5
 	# Surface grip fades out under snow so winter handling is unchanged.
-	var gf=L.ground(front).lerp(Vector3(1.,0.,1.),sf)
-	var gr=L.ground(rear).lerp(Vector3(1.,0.,1.),sr)
+	var gf=L.ground(front,road_front).lerp(Vector3(1.,0.,1.),sf)
+	var gr=L.ground(rear,road_rear).lerp(Vector3(1.,0.,1.),sr)
 	ground=(gf+gr)*.5
 	ground_kind=L.ground_kind(p)
 	var packed_grip=lerpf(1.,.62,frost)
@@ -308,8 +342,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		p+=n*(-2.44-depth)
 		v-=n*minf(0.,v.dot(n))*1.08
 	struck=Vector3.ZERO
-	if indexed!=surfaces.size() or indexed_version!=solids_version:index_solids()
-	for obj in grid.get(Vector2i(floori(p.x/16.),floori(p.y/16.)),[]):
+	for obj in close_solids():
 		var reach=obj.z+BODY.y+CORNER
 		if abs(obj.x-p.x)>reach or abs(obj.y-p.y)>reach:continue
 		var obstacle=Vector2(obj.x,obj.y)

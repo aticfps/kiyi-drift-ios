@@ -7,18 +7,28 @@ const Batch=preload("res://world/batch.gd")
 const Chunk=preload("res://world/chunk.gd")
 const LOAD:=150.
 const KEEP:=215.
-const PER_FRAME:=2
+# Main-thread time per frame for putting finished chunks into the scene.
+const BUDGET:=1500
+# Ground this close must not wait for the budget.
+const URGENT:=70.
 
 var root:Node3D
 var coast=ShaderMaterial.new()
 var mat=ShaderMaterial.new()
 var settlement=preload("res://world/settlement.gd").new()
 var obstacles:Array[Vector3]=[]
-# Raised whenever obstacles change, so the car re-indexes its collision grid.
+# Raised when obstacles change near the camera, so the car and the walker look again.
+# Chunks come and go far outside that range during a normal drive.
 var version:=0
+const NEAR:=125.
+# Solids of broken poles and log piles, until they are repaired.
+var broken={}
 var chunks={}
 var pending={}
 var ready_list=[]
+# Chunks being added to the scene a piece at a time: [data, next step, entry].
+var jobs=[]
+var scanned:=Vector2.INF
 var lock=Mutex.new()
 var tasks=[]
 var center:=Vector2.ZERO
@@ -51,57 +61,46 @@ func wanted(p:Vector2,radius:float)->Array:
 	out.sort_custom(func(a,b):return distance_to(a,p)<distance_to(b,p))
 	return out
 
-# Call every frame with the camera target. `now` builds the nearest chunks at once
+# Call often with the camera target. `now` builds the nearest chunks at once
 # (start, restart), the rest go to worker threads.
 func update(p:Vector2,now:=0.):
 	center=p
-	for k in chunks.keys():
-		if distance_to(k,p)>KEEP:unload(k)
-	for k in wanted(p,LOAD):
-		if chunks.has(k) or pending.has(k):continue
-		if distance_to(k,p)<now:
-			apply(generate(k))
-			continue
-		pending[k]=true
-		tasks.append(WorkerThreadPool.add_task(work.bind(k),false,"chunk"))
+	unload_behind(p,now>0.)
+	if now>0. or scanned.distance_squared_to(p)>9.:
+		scanned=p
+		for k in wanted(p,LOAD):
+			if chunks.has(k):
+				if distance_to(k,p)<now:complete(k)
+				continue
+			if pending.has(k):continue
+			if distance_to(k,p)<now:
+				apply(generate(k))
+				continue
+			pending[k]=true
+			tasks.append(WorkerThreadPool.add_task(work.bind(k),false,"chunk"))
 	if Engine.get_process_frames()!=collected_frame:collect()
+
+# Chunks just out of range leave one per call; after a jump everything far goes at once.
+func unload_behind(p:Vector2,all:bool):
+	var worst=null
+	var far=KEEP
+	var gone=[]
+	for k in chunks:
+		var d=distance_to(k,p)
+		if d<=KEEP:continue
+		if all or d>KEEP*1.6:gone.append(k)
+		elif d>far:
+			far=d
+			worst=k
+	if gone.is_empty() and worst!=null:gone.append(worst)
+	if not gone.is_empty():unload_all(gone)
 
 var collected_frame:=-1
 
 func generate(k:Vector2i)->Dictionary:
 	var t=Time.get_ticks_usec()
 	var data=Chunk.new().build(k)
-	data.usec=Time.get_ticks_usec()-t
-	return data
-
-func work(k:Vector2i):
-	var data=generate(k)
-	lock.lock()
-	ready_list.append(data)
-	lock.unlock()
-
-func collect(limit:=PER_FRAME):
-	collected_frame=Engine.get_process_frames()
-	for i in range(tasks.size()-1,-1,-1):
-		if WorkerThreadPool.is_task_completed(tasks[i]):
-			WorkerThreadPool.wait_for_task_completion(tasks[i])
-			tasks.remove_at(i)
-	lock.lock()
-	var take=ready_list.slice(0,limit)
-	ready_list=ready_list.slice(limit)
-	lock.unlock()
-	for data in take:
-		pending.erase(data.key)
-		if distance_to(data.key,center)>KEEP or chunks.has(data.key):continue
-		apply(data)
-
-# Wait for every queued chunk; for tests and loading screens.
-func finish():
-	for t in tasks:WorkerThreadPool.wait_for_task_completion(t)
-	tasks.clear()
-	collect(9999)
-
-func apply(data:Dictionary):
+	# Vertex work belongs here: on the main thread it is a visible hitch.
 	var g=data.ground
 	var a=[]
 	a.resize(Mesh.ARRAY_MAX)
@@ -111,47 +110,161 @@ func apply(data:Dictionary):
 	a[Mesh.ARRAY_TEX_UV2]=g.uv2
 	a[Mesh.ARRAY_COLOR]=g.colors
 	a[Mesh.ARRAY_INDEX]=g.idx
-	var mesh=ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
-	var land=MeshInstance3D.new()
-	land.mesh=mesh
-	land.material_override=coast
-	land.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(land)
-	var nodes=[land]
-	if not data.shadow.verts.is_empty():nodes.append(data.shadow.put(root,mat))
-	if not data.flat.verts.is_empty():nodes.append(data.flat.put(root,mat,false))
-	var own=[]
-	for s in data.solids:
-		obstacles.append(s)
-		own.append(s)
-	var items=[]
-	for spec in data.props:
-		var item=settlement.place(spec,self)
-		items.append(item)
-		own.append_array(item.solids)
-	chunks[data.key]={"nodes":nodes,"solids":own,"items":items}
-	version+=1
+	data.land=a
+	data.pieces=slices(data.shadow,true)+slices(data.flat,false)
+	for spec in data.props:settlement.prepare(spec)
+	data.usec=Time.get_ticks_usec()-t
+	return data
+
+# A town chunk may hold 100 000 vertices, too many to upload in one frame.
+const SLICE:=12000
+func slices(b,shadow:bool)->Array:
+	var out=[]
+	var whole=b.arrays()
+	var count=b.verts.size()
+	for from in range(0,count,SLICE):
+		var a=whole
+		if count>SLICE:
+			a=whole.duplicate()
+			for i in a.size():
+				if a[i]!=null:a[i]=a[i].slice(from,mini(from+SLICE,count))
+		out.append([a,shadow])
+	return out
+
+func work(k:Vector2i):
+	var data=generate(k)
+	lock.lock()
+	ready_list.append(data)
+	lock.unlock()
+
+func collect(everything:=false):
+	var begin=Time.get_ticks_usec()
+	collected_frame=Engine.get_process_frames()
+	for i in range(tasks.size()-1,-1,-1):
+		if WorkerThreadPool.is_task_completed(tasks[i]):
+			WorkerThreadPool.wait_for_task_completion(tasks[i])
+			tasks.remove_at(i)
+	lock.lock()
+	var fresh=ready_list
+	ready_list=[]
+	lock.unlock()
+	for data in fresh:
+		pending.erase(data.key)
+		if distance_to(data.key,center)>KEEP or chunks.has(data.key):
+			# Asked for again if the camera is still nearby.
+			scanned=Vector2.INF
+			continue
+		start(data)
+	while not jobs.is_empty():
+		advance(jobs[0])
+		if everything:continue
+		if Time.get_ticks_usec()-begin>BUDGET and (jobs.is_empty() or distance_to(jobs[0][0].key,center)>URGENT):break
+
+# Wait for every queued chunk; for tests and loading screens.
+func finish():
+	for t in tasks:WorkerThreadPool.wait_for_task_completion(t)
+	tasks.clear()
+	collect(true)
+
+func apply(data:Dictionary):
+	start(data)
+	complete(data.key)
+
+func start(data:Dictionary)->Array:
+	var entry={"nodes":[],"solids":[],"items":[]}
+	chunks[data.key]=entry
+	var job=[data,0,entry]
+	jobs.append(job)
+	return job
+
+func complete(k:Vector2i):
+	for job in jobs.duplicate():
+		if job[0].key!=k:continue
+		while not advance(job):pass
+
+# One step: the ground, then each slice of the batches, then one house or pole at a time. The solids
+# come last and together, so the car re-indexes once per chunk. True when done.
+func advance(job:Array)->bool:
+	var data=job[0]
+	var entry=job[2]
+	var step=job[1]
+	job[1]+=1
+	if step==0:
+		var mesh=ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data.land)
+		var land=MeshInstance3D.new()
+		land.mesh=mesh
+		land.material_override=coast
+		land.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(land)
+		entry.nodes.append(land)
+	elif step<=data.pieces.size():
+		var piece=data.pieces[step-1]
+		var node=MeshInstance3D.new()
+		node.mesh=ArrayMesh.new()
+		node.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,piece[0])
+		node.material_override=mat
+		if not piece[1]:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(node)
+		entry.nodes.append(node)
+	else:
+		entry.items.append(settlement.place(data.props[step-1-data.pieces.size()]))
+	if step<data.pieces.size()+data.props.size():return false
+	entry.solids.append_array(data.solids)
+	for item in entry.items:entry.solids.append_array(item.solids)
+	for s in entry.solids:obstacles.append(s)
+	jobs=jobs.filter(func(j):return not is_same(j,job))
+	if distance_to(data.key,center)<NEAR:version+=1
 	built_count+=1
 	gen_usec+=data.usec
+	return true
 
 func unload(k:Vector2i):
-	var c=chunks[k]
-	chunks.erase(k)
-	for n in c.nodes:n.queue_free()
-	settlement.forget(c.items)
+	unload_all([k])
+
+func unload_all(keys:Array):
 	var gone={}
-	for s in c.solids:gone[s]=true
+	var items=[]
+	for k in keys:
+		var c=chunks[k]
+		chunks.erase(k)
+		for n in c.nodes:n.queue_free()
+		items.append_array(c.items)
+		for s in c.solids:
+			gone[s]=true
+			broken.erase(s)
+		if distance_to(k,center)<NEAR:version+=1
+	jobs=jobs.filter(func(j):return chunks.has(j[0].key))
+	settlement.forget(items)
 	var keep=obstacles.filter(func(s):return not gone.has(s))
 	obstacles.clear()
 	obstacles.append_array(keep)
+
+# Standing solids of every chunk within reach. Some reach past their chunk's edge.
+func solids_near(p:Vector2,reach:float)->Array:
+	var out=[]
+	for k in chunks:
+		if distance_to(k,p)>reach+24.:continue
+		for s in chunks[k].solids:
+			if absf(s.x-p.x)<=reach and absf(s.y-p.y)<=reach and not broken.has(s):out.append(s)
+	return out
+
+func break_solids(list:Array):
+	for s in list:
+		broken[s]=true
+		obstacles.erase(s)
+	version+=1
+
+func mend_solids(list:Array):
+	for s in list:
+		if broken.erase(s):obstacles.append(s)
 	version+=1
 
 func clear():
-	for k in chunks.keys():unload(k)
 	finish()
-	for k in chunks.keys():unload(k)
+	unload_all(chunks.keys())
 	pending.clear()
+	scanned=Vector2.INF
 
 func shutdown():
 	for t in tasks:WorkerThreadPool.wait_for_task_completion(t)

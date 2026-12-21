@@ -93,6 +93,7 @@ func run():
 	test(not g.paused and h.mode=="drive","free drive")
 	test(L.ground_kind(g.sim.p)==L.GRAVEL and g.scene.chunks.size()>=9,"start on a gravel road with the ground around it")
 	streaming_tests(g)
+	budget_tests(g)
 	controls_tests(g,h)
 	walk_tests(g,h)
 	street_tests(g)
@@ -526,7 +527,12 @@ func streaming_tests(g):
 	s.update(g.sim.p,70.)
 	s.finish()
 	var bare=0
+	# Four times real speed. Unpaced, this loop outruns the workers by however fast the
+	# main thread happens to be, which says nothing about the game.
+	var wall=Time.get_ticks_usec()
 	for i in 1800:
+		var ahead=i*dt*250000.-(Time.get_ticks_usec()-wall)
+		if ahead>1000.:OS.delay_usec(int(ahead))
 		var f=follow(g.sim,pts,22.)
 		g.hud.fingers={0:"gas" if f[0]>0. else ""}
 		g.hud.read()
@@ -540,6 +546,42 @@ func streaming_tests(g):
 	g.hud.read()
 	print("Drove ",snappedf(g.sim.p.distance_to(pts[2]),1.)," m, frames without ground 60 m ahead: ",bare)
 	test(bare<60,"ground is ready ahead of the car")
+	g.restart()
+
+# The car's local index must agree with a search through every obstacle, and spreading
+# work over frames must neither lose nor repeat anything.
+func budget_tests(g):
+	var s=g.scene
+	var town=L.node(2,0)
+	var dir=Vector2.from_angle(town.angle)
+	teleport(g,town.p,dir)
+	var same=true
+	for k in 40:
+		g.sim.p=town.p+dir*(k-20)*3.1
+		var found={}
+		for o in g.sim.close_solids():found[o]=true
+		for o in s.obstacles:
+			if absf(o.x-g.sim.p.x)<16. and absf(o.y-g.sim.p.y)<16. and not found.has(o):same=false
+		for o in found:
+			if not s.obstacles.has(o):same=false
+	test(same,"the car's local solids match the whole world")
+	var key=s.key_of(town.p)
+	var whole=s.chunks[key].solids.duplicate()
+	var total=s.obstacles.size()
+	s.unload(key)
+	var data=s.generate(key)
+	var job=s.start(data)
+	for i in 4:s.advance(job)
+	test(s.obstacles.size()==total-whole.size() and s.chunks[key].solids.is_empty(),"a half-built chunk adds no solids")
+	s.unload(key)
+	test(s.jobs.is_empty() and s.settlement.entries.size()<=s.obstacles.size(),"unloading a half-built chunk cancels it")
+	s.apply(s.generate(key))
+	test(s.chunks[key].solids==whole and s.obstacles.size()==total,"a rebuilt chunk brings back the same solids")
+	var biggest=0
+	for k in s.chunks:
+		for n in s.chunks[k].nodes:
+			if n.mesh.surface_get_array_len(0)>biggest:biggest=n.mesh.surface_get_array_len(0)
+	test(biggest>0 and biggest<=s.SLICE,"no mesh upload exceeds one slice")
 	g.restart()
 
 func controls_tests(g,h):

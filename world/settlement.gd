@@ -24,43 +24,45 @@ func init(parent,material):
 		piece.hide()
 		fragments.append([piece,Vector3.ZERO,0.])
 
-func register(b,p,kind):
-	var base=L.xyz(p)
-	# Store geometry in its own frame so poles pivot about their roots.
-	for i in b.verts.size():b.verts[i]-=base
+# Per-vertex work of one object, done on the chunk's worker thread. Geometry is stored
+# in its own frame so poles pivot about their roots.
+static func prepare(spec:Dictionary):
+	spec.base=L.xyz(spec.p)
+	var b=spec.batch
+	for i in b.verts.size():b.verts[i]-=spec.base
+	spec.arrays=b.arrays()
+	# Houses carry each triangle's centre so house.gdshader can dent them in place.
+	if spec.kind=="house":
+		var centres=PackedFloat32Array()
+		centres.resize(b.verts.size()*4)
+		for i in range(0,b.verts.size(),3):
+			var c=(b.verts[i]+b.verts[i+1]+b.verts[i+2])/3.
+			for k in 3:
+				var at=(i+k)*4
+				centres[at]=c.x
+				centres[at+1]=c.y
+				centres[at+2]=c.z
+				centres[at+3]=b.wear
+		spec.arrays[Mesh.ARRAY_CUSTOM0]=centres
+	if spec.has("loose"):
+		var loose=spec.loose
+		for i in loose.verts.size():loose.verts[i]-=spec.base
+
+func register(spec:Dictionary)->Dictionary:
+	var kind=spec.kind
+	var m=ArrayMesh.new()
+	if kind=="house":
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,spec.arrays,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		m.custom_aabb=m.get_aabb().grow(.8)
+	elif not spec.batch.verts.is_empty():m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,spec.arrays)
 	var node=MeshInstance3D.new()
-	node.mesh=house_mesh(b) if kind=="house" else b.mesh()
+	node.mesh=m
 	node.material_override=intact if kind=="house" else mat
+	node.position=spec.base
 	root.add_child(node)
-	node.position=base
-	var item={"node":node,"base":base,"kind":kind,"mesh":node.mesh,"marks":[],"wires":[],"health":1.,"axis":Vector3.RIGHT,"speed":0.,"angle":0.,"target":0.,"solid":Vector3.ZERO,"paint":null,"strength":1.,"broken":null,"solids":[]}
+	var item={"node":node,"base":spec.base,"kind":kind,"mesh":m,"marks":[],"wires":[],"health":1.,"axis":Vector3.RIGHT,"speed":0.,"angle":0.,"target":0.,"solid":Vector3.ZERO,"paint":null,"strength":1.,"broken":null,"solids":[],"gone":false}
 	structures.append(item)
 	return item
-
-# Houses carry each triangle's centre so house.gdshader can dent them in place.
-func house_mesh(b)->ArrayMesh:
-	var centres=PackedFloat32Array()
-	centres.resize(b.verts.size()*4)
-	for i in range(0,b.verts.size(),3):
-		var c=(b.verts[i]+b.verts[i+1]+b.verts[i+2])/3.
-		for k in 3:
-			var at=(i+k)*4
-			centres[at]=c.x
-			centres[at+1]=c.y
-			centres[at+2]=c.z
-			centres[at+3]=b.wear
-	var arrays=[]
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX]=b.verts
-	arrays[Mesh.ARRAY_NORMAL]=b.normals
-	arrays[Mesh.ARRAY_COLOR]=b.colors
-	arrays[Mesh.ARRAY_CUSTOM0]=centres
-	arrays[Mesh.ARRAY_TEX_UV]=b.uvs
-	arrays[Mesh.ARRAY_TEX_UV2]=b.uv2s
-	var m=ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-	m.custom_aabb=m.get_aabb().grow(.8)
-	return m
 
 # Undamaged houses share one material with the dent shader, so the shader is
 # compiled at load rather than on the first crash. Damaged houses get their own.
@@ -129,21 +131,19 @@ func disconnect_pole(item):
 		wire.queue_free()
 	item.wires.clear()
 
-func place(spec:Dictionary,scene)->Dictionary:
-	var item=register(spec.batch,spec.p,spec.kind)
+# The caller adds item.solids to the obstacles.
+func place(spec:Dictionary)->Dictionary:
+	var item=register(spec)
 	item.strength=spec.get("strength",1.)
 	item.health=item.strength
 	for s in spec.solids:
-		scene.obstacles.append(s)
 		entries[s]=item
 		item.solids.append(s)
 	if spec.kind=="pole":item.solid=spec.solids[0]
 	if spec.has("station"):connect_pole(item,spec)
 	if spec.has("loose"):
-		var loose=spec.loose
-		for i in loose.verts.size():loose.verts[i]-=item.base
 		var node=MeshInstance3D.new()
-		node.mesh=loose.mesh()
+		node.mesh=spec.loose.mesh()
 		node.material_override=mat
 		node.position=item.base
 		node.hide()
@@ -154,12 +154,14 @@ func place(spec:Dictionary,scene)->Dictionary:
 func forget(items:Array):
 	for item in items:
 		if item.has("station"):disconnect_pole(item)
-		structures.erase(item)
-		moving.erase(item)
+		item.gone=true
+		if item.speed!=0. or item.angle!=0.:moving=moving.filter(func(o):return not o.gone)
 		if item.paint!=null:damaged.erase(item.paint)
 		for s in item.solids:entries.erase(s)
 		item.node.queue_free()
 		if item.broken!=null:item.broken.queue_free()
+	# One sweep: erasing one by one compares whole dictionaries each time.
+	if not items.is_empty():structures=structures.filter(func(o):return not o.gone)
 
 func strike(sim,scene):
 	if not entries.has(sim.struck) or sim.hit<3.5:return
@@ -173,7 +175,7 @@ func strike(sim,scene):
 		if obj.health<=0.:
 			obj.node.hide()
 			obj.broken.show()
-			for s in obj.solids:scene.obstacles.erase(s)
+			scene.break_solids(obj.solids)
 	elif obj.kind=="pole":
 		if obj.health<=0.:return
 		obj.health-=sim.energy*1.85
@@ -183,7 +185,7 @@ func strike(sim,scene):
 		if obj.health<=0.:
 			var end=obj.base+dir*6.
 			obj.target=acos(clampf((L.y(Vector2(end.x,end.z))+.18-obj.base.y)/6.,-.35,.35))
-			scene.obstacles.erase(obj.solid)
+			scene.break_solids([obj.solid])
 		if not moving.has(obj):moving.append(obj)
 		for wire in obj.wires:wire.hide()
 	else:
@@ -223,9 +225,9 @@ func tick(dt):
 
 func restore(scene):
 	for obj in structures:
-		if obj.kind=="pole" and obj.health<=0.:scene.obstacles.append(obj.solid)
+		if obj.kind=="pole" and obj.health<=0.:scene.mend_solids([obj.solid])
 		if obj.kind=="pile" and obj.health<=0.:
-			scene.obstacles.append_array(obj.solids)
+			scene.mend_solids(obj.solids)
 			obj.node.show()
 			obj.broken.hide()
 		obj.health=obj.strength

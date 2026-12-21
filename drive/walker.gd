@@ -75,11 +75,12 @@ func safe(origin:Vector2)->Vector2:
 # Only solids near the walker are tested. The list is refreshed after every 12 m
 # walked, or when the world streams chunks in or out.
 var gathered_version:=-1
+var world=null
 func gather(around:Vector2,version:=-1):
 	gathered=around
 	gathered_version=version
 	blocks.clear()
-	for o in world_solids:
+	for o in (world.solids_near(around,30.) if world!=null else world_solids):
 		if absf(o.x-around.x)<30. and absf(o.y-around.y)<30.:blocks.append(o)
 
 func start(game):
@@ -94,6 +95,7 @@ func start(game):
 	game.sim.slip=0.
 	game.sim.steering=0.
 	world_solids=game.sim.surfaces
+	world=game.scene if game.sim.streamed() else null
 	gather(car_pos,game.scene.version)
 	var side=Vector2.RIGHT.rotated(game.sim.yaw)
 	if side.x<0.:side=-side

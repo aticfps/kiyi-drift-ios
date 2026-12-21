@@ -54,9 +54,7 @@ func rod(a:Vector3,b:Vector3,r:float,c:Color,n:=8,r2:=-1.0,cap:=true):
 			tri(a,a+g*r,a+f*r,c)
 		f=g
 
-func mesh() -> ArrayMesh:
-	var m=ArrayMesh.new()
-	if verts.is_empty():return m
+func arrays()->Array:
 	var a=[]
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX]=verts
@@ -64,7 +62,12 @@ func mesh() -> ArrayMesh:
 	a[Mesh.ARRAY_COLOR]=colors
 	a[Mesh.ARRAY_TEX_UV]=uvs
 	a[Mesh.ARRAY_TEX_UV2]=uv2s
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+	return a
+
+func mesh() -> ArrayMesh:
+	var m=ArrayMesh.new()
+	if verts.is_empty():return m
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays())
 	return m
 
 func put(parent:Node,mat:Material,shadow:=true) -> MeshInstance3D:

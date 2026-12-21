@@ -417,25 +417,29 @@ static func segments_near(p:Vector2)->Array:
 # Nearest road: [signed distance, kind, bed height, arc length, direction x, direction y].
 # Distance is 999 when no road is within reach.
 static func road_at(p:Vector2)->PackedFloat32Array:
-	var best=PackedFloat32Array([999.,-1.,0.,0.,1.,0.,1.])
+	# This is the busiest query in the game: the winner is only written out at the end.
 	var best_d=999.
 	var main_d=999.
 	var main_h=0.
+	var hit=null
+	var hit_t=0.
 	for s in segments_near(p):
 		var a=Vector2(s[0],s[1])
-		var b=Vector2(s[2],s[3])
-		var ab=b-a
+		var ab=Vector2(s[2],s[3])-a
 		var t=clampf((p-a).dot(ab)/maxf(ab.length_squared(),.0001),0.,1.)
-		var q=a+ab*t
-		var dist=p.distance_to(q)*s[12]
-		if s[8]==0. and dist<main_d:
+		var dist=p.distance_to(a+ab*t)*s[12]
+		if dist<main_d and s[8]==0.:
 			main_d=dist
 			main_h=lerpf(s[4],s[5],t)
 		if dist<best_d:
 			best_d=dist
-			var dir=ab.normalized()
-			var sgn=1. if dir.cross(p-a)>=0. else -1.
-			best=PackedFloat32Array([dist*sgn,s[6],lerpf(s[4],s[5],t),s[7]+ab.length()*t,dir.x,dir.y,s[12]])
+			hit=s
+			hit_t=t
+	if hit==null:return PackedFloat32Array([999.,-1.,0.,0.,1.,0.,1.])
+	var from=Vector2(hit[0],hit[1])
+	var span=Vector2(hit[2],hit[3])-from
+	var dir=span.normalized()
+	var best=PackedFloat32Array([best_d if dir.cross(p-from)>=0. else -best_d,hit[6],lerpf(hit[4],hit[5],hit_t),hit[7]+span.length()*hit_t,dir.x,dir.y,hit[12]])
 	# Local streets follow the levelled town pad. The through road keeps
 	# its continuous bed across every crossing, even at a change of surface.
 	if best_d<main_d and best_d<20. and main_d<32.:
@@ -467,9 +471,10 @@ static func sample(p:Vector2)->PackedFloat32Array:
 static func chill_at(p:Vector2,h:float,d:float)->float:
 	return 205.-n_temp.get_noise_2dv(p)*135.+maxf(h,0.)*1.5-45.*(1.-smoothstep(0.,250.,d))
 
-static func y(p:Vector2)->float:
+# Callers that need several answers about one point pass its road_at() along.
+static func y(p:Vector2,road:=PackedFloat32Array())->float:
 	var h=base_height(p)
-	var road=road_at(p)
+	if road.is_empty():road=road_at(p)
 	var dist=absf(road[0])
 	if dist<20.:h=lerpf(h,road[2],1.-smoothstep(4.5,17.,dist))
 	return h
@@ -507,11 +512,11 @@ static func shore_normal(p:Vector2)->Vector2:
 
 # --- Snow ---------------------------------------------------------------------------
 
-static func chill(p:Vector2,winter:float)->float:
-	return chill_at(p,y(p),shore_distance(p))+winter*117.
+static func chill(p:Vector2,winter:float,road:=PackedFloat32Array())->float:
+	return chill_at(p,y(p,road),shore_distance(p))+winter*117.
 
-static func snow(p:Vector2,winter:float,fresh:=0.)->float:
-	return smoothstep(264.,322.,chill(p,winter)+fresh*FRESH_REACH)
+static func snow(p:Vector2,winter:float,fresh:=0.,road:=PackedFloat32Array())->float:
+	return smoothstep(264.,322.,chill(p,winter,road)+fresh*FRESH_REACH)
 
 # Where a storm falls as snow: a band below the lying snow line.
 static func snowing(p:Vector2,winter:float)->float:
@@ -519,9 +524,9 @@ static func snowing(p:Vector2,winter:float)->float:
 
 # --- Surfaces -----------------------------------------------------------------------
 
-static func ground_weights(p:Vector2)->PackedFloat32Array:
+static func ground_weights(p:Vector2,road:=PackedFloat32Array())->PackedFloat32Array:
 	var w=PackedFloat32Array([0.,0.,0.,0.,0.,0.])
-	var road=road_at(p)
+	if road.is_empty():road=road_at(p)
 	var lane=1.-smoothstep(3.4,4.6,absf(road[0]))
 	if lane>0.:w[int(road[1])]+=lane
 	var off=1.-lane
@@ -536,8 +541,8 @@ static func ground_weights(p:Vector2)->PackedFloat32Array:
 	w[GRASS]+=off*(1.-beach)*(1.-mud)
 	return w
 
-static func ground(p:Vector2)->Vector3:
-	var w=ground_weights(p)
+static func ground(p:Vector2,road:=PackedFloat32Array())->Vector3:
+	var w=ground_weights(p,road)
 	var g=Vector3.ZERO
 	for i in w.size():g+=GROUND[i]*w[i]
 	return g
