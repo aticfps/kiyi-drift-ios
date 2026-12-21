@@ -96,7 +96,7 @@ func collide(speed:float,across:float,kind:String):
 	if speed<4.:return
 	if speed>5.:
 		layer("dent",.3+.6*weight,rate,.012)
-	if kind=="house" or kind=="pole" or kind=="wood":
+	if kind=="house" or kind=="pole" or kind=="pile" or kind=="wood":
 		layer("wood",.17+.35*weight,.93 if kind=="house" else 1.11,.032)
 	if speed>9.5 and across<speed:
 		layer("buckling",.35+.6*smoothstep(9.5,17.,speed),.98,.02)

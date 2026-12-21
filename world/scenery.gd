@@ -2,6 +2,7 @@ extends RefCounted
 const L=preload("res://world/land.gd")
 const Batch=preload("res://world/batch.gd")
 const Flora=preload("res://world/flora.gd")
+const Forest=preload("res://world/forest.gd")
 var rng=RandomNumberGenerator.new()
 var obstacles:Array[Vector3]=[]
 var bins={}
@@ -15,8 +16,10 @@ func rr(a:float,b:float)->float:
 func ground(root:Node3D):
 	coast.shader=preload("res://world/coast.gdshader")
 	coast.set_shader_parameter("grains",preload("res://art/grains.png"))
-	for tx in range(-5,5):
+	for tx in range(-9,5):
 		for tz in range(-2,11):
+			# West of x=-240 only the forest and mountains (z from 144) have ground.
+			if tx< -5 and tz<3:continue
 			var size=48
 			var n=60 if tz>=-1 and tz<=2 else (24 if tz>2 else 12)
 			var vertices=PackedVector3Array()
@@ -29,7 +32,7 @@ func ground(root:Node3D):
 					var slope=L.slope(p)
 					vertices.append(L.xyz(p))
 					normals.append(Vector3(-slope.x,1,-slope.y).normalized())
-					uv.append(Vector2(L.dist(p),0))
+					uv.append(Vector2(L.dist(p),clampf(L.trail_offset(p),-80.,80.)))
 					if j<n and i<n:
 						var k=j*(n+1)+i
 						idx.append_array(PackedInt32Array([k,k+1,k+n+1,k+1,k+n+2,k+n+1]))
@@ -178,6 +181,7 @@ func build(root:Node3D):
 	for pt in [Vector2(-7,59),Vector2(13,63),Vector2(-12,68),Vector2(11,78),Vector2(-21,0),Vector2(9,15),Vector2(-4,5)]:
 		for i in 29:tuft(pt+Vector2(rr(-3.6,3.6),rr(-1.,1.)),rr(.66,1.24))
 	settlement.inland(self)
+	Forest.new().build(self)
 	for b in bins.values():b.put(root,mat)
 	for b in flat.values():b.put(root,mat,false)
 	bins.clear()

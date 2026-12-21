@@ -32,7 +32,7 @@ func register(b,p,kind):
 	node.material_override=intact if kind=="house" else mat
 	root.add_child(node)
 	node.position=base
-	var item={"node":node,"base":base,"kind":kind,"mesh":node.mesh,"marks":[],"wires":[],"health":1.,"axis":Vector3.RIGHT,"speed":0.,"angle":0.,"target":0.,"solid":Vector3.ZERO,"paint":null}
+	var item={"node":node,"base":base,"kind":kind,"mesh":node.mesh,"marks":[],"wires":[],"health":1.,"axis":Vector3.RIGHT,"speed":0.,"angle":0.,"target":0.,"solid":Vector3.ZERO,"paint":null,"strength":1.,"broken":null,"solids":[]}
 	structures.append(item)
 	return item
 
@@ -164,7 +164,7 @@ func inland(scene):
 		var pt=Vector2(x,z)
 		var b=scene.batch(pt)
 		var height=rng.randf_range(3.4,8.4)
-		if pt.distance_to(Vector2(16.,355.))<24.:continue
+		if pt.distance_to(Vector2(16.,355.))<24. or L.track_gap(pt)<5.5:continue
 		# Broadleaf trees thin out with altitude; the pass is all conifer.
 		var leafy=1.-smoothstep(190.,285.,z)
 		if rng.randf()<leafy*.5:Flora.broadleaf(b,rng,pt,height*.85)
@@ -175,7 +175,7 @@ func inland(scene):
 		var p=Vector2(L.road(z)+(-1 if i%2 else 1)*rng.randf_range(5.65,22.),z)
 		var base=L.xyz(p,-.12)
 		var radius=rng.randf_range(.19,.82)
-		if p.distance_to(Vector2(16.,355.))<22.:continue
+		if p.distance_to(Vector2(16.,355.))<22. or L.track_gap(p)<3.8:continue
 		var stone=z>280. or i%3==0
 		var b=scene.batch(p,stone)
 		if stone:
@@ -192,6 +192,7 @@ func inland(scene):
 	for z in range(126,462,13):
 		for side in [-1,1]:
 			var p=Vector2(L.road(z)+side*5.55,z)
+			if L.track_gap(p)<3.8:continue
 			var b=scene.batch(p)
 			var a=L.xyz(p)
 			b.box(a+Vector3.UP*.4,Vector3(.145,.91,.145),Color("f3e7cf"))
@@ -216,12 +217,19 @@ func strike(sim,scene):
 	var normal=sim.inward.rotated(sim.yaw)
 	var dir=Vector3(-normal.x,0,-normal.y)
 	var pt=L.xyz(sim.p+sim.point.rotated(sim.yaw),.89)
-	if obj.kind=="pole":
+	if obj.kind=="pile":
+		if obj.health<=0.:return
+		obj.health-=sim.energy*2.6
+		if obj.health<=0.:
+			obj.node.hide()
+			obj.broken.show()
+			for s in obj.solids:scene.obstacles.erase(s)
+	elif obj.kind=="pole":
 		if obj.health<=0.:return
 		obj.health-=sim.energy*1.85
 		obj.axis=Vector3.UP.cross(dir).normalized()
 		obj.speed=sim.hit*.136
-		obj.target=(1.-obj.health)*.29
+		obj.target=(1.-obj.health/obj.strength)*.29
 		if obj.health<=0.:
 			var end=obj.base+dir*6.
 			obj.target=acos(clampf((L.y(Vector2(end.x,end.z))+.18-obj.base.y)/6.,-.35,.35))
@@ -266,7 +274,11 @@ func tick(dt):
 func restore(scene):
 	for obj in structures:
 		if obj.kind=="pole" and obj.health<=0.:scene.obstacles.append(obj.solid)
-		obj.health=1.
+		if obj.kind=="pile" and obj.health<=0.:
+			scene.obstacles.append_array(obj.solids)
+			obj.node.show()
+			obj.broken.hide()
+		obj.health=obj.strength
 		obj.angle=0.
 		obj.node.basis=Basis.IDENTITY
 		if obj.kind=="house":obj.node.material_override=intact
@@ -277,3 +289,52 @@ func restore(scene):
 	for f in fragments:
 		f[2]=0.
 		f[0].hide()
+
+# A stack of logs that collapses into loose logs on a hard hit.
+func pile(scene,p:Vector2,yaw:float,rows:=3):
+	var along=Vector3(cos(yaw),0,sin(yaw))
+	var across=Vector3(-along.z,0,along.x)
+	var base=L.xyz(p)
+	var length=rng.randf_range(2.6,3.4)
+	var b=Batch.new()
+	var r=.19
+	for row in rows:
+		var count=rows+1-row
+		for i in count:
+			var at=base+across*((i-(count-1)*.5)*r*2.05)+Vector3.UP*(r+row*r*1.75)
+			var shift=along*rng.randf_range(-.15,.15)
+			b.rod(at-along*length*.5+shift,at+along*length*.5+shift,r*rng.randf_range(.88,1.08),Color("6b4a30")*rng.randf_range(.85,1.1),7)
+			b.rod(at+along*(length*.5+.01)+shift,at+along*(length*.5+.03)+shift,r*.8,Color("d8b07a"),7)
+	b.box(base+across*(rows*r*1.1+.1)+Vector3.UP*.6,Vector3(.12,1.3,.12),Color("4d3322"))
+	b.box(base-across*(rows*r*1.1+.1)+Vector3.UP*.6,Vector3(.12,1.3,.12),Color("4d3322"))
+	var item=register(b,p,"pile")
+	var loose=Batch.new()
+	for i in int(rows*(rows+3)*.5):
+		var a=yaw+rng.randf_range(-.9,.9)
+		var dir=Vector3(cos(a),0,sin(a))
+		var at=Vector2(p.x,p.y)+Vector2(rng.randf_range(-2.2,2.2),rng.randf_range(-2.2,2.2))
+		var y=L.xyz(at,r*.9)
+		loose.rod(y-dir*length*.5-base,y+dir*length*.5-base,r,Color("6b4a30")*rng.randf_range(.8,1.05),7)
+	var node=MeshInstance3D.new()
+	node.mesh=loose.mesh()
+	node.material_override=mat
+	node.position=base
+	node.hide()
+	root.add_child(node)
+	item.broken=node
+	for k in [-.6,.6]:
+		var at=p+Vector2(along.x,along.z)*length*.5*k
+		scene.solid(at,.62+rows*.08)
+		item.solids.append(scene.obstacles.back())
+		entries[scene.obstacles.back()]=item
+	return item
+
+# Anything that topples as a whole about its root: saplings, signs, the fire tower.
+func topple(scene,b,p:Vector2,radius:float,strength:=1.):
+	var item=register(b,p,"pole")
+	scene.solid(p,radius)
+	item.solid=scene.obstacles.back()
+	item.strength=strength
+	item.health=strength
+	entries[item.solid]=item
+	return item

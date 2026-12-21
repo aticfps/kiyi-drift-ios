@@ -18,6 +18,12 @@ Son Frekans’ta ilk durak Dereköy. **Araçtan İn** ile karşılaşmaya başla
 
 Sağ üstteki **Piksel** seçeneği piksel görünümünü ve odak efektini açıp kapatır. Piksel görünümünde sahne 80 renklik sabit bir paletle, yere sabitlenmiş hafif bir titreşim deseniyle çizilir. Palet, oyunun bölge, gün saati ve mevsim görüntülerinden OKLab uzayında kümelenerek çıkarıldı ve `art/palette_lut.png` içinde 32×32×32 arama tablosu olarak durur. Kamera piksel ızgarasına oturtulur; kalan kesir filtrede kaydırılır, böylece duran nesneler kayarken titremez. Güneş ışığı sıcak, gölge dolgusu serindir; görüşün uzak kenarı hafif pusa karışır. Ekran düğmeleri her iki görünümde de tam çözünürlükte kalır.
 
+## Karaçam Ormanı ve Boztepe Dağları
+
+Çam Vadisi’nde, yeşil tabelanın olduğu kavşaktan ana yoldan batıya, toprak orman yoluna sap. Yol sık çam ve yapraklı ağaçların arasından Boztepe Dağları’na tırmanır ve kereste kampında biter. Yolun iki yanındaki dağlar yükselir, yüksek tepelerde yazın da kar kalır. Bölgenin güneyini ve batısını sırtlar kapatır.
+
+Yol kenarındaki fidanlar ve turuncu bantlı işaret direkleri çarpınca devrilir. Odun yığınları sert darbede dağılır. Yola bakan yamaçtaki ahşap yangın gözetleme kulesi birkaç sert darbeden sonra yıkılır. Kampta bir kulübe, bir hızar sundurması ve odun yığınları vardır. Devrik kütükler ve büyük kayalar arabayı durdurur. **Aracı toparla** her şeyi eski haline getirir.
+
 ## Karda sürüş
 
 **Karda Sürüş** ile Akçam Geçidi’ne doğrudan gidebilirsin. Hikâyedeki konumun korunur. Yolun sıkışmış karında hızlanmak açıklıktaki derin kara göre daha kolaydır. Gaz verirken dönüşe gir, kısa süre el frenine dokun ve arka aks kayarken ters yöne kısa bir düzeltme yap.

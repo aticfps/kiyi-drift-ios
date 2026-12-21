@@ -130,7 +130,7 @@ func ride(at:Vector2,f:Vector2)->float:
 
 func loose_depth(axle:Vector2,cover:float)->float:
 	if cover<=0.:return 0.
-	var loose=lerpf(.14,1.,smoothstep(4.,6.4,absf(axle.x-L.road(axle.y))))
+	var loose=lerpf(.14,1.,smoothstep(4.,6.4,L.lane_gap(axle)))
 	var offset=Vector2.RIGHT.rotated(yaw)*.953
 	var packed=(pack.packed_at(axle-offset)+pack.packed_at(axle+offset))*.5
 	return cover*loose*(1.-.82*packed)
@@ -299,11 +299,11 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		var n=Vector2((L.shore(p.x-.1)-L.shore(p.x+.1))*5.,1.).normalized()
 		p.y=L.shore(p.x)-2.44
 		v-=n*minf(0.,v.dot(n))*1.08
-	for i in 2:
-		var bound=179. if i==0 else 462.
-		if abs(p[i])>bound:
-			p[i]=sign(p[i])*bound
-			v[i]*=-.29
+	if L.outside(p):
+		var kept=L.keep_in(p)
+		p=kept[0]
+		for i in 2:
+			if kept[1][i]>0.:v[i]*=-.29
 	struck=Vector3.ZERO
 	if indexed!=surfaces.size():index_solids()
 	for obj in grid.get(Vector2i(floori(p.x/16.),floori(p.y/16.)),[]):

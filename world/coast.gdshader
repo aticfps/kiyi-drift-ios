@@ -64,8 +64,16 @@ void fragment(){
 	if(p.y>94.){
 		float curve=-9.-28.*sin((p.y-94.)*.022)+.10*(p.y-94.);
 		float dist=abs(p.x-curve+.55*(broad.b-.5));
-		float frost=smoothstep(264.,322.,p.y+9.*sin(p.x*.07)+winter*117.+21.*(broad.g-.5)+6.*(fine.r-.5));
+		// Same alpine term as world/land.gd alpine(): high western ground holds snow.
+		float wild=smoothstep(-150.,-215.,p.x);
+		float frost=smoothstep(264.,322.,p.y+9.*sin(p.x*.07)+winter*117.+wild*max(0.,pos.y-20.)*3.2+21.*(broad.g-.5)+6.*(fine.r-.5));
 		vec3 pasture=mix(vec3(.31,.435,.243),vec3(.63,.41,.18),fall)+.24*(broad.r-.5)+.16*(fine.g-.5);
+		// Needle litter and moss under the Karaçam forest, bare rock on steep mountain faces.
+		float woods=smoothstep(22.,40.,curve-p.x)*smoothstep(184.,200.,p.y);
+		vec3 litter=mix(vec3(.25,.31,.17),vec3(.42,.29,.15),.35+.4*fall)+.2*(broad.g-.5)+.14*(fine.r-.5);
+		pasture=mix(pasture,litter,woods*smoothstep(.35,.6,broad.r+.3*fine.g));
+		vec3 stone=vec3(.47,.46,.44)+.16*(broad.r-.5)+.1*(fine.b-.5);
+		pasture=mix(pasture,stone,wild*smoothstep(.9,.74,norm.y+.1*(fine.g-.5)));
 		vec3 snow=vec3(.87,.92,.98)+.145*(broad.b-.5)+.072*(fine.g-.5);
 		vec3 verge=mix(pasture,snow,frost);
 		vec3 road=mix(vec3(.47,.402,.324),vec3(.65,.742,.806),frost)+.075*(fine.b-.5);
@@ -82,6 +90,23 @@ void fragment(){
 			road=mix(road,paving,w);
 		}
 		verge=mix(road,verge,smoothstep(4.2,5.7,dist+fine.r-.5));
+		// Forest track: UV.y is the signed distance across it (world/land.gd trail_offset).
+		float beyond=max(0.,p.x-curve-1.)+max(0.,-366.-p.x);
+		float clearing=max(0.,distance(p,vec2(-374.,226.+22.*sin(-374.*.021)+.38*374.))-15.);
+		float track=abs(UV.y)+beyond*2.;
+		float gap=min(track,clearing)+.6*(broad.b-.5);
+		if(gap<4.5){
+			float on_track=step(track,clearing);
+			vec3 dirt=mix(vec3(.43,.335,.235),vec3(.6,.665,.74),frost)+.08*(fine.r-.5)+.05*(broad.g-.5);
+			float rut=1.-smoothstep(.1,.34,abs(abs(UV.y)-.95)+.12*(fine.g-.5));
+			dirt-=.07*rut*on_track;
+			dirt=mix(dirt,verge,(1.-smoothstep(.2,.5,abs(UV.y)))*.35*on_track);
+			float edge=smoothstep(2.5,3.9,gap+.6*(fine.r-.5));
+			// Ploughed snow banks on both sides, like the main road.
+			float bank=(1.-smoothstep(.1,1.,abs(gap-3.5)))*on_track;
+			vec3 side=verge+frost*bank*(.07+.05*sin(.9*p.x+4.*broad.g));
+			verge=mix(side,mix(dirt,side,edge),smoothstep(4.,6.,dist));
+		}
 		if(frost>.001){
 			float bank=1.-smoothstep(.05,1.32,abs(dist-5.85+.5*(broad.r-.5)));
 			float crest=sin(.9*p.y+.19*p.x+4.*broad.g);
@@ -118,7 +143,7 @@ void light(){
 	}
 	float ndl=dot(NORMAL,LIGHT);
 	float br=clamp(.987+(ndl-.692)*.77,.46,1.18);
-	vec3 shade=mix(vec3(.252,.258,.336),vec3(.37,.485,.68),smoothstep(264.,322.,pos.z+winter*117.));
+	vec3 shade=mix(vec3(.252,.258,.336),vec3(.37,.485,.68),smoothstep(264.,322.,pos.z+winter*117.+smoothstep(-150.,-215.,pos.x)*max(0.,pos.y-20.)*3.2));
 	vec3 shadow=mix(shade,vec3(1.025,1.,.955),ATTENUATION);
 	DIFFUSE_LIGHT+=br*shadow*lighting;
 }

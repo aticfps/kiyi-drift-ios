@@ -160,6 +160,7 @@ func run():
 	test(L.ground_kind(Vector2(20,40))==0 and L.ground_kind(Vector2(0,70))==1 and L.ground_kind(Vector2(L.road(235.),235.))==2 and L.ground_kind(paved)==3 and L.ground_kind(verge)==4,"ground types follow painted surfaces")
 	test(pinned_slide(paved)<pinned_slide(verge)-1.5 and pinned_speed(paved)>pinned_speed(verge)+3.,"paving grips and grass drags")
 	root.size=Vector2i(896,414)
+	forest_region()
 	var g=load("res://coast.tscn").instantiate()
 	root.add_child(g)
 	g.set_physics_process(false)
@@ -208,6 +209,7 @@ func run():
 	test(pole.angle>1. and not g.sim.surfaces.has(pole.solid) and not pole.wires[0].visible,"pole breaks and disconnects")
 	g.on_action("restart")
 	test(pole.angle==0. and g.sim.surfaces.has(pole.solid) and pole.wires[0].visible,"line restored")
+	forest_objects(g,dt)
 	g.sim.reset(Vector2(-5,64),-PI*.5)
 	g.sim.v=Vector2(-19,0)
 	for i in 98:g._physics_process(dt)
@@ -344,6 +346,77 @@ func stop_distance(pos:Vector2)->float:
 		car.step(1./120.,-1.,0.,false)
 		if car.forward_speed<=0.:return car.p.distance_to(pos)
 	return INF
+
+func hit_from(g,dt:float,center:Vector2,target:Vector2,frames:=90):
+	var dir=(target-center).normalized()
+	g.sim.reset(target-dir*5.,Vector2.UP.angle_to(dir))
+	g.sim.v=dir*19.
+	for i in frames:g._physics_process(dt)
+
+func forest_objects(g,dt:float):
+	var settlement=g.scene.settlement
+	var sapling=null
+	var pile=null
+	var tower=null
+	for obj in settlement.structures:
+		if obj.kind=="pile" and pile==null:pile=obj
+		if obj.kind=="pole" and obj.strength>2.:tower=obj
+		if obj.kind=="pole" and is_equal_approx(obj.strength,.55) and sapling==null:sapling=obj
+	test(sapling!=null and pile!=null and tower!=null,"forest breakables placed")
+	var s2=Vector2(sapling.base.x,sapling.base.z)
+	hit_from(g,dt,Vector2(s2.x,L.trail(s2.x)),s2)
+	test(sapling.angle>1. and not g.sim.surfaces.has(sapling.solid),"sapling topples")
+	var p2=Vector2(pile.base.x,pile.base.z)
+	g.on_action("restart")
+	hit_from(g,dt,Vector2(p2.x,L.trail(p2.x)) if absf(L.trail_offset(p2))<12. else L.camp(),p2)
+	test(pile.health<=0. and pile.broken.visible and not pile.node.visible and not g.sim.surfaces.has(pile.solids[0]),"log pile collapses")
+	var t2=Vector2(tower.base.x,tower.base.z)
+	g.on_action("restart")
+	test(pile.node.visible and not pile.broken.visible and g.sim.surfaces.has(pile.solids[0]) and sapling.angle==0.,"forest restored")
+	hit_from(g,dt,Vector2(t2.x,L.trail(t2.x)),t2,30)
+	test(tower.health>0. and tower.health<tower.strength and g.sim.surfaces.has(tower.solid),"fire tower takes more than one hit")
+	g.on_action("restart")
+	test(tower.health==tower.strength and tower.angle==0.,"fire tower restored")
+
+func forest_region():
+	var steep=0.
+	var dirt=true
+	var x=-14.
+	while x>-366.:
+		var a=Vector2(x,L.trail(x))
+		var b=Vector2(x-6.,L.trail(x-6.))
+		steep=maxf(steep,absf(L.y(b)-L.y(a))/a.distance_to(b))
+		dirt=dirt and L.ground_kind(a)==1
+		x-=6.
+	test(dirt and steep<.22,"forest track is packed dirt and climbable")
+	var trail=Vector2(-280.,L.trail(-280.))
+	test(L.y(trail+Vector2(0,85))>L.y(trail)+18.,"mountains rise beside the track")
+	test(L.region(Vector2(-90,L.trail(-90.)))=="KARAÇAM ORMANI" and L.region(trail)=="BOZTEPE DAĞLARI","forest and mountain region names")
+	var peak=Vector2.ZERO
+	for i in 60:
+		for j in 16:
+			var q=Vector2(-400.+i*3.,200.+j*4.)
+			if L.y(q)>L.y(peak):peak=q
+	test(L.snow(peak,0.)>.7 and L.snow(Vector2(-60,250),0.)<.01,"snow holds on high ground in summer")
+	var sim=Handling.new()
+	var dt=1./120.
+	sim.reset(Vector2(-8.,L.trail(-8.)),Vector2.UP.angle_to(Vector2(-4.,L.trail(-12.)-L.trail(-8.))))
+	var t=0.
+	var slowest=99.
+	while t<45. and sim.p.x>-355.:
+		var goal=Vector2(sim.p.x-9.,L.trail(sim.p.x-9.))
+		var steer=clampf(Vector2.UP.rotated(sim.yaw).angle_to(goal-sim.p)*2.5,-1.,1.)
+		sim.step(dt,1. if sim.v.length()<14. else 0.,steer,false)
+		t+=dt
+		if t>3.:slowest=minf(slowest,sim.v.length())
+	test(sim.p.x<=-355. and slowest>9.,"drive the forest track to the logging camp")
+	var held=true
+	for start in [[Vector2(-300.,L.trail(-300.)),-PI*.5],[Vector2(-200.,182.),0.]]:
+		sim.reset(start[0],start[1])
+		for i in 900:
+			sim.step(dt,1.,0.,false)
+			held=held and not L.outside(sim.p)
+	test(held,"western region is walled in")
 
 func yaw_test(pos:Vector2,counter:bool)->float:
 	var car=Handling.new()

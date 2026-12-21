@@ -20,7 +20,13 @@ PASS airborne wheels fall silent, crickets at night
 PASS dune crests throw the car briefly
 PASS ground types follow painted surfaces
 PASS paving grips and grass drags
-SCENE_READY ms=1567 solids=896
+PASS forest track is packed dirt and climbable
+PASS mountains rise beside the track
+PASS forest and mountain region names
+PASS snow holds on high ground in summer
+PASS drive the forest track to the logging camp
+PASS western region is walled in
+SCENE_READY ms=2391 solids=2377
 Menu home (896.0, 414.0) true
 PASS minor bump uses single recorded panel impact
 PASS chatter suppressed
@@ -63,6 +69,12 @@ PASS no repeated damage at rest
 PASS repair
 PASS pole breaks and disconnects
 PASS line restored
+PASS forest breakables placed
+PASS sapling topples
+PASS log pile collapses
+PASS forest restored
+PASS fire tower takes more than one hit
+PASS fire tower restored
 PASS impact changes wall mesh
 PASS repair restores house
 PASS winter advances down valley

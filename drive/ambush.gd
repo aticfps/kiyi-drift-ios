@@ -61,7 +61,7 @@ func exit():
 
 func inside(p:Vector2,r:float,solids=blocks)->bool:
 	if roam:
-		if L.dist(p)<-.5 or absf(p.x)>178. or absf(p.y)>461.:return true
+		if L.dist(p)<-.5 or L.outside(p,1.):return true
 	elif absf(p.x-center.x)>10. or absf(p.y-center.y)>14.:return true
 	var nearest=car_pos+car_axis*clampf((p-car_pos).dot(car_axis),-1.38,1.38)
 	if p.distance_squared_to(nearest)<(r+1.02)*(r+1.02):return true
