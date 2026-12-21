@@ -220,7 +220,8 @@ func neighbourhood_tests():
 					for k in spec.batch.verts.size():
 						var v=spec.batch.verts[k]
 						var delta=Vector2(v.x,v.z)-spec.p
-						if spec.plan in ["apartments","workshops"]:
+						# Avenue rows and public buildings align with the street grid.
+						if spec.plan in ["apartments","workshops","school","health","police","townhall","fire","market"]:
 							var local=delta.rotated(-town.angle).abs()
 							half_extent=maxf(half_extent,maxf(local.x,local.y))
 						else:radius=maxf(radius,delta.length())

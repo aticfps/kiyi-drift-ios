@@ -9,6 +9,7 @@ const Props=preload("res://world/props.gd")
 const Street=preload("res://world/street.gd")
 const Avenue=preload("res://world/avenue.gd")
 const Lots=preload("res://world/lots.gd")
+const Civic=preload("res://world/civic.gd")
 const Decay=preload("res://world/decay.gd")
 const SIZE:=64.
 const N:=32
@@ -117,6 +118,15 @@ func neighbourhood():
 			var yaw=atan2(road[5],road[4])+(PI if road[0]>0. else 0.)
 			if Vector2i(i,j)==plaza:
 				Lots.main_square(self,local,p,yaw,town,Decay.condition_at(p))
+				continue
+			var civic=Civic.at(town,i,j)
+			if not civic.is_empty():
+				if civic[1]=="main":
+					var spec=Civic.build(local,p,yaw,near(p)[2],civic[0],town)
+					props.append(spec)
+					# Parked cars and bins only before the market and the health centre.
+					if civic[0] in ["market","health"]:Street.populate(self,spec,yaw,town,i,j)
+				else:Civic.yard(self,local,p,yaw,civic[0],Decay.condition_at(p),Lots.wealth(town,i,j))
 				continue
 			# Corners of the core, too tight for a building, become small squares.
 			if setback<10.6:
