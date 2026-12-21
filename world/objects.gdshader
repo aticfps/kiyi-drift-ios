@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 #include "res://world/light.gdshaderinc"
 // UV.x tags the surface (see world/batch.gd): 1 leaves, 2 needles, 3 rock, 4 grass,
-// 5 building (snow on top), 6 window (lit at night).
+// 5 building (snow on top), 6 window (dark: the world has fallen, nobody is home).
 // UV.y is a random value per object.
 varying vec3 up_normal;
 void vertex(){
@@ -11,6 +11,14 @@ void vertex(){
 }
 // Camera target; tall city buildings in front of it dissolve so the car stays visible.
 uniform vec3 focus=vec3(0.,-999.,0.);
+float hash3(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.71)))*43758.55);}
+float noise3(vec3 p){
+	vec3 i=floor(p);
+	vec3 f=fract(p);
+	f=f*f*(3.-2.*f);
+	return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),
+		mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z);
+}
 void fragment(){
 	vec3 c=COLOR.rgb;
 	float kind=UV.x;
@@ -24,13 +32,21 @@ void fragment(){
 		}
 		float line=smoothstep(264.,322.,UV2.x+winter*117.+fresh*75.);
 		if(kind<5.5){
+			// Decades of rain: dark streaks run down the walls, moss and ivy creep over
+			// them in patches and carpet every ledge and roof.
+			float lum=dot(c,vec3(.3,.59,.11));
+			float streak=noise3(vec3(pos.x*1.7,pos.y*.12,pos.z*1.7));
+			c*=.78+.3*smoothstep(.25,.75,streak);
+			float patch=noise3(pos*vec3(.22,.32,.22))*.65+noise3(pos*1.3)*.35;
+			float ivy=smoothstep(.56,.68,patch-.1*up_normal.y);
+			float roof=smoothstep(.5,.85,up_normal.y)*smoothstep(.4,.62,noise3(pos*.7)*.7+noise3(pos*2.3)*.3);
+			vec3 moss=mix(vec3(.25,.33,.16),vec3(.38,.42,.2),noise3(pos*2.1))*(.7+lum*.6);
+			c=mix(c,moss,max(ivy*.85,roof*.9)*(1.-winter*.4));
 			c=mix(c,vec3(.86,.91,.98)*(.9+.1*up_normal.y),line*smoothstep(.5,.8,up_normal.y));
 		}else{
-			// Windows: some light up after dark.
-			float dark=1.-smoothstep(.3,.75,daylight.g);
-			float on=step(.45,UV.y)*dark;
-			c=mix(c,vec3(1.,.8,.48)*1.4,on);
-			EMISSION=vec3(1.,.78,.45)*on*.55;
+			// Windows stay dark. Some panes are broken: black holes, others dusty.
+			float broken=step(.62,UV.y);
+			c=mix(c*.8,vec3(.03,.03,.035),broken);
 		}
 	}else if(kind>.5){
 		float lum=dot(c,vec3(.3,.59,.11));

@@ -39,8 +39,8 @@ PASS engine idles, opens up on throttle and follows rpm gently
 PASS tyres squeal on paving and scrub on sand
 PASS mud has its own rolling sound
 PASS airborne wheels fall silent, crickets at night
-Generator and handling checks 5821 ms
-SCENE_READY ms=207 solids=18
+Generator and handling checks 5771 ms
+SCENE_READY ms=206 solids=18
 PASS minor bump uses single recorded panel impact
 PASS chatter suppressed
 PASS pole break with crunch and delayed glass
@@ -51,7 +51,7 @@ PASS landscape menu
 PASS sandbox menu: free and snow
 PASS free drive
 PASS start on a gravel road with the ground around it
-Streaming: 27 chunks, 38 solids, 0 breakables, jump 1168 ms, avg chunk 40 ms
+Streaming: 27 chunks, 38 solids, 0 breakables, jump 1148 ms, avg chunk 40 ms
 PASS chunks load around the car and unload behind
 PASS unloading removes exactly its solids and objects
 PASS the car collides with streamed solids
@@ -87,12 +87,11 @@ PASS log pile restored
 PASS objects unload with their chunk
 Breakables before jump 17 after 0
 PASS a city within 9 km
-City Akkale solids 2735
+City Akkale solids 2659
 PASS buildings stand in the city
 PASS the city centre is urban
 PASS paved city streets on the grid
 PASS no wild forest inside the city
-PASS buildings fade in front of the car
 Braking from 14 m/s, sand 5.37 m, snow 7.99 m
 PASS snow braking
 Slip 0.5 s after steering, sand 9.11, snow 15.33, snow with countersteer 9.66

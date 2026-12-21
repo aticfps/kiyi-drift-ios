@@ -112,5 +112,6 @@ static func lamp(p:Vector2,chill:float)->Dictionary:
 	var at=L.xyz(p)
 	b.rod(at,at+Vector3.UP*4.2,.07,Color("2d3134"),6,.05)
 	b.box(at+Vector3(0,4.25,0),Vector3(.5,.16,.34),Color("2d3134"))
-	b.box(at+Vector3(0,4.14,0),Vector3(.36,.06,.24),Color("ffe2a1"))
+	# The power is gone: the lens is dead grey glass.
+	b.box(at+Vector3(0,4.14,0),Vector3(.36,.06,.24),Color("4b5054"))
 	return {"kind":"pole","batch":b,"p":p,"solids":[Vector3(p.x,p.y,.12)],"strength":.7}

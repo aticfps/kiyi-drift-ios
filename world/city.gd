@@ -78,7 +78,15 @@ static func block(c:Dictionary,bx:int,by:int,chunk):
 				# Push the building to the street corner of its lot.
 				var at=q0+Vector2(lot,lot)*.5+Vector2((lot-w)*.5-1.2,(lot-d)*.5-1.2)*Vector2(1. if i==1 else -1.,1. if j==1 else -1.)
 				var floors=3+int(rng.randf()*(1.+4.*downtown))
-				building(c,at,w,d,floors,rng,shadow,solids)
+				var inward=Vector2(-1. if i==1 else 1.,-1. if j==1 else 1.)
+				building(c,at,w,d,floors,rng,shadow,solids,inward.normalized())
+				# Trees take back the courtyards.
+				for k in rng.randi_range(0,2):
+					var g=at+(Vector2(signf(inward.x)*(w*.5+rng.randf_range(2.,4.)),rng.randf_range(-.4,.4)*d) if rng.randf()<.5 else Vector2(rng.randf_range(-.4,.4)*w,signf(inward.y)*(d*.5+rng.randf_range(2.,4.))))
+					if g.x<q0.x+1. or g.y<q0.y+1. or g.x>q0.x+lot-1. or g.y>q0.y+lot-1.:continue
+					var gp=L.from_city(c,g)
+					Flora.broadleaf(shadow,rng,gp,rng.randf_range(3.,6.))
+					solids.append(Vector3(gp.x,gp.y,.23))
 	shadow.chill=0.
 	flat.chill=0.
 
@@ -138,28 +146,78 @@ static func ring(c:Dictionary,at:Vector2,half:Vector2,solids:Array,r:=1.5):
 			var p=L.from_city(c,q)
 			solids.append(Vector3(p.x,p.y,r))
 
-static func building(c:Dictionary,at:Vector2,w:float,d:float,floors:int,rng:RandomNumberGenerator,b:Batch,solids:Array):
+static func building(c:Dictionary,at:Vector2,w:float,d:float,floors:int,rng:RandomNumberGenerator,b:Batch,solids:Array,inward:=Vector2.ZERO):
 	var from=b.verts.size()
 	var storey=3.1
-	var height=floors*storey+.6
 	var wall=Color(WALLS[rng.randi_range(0,WALLS.size()-1)])*rng.randf_range(.92,1.05)
 	var glass=Color("2b3a44")
 	var frame=wall.lightened(.25)
 	var shop=floors>=3 and rng.randf()<.7
+	# The world has fallen: some blocks lost their upper floors, some are only a shell.
+	var state=rng.randf()
+	var ruin=2 if state<.3 else (1 if state<.8 else 0)
+	var standing=floors
+	if ruin==2:standing=rng.randi_range(1,2)
+	elif ruin==1:standing=maxi(2,floors-rng.randi_range(1,3))
+	var height=standing*storey+(.6 if ruin==0 else 0.)
+	# A ruined block has also lost one end: past split the walls stop low floors high.
+	var split=w*.5
+	var low=standing
+	if ruin>0:
+		split=w*rng.randf_range(-.1,.3)*(1. if ruin==1 else -1.)
+		low=maxi(0,standing-rng.randi_range(1,3))
 	b.tag=Vector2(ROOF,rng.randf())
-	b.box(Vector3(0,height*.5,0),Vector3(w,height,d),wall)
-	b.box(Vector3(0,height+.15,0),Vector3(w+.5,.3,d+.5),frame)
-	for s in [-1,1]:
-		b.box(Vector3(0,height+.6,s*(d*.5-.1)),Vector3(w,.6,.2),wall*.9)
-		b.box(Vector3(s*(w*.5-.1),height+.6,0),Vector3(.2,.6,d),wall*.9)
-	# Roof clutter: a stair house, tanks and units.
-	b.box(Vector3(rng.randf_range(-w,w)*.25,height+1.3,rng.randf_range(-d,d)*.25),Vector3(3.2,2.6,3.6),wall*.85)
-	for k in rng.randi_range(1,3):
-		b.box(Vector3(rng.randf_range(-w,w)*.35,height+.55,rng.randf_range(-d,d)*.35),Vector3(1.4,1.,1.1),Color("8a8f93"))
+	b.box(Vector3((split-w*.5)*.5,height*.5,0),Vector3(split+w*.5,height,d),wall)
+	if split<w*.5:
+		var lh=maxf(low*storey,.8)
+		b.box(Vector3((split+w*.5)*.5,lh*.5,0),Vector3(w*.5-split,lh,d),wall*.95)
+		# Floor slabs sticking out of the break, and the heap they made below.
+		for f in range(low,standing):
+			b.box(Vector3(split+rng.randf_range(.3,1.6),(f+1)*storey-.15,rng.randf_range(-.2,.2)*d),Vector3(rng.randf_range(1.,3.),.3,d*rng.randf_range(.4,.9)),Color("9a958c"),Basis(Vector3.FORWARD,rng.randf_range(-.35,.1)))
+		for k in rng.randi_range(4,7):
+			var size=Vector3(rng.randf_range(2.,5.),rng.randf_range(.6,2.),rng.randf_range(2.,5.))
+			b.box(Vector3(rng.randf_range(split,w*.5),lh+size.y*.3,rng.randf_range(-.4,.4)*d),size,Color("8d877d")*rng.randf_range(.8,1.1),Basis(Vector3(rng.randf_range(-1,1),2.,rng.randf_range(-1,1)).normalized(),rng.randf_range(0.,TAU)))
+	if ruin==0:
+		b.box(Vector3(0,height+.15,0),Vector3(w+.5,.3,d+.5),frame)
+		for s in [-1,1]:
+			b.box(Vector3(0,height+.6,s*(d*.5-.1)),Vector3(w,.6,.2),wall*.9)
+			b.box(Vector3(s*(w*.5-.1),height+.6,0),Vector3(.2,.6,d),wall*.9)
+		# Roof clutter: a stair house, tanks and units.
+		b.box(Vector3(rng.randf_range(-w,w)*.25,height+1.3,rng.randf_range(-d,d)*.25),Vector3(3.2,2.6,3.6),wall*.85)
+		for k in rng.randi_range(1,3):
+			b.box(Vector3(rng.randf_range(-w,w)*.35,height+.55,rng.randf_range(-d,d)*.35),Vector3(1.4,1.,1.1),Color("8a8f93"))
+	else:
+		# Jagged stumps of the fallen floors along the walls, a few bare columns.
+		var lost=maxf(2.5,(floors-standing)*storey*.7)
+		for k in rng.randi_range(5,9):
+			var side=rng.randi_range(0,3)
+			var along=rng.randf_range(-.5,.5)
+			var piece=rng.randf_range(1.5,6.)
+			var tall=rng.randf_range(.6,lost)
+			var q=Vector3(lerpf(-w*.5+1.,split-1.,along+.5),0,(d*.5-.2)*(1 if side==0 else -1)) if side<2 else Vector3(split-.2 if side==2 else -w*.5+.2,0,along*d)
+			var size=Vector3(piece,tall,.4) if side<2 else Vector3(.4,tall,piece)
+			b.box(q+Vector3.UP*(height+tall*.5),size,wall*rng.randf_range(.8,.95))
+		for k in rng.randi_range(0,3):
+			var tall=rng.randf_range(1.,lost+2.)
+			b.box(Vector3(rng.randf_range(-w*.5+1.,split-1.),height+tall*.5,rng.randf_range(-.4,.4)*d),Vector3(.5,tall,.5),wall*.85)
+		# Broken slabs and debris lying on what is left.
+		for k in rng.randi_range(3,7):
+			var size=Vector3(rng.randf_range(1.,4.),rng.randf_range(.3,1.2),rng.randf_range(1.,3.5))
+			b.box(Vector3(rng.randf_range(-w*.5+1.,split-1.),height+size.y*.4,rng.randf_range(-.4,.4)*d),size,Color("8d877d")*rng.randf_range(.8,1.1),Basis(Vector3(rng.randf_range(-1,1),1.,rng.randf_range(-1,1)).normalized(),rng.randf_range(0.,TAU)))
+	# Rubble spilled at the foot of the walls, most of it on the courtyard side.
+	b.tag=Vector2.ZERO
+	for k in 3+ruin*6:
+		var out=inward if rng.randf()<.7 and inward!=Vector2.ZERO else Vector2.from_angle(rng.randf_range(0.,TAU))
+		var reach=rng.randf_range(.3,1.+ruin*1.4)
+		var q=Vector2(signf(out.x)*(w*.5+reach),rng.randf_range(-.45,.45)*d) if rng.randf()<.5 else Vector2(rng.randf_range(-.45,.45)*w,signf(out.y)*(d*.5+reach))
+		var size=Vector3(rng.randf_range(.4,1.6),rng.randf_range(.2,.7),rng.randf_range(.4,1.4))
+		b.box(Vector3(q.x,size.y*.35,q.y),size,Color("8a847a")*rng.randf_range(.75,1.1),Basis(Vector3.UP,rng.randf_range(0.,TAU)))
+	b.tag=Vector2(ROOF,rng.randf())
+	floors=standing
 	if shop:
 		b.box(Vector3(0,1.75,0),Vector3(w+.3,3.5,d+.3),Color(["3e4a52","6b3b33","2f4a3a","4b4038"][rng.randi_range(0,3)]))
 		b.box(Vector3(0,3.6,0),Vector3(w+.9,.25,d+.9),frame)
-	# Windows on every face, lit at random after dark.
+	# Windows on every face, all dark; some panes broken.
 	for face in 4:
 		var axis=face%2
 		var sgn=1. if face<2 else -1.
@@ -173,6 +231,7 @@ static func building(c:Dictionary,at:Vector2,w:float,d:float,floors:int,rng:Rand
 				continue
 			for k in count:
 				var t=(k-(count-1)*.5)*(span-2.)/count
+				if f>=low and ((axis==1 and t>split-1.) or (axis==0 and sgn>0.)):continue
 				b.tag=Vector2(WINDOW,rng.randf())
 				window(b,axis,sgn,depth,t,f*storey+1.7,1.3,1.6,glass)
 		if not shop:

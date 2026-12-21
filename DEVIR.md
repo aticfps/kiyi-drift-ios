@@ -78,6 +78,12 @@ Bilinen sınırlar:
   - Kar arabayı takip ediyordu: kar taneleri piksel yerine metrede, dünyaya sabit çiziliyor.
   - Yazın alçakta kar yağıyordu: `snowing()` artık yalnızca yüksek soğuklukta.
   - Binalar düzensizdi: şehir ve kasabalarda gerçek şehir gibi blok ızgarası.
+- Oyunun teması: çökmüş, ıssız bir dünya. Oyuncu bunu temel alacağımızı söyledi. Şimdiye kadar yapılanlar:
+  - Gece pencereler ve lambalar yanmıyor.
+  - Şehir binalarının %30'u kabuk, %50'si yarı yıkık (`city.gd` `building()`, `ruin`).
+  - `objects.gdshader` içinde etiket 5 için yağmur izi, sarmaşık ve çatı yosunu.
+  - Kalanlar: çatlak, otlu asfalt; terk edilmiş arabalar; kasaba evlerinin yıkıntısı; solmuş yol çizgileri.
+- Build 14 başlatılmayacak; oyuncu istemedi, onay bekle.
 - Testler 0 hata (TESTS.txt). Kar alanı testi her yönü dener, şehir testi eklendi.
 
 ## Yapılacaklar
