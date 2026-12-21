@@ -1,144 +1,165 @@
 extends Control
-signal action(name:String)
-var primary:=-1
-var other:=-1
-var anchor:=Vector2.ZERO
-var finger:=Vector2.ZERO
-var steering:=0.
-var throttle:=0.
-var brake:=false
-var intro:=true
-var opened:=false
-var music:=true
-var best:=0.
-var distance:=0.
-var buttons=["DEVAM ET","SAHİLE GİT","BAŞA DÖN","SESİ KAPAT"]
-var events=["play","beach","restart","sound"]
-const INK=Color("172d34")
-const MILK=Color("fff4df")
-const CITRUS=Color("ffbe6c")
+signal action(what:String)
+var mode="home"
+var music=true
+var fingers={}
+var steering=0.
+var throttle=0.
+var brake=false
+var game
+var font=ThemeDB.fallback_font
+const INK=Color("102631")
+const WHITE=Color("fff7e6")
+const GOLD=Color("ffb33f")
+const DARK=Color(.04,.11,.15,.85)
+const TEAL=Color("85ebdc")
 
 func _ready():
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	mouse_filter=Control.MOUSE_FILTER_IGNORE
-	resized.connect(queue_redraw)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	mouse_filter=MOUSE_FILTER_IGNORE
+	font=FontVariation.new()
+	font.base_font=ThemeDB.fallback_font
+	font.variation_embolden=.6
 
 func reset_input():
-	primary=-1
-	other=-1
-	brake=false
-	steering=0.
-	throttle=0.
+	fingers.clear()
+	read()
+
+func read():
+	var keys=fingers.values()
+	steering=float("right" in keys)-float("left" in keys)
+	throttle=float("gas" in keys)-float("reverse" in keys)
+	brake="brake" in keys
 	queue_redraw()
 
-func change_pause(on:bool):
-	opened=on
-	reset_input()
-	action.emit("pause" if on else "play")
+func options():
+	match mode:
+		"home":return [["race","ETABA BAŞLA"],["free","SERBEST SÜRÜŞ"]]
+		"pause":return [["play","DEVAM ET"],["restart","YENİDEN BAŞLA"],["home","ANA MENÜ"]]
+	return [["restart","TEKRAR DENE"],["home","ANA MENÜ"]]
 
-func pause_center()->Vector2:
-	return Vector2(size.x-38,74.)
+func menu_rect(i):
+	return Rect2(66,size.y*.5+18+i*55,256,45)
 
-func menu_rect(i)->Rect2:
-	return Rect2(size.x*.5-131.,size.y*.5-21.+i*59.,262.,49.)
+func positions():
+	return {"left":Vector2(100,size.y-67),"right":Vector2(193,size.y-67),"reverse":Vector2(size.x-191,size.y-67),"gas":Vector2(size.x-98,size.y-76),"brake":Vector2(size.x-191,size.y-146)}
 
-func down(idx:int,p:Vector2):
-	if p.distance_to(pause_center())<29.:
-		change_pause(not opened)
-		return
-	if opened:
-		for i in events.size():
-			if not menu_rect(i).has_point(p):continue
-			if i==3:
-				music=not music
-				buttons[3]="SESİ KAPAT" if music else "SESİ AÇ"
-				action.emit("sound")
-				queue_redraw()
-			else:
-				change_pause(false)
-				action.emit(events[i])
-			return
-		return
-	if primary==-1:
-		primary=idx
-		anchor=p
-		finger=p
-		throttle=1.
-		intro=false
-	elif idx!=primary and other<0:
-		other=idx
-		brake=true
-	queue_redraw()
-
-func drag(idx:int,p:Vector2):
-	if idx!=primary:return
-	finger=p
-	var delta=p-anchor
-	var side=clampf(delta.x/74.,-1.,1.)
-	if abs(delta.x)>78.:anchor.x=p.x-signf(delta.x)*78.
-	steering=signf(side)*smoothstep(.06,1.,abs(side))
-	throttle=-1. if delta.y>84. else (0. if delta.y>52. else 1.)
-	queue_redraw()
-
-func up(idx:int):
-	if idx==primary:reset_input()
-	elif idx==other:
-		other=-1
-		brake=false
-	queue_redraw()
+func at(p):
+	if mode=="drive":
+		if p.distance_to(Vector2(83,43))<=27:return "pause"
+		for k in positions():
+			var d=p-positions()[k]
+			if abs(d.x)<45 and abs(d.y)<(55 if k=="gas" else 39):return k
+	else:
+		if Rect2(size.x-166,16,116,53).has_point(p):return "sound"
+		for i in options().size():
+			if menu_rect(i).has_point(p):return options()[i][0]
+	return ""
 
 func _input(e):
+	if e is InputEventKey:
+		if e.pressed and not e.echo:
+			if e.keycode==KEY_ESCAPE and mode in ["drive","pause"]:action.emit("pause" if mode=="drive" else "play")
+			if e.keycode==KEY_ENTER and mode!="drive":action.emit(options()[0][0])
+		return
+	var id=1000
+	var down=true
+	var drag=false
 	if e is InputEventScreenTouch:
-		if e.pressed and not e.canceled:down(e.index,e.position)
-		else:up(e.index)
-	elif e is InputEventScreenDrag:drag(e.index,e.position)
-	elif e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:
-		if e.pressed:down(200,e.position)
-		else:up(200)
-	elif e is InputEventMouseMotion and primary==200:drag(200,e.position)
-	elif e is InputEventKey and e.pressed and not e.echo:
-		if e.keycode in [KEY_ESCAPE,KEY_P]:change_pause(not opened)
-		elif e.keycode==KEY_R:
-			change_pause(false)
-			action.emit("restart")
-		elif e.keycode==KEY_B:
-			change_pause(false)
-			action.emit("beach")
-		elif intro:
-			intro=false
-			queue_redraw()
+		id=e.index
+		down=e.pressed and not e.canceled
+	elif e is InputEventScreenDrag:
+		id=e.index
+		drag=true
+	elif e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:down=e.pressed
+	elif e is InputEventMouseMotion:drag=true
+	else:return
+	if not down:
+		fingers.erase(id)
+	elif drag:
+		if not fingers.has(id):return
+		var k=at(e.position)
+		fingers[id]=k if k in positions() else ""
+	else:
+		var k=at(e.position)
+		if k in positions():fingers[id]=k
+		elif k!="":action.emit(k)
+	read()
 
-func title(s:String,y:float,px:int,col:Color):
-	draw_string(ThemeDB.fallback_font,Vector2(0,y),s,HORIZONTAL_ALIGNMENT_CENTER,size.x,px,col)
+func box(rect,color,r=12):
+	var s=StyleBoxFlat.new()
+	s.bg_color=color
+	s.set_corner_radius_all(r)
+	draw_style_box(s,rect)
 
-func panel(rect:Rect2,col:Color,r:int):
-	var style=StyleBoxFlat.new()
-	style.set_corner_radius_all(r)
-	style.bg_color=col
-	draw_style_box(style,rect)
+func label(p,t,px=14,col=WHITE,center=false):
+	if center:p.x-=font.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x*.5
+	draw_string(font,p,t,HORIZONTAL_ALIGNMENT_LEFT,-1,px,col)
+
+func arrow(p,angle,col,scale_factor=1.):
+	var pts=PackedVector2Array()
+	for v in [Vector2(-6,-10),Vector2(5,0),Vector2(-6,10)]:pts.append(p+v.rotated(angle)*scale_factor)
+	draw_polyline(pts,col,4.,true)
 
 func _draw():
-	var c=pause_center()
-	if opened:
-		draw_rect(Rect2(Vector2.ZERO,size),Color(.045,.123,.146,.86))
-		draw_line(c-Vector2(6,6),c+Vector2(6,6),MILK,2.,true)
-		draw_line(c+Vector2(-6,6),c+Vector2(6,-6),MILK,2.,true)
-		var y=size.y*.5
-		title("K I Y I    /    D R I F T",y-167,16,CITRUS)
-		title("%.1f m" % best,y-94.,45,MILK)
-		title("En uzun drift   ·   Bu sürüş %.0f m" % distance,y-60.,15,MILK)
-		for i in events.size():
-			panel(menu_rect(i),CITRUS if i==0 else Color(1,1,1,.11),16)
-			title(buttons[i],menu_rect(i).position.y+30.,14,INK if i==0 else MILK)
-		title("İkinci parmakla el freni  ·  Aşağı çekerek geri vites",y+263,13,MILK)
+	if not game:return
+	var h=size.y*.5
+	var x=size.x*.5
+	if mode!="drive":
+		for i in 90:
+			draw_rect(Rect2(i*6,0,6.2,size.y),Color(.026,.088,.123,.93*(1.-smoothstep(28.,89.,float(i)))))
+		box(Rect2(size.x-158,22,99,38),DARK,19)
+		label(Vector2(size.x-108,46),"SES  AÇIK" if music else "SES  KAPALI",12,WHITE,true)
+		for i in 3:draw_colored_polygon(PackedVector2Array([Vector2(68+13*i,h-146),Vector2(77+13*i,h-146),Vector2(84+13*i,h-161),Vector2(75+13*i,h-161)]),GOLD)
+		label(Vector2(120,h-148),"SAHİL ETABI   /   01" if mode=="home" or game.racing else "SERBEST SÜRÜŞ",12,GOLD)
+		if mode=="home":
+			label(Vector2(64,h-80),"KIYI",61)
+			label(Vector2(64,h-22),"DRIFT",61,GOLD)
+			label(Vector2(68,h+2),"8 NOKTA    /    90 SN    /    ARACI KORU",12)
+			label(Vector2(68,h+151),"EN İYİ  %d PUAN     •     DRİFT  %d m" % [game.record,game.best],12,TEAL)
+		else:
+			var title={"pause":"MOLA","won":"FİNİŞ","lost":"SÜRE BİTTİ","wreck":"ARAÇ HASARLI"}[mode]
+			label(Vector2(65,h-76),title,36 if title.length()<11 else 30)
+			label(Vector2(68,h-39),("%d / 8 NOKTA    •    %d PUAN" % [game.stage,game.score()]) if game.racing else "%d m    •    %d PUAN" % [game.distance,game.score()],16,GOLD)
+			label(Vector2(68,h-10),"HASAR  %d%%     /     DRİFT  %d m" % [game.sim.damage*100,game.total_slide],13)
+		for i in options().size():
+			var rect=menu_rect(i)
+			box(rect,GOLD if i==0 else DARK)
+			label(rect.position+Vector2(18,29),options()[i][1],16,INK if i==0 else WHITE)
+			arrow(rect.end-Vector2(24,22),0.,INK if i==0 else WHITE,.65)
 		return
-	draw_circle(c,19.,Color(.06,.105,.11,.36),true,-1.,true)
-	for dx in [-3.2,3.2]:draw_line(c+Vector2(dx,-6),c+Vector2(dx,6),MILK,3.1,true)
-	if intro:
-		var y=size.y-127.
-		panel(Rect2(size.x*.5-154.,y-31.,308.,77.),Color(.06,.122,.137,.84),22)
-		title("Basılı tut ve sağa sola sürükle",y,17,MILK)
-		title("El freni için ikinci parmağınla dokun",y+24,13,CITRUS)
-	elif primary>=0 and (brake or throttle<=0.):
-		panel(Rect2(size.x*.5-51.,size.y-96.,102.,32.),Color(.075,.15,.17,.64),15)
-		title("EL FRENİ" if brake else ("GERİ" if throttle<0 else "BOŞTA"),size.y-75,12,MILK)
+	draw_circle(Vector2(83,43),23,DARK,true,-1,true)
+	for dx in [-5,5]:draw_line(Vector2(83+dx,35),Vector2(83+dx,51),WHITE,4)
+	box(Rect2(117,22,138,43),DARK)
+	label(Vector2(130,41),"%d km/sa" % (game.sim.v.length()*3.6),14)
+	label(Vector2(130,56),"HASAR  %d%%" % roundi(game.sim.damage*100),11,GOLD)
+	draw_rect(Rect2(207,49,36,5),Color("55646b"))
+	draw_rect(Rect2(207,49,36*(1.-game.sim.damage),5),TEAL)
+	box(Rect2(size.x-237,22,176,43),DARK)
+	label(Vector2(size.x-149,49),("%d / 8    •    %02d:%02d" % [game.stage,int(ceil(game.clock))/60,int(ceil(game.clock))%60]) if game.racing else "SERBEST SÜRÜŞ",16,WHITE,true)
+	if game.racing:
+		var v=game.route[game.stage]-game.sim.p
+		var p=game.camera.unproject_position(game.L.xyz(game.route[game.stage],2.8))
+		p=p.clamp(Vector2(108,92),size-Vector2(108,74))
+		if p.y>size.y-196 and (p.x>size.x-278 or p.x<271):p.y=size.y-196
+		if abs(p.x-x)<75 and abs(p.y-h)<57:p.y=h-60 if v.y<0 else h+60
+		box(Rect2(p-Vector2(44,16),Vector2(88,32)),INK,16)
+		arrow(p-Vector2(26,0),v.angle(),GOLD,.55)
+		label(p+Vector2(8,5),"%d m"%ceil(v.length()),13,WHITE,true)
+	if game.drift_length>1.:
+		box(Rect2(x-63,23,126,36),INK,18)
+		label(Vector2(x,46),"DRİFT  +%d"%int(game.drift_length*5),14,GOLD,true)
+	for k in positions():
+		var pos=positions()[k]
+		var extent=Vector2(39,50 if k=="gas" else (29 if k=="brake" else 35))
+		var active=k in fingers.values()
+		box(Rect2(pos-extent,extent*2.),TEAL if active else (GOLD if k=="gas" else DARK),19)
+		var col=INK if active or k=="gas" else WHITE
+		if k in ["left","right"]:arrow(pos,PI if k=="left" else 0.,col,1.25)
+		elif k=="gas":
+			arrow(pos+Vector2(0,-11),-PI*.5,col,.8)
+			label(pos+Vector2(0,20),"GAZ",16,col,true)
+		elif k=="reverse":
+			label(pos+Vector2(0,0),"FREN",14,col,true)
+			label(pos+Vector2(0,16),"GERİ",10,col,true)
+		else:label(pos+Vector2(0,5),"EL FRENİ",12,col,true)

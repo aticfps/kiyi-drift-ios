@@ -10,13 +10,13 @@ boot_splash/bg_color=Color(0.135, 0.215, 0.24, 1)
 boot_splash/show_image=false
 
 [display]
-window/size/viewport_width=414
-window/size/viewport_height=896
-window/size/window_width_override=414
-window/size/window_height_override=896
+window/size/viewport_width=896
+window/size/viewport_height=414
+window/size/window_width_override=896
+window/size/window_height_override=414
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-window/handheld/orientation=1
+window/handheld/orientation=0
 window/ios/hide_home_indicator=true
 
 [input_devices]

@@ -5,14 +5,23 @@ PASS lateral slide
 PASS handbrake
 PASS water edge recovery
 PASS obstacle collision
-SCENE_READY ms=1336 solids=190
-PASS steering from touch
-PASS two finger brake
+SCENE_READY ms=1431 solids=190
+Menu home (896.0, 414.0) true
+PASS landscape menu
+PASS free drive
+PASS steering with throttle
+PASS three finger handbrake
 PASS reverse
 PASS release
-PASS pause
-PASS beach option
-PASS restart option
+PASS inspection
+PASS resume
+PASS impact deforms nose and harms engine
+PASS no repeated damage at rest
+PASS repair
+PASS timeout
+PASS wreck ends run
+Route 8 left 63.1833333333127 position (-22.91198, -3.474568)
+PASS complete rally with digital controls
 PASS tyre and dust emission
 PASS bounded particle and trail counts
 PASS drift and distance tracking

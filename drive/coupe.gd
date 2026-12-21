@@ -6,6 +6,7 @@ const TYRE=Color("201d21")
 const GLASS=Color("26303b")
 const BLACK=Color("272328")
 const TRIM=Color("a89c91")
+var panels=preload("res://drive/panels.gd").new()
 var contact=MeshInstance3D.new()
 var body:Node3D
 var wheels=[]
@@ -83,7 +84,7 @@ func build(mat):
 	b.box(Vector3(0,1.035,-1.634),Vector3(.14,.02,1.057),Color("bf3b20"))
 	b.box(Vector3(0,1.602,.685),Vector3(.46,.055,.219),PAINT)
 	b.box(Vector3(0,1.609,.57),Vector3(.358,.042,.045),BLACK)
-	b.put(body,mat)
+	panels.setup(b,body,mat)
 
 func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:float,instant:=false):
 	var mean=0.
@@ -107,4 +108,6 @@ func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:flo
 	for i in 4:
 		wheels[i][0].position=Vector3(axles[i].x,heights[i]-compression+.417,axles[i].y)
 		wheels[i][0].rotation.y=-steer*.49 if i%2==0 else 0.
+		wheels[i][0].rotation.y+=panels.toe[i]
+		wheels[i][0].rotation.z=panels.toe[i]*.75
 		wheels[i][1].rotation.x=spin

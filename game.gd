@@ -24,6 +24,21 @@ var config=ConfigFile.new()
 var motor:AudioStreamPlayer
 var sand:AudioStreamPlayer
 var sea:AudioStreamPlayer
+var race_gate=Node3D.new()
+var route=[Vector2(5,40),Vector2(15,21),Vector2(48,L.shore(48)+6),Vector2(91,L.shore(91)+9),Vector2(124,L.shore(124)+5),Vector2(97,L.shore(97)+14),Vector2(35,L.shore(35)+5),Vector2(-28,L.shore(-28)+6)]
+var racing=false
+var stage=0
+var clock=90.
+var total_slide=0.
+var record=0
+var wash
+var gull
+var metal
+var glass
+var bell
+var call_timer=.8
+var shake=0.
+var parts=[]
 var crash:AudioStreamPlayer
 
 func player(sample,vol):
@@ -48,10 +63,10 @@ func _ready():
 	light.look_at(Vector3(-.29,-.96,.96),Vector3.UP)
 	add_child(camera)
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
-	camera.keep_aspect=Camera3D.KEEP_WIDTH
+	camera.keep_aspect=Camera3D.KEEP_HEIGHT
 	camera.near=.5
 	camera.far=124.
-	camera.size=31.6
+	camera.size=22.
 	camera.rotation.x=deg_to_rad(-53.)
 	camera.current=true
 	scene.build(self)
@@ -65,6 +80,26 @@ func _ready():
 	sand=player(preload("res://art/gravel.wav"),-44)
 	sea=player(preload("res://art/sea.wav"),-35)
 	crash=player(preload("res://art/bump.wav"),0)
+	wash=player(preload("res://art/wash.wav"),-35)
+	gull=player(preload("res://art/gulls.wav"),0)
+	metal=player(preload("res://art/metal.wav"),0)
+	glass=player(preload("res://art/glass.wav"),0)
+	bell=player(preload("res://art/gate.wav"),0)
+	add_child(race_gate)
+	race_gate.visible=false
+	var batch=preload("res://world/batch.gd")
+	for side in [-1,1]:
+		var b=batch.new()
+		b.box(Vector3(0,.9,0),Vector3(.12,4.4,.12),Color("292329"))
+		b.box(Vector3(0,2.08,0),Vector3(.68,2.08,.69),Color("fd681a"))
+		for y in [1.52,2.63]:b.box(Vector3(0,y,0),Vector3(.7,.26,.7),Color.WHITE)
+		b.put(race_gate,scene.mat).position.x=side*5.8
+	for i in 20:
+		var b=batch.new()
+		b.box(Vector3.ZERO,Vector3(.11,.054,.21),[Color("242228"),Color("c5dfdf"),Color("fff6e7")][i%3])
+		var piece=b.put(self,scene.mat,false)
+		piece.hide()
+		parts.append([piece,Vector3.ZERO,0.])
 	if not preview:
 		config.load("user://driver.cfg")
 		best=config.get_value("driver","best",0.)
@@ -75,12 +110,25 @@ func _ready():
 		layer.add_child(hud)
 		hud.action.connect(on_action)
 		hud.music=sound
-		hud.buttons[3]="SESİ KAPAT" if sound else "SESİ AÇ"
+		hud.game=self
+		record=config.get_value("driver","points",0)
 		AudioServer.set_bus_mute(0,not sound)
-	restart("beach" in args)
+	if preview:restart("beach" in args)
+	else:on_action("home")
 	print("SCENE_READY ms=",Time.get_ticks_msec()-begin," solids=",sim.surfaces.size())
 
 func restart(beach=false):
+	stage=0
+	clock=90.
+	total_slide=0.
+	shake=0.
+	car.panels.repair()
+	for part in parts:
+		part[0].hide()
+		part[2]=0.
+	race_gate.visible=racing
+	if racing:place_gate()
+	camera.size=22.
 	drift_length=0.
 	distance=0.
 	grace=0.
@@ -97,7 +145,7 @@ func controls():
 	gas=float(Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))-float(Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN))
 	steer=float(Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT))-float(Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
 	braking=Input.is_key_pressed(KEY_SPACE)
-	if hud and hud.primary>=0:
+	if hud and not hud.fingers.is_empty():
 		gas=hud.throttle
 		steer=hud.steering
 		braking=hud.brake or braking
@@ -115,9 +163,37 @@ func controls():
 		elif t>10.43 and t<11.15:steer=.71
 
 func _physics_process(dt):
-	if paused:return
+	if paused:
+		if hud and hud.mode=="home":birds.tick(dt,sim.p)
+		return
 	controls()
 	sim.step(dt,gas,steer,braking)
+	if sim.energy>0.:
+		car.panels.crush(sim.point,sim.inward,sim.energy,car.axles)
+		shake=.26*sqrt(sim.energy)
+		if sim.hit>6.:
+			play_once(metal,.32+sim.energy*.52)
+			if sim.hit>12.:play_once(glass,.48)
+			var impact=L.xyz(sim.p+sim.point.rotated(sim.yaw),.83)
+			for i in mini(20,int(sim.hit*1.15)):
+				var part=parts[i]
+				part[0].position=impact
+				part[0].show()
+				part[0].reset_physics_interpolation()
+				part[1]=Vector3(randf_range(-4,4),randf_range(1.,5.),randf_range(-4,4))+Vector3(sim.v.x,0,sim.v.y)*.3
+				part[2]=randf_range(.65,1.45)
+	for part in parts:
+		if part[2]<=0.:continue
+		part[2]-=dt
+		var node=part[0]
+		part[1].y-=dt*12.
+		node.position+=dt*part[1]
+		node.rotate_x(dt*9.)
+		var floor_y=L.y(Vector2(node.position.x,node.position.z))+.06
+		if node.position.y<floor_y:
+			node.position.y=floor_y
+			part[1]*=Vector3(.73,-.36,.73)
+		if part[2]<=0.:node.hide()
 	var meters=dt*sim.v.length()
 	distance+=meters
 	if sim.hit>2.:
@@ -126,6 +202,7 @@ func _physics_process(dt):
 	elif sim.slip>.45 and sim.forward_speed>3.5 and sim.wet<.8:
 		grace=.32
 		drift_length+=meters
+		total_slide+=meters
 		best=maxf(best,drift_length)
 	else:
 		grace-=dt
@@ -136,23 +213,51 @@ func _physics_process(dt):
 	var target=L.xyz(sim.p+sim.v*.11)
 	aim=aim.lerp(target,1.-exp(-dt*8.))
 	camera.position=aim+camera.basis.z*53.
-	camera.size=lerpf(camera.size,31.6+sim.v.length()*.116,1.-exp(-dt*2.7))
+	shake=move_toward(shake,0.,dt*.91)
+	camera.position+=Vector3(sin(sim.elapsed*78.),0,cos(sim.elapsed*97.))*shake
+	camera.size=lerpf(camera.size,22.+sim.v.length()*.116,1.-exp(-dt*2.7))
 	if sim.hit>2 and DisplayServer.get_name()!="headless":
 		crash.volume_db=linear_to_db(minf(1.,sim.hit/13.))
 		crash.play()
+	if racing:
+		clock=maxf(0.,clock-dt)
+		if sim.damage>=1.:finish("wreck")
+		elif clock<=0.:finish("lost")
+		elif sim.p.distance_to(route[stage])<=5.8:
+			stage+=1
+			play_once(bell,.27)
+			if stage==route.size():finish("won")
+			else:place_gate()
+	if hud:hud.queue_redraw()
 	if preview and "trace" in args and Engine.get_physics_frames()%60==0:
 		print("%.2f | %6.2f,%6.2f | %.2f speed %.1f angle %.2f slip %.2f" % [sim.elapsed,sim.p.x,sim.p.y,L.dist(sim.p),sim.v.length(),sim.yaw,sim.slip])
 	
 
+func play_once(s,volume):
+	if DisplayServer.get_name()=="headless":return
+	s.pitch_scale=randf_range(.91,1.09)
+	s.volume_db=linear_to_db(volume)
+	s.play()
+
 func _process(dt):
-	if paused:return
+	var near=1.-smoothstep(2.,43.,L.dist(sim.p))
+	wash.volume_db=linear_to_db(.001+.44*near)
+	sea.volume_db=linear_to_db(.012+.24*near)
+	call_timer-=dt
+	if call_timer<=0. and near>.25 and (not paused or hud.mode=="home"):
+		play_once(gull,near*.28)
+		call_timer=randf_range(5.8,11.)
+	if paused:
+		motor.volume_db=-80.
+		sand.volume_db=-80.
+		return
 	dust.draw_puffs()
 	var v=sim.v.length()
 	motor.pitch_scale=lerpf(motor.pitch_scale,.55+abs(gas)*.42+v*.067+sim.slip*.48,1.-exp(-dt*6))
 	motor.volume_db=linear_to_db(.05+.14*abs(gas)+v*.006)
 	sand.volume_db=linear_to_db(clampf(v*.008+sim.slip*.21+sim.wet*v*.017,.001,.64))
 	sand.pitch_scale=.58+sim.slip*.33+sim.wet*.86
-	sea.volume_db=linear_to_db(.012+.228*(1.-smoothstep(1.,31.,L.dist(sim.p))))
+
 	if preview and sim.elapsed>13.9:
 		var gain=linear_to_db(maxf(.0001,(14.12-sim.elapsed)/.22))
 		for stream in [motor,sand,sea]:
@@ -161,39 +266,88 @@ func _process(dt):
 	if preview and sim.elapsed>=14.4:get_tree().quit()
 
 func save_prefs():
+	if DisplayServer.get_name()=="headless":return
 	config.set_value("driver","best",best)
 	config.set_value("driver","sound",sound)
+	config.set_value("driver","points",record)
 	config.save("user://driver.cfg")
 
+func score():
+	return int(stage*250+total_slide*5.+(clock*10.+500.*(1.-sim.damage) if stage==route.size() else 0.))
+
+func place_gate():
+	race_gate.position=L.xyz(route[stage])
+	var direction=route[stage]-(Vector2(-1,68) if stage==0 else route[stage-1])
+	race_gate.rotation.y=-Vector2.UP.angle_to(direction)
+	race_gate.reset_physics_interpolation()
+
+func inspect_car():
+	camera.size=8.2
+	camera.position=L.xyz(sim.p,.8)+camera.basis.z*53.-Vector3(2.8,0,0)
+	camera.reset_physics_interpolation()
+	race_gate.hide()
+
+func finish(result):
+	inspect_car()
+	paused=true
+	hud.reset_input()
+	hud.mode=result
+	race_gate.hide()
+	if result=="won":record=maxi(record,score())
+	save_prefs()
+
 func on_action(what:String):
+	hud.reset_input()
 	match what:
+		"home":
+			racing=false
+			paused=true
+			hud.mode="home"
+			restart()
+			sim.reset(Vector2(48,L.shore(48)+3.6),-2.18)
+			car.pose(sim.p,sim.yaw,.42,0.,0.,0.,.01,true)
+			camera.size=7.6
+			camera.position=L.xyz(sim.p,.82)+camera.basis.z*53.-Vector3(2.65,0,.35)
+			camera.reset_physics_interpolation()
+			car.reset_physics_interpolation()
 		"pause":
 			paused=true
-			hud.best=best
-			hud.distance=distance
+			hud.mode="pause"
+			inspect_car()
 			save_prefs()
-		"play":paused=false
-		"restart":restart(false)
-		"beach":restart(true)
+		"play":
+			camera.size=22.+sim.v.length()*.116
+			camera.position=aim+camera.basis.z*53.
+			camera.reset_physics_interpolation()
+			race_gate.visible=racing
+			paused=false
+			hud.mode="drive"
+		"race","free","restart":
+			if what!="restart":racing=what=="race"
+			paused=false
+			hud.mode="drive"
+			restart()
 		"sound":
-			sound=hud.music
+			sound=not sound
+			hud.music=sound
 			save_prefs()
-	AudioServer.set_bus_mute(0,paused or not sound)
+	AudioServer.set_bus_mute(0,not sound or hud.mode=="pause")
+	hud.queue_redraw()
 
 func _notification(what):
 	if what==NOTIFICATION_WM_CLOSE_REQUEST:
 		shutdown()
 	if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_APPLICATION_FOCUS_OUT:
-		if is_instance_valid(hud) and is_node_ready():hud.change_pause(true)
+		if is_instance_valid(hud) and is_node_ready() and not paused:on_action("pause")
 
 func shutdown():
 	paused=true
-	for stream in [motor,sand,sea,crash]:
+	for stream in [motor,sand,sea,crash,wash,gull,metal,glass,bell]:
 		if is_instance_valid(stream):stream.stop()
 	await get_tree().create_timer(.12).timeout
 	get_tree().quit()
 
 func _exit_tree():
 	if hud!=null:save_prefs()
-	for s in [motor,sand,sea,crash]:
+	for s in [motor,sand,sea,crash,wash,gull,metal,glass,bell]:
 		if is_instance_valid(s):s.stop()

@@ -1,26 +1,25 @@
-# Kıyı Drift · R01
+# Kıyı Drift · R02
 
-Tek oyunculu, çevrimdışı sahil sürüşü. Godot 4.8 Standard ile çalışır. İlk sürümde bir otomobil, tek bir kıyı haritası ve en uzun drift mesafesi kaydı var. Oyun dikey ekran için tasarlandı.
+Tek oyunculu, çevrimdışı sahil sürüşü. Godot 4.8 Standard ile çalışır. İlk sürümde bir otomobil, tek bir kıyı haritası ve en uzun drift mesafesi kaydı var. Oyun yatay ekran için tasarlandı.
 
 ## Hemen dene
 
-Arşivi bir klasöre çıkar. Godot proje yöneticisinde `project.godot` dosyasını içe aktar. İlk kaynak aktarımı bitince F5 ile başlat. Menüdeki **Sahile git** seçeneği aracı doğrudan deniz kenarına bırakır.
+Arşivi bir klasöre çıkar. Godot proje yöneticisinde `project.godot` dosyasını içe aktar. İlk kaynak aktarımı bitince F5 ile başlat. Etapta sekiz hedefi sırayla 90 saniye içinde geç. Her kapı 250 puan, her drift metresi 5 puan kazandırır. Finişte kalan süre ve araç sağlığı ek puan getirir. Tam hasar etabı bitirir. Serbest sürüşte süre sınırı yoktur.
 
 | Hareket | iPhone | Bilgisayar |
 | --- | --- | --- |
-| Gaz | Ekrana basılı tut | W veya yukarı ok |
-| Direksiyon | İlk dokunuşa göre sağa veya sola sürükle | A ve D veya oklar |
+| Gaz | GAZ düğmesine basılı tut | W veya yukarı ok |
+| Direksiyon | Sol ve sağ oklar | A ve D veya oklar |
 | Boşa al | Parmağı kaldır | Gazı bırak |
-| El freni | İlk parmak ekrandayken ikinci parmakla bas | Boşluk |
-| Geri | Aynı parmağı yaklaşık 85 ekran birimi aşağı çek | S veya aşağı ok |
-| Duraklat | Sağ üstteki simge | P veya Esc |
-| Sahile git / başa dön | Duraklatma menüsü | B / R |
+| El freni | EL FRENİ | Boşluk |
+| Geri | FREN düğmesine basılı tut | S veya aşağı ok |
+| Duraklat | Sol üstteki simge | Esc |
 
 Bilgisayarda fareyi basılı tutarak da sürebilirsin. Dar dönüş için direksiyonu kırıp el frenine kısaca dokun. Arka taraf kaymaya başladığında ters yöne hafifçe düzelt. En uzun drift ve ses tercihi cihazda saklanır.
 
 ## iPhone için derleme
 
-Bu paket Godot kaynak projesidir. iOS dışa aktarma ayarı ARM64, dikey ekran ve iOS 16.0 veya üstü için hazırlandı. Örnek uygulama kimliği `com.aticfps.kiyidrift` olarak ayarlandı. Apple ekibinde kayıtlı kimliğe göre değiştir. Bu projeye herhangi bir Apple sertifikası, profil veya özel anahtar eklenmedi.
+Bu paket Godot kaynak projesidir. iOS dışa aktarma ayarı ARM64, yatay ekran ve iOS 16.0 veya üstü için hazırlandı. Örnek uygulama kimliği `com.aticfps.kiyidrift` olarak ayarlandı. Apple ekibinde kayıtlı kimliğe göre değiştir. Bu projeye herhangi bir Apple sertifikası, profil veya özel anahtar eklenmedi.
 
 ### Mac ve Xcode
 
@@ -52,12 +51,13 @@ godot --headless --path . --script res://tests/check.gd
 godot --path . -- demo
 ```
 
-Son komut yaklaşık 14 saniyelik otomatik sürüşü açar. Normal açılışta sürücü oyuncudur. Demo aynı hareket modelini önceden ayarlanmış gaz ve direksiyon girdileriyle kullanır. Demoda arayüz gizlenir. Karşılaştırma videosu Godot ile 720 × 1280 ve 30 kare/sn olarak kaydedildi. Cihazdaki kare hızı henüz ölçülmedi.
+Son komut yaklaşık 14 saniyelik otomatik sürüşü açar. Normal açılışta sürücü oyuncudur. Demo aynı hareket modelini önceden ayarlanmış gaz ve direksiyon girdileriyle kullanır. Demoda arayüz gizlenir. Cihazdaki kare hızı henüz ölçülmedi.
 
+- `drive/panels.gd` darbe konumu ve hızın normal bileşeniyle kaportayı büker. Ön darbe motoru, yanal darbe rot ayarını etkiler. Yeniden başlatmak aracı onarır.
 - `drive/handling.gd` saniyede 120 sabit adımla yatay hız, yanal tutuş, kayma, fren, eğim ve çarpışmayı hesaplar. Motor ve lastik değerleri görüntüye göre yaklaşık ayarlandı. Tekerlek yükseklikleri ve gövde eğimi araziyi görsel olarak takip eder. Zıplama ve takla fiziği yok.
 - `world/land.gd` ile `world/scenery.gd` kıyı, kum tepeleri, kayalar ve kulübeyi üretir. Derin suya doğru yaklaşık 2,5 metrelik sınır ve düşük hızda kıyıya dönüş yardımı bulunur. Haritanın dış kenarlarında sürüş sınırı vardır.
 - `drive/cloud.gd` ön ve arka teker izleri ile iki ayrı toz kaynağını yönetir. Bellek kullanımı için eski izler sırayla silinir. Kum yüzeyi kalıcı olarak oyulmaz.
-- `tests/check.gd` 16 kontrol içerir. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. macOS, Codemagic, Xcode ve gerçek iPhone testleri yapılmadı.
+- `tests/check.gd` 23 kontrol içerir. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
 
 ## Bağlantılar
 

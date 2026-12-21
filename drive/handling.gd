@@ -11,11 +11,22 @@ var forward_speed:=0.
 var longitudinal:=0.
 var side_acc:=0.
 var hit:=0.
+var point:=Vector2.ZERO
+var inward:=Vector2.ZERO
+var damage:=0.
+var engine:=0.
+var pull:=0.
+var energy:=0.
 var surfaces=[]
 var elapsed:=0.
 
 func reset(start:Vector2,angle:float):
 	p=start
+	damage=0.
+	engine=0.
+	pull=0.
+	wet=0.
+	energy=0.
 	v=Vector2.ZERO
 	yaw=angle
 	turn=0.
@@ -27,6 +38,7 @@ func reset(start:Vector2,angle:float):
 
 func step(dt:float,gas:float,steer:float,brake:bool):
 	elapsed+=dt
+	energy=0.
 	hit=0.
 	var f=Vector2.UP.rotated(yaw)
 	var r=f.orthogonal()
@@ -41,6 +53,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	var grip=lerpf(4.35,2.12,smoothstep(3.,15.,speed)*abs(steering))
 	if brake:grip*=.33
 	var rate=steering*lerpf(1.42,1.83,smoothstep(1.,11.,speed))*smoothstep(0.,5.,speed)
+	rate+=pull*smoothstep(1.,15.,speed)
 	if brake:rate*=1.24
 	if u<-.5:rate*=-1
 	if wet>.84 and speed<4.5:
@@ -53,6 +66,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	turn=lerpf(turn,rate,1.-exp(-dt*(6.8 if brake else 8.9)))
 	yaw=wrapf(yaw+turn*dt,-PI,PI)
 	var drive=gas*(10.2 if gas>0 else 7.)
+	drive*=1.-engine*.34
 	if u*gas<0:drive=gas*15.
 	if u< -6.4 and gas<0:drive=0.
 	if brake:drive*=.27
@@ -85,11 +99,22 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		if sep>=obj.z+1.:continue
 		var normal=offset/maxf(.0001,sep)
 		if sep<.0001:normal=r
+		var arm=contact-p-normal
+		var lever=arm.cross(normal)
+		var impact=maxf(-v.dot(normal)-turn*lever,0.)
+		if impact>hit:
+			point=arm.rotated(-yaw)
+			inward=normal.rotated(-yaw)
+			hit=impact
 		p+=normal*(obj.z+1.-sep)
-		var impact=maxf(-v.dot(normal),0.)
-		hit=maxf(hit,impact)
-		v+=normal*1.29*impact
-		turn+=clampf((contact-p).cross(normal)*impact*.185,-1.8,1.8)
+		var impulse=impact*1.23/(1.+lever*lever*.52)
+		v+=normal*impulse
+		turn=clampf(turn+lever*impulse*.52,-4.,4.)
+	if hit>3.:
+		energy=clampf((hit*hit-9.)/338.,0.,1.)
+		damage=minf(1.,damage+energy*.64)
+		engine=minf(1.,engine+energy*smoothstep(.8,2.,-point.y))
+		pull=clampf(pull+energy*point.x*.21,-.18,.18)
 	forward_speed=v.dot(f)
 	slip=clampf((abs(side)+abs(turn)*1.26)/8.,0.,1.)
 	longitudinal=clampf((v-old_v).dot(f)/dt,-15.,12.)
