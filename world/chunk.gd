@@ -109,7 +109,12 @@ func neighbourhood():
 				props.append(Avenue.build(local,p,yaw,near(p)[2],zone))
 				Street.populate(self,props.back(),yaw,town,i,j)
 				continue
-			if local.randf()>[0.,.53,.71,.91][town.size]:continue
+			# Built-up near the centre, thinning toward the edge of town.
+			var ring=p.distance_to(town.p)/town.radius
+			var density=[0.,.53,.71,.91][town.size]*lerpf(1.15,.55,smoothstep(.35,1.,ring))
+			if local.randf()>density:continue
+			# Outside the core, houses sit a little off the street line, as on real plots.
+			if ring>.45:yaw+=local.randf_range(-.16,.16)
 			var h=L.y(p)
 			var valid=true
 			for dx in [-4.,4.]:

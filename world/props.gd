@@ -41,6 +41,128 @@ static func panel(b,x,y,z,w,h,col):
 	var v=Vector3.UP*h
 	b.quad(a,a+u,a+u+v,a+v,col)
 
+# A card facing any horizontal direction n, for windows on wings and side walls.
+static func card(b,c:Vector3,n:Vector3,w:float,h:float,col:Color):
+	var right=Vector3.UP.cross(n)*w
+	var up=Vector3.UP*h
+	var a=c-right*.5-up*.5
+	b.quad(a,a+right,a+right+up,a+up,col)
+
+static func window(b,c:Vector3,n:Vector3,w:float,h:float,frame:Color,lit:bool):
+	card(b,c+n*.02,n,w+.16,h+.16,frame)
+	b.tag.x=3.
+	card(b,c+n*.04,n,w,h,Color("758083") if lit else Color("3b4c51"))
+	b.tag.x=0.
+	card(b,c+n*.055,n,.05,h,frame)
+	card(b,c+n*.058+Vector3.DOWN*(h*.5+.07),n,w+.3,.1,frame)
+
+# Rear wings make L, T and U plans. Wings are a floor lower than the main block,
+# with their own windows and a flat or lean-to roof.
+static func wings(b,rng,shape,w,d,floors,wall,trim,roof,pitched)->Array:
+	var out=[]
+	var count=2 if shape=="U" else 1
+	var levels=maxi(1,floors-1)
+	var h=levels*2.8+.22
+	var wd=rng.randf_range(1.,1.25)
+	var ww=rng.randf_range(1.3,1.8) if shape=="T" else rng.randf_range(1.15,1.55)
+	for k in count:
+		var side=1. if k==0 else -1.
+		if shape=="L" and rng.randf()<.5:side=-1.
+		var ox=0. if shape=="T" else side*(w-ww)
+		var oz=-(d+wd-.15)
+		var c=Vector3(ox,0,oz)
+		b.tag.x=1.
+		b.box(c+Vector3.UP*(h-1.1)*.5,Vector3(2*ww,h+1.1,2*wd),wall*.95)
+		b.tag.x=0.
+		b.box(c+Vector3.UP*.05,Vector3(2*ww+.1,.18,2*wd+.1),Color("70665b"))
+		for f in levels:
+			var y=1.75+2.8*f
+			var lit=rng.randf()<.25
+			window(b,c+Vector3(0,y,-wd),Vector3.BACK*-1.,1.,1.3,trim,lit)
+			var out_x=signf(ox) if ox!=0. else (1. if rng.randf()<.5 else -1.)
+			window(b,c+Vector3(out_x*ww,y,0),Vector3(out_x,0,0),.9,1.3,trim,false)
+		if pitched:
+			b.tag.x=2.
+			b.box(c+Vector3(0,h+.32,.05),Vector3(2*ww+.5,.18,2*wd+.55),roof*.95,Basis(Vector3.RIGHT,.26))
+			b.tag.x=0.
+		else:
+			b.box(c+Vector3.UP*h,Vector3(2*ww+.2,.24,2*wd+.2),trim)
+			b.box(c+Vector3.UP*(h+.13),Vector3(2*ww-.2,.06,2*wd-.2),Color("99968c"))
+		out.append([Vector2(ox,oz),ww,wd])
+	return out
+
+static func pipe(b,a:Vector3,c:Vector3,col:Color):
+	b.rod(a,c,.055,col,5,-1,false)
+
+# Air conditioner on a wall facing n.
+static func aircon(b,c:Vector3,n:Vector3):
+	var right=Vector3.UP.cross(n)
+	b.box(c,(right*.82+Vector3.UP*.56+n*.3).abs(),Color("d6d3c8"))
+	card(b,c+n*.16+right*.13,n,.38,.38,Color("4b5054"))
+	card(b,c+n*.17+right*.13,n,.3,.04,Color("8a8d88"))
+	b.box(c+Vector3.DOWN*.33,(right*.7+Vector3.UP*.05+n*.34).abs(),Color("5d5e5a"))
+
+static func dish(b,c:Vector3,n:Vector3):
+	b.box(c-n*.12,(n*.25+Vector3(.06,.06,.06)).abs()+Vector3(.06,.06,.06),Color("6d6f6c"))
+	var face=(n+Vector3.UP*.55).normalized()
+	b.rod(c,c+face*.07,.36,Color("dcdcd5"),10,.31)
+	b.rod(c+face*.05,c+face*.42,.018,Color("6d6f6c"),3,-1,false)
+
+# Solar water heater, common on Turkish roofs: tilted collector and a white tank.
+static func solar_heater(b,c:Vector3,yaw:float):
+	var turn=Basis(Vector3.UP,yaw)
+	var tilt=turn*Basis(Vector3.RIGHT,-.62)
+	b.tag.x=3.
+	b.box(c+turn*Vector3(0,.55,0),Vector3(1.05,.06,1.75),Color("29384d"),tilt)
+	b.tag.x=0.
+	b.box(c+turn*Vector3(0,.56,0),Vector3(1.13,.04,1.83),Color("9a9c98"),tilt)
+	var tank=c+turn*Vector3(0,1.18,-.72)
+	b.rod(tank-turn*Vector3(.62,0,0),tank+turn*Vector3(.62,0,0),.24,Color("e6e4dc"),8)
+	for x in [-.45,.45]:
+		b.rod(c+turn*Vector3(x,0,.62),c+turn*Vector3(x,.25,.62),.03,Color("6d6f6c"),3,-1,false)
+		b.rod(c+turn*Vector3(x,0,-.72),c+turn*Vector3(x,1.,-.72),.035,Color("6d6f6c"),3,-1,false)
+
+static func antenna(b,c:Vector3,height:float):
+	b.rod(c,c+Vector3.UP*height,.035,Color("6d6f6c"),4,-1,false)
+	for k in 3:
+		var y=height-.25-k*.32
+		var len=.75-k*.15
+		b.box(c+Vector3.UP*y,Vector3(len,.03,.03),Color("7c7e7a"))
+		b.box(c+Vector3(0,y,.18),Vector3(.03,.03,.36),Color("7c7e7a"))
+
+# Steel fire escape on a side wall facing +X, with landings and alternating flights.
+static func fire_escape(b,x:float,floors:int,d:float):
+	var steel=Color("5a3d30")
+	for f in range(1,floors):
+		var y=f*2.8+.18
+		b.box(Vector3(x+.5,y,0),Vector3(.95,.07,2.5),steel)
+		for z in [-1.22,1.22]:b.rod(Vector3(x+.95,y,z),Vector3(x+.95,y+1.,z),.025,steel,3,-1,false)
+		b.box(Vector3(x+.95,y+.98,0),Vector3(.04,.04,2.5),steel)
+		b.box(Vector3(x+.5,y+.98,1.25),Vector3(.95,.04,.04),steel)
+		var sign_z=1. if f%2 else -1.
+		if f>1:
+			var from=Vector3(x+.5,y-2.8,-sign_z*.9)
+			var to=Vector3(x+.5,y,sign_z*.9)
+			var mid=(from+to)*.5
+			var span=to-from
+			b.box(mid,Vector3(.6,.07,span.length()),steel,Basis(Vector3.RIGHT,atan2(span.y,absf(span.z))*-sign_z))
+	b.rod(Vector3(x+.92,.1,-1.15),Vector3(x+.92,(floors-1)*2.8+1.2,-1.15),.03,steel,3,-1,false)
+
+static func veranda(b,w:float,d:float,wall:Color,trim:Color,roof:Color):
+	var depth=1.45
+	var half=w*.82
+	b.box(Vector3(0,.18,d+depth*.5+.05),Vector3(half*2,.3,depth),Color("8b6a4c"))
+	for x in [-half+.12,-half*.33,half*.33,half-.12]:
+		b.box(Vector3(x,1.45,d+depth-.08),Vector3(.13,2.4,.13),trim)
+	b.box(Vector3(0,.82,d+depth-.08),Vector3(half*2,.07,.07),trim)
+	b.tag.x=2.
+	b.box(Vector3(0,2.72,d+depth*.5),Vector3(half*2+.3,.12,depth+.35),roof*.9,Basis(Vector3.RIGHT,.2))
+	b.tag.x=0.
+
+static func garage_door(b,x:float,d:float):
+	b.box(Vector3(x,1.13,d+.1),Vector3(2.35,2.25,.12),Color("6a6e6b"))
+	for k in 7:b.box(Vector3(x,.24+k*.31,d+.17),Vector3(2.2,.24,.05),Color("bdbab0")*(.92+.02*k))
+
 static func facade(b,width,depth,floors,side,timber,coast,shop,trim,seed):
 	var start=b.verts.size()
 	var frame=Color("513e31") if timber else Color("ebdac0")
@@ -155,6 +277,12 @@ static func house(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,town
 	var cream=Color("f0deb8")
 	if plan=="barn":wall=Color("983f31")
 	if plan in ["mill","garage"]:wall=Color("7a8c8a")
+	# Plan shape: most ordinary detached houses get a rear wing (L, T or U).
+	var shape=""
+	if plan in ["villa","chalet","lodge","terrace","inn","flats"] and not core and details.randf()<.62:
+		shape=["L","L","T","U"][details.randi_range(0,3)]
+		d=minf(d,2.35)
+		w=minf(w,3.5)
 	b.box(Vector3(0,-.42,0),Vector3(w*2+.12,1.33,d*2+.12),Color("70665b"))
 	# Ground floor panels keep dents local on wide buildings.
 	b.tag.x=1.
@@ -194,11 +322,25 @@ static func house(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,town
 		else:
 			for k in 7:b.box(Vector3(0,.4+k*.36,d+.25),Vector3(3.69,.32,.07),paint*(.78+.03*k))
 	if not timber and plan in ["flats","lodge","villa"]:
+		# Balconies differ floor by floor: open rails, glazed-in (cam balkon) or none.
+		var span=details.randf_range(.9,1.7)*w
+		var shift=details.randf_range(-1.,1.)*(1.7*w-span)*.5
 		for f in range(0 if floors==1 else 1,floors):
 			var h=f*2.8+.24
-			b.box(Vector3(0,h,d+.52),Vector3(1.7*w,.17,1.25),cream)
-			for k in 6:b.box(Vector3((k-2.5)*w*.32,h+.43,d+1.),Vector3(.082,.82,.092),trim)
-			b.box(Vector3(0,h+.85,d+1.),Vector3(1.69*w,.11,.12),trim)
+			var kind=details.randi_range(0,4)
+			if kind==4 and floors>2:continue
+			b.box(Vector3(shift,h,d+.52),Vector3(span,.17,1.25),cream)
+			if kind==3:
+				b.box(Vector3(shift,h+.45,d+1.08),Vector3(span,.8,.08),wall*.9)
+				b.tag.x=3.
+				b.box(Vector3(shift,h+1.42,d+1.08),Vector3(span-.1,1.15,.05),Color("50646b"))
+				b.tag.x=0.
+				for k in 4:b.box(Vector3(shift+(k-1.5)*span/3.,h+1.42,d+1.11),Vector3(.06,1.15,.06),Color("d9d6cc"))
+				b.box(Vector3(shift,h+2.04,d+.95),Vector3(span+.1,.08,.4),Color("d9d6cc"))
+				continue
+			var posts=maxi(3,int(span/.55))
+			for k in posts:b.box(Vector3(shift+(k-(posts-1)*.5)*span/posts,h+.43,d+1.),Vector3(.082,.82,.092),trim)
+			b.box(Vector3(shift,h+.85,d+1.),Vector3(span-.01,.11,.12),trim)
 	if timber and floors>=2 and details.randf()<.67:
 		# Supported central bay with a tiled hood.
 		var z=d+1.4
@@ -213,9 +355,11 @@ static func house(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,town
 		b.tag.x=2.
 		b.box(Vector3(0,5.94,z-.32),Vector3(3.76,.16,1.73),roof,Basis(Vector3.RIGHT,.28))
 		b.tag.x=0.
+	var flat=false
 	if historic and not (coast and plan in ["terrace","flats","shop"] and details.randf()<.63):
 		hip_roof(b,w+(.48 if timber else 0.),d+(.48 if timber else 0.),top,roof,details,timber)
 	elif historic or plan in ["terrace","garage","shop","clock"] or (plan=="flats" and rng.randf()<.57):
+		flat=true
 		b.box(Vector3(0,top,0),Vector3(2*w+.4,.29,2*d+.42),trim)
 		b.box(Vector3(0,top+.15,0),Vector3(2*w-.24,.1,2*d-.24),Color("99968c"))
 		if plan=="clock":
@@ -266,10 +410,40 @@ static func house(rng:RandomNumberGenerator,p:Vector2,yaw:float,chill:float,town
 				var py=details.randf_range(3.79,4.01)
 				panel(b,px,py,z+.19,.32,details.randf_range(.26,.61),Color("42623b"))
 				panel(b,px+.04,py+.07,z+.21,.17,.15,blossom)
+	var extras=[]
+	if shape!="":extras=wings(b,details,shape,w,d,floors,wall,trim,roof,not flat)
+	var modern=not timber and plan not in ["barn","mill","clock"]
+	var grey=Color("5b5f5e")
+	# Downpipes at the front corners and a gutter under pitched eaves.
+	if plan not in ["barn","clock"]:
+		for x in [-1.,1.]:pipe(b,Vector3(x*(w+.08),.05,d+.08),Vector3(x*(w+.08),top+.05,d+.08),grey)
+		if not flat:b.box(Vector3(0,top+.02,d+.5),Vector3(2*w+.85,.1,.12),grey)
+	if modern:
+		for f in range(0 if plan=="shop" else 1,floors):
+			for x in [-1.,1.]:
+				if details.randf()<.42:aircon(b,Vector3(x*(w+.17),f*2.8+.95,details.randf_range(-.5,.5)*d),Vector3(x,0,0))
+		if plan in ["flats","terrace","villa","shop","inn"] and details.randf()<.55:
+			var x=1. if details.randf()<.5 else -1.
+			dish(b,Vector3(x*(w+.2),top-.75,d*.55),Vector3(x,0,.4).normalized())
+	if flat and plan not in ["clock"]:
+		var units=details.randi_range(0,3) if town.style!="timber" else 0
+		for k in units:solar_heater(b,Vector3(-w*.55+k*1.25,top+.2,-d*.2),0.)
+	elif not flat and details.randf()<.5:
+		antenna(b,Vector3(w*.35,top+.6,-d*.25),3.4)
+	if plan=="flats" and floors>=3 and not historic and details.randf()<.6:
+		fire_escape(b,w,floors,d)
+	if plan in ["chalet","lodge","villa","barn"] and floors<=2 and not (timber and floors>=2) and details.randf()<.45:
+		veranda(b,w,d,wall,trim,roof)
+	elif plan in ["villa","chalet"] and details.randf()<.4:
+		garage_door(b,w*.45,d)
 	Decay.dress(b,p,w,d,[top],.48 if timber and floors>1 else 0.)
 	finish_surfaces(b)
 	b.place(0,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
-	return {"kind":"house","plan":plan,"width":w,"depth":d,"batch":b,"p":p,"solids":footprint(p,yaw,w,d)}
+	var solids=footprint(p,yaw,w,d)
+	for wing in extras:
+		var centre=p+wing[0].rotated(yaw)
+		for q in footprint(centre,yaw,wing[1]+.3,wing[2]+.3):solids.append(Vector3(q.x,q.y,.9))
+	return {"kind":"house","plan":plan,"shape":shape,"width":w,"depth":d,"batch":b,"p":p,"solids":solids}
 
 static func footprint(p,yaw,w,d):
 	var solids=[]
