@@ -1,7 +1,7 @@
 # Devir notu (21 Aralık 2026, son durum)
 
 **Hızlı özet (buradan başla):**
-- Çalışma dalı `claude/eloquent-shannon-ous3ss`, main'in 3 commit önünde (şehirler, çökmüş dünya). Main'e birleştirilmedi; birleştirmek için oyuncudan onay al.
+- Çalışma dalı `claude/eloquent-shannon-ous3ss`, main'in önünde (şehirler, çökmüş dünya). Main'e birleştirilmedi; birleştirmek için oyuncudan onay al.
 - TestFlight'ta son derleme build 13. Build 14 başlatılmadı; oyuncu "şimdi başlatma" dedi. Onay gelirse: `macos-26`, `build_number=14`.
 - Oyunun teması: **çökmüş, ıssız bir dünya**. Oyuncu "dünyayı bu temelde kuracağız" dedi. Yeni her şey bu temaya uymalı: insan yok, ışık yok, yıkıntı, yosun, ot.
 - Oyuncuya önerilen ve bekleyen fikirler: bakımsız tarlalar (yabani ot), devrilmiş elektrik direkleri, yıkık köprüler.
