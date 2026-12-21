@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, unshaded, depth_draw_never;
 uniform sampler2D tex : filter_linear_mipmap;
+uniform vec3 daylight=vec3(1.);
 varying vec4 data;
 void vertex(){
 	data=COLOR;
@@ -12,6 +13,8 @@ void fragment(){
 	vec3 puff=texture(tex,uv).rgb;
 	vec3 sand=mix(vec3( .737,.48,.247),vec3(1.27,1.047,.766),puff.r+.055+data.r*.078-.13*(UV.y-.5));
 	vec3 spray=mix(vec3(.71,.815,.76),vec3(1.09,1.085,1.01),puff.r);
-	ALBEDO=mix(sand,spray,data.g);
+	vec3 powder=mix(vec3(.53,.647,.78),vec3(1.03,1.065,1.14),puff.r);
+	// 0..0.5 blends sand and spray. 1 encodes powder in the same draw call.
+	ALBEDO=data.g>.75 ? powder*(.25+.75*daylight) : mix(sand,spray,data.g*2.)*daylight;
 	ALPHA=clamp((puff.g+.21*puff.b)*data.a*1.28,0.,1.);
 }

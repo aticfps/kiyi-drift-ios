@@ -115,6 +115,7 @@ func inland(scene):
 		var base=L.xyz(pt,-.45)
 		var b=scene.batch(pt)
 		var height=rng.randf_range(3.4,8.4)
+		if pt.distance_to(Vector2(16.,355.))<24.:continue
 		b.rod(base,base+Vector3.UP*height*.81,.23,Color("553825"),6,.12)
 		for j in 3:
 			var a=base+Vector3.UP*height*(.22+.19*j)
@@ -129,6 +130,7 @@ func inland(scene):
 		var b=scene.batch(p)
 		var base=L.xyz(p,-.12)
 		var radius=rng.randf_range(.19,.82)
+		if p.distance_to(Vector2(16.,355.))<22.:continue
 		if z>280. or i%3==0:
 			var grey=Color("bdced6") if z>280. else Color("656658")
 			b.rod(base,base+Vector3.UP*radius*.73,radius,grey,6,radius*.4)

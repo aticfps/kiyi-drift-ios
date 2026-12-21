@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 uniform sampler2D grains : repeat_enable, filter_linear_mipmap;
+uniform sampler2D tracks : filter_linear, repeat_disable;
+uniform vec2 track_corner=vec2(9999.);
 varying vec3 pos;
 varying vec3 norm;
 uniform vec3 daylight=vec3(1.);
@@ -66,6 +68,24 @@ void fragment(){
 		road-=.073*(1.-smoothstep(.11,.32,abs(abs(dist-2.)-.94)));
 		road+=.07*(1.-smoothstep(.035,.13,dist))*step(.43,fract(p.y*.21));
 		verge=mix(road,verge,smoothstep(4.2,5.7,dist+fine.r-.5));
+		if(frost>.001){
+			float bank=1.-smoothstep(.05,1.32,abs(dist-5.85+.5*(broad.r-.5)));
+			float crest=sin(.9*p.y+.19*p.x+4.*broad.g);
+			verge+=frost*(bank*(.068+.082*crest)+.034*crest*(broad.g+.22)-.046);
+			vec2 crumbs=texture(grains,p*.37).rb-.5;
+			vec2 uv=(p-track_corner+.126*crumbs)/96.;
+			if(min(uv.x,uv.y)>0. && max(uv.x,uv.y)<1.){
+				vec2 offset=vec2(-.52,1.)/768.;
+				float cut=texture(tracks,uv).r;
+				float near_side=texture(tracks,uv+offset).r;
+				float far_side=texture(tracks,uv-offset).r;
+				float print_depth=smoothstep(.05,.92,cut+.19*crumbs.x*cut);
+				float lip=max(near_side,far_side)*(1.-print_depth);
+				vec3 compressed=verge*vec3(.704,.747,.823)+.103*(fine.g-.5);
+				verge=mix(verge,compressed,print_depth*frost);
+				verge+=frost*(.16*(near_side-far_side)+lip*(.105+.27*crumbs.y));
+			}
+		}
 		col=mix(col,verge,smoothstep(94.,124.,p.y));
 	}
 	ALBEDO=col;
@@ -78,6 +98,7 @@ void light(){
 	vec3 lighting=daylight+vec3(1.,.87,.62)*(beam+.23*(1.-smoothstep(1.,6.,length(rel))))*(1.-daylight.r);
 	float ndl=dot(NORMAL,LIGHT);
 	float br=clamp(.987+(ndl-.692)*.77,.46,1.18);
-	vec3 shadow=mix(vec3(.311,.271,.249),vec3(1.),ATTENUATION);
+	vec3 shade=mix(vec3(.311,.271,.249),vec3(.37,.485,.68),smoothstep(264.,322.,pos.z+winter*117.));
+	vec3 shadow=mix(shade,vec3(1.),ATTENUATION);
 	DIFFUSE_LIGHT+=br*shadow*lighting;
 }

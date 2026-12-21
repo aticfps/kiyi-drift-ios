@@ -19,6 +19,10 @@ var pull:=0.
 var energy:=0.
 var struck:=Vector3.ZERO
 var winter:=0.
+var pack=preload("res://drive/snowpack.gd").new()
+var powder:=0.
+var frost:=0.
+var spin:=0.
 var surfaces=[]
 var grid={}
 var indexed=-1
@@ -37,6 +41,12 @@ func index_solids():
 
 
 func reset(start:Vector2,angle:float):
+	pack.clear()
+	powder=0.
+	frost=0.
+	spin=0.
+	longitudinal=0.
+	side_acc=0.
 	p=start
 	damage=0.
 	engine=0.
@@ -52,27 +62,60 @@ func reset(start:Vector2,angle:float):
 	slip=0.
 	elapsed=0.
 
+func loose_depth(axle:Vector2,cover:float)->float:
+	if cover<=0.:return 0.
+	var loose=lerpf(.14,1.,smoothstep(4.,6.4,absf(axle.x-L.road(axle.y))))
+	var offset=Vector2.RIGHT.rotated(yaw)*.953
+	var packed=(pack.packed_at(axle-offset)+pack.packed_at(axle+offset))*.5
+	return cover*loose*(1.-.82*packed)
+
 func step(dt:float,gas:float,steer:float,brake:bool):
 	elapsed+=dt
 	energy=0.
 	hit=0.
 	var f=Vector2.UP.rotated(yaw)
-	var r=f.orthogonal()
+	var r=Vector2.RIGHT.rotated(yaw)
 	var old_v=v
 	var u=v.dot(f)
 	var side=v.dot(r)
 	var speed=v.length()
 	wet=1.-smoothstep(-.93,1.68,L.dist(p))
-	steering=move_toward(steering,steer,dt*(6.3 if abs(steer)<.08 else 4.8))
-	# Yaw follows steering with finite response, while tyres shed lateral speed
-	# independently. Fast countersteer can catch the slide before the rear grips.
-	var grip=lerpf(4.35,2.12,smoothstep(3.,15.,speed)*abs(steering))
-	grip*=1.-.42*L.snow(p,winter)
-	if brake:grip*=.33
-	var rate=steering*lerpf(1.42,1.83,smoothstep(1.,11.,speed))*smoothstep(0.,5.,speed)
+	# Separate front and rear contacts so crossing the verge changes grip progressively.
+	var front=p+f*1.46
+	var rear=p-f*1.42
+	var sf=L.snow(front,winter)
+	var sr=L.snow(rear,winter)
+	frost=(sf+sr)*.5
+	var df=loose_depth(front,sf)
+	var dr=loose_depth(rear,sr)
+	powder=(df+dr)*.5
+	var packed_grip=lerpf(1.,.62,frost)
+	var fast=smoothstep(3.,15.,speed)
+	var coasting=absf(gas)<.03
+	var stopping=u*gas<0.
+	var direction=-1. if u<-.5 else 1.
+	var throttle=0. if stopping or brake else absf(gas)
+	var load_shift=clampf(longitudinal*.013,-.15,.12)
+	var catching=steer*side>0. and absf(side)>1.
+	var response=6.7 if catching else (5.6 if absf(steer)<.08 else 4.2)
+	steering=move_toward(steering,steer,dt*response)
+	var angle=steering*lerpf(.49,.295,fast)
+	var front_scrub=side+1.46*turn-u*tan(angle)
+	var rear_scrub=side-1.42*turn
+	var front_cap=10.4*(1.-.44*sf-.085*df)*(1.-load_shift)
+	var rear_cap=10.1*(1.-.43*sr-.09*dr)*(1.+load_shift)
+	var spin_target=throttle*clampf(.7*sr+.23*dr+.45*fast*absf(steering)+absf(rear_scrub)*.046,0.,1.)
+	spin=lerpf(spin,spin_target,1.-exp(-dt*6.))
+	var lock_factor=.12 if brake else 1.-.39*spin-.2*fast*absf(steering)*throttle
+	front_cap*=1.-.19*fast*absf(steering)
+	var front_force=clampf(-front_scrub*(2.68-sf*.95),-front_cap,front_cap)
+	var rear_force=clampf(-rear_scrub*(2.64-1.01*sr)*lock_factor,-rear_cap*lock_factor,rear_cap*lock_factor)
+	# Blend tyre torque with speed-sensitive steering assist for digital controls.
+	var rate=steering*lerpf(1.41,1.62,fast)*smoothstep(0.,5.,speed)*direction
+	rate*=1.-frost*.28-.075*powder
+	if brake:rate*=1.33
+	var moment=(front_force*1.46-rear_force*1.42)*.145
 	rate+=pull*smoothstep(1.,15.,speed)
-	if brake:rate*=1.24
-	if u<-.5:rate*=-1
 	if wet>.84 and speed<4.5:
 		rate=steering*1.3*signf(gas if gas!=0. else u)
 	if L.dist(p)<-1.25 and gas>0.:
@@ -80,17 +123,18 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		if tangent.dot(f)<0.:tangent=-tangent
 		var away=(tangent+Vector2.DOWN*.43).normalized()
 		rate+=clampf(f.angle_to(away)*2.7,-2.2,2.2)*smoothstep(1.25,2.4,-L.dist(p))
-	turn=lerpf(turn,rate,1.-exp(-dt*(6.8 if brake else 8.9)))
+	var response_yaw=(5.75-1.95*frost)*(1.32 if catching else 1.)
+	turn=lerpf(turn,rate+moment/response_yaw,1.-exp(-dt*response_yaw))
 	yaw=wrapf(yaw+turn*dt,-PI,PI)
-	var drive=gas*(10.2 if gas>0 else 7.)
-	drive*=1.-engine*.34
-	if u*gas<0:drive=gas*15.
+	var drive=gas*(10.2 if gas>0 else 7.)*(1.-engine*.34)
+	drive*=1.-.24*sr-.10*dr
+	if stopping:drive=gas*15.*packed_grip
 	if u< -6.4 and gas<0:drive=0.
-	if brake:drive*=.27
-	var drag=.48+speed*.064+.021*speed*speed
-	if abs(gas)<.03:drag+=2.65
-	if brake:drag+=4.4
-	var friction=clampf(-side*grip,-18.,18.)
+	if brake:drive*=.22
+	var drag=.48+speed*.064+.021*speed*speed+powder*(.44+.079*speed)
+	if coasting:drag+=2.45*packed_grip
+	if brake:drag+=5.2*packed_grip
+	var friction=front_force+rear_force
 	var slope=L.slope(p)
 	v+=(f*drive+r*friction-slope*5.6)*dt
 	v=v.move_toward(Vector2.ZERO,(drag+wet*(1.95+speed*.24))*dt)

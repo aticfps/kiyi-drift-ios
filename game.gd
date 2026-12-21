@@ -24,6 +24,7 @@ var config=ConfigFile.new()
 var motor:AudioStreamPlayer
 var sand:AudioStreamPlayer
 var sea:AudioStreamPlayer
+var snow_start=false
 var story=false
 var stage=0
 var chapter=0
@@ -80,6 +81,7 @@ func _ready():
 	camera.rotation.x=deg_to_rad(-53.)
 	camera.current=true
 	scene.build(self)
+	scene.coast.set_shader_parameter("tracks",sim.pack.texture)
 	sim.surfaces=scene.obstacles
 	add_child(car)
 	car.build(scene.mat)
@@ -137,6 +139,8 @@ func restart(beach=false):
 	grace=0.
 	if hud:hud.reset_input()
 	sim.reset(Vector2(18,L.shore(18)+10) if beach else Vector2(-1,68),-1.48 if beach else .29)
+	if snow_start:
+		sim.reset(Vector2(33.,370.),-.68)
 	if story:
 		var z=81. if stage==0 else route[stage-1].y
 		var spawn=Vector2(-5,81) if stage==0 else route[stage-1]
@@ -145,6 +149,7 @@ func restart(beach=false):
 	car.pose(sim.p,sim.yaw,0.,0.,0.,0.,.01,true)
 	sky(0.)
 	dust.clear()
+	scene.coast.set_shader_parameter("track_corner",Vector2(9999.,9999.))
 	aim=L.xyz(sim.p)
 	camera.position=aim+camera.basis.z*53.
 	car.reset_physics_interpolation()
@@ -220,7 +225,10 @@ func _physics_process(dt):
 	else:
 		grace-=dt
 		if grace<=0:drift_length=0.
-	car.pose(sim.p,sim.yaw,sim.steering,sim.forward_speed,sim.longitudinal,sim.side_acc,dt)
+	car.pose(sim.p,sim.yaw,sim.steering,sim.forward_speed,sim.longitudinal,sim.side_acc,dt,false,sim.powder,sim.spin,braking)
+	if sim.frost>.01:
+		sim.pack.print_wheels(car.marks,sim.slip)
+	elif not sim.pack.last.is_empty():sim.pack.last.clear()
 	dust.tick(dt,car,sim,gas)
 	birds.tick(dt,sim.p)
 	var target=L.xyz(sim.p+sim.v*.11)
@@ -262,12 +270,13 @@ func _process(dt):
 		motor.volume_db=-80.
 		sand.volume_db=-80.
 		return
+	if sim.p.y>125.:sim.pack.upload(scene.coast,sim.p,dt)
 	dust.draw_puffs()
 	var v=sim.v.length()
-	motor.pitch_scale=lerpf(motor.pitch_scale,.55+abs(gas)*.42+v*.067+sim.slip*.48,1.-exp(-dt*6))
+	motor.pitch_scale=lerpf(motor.pitch_scale,.55+abs(gas)*.42+v*.067+sim.slip*.39+sim.spin*.29,1.-exp(-dt*6))
 	motor.volume_db=linear_to_db(.05+.14*abs(gas)+v*.006)
 	sand.volume_db=linear_to_db(clampf(v*.008+sim.slip*.21+sim.wet*v*.017,.001,.64))
-	sand.pitch_scale=.58+sim.slip*.33+sim.wet*.86
+	sand.pitch_scale=.58+sim.slip*.33+sim.wet*.86-.18*sim.frost
 
 	if preview and sim.elapsed>13.9:
 		var gain=linear_to_db(maxf(.0001,(14.12-sim.elapsed)/.22))
@@ -300,6 +309,7 @@ func sky(dt):
 	sim.winter=lerpf(frozen[season],frozen[(season+1)%4],blend)
 	var leaves=lerpf(autumn[season],autumn[(season+1)%4],blend)
 	if hud and hud.mode=="home":sun=Vector3.ONE
+	dust.set_light(sun)
 	for m in [scene.mat,scene.coast]:
 		m.set_shader_parameter("daylight",sun)
 		m.set_shader_parameter("lamp",L.xyz(sim.p))
@@ -323,6 +333,7 @@ func on_action(what:String):
 	hud.reset_input()
 	match what:
 		"home":
+			snow_start=false
 			story=false
 			paused=true
 			hud.mode="home"
@@ -344,7 +355,8 @@ func on_action(what:String):
 			camera.reset_physics_interpolation()
 			paused=false
 			hud.mode="drive"
-		"story","free","restart":
+		"story","free","snow","restart":
+			if what!="restart":snow_start=what=="snow"
 			if what!="restart":story=what=="story"
 			if what=="story" and chapter>=route.size():chapter=0
 			paused=false

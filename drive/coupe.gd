@@ -13,6 +13,9 @@ var wheels=[]
 var spin:=0.
 var compression:=0.
 var tilt:=0.
+var rear_spin:=0.
+var tilt_rate:=0.
+var roll_rate:=0.
 var roll:=0.
 var marks:Array[Vector2]=[]
 var axles:Array[Vector2]=[]
@@ -86,17 +89,25 @@ func build(mat):
 	b.box(Vector3(0,1.609,.57),Vector3(.358,.042,.045),BLACK)
 	panels.setup(b,body,mat)
 
-func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:float,instant:=false):
+func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:float,instant:=false,powder:=0.,wheelspin:=0.,locked:=false):
 	var mean=0.
 	for i in 4:
 		marks[i]=p+axles[i].rotated(yaw)
-		heights[i]=L.y(marks[i])
+		heights[i]=L.y(marks[i])-.088*powder
 		mean+=heights[i]*.25
 	var pitch=atan((heights[0]+heights[2]-heights[1]-heights[3])/5.76)
 	var bank=atan((heights[2]+heights[3]-heights[0]-heights[1])/3.812)
 	var k=1. if instant else 1.-exp(-dt*10.)
-	tilt=lerp(tilt,pitch+acc*.004,k)
-	roll=lerp(roll,bank+lateral*.006,k)
+	if instant:
+		tilt_rate=0.
+		roll_rate=0.
+		tilt=pitch
+		roll=bank
+	else:
+		tilt_rate+=((pitch+acc*.0048-tilt)*164.-tilt_rate*18.)*dt
+		roll_rate+=((bank+lateral*.0065-roll)*123.-roll_rate*14.)*dt
+		tilt+=dt*tilt_rate
+		roll+=dt*roll_rate
 	compression=mean if instant else move_toward(lerpf(compression,mean,k),mean,dt*1.45)
 	compression=clampf(compression,mean-.064,mean+.14)
 	position=Vector3(p.x,compression,p.y)
@@ -105,9 +116,10 @@ func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:flo
 	contact.rotation=Vector3(pitch,0,bank)
 	contact.position.y=L.y(p)-compression+.075
 	spin=fmod(spin-v*dt/.415,TAU)
+	if not locked:rear_spin=fmod(rear_spin-(v+signf(v)*wheelspin*4.)*dt/.415,TAU)
 	for i in 4:
 		wheels[i][0].position=Vector3(axles[i].x,heights[i]-compression+.417,axles[i].y)
-		wheels[i][0].rotation.y=-steer*.49 if i%2==0 else 0.
+		wheels[i][0].rotation.y=-steer*lerpf(.49,.295,smoothstep(3.,15.,absf(v))) if i%2==0 else 0.
 		wheels[i][0].rotation.y+=panels.toe[i]
 		wheels[i][0].rotation.z=panels.toe[i]*.75
-		wheels[i][1].rotation.x=spin
+		wheels[i][1].rotation.x=spin if i%2==0 else rear_spin

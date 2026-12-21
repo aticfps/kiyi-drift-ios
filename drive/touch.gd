@@ -34,7 +34,7 @@ func read():
 
 func options():
 	match mode:
-		"home":return [["story","HİKÂYEYE DEVAM" if game.chapter>0 and game.chapter<4 else "SON FREKANS"],["free","SERBEST SÜRÜŞ"]]
+		"home":return [["story","HİKÂYEYE DEVAM" if game.chapter>0 and game.chapter<4 else "SON FREKANS"],["free","SERBEST SÜRÜŞ"],["snow","KARDA SÜRÜŞ"]]
 		"pause":return [["play","DEVAM ET"],["restart","ARACI TOPARLA"],["home","ANA MENÜ"]]
 		"note":return [["play",game.objectives[game.stage].to_upper() if game.stage<4 else "KEŞFE DEVAM ET"],["home","ANA MENÜ"]]
 	return []
@@ -124,7 +124,6 @@ func _draw():
 			label(Vector2(64,h-80),"KIYI",61)
 			label(Vector2(64,h-22),"DRIFT",61,GOLD)
 			label(Vector2(68,h+2),"KIYIDAN KARAKAYA’YA",12)
-			label(Vector2(68,h+151),"HİKÂYE    •    KEŞİF    •    SERBEST SÜRÜŞ",12,TEAL)
 		elif mode=="note":
 			label(Vector2(65,h-95),game.titles[game.stage],29)
 			for i in 3:label(Vector2(68,h-62+23*i),game.notes[game.stage][i],14,WHITE)
@@ -135,7 +134,7 @@ func _draw():
 		for i in options().size():
 			var rect=menu_rect(i)
 			box(rect,GOLD if i==0 else DARK)
-			label(rect.position+Vector2(18,29),options()[i][1],16,INK if i==0 else WHITE)
+			label(rect.position+Vector2(18,29),options()[i][1],16,INK if i==0 else (TEAL if options()[i][0]=="snow" else WHITE))
 			arrow(rect.end-Vector2(24,22),0.,INK if i==0 else WHITE,.65)
 		return
 	draw_circle(Vector2(83,43),23,DARK,true,-1,true)

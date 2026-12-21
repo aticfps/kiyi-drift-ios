@@ -5,8 +5,20 @@ PASS lateral slide
 PASS handbrake
 PASS water edge recovery
 PASS obstacle collision
-SCENE_READY ms=1967 solids=897
+SCENE_READY ms=2606 solids=887
 Menu home (896.0, 414.0) true
+Braking from 14 m/s, sand 5.29 m, snow 8.03 m
+PASS snow braking
+Slip 0.5 s after steering, sand 7.30, snow 15.68, snow with countersteer 9.90
+PASS progressive rear breakaway on sand and snow
+PASS opposite lock arrests slide
+PASS snow shortcut leaves story untouched
+PASS clear run into powder
+PASS snow chunks replace beach spray
+Printed depth 0.89803921568627 center 0.0 residual 0.22180392156863
+PASS four wheels compress snow and reduce resistance on retrace
+PASS track texture aligned with physics
+PASS restart restores fresh powder
 PASS landscape menu
 PASS free drive
 PASS steering with throttle
@@ -26,10 +38,10 @@ PASS winter advances down valley
 PASS night
 PASS opening story
 PASS no timeout after 95 seconds
-Chapter 1 (-30.9191, 153.0915)
-Chapter 2 (-12.48487, 212.5472)
-Chapter 3 (39.90473, 299.0351)
-Chapter 4 (1.480937, 418.0785)
+Chapter 1 (-30.72135, 153.1113)
+Chapter 2 (-12.39912, 212.5048)
+Chapter 3 (39.71496, 299.067)
+Chapter 4 (1.735393, 418.1418)
 PASS continuous story drive across all regions
 PASS free exploration after story
 PASS resume chapter

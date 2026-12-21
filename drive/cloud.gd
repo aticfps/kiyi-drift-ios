@@ -2,6 +2,10 @@ extends Node3D
 const L=preload("res://world/land.gd")
 const MAX_PUFF=496
 const WIDTH=.235
+const MAX_ICE=160
+const POWDER=1.
+var ice=MultiMesh.new()
+var flakes=[]
 var shadow:=MultiMesh.new()
 var smoke:=MultiMesh.new()
 var rng:=RandomNumberGenerator.new()
@@ -22,6 +26,19 @@ var mark_count=0
 
 func _ready():
 	rng.seed=939
+	var chips=MultiMeshInstance3D.new()
+	var crystal=BoxMesh.new()
+	var frost=StandardMaterial3D.new()
+	frost.albedo_color=Color("d6e9ff")
+	frost.roughness=1.
+	crystal.material=frost
+	ice.transform_format=MultiMesh.TRANSFORM_3D
+	ice.mesh=crystal
+	ice.instance_count=MAX_ICE
+	ice.visible_instance_count=0
+	chips.multimesh=ice
+	chips.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(chips)
 	var base=MultiMeshInstance3D.new()
 	var disk=PlaneMesh.new()
 	disk.size=Vector2.ONE
@@ -66,9 +83,12 @@ func clear():
 	strip.clear()
 	last_wheels.clear()
 	clouds.clear()
+	flakes.clear()
+	ice.visible_instance_count=0
+	shadow.visible_instance_count=0
 	smoke.visible_instance_count=0
 
-func stamp(wheels:Array,angle:float):
+func stamp(wheels:Array,angle:float,amount:float):
 	var row=[]
 	for i in 4:
 		var pt=wheels[i]
@@ -79,7 +99,7 @@ func stamp(wheels:Array,angle:float):
 				dir=line.normalized().orthogonal()
 				if dir.dot(strip.back()[i][2])<0:dir=-dir
 				dir=(dir+strip.back()[i][2]).normalized()
-		row.append([L.xyz(pt-dir*WIDTH,.043),L.xyz(pt+dir*WIDTH,.043),dir,meter])
+		row.append([L.xyz(pt-dir*WIDTH,.043),L.xyz(pt+dir*WIDTH,.043),dir,meter,amount])
 	strip.append(row)
 	mark_count+=1
 	if strip.size()<2:return
@@ -88,6 +108,7 @@ func stamp(wheels:Array,angle:float):
 		mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 		for seg in strip:
 			for k in 2:
+				mesh.surface_set_color(Color(1.,1.,1.,seg[i][4]))
 				mesh.surface_set_uv(Vector2(k,seg[i][3]))
 				mesh.surface_add_vertex(seg[i][k])
 		mesh.surface_end()
@@ -116,25 +137,27 @@ func tick(dt:float,car,sim,gas:float):
 		return
 	if length<.22 and abs(angle_difference(last_yaw,sim.yaw))<.107:return
 	meter+=length
-	if L.dist(sim.p)>.82:
-		stamp(car.marks,sim.yaw)
+	if L.dist(sim.p)>.82 and sim.frost<.96:
+		stamp(car.marks,sim.yaw,1.-smoothstep(.17,.94,sim.frost))
 	elif not strip.is_empty():
 		seal()
 		strip.clear()
 	var wet=sim.wet
 	var k=clampf(.24+speed*.023+sim.slip*.71+maxf(gas,0)*.12,.2,1.)
 	if speed>1.05:
-		for i in [1,3]:
+		for i in 4:
 			var pt=car.marks[i]
-			var out=Vector2.RIGHT.rotated(sim.yaw)*(1 if i==3 else -1)
+			var out=Vector2.RIGHT.rotated(sim.yaw)*(1 if i>=2 else -1)
 			var back=Vector2.DOWN.rotated(sim.yaw)*sign(sim.forward_speed)
-			var fly:Vector2=back*rng.randf_range(1.8,4.5)+out*rng.randf_range(.12,1.35)-out*sim.v.dot(out)*.36
+			if sim.frost>.04:emit_snow(pt,out,back,sim,i%2==0)
+			if i%2==0 or sim.frost>.95:continue
+			var fly:Vector2=back*rng.randf_range(1.8,4.5)+out*rng.randf_range(.17,1.53)-out*sim.v.dot(out)*.63
 			var start=L.xyz(pt+back*.24,.22)
-			wet=maxf(1.-smoothstep(-.12,1.,L.dist(pt)),L.snow(pt,sim.winter))
+			wet=1.-smoothstep(-.12,1.,L.dist(pt))
 			var life=rng.randf_range(1.15,1.85)*(.83+k*.74)*(1.-.67*wet)
-			var size=rng.randf_range(.84,1.3)*k
+			var size=rng.randf_range(.76,1.36)*k
 			var a=smoothstep(.6,7.,speed)*(.52+.56*k)
-			clouds.append([start,Vector3(fly.x,0,fly.y),elapsed,life,size,a,rng.randf(),wet])
+			clouds.append([start,Vector3(fly.x,0,fly.y),elapsed,life,size,a*(1.-sim.frost),rng.randf(),wet*.5])
 			made+=1
 			if clouds.size()>MAX_PUFF:clouds.pop_front()
 	last=sim.p
@@ -142,6 +165,7 @@ func tick(dt:float,car,sim,gas:float):
 	last_wheels=car.marks.duplicate()
 
 func draw_puffs():
+	draw_ice()
 	var i=0
 	while not clouds.is_empty() and elapsed-clouds[0][2]>clouds[0][3]:clouds.pop_front()
 	for c in clouds:
@@ -150,14 +174,54 @@ func draw_puffs():
 		if age>=1.:continue
 		var size:float=(.74+3.74*sqrt(age)+2.86*age)*c[4]
 		var p:Vector3=c[0]+c[1]*(1.-exp(-t*2.9))*.34+Vector3(.61,0,-.16)*t*age
-		p.y+=.156*size+.45*age+c[7]*sin(age*PI)*.45
+		var snow=c[7]==POWDER
+		p.y+=.156*size+.45*age+(.21 if snow else c[7]*.9)*sin(age*PI)
 		var power:float=c[5]*pow(1.-age,1.18)
 		var low:Vector3=c[0].lerp(p,.36)+Vector3(-.25,.0,.75)*(.45+age)
 		low.y=c[0].y-.08
 		shadow.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3(size*1.31,1.,size*1.48)),low))
-		shadow.set_instance_color(i,Color(1.,1.,1.,.105*power*(1.-c[7])))
+		shadow.set_instance_color(i,Color(1.,1.,1.,.081*power*maxf(0.,1.-2.*c[7])))
 		smoke.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3(size,size*.82,1.)),p))
 		smoke.set_instance_color(i,Color(age,c[7],.28+.44*c[6]+.18*age,power))
 		i+=1
 	shadow.visible_instance_count=i
 	smoke.visible_instance_count=i
+
+func set_light(sun:Vector3):
+	if smoke.mesh:
+		smoke.mesh.material.set_shader_parameter("daylight",sun)
+		ruts.set_shader_parameter("daylight",sun)
+
+func emit_snow(pt:Vector2,out:Vector2,back:Vector2,sim,front:bool):
+	var speed=sim.v.length()
+	var power=clampf(speed*.028+sim.slip*.56+sim.spin*.23,.0,1.)
+	var loose=sim.powder
+	var force=power*(.24+.76*loose)
+	var push=out*(.6+force*2.8)-out*sim.v.dot(out)*.59
+	var launch=push+back*(.43 if front else 1.1+3.7*sim.spin)
+	var origin=L.xyz(pt+out*.14+back*.11,.13)
+	var intensity=force*.71*sim.frost*(.43 if front else .97)*smoothstep(.7,4.,speed)
+	if intensity<.025:return
+	var size=rng.randf_range(.29,.58)*(.51+force)
+	clouds.append([origin,Vector3(launch.x,.0,launch.y),elapsed,rng.randf_range(.51,1.12),size,intensity,rng.randf(),POWDER])
+	made+=1
+	if clouds.size()>MAX_PUFF:clouds.pop_front()
+	if rng.randf()>intensity*2.6:return
+	var velocity=launch*rng.randf_range(.56,1.45)+sim.v*.19
+	var lift=rng.randf_range(.48,1.9)+1.46*force
+	var radius=rng.randf_range(.028,.091)*(.55+.74*force)
+	flakes.append([origin,Vector3(velocity.x,lift,velocity.y),elapsed,radius])
+	if flakes.size()>MAX_ICE:flakes.pop_front()
+
+func draw_ice():
+	var count=0
+	while not flakes.is_empty() and elapsed-flakes[0][2]>.78:flakes.pop_front()
+	for chip in flakes:
+		var t:float=elapsed-chip[2]
+		var at:Vector3=chip[0]+chip[1]*t
+		at.y-=4.905*t*t
+		if at.y<L.y(Vector2(at.x,at.z)):continue
+		var basis=Basis(Vector3.RIGHT,t*15.+count).scaled(Vector3(1.4,.83,1.)*chip[3])
+		ice.set_instance_transform(count,Transform3D(basis,at))
+		count+=1
+	ice.visible_instance_count=count

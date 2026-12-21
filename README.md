@@ -1,4 +1,4 @@
-# Kıyı Drift · R03 · Son Frekans
+# Kıyı Drift · R04 · Son Frekans
 
 Godot 4.8 Standard ile çalışan, çevrimdışı ve tek oyunculu bir yol hikâyesi. Ekran yönü önceki sürümün tersine çevrildi. Projeyi içe aktarıp F5 ile başlat.
 
@@ -7,6 +7,12 @@ Godot 4.8 Standard ile çalışan, çevrimdışı ve tek oyunculu bir yol hikây
 **Serbest sürüş** kıyıda başlar. Dağ yolu için arkanı dönüp çelik kemerin altından geç ve güneye devam et. **Aracı toparla** bulunduğun bölümü baştan açar, aracı ve çevreyi onarır. Kaza izleri oturumlar arasında kaydedilmez.
 
 Yarış ve geri sayım kaldırıldı. Bir tam gün beş dakikadır. Her gün mevsim değişir, kışın kar vadinin aşağılarına iner. Farlar hava kararınca belirginleşir. Evlerde darbe noktasına yakın yüzey parçaları kırılır. Elektrik direklerinin eğilme ve devrilme yönü çarpışmaya bağlıdır. Kablo kopuşu görünürlükle modellenir. Evlerin taşıyıcı çekirdeği sabit kalır.
+
+## Karda sürüş
+
+**Karda Sürüş** ile Akçam Geçidi’ne doğrudan gidebilirsin. Hikâyedeki konumun korunur. Yolun sıkışmış karında hızlanmak açıklıktaki derin kara göre daha kolaydır. Gaz verirken dönüşe gir, kısa süre el frenine dokun ve arka aks kayarken ters yöne kısa bir düzeltme yap.
+
+Ön ve arka aksın yanal kayması, gazla patinaj, fren yükü ve zemin tutuşu ayrı hesaplanır. Dijital kontroller için dönüş desteği bulunur. Kar sıkışması 12,5 cm aralıklı hücrelere işlenir. Derinlik, teker direncini, süspansiyonu ve savrulan kar miktarını etkiler. Oluklar zeminde gölgelendirmeyle çizilir. Yakındaki 9 alan ekrana aktarılır, son 40 alan bellekte kalır. Yeniden başlatma veya ana menüye dönüş izleri temizler.
 
 ## Saha kayıtları
 

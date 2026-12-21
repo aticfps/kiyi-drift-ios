@@ -56,6 +56,7 @@ func run():
 	await process_frame
 	var h=g.hud
 	print("Menu ",h.mode," ",h.size," ",g.paused)
+	tyre_tests(g,dt)
 	test(h.mode=="home" and g.paused and h.size.x>h.size.y,"landscape menu")
 	touch(h,9,h.menu_rect(1).get_center(),true)
 	test(not g.paused and not g.story,"free drive")
@@ -150,3 +151,64 @@ func run():
 	await process_frame
 	print("FAILURES=",faults)
 	quit(1 if faults>0 else 0)
+
+func stop_distance(pos:Vector2)->float:
+	var car=Handling.new()
+	car.reset(pos,0.)
+	car.v=Vector2(0,-14.)
+	for i in 360:
+		car.step(1./120.,-1.,0.,false)
+		if car.forward_speed<=0.:return car.p.distance_to(pos)
+	return INF
+
+func yaw_test(pos:Vector2,counter:bool)->float:
+	var car=Handling.new()
+	car.reset(pos,0.)
+	car.v=Vector2(0,-14.)
+	for i in 150:
+		var steer=1. if i<90 else (-1. if counter and i<124 else 0.)
+		car.step(1./120.,1.,steer,false)
+	return absf(rad_to_deg(Vector2.UP.rotated(car.yaw).angle_to(car.v)))
+
+func tyre_tests(g,dt):
+	var sand=Vector2(20.,40.)
+	var snow=Vector2(L.road(360.),360.)
+	var dry_stop=stop_distance(sand)
+	var snow_stop=stop_distance(snow)
+	print("Braking from 14 m/s, sand %.2f m, snow %.2f m"%[dry_stop,snow_stop])
+	test(snow_stop>dry_stop*1.3 and snow_stop<10.,"snow braking")
+	var slide=yaw_test(snow,false)
+	var dry=yaw_test(sand,false)
+	var catch_angle=yaw_test(snow,true)
+	print("Slip 0.5 s after steering, sand %.2f, snow %.2f, snow with countersteer %.2f"%[dry,slide,catch_angle])
+	test(slide>dry+5. and dry>4.,"progressive rear breakaway on sand and snow")
+	test(catch_angle<slide*.7,"opposite lock arrests slide")
+	var h=g.hud
+	g.on_action("home")
+	var saved=g.chapter
+	touch(h,4,h.menu_rect(2).get_center(),true)
+	test(g.snow_start and not g.paused and not g.story and g.chapter==saved and L.snow(g.sim.p,0.)>.99,"snow shortcut leaves story untouched")
+	var start=g.sim.p
+	var at=Vector2.ZERO
+	var wheel=Vector2.ZERO
+	h.fingers={0:"gas"}
+	h.read()
+	for i in 370:
+		g._physics_process(dt)
+		if i==280:
+			at=(g.car.marks[0]+g.car.marks[2])*.5
+			wheel=g.car.marks[2]
+		if i%4==0:g.dust.draw_puffs()
+	test(g.sim.damage==0. and g.sim.v.length()>10. and g.sim.frost>.99,"clear run into powder")
+	test(g.dust.mark_count==0 and g.dust.ice.visible_instance_count>0 and g.dust.flakes.size()<=160,"snow chunks replace beach spray")
+	var pack=g.sim.pack
+	var track=pack.packed_at(wheel)
+	var loose=g.sim.loose_depth(at,1.)
+	print("Printed depth ",track," center ",pack.packed_at(at)," residual ",loose)
+	test(track>.45 and pack.packed_at(at)<.1 and loose<.64 and absf(at.x-L.road(at.y))>7.,"four wheels compress snow and reduce resistance on retrace")
+	pack.upload(g.scene.coast,g.sim.p,dt)
+	var pixel=Vector2i((wheel*8.).floor())-pack.origin*256
+	test(absf(pack.atlas.get_pixelv(pixel).r-track)<.01,"track texture aligned with physics")
+	g.on_action("restart")
+	test(g.sim.p==start and pack.tiles.is_empty() and g.dust.ice.visible_instance_count==0,"restart restores fresh powder")
+	g.on_action("home")

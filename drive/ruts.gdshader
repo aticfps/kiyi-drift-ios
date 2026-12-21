@@ -1,10 +1,12 @@
 shader_type spatial;
 render_mode unshaded,cull_disabled,depth_draw_never;
+uniform vec3 daylight=vec3(1.);
 void fragment(){
 	float x=UV.x*2.-1.;
 	float ridge=smoothstep(-.20,.68,x);
 	float rim=(1.-smoothstep(.48,.97,abs(x)));
 	float tread=.88+.12*sin(UV.y*35.);
 	ALBEDO=mix(vec3(.395,.235,.123),vec3(1.15,.98,.721),ridge);
-	ALPHA=rim*(.19+.38*abs(ridge-.5))*tread;
+	ALBEDO*=daylight;
+	ALPHA=COLOR.a*rim*(.19+.38*abs(ridge-.5))*tread;
 }
