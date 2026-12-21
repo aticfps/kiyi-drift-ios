@@ -10,10 +10,34 @@ var fresh:=0.
 var clock:=0.
 var wind:=Vector2(.3,0.)
 
+# Rain and snow share a front. The local snow fraction comes from the same
+# elevation and temperature band as the existing tyre and snowfall model.
+var rain:=0.
+var wetness:=0.
+var mist:=0.
+var gust:=0.
+var drift:=0.
+var travel:=Vector2.ZERO
+var last_eye:=Vector2.INF
+var lightning:=0.
+var thunder_due:=-1.
+var strike_in:=9.
+var thunder_rng=RandomNumberGenerator.new()
+
 func _init():
 	rng.seed=5213
+	thunder_rng.seed=7477
 
 func reset(snowing:bool):
+	last_eye=Vector2.INF
+	travel=Vector2.ZERO
+	rain=0.
+	wetness=0.
+	mist=0.
+	gust=0.
+	lightning=0.
+	thunder_due=-1.
+	strike_in=thunder_rng.randf_range(6.,13.)
 	fresh=0.
 	storm=.85 if snowing else 0.
 	target=storm
@@ -34,3 +58,34 @@ func tick(dt:float,winter:float):
 	else:fresh=maxf(0.,fresh-dt*lerpf(1./90.,1./600.,winter))
 	# Gusts swing the drift slowly from side to side.
 	wind=Vector2(.35+.55*sin(clock*.047)+.25*sin(clock*.13),0.)*(.6+.4*storm)
+
+func local_air(dt:float,snow_fraction:float,humidity:float,cycle:float)->bool:
+	rain=storm*(1.-snow_fraction)
+	var dawn=1.-smoothstep(.015,.155,minf(cycle,1.-cycle))
+	var fog=humidity*dawn*.78+storm*(.29+.24*humidity+.32*snow_fraction)
+	mist=move_toward(mist,clampf(fog,0.,.96),dt*.108)
+	# A shower darkens the ground quickly. Clear dry air takes longer to dry it.
+	wetness=clampf(wetness+dt*(rain*.11-(1.-rain)*lerpf(.023,.008,humidity)),0.,1.)
+	gust=storm*(.72+.21*sin(clock*.83)+.07*sin(clock*2.4))
+	drift+=dt*wind.x*(1.+gust*2.6)
+	lightning=move_toward(lightning,0.,dt*2.3)
+	if thunder_due>=0.:
+		thunder_due-=dt
+		if thunder_due<=0.:
+			thunder_due=-1.
+			return true
+	if rain>.59:
+		strike_in-=dt
+		if strike_in<=0.:
+			lightning=.63
+			strike_in=thunder_rng.randf_range(19.,42.)
+			thunder_due=thunder_rng.randf_range(1.3,4.8)
+	return false
+
+# Integrate displacement, not absolute coordinates multiplied by live zoom.
+# At distant towns even a small zoom change would fling drops across the view.
+func follow(eye:Vector2,zoom:float):
+	if last_eye!=Vector2.INF:
+		var delta=eye-last_eye
+		travel+=Vector2(delta.x,delta.y*.8)/maxf(zoom,1.)
+	last_eye=eye

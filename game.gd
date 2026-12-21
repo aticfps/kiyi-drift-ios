@@ -41,6 +41,9 @@ var leaves=0.
 var seasons=["Yaz","Sonbahar","Kış","İlkbahar"]
 var distant
 var wind
+var rainfall
+var thunder
+var veil=ColorRect.new()
 var gull
 var call_timer=.8
 var fx=preload("res://drive/effects.gd").new()
@@ -104,9 +107,18 @@ func _ready():
 	pixel.material.shader=preload("res://drive/pixel.gdshader")
 	pixel.material.set_shader_parameter("palette",preload("res://art/palette_lut.png"))
 	pixel.hide()
+	grade.add_child(veil)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	veil.material=ShaderMaterial.new()
+	veil.material.shader=preload("res://world/mist.gdshader")
+	veil.material.set_shader_parameter("grains",preload("res://art/grains.png"))
+	veil.hide()
 	engine_audio=preload("res://drive/engine_audio.gd").new()
 	add_child(engine_audio)
 	sea=player(preload("res://art/field_145213.ogg"),-35)
+	rainfall=player(preload("res://art/field_rain.ogg"),-80)
+	thunder=player(preload("res://art/field_thunder.ogg"),0)
 	wind=player(preload("res://art/field_wind.ogg"),-60)
 	distant=player(preload("res://art/field_bird.ogg"),0)
 	gull=player(preload("res://art/field_gulls.ogg"),0)
@@ -173,6 +185,7 @@ func restart(beach=false):
 	total_slide=0.
 	shake=0.
 	car.panels.repair()
+	thunder.stop()
 	weather.reset(snow_start)
 	car_snow=0.
 	for part in parts:
@@ -307,12 +320,14 @@ func _physics_process(dt):
 func _process(dt):
 	place_camera()
 	var near=1.-smoothstep(2.,43.,L.dist(sim.p))
-	wind.volume_db=linear_to_db(.00001+.59*maxf(smoothstep(12.,55.,aim.y),smoothstep(230.,300.,L.chill(sim.p,sim.winter))))
+	rainfall.stream_paused=weather.rain<.005
+	rainfall.volume_db=linear_to_db(.00001+.49*weather.rain)
+	wind.volume_db=linear_to_db(.00001+.29*weather.gust+.59*maxf(smoothstep(12.,55.,aim.y),smoothstep(230.,300.,L.chill(sim.p,sim.winter))))
 	sea.volume_db=linear_to_db(maxf(.00001,.66*near))
 	gull.volume_db=linear_to_db(maxf(.00001,.62*near))
 	distant.volume_db=linear_to_db(maxf(.00001,.49*near))
 	call_timer-=dt
-	if call_timer<=0. and near>.25 and (not paused or hud.mode=="home"):
+	if call_timer<=0. and weather.storm<.42 and near>.25 and (not paused or hud.mode=="home"):
 		var birdsound=gull if randf()<.50 else distant
 		if DisplayServer.get_name()!="headless":birdsound.play()
 		call_timer=randf_range(23.,38.)
@@ -357,7 +372,14 @@ func advance(dt):
 	leaves=lerpf(autumn[season],autumn[(season+1)%4],blend)
 	weather.tick(dt,sim.winter)
 	sim.fresh=weather.fresh
-	var falling=snowfall()
+	var where=Vector2(aim.x,aim.z)
+	weather.follow(where,camera.size)
+	var snow_share=L.snowing(where,sim.winter)
+	var falling=weather.storm*snow_share
+	var humidity=maxf(smoothstep(-.29,.29,L.n_moist.get_noise_2dv(where)),1.-smoothstep(8.,156.,L.shore_distance(where)))
+	if weather.local_air(dt,snow_share,humidity,cycle) and DisplayServer.get_name()!="headless" and sound:
+		thunder.volume_db=-4.
+		thunder.play()
 	if falling>.02:sim.pack.fill(falling*.022,dt)
 	# Snow settles on the parked car and blows off once it gets going.
 	var speed=sim.v.length()
@@ -414,7 +436,22 @@ func paint():
 	var bright=smoothstep(-.38,.34,noon)
 	var sun=Vector3(.22,.31,.53).lerp(Vector3(1.,1.,1.),bright)
 	sun+=Vector3(.26,.055,-.075)*(1.-smoothstep(.0,.4,absf(noon)))
-	if hud and hud.mode=="home":sun=Vector3.ONE
+	var home=hud!=null and hud.mode=="home"
+	var front=0. if home else weather.storm
+	sun*=Vector3.ONE.lerp(Vector3(.57,.67,.8),front)
+	sun+=Vector3(.62,.71,.87)*weather.lightning
+	if home:sun=Vector3.ONE
+	veil.visible=not home and weather.mist>.018
+	if veil.visible:
+		veil.material.set_shader_parameter("anchor",Vector2(aim.x,aim.z))
+		var screen=get_viewport().get_visible_rect().size
+		veil.material.set_shader_parameter("span",Vector2(screen.x/maxf(1.,screen.y),1.25)*camera.size)
+		veil.material.set_shader_parameter("density",weather.mist)
+		veil.material.set_shader_parameter("drift",weather.drift)
+		veil.material.set_shader_parameter("tint",Vector3(.79,.86,.91)*sun+Vector3(.035,.047,.055))
+	scene.mat.set_shader_parameter("breeze",Vector2(weather.clock,weather.wind.x*(.18+weather.gust)))
+	scene.coast.set_shader_parameter("rain",weather.rain)
+	scene.coast.set_shader_parameter("wetness",weather.wetness)
 	car.panels.material.set_shader_parameter("snow_on",car_snow)
 	dust.set_light(sun)
 	pixel.material.set_shader_parameter("haze",Vector3(.78,.83,.92)*sun)
@@ -523,7 +560,7 @@ func shutdown():
 	fx.reset()
 	paused=true
 	engine_audio.stop()
-	for stream in [sea,wind,distant,gull]:
+	for stream in [sea,wind,distant,gull,rainfall,thunder]:
 		if is_instance_valid(stream):stream.stop()
 	await get_tree().create_timer(.12).timeout
 	get_tree().quit()
@@ -532,7 +569,7 @@ func _exit_tree():
 	scene.shutdown()
 	if hud!=null:save_prefs()
 	if is_instance_valid(engine_audio):engine_audio.stop()
-	for s in [sea,wind,distant,gull]:
+	for s in [sea,wind,distant,gull,rainfall,thunder]:
 		if is_instance_valid(s):s.stop()
 
 func view_on_foot(dt,instant=false):

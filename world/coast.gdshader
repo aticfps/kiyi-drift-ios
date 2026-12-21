@@ -19,6 +19,8 @@ uniform vec4 flash=vec4(0.);
 uniform float winter=0.;
 uniform float fresh=0.;
 uniform float fall=0.;
+uniform float rain=0.;
+uniform float wetness=0.;
 // Lowers the glint threshold when 3D is drawn below panel resolution, so sparkles survive upscaling.
 uniform float sparkle=0.;
 varying float chill;
@@ -126,6 +128,32 @@ void fragment(){
 			land=mix(mix(road,walk,smoothstep(4.52,4.63,UV.y)),land,smoothstep(6.38,6.74,UV.y));
 		}else{
 			land=mix(road,land,smoothstep(width,width+1.4,across+fine.r-.5));
+		}
+	}
+
+	// Water collects in irregular depressions and tyre grooves. Do not
+	// paint standing water on steep slopes, shore foam or the snow pack.
+	if(wetness>.005 && d>1.45){
+		float damp=wetness*(1.-frost)*smoothstep(1.45,4.,d);
+		land*=1.-damp*(.14+.24*(1.-smoothstep(4.,8.,across)));
+		if(across<6. && norm.y>.97){
+			float basin=.61*texture(grains,p*vec2(.094,.14)).r+.39*broad.g;
+			basin+=.077*(1.-smoothstep(.08,.55,abs(abs(across-2.)-.91)));
+			float pool=smoothstep(.74-.14*damp,.84-.14*damp,basin);
+			pool*=smoothstep(.97,.998,norm.y)*(1.-smoothstep(4.1,5.7,across))*damp;
+			vec3 sheen=mix(vec3(.19,.25,.29),vec3(.49,.57,.64),broad.b);
+			if(rain>.1 && pool>.06){
+				vec2 cell=p*1.62;
+				float age=fract(t*1.93+hash(floor(cell)));
+				float ring=abs(length(fract(cell)-.5)-age*.45);
+				sheen+=vec3(.35)*(1.-smoothstep(.018,.054,ring))*(1.-age)*rain;
+			}
+			vec2 delta=p-lamp.xz;
+			float along=dot(delta,heading);
+			float lateral=abs(dot(delta,vec2(-heading.y,heading.x)));
+			float reflection=(1.-smoothstep(.1,1.3,abs(lateral-.72)))*smoothstep(1.8,3.,along)*(1.-smoothstep(4.,12.,along));
+			sheen+=vec3(1.,.81,.51)*reflection*(1.-daylight.r);
+			land=mix(land,sheen,.72*pool);
 		}
 	}
 

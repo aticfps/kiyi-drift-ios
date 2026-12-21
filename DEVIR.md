@@ -3,9 +3,15 @@
 ## ŞU ANKİ DURUM (en güncel; önce bunu oku)
 
 - **Build 15 TestFlight’ta aktif.** 21 Aralık 2026 saat 23.46’da (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #13](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50891742129) tek denemede `macos-26` üzerinde başarılı oldu. Kaynak `main` dalındaki `b63aa97`. Build 15'i tekrar gönderme.
-- **4, 5 ve 6. aşamalar yalnızca `claude/amazing-bohr-8von8w` dalında.** Build 15 bu değişiklikleri içermiyor. Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 169 kontrol geçti, `FAILURES=0`. 4. aşamada 10, 5. aşamada 7 ve 6. aşamada 15 sahne aynı konumlarda motor görüntüleriyle karşılaştırıldı. Sondada arayüz ve piksel filtresi kapalı, kamera açıları örneğe göre döndürüldü. iPhone XS Max performansı ölçülmedi.
-- **Sıradaki iş 7. aşama.** Hava ve atmosfer. Mevcut gün, mevsim, kar, iz ve sürüş sistemlerini koru. 8. aşamada gerçek cihazda performans ölçümü yapılacak.
+- **4, 5, 6 ve 7. aşamalar yalnızca `claude/amazing-bohr-8von8w` dalında.** Build 15 bu değişiklikleri içermiyor. Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
+- **Godot 4.8** ile 182 kontrol geçti, `FAILURES=0`. Önce ve sonra motor görüntüleri 4. aşamada 10, 5. aşamada 7, 6. aşamada 15 ve 7. aşamada 5 sahnede karşılaştırıldı.
+- **Sıradaki iş 8. aşama.** iPhone XS Max üzerinde ölçüm yapılmadı. Gerçek cihazda kare süresi, takılma, bellek ve ısınmayı kontrol et. 4–7 için yeni derleme gerekecek.
+
+### 7. aşama — Hava ve atmosfer
+
+- `world/weather.gd` mevcut fırtınayı yerel sıcaklığa göre yağmur ve kara ayırır. Gün doğumunda nem ve kıyıya yakınlık sisi artırır. Rüzgâr kar ve yağmuru sürükler, bitkiler sallanır. Islak zemin yağıştan sonra nem oranına göre kurur. `world/coast.gdshader` su birikintilerini, damla halkalarını ve far yansımalarını gösterir. Islaklık görseldir. Lastik tutuşu, kar birikmesi, sıkışma ve erime korunur.
+- `world/mist.gdshader` araç çevresini daha açık bırakır. `drive/touch.gd` yaya ve araç modlarında en çok 312 yağmur çizgisini üç katmanda çizer. `game.gd` fırtına ışığını ve gecikmeli gök gürültüsünü yönetir. `art/field_rain.ogg` ve `art/field_thunder.ogg` kvgarlic saha kaydından çevrimdışı kesitlerdir. Lisans ve kaynak README.md içinde.
+- Karşılaştırmada arayüz gizlendi, konum ve fırtına gücü sabit tutuldu. Gölpınar (6326,-3004), kıyı (92,-163), dağ yolu (-4025,-1642). Piksel filtresi dört sahnede açık, birinde kapalıydı. `tests/check.gd` içinde atmosphere_tests 13 yeni kontrol içeriyor.
 
 ### 6. aşama — Araç çeşitliliği
 

@@ -99,6 +99,7 @@ func run():
 	breakable_tests(g)
 	await snow_tests(g,h)
 	weather_tests(g)
+	atmosphere_tests(g)
 	view_tests(g,h)
 	dust_tests(g)
 	g.hud=null
@@ -1027,3 +1028,43 @@ func fleet_tests():
 	var count=jam.solids.size()
 	Chunk.Fleet.queue(jam,at,dir,Vector3i(0,0,0))
 	test(count==jam.solids.size(),"unrelated routes never inherit the queue")
+
+func atmosphere_tests(g):
+	var w=preload("res://world/weather.gd").new()
+	w.reset(false)
+	w.storm=1.
+	w.strike_in=.1
+	var early=w.local_air(.11,0.,.8,.3)
+	test(not early and w.lightning>0. and w.thunder_due>1.,"distant lightning precedes thunder")
+	var sounds=0
+	for i in 120:
+		if w.local_air(.1,0.,.8,.3):sounds+=1
+	test(sounds==1 and w.lightning==0.,"one delayed rumble per strike")
+	test(w.rain==1. and w.wetness>.98,"warm rain soaks the road")
+	w.local_air(.1,.4,.8,.3)
+	test(is_equal_approx(w.rain,.6),"mixed precipitation shares the same front")
+	w.local_air(.1,1.,.8,.3)
+	test(w.rain==0. and w.wetness>.9,"snow suppresses rain without instant drying")
+	w.storm=0.
+	for i in 600:w.local_air(.1,0.,0.,.3)
+	test(w.wetness==0. and w.mist==0.,"dry air clears puddles and fog")
+	for i in 100:w.local_air(.1,0.,1.,.0)
+	test(w.mist>.7,"humid sunrise produces mist even without a storm")
+	w.follow(Vector2(8200,-45000),13.)
+	w.follow(Vector2(8200,-45000),27.)
+	test(w.travel==Vector2.ZERO,"changing zoom alone cannot move precipitation")
+	w.reset(false)
+	test(w.wetness==0. and w.mist==0. and w.thunder_due<0. and w.rain==0.,"new game clears weather effects")
+	test(g.rainfall.stream.loop and not g.thunder.stream.loop and g.thunder.stream.get_length()>10.,"recorded rain loops and thunder plays once")
+	g.on_action("free")
+	g.aim=L.xyz(Vector2(6326.122,-3003.68))
+	g.weather.storm=1.
+	g.weather.target=1.
+	g.weather.timer=999.
+	for i in 60:g.advance(.1)
+	g.paint()
+	test(g.hud.rain_count()>0 and g.hud.rain_count()<=g.hud.RAIN_PER_LAYER and g.veil.visible and g.scene.coast.get_shader_parameter("wetness")>.4,"rain rendering and wet road follow local weather")
+	g.hud.mode="foot"
+	test(g.hud.rain_count()>0,"rain on foot")
+	g.on_action("home")
+	test(not g.veil.visible and g.hud.rain_count()==0 and g.weather.thunder_due<0.,"menu clears the veil, drops and thunder")

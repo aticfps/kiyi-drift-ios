@@ -138,19 +138,18 @@ func draw_snow():
 	if count==0:return
 	var t=game.weather.clock
 	var scale_px=size.y/720.
-	var ppm=size.y/game.camera.size
-	var eye=Vector2(game.aim.x,game.aim.z*.8)
+	var eye=game.weather.travel*size.y
 	var texel=0.
 	if game.pixel.visible:texel=size.y/game.pixel.material.get_shader_parameter("lines")
 	var glow=.55+.45*(1.-game.night())
-	var drift=game.weather.wind.x*70.*scale_px
+	var drift=game.weather.drift*70.*scale_px
 	for i in count:
 		var layer=FLAKE_LAYERS[i%3]
 		var seed=fposmod(i*.6180339,1.)
 		var fall=(34.+30.*seed)*layer[3]*scale_px
 		var sway=(9.+8.*seed)*scale_px*sin(t*(.7+.6*seed)+i*1.7)
-		var x0=fposmod(i*149.81+t*drift*layer[3]+sway-eye.x*ppm*layer[0],size.x+24.)-12.
-		var y0=fposmod(i*57.17+t*fall-eye.y*ppm*layer[0],size.y+24.)-12.
+		var x0=fposmod(i*149.81+drift*layer[3]+sway-eye.x*layer[0],size.x+24.)-12.
+		var y0=fposmod(i*57.17+t*fall-eye.y*layer[0],size.y+24.)-12.
 		var col=Color(1.,1.,1.,layer[2]*(.75+.25*seed))*Color(glow,glow,glow*1.04,1.)
 		if texel>0.:
 			var side=texel*[1.,2.,2. if seed<.6 else 3.][i%3]
@@ -160,8 +159,41 @@ func draw_snow():
 			draw_circle(Vector2(x0,y0),r*2.,Color(col.r,col.g,col.b,col.a*.16),true,-1.,true)
 			draw_circle(Vector2(x0,y0),r,col,true,-1.,true)
 
+# One line batch per depth. Drift integrates wind so changing gusts do not
+# teleport the particles. Rain and existing flakes share the same front.
+const RAIN_PER_LAYER=104
+
+func rain_count()->int:
+	if mode!="drive" and mode!="foot":return 0
+	return int(game.weather.rain*RAIN_PER_LAYER)
+
+func draw_rain():
+	var count=rain_count()
+	if count==0:return
+	var w=game.weather
+	var scale_px=size.y/720.
+	var eye=w.travel*size.y
+	var texel=size.y/game.pixel.material.get_shader_parameter("lines") if game.pixel.visible else 1.
+	var light=.54+.46*(1.-game.night())
+	for layer in 3:
+		var lines=PackedVector2Array()
+		lines.resize(count*2)
+		var depth=.68+layer*.22
+		var offset=Vector2(w.drift*124.,w.clock*768.)*depth*scale_px-eye*depth
+		for i in count:
+			var id=i*3+layer
+			var x=fposmod(id*293.77+offset.x,size.x+48.)-24.
+			var y=fposmod(id*147.41+offset.y+sin(id*7.17)*151.,size.y+48.)-24.
+			var a=Vector2(x,y)
+			var length_px=(11.+10.*fposmod(id*.618,1.))*depth*scale_px
+			var end=a+Vector2(.32*w.wind.x*(1.+w.gust),1.)*length_px
+			lines[i*2]=(a/texel).floor()*texel
+			lines[i*2+1]=(end/texel).floor()*texel
+		draw_multiline(lines,Color(.76*light,.87*light,light,.28+.095*layer),maxf(1.,scale_px*(.86+layer*.29)))
+
 func _draw():
 	if not game:return
+	draw_rain()
 	draw_snow()
 	if mode=="foot":
 		foot_draw()

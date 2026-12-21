@@ -4,7 +4,14 @@ render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 // UV.x tags the surface (see world/batch.gd): 1 leaves, 2 needles, 3 rock, 4 grass, 5 street objects.
 // UV.y is a random value per object.
 varying vec3 up_normal;
+uniform vec2 breeze=vec2(0.);
 void vertex(){
+	// Leaves and grass only. Trunks, buildings and collision shapes stay fixed.
+	if(UV.x==1. || UV.x==2. || UV.x==4.){
+		float phase=VERTEX.x*.48+VERTEX.z*.32-breeze.x*2.2;
+		float sway=.75+.36*sin(phase)+.22*sin(phase*1.81);
+		VERTEX.x+=breeze.y*sway*(UV.x==1.?.147:.067);
+	}
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	up_normal=normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz);
 }
