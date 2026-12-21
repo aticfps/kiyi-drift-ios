@@ -49,6 +49,7 @@ var call_timer=.8
 var fx=preload("res://drive/effects.gd").new()
 var shake=0.
 var parts=[]
+var meter=preload("res://drive/meter.gd").new()
 
 func player(sample,vol):
 	var stream=AudioStreamPlayer.new()
@@ -319,6 +320,8 @@ func _physics_process(dt):
 	
 
 func _process(dt):
+	if paused:meter.pause()
+	else:meter.frame()
 	place_camera()
 	var near=1.-smoothstep(2.,43.,L.dist(sim.p))
 	rainfall.stream_paused=weather.rain<.005

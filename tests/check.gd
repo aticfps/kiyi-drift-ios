@@ -94,6 +94,7 @@ func run():
 	test(L.ground_kind(g.sim.p)==L.GRAVEL and g.scene.chunks.size()>=9,"start on a gravel road with the ground around it")
 	streaming_tests(g)
 	budget_tests(g)
+	meter_tests()
 	controls_tests(g,h)
 	walk_tests(g,h)
 	street_tests(g)
@@ -547,6 +548,16 @@ func streaming_tests(g):
 	print("Drove ",snappedf(g.sim.p.distance_to(pts[2]),1.)," m, frames without ground 60 m ahead: ",bare)
 	test(bare<60,"ground is ready ahead of the car")
 	g.restart()
+
+func meter_tests():
+	var m=preload("res://drive/meter.gd").new()
+	for i in 3600:m.frame(i*16667)
+	m.pause()
+	m.frame(900000000)
+	for i in range(1,1400):m.frame(900000000+i*33334)
+	test(m.minutes==1 and absf(m.first.fps-60.)<.2 and m.last.max<34.,"time in menus is not counted as a frame")
+	for i in range(1400,3500):m.frame(900000000+i*33334)
+	test(m.minutes==2 and absf(m.first.fps-60.)<.2 and m.last.fps<30.5 and m.last.p99>=33. and m.lines().size()==2,"the meter keeps the first minute beside the latest")
 
 # The car's local index must agree with a search through every obstacle, and spreading
 # work over frames must neither lose nor repeat anything.

@@ -222,6 +222,10 @@ func _draw():
 			box(rect,GOLD if i==0 else DARK)
 			label(rect.position+Vector2(18,29),options()[i][1],16,INK if i==0 else (TEAL if options()[i][0]=="snow" else WHITE))
 			arrow(rect.end-Vector2(24,22),0.,INK if i==0 else WHITE,.65)
+		if mode=="pause":
+			var rows=game.meter.lines()
+			box(Rect2(size.x-388,size.y-34-rows.size()*17,329,14+rows.size()*17),DARK)
+			for i in rows.size():label(Vector2(size.x-376,size.y-26-(rows.size()-1-i)*17),rows[i],11,WHITE if i==rows.size()-1 else GOLD)
 		return
 	draw_circle(Vector2(83,43),23,DARK,true,-1,true)
 	for dx in [-5,5]:draw_line(Vector2(83+dx,35),Vector2(83+dx,51),WHITE,4)

@@ -3,19 +3,37 @@
 ## ŞU ANKİ DURUM (en güncel; önce bunu oku)
 
 - **Build 15 TestFlight’ta aktif.** 21 Aralık 2026 saat 23.46’da (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #13](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50891742129) tek denemede `macos-26` üzerinde başarılı oldu. Kaynak `main` dalındaki `b63aa97`. Build 15'i tekrar gönderme.
-- **4, 5, 6 ve 7. aşamalar yalnızca `claude/amazing-bohr-8von8w` dalında.** Build 15 bu değişiklikleri içermiyor. Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 182 kontrol geçti, `FAILURES=0`. Önce ve sonra motor görüntüleri 4. aşamada 10, 5. aşamada 7, 6. aşamada 15 ve 7. aşamada 5 sahnede karşılaştırıldı.
-- **Sıradaki iş 8. aşama.** iPhone XS Max üzerinde ölçüm yapılmadı. Gerçek cihazda kare süresi, takılma, bellek ve ısınmayı kontrol et. 4–7 için yeni derleme gerekecek.
+- **4–8. aşamalar yalnızca `claude/amazing-bohr-8von8w` dalında.** Build 15 bu değişiklikleri içermiyor. Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
+- **Godot 4.8** ile 189 kontrol geçti, `FAILURES=0`.
+- **8. aşamanın kod tarafı bitti, cihaz ölçümü açık.** iPhone XS Max üzerinde hiçbir şey ölçülmedi. 60 FPS iddia etme. Yeni derleme gerekiyor.
 
 ### Yeni oturum için iş sırası
 
-Son oyun kodu [721ab88](https://github.com/aticfps/kiyi-drift-ios/commit/721ab884862cf856bc7d2af159a8300fc639515a). Çalışma dalının güncel ucundan devam et. 4. aşamada terk ediliş, 5’te kırsal yaşam, 6’da araç çeşitliliği, 7’de hava ve atmosfer tamamlandı. 8. aşama henüz başlamadı. Oyuncuyla kısa Türkçe konuş.
+1. **Cihaz ölçümü.** Yeni derleme oyuncuya ulaşınca 10 dakika kadar sürmesini, sonra duraklatıp sağ alttaki ölçüm kutusunun ekran görüntüsünü göndermesini iste. İlk dakika ile son dakika farkı ısınmayı gösterir. Bellek bu kutuda yok (dağıtım derlemesinde Godot statik belleği saymaz).
+2. **Sonuca göre.** Kare süresi sürekli yüksekse önce gölgelere bak (aşağıda). Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült.
+3. **Sonra önerilen sıra.** Komşu parçalardan taşan ağaçlar ve çıkmaz sokaklar, Yazıçay meydanı, gölgede kaybolan kümesler. Yeni bölge seçimi yapılmadı.
 
-1. **Başlangıç ölçümü.** Godot 4.8 ile aşağıdaki testleri çalıştır. 1453 tohumunda Gölpınar merkezinde açık hava ve gece sağanağını, dağ yolunda tipiyi, hızlı sürüşte yeni bölgeye ilk girişi ve aynı yoldan dönüşü karşılaştır. Araçtan inip binmeyi de dene.
-2. **Takılmanın kaynağını bul.** Kare sürelerinin medyanını, p95 ve p99 değerlerini, en uzun kareyi ve bellek tepesini kaydet. Bölge üretimi ile ana iş parçacığındaki sahne yükünü ayrı ölç. Aşağıdaki 80 ve 30 ms tahminleri cihazda ölçülmüş kare süreleri değil. Yağmur, sis ve yansımaları ayrı ayrı karşılaştır.
-3. **Ölçüme göre iyileştir.** En pahalı işlemi önce ele al. Aynı rota, kamera, hava ve grafik ayarlarıyla tekrar ölç. Sürüş, kar izleri, nesne yerleşimi ve görsel kaliteyi karşılaştır. 182 mevcut kontrolü ve eklenen testleri tekrar çalıştır.
-4. **Cihaz doğrulaması.** Yerel sonuçları ayrı raporla. iPhone XS Max erişimi yoksa cihaz ölçümünü açık bırak. TestFlight gerekiyorsa aşağıdaki dağıtım adımlarını ve onayları takip et. Telefonda uzun sürüşte ısınma ve kare süresi değişimini de kaydet.
-5. **Performanstan sonra önerilen sıra.** Önce komşu parçalardan taşan ağaçları ve çıkmaz sokakları, ardından Yazıçay meydanını ve gölgede kaybolan kümesleri ele al. Yeni bölge seçimi henüz yapılmadı.
+### 8. aşama — Performans
+
+- **Sorun:** dünya akarken ana iş parçacığı masaüstünde bile 36 ms'ye kadar duruyordu. Üç nedeni vardı: ev ağları köşe köşe ana iş parçacığında hazırlanıyordu, araba her parça gelişinde bütün dünyanın engellerini yeniden diziyordu, uzak parçalar toplu boşaltılıyordu.
+- **`world/world.gd`:** köşe hesabı işçide (`Settlement.prepare`). Hazır parça `jobs` kuyruğunda adım adım eklenir (zemin, 12 000 köşelik dilimler, evler tek tek), kare başına `BUDGET` 1,5 ms. 70 m'den yakın parça bütçe beklemez. Engeller en son ve topluca eklenir. Normal sürüşte çağrı başına bir uzak parça boşalır. `version` yalnız kameraya 125 m'den yakın değişimde artar. Kırılan nesneler `break_solids` / `mend_solids` ile bildirilir; `obstacles` listesini doğrudan değiştirme.
+- **`drive/handling.gd`:** yalnız 64 m içindeki engeller dizinlenir, 28 m'de bir yenilenir (`solids_near`). Yaya da aynı yolu kullanır. `L.road_at` %17 hızlandı, sonucu aynı.
+- **Ölçüm** (`tests/bench.gd`, masaüstü, OpenGL yüklemesi dahil, Karasu çevresinde 30 m/s, ana iş parçacığının akış süresi):
+
+  | | önce | sonra |
+  |---|---|---|
+  | p95 | 12,0 ms | 1,9 ms |
+  | p99 | 24,0 ms | 2,4 ms |
+  | en uzun | 34,3 ms | 5,9 ms |
+  | 4 ms'yi aşan kare (1500'de) | 125 | 1 |
+
+  Aynı yoldan dönüşte en uzun 36,1 → 5,1 ms. En yakın eksik zemin 142 m ötede. Bunlar kare süresi değil, iki sürümü karşılaştırma sayıları.
+- **Dünya değişmedi.** Karasu çevresindeki 49 parçanın parmak izi aynı (2590999263). Merkez, sanayi ve dağ görüntüleri eski sürümle piksel piksel aynı. Kıyıda yalnız dalgalar farklı (zamana bağlı). Parça üretimi hâlâ ~50 ms, işçide.
+- **Oyun döngüsü:** yoğun merkezde kare başına iki fizik adımı 1,4 → 1,3 ms. Sis, yağmur ve arayüzün yükü ölçüm gürültüsü düzeyinde. Yazılımsal çizicide çizim süresinin yarısından fazlası gölgeler (48 → 22 ms, gölgesiz). Telefonun GPU'sunda oran farklı olabilir. Gölge haritasını 1024 yapmak ~%8 kazandırıp gölge kenarlarını bozdu, 2048 bırakıldı. 1536 bir şey değiştirmiyor.
+- **Bellek:** gezilen her bölge kalıcı ~0,11 MB yol verisi bırakıyor. 516 bölgede +57 MB. Çok uzun oturumlar için `L.buckets` temizliği eklenebilir, şu an gerek yok.
+- **`drive/meter.gd`:** gerçek kare sürelerini ölçer, duraklat ekranında ilk ve son tamamlanan dakikayı gösterir. Menüde geçen süre sayılmaz.
+- `tests/check.gd` içindeki sürüş testi artık gerçeğin 4 katı hızında koşuyor. Önceden 17 kat hızlıydı ve sonucu ana iş parçacığının hızına bağlıydı.
+- Ölçüm komutu: `xvfb-run -a -s "-screen 0 1000x600x24" godot --rendering-driver opengl3 --audio-driver Dummy --path . --script res://tests/bench.gd`. `--headless` ile de çalışır, o zaman ağ yüklemesi sayılmaz.
 
 ### 7. aşama — Hava ve atmosfer
 
@@ -48,7 +66,7 @@ Son oyun kodu [721ab88](https://github.com/aticfps/kiyi-drift-ios/commit/721ab88
 
 ### Bilinen kusurlar ve düzeltilmesi gerekenler
 
-- **Performans:** bir bölgeye ilk girişte tek parça ~80 ms istasyon/mezarlık/sanayi yeri arıyor (kasaba başına bir kez, işçi iş parçacığında). Cihazda takılma yapıyor mu bakılmalı. `Civic.make_layout` kasaba başına ~30 ms.
+- **Performans:** bir bölgeye ilk girişte tek parça ~80 ms istasyon/mezarlık/sanayi yeri arıyor (kasaba başına bir kez, işçi iş parçacığında, kareyi durdurmuyor). `Civic.make_layout` kasaba başına ~30 ms.
 - Görüntü çekim sondaları ve araçlar oturumun geçici klasöründeydi, depoda yok. Yeni oturumda aynı mantıkla yeniden yazılmalı. Mantık: `coast.tscn`'i yükle, `g.on_action("free")`, `g.scene.update(p,999.)`, `g.scene.finish()`, `g.paint()`, `g.aim`/`g.camera` ayarla, `root.get_texture().get_image().save_png`. Çalıştırma: `xvfb-run ... --rendering-driver opengl3`. Sonra `~/.local/share/godot/app_userdata/Kıyı Drift/driver.cfg` silinmeli.
 - Kamera hep aynı yönden baktığı için bazı yapılar (durak, levha) çoğu yerde arkadan görünüyor. Sonda, ön yüzü kameraya bakan örneği seçmeli: spec'lerde `face` alanı var.
 - Kümesler ev gölgesinde koyu ve yeşilimsi görünebiliyor (kusur değil ama seçilmesi zor).
