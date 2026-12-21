@@ -456,3 +456,63 @@ static func taxi(b,c:Vector3,wear:float):
 	b.box(c+Vector3(-.2,1.5,0),Vector3(2.,.06,1.5),paint)
 	b.box(c+Vector3(-.2,1.62,0),Vector3(.5,.18,.2),Color("1c1d1e"))
 	for x in [-1.35,1.35]:b.box(c+Vector3(x,.32,0),Vector3(.62,.62,1.8),Color("1c1d1e"))
+
+# --- Alleys ------------------------------------------------------------------------
+# The lane through this lot: garden walls on both sides with a gate or two, fruit
+# trees leaning over, a rug-beating rail or a woodpile now and then. Local +X runs
+# along the lane; walls stand 3.3 m from its centre, the lane is 2.6 m to each side.
+static func alley(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,wear:float):
+	var b=chunk.shadow
+	var start=b.verts.size()
+	var old=b.tag
+	b.tag=Vector2(5.,0.)
+	var solids=[]
+	var trees=[]
+	var wall=Color(["c9b79a","b8a68c","d6c8ae","a99a86"][rng.randi_range(0,3)])*rng.randf_range(.9,1.04)
+	for side in [-1.,1.]:
+		var gate=rng.randf_range(-4.,4.)
+		var gap=-99. if rng.randf()<.3 else rng.randf_range(-4.5,4.5)
+		var x=-6.
+		while x<6.:
+			var run=1.5
+			var mid=x+run*.5
+			x+=run
+			if absf(mid-gate)<.8:
+				# Gate: a pair of piers and a faded metal leaf.
+				b.box(Vector3(mid,.95,side*3.3),Vector3(1.2,1.9,.05),Color(["4a6a5a","6a4a3a","5a5f66"][rng.randi_range(0,2)])*(1.-wear*.3))
+				continue
+			if absf(mid-gap)<.8 and wear>.45:
+				# A stretch has fallen into the lane.
+				for k in 3:b.box(Vector3(mid+rng.randf_range(-.6,.6),.12,side*rng.randf_range(2.2,3.)),Vector3(.4,.22,.3),wall*.85,Basis(Vector3.UP,rng.randf()*TAU))
+				continue
+			var h=rng.randf_range(1.5,1.9)
+			b.tag.x=1. if rng.randf()<.4 else 5.
+			b.box(Vector3(mid,h*.5,side*3.3),Vector3(run+.02,h,.28),wall)
+			b.box(Vector3(mid,h+.05,side*3.3),Vector3(run+.06,.1,.36),wall*.82)
+			b.tag.x=5.
+			solids.append(Vector3(mid,side*3.3,.45))
+		var extra=rng.randf()
+		if extra<.45:trees.append(Vector2(rng.randf_range(-4.,4.),side*5.))
+		elif extra<.6:
+			# Rug-beating rail in the yard.
+			var c=Vector3(rng.randf_range(-3.,3.),0,side*5.)
+			for dx in [-.9,.9]:b.box(c+Vector3(dx,.8,0),Vector3(.06,1.6,.06),Color("5d6266"))
+			b.box(c+Vector3(0,1.55,0),Vector3(1.9,.05,.05),Color("5d6266"))
+		elif extra<.75:
+			var c=Vector3(rng.randf_range(-3.,3.),0,side*4.6)
+			for k in 4:b.box(c+Vector3(0,.15+k*.25,0),Vector3(1.4,.24,.6),Color("7a5a3a")*rng.randf_range(.85,1.1))
+			solids.append(Vector3(c.x,c.z,.7))
+	# Litter and weeds along the foot of the walls.
+	b.tag.x=0.
+	for k in 4:
+		var c=Vector3(rng.randf_range(-5.5,5.5),.15,(2.9 if rng.randf()<.5 else -2.9))
+		b.box(c,Vector3(.4,.3+wear*.3,.35),Color("5d7a3c")*rng.randf_range(.8,1.1))
+	b.tag=old
+	b.place(start,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
+	for q in solids:
+		var w=p+Vector2(q.x,q.y).rotated(yaw)
+		chunk.solids.append(Vector3(w.x,w.y,q.z))
+	for t in trees:
+		var w=p+t.rotated(yaw)
+		Flora.broadleaf(b,rng,w,rng.randf_range(3.5,5.))
+		chunk.solids.append(Vector3(w.x,w.y,.3))

@@ -105,6 +105,12 @@ func neighbourhood():
 			var setback=absf(road[0])
 			# Deeper lots, inside blocks, take open uses only: yards, car parks, gardens.
 			var interior=setback>18.5
+			# A lot on an alley: the lane runs through it between garden walls.
+			if road[6]>1. and setback<6.8:
+				var lane=RandomNumberGenerator.new()
+				lane.seed=hash(Vector4i(town.cell.x,town.cell.y,i,j))^L.SEED^5309
+				Lots.alley(self,lane,p,atan2(road[5],road[4]),Decay.condition_at(p))
+				continue
 			if setback<6.8 or setback>34.:continue
 			var local=RandomNumberGenerator.new()
 			local.seed=hash(Vector4i(town.cell.x,town.cell.y,i,j))^L.SEED
@@ -179,6 +185,8 @@ func neighbourhood():
 
 func roadside():
 	for s in road_segments():
+		# Alleys carry no lamps or posts; their walls come with the lots.
+		if s[12]>1.:continue
 		var a=Vector2(s[0],s[1])
 		var b=Vector2(s[2],s[3])
 		var length=a.distance_to(b)

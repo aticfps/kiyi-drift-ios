@@ -217,7 +217,60 @@ static func make_edges(i:int,j:int)->Array:
 				var start=a.angle+k*TAU/12.
 				street(out,a,Vector2.from_angle(start)*radius,Vector2.from_angle(start+TAU/12.)*radius,kind)
 	dead_ends(out,a,kind)
+	alleys(out,a)
 	return out
+
+const ALLEY:=1.75
+
+# Alleys: narrow lanes through a block from one grid street to the parallel one, in the
+# built-up part of larger towns. They take one column of lots; the lots on either side
+# still face their streets, and the lane runs between garden walls.
+static func alleys(out:Array,town:Dictionary):
+	if town.size<2:return
+	var wanted=[0,0,2,5][town.size]
+	var kind=GRAVEL if town.style in ["coast","timber"] else DIRT
+	var made=0
+	var streets=out.filter(func(e):return e.id.z>=10 and e.get("narrow",1.)==1.)
+	for e in streets:
+		if made>=wanted:return
+		var pts:PackedVector2Array=e.pts
+		var a=(pts[0]-town.p).rotated(-town.angle)/13.
+		var b=(pts[-1]-town.p).rotated(-town.angle)/13.
+		var along=0 if absf(b.x-a.x)>absf(b.y-a.y) else 1
+		if absf(a[1-along]-b[1-along])>.02:continue
+		var line=a[1-along]
+		if absf(line-roundf(line))>.02:continue
+		for n in range(ceili(minf(a[along],b[along]))+1,floori(maxf(a[along],b[along]))):
+			if made>=wanted:return
+			if hash2(town.cell.x*61+n,town.cell.y*61+int(line),e.id.z+410)>.3:continue
+			for side in [-1.,1.]:
+				var start=Vector2.ZERO
+				start[along]=n
+				start[1-along]=line
+				var step=Vector2.ZERO
+				step[1-along]=side
+				var end=start+step*3.
+				var tip=town.p+(end*13.).rotated(town.angle)
+				if (end*13.).length()>town.radius*.75:continue
+				# The far end must land on another street.
+				var target=null
+				for other in streets:
+					if other!=e and polyline_distance(other.pts,tip)<.5:target=other
+				if target==null:continue
+				var clear=true
+				for k in range(1,6):
+					var q=town.p+((start+step*k*.5)*13.).rotated(town.angle)
+					for other in out:
+						if other!=e and other!=target and polyline_distance(other.pts,q)<19.:
+							clear=false
+							break
+					if not clear:break
+				if not clear:continue
+				var before=out.size()
+				street(out,town,(start*13.).rotated(town.angle),(end*13.).rotated(town.angle),kind,ALLEY)
+				if out.size()>before:
+					made+=1
+					break
 
 # Short dead-end streets from a grid street into the open side of a block, the way
 # later plots were reached. They run on lot grid lines, so the lots beside them face
@@ -284,7 +337,9 @@ static func polyline_distance(pts:PackedVector2Array,p:Vector2)->float:
 		best=minf(best,p.distance_to(pts[k]+ab*t))
 	return best
 
-static func street(out:Array,town:Dictionary,start:Vector2,end:Vector2,kind:int):
+# narrow > 1 makes an alley: distances across it are stretched by that factor, so the
+# ground paint, the car's grip, lot setbacks and clearances all see a narrower lane.
+static func street(out:Array,town:Dictionary,start:Vector2,end:Vector2,kind:int,narrow:=1.):
 	var n=ceili(start.distance_to(end)/15.)
 	var points=PackedVector2Array()
 	var heights=PackedFloat32Array()
@@ -295,7 +350,7 @@ static func street(out:Array,town:Dictionary,start:Vector2,end:Vector2,kind:int)
 		if k>0 and absf(h-heights[k-1])>.22*p.distance_to(points[k-1]):return
 		points.append(p)
 		heights.append(h)
-	out.append({"id":Vector3i(town.cell.x,town.cell.y,10+out.size()),"pts":points,"hs":heights,"kind":kind})
+	out.append({"id":Vector3i(town.cell.x,town.cell.y,10+out.size()),"pts":points,"hs":heights,"kind":kind,"narrow":narrow})
 
 static func build_region(r:Vector2i):
 	for dx in range(-1,2):
@@ -323,7 +378,7 @@ static func add_edge(e):
 		var kind=e.kind
 		var mid=(a+b)*.5
 		if (urban_start and mid.distance_to(pts[0])<120.) or (urban_end and mid.distance_to(pts[-1])<120.):kind=PAVING
-		var seg=PackedFloat32Array([a.x,a.y,b.x,b.y,hs[k],hs[k+1],kind,arc,float(e.id.z>=10),e.id.x,e.id.y,e.id.z])
+		var seg=PackedFloat32Array([a.x,a.y,b.x,b.y,hs[k],hs[k+1],kind,arc,float(e.id.z>=10),e.id.x,e.id.y,e.id.z,e.get("narrow",1.)])
 		arc+=a.distance_to(b)
 		var lo=(Vector2(minf(a.x,b.x),minf(a.y,b.y))-Vector2(33,33))/BUCKET
 		var hi=(Vector2(maxf(a.x,b.x),maxf(a.y,b.y))+Vector2(33,33))/BUCKET
@@ -356,7 +411,7 @@ static func segments_near(p:Vector2)->Array:
 # Nearest road: [signed distance, kind, bed height, arc length, direction x, direction y].
 # Distance is 999 when no road is within reach.
 static func road_at(p:Vector2)->PackedFloat32Array:
-	var best=PackedFloat32Array([999.,-1.,0.,0.,1.,0.])
+	var best=PackedFloat32Array([999.,-1.,0.,0.,1.,0.,1.])
 	var best_d=999.
 	var main_d=999.
 	var main_h=0.
@@ -366,7 +421,7 @@ static func road_at(p:Vector2)->PackedFloat32Array:
 		var ab=b-a
 		var t=clampf((p-a).dot(ab)/maxf(ab.length_squared(),.0001),0.,1.)
 		var q=a+ab*t
-		var dist=p.distance_to(q)
+		var dist=p.distance_to(q)*s[12]
 		if s[8]==0. and dist<main_d:
 			main_d=dist
 			main_h=lerpf(s[4],s[5],t)
@@ -374,7 +429,7 @@ static func road_at(p:Vector2)->PackedFloat32Array:
 			best_d=dist
 			var dir=ab.normalized()
 			var sgn=1. if dir.cross(p-a)>=0. else -1.
-			best=PackedFloat32Array([dist*sgn,s[6],lerpf(s[4],s[5],t),s[7]+ab.length()*t,dir.x,dir.y])
+			best=PackedFloat32Array([dist*sgn,s[6],lerpf(s[4],s[5],t),s[7]+ab.length()*t,dir.x,dir.y,s[12]])
 	# Local streets follow the levelled town pad. The through road keeps
 	# its continuous bed across every crossing, even at a change of surface.
 	if best_d<main_d and best_d<20. and main_d<32.:
