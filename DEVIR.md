@@ -10,7 +10,8 @@ Sonraki oturum için. Oyuncuyla kısa Türkçe konuş. Her main birleştirmesi v
   - Araba 2,5 m/s altındayken **İN** düğmesi çıkar. Haritanın her yerinde yürünür, düşman ve silah yoktur (`drive/ambush.gd` içindeki `roam` modu). Arabanın yanında **BİN** ile dönülür. Yürümek hikâye kaydını değiştirmez.
 - Yeni modeller `world/flora.gd` içinde: çam, yapraklı ağaç, köşeli kayalar.
   - Kar, sonbahar rengi, kışın yaprak dökme ve yosun `world/objects.gdshader` içinde mevsime göre hesaplanır. Yüzey türü `Batch.tag` ile UV'ye yazılır.
-- Yağan kar yeniden 2B oldu (oyuncunun isteği). `drive/touch.gd` içindeki `snow_flakes()` ekrana düz taneler çizer. 3B `world/snowfall.*` silindi.
+- Yağan kar yeniden 2B oldu (oyuncunun isteği). 3B `world/snowfall.*` silindi. `drive/touch.gd` `draw_snow()` üç katmanlı tanelerle çizer.
+- Biriken kar (oyuncunun isteği): `world/weather.gd` fırtına (`storm`) ve taze kar (`fresh`, 0..1) tutar. `L.snow(p,winter,fresh)` kar çizgisini `fresh*75` aşağı indirir; aynı terim `fresh` uniform'u ile zemin ve nesne shader'larında var. `snowpack.fill` izleri karo karo doldurur. `game.car_snow` araba shader'ında `snow_on`.
 - Testler: 90 PASS, `FAILURES=0`.
 
 ## Derleme durumu
@@ -35,7 +36,7 @@ Sonraki oturum için. Oyuncuyla kısa Türkçe konuş. Her main birleştirmesi v
   - `L.mountain` batıda (x<-150) sırtlar çizer. Yolun 10 m yakınında alçak kalır, böylece kamera kırpılmaz. `L.alpine` yüksek zeminde kar çizgisini aşağı indirir; aynı terim iki shader'da da var.
   - Harita batıya x=-418'e kadar genişledi. z<176'da batı sınırı hâlâ -179 (`L.outside`, `L.keep_in`).
   - Kırılabilir nesneler: fidanlar, işaret direkleri, kavşak tabelası ve yangın kulesi `settlement.topple` ile devrilir (`strength` alanı). Odun yığınları yeni `pile` türüyle dağılır.
-- Testler: 102 PASS, `FAILURES=0`. Sahne yükleme süresi bu makinede yaklaşık 1,6 sn'den 2,4 sn'ye çıktı.
+- Testler: 109 PASS, `FAILURES=0`. Sahne yükleme süresi bu makinede yaklaşık 1,6 sn'den 2,4 sn'ye çıktı.
 
 ## Yapılacaklar
 

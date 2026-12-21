@@ -418,6 +418,47 @@ func forest_region():
 			held=held and not L.outside(sim.p)
 	test(held,"western region is walled in")
 
+func weather_tests(g,dt:float):
+	var w=preload("res://world/weather.gd").new()
+	var valley=Vector2(L.road(240.),240.)
+	w.reset(true)
+	w.timer=999.
+	for i in 1200:w.tick(.1,0.)
+	test(w.fresh>.9 and L.snow(valley,0.,w.fresh)>.6 and L.snow(valley,0.)<.01,"storm snow builds up down the valley")
+	w.target=0.
+	w.timer=999.
+	for i in 2400:w.tick(.1,0.)
+	test(w.fresh==0. and w.storm==0.,"fresh snow melts after the storm")
+	var turns=0
+	var was=w.target>0.
+	for i in 30000:
+		w.tick(.1,1.)
+		if (w.target>0.)!=was:
+			turns+=1
+			was=w.target>0.
+	test(turns>8,"storms come and go")
+	var pack=g.sim.pack
+	pack.clear()
+	pack.press(Vector2i(800,1600),250)
+	var at=Vector2(100.06,200.06)
+	var deep=pack.packed_at(at)
+	for i in 6000:pack.fill(.03,dt)
+	test(deep>.9 and pack.packed_at(at)<deep*.6,"falling snow fills the ruts")
+	pack.clear()
+	g.weather.reset(true)
+	g.sim.reset(Vector2(L.road(330.),330.),0.)
+	g.aim=L.xyz(g.sim.p)
+	g.car_snow=0.
+	for i in 6000:g.advance(dt)
+	var coat=g.car_snow
+	g.sim.v=Vector2(0,-22.)
+	for i in 600:g.advance(dt)
+	test(coat>.6 and g.car_snow<coat-.3,"snow settles on the parked car and blows off")
+	g.paint()
+	test(g.car.panels.material.get_shader_parameter("snow_on")==g.car_snow and g.scene.coast.get_shader_parameter("fresh")==g.weather.fresh,"weather reaches the shaders")
+	g.on_action("restart")
+	test(g.car_snow==0.,"restart clears the car")
+
 func yaw_test(pos:Vector2,counter:bool)->float:
 	var car=Handling.new()
 	car.reset(pos,0.)
@@ -447,10 +488,10 @@ func tyre_tests(g,dt):
 	test(g.snow_start and not g.paused and not g.story and g.chapter==saved and L.snow(g.sim.p,0.)>.99,"snow shortcut leaves story untouched")
 	g._process(1./60.)
 	test(h.snow_flakes()>100,"snow falls in the pass")
-	var in_pass=g.sim.p
-	g.sim.p=Vector2(0,60)
+	var in_pass=g.aim
+	g.aim=L.xyz(Vector2(0,60))
 	test(h.snow_flakes()==0,"no snow on the coast")
-	g.sim.p=in_pass
+	g.aim=in_pass
 	var start=g.sim.p
 	var at=Vector2.ZERO
 	var wheel=Vector2.ZERO
@@ -474,6 +515,7 @@ func tyre_tests(g,dt):
 	test(absf(pack.atlas.get_pixelv(pixel).r-track)<.01,"track texture aligned with physics")
 	g.on_action("restart")
 	test(g.sim.p==start and pack.tiles.is_empty() and g.dust.ice.visible_instance_count==0,"restart restores fresh powder")
+	weather_tests(g,dt)
 	g.on_action("home")
 
 func sandbox_walk(g,h,dt):

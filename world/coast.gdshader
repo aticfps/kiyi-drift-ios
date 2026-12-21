@@ -11,6 +11,7 @@ uniform vec2 heading=vec2(0.,-1.);
 uniform vec2 street=vec2(1.);
 uniform vec4 flash=vec4(0.);
 uniform float winter=0.;
+uniform float fresh=0.;
 uniform float fall=0.;
 // Lowers the glint threshold when 3D is drawn below panel resolution, so sparkles survive upscaling.
 uniform float sparkle=0.;
@@ -66,7 +67,7 @@ void fragment(){
 		float dist=abs(p.x-curve+.55*(broad.b-.5));
 		// Same alpine term as world/land.gd alpine(): high western ground holds snow.
 		float wild=smoothstep(-150.,-215.,p.x);
-		float frost=smoothstep(264.,322.,p.y+9.*sin(p.x*.07)+winter*117.+wild*max(0.,pos.y-20.)*3.2+21.*(broad.g-.5)+6.*(fine.r-.5));
+		float frost=smoothstep(264.,322.,p.y+9.*sin(p.x*.07)+winter*117.+wild*max(0.,pos.y-20.)*3.2+fresh*75.+21.*(broad.g-.5)+6.*(fine.r-.5));
 		vec3 pasture=mix(vec3(.31,.435,.243),vec3(.63,.41,.18),fall)+.24*(broad.r-.5)+.16*(fine.g-.5);
 		// Needle litter and moss under the Karaçam forest, bare rock on steep mountain faces.
 		float woods=smoothstep(22.,40.,curve-p.x)*smoothstep(184.,200.,p.y);
@@ -143,7 +144,7 @@ void light(){
 	}
 	float ndl=dot(NORMAL,LIGHT);
 	float br=clamp(.987+(ndl-.692)*.77,.46,1.18);
-	vec3 shade=mix(vec3(.252,.258,.336),vec3(.37,.485,.68),smoothstep(264.,322.,pos.z+winter*117.+smoothstep(-150.,-215.,pos.x)*max(0.,pos.y-20.)*3.2));
+	vec3 shade=mix(vec3(.252,.258,.336),vec3(.37,.485,.68),smoothstep(264.,322.,pos.z+winter*117.+smoothstep(-150.,-215.,pos.x)*max(0.,pos.y-20.)*3.2+fresh*75.));
 	vec3 shadow=mix(shade,vec3(1.025,1.,.955),ATTENUATION);
 	DIFFUSE_LIGHT+=br*shadow*lighting;
 }

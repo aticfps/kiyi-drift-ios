@@ -14,7 +14,7 @@ void fragment(){
 	if(kind>.5){
 		float lum=dot(c,vec3(.3,.59,.11));
 		// Same snow line as the ground in world/coast.gdshader, with a ragged edge.
-		float line=smoothstep(264.,322.,pos.z+9.*sin(pos.x*.07)+winter*117.+smoothstep(-150.,-215.,pos.x)*max(0.,pos.y-20.)*3.2+7.*sin(pos.x*.37+pos.z*.29)+4.*sin(pos.x*1.3-pos.z*.9));
+		float line=smoothstep(264.,322.,pos.z+9.*sin(pos.x*.07)+winter*117.+smoothstep(-150.,-215.,pos.x)*max(0.,pos.y-20.)*3.2+fresh*75.+7.*sin(pos.x*.37+pos.z*.29)+4.*sin(pos.x*1.3-pos.z*.9));
 		if(kind<1.5){
 			vec3 autumn=mix(vec3(.86,.46,.13),vec3(.72,.2,.11),UV.y);
 			autumn=mix(autumn,vec3(.88,.7,.2),step(.78,UV.y));

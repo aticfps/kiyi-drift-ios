@@ -23,6 +23,8 @@ var misfire:=false
 var energy:=0.
 var struck:=Vector3.ZERO
 var winter:=0.
+# Storm snow lying on top, 0..1 (world/weather.gd).
+var fresh:=0.
 var pack=preload("res://drive/snowpack.gd").new()
 var powder:=0.
 var frost:=0.
@@ -211,8 +213,8 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	# Separate front and rear contacts so crossing the verge changes grip progressively.
 	var front=p+f*1.46
 	var rear=p-f*1.42
-	var sf=L.snow(front,winter)
-	var sr=L.snow(rear,winter)
+	var sf=L.snow(front,winter,fresh)
+	var sr=L.snow(rear,winter,fresh)
 	frost=(sf+sr)*.5
 	var df=loose_depth(front,sf)
 	var dr=loose_depth(rear,sr)

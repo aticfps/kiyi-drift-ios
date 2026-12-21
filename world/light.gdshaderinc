@@ -6,6 +6,8 @@ uniform vec2 heading=vec2(0.,-1.);
 uniform vec2 street=vec2(1.);
 uniform vec4 flash=vec4(0.);
 uniform float winter=0.;
+// Storm snow lying on top (world/weather.gd); moves the snow line down by fresh*75.
+uniform float fresh=0.;
 uniform float fall=0.;
 void light(){
 	vec2 rel=pos.xz-lamp.xz;

@@ -26,7 +26,7 @@ PASS forest and mountain region names
 PASS snow holds on high ground in summer
 PASS drive the forest track to the logging camp
 PASS western region is walled in
-SCENE_READY ms=2408 solids=2377
+SCENE_READY ms=2467 solids=2377
 Menu home (896.0, 414.0) true
 PASS minor bump uses single recorded panel impact
 PASS chatter suppressed
@@ -44,10 +44,17 @@ PASS snow falls in the pass
 PASS no snow on the coast
 PASS clear run into powder
 PASS snow chunks replace beach spray
-Printed depth 0.91764705882353 center 0.0 residual 0.21376470588235
+Printed depth 0.92156862745098 center 0.0 residual 0.2121568627451
 PASS four wheels compress snow and reduce resistance on retrace
 PASS track texture aligned with physics
 PASS restart restores fresh powder
+PASS storm snow builds up down the valley
+PASS fresh snow melts after the storm
+PASS storms come and go
+PASS falling snow fills the ruts
+PASS snow settles on the parked car and blows off
+PASS weather reaches the shaders
+PASS restart clears the car
 PASS landscape menu
 PASS story hidden from sandbox menu
 PASS free drive
@@ -92,8 +99,8 @@ foot (-28.35107, 157.8494) hp 6 foes 0 goal (-27.52293, 164.2) ammo 6
 PASS shooters defeated and radio recovered
 PASS same car and chapter after reboarding
 Chapter 2 (-12.43146, 212.4692)
-Chapter 3 (39.71643, 299.0443)
-Chapter 4 (1.733147, 418.157)
+Chapter 3 (39.8168, 299.0677)
+Chapter 4 (1.764823, 418.0829)
 PASS continuous story drive across all regions
 PASS free exploration after story
 PASS recovered radio persists on story resume

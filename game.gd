@@ -5,6 +5,9 @@ var scene=preload("res://world/scenery.gd").new()
 var car=preload("res://drive/coupe.gd").new()
 var dust=preload("res://drive/cloud.gd").new()
 var birds=preload("res://world/gulls.gd").new()
+var weather=preload("res://world/weather.gd").new()
+# Snow settled on the car, 0..1.
+var car_snow=0.
 var camera=Camera3D.new()
 var light=DirectionalLight3D.new()
 var aim=Vector3.ZERO
@@ -159,6 +162,8 @@ func restart(beach=false):
 	total_slide=0.
 	shake=0.
 	car.panels.repair()
+	weather.reset(snow_start)
+	car_snow=0.
 	for part in parts:
 		part[0].hide()
 		part[2]=0.
@@ -340,6 +345,17 @@ func advance(dt):
 	var blend=smoothstep(.73,1.,cycle)
 	sim.winter=lerpf(frozen[season],frozen[(season+1)%4],blend)
 	leaves=lerpf(autumn[season],autumn[(season+1)%4],blend)
+	weather.tick(dt,sim.winter)
+	sim.fresh=weather.fresh
+	var falling=snowfall()
+	if falling>.02:sim.pack.fill(falling*.022,dt)
+	# Snow settles on the parked car and blows off once it gets going.
+	var speed=sim.v.length()
+	car_snow=clampf(car_snow+dt*(falling/55.-maxf(0.,speed-5.)*.012-(1./240. if falling<.02 else 0.)),0.,1.)
+
+# Strength of falling snow where the camera looks.
+func snowfall()->float:
+	return weather.storm*L.snowing(Vector2(aim.x,aim.z),sim.winter)
 
 func night()->float:
 	return 1.-smoothstep(-.3,.05,sin(cycle*TAU))
@@ -392,6 +408,7 @@ func paint():
 	if ambush.active and not ambush.roam:
 		sun*=Vector3(.89,.82,.8)
 	foot_light()
+	car.panels.material.set_shader_parameter("snow_on",car_snow)
 	dust.set_light(sun)
 	pixel.material.set_shader_parameter("haze",Vector3(.78,.83,.92)*sun)
 	for m in lit():
@@ -399,6 +416,7 @@ func paint():
 		m.set_shader_parameter("lamp",L.xyz(sim.p))
 		m.set_shader_parameter("heading",Vector2.UP.rotated(sim.yaw))
 		m.set_shader_parameter("winter",sim.winter)
+		m.set_shader_parameter("fresh",weather.fresh)
 		m.set_shader_parameter("fall",leaves)
 
 func lit():

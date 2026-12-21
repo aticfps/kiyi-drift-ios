@@ -7,7 +7,11 @@ const int MAX_DENTS=20;
 uniform vec4 dent_at[MAX_DENTS];
 uniform vec4 dent_dir[MAX_DENTS];
 uniform int dents=0;
+// Snow settled on the car, 0..1. Lies on the roof, bonnet and boot first.
+uniform float snow_on=0.;
 varying vec3 paint;
+varying float facing;
+varying vec3 rest;
 
 vec4 dent(vec3 p){
 	vec3 shift=vec3(0.);
@@ -43,7 +47,17 @@ void vertex(){
 		paint=mix(COLOR.rgb,vec3(.18824,.17255,.16863),smoothstep(.08,.75,burn)*CUSTOM0.w);
 	}
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	facing=normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz).y;
+	rest=VERTEX;
 }
 void fragment(){
-	ALBEDO=paint;
+	vec3 c=paint;
+	if(snow_on>.001){
+		vec3 cell=floor(rest*9.);
+		float grain=fract(sin(dot(cell,vec3(12.99,78.23,37.71)))*43758.55);
+		float drift=.5+.5*sin(rest.x*3.1+rest.z*2.3);
+		float cover=smoothstep(.48,.78,facing+.25*snow_on+.15*drift)*smoothstep(grain*.85,grain*.85+.15,snow_on*1.25);
+		c=mix(c,vec3(.88,.92,.98)*(.94+.06*grain),cover);
+	}
+	ALBEDO=c;
 }

@@ -131,22 +131,49 @@ func arrow(p,angle,col,scale_factor=1.):
 	for v in [Vector2(-6,-10),Vector2(5,0),Vector2(-6,10)]:pts.append(p+v.rotated(angle)*scale_factor)
 	draw_polyline(pts,col,4.,true)
 
+const MAX_FLAKES:=330
+# Three depths of flakes: parallax against the ground, size, opacity, fall speed.
+const FLAKE_LAYERS:=[[.78,.55,.45,.55],[.9,.85,.68,.8],[1.05,1.35,.9,1.15]]
+
 func snow_flakes()->int:
-	if mode!="drive" or game.sim.p.y<=125.:return 0
-	return int(game.L.snow(game.sim.p,game.sim.winter)*105.)
+	if mode!="drive" and mode!="foot":return 0
+	return int(game.snowfall()*MAX_FLAKES)
+
+# Falling snow is drawn flat over the view. Flakes stay put in the world as the camera
+# moves, sway in the wind and fall at three depths. In pixel view they snap to the grid.
+func draw_snow():
+	var count=snow_flakes()
+	if count==0:return
+	var t=game.weather.clock
+	var scale_px=size.y/720.
+	var ppm=size.y/game.camera.size
+	var eye=Vector2(game.aim.x,game.aim.z*.8)
+	var texel=0.
+	if game.pixel.visible:texel=size.y/game.pixel.material.get_shader_parameter("lines")
+	var glow=.55+.45*(1.-game.night())
+	var drift=game.weather.wind.x*70.*scale_px
+	for i in count:
+		var layer=FLAKE_LAYERS[i%3]
+		var seed=fposmod(i*.6180339,1.)
+		var fall=(34.+30.*seed)*layer[3]*scale_px
+		var sway=(9.+8.*seed)*scale_px*sin(t*(.7+.6*seed)+i*1.7)
+		var x0=fposmod(i*149.81+t*drift*layer[3]+sway-eye.x*ppm*layer[0],size.x+24.)-12.
+		var y0=fposmod(i*57.17+t*fall-eye.y*ppm*layer[0],size.y+24.)-12.
+		var col=Color(1.,1.,1.,layer[2]*(.75+.25*seed))*Color(glow,glow,glow*1.04,1.)
+		if texel>0.:
+			var side=texel*[1.,2.,2. if seed<.6 else 3.][i%3]
+			draw_rect(Rect2(Vector2(floorf(x0/texel),floorf(y0/texel))*texel,Vector2(side,side)),col)
+		else:
+			var r=(1.5+1.6*seed)*layer[1]*scale_px
+			draw_circle(Vector2(x0,y0),r*2.,Color(col.r,col.g,col.b,col.a*.16),true,-1.,true)
+			draw_circle(Vector2(x0,y0),r,col,true,-1.,true)
 
 func _draw():
 	if not game:return
+	draw_snow()
 	if mode=="foot":
 		foot_draw()
 		return
-	# Falling snow is drawn flat over the view, drifting against the car's motion.
-	var flakes=snow_flakes()
-	var t=game.sim.elapsed
-	for i in flakes:
-		var x0=fposmod(i*149.81+t*24.+11.*sin(i+t)-game.sim.p.x*7.,size.x)
-		var y0=fposmod(i*57.17+t*(39.+i%27)-game.sim.p.y*7.,size.y)
-		draw_circle(Vector2(x0,y0),.6+.32*(i%4),Color(1.,1.,1.,.76),true,-1.,true)
 	var h=size.y*.5
 	var x=size.x*.5
 	if mode!="drive":

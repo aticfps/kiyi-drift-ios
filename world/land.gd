@@ -40,8 +40,18 @@ static func slope(p:Vector2) -> Vector2:
 static func road(z:float)->float:
 	return -9.-28.*sin((z-94.)*.022)+.10*(z-94.)
 
-static func snow(p:Vector2,winter:float)->float:
-	return smoothstep(264.,322.,p.y+9.*sin(p.x*.07)+winter*117.+alpine(p.x,y(p)))
+# Fresh snow from a storm brings the line this far down the valley.
+const FRESH_REACH:=75.
+
+static func chill(p:Vector2,winter:float)->float:
+	return p.y+9.*sin(p.x*.07)+winter*117.+alpine(p.x,y(p))
+
+static func snow(p:Vector2,winter:float,fresh:=0.)->float:
+	return smoothstep(264.,322.,chill(p,winter)+fresh*FRESH_REACH)
+
+# Where a storm falls as snow: a band below the lying snow line, the ground it can whiten.
+static func snowing(p:Vector2,winter:float)->float:
+	return smoothstep(180.,240.,chill(p,winter))
 
 # High ground in the western mountains holds snow further south. The ground and object
 # shaders use the same term from the drawn height.

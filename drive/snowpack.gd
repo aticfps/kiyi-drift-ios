@@ -13,6 +13,7 @@ var last=[]
 
 func clear():
 	tiles.clear()
+	owed.clear()
 	dirty.clear()
 	last.clear()
 	origin=Vector2i(999,999)
@@ -82,3 +83,22 @@ func upload(material,p:Vector2,dt:float):
 	dirty.clear()
 	texture.update(atlas)
 	cooldown=1./24.
+
+# Falling snow fills the ruts. One tile per call, so the cost is spread over frames;
+# `rate` is the share of a rut filled per second. Small steps would vanish in 8-bit
+# rounding, so each tile saves up its share and applies it in larger steps.
+var fill_cursor:=0
+var owed={}
+func fill(rate:float,dt:float):
+	if tiles.is_empty() or rate<=0.:return
+	fill_cursor=(fill_cursor+1)%tiles.size()
+	var key=tiles.keys()[fill_cursor]
+	var share=owed.get(key,0.)+rate*dt*tiles.size()
+	if share<.04:
+		owed[key]=share
+		return
+	owed.erase(key)
+	var img=Image.create_from_data(N,N,false,Image.FORMAT_R8,tiles[key])
+	img.adjust_bcs(clampf(1.-share,0.,1.),1.,1.)
+	tiles[key]=img.get_data()
+	dirty[key]=true
