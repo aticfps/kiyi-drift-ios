@@ -96,6 +96,7 @@ func neighbourhood():
 	var town=L.nearest_node(origin+Vector2.ONE*32.)
 	if town.is_empty() or town.p.distance_to(origin+Vector2.ONE*32.)>town.radius+46.:return
 	var c=((origin+Vector2.ONE*32.-town.p).rotated(-town.angle)/13.).round()
+	var plaza=Lots.square_lot(town)
 	for i in range(int(c.x)-4,int(c.x)+5):
 		for j in range(int(c.y)-4,int(c.y)+5):
 			var p=town.p+Vector2(i,j).rotated(town.angle)*13.
@@ -108,6 +109,9 @@ func neighbourhood():
 			var local=RandomNumberGenerator.new()
 			local.seed=hash(Vector4i(town.cell.x,town.cell.y,i,j))^L.SEED
 			var yaw=atan2(road[5],road[4])+(PI if road[0]>0. else 0.)
+			if Vector2i(i,j)==plaza:
+				Lots.main_square(self,local,p,yaw,town,Decay.condition_at(p))
+				continue
 			# Corners of the core, too tight for a building, become small squares.
 			if setback<10.6:
 				if town.size>=2 and p.distance_to(town.p)<town.radius*.7 and local.randf()<.6:

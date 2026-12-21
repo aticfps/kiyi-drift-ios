@@ -8,6 +8,7 @@ extends RefCounted
 const L=preload("res://world/land.gd")
 const Flora=preload("res://world/flora.gd")
 const Street=preload("res://world/street.gd")
+const Identity=preload("res://world/identity.gd")
 
 const KINDS_RICH=["park","park","garden","parking","playground"]
 const KINDS_POOR=["parking","garages","ruin","ruin","garden"]
@@ -177,7 +178,23 @@ static func square(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,paved:boo
 	var old=b.tag
 	b.tag=Vector2(1.,0.)
 	var stone=Color("c4b49a")*rng.randf_range(.9,1.04)
-	var tree=false
+	piece(b,kind,rng,stone,wear)
+	var tree=kind=="planter"
+	b.tag=old
+	b.place(start,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(q))
+	if kind=="planter":
+		chunk.solids.append(Vector3(q.x,q.y,1.05))
+		for x in [-1.7,1.7]:
+			var at=q+Vector2(x,.2).rotated(yaw)
+			if absf(L.road_at(at)[0])>=5.2:chunk.solids.append(Vector3(at.x,at.y,.5))
+	else:
+		chunk.solids.append(Vector3(q.x,q.y,radius*.85))
+	if tree:Flora.broadleaf(b,rng,q,rng.randf_range(4.5,6.5))
+
+# One piece of square furniture at the local origin, +Z to the front.
+static func piece(b,kind:String,rng:RandomNumberGenerator,stone:Color,wear:float):
+	var old=b.tag
+	b.tag=Vector2(1.,0.)
 	match kind:
 		"fountain":
 			for k in 8:
@@ -222,7 +239,6 @@ static func square(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,paved:boo
 				var s=b.verts.size()
 				bench(b,Vector3.ZERO)
 				b.place(s,Vector3.ZERO,Basis(Vector3.UP,PI*.5*signf(x)),at)
-			tree=true
 		"cesme":
 			b.box(Vector3(0,1.1,0),Vector3(1.6,2.2,.8),stone)
 			b.box(Vector3(0,2.3,0),Vector3(1.9,.2,1.),stone*.92)
@@ -232,12 +248,211 @@ static func square(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,paved:boo
 			b.box(Vector3(0,.25,.75),Vector3(1.3,.5,.7),stone*.96)
 			b.box(Vector3(0,.48,.75),Vector3(1.1,.04,.5),Color("4b6b78") if wear<.5 else Color("3a3a2a"))
 	b.tag=old
-	b.place(start,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(q))
-	if kind=="planter":
-		chunk.solids.append(Vector3(q.x,q.y,1.05))
-		for x in [-1.7,1.7]:
-			var at=q+Vector2(x,.2).rotated(yaw)
-			if absf(L.road_at(at)[0])>=5.2:chunk.solids.append(Vector3(at.x,at.y,.5))
+
+# --- The main square -------------------------------------------------------------
+# One lot next to the centre crossing, chosen once per town. Its use follows the
+# town's identity; about 40 % of the paving stays open, furniture keeps to the edges.
+const NO_LOT=Vector2i(99,99)
+
+static func square_lot(town:Dictionary)->Vector2i:
+	if town.size<2:return NO_LOT
+	var order=[Vector2i(-1,1),Vector2i(1,-1),Vector2i(-1,-1),Vector2i(0,1),Vector2i(1,0),Vector2i(0,-1),Vector2i(-1,0)]
+	# Large towns keep their clock tower on lot (1, 1).
+	if town.size<3:order.insert(0,Vector2i(1,1))
+	var first=Identity.of(town).square_corner
+	for k in order.size():
+		var o=order[(k+first)%order.size()]
+		var p=town.p+Vector2(o).rotated(town.angle)*13.
+		var setback=absf(L.road_at(p)[0])
+		if setback<10.6 or setback>18.5:continue
+		var h=L.y(p)
+		var flat=true
+		for dx in [-6.,0.,6.]:
+			for dz in [-6.,0.,6.]:
+				var q=p+Vector2(dx,dz)
+				if L.dist(q)<4. or absf(L.y(q)-h)>.7:flat=false
+		if flat:return o
+	return NO_LOT
+
+static func main_square(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,town:Dictionary,wear:float):
+	var id=Identity.of(town)
+	var kind=id.square
+	var fled=id.fate in ["panic","siege","fire"]
+	var b=chunk.shadow
+	var start=b.verts.size()
+	var old=b.tag
+	var solids=[]
+	var trees=[]
+	var stone=Color("c4b49a")*rng.randf_range(.92,1.03)
+	b.tag=Vector2(1.,0.)
+	b.box(Vector3(0,.04,0),Vector3(12.6,.08,12.6),Color("a99c88")*(1.-wear*.12))
+	for e in 4:
+		var turn=Basis(Vector3.UP,e*PI*.5)
+		b.box(turn*Vector3(0,.09,6.25),Vector3(12.6,.18,.2),stone*.9,turn)
+	b.tag=Vector2(5.,0.)
+	match kind:
+		"anatolian":
+			# A great plane tree with a stone seat around it, the coffee house tables
+			# in its shade and the fountain on the far corner.
+			var tree=Vector3(-2.4,0,-1.8)
+			b.tag.x=1.
+			for k in 8:
+				var turn=Basis(Vector3.UP,k*TAU/8.)
+				b.box(tree+turn*Vector3(0,.24,1.35),Vector3(1.2,.48,.42),stone,turn)
+			b.tag.x=5.
+			trees.append(Vector3(tree.x,tree.z,rng.randf_range(10.,12.)))
+			solids.append(Vector3(tree.x,tree.z,1.6))
+			var fountain=b.verts.size()
+			piece(b,"cesme",rng,stone,wear)
+			b.place(fountain,Vector3.ZERO,Basis(Vector3.UP,PI*.5),Vector3(-5.,0,3.8))
+			solids.append(Vector3(-5.,3.8,1.))
+			for t in [Vector2(1.6,1.4),Vector2(4.,.8),Vector2(1.2,4.),Vector2(4.2,3.8),Vector2(2.8,-3.6)]:
+				table(b,rng,Vector3(t.x,0,t.y),fled)
+				solids.append(Vector3(t.x,t.y,.9))
+			var seat=b.verts.size()
+			bench(b,Vector3.ZERO)
+			b.place(seat,Vector3.ZERO,Basis(Vector3.UP,PI),Vector3(-1.,0,-5.4))
+			solids.append(Vector3(-1.,-5.4,.6))
+		"republic":
+			# Monument with flagpoles behind it, hedges along the sides.
+			var statue=b.verts.size()
+			piece(b,"monument",rng,stone,wear)
+			b.place(statue,Vector3.ZERO,Basis.IDENTITY,Vector3(0,0,-1.2))
+			solids.append(Vector3(0,-1.2,1.3))
+			for x in [-2.2,0.,2.2]:
+				b.rod(Vector3(x,0,-4.6),Vector3(x,7.5,-4.6),.06,Color("c8ccd0"),5)
+				if x==0. or wear<.55:
+					b.box(Vector3(x+.85,7.,-4.6),Vector3(1.6,1.,.03),Color("c4302b")*(1.-wear*.35))
+				solids.append(Vector3(x,-4.6,.25))
+			b.tag.x=0.
+			for x in [-5.5,5.5]:
+				b.box(Vector3(x,.45,-.5),Vector3(.8,.9+wear*.5,9.),Color("3f5f32")*rng.randf_range(.85,1.1))
+				for z in [-4.5,-1.5,1.5,3.5]:solids.append(Vector3(x,z,.55))
+			b.tag.x=5.
+			for x in [-3.,3.]:
+				bench(b,Vector3(x,0,3.4))
+				solids.append(Vector3(x,3.4,.6))
+			trees.append(Vector3(-4.,-5.,0.))
+			trees.append(Vector3(4.,-5.,0.))
+		"market":
+			# Weekly market: two rows of stalls and a pickup at the front.
+			var awnings=["c94a36","e0b13a","3d7fa8","5d8f4a","d8d2c4","a65d9a"]
+			for row in 2:
+				for k in 3:
+					var c=Vector3(-4.+k*4.,0,-4.2+row*3.9)
+					var down=fled and rng.randf()<.45
+					stall(b,rng,c,Color(awnings[rng.randi_range(0,5)])*(1.-wear*.3),down)
+					solids.append(Vector3(c.x,c.z,1.3))
+			var car=b.verts.size()
+			Street.vehicle(b,rng,true)
+			b.place(car,Vector3.ZERO,Basis(Vector3.UP,PI if rng.randf()<.5 else 0.),Vector3(0,0,3.9))
+			for x in [-1.6,0.,1.6]:solids.append(Vector3(x,3.9,.95))
+		"harbour":
+			for k in 6:
+				var x=-5.+k*2.
+				b.box(Vector3(x,.35,5.2),Vector3(.32,.7,.32),Color("2e3133"))
+				solids.append(Vector3(x,5.2,.25))
+			boat(b,rng,Vector3(-1.5,0,-2.),wear)
+			for x in [-2.6,-1.5,-.4]:solids.append(Vector3(x,-2.,1.))
+			b.tag.x=0.
+			for k in 3:b.box(Vector3(3.+k*.9,.25,-3.8+rng.randf()),Vector3(1.2,.5,1.),Color("6e7a5a")*rng.randf_range(.8,1.1))
+			b.tag.x=5.
+			solids.append(Vector3(4.,-3.4,1.3))
+			for x in [-3.5,3.5]:
+				bench(b,Vector3(x,0,2.6))
+				solids.append(Vector3(x,2.6,.6))
+		"transit":
+			# Minibus stand: a shelter, the minibus at the kerb, taxis waiting.
+			b.tag.x=5.
+			for x in [-2.,2.]:
+				for z in [-5.6,-4.4]:b.box(Vector3(x,1.2,z),Vector3(.1,2.4,.1),Color("5d6266"))
+			b.box(Vector3(0,2.45,-5.),Vector3(4.6,.12,1.7),Color("4a7aa0")*(1.-wear*.3))
+			b.tag.x=3.
+			b.box(Vector3(0,1.4,-5.6),Vector3(4.,1.6,.05),Color("8aa4b0"))
+			b.tag.x=5.
+			b.box(Vector3(0,.5,-5.1),Vector3(3.4,.08,.5),Color("8a5d3a"))
+			solids.append(Vector3(-1.5,-5.,1.))
+			solids.append(Vector3(1.5,-5.,1.))
+			minibus(b,Vector3(-.5,0,-1.6),wear)
+			for x in [-3.,-.5,2.]:solids.append(Vector3(x,-1.6,1.15))
+			for k in 2:
+				taxi(b,Vector3(-2.6+k*5.,0,2.8),wear)
+				for x in [-1.5,0.,1.5]:solids.append(Vector3(-2.6+k*5.+x,2.8,.9))
+			var booth=b.verts.size()
+			piece(b,"kiosk",rng,stone,wear)
+			b.place(booth,Vector3.ZERO,Basis(Vector3.UP,-PI*.5),Vector3(4.6,0,-3.))
+			solids.append(Vector3(4.6,-3.,1.3))
+	b.tag=old
+	b.place(start,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
+	for q in solids:
+		var w=p+Vector2(q.x,q.y).rotated(yaw)
+		chunk.solids.append(Vector3(w.x,w.y,q.z))
+	for t in trees:
+		var w=p+Vector2(t.x,t.y).rotated(yaw)
+		Flora.broadleaf(b,rng,w,t.z if t.z>0. else rng.randf_range(4.5,6.))
+		chunk.solids.append(Vector3(w.x,w.y,.35))
+
+# Coffee house table with plastic chairs; after a hurried exit some lie on their side.
+static func table(b,rng:RandomNumberGenerator,c:Vector3,fled:bool):
+	b.box(c+Vector3(0,.72,0),Vector3(.75,.05,.75),Color("e8e4da"))
+	b.box(c+Vector3(0,.36,0),Vector3(.08,.72,.08),Color("9a9a94"))
+	var plastic=Color(["e8e4da","c0392b","2e6e9e"][rng.randi_range(0,2)])
+	for k in 4:
+		var turn=Basis(Vector3.UP,k*PI*.5+rng.randf_range(-.3,.3))
+		var at=c+turn*Vector3(0,0,.62)
+		if fled and rng.randf()<.35:
+			var lie=turn*Basis(Vector3.RIGHT,PI*.5)
+			b.box(at+turn*Vector3(0,.22,.3),Vector3(.42,.42,.42),plastic,lie)
+			continue
+		b.box(at+Vector3(0,.22,0),Vector3(.38,.44,.38),plastic*.9,turn)
+		b.box(at+Vector3(0,.46,0),Vector3(.42,.04,.42),plastic,turn)
+		b.box(at+turn*Vector3(0,.7,.2),Vector3(.42,.46,.04),plastic,turn)
+
+static func stall(b,rng:RandomNumberGenerator,c:Vector3,canvas:Color,down:bool):
+	var wood=Color("8a6a48")
+	b.box(c+Vector3(0,.4,0),Vector3(2.6,.8,1.1),wood)
+	for x in [-1.3,1.3]:
+		for z in [-.6,.6]:
+			if down and x>0.:continue
+			b.box(c+Vector3(x,1.15,z),Vector3(.06,2.3,.06),Color("5d6266"))
+	if down:
+		b.box(c+Vector3(.2,1.2,0),Vector3(3.,.04,1.8),canvas,Basis(Vector3.FORWARD,-.62))
+		for k in 5:
+			var at=c+Vector3(rng.randf_range(-1.5,2.4),.16,rng.randf_range(-1.,1.6))
+			b.box(at,Vector3(.5,.3,.35),Color("b08a52"),Basis(Vector3.UP,rng.randf()*TAU))
 	else:
-		chunk.solids.append(Vector3(q.x,q.y,radius*.85))
-	if tree:Flora.broadleaf(b,rng,q,rng.randf_range(4.5,6.5))
+		b.box(c+Vector3(0,2.35,.1),Vector3(3.,.04,1.8),canvas,Basis(Vector3.RIGHT,.12))
+		for k in 4:
+			b.box(c+Vector3(-.95+k*.63,.95,0),Vector3(.5,.3,.36),Color("b08a52"))
+			b.tag.x=0.
+			b.box(c+Vector3(-.95+k*.63,1.14,0),Vector3(.42,.1,.3),Color(["c0392b","e0b13a","5d8f4a","d9822b"][rng.randi_range(0,3)]))
+			b.tag.x=5.
+
+static func boat(b,rng:RandomNumberGenerator,c:Vector3,wear:float):
+	var hull=Color(["2e6e9e","c94a36","e8e4da","3f6e4a"][rng.randi_range(0,3)])*(1.-wear*.3)
+	b.box(c+Vector3(0,.35,0),Vector3(4.,.25,1.6),Color("3a3c3e"))
+	b.box(c+Vector3(0,.85,0),Vector3(4.4,.75,1.5),hull)
+	b.box(c+Vector3(2.4,.95,0),Vector3(.6,.55,.9),hull)
+	b.box(c+Vector3(0,1.24,0),Vector3(4.,.06,1.3),Color("a07a50"))
+	b.box(c+Vector3(-.9,1.75,0),Vector3(1.,.9,1.),Color("e8e4da")*(1.-wear*.2))
+	for x in [-1.4,1.4]:b.box(c+Vector3(x,.3,0),Vector3(.5,.5,1.9),Color("1c1d1e"))
+
+static func minibus(b,c:Vector3,wear:float):
+	var paint=Color("e8e4da")*(1.-wear*.15)
+	b.box(c+Vector3(0,1.2,0),Vector3(6.2,1.9,2.1),paint)
+	b.box(c+Vector3(0,.95,0),Vector3(6.25,.22,2.15),Color("3d7fa8"))
+	b.tag.x=3.
+	b.box(c+Vector3(-.3,1.65,0),Vector3(5.,.6,2.14),Color("2a3a44"))
+	b.box(c+Vector3(3.11,1.5,0),Vector3(.04,.9,1.8),Color("2a3a44"))
+	b.tag.x=5.
+	for x in [-2.,2.]:b.box(c+Vector3(x,.35,0),Vector3(.75,.7,2.2),Color("1c1d1e"))
+
+static func taxi(b,c:Vector3,wear:float):
+	var paint=Color("e0b13a")*(1.-wear*.25)
+	b.box(c+Vector3(0,.62,0),Vector3(4.3,.65,1.75),paint)
+	b.tag.x=3.
+	b.box(c+Vector3(-.2,1.2,0),Vector3(2.2,.55,1.6),Color("2a3a44"))
+	b.tag.x=5.
+	b.box(c+Vector3(-.2,1.5,0),Vector3(2.,.06,1.5),paint)
+	b.box(c+Vector3(-.2,1.62,0),Vector3(.5,.18,.2),Color("1c1d1e"))
+	for x in [-1.35,1.35]:b.box(c+Vector3(x,.32,0),Vector3(.62,.62,1.8),Color("1c1d1e"))
