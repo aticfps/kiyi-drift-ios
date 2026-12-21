@@ -46,3 +46,41 @@ static func region(p:Vector2)->String:
 	if p.y>205.:return "ÇAM VADİSİ"
 	if p.y>119.:return "DEREKÖY"
 	return "KIYI"
+
+# Ground under a point, matching what world/coast.gdshader paints.
+# Kinds: 0 sand, 1 packed dirt track, 2 gravel road, 3 paving, 4 grass verge.
+const GROUND_NAMES=["KUM","TOPRAK","ÇAKIL","PARKE","ÇİM"]
+# grip, extra rolling drag, drive traction. Sand is the reference the handling was tuned on.
+const GROUND=[Vector3(1.,0.,1.),Vector3(1.06,-.15,1.04),Vector3(.94,.08,.97),Vector3(1.25,-.3,1.1),Vector3(.86,.38,.88)]
+
+static func ground_weights(p:Vector2)->PackedFloat32Array:
+	var w=PackedFloat32Array([0.,0.,0.,0.,0.])
+	var inland=smoothstep(94.,124.,p.y)
+	if inland<1.:
+		var lane=minf(absf(p.x+.31*(p.y-64.)),absf(p.y-70.-.28*p.x))
+		var path=(1.-smoothstep(3.2,6.8,lane))*smoothstep(43.,66.,p.y)
+		w[1]=path*(1.-inland)
+		w[0]=(1.-path)*(1.-inland)
+	if inland>0.:
+		var dist=absf(p.x-road(p.y))
+		var verge=smoothstep(4.2,5.7,dist)
+		var paving=0.
+		if absf(p.y-159.)<20. and dist<5.85:paving=1.-smoothstep(12.,19.,absf(p.y-159.))
+		var lane=(1.-verge)*inland
+		w[4]+=verge*inland
+		w[3]+=lane*paving
+		w[2]+=lane*(1.-paving)
+	return w
+
+static func ground(p:Vector2)->Vector3:
+	var w=ground_weights(p)
+	var g=Vector3.ZERO
+	for i in 5:g+=GROUND[i]*w[i]
+	return g
+
+static func ground_kind(p:Vector2)->int:
+	var w=ground_weights(p)
+	var best=0
+	for i in 5:
+		if w[i]>w[best]:best=i
+	return best

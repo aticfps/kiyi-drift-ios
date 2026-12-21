@@ -48,6 +48,10 @@ func run():
 		sim.step(dt,1.,0.,false)
 		impact=maxf(impact,sim.hit)
 	test(sim.p.y>66. and impact>5.,"obstacle collision")
+	var paved=Vector2(L.road(150.),150.)
+	var verge=Vector2(L.road(235.)+14.,235.)
+	test(L.ground_kind(Vector2(20,40))==0 and L.ground_kind(Vector2(0,70))==1 and L.ground_kind(Vector2(L.road(235.),235.))==2 and L.ground_kind(paved)==3 and L.ground_kind(verge)==4,"ground types follow painted surfaces")
+	test(pinned_slide(paved)<pinned_slide(verge)-1.5 and pinned_speed(paved)>pinned_speed(verge)+3.,"paving grips and grass drags")
 	root.size=Vector2i(896,414)
 	var g=load("res://coast.tscn").instantiate()
 	root.add_child(g)
@@ -186,6 +190,24 @@ func run():
 	await process_frame
 	print("FAILURES=",faults)
 	quit(1 if faults>0 else 0)
+
+# Hold the car on one spot so only the ground under it changes the result.
+func pinned_slide(pos:Vector2)->float:
+	var s=Handling.new()
+	s.reset(pos,PI)
+	s.v=Vector2(0,14)
+	for i in 60:
+		s.step(1./120.,1.,1.,false)
+		s.p=pos
+	return rad_to_deg(absf(Vector2.UP.rotated(s.yaw).angle_to(s.v)))
+
+func pinned_speed(pos:Vector2)->float:
+	var s=Handling.new()
+	s.reset(pos,PI)
+	for i in 480:
+		s.step(1./120.,1.,0.,false)
+		s.p=pos
+	return s.v.length()
 
 func stop_distance(pos:Vector2)->float:
 	var car=Handling.new()

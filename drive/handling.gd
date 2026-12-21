@@ -27,6 +27,9 @@ var surfaces=[]
 var grid={}
 var indexed=-1
 var elapsed:=0.
+# Ground under the car for grip and sound (see land.gd).
+var ground_kind:=0
+var ground:=Vector3.ONE
 
 func index_solids():
 	grid.clear()
@@ -89,6 +92,11 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	var df=loose_depth(front,sf)
 	var dr=loose_depth(rear,sr)
 	powder=(df+dr)*.5
+	# Surface grip fades out under snow so winter handling is unchanged.
+	var gf=L.ground(front).lerp(Vector3(1.,0.,1.),sf)
+	var gr=L.ground(rear).lerp(Vector3(1.,0.,1.),sr)
+	ground=(gf+gr)*.5
+	ground_kind=L.ground_kind(p)
 	var packed_grip=lerpf(1.,.62,frost)
 	var fast=smoothstep(3.,15.,speed)
 	var coasting=absf(gas)<.03
@@ -107,9 +115,11 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	var spin_target=throttle*clampf(.7*sr+.23*dr+.45*fast*absf(steering)+absf(rear_scrub)*.046,0.,1.)
 	spin=lerpf(spin,spin_target,1.-exp(-dt*6.))
 	var lock_factor=.12 if brake else 1.-.39*spin-.2*fast*absf(steering)*throttle
+	front_cap*=gf.x
+	rear_cap*=gr.x
 	front_cap*=1.-.19*fast*absf(steering)
-	var front_force=clampf(-front_scrub*(2.68-sf*.95),-front_cap,front_cap)
-	var rear_force=clampf(-rear_scrub*(2.64-1.01*sr)*lock_factor,-rear_cap*lock_factor,rear_cap*lock_factor)
+	var front_force=clampf(-front_scrub*(2.68-sf*.95)*gf.x,-front_cap,front_cap)
+	var rear_force=clampf(-rear_scrub*(2.64-1.01*sr)*gr.x*lock_factor,-rear_cap*lock_factor,rear_cap*lock_factor)
 	# Blend tyre torque with speed-sensitive steering assist for digital controls.
 	var rate=steering*lerpf(1.41,1.62,fast)*smoothstep(0.,5.,speed)*direction
 	rate*=1.-frost*.28-.075*powder
@@ -128,12 +138,13 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	yaw=wrapf(yaw+turn*dt,-PI,PI)
 	var drive=gas*(10.2 if gas>0 else 7.)*(1.-engine*.34)
 	drive*=1.-.24*sr-.10*dr
-	if stopping:drive=gas*15.*packed_grip
+	drive*=ground.z
+	if stopping:drive=gas*15.*packed_grip*lerpf(1.,ground.x,.8)
 	if u< -6.4 and gas<0:drive=0.
 	if brake:drive*=.22
-	var drag=.48+speed*.064+.021*speed*speed+powder*(.44+.079*speed)
+	var drag=.48+speed*.064+.021*speed*speed+powder*(.44+.079*speed)+ground.y*(1.+speed*.05)
 	if coasting:drag+=2.45*packed_grip
-	if brake:drag+=5.2*packed_grip
+	if brake:drag+=5.2*packed_grip*ground.x
 	var friction=front_force+rear_force
 	var slope=L.slope(p)
 	v+=(f*drive+r*friction-slope*5.6)*dt
