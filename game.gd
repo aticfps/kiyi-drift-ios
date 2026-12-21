@@ -21,8 +21,7 @@ var grace=0.
 var best=0.
 var distance=0.
 var config=ConfigFile.new()
-var motor:AudioStreamPlayer
-var sand:AudioStreamPlayer
+var engine_audio
 var sea:AudioStreamPlayer
 var snow_start=false
 var story=false
@@ -105,8 +104,8 @@ func _ready():
 	pixel.material=ShaderMaterial.new()
 	pixel.material.shader=preload("res://drive/pixel.gdshader")
 	pixel.hide()
-	motor=player(preload("res://art/motor.wav"),-24)
-	sand=player(preload("res://art/gravel.wav"),-44)
+	engine_audio=preload("res://drive/engine_audio.gd").new()
+	add_child(engine_audio)
 	sea=player(preload("res://art/field_145213.ogg"),-35)
 	wind=player(preload("res://art/field_wind.ogg"),-60)
 	distant=player(preload("res://art/field_bird.ogg"),0)
@@ -209,6 +208,7 @@ func _physics_process(dt):
 	controls()
 	var velocity=sim.v
 	sim.step(dt,gas,steer,braking)
+	engine_audio.tick(dt,sim,gas,night(),false)
 	if sim.hit>.45:
 		var object=scene.settlement.entries.get(sim.struck)
 		var kind=object.kind if object!=null else ("wood" if sim.struck.z<.25 else "solid")
@@ -290,20 +290,14 @@ func _process(dt):
 		call_timer=randf_range(23.,38.)
 	if not paused:paint()
 	if paused or ambush.active:
-		motor.volume_db=-80.
-		sand.volume_db=-80.
+		engine_audio.silence()
 		return
 	if sim.p.y>125.:sim.pack.upload(scene.coast,sim.p,dt)
 	dust.draw_puffs()
-	var v=sim.v.length()
-	motor.pitch_scale=lerpf(motor.pitch_scale,.55+abs(gas)*.42+v*.067+sim.slip*.39+sim.spin*.29,1.-exp(-dt*6))
-	motor.volume_db=linear_to_db(.05+.14*abs(gas)+v*.006)
-	sand.volume_db=linear_to_db(clampf(v*.008+sim.slip*.21+sim.wet*v*.017,.001,.64))
-	sand.pitch_scale=.58+sim.slip*.33+sim.wet*.86-.18*sim.frost
 
 	if preview and sim.elapsed>13.9:
 		var gain=linear_to_db(maxf(.0001,(14.12-sim.elapsed)/.22))
-		for stream in [motor,sand,sea]:
+		for stream in engine_audio.players()+[sea]:
 			stream.volume_db+=gain
 			if sim.elapsed>=14.12 and stream.playing:stream.stop()
 	if preview and sim.elapsed>=14.4:get_tree().quit()
@@ -334,6 +328,9 @@ func advance(dt):
 	var blend=smoothstep(.73,1.,cycle)
 	sim.winter=lerpf(frozen[season],frozen[(season+1)%4],blend)
 	leaves=lerpf(autumn[season],autumn[(season+1)%4],blend)
+
+func night()->float:
+	return 1.-smoothstep(-.3,.05,sin(cycle*TAU))
 
 # Shader inputs only change what is drawn, so they are sent once per rendered frame.
 func paint():
@@ -455,14 +452,16 @@ func _notification(what):
 func shutdown():
 	fx.reset()
 	paused=true
-	for stream in [motor,sand,sea,wind,distant,gull]:
+	engine_audio.stop()
+	for stream in [sea,wind,distant,gull]:
 		if is_instance_valid(stream):stream.stop()
 	await get_tree().create_timer(.12).timeout
 	get_tree().quit()
 
 func _exit_tree():
 	if hud!=null:save_prefs()
-	for s in [motor,sand,sea,wind,distant,gull]:
+	if is_instance_valid(engine_audio):engine_audio.stop()
+	for s in [sea,wind,distant,gull]:
 		if is_instance_valid(s):s.stop()
 
 func view_on_foot(dt,instant=false):

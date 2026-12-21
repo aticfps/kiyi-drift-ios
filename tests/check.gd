@@ -92,6 +92,32 @@ func run():
 			touchdown=maxf(touchdown,sim.landed)
 		flights.append([hops,longest,touchdown])
 	test(flights[0][0]==0,"beach line stays planted")
+	var audio=preload("res://drive/engine_audio.gd").new()
+	root.add_child(audio)
+	var probe=Handling.new()
+	probe.reset(Vector2(0,70),0.)
+	probe.rpm=3300.
+	for i in 60:audio.tick(dt,probe,1.,0.,false)
+	var pulling=audio.level[audio.loops["load"]]>audio.level[audio.loops["cruise"]]*2.
+	for i in 60:audio.tick(dt,probe,0.,0.,false)
+	var coasting=audio.level[audio.loops["cruise"]]>audio.level[audio.loops["load"]]*2.
+	probe.rpm=6600.
+	audio.tick(dt,probe,1.,0.,false)
+	var screaming=audio.level[audio.loops["high"]]>audio.level[audio.loops["idle"]] and absf(audio.loops["high"].pitch_scale-6600./6800.)<.05
+	test(pulling and coasting and screaming,"engine loops follow rpm and throttle")
+	probe.v=Vector2(0,-12.)
+	probe.slip=.7
+	probe.ground_kind=3
+	for i in 120:audio.tick(dt,probe,1.,0.,false)
+	var squealing=audio.level[audio.squeal]
+	probe.ground_kind=0
+	for i in 120:audio.tick(dt,probe,1.,0.,false)
+	test(squealing>.2 and audio.level[audio.squeal]<.02 and audio.level[audio.roll]>.1,"tyres squeal on paving and scrub on sand")
+	probe.air=.5
+	probe.contact=0.
+	audio.tick(dt,probe,1.,1.,false)
+	test(audio.level[audio.roll]<.001 and audio.level[audio.crickets]>.3,"airborne wheels fall silent, crickets at night")
+	audio.queue_free()
 	test(flights[1][0]>=1 and flights[1][1]<1. and flights[1][2]>0.,"dune crests throw the car briefly")
 	var paved=Vector2(L.road(150.),150.)
 	var verge=Vector2(L.road(235.)+14.,235.)

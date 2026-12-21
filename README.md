@@ -30,6 +30,17 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 - [kyles – forest light wind through bare trees winter](https://freesound.org/people/kyles/sounds/637566/)
 - [modusmogulus – Wooden Structure Breaking](https://freesound.org/people/modusmogulus/sounds/794523/)
 
+### Motor, lastik ve gece kayıtları
+
+Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) ile paylaşılmıştır. Yüksek kaliteli önizlemelerden kesitler alındı, döngü uçları çapraz geçişle birleştirildi, ses düzeyleri eşitlendi ve Ogg Vorbis olarak paketlendi. Motor sesi tek bir kayıttan kesilen rölanti (yaklaşık 810 d/d), seyir (2460), yük altında (3550) ve yüksek devir (6800) döngülerinin devre göre perdelenip karıştırılmasıyla oluşur. Gaz açıkken yük döngüsü, gaz kapalıyken seyir döngüsü öne çıkar.
+
+- [lovretta – Renault 19 underhood acceleration](https://freesound.org/people/lovretta/sounds/141240/) motor döngüleri (`engine_idle`, `engine_cruise`, `engine_load`, `engine_high`)
+- [OBXJohn – Tires on Gravel Road 2](https://freesound.org/people/OBXJohn/sounds/251662/) zemine göre perdelenen lastik yuvarlanması (`tyre_gravel`)
+- [audible-edge – Chrysler LHS tire squeal 04](https://freesound.org/people/audible-edge/sounds/71739/) parkede kayma ciyaklaması (`tyre_squeal`)
+- [Pól – S012_Engine_Backfire_Mono](https://freesound.org/people/P%C3%B3l/sounds/385935/) yüksek devirde gaz kesilince egzoz patlaması (`exhaust_pop`)
+- [greatsoundstube – gear select](https://freesound.org/people/greatsoundstube/sounds/629324/) vites geçişi (`gear_shift`)
+- [sengjinn – AMBIENCE NIGHT FIELD CRICKET 01](https://freesound.org/people/sengjinn/sounds/175020/) gece cırcır böcekleri (`night_crickets`)
+
 ### Darbe ve çatışma kayıtları
 
 Aşağıdaki CC0 seslerin bölümleri seçildi, ses seviyeleri düzenlendi ve Ogg Vorbis olarak paketlendi. Araç sesi için darbe açısına, şiddetine ve malzemeye göre farklı kayıtlar çalınır. Cam kırılması onarıma kadar yalnızca bir defa tetiklenir.
@@ -92,7 +103,8 @@ godot --path . -- demo
 Son komut yaklaşık 14 saniyelik otomatik sürüşü açar. Normal açılışta sürücü oyuncudur. Demo aynı hareket modelini önceden ayarlanmış gaz ve direksiyon girdileriyle kullanır. Demoda arayüz gizlenir. Cihazdaki kare hızı henüz ölçülmedi.
 
 - `drive/panels.gd` darbe konumu ve hızın normal bileşeniyle kaportayı büker. Ön darbe motoru, yanal darbe rot ayarını etkiler. Yeniden başlatmak aracı onarır.
-- `drive/handling.gd` saniyede 120 sabit adımla yatay hız, yanal tutuş, kayma, fren, eğim ve çarpışmayı hesaplar. Motor ve lastik değerleri görüntüye göre yaklaşık ayarlandı. Tekerlek yükseklikleri ve gövde eğimi araziyi görsel olarak takip eder. Zıplama ve takla fiziği yok.
+- `drive/handling.gd` saniyede 120 sabit adımla yatay hız, yanal tutuş, kayma, fren, eğim ve çarpışmayı hesaplar. Motor ve lastik değerleri görüntüye göre yaklaşık ayarlandı. Tekerlek yükseklikleri ve gövde eğimi araziyi takip eder. Gövde yüksekliği yerçekimiyle hesaplanır, sırtlarda araba havalanabilir. Takla fiziği yok.
+- `drive/engine_audio.gd` motor döngülerini devir ve gaza, lastik sesini zemin türü, kayma ve kara göre karıştırır. Vites geçişinde ve yüksek devirde gaz kesilince tek seferlik sesler çalar. Havadayken lastik sesi kesilir. Gece cırcır böcekleri duyulur.
 - `world/land.gd` ile `world/scenery.gd` kıyı, kum tepeleri, kayalar ve kulübeyi üretir. Derin suya doğru yaklaşık 2,5 metrelik sınır ve düşük hızda kıyıya dönüş yardımı bulunur. Haritanın dış kenarlarında sürüş sınırı vardır.
 - `drive/cloud.gd` ön ve arka teker izleri ile iki ayrı toz kaynağını yönetir. Bellek kullanımı için eski izler sırayla silinir. Kum yüzeyi kalıcı olarak oyulmaz.
 - `tests/check.gd` 64 kontrol içerir. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
