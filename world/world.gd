@@ -5,6 +5,7 @@ extends RefCounted
 const L=preload("res://world/land.gd")
 const Batch=preload("res://world/batch.gd")
 const Chunk=preload("res://world/chunk.gd")
+const Meadow=preload("res://world/meadow.gd")
 const LOAD:=150.
 const KEEP:=215.
 # Main-thread time per frame for putting finished chunks into the scene.
@@ -15,6 +16,9 @@ const URGENT:=70.
 var root:Node3D
 var coast=ShaderMaterial.new()
 var mat=ShaderMaterial.new()
+# The grass (world/meadow.gd) and how much of it is drawn, 0..1: less from high up.
+var sward=ShaderMaterial.new()
+var lush:=1.
 var settlement=preload("res://world/settlement.gd").new()
 var windfall=preload("res://world/windfall.gd").new()
 var breakage=preload("res://world/breakage.gd").new()
@@ -44,6 +48,7 @@ func build(parent:Node3D):
 	coast.shader=preload("res://world/coast.gdshader")
 	coast.set_shader_parameter("grains",preload("res://art/grains.png"))
 	mat.shader=preload("res://world/objects.gdshader")
+	sward.shader=preload("res://world/meadow.gdshader")
 	settlement.init(root,mat)
 	windfall.world=self
 	breakage.world=self
@@ -202,13 +207,23 @@ func apply(data:Dictionary):
 
 func start(data:Dictionary)->Array:
 	# meshes: the shadow batch's slices, so a tree in them can be taken out later.
-	var entry={"nodes":[],"solids":[],"items":[],"trees":data.trees,"meshes":[],"places":data.places,"rocks":data.rocks,"finds":data.finds,"parts":data.parts,"stems":data.stems,"heaps":{},"down":{},"done":false}
+	var entry={"nodes":[],"solids":[],"items":[],"trees":data.trees,"meshes":[],"places":data.places,"rocks":data.rocks,"finds":data.finds,"parts":data.parts,"stems":data.stems,"heaps":{},"down":{},"grass":null,"done":false}
 	chunks[data.key]=entry
 	windfall.patch(data,SLICE)
 	breakage.patch(data,SLICE)
 	var job=[data,0,entry]
 	jobs.append(job)
 	return job
+
+func thin(grass:MultiMesh):
+	grass.visible_instance_count=ceili(grass.instance_count*lush)
+
+# How much of the grass is drawn.
+func set_lush(share:float):
+	if absf(share-lush)<.04:return
+	lush=share
+	for k in chunks:
+		if chunks[k].grass!=null:thin(chunks[k].grass)
 
 func complete(k:Vector2i):
 	for job in jobs.duplicate():
@@ -232,6 +247,12 @@ func advance(job:Array)->bool:
 		land.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(land)
 		entry.nodes.append(land)
+		var grass=Meadow.stand(data,sward)
+		if grass!=null:
+			root.add_child(grass)
+			entry.nodes.append(grass)
+			entry.grass=grass.multimesh
+			thin(entry.grass)
 	elif step<=data.pieces.size():
 		var piece=data.pieces[step-1]
 		var node=MeshInstance3D.new()

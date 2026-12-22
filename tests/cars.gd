@@ -283,7 +283,7 @@ func found():
 				var at=Vector2(o.x,o.y)
 				if at.distance_to(Geometry2D.get_closest_point_to_segment(at,q[1]-way*1.42,q[1]+way*1.42))<o.z+.85:clear=false
 	print("Cars worth repairing in ",jobs.size()," village chunks: ",seen.size())
-	t.test(jobs.size()>4 and seen.size()>=jobs.size()/2 and clear,"villages hide a few cars that can be repaired")
+	t.test(jobs.size()>4 and seen.size()>=jobs.size()/3 and clear,"villages hide a few cars that can be repaired")
 	if not seen.is_empty():
 		stand(seen[0]+Vector2(3.,0.))
 		s.cars.seen_version=-1

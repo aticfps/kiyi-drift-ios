@@ -571,7 +571,7 @@ func openings():
 	be(w.in)
 	s.feel()
 	s.start("shards",id,"")
-	play(3.2)
+	while not s.doing.is_empty():play(.05)
 	t.test(house.state(id).clear,"the shards can be cleared away")
 	# Curtains: who stands outside sees in, or not.
 	var z=u.rise(house.to_world(w.out+w.n*3.),0,41)
@@ -584,7 +584,7 @@ func openings():
 	s.low=false
 	s.bag=[Items.make("cloth")]
 	s.start("curtain",id,"")
-	play(3.4)
+	while not s.doing.is_empty():play(.05)
 	t.test(plain and not under and house.hung(id)==1 and not s.has("cloth") and not u.sees(z,s.here(),d),"through a bare window he is seen, below the sill or behind a curtain not")
 	for o in house.gaps:
 		if o.window:house.touch(o.id).curtain=1
@@ -599,19 +599,19 @@ func openings():
 	for k in 3:
 		s.feel()
 		s.start("nailup",id,"")
-		play(5.)
+		while not s.doing.is_empty():play(.05)
 	t.test(house.state(id).boards==3 and Items.count(s.bag,"plank")==1 and Items.count(s.bag,"nail")==6 and not house.passable(id),"three boards close it")
 	s.feel()
 	t.test(not s.offers.any(func(o):return o.do in ["vault","nailup"]) and s.offers.any(func(o):return o.do=="unboard"),"then nobody climbs through")
 	s.start("unboard",id,"")
-	play(4.)
+	while not s.doing.is_empty():play(.05)
 	t.test(house.state(id).boards==2 and Items.count(s.bag,"plank")==2,"a board taken down is kept")
 	# The door too.
 	var way=house.ways[0]
 	be(Vector2(way.x,way.z-.7))
 	house.set_door(0,false)
 	s.start("nailup",0,"")
-	play(5.)
+	while not s.doing.is_empty():play(.05)
 	s.feel()
 	t.test(house.state(0).boards==1 and not s.offers.any(func(o):return o.do=="door"),"a boarded door stays shut")
 	be(Vector2(way.x,way.z+.7))

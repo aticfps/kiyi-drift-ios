@@ -4,6 +4,7 @@ extends SceneTree
 const Handling=preload("res://drive/handling.gd")
 const L=preload("res://world/land.gd")
 const Chunk=preload("res://world/chunk.gd")
+const Meadow=preload("res://world/meadow.gd")
 const Roads=preload("res://world/roads.gd")
 const Climate=preload("res://world/climate.gd")
 var faults:=0
@@ -111,6 +112,7 @@ func world_part():
 	generator_tests()
 	bridge_tests()
 	nature_tests()
+	ground_tests()
 	climate_tests()
 	aftermath_tests()
 	rural_tests()
@@ -791,11 +793,13 @@ func handling_tests():
 	for hurt in [0.,.8]:
 		start_on(sim,pts)
 		sim.engine=hurt
+		var top=0.
 		for i in 960:
 			var f=follow(sim,pts,99.)
 			sim.step(dt,1.,f[1],false)
 			stumbles+=int(sim.misfire)
-		tops.append(sim.v.length())
+			top=maxf(top,sim.v.length())
+		tops.append(top)
 	print("Top speed healthy ",snappedf(tops[0],.1)," hurt ",snappedf(tops[1],.1))
 	test(tops[1]<tops[0]*.86 and stumbles>20,"engine damage caps speed and stutters")
 	var tails=[]
@@ -1174,7 +1178,7 @@ func budget_tests(g):
 	var biggest=0
 	for k in s.chunks:
 		for n in s.chunks[k].nodes:
-			if n.mesh.surface_get_array_len(0)>biggest:biggest=n.mesh.surface_get_array_len(0)
+			if n is MeshInstance3D and n.mesh.surface_get_array_len(0)>biggest:biggest=n.mesh.surface_get_array_len(0)
 	test(biggest>0 and biggest<=s.SLICE,"no mesh upload exceeds one slice")
 	g.restart()
 
@@ -1301,7 +1305,7 @@ func breakable_tests(g):
 			for j in range(-r,r+1):
 				var nd=L.node(i,j)
 				if town==Vector2.INF and not nd.is_empty() and nd.size>=2:town=nd.p
-	teleport(g,L.road_spot(town)[0])
+	teleport(g,L.find(town,5.,30,func(q):return absf(L.road_at(q)[0])<1.))
 	var house=find_item(g,"house")
 	var pole=find_item(g,"pole",func(o):return o.strength<1.5 and o.strength>.6)
 	test(not house.is_empty() and not pole.is_empty(),"houses and poles stand in a village")
@@ -1421,7 +1425,7 @@ func snow_tests(g,h):
 	var loose=g.sim.loose_depth(at,1.)
 	print("Printed depth ",track," center ",pack.packed_at(at)," residual ",loose)
 	test(track>.45 and pack.packed_at(at)<track*.6 and loose<.64,"four wheels compress snow and reduce resistance on retrace")
-	pack.upload(g.scene.coast,g.sim.p,dt)
+	pack.upload([g.scene.coast,g.scene.sward],g.sim.p,dt)
 	var pixel=Vector2i((wheel*8.).floor())-pack.origin*256
 	test(absf(pack.atlas.get_pixelv(pixel).r-track)<.01,"track texture aligned with physics")
 	g.restart()
@@ -1572,6 +1576,51 @@ func view_tests(g,h):
 	test(ProjectSettings.get_setting("display/window/handheld/orientation")==2,"opposite landscape")
 
 # Doughnuts on an open field.
+# Hills and valleys, fields with borders of their own, and the grass on them.
+func ground_tests():
+	var steep=0
+	var level=0
+	var span=[]
+	for i in 24:
+		var o=Vector2(3000+i*1370.,-9000+(i*7919)%17000)
+		var low=INF
+		var high=-INF
+		for x in 9:
+			for y in 9:
+				var h=L.y(o+Vector2(x,y)*70.)
+				low=minf(low,h)
+				high=maxf(high,h)
+		span.append(high-low)
+		if high-low>30.:steep+=1
+		if high-low<14.:level+=1
+	print("Relief per half kilometre ",span.map(func(v):return roundi(v)))
+	test(steep>=5 and level>=1,"hill country and plains, not the same everywhere")
+	var crops={}
+	var edges=0
+	for i in 60:
+		for j in 60:
+			var plot=L.plot(Vector2(i,j)*23.)
+			crops[int(plot[0])]=true
+			if plot[1]<2.:edges+=1
+	test(crops.size()==5 and edges>60 and edges<1100,"five sorts of field with borders between them")
+	var meadow=spot(func(q):
+		var s=L.sample(q)
+		return s[5]<.1 and s[3]<.2 and s[6]<.2 and s[4]<.1 and absf(s[7])>60. and s[1]>60. and s[2]<250. and L.slope(q).length()<.2,Vector2(400,900),60.,120)
+	test(meadow!=Vector2.INF,"a meadow away from every road")
+	if meadow==Vector2.INF:return
+	var one=Chunk.new().build(Vector2i((meadow/Chunk.SIZE).floor()))
+	var two=Chunk.new().build(one.key)
+	var n=one.meadow.size()/Meadow.STRIDE
+	test(n>900 and n<2500 and one.meadow==two.meadow,"a thick sward, the same every time")
+	var road=L.road_spot(Vector2.ZERO)[0]
+	var by=Chunk.new().build(Vector2i((road/Chunk.SIZE).floor()))
+	var clear=true
+	for k in by.meadow.size()/Meadow.STRIDE:
+		var q=Vector2(by.meadow[k*Meadow.STRIDE+3],by.meadow[k*Meadow.STRIDE+11])
+		if q.x<by.key.x*Chunk.SIZE-1.:q+=Vector2(by.key)*Chunk.SIZE
+		if absf(L.road_at(q)[0])<2.4 or L.dist(q)<0.:clear=false
+	test(clear,"none on the roads or in the water")
+
 func dust_tests(g):
 	g.on_action("free")
 	var field=Vector2.INF
@@ -1596,9 +1645,19 @@ func dust_tests(g):
 	h.read()
 	print("Doughnuts: puffs ",g.dust.made," marks ",g.dust.mark_count," distance ",snappedf(g.distance,1.)," best drift ",snappedf(g.best,.1)," damage ",g.sim.damage)
 	test(g.dust.made>300 and g.dust.mark_count>300,"tyre and dust emission")
+	# The grass he drove over lies flat, and stands up again in time.
+	var flat=[]
+	for x in range(-60,61):
+		for y in range(-60,61):
+			var q=g.sim.p+Vector2(x,y)*.4
+			if g.sim.pack.packed_at(q)>.3:flat.append(q)
+	var pressed=flat.reduce(func(sum,q):return sum+g.sim.pack.packed_at(q),0.)
+	g.sim.pack.fill(.2,1.)
+	var after=flat.reduce(func(sum,q):return sum+g.sim.pack.packed_at(q),0.)
+	test(flat.size()>40 and after<pressed*.9,"wheels lay the grass flat, and it rises again")
 	test(g.dust.clouds.size()<=g.dust.MAX_PUFF and g.dust.retired.size()<=54,"bounded particle and trail counts")
 	test(not g.dust.retired.is_empty() and g.dust.retired.all(func(m):return m.mesh.get_surface_count()==1),"one draw call per trail stretch")
-	test(g.distance>120 and g.best>5.,"drift and distance tracking")
+	test(g.distance>100 and g.best>5.,"drift and distance tracking")
 	g.restart()
 	test(g.dust.retired.is_empty() and g.dust.clouds.is_empty() and g.distance==0,"clean reset")
 

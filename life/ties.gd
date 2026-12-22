@@ -25,6 +25,8 @@ var wild
 # Somebody on four legs needs the ways of life/undead.gd worked out: around him, and indoors.
 var tracking:=false
 var indoors_:=false
+# One of them wants out of the house, by an opening that is open.
+var leaving:=false
 # Houses looked at for a den.
 var dens={}
 var said={}
@@ -40,6 +42,7 @@ func clear():
 	said={}
 	tracking=false
 	indoors_=false
+	leaving=false
 
 # Told once in a while, not every time.
 func tell(what:String,text:String,every:=120.):
@@ -479,11 +482,11 @@ func way_out(a:Dictionary)->Vector2:
 	if not house.inside and house.gaps.any(func(g):return house.passable(g.id)):
 		# Room by room, as one of the dead finds out.
 		tracking=true
-		indoors_=true
+		leaving=true
 		var k=life.undead.gate(q,-1.)
 		if k<0 or not house.passable(k):
-			if life.undead.inner.has(0):
-				var f=life.undead.inner[0]
+			if life.undead.inner.has(-1):
+				var f=life.undead.inner[-1]
 				var to=f.next(q)
 				if not to.is_empty():return (f.middle(to[0])-q).rotated(house.s.yaw).normalized()
 	var best=null

@@ -438,11 +438,13 @@ func ways(dt:float):
 		elif z.p.distance_to(life.here())<AROUND*1.35:after=true
 	if life.wild.ties.tracking:after=true
 	if life.wild.ties.indoors_:floors[0]=true
+	if life.wild.ties.leaving:floors[-1]=true
 	plan_in=.5 if after or not floors.is_empty() else .25
 	if after:solve("out",outside())
 	if life.house.ready_:
 		for f in floors:
-			if life.house.storeys.has(f):solve(f,within(f))
+			if f<0:solve(f,within(0,true))
+			elif life.house.storeys.has(f):solve(f,within(f))
 
 func solve(key,f):
 	if at_once:
@@ -499,7 +501,8 @@ func worth(g:Dictionary)->int:
 	return 30+12*o.get("boards",0)+(0 if not g.window or o.get("broken",false) else 2)
 
 const STEP:=.4
-func within(floor_:int):
+# leaving: to what stands open only, not to a window that has to be broken first.
+func within(floor_:int,leaving:=false):
 	var house=life.house
 	var s=house.s
 	var o=house.storeys[floor_]
@@ -513,7 +516,8 @@ func within(floor_:int):
 	elif house.inside and not stairs.is_empty():f.aim(foot(floor_,house.floor_>floor_))
 	elif floor_>0 and not stairs.is_empty():f.aim(foot(floor_,false))
 	else:
-		for g in house.gaps:f.aim(g.in if g.window else g.at-g.n*.45,worth(g))
+		for g in house.gaps:
+			if not leaving or house.passable(g.id):f.aim(g.in if g.window else g.at-g.n*.45,worth(g))
 	return f
 
 # Where the stairs begin on a floor, going up or down, in the house's own frame.

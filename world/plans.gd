@@ -372,7 +372,8 @@ static func furnish(p:Dictionary,s:Dictionary):
 			if name in FREE and stand(p,q.r,taken,rng,name,k):continue
 			against(p,q.r,taken,rng,name,k)
 
-# Every door of a room can be walked to from the others: what stands in between goes.
+# Every door of a room can be walked to from the others, and most of its floor from any
+# door: what stands in between goes.
 const GRID:=.2
 static func open_up(p:Dictionary,k:int):
 	var area:Rect2=p.rooms[k].r
@@ -388,7 +389,7 @@ static func open_up(p:Dictionary,k:int):
 		var both=area.grow(.4).intersection(o.grow(.4))
 		if both.size.x>both.size.y:entries.append(Vector2i((Vector2(both.end.x-.95,clampf(both.get_center().y,area.position.y+.35,area.end.y-.35))-area.position)/GRID))
 		else:entries.append(Vector2i((Vector2(clampf(both.get_center().x,area.position.x+.35,area.end.x-.35),both.end.y-.95)-area.position)/GRID))
-	if entries.size()<2:return
+	if entries.is_empty():return
 	var nx=int(area.size.x/GRID)+1
 	var ny=int(area.size.y/GRID)+1
 	for attempt in 14:
@@ -411,7 +412,23 @@ static func open_up(p:Dictionary,k:int):
 			stack.append(c+Vector2i.UP)
 			stack.append(c+Vector2i.DOWN)
 		var shut=entries.filter(func(e):return cells[e.y*nx+e.x]!=2)
-		if shut.is_empty():return
+		if shut.is_empty():
+			# A door that opens into a corner behind the furniture is no way in.
+			var reached=0
+			var beyond=0
+			var next=Vector2i.ZERO
+			var far=INF
+			for y in range(1,ny-1):
+				for x in range(1,nx-1):
+					if cells[y*nx+x]==2:reached+=1
+					elif cells[y*nx+x]==0:
+						beyond+=1
+						var d=Vector2(entries[0]).distance_squared_to(Vector2(x,y))
+						if d<far:
+							far=d
+							next=Vector2i(x,y)
+			if beyond<=reached*.6:return
+			shut=[next]
 		# The nearest thing to a door that leads nowhere.
 		var worst=-1
 		var least=INF

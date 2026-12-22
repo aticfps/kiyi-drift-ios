@@ -23,6 +23,7 @@ const Forage=preload("res://life/forage.gd")
 const City=preload("res://world/city.gd")
 const Building=preload("res://world/building.gd")
 const Breakage=preload("res://world/breakage.gd")
+const Meadow=preload("res://world/meadow.gd")
 const SIZE:=64.
 # Cells of 4 m where nothing wild may stand: what a survivor built there is older than the
 # plants (life/life.gd). Set while no chunk is being made.
@@ -44,6 +45,8 @@ var forecourts=[]
 var crops=[]
 # Centres of the building lots in this chunk that something stands on.
 var occupied=[]
+# Log piles: they were stacked on cleared ground.
+var stacks=[]
 # Ground under buildings and laid-out plots of a city: [centre, yaw, half width, half depth].
 var footprints=[]
 # Lots with a plain house on them: point -> yaw. Their garden may be used up to the wall.
@@ -90,6 +93,7 @@ func build(k:Vector2i)->Dictionary:
 	scatter()
 	take()
 	left_behind()
+	var meadow=Meadow.sow(self)
 	var stems=[]
 	for i in trees.size():
 		if trees[i][3]<Breakage.SLIM:stems.append([Vector3(trees[i][0].x,trees[i][0].y,0.),i])
@@ -99,7 +103,7 @@ func build(k:Vector2i)->Dictionary:
 	stems=stems.filter(func(o):return o[0].z>0.)
 	for spec in props:
 		if spec.kind=="house" and spec.plan!="stop" and not spec.has("build"):places.append([spec.get("label","") if spec.get("label","")!="" else spec.plan,spec.p,spec.solids])
-	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees,"places":places,"rocks":rocks,"tops":tops,"finds":Forage.list(self),"stems":stems,"parts":shadow.parts.map(func(o):return Breakage.pack(shadow,o))}
+	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees,"places":places,"rocks":rocks,"tops":tops,"finds":Forage.list(self),"stems":stems,"meadow":meadow,"meadow_box":Meadow.box(meadow,origin,SIZE),"parts":shadow.parts.map(func(o):return Breakage.pack(shadow,o))}
 
 # In villages and small towns a car that could run again stands on the verge now and then.
 # Draws no dice of its own, so nothing else in the chunk depends on it.
@@ -449,7 +453,9 @@ func place_by_road(p:Vector2,side:Vector2,yaw:float,kind:int,spacing:float,n:int
 			var q=p+side*flip*8.5
 			if not inside(q) or in_town:return
 			var s=near(q)
-			if s[3]>.5 and clear(q,7.):props.append(Props.pile(rng,q,yaw+rng.randf_range(-.3,.3),2+n%2,s[2]))
+			if s[3]>.5 and clear(q,7.):
+				props.append(Props.pile(rng,q,yaw+rng.randf_range(-.3,.3),2+n%2,s[2]))
+				stacks.append(q)
 
 func add_pole(spec,segment,index,arm):
 	spec.high=arm!=Vector3.ZERO
@@ -576,6 +582,8 @@ func wild(p:Vector2,s:PackedFloat32Array,road:float,water:float,steep:float,town
 	if water<2.5 or road<5.5:
 		if water>0. and water<14. and roll<.25 and (road>5.5 or s[1]>16.):tuft(p,rng.randf_range(.5,1.1),chill)
 		return
+	for q in stacks:
+		if p.distance_squared_to(q)<16.:return
 	var thick=thicket(p)
 	var treeline=1.-smoothstep(296.,338.,chill)
 	# Fields and steppe stay open: room to drift.
@@ -611,9 +619,13 @@ func wild(p:Vector2,s:PackedFloat32Array,road:float,water:float,steep:float,town
 		boulder(p,s,steep,chill)
 		return
 	roll-=rock
-	if s[5]>.5 and roll<.006:
-		bale(p,chill)
-		return
+	if s[5]>.5:
+		var plot=L.plot(p)
+		if plot[1]>3.:
+			if roll<.012 and int(plot[0]) in [0,4] and steep<.2:
+				bale(p,chill)
+				return
+		elif plot[1]<1.7 and road>8. and water>5. and steep<.7 and hedge(p,plot,chill):return
 	if woods>.17 and woods<.62 and roll<.15 and steep<.25 and chill<290. and road>8. and water>5. and (town.is_empty() or town.p.distance_to(p)>town.radius+5.):
 		Rural.margin(self,p,chill,roll/.15)
 		return
@@ -630,13 +642,12 @@ func wild(p:Vector2,s:PackedFloat32Array,road:float,water:float,steep:float,town
 		var alive=1.-smoothstep(352.,470.,chill)
 		if roll<.09*alive:shrub(p,rng.randf_range(.35,.75),Flora.LOW_JUNIPER,chill)
 		elif roll<.17*alive:shrub(p,rng.randf_range(.3,.5),Flora.HEATHER,chill)
-		elif roll<.6*alive:sward(p,rng.randf_range(.3,.5),chill,.4,3)
-		elif roll<.7*alive:flowers(p,chill,4)
-		elif roll<.7*alive+.16:pebbles(p,chill)
+		elif roll<.27*alive:flowers(p,chill,4)
+		elif roll<.27*alive+.16:pebbles(p,chill)
 		return
 	if s[6]>.3:
 		var dry=s[6]
-		if roll<.8*dry:
+		if roll<.42*dry:
 			for k in 6:plume(p+Vector2(rng.randf_range(-1.6,1.6),rng.randf_range(-1.6,1.6)),chill)
 		elif roll<.88*dry:cushion(p,chill)
 		elif roll<.93*dry:shrub(p,rng.randf_range(.5,.95),Flora.THORN if rng.randf()<.7 else Flora.BROOM,chill)
@@ -668,20 +679,29 @@ func wild(p:Vector2,s:PackedFloat32Array,road:float,water:float,steep:float,town
 		if roll<.3+.25*thick:
 			fern(p,chill)
 			if roll<.24:fern(p+Vector2(rng.randf_range(-1.2,1.2),rng.randf_range(-1.2,1.2)),chill)
-		elif roll<.68:sward(p,rng.randf_range(.3,.55),chill,.15,2)
-		elif roll<.76:twigs(p,chill)
-		elif roll<.8:seedling(p,chill)
-		elif roll<.83:pebbles(p,chill)
+		elif roll<.63:twigs(p,chill)
+		elif roll<.67:seedling(p,chill)
+		elif roll<.7:pebbles(p,chill)
 		return
-	# Open ground: long grass in broad patches, flowers through it, bare turf between.
+	# Open ground: flowers and single tufts in the grass (world/meadow.gd).
 	var lush=smoothstep(-.25,.3,L.n_pool.get_noise_2dv(p*.32+Vector2(-93.,402.)))*(1.-.75*s[5])
-	if roll<.2+.75*lush:
-		sward(p,rng.randf_range(.5,.85)*(.7+.5*lush),chill,.1+s[6],4 if lush<.5 else 7)
-		if roll<.1*lush:flowers(p,chill,5)
-	elif roll<.8-.3*s[5]:
-		if rng.randf()<.45:tuft(p,rng.randf_range(.45,1.1),chill,s[6])
-		elif rng.randf()<.35:flowers(p,chill,9)
-	elif roll<.82-.2*s[5] and road>8.:pebbles(p,chill)
+	if roll<.13+.1*lush:tuft(p,rng.randf_range(.55,1.1),chill,s[6]+.4*s[5])
+	elif roll<.3+.08*lush:flowers(p,chill,8)
+	elif roll<.33 and road>8.:pebbles(p,chill)
+
+# Along the edge of a field: thorn and hazel, oaks and poplars left standing in the row, and
+# the stones that generations have carried out of the furrows.
+func hedge(p:Vector2,plot:PackedFloat32Array,chill:float)->bool:
+	var roll=rng.randf()
+	if plot[5]<.5:
+		if roll<.05:pebbles(p,chill,true)
+		return roll<.05
+	if roll<.5:shrub(p,rng.randf_range(.75,1.5),Flora.HAZEL if rng.randf()<.6 else Flora.THORN,chill)
+	elif roll<.63 and not hides_view(p):
+		var sort=[Flora.OAK,Flora.POPLAR,Flora.FRUIT,Flora.USUAL][int(plot[4]*4.)]
+		plant(p,rng.randf_range(4.6,9.),Flora.BROAD,chill,sort)
+	elif roll<.78:pebbles(p,chill,true)
+	return roll<.78
 
 # Dice of one plant alone: changing how it looks moves nothing else in the world.
 func dice(p:Vector2)->RandomNumberGenerator:
@@ -794,13 +814,6 @@ func tuft(p:Vector2,size:float,chill:float,dry:=0.):
 func fern(p:Vector2,chill:float):
 	flat.chill=chill
 	Flora.blades(flat,rng,floor_at(p,-.05),rng.randf_range(.45,.95),Flora.FERN)
-
-# Long grass: several loose bunches of single blades, light at the tips.
-func sward(p:Vector2,size:float,chill:float,dry:float,bunches:int):
-	flat.chill=chill
-	for k in bunches:
-		var q=p+(Vector2.from_angle(k*2.4+rng.randf())*rng.randf_range(.7,2.1) if k>0 else Vector2.ZERO)
-		Flora.blades(flat,rng,floor_at(q,-.05),size*rng.randf_range(.75,1.25),Flora.SWARD,dry)
 
 # Flowers of one kind in a loose drift; which one changes from meadow to meadow.
 const BLOOMS:=[Color("d4402f"),Color("efe9dc"),Color("e8c53a"),Color("6f7fd0"),Color("a77cc4"),Color("e58fb0")]

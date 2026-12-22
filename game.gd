@@ -100,7 +100,7 @@ func _ready():
 	recorder.process_physics_priority=1000
 	add_child(recorder)
 	scene.build(self)
-	scene.coast.set_shader_parameter("tracks",sim.pack.texture)
+	for m in [scene.coast,scene.sward]:m.set_shader_parameter("tracks",sim.pack.texture)
 	sim.surfaces=scene.obstacles
 	sim.world=scene
 	sim.frail=scene.breakage.frail
@@ -195,7 +195,8 @@ func snowy_road()->Array:
 				for e in L.edges_of(dx,dy):
 					var pts:PackedVector2Array=e.pts
 					for k in range(2,pts.size()-2,3):
-						if L.alpine(pts[k])>.97:return [pts[k],(pts[k+1]-pts[k]).normalized()]
+						# On a level stretch: nobody wants to begin on a steep icy one.
+						if L.alpine(pts[k])>.97 and absf(e.hs[k+1]-e.hs[k-1])<.05*pts[k+1].distance_to(pts[k-1]):return [pts[k],(pts[k+1]-pts[k]).normalized()]
 	return L.road_spot(Vector2.ZERO)
 
 # While the menu is up, get both starting places ready and draw every effect once, too
@@ -367,7 +368,7 @@ func restart(beach=false):
 	car.pose(sim.p,sim.yaw,0.,0.,0.,0.,.01,true)
 	sky(0.)
 	dust.clear()
-	scene.coast.set_shader_parameter("track_corner",Vector2(9999.,9999.))
+	for m in [scene.coast,scene.sward]:m.set_shader_parameter("track_corner",Vector2(9999.,9999.))
 	view_on_car(0.,true)
 	car.reset_physics_interpolation()
 
@@ -483,6 +484,9 @@ func _physics_process(dt):
 	if sim.landed>3.5:shake=maxf(shake,.05*minf(sim.landed-2.5,4.))
 	if sim.frost>.01 and not sim.flying:
 		sim.pack.print_wheels(car.marks,sim.slip,L.snow_depth(sim.p,climate.depth))
+	elif not sim.flying and L.ground_kind(sim.p)==L.GRASS:
+		# Wheels lay the grass flat.
+		sim.pack.print_wheels(car.marks,sim.slip)
 	elif not sim.pack.last.is_empty():sim.pack.last.clear()
 	dust.tick(dt,car,sim,gas)
 	birds.tick(dt,sim.p)
@@ -567,7 +571,7 @@ func _process(dt):
 		life.draw(dt)
 	if not paused:paint()
 	if not paused:scene.collect()
-	if not sim.pack.tiles.is_empty():sim.pack.upload(scene.coast,here(),dt)
+	if not sim.pack.tiles.is_empty():sim.pack.upload([scene.coast,scene.sward],here(),dt)
 	if paused or walker.active:
 		engine_audio.silence()
 		return
@@ -646,14 +650,14 @@ func stand_off(dt:float,at_once:=false):
 	if look_ahead<=0. or at_once:
 		look_ahead=.3
 		back_goal=BACK
-		if L.n_mtn.get_noise_2d(aim.x,aim.z)>-.02:
-			var z=camera.basis.z
-			var side=camera.basis.x
-			for edge in [-1.05,-.5,0.,.5,1.05]:
-				var from=aim+side*edge*camera.size-camera.basis.y*camera.size*.5
-				for t in range(24,120,8):
-					var q=from+z*t
-					if L.base_height(Vector2(q.x,q.z))>q.y-7.:back_goal=maxf(back_goal,t+34.)
+		# There are hills everywhere: none may come between the camera and the ground it shows.
+		var z=camera.basis.z
+		var side=camera.basis.x
+		for edge in [-1.05,-.5,0.,.5,1.05]:
+			var from=aim+side*edge*camera.size-camera.basis.y*camera.size*.5
+			for t in range(24,120,8):
+				var q=from+z*t
+				if L.base_height(Vector2(q.x,q.z))>q.y-7.:back_goal=maxf(back_goal,t+34.)
 	back=back_goal if at_once else lerpf(back,back_goal,1.-exp(-dt*(6. if back_goal>back else .7)))
 	camera.far=back+71.
 	light.directional_shadow_max_distance=back+23.
@@ -676,7 +680,8 @@ func advance(dt):
 	# New snow fills the tracks, the sooner the shallower they are; when it is gone so are they.
 	var lying=climate.snow_over(felt_chill)
 	walker.in_snow=.27*smoothstep(8.,50.,lying)*(1.-.6*float(life.on and life.has("snowshoes")))
-	if lying<.3 and not sim.pack.tiles.is_empty():sim.pack.fill(.2,dt)
+	# Grass that was trodden down needs about half a day to stand up again.
+	if lying<.3 and not sim.pack.tiles.is_empty():sim.pack.fill(.0006,dt)
 	elif falling>.02:sim.pack.fill(falling*(.024+.05*climate.severe)/clampf(lying,3.,30.)*3.,dt)
 	wear_snow(dt)
 
@@ -707,7 +712,10 @@ func wear_snow(dt:float):
 
 # Everyone afoot near the camera leaves tracks in the snow.
 func tread_snow():
-	if climate.snow_over(felt_chill)<1.:return
+	if climate.snow_over(felt_chill)<1.:
+		if walker.active and not life.hidden() and not (walker.room!=null and walker.room.inside) and walker.lift>-.05 and L.ground_kind(walker.hero.p)==L.GRASS:
+			sim.pack.tread(walker.trod,walker.hero.p,.13,Vector2(.16,.24),.36,0.,110,90)
+		return
 	var eye=here()
 	if walker.active and not life.hidden() and not (walker.room!=null and walker.room.inside) and walker.lift>-.05:
 		sim.pack.tread(walker.trod,walker.hero.p,.11,Vector2(.075,.16),.38 if walker.going<3. else .62,L.snow_depth(walker.hero.p,climate.depth))
@@ -720,6 +728,25 @@ func tread_snow():
 			if a.p.distance_squared_to(eye)>700. or a.air>.05 or a.speed<.05:continue
 			var wide=life.wild.Beasts.WHAT[a.kind].body.x*a.size
 			sim.pack.tread(a.get_or_add("trod",[]),a.p,wide*.22,Vector2.ONE*(.05+.05*wide),clampf(wide*.45,.16,.55),climate.snow_over(felt_chill),170)
+
+# Who stands in the grass near the middle of the view: x, z, reach. The car counts twice.
+func in_the_grass()->PackedVector4Array:
+	var out=PackedVector4Array()
+	var eye=here()
+	if car.visible:
+		var way=Vector2.UP.rotated(sim.yaw)
+		for k in [1.15,-1.15]:out.append(Vector4(sim.p.x+way.x*k,sim.p.y+way.y*k,1.25,0.))
+	if walker.active and not life.hidden():out.append(Vector4(walker.hero.p.x,walker.hero.p.y,.42,0.))
+	if life.on:
+		for z in life.undead.list+life.folk.list:
+			if out.size()>=8:break
+			if z.p.distance_squared_to(eye)<300. and z.get("floor",-1)<0:out.append(Vector4(z.p.x,z.p.y,.42,0.))
+		for h in life.wild.herds.values():
+			for a in h.list:
+				if out.size()>=8:break
+				if a.p.distance_squared_to(eye)<300. and a.air<.05:out.append(Vector4(a.p.x,a.p.y,.3+.45*life.wild.Beasts.WHAT[a.kind].body.x*a.size,0.))
+	while out.size()<8:out.append(Vector4.ZERO)
+	return out
 
 # Strength of falling snow where the camera looks.
 func snowfall()->float:
@@ -854,7 +881,11 @@ func paint():
 		var grey=Vector3.ONE*(sun.x*.3+sun.y*.5+sun.z*.2)
 		var pale=sun.lerp(grey,.45)*Vector3(.8,.86,.91)*(1.+.42*climate.severe*minf(1.,weather.snowfall))
 		veil.material.set_shader_parameter("tint",pale+Vector3(.035,.047,.055)*(1.-.85*black))
-	scene.mat.set_shader_parameter("breeze",Vector2(weather.clock,weather.wind.x*(.18+weather.gust)))
+	var breeze=Vector2(weather.clock,weather.wind.x*(.18+weather.gust))
+	for m in [scene.mat,scene.sward]:m.set_shader_parameter("breeze",breeze)
+	scene.sward.set_shader_parameter("parched",climate.parched)
+	scene.sward.set_shader_parameter("bodies",in_the_grass())
+	scene.set_lush(1.-.6*smoothstep(26.,60.,camera.size))
 	scene.coast.set_shader_parameter("rain",weather.rain)
 	scene.coast.set_shader_parameter("wetness",weather.wetness)
 	car.panels.snow(coat)
@@ -928,7 +959,7 @@ func around_him()->Array:
 	return out
 
 func lit():
-	return [scene.mat,life.builds.mat,scene.coast,car.panels.material,scene.settlement.intact,scene.settlement.shelter]+cutaway.lit()+[walker.figure.material]+scene.settlement.damaged+life.lit()
+	return [scene.mat,scene.sward,life.builds.mat,scene.coast,car.panels.material,scene.settlement.intact,scene.settlement.shelter]+cutaway.lit()+[walker.figure.material]+scene.settlement.damaged+life.lit()
 
 # Outside survival it is always the same man in the orange jacket.
 func dress_driver():

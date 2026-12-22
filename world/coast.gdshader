@@ -57,6 +57,40 @@ vec3 pit_at(vec2 p){
 	return vec3(r/(.34+.42*toss(c,4u)),rel/max(r,.01));
 }
 
+// Which field this is: kind, metres to its edge, the way its rows run. The same sum as
+// plot() in world/land.gd, which also says what the numbers mean.
+vec4 plot(vec2 p){
+	ivec2 base=ivec2(floor(p/390.-.5));
+	float best=1e12;
+	float second=1e12;
+	ivec2 c=ivec2(0);
+	vec2 mid=vec2(0.);
+	vec2 other=vec2(0.);
+	for(int n=0;n<4;n++){
+		ivec2 q=base+ivec2(n&1,n>>1);
+		vec2 m=(vec2(q)+.3+.4*vec2(toss(q,1u),toss(q,2u)))*390.;
+		float d=dot(p-m,p-m);
+		if(d<best){second=best;other=mid;best=d;c=q;mid=m;}
+		else if(d<second){second=d;other=m;}
+	}
+	float edge=(second-best)/(2.*distance(mid,other));
+	float a=toss(c,3u)*3.14159265;
+	vec2 way=vec2(cos(a),sin(a));
+	vec2 q=vec2(dot(p-mid,way),dot(p-mid,vec2(-way.y,way.x)));
+	q+=vec2(6.*sin(q.y*.017+a*7.),5.*sin(q.x*.013+a*5.));
+	float wide=30.+30.*toss(c,4u);
+	float long_=88.+86.*toss(c,5u);
+	int row=int(floor(q.y/wide));
+	float side=q.y-float(row)*wide;
+	int own=c.x*31+c.y;
+	q.x+=toss(ivec2(row,own),6u)*long_;
+	int col=int(floor(q.x/long_));
+	float end=q.x-float(col)*long_;
+	edge=min(edge,min(min(side,wide-side),min(end,long_-end)));
+	float die=toss(ivec2(col*57+row,own),10u);
+	return vec4(die<.27?0.:(die<.47?1.:(die<.6?2.:(die<.83?3.:4.))),edge,way);
+}
+
 void vertex(){
 	pos=VERTEX;
 	norm=NORMAL;
@@ -97,7 +131,7 @@ void fragment(){
 	// Grass, steppe, farmland and forest floor.
 	vec3 green=mix(vec3(.31,.435,.243),vec3(.345,.51,.205),spring);
 	green=mix(green,vec3(.5,.475,.27),parched*.5);
-	green=mix(green,vec3(.63,.41,.18),fall);
+	green=mix(green,vec3(.53,.42,.215),fall);
 	// Dead grass until spring.
 	vec3 pasture=mix(green,vec3(.47,.42,.3),winter)+.24*(broad.r-.5)+.16*(fine.g-.5);
 	if(spring>.02){
@@ -114,20 +148,34 @@ void fragment(){
 	float bald=smoothstep(.53,.68,texture(grains,p*vec2(.021,.0083)+.31).g+.16*(fine.r-.5));
 	steppe=mix(steppe,vec3(.59,.51,.37)+.1*(fine.b-.5),bald*.6);
 	pasture=mix(pasture,steppe,dry*(1.-fall*.5));
-	if(farm>.02){
-		// Fields: 40-90 m plots with their own crop and furrow direction.
-		vec2 cell=floor(p/64.+vec2(.37*sin(p.y*.011),.31*sin(p.x*.013)));
-		float h=hash(cell);
-		vec2 dir=vec2(cos(h*6.28),sin(h*6.28));
-		float rows=sin(dot(p,dir)*3.3);
-		vec3 crop=h<.33?vec3(.71,.6,.3):(h<.66?vec3(.38,.5,.23):vec3(.45,.33,.22));
-		crop=mix(crop,vec3(.36,.52,.21),spring*.6);
-		crop=mix(crop,vec3(.6,.45,.25),fall*.6);
-		crop=mix(crop,vec3(.42,.33,.245),winter*.85);
-		crop*=1.+.09*rows+.1*(fine.r-.5);
-		vec2 edge=abs(fract(p/64.+vec2(.37*sin(p.y*.011),.31*sin(p.x*.013)))-.5);
-		float margin=smoothstep(.47,.49,max(edge.x,edge.y));
-		pasture=mix(pasture,mix(crop,pasture,margin),farm);
+	// Worn turf: thin, pale patches with soil in them, never quite the same green twice.
+	vec3 clod=texture(grains,p*.047+.17).rgb;
+	pasture*=.9+.34*smoothstep(.3,.7,clod.b)-.1*smoothstep(.56,.7,clod.r);
+	pasture=mix(pasture,vec3(.47,.4,.27)+.1*(fine.b-.5),smoothstep(.6,.74,clod.g+.18*(fine.r-.5))*.42*(1.-forest));
+	// The edge of the farmed land frays out into the meadows.
+	float tilled=smoothstep(.4,.56,farm+.45*(clod.r-.5)+.2*(fine.g-.5));
+	if(tilled>.01){
+		vec4 field=plot(p);
+		// Along the rows the soil keeps its colour, across them it changes: drawn from the
+		// same grain as everything else, so that no two furrows are alike.
+		vec2 q=vec2(dot(p,field.zw),dot(p,vec2(-field.w,field.z)));
+		vec3 furrow=texture(grains,vec2(q.x*.017,q.y*.153)+field.x*.37).rgb;
+		float rows=sin(q.y*5.98+1.6*(broad.r-.5))*smoothstep(.36,.6,texture(grains,vec2(q.x*.011,q.y*.023)).b);
+		float weeds=smoothstep(.5,.66,clod.r+.24*(fine.g-.5));
+		vec3 soil=mix(vec3(.43,.34,.235),vec3(.51,.41,.29),furrow.r)+.09*(fine.b-.5);
+		vec3 crop=soil;
+		float grown=weeds;
+		if(field.x<.5){crop=mix(soil,vec3(.68,.57,.31)+.1*(furrow.g-.5),.72);grown*=.55;}
+		else if(field.x<1.5){crop=mix(soil,vec3(.34,.44,.2)+.1*(furrow.g-.5),.8);grown*=.5;}
+		else if(field.x<2.5){crop=soil*(1.+.09*rows);grown*=.75;}
+		else if(field.x<3.5){crop=mix(soil,pasture,.72);grown=max(grown,.5);}
+		else{crop=mix(soil,vec3(.66,.57,.37)+.12*(furrow.b-.5),.6)*(1.+.05*rows);grown*=.6;}
+		crop=mix(crop,vec3(.36,.49,.21)+.1*(furrow.g-.5),spring*.45);
+		crop=mix(crop,vec3(.5,.41,.28)+.08*(furrow.r-.5),max(fall*.5,winter*.8));
+		crop=mix(crop,pasture,grown);
+		// Between the fields the grass has never been turned over.
+		float strip=smoothstep(.7,1.9,field.y+1.1*(fine.r-.5)+.9*(clod.g-.5));
+		pasture=mix(pasture,crop,tilled*strip);
 	}
 	vec3 litter=mix(vec3(.25,.31,.17),vec3(.42,.29,.15),.35+.4*max(fall,winter))+.2*(broad.g-.5)+.14*(fine.r-.5);
 	pasture=mix(pasture,litter,forest*smoothstep(.3,.6,broad.r+.3*fine.g));
@@ -144,7 +192,16 @@ void fragment(){
 	vec3 rubble=texture(grains,p*.31).rgb;
 	vec3 scree=vec3(.43,.45,.475)+.14*(broad.r-.5)+.2*(rubble.g-.5)+.1*(fine.b-.5);
 	pasture=mix(pasture,scree,smoothstep(365.,455.,chill+150.*(broad.r-.5)+30.*(fine.g-.5)));
-	pasture=mix(pasture,stone,smoothstep(.88,.72,norm.y+.1*(fine.g-.5)));
+	// Steep ground: rain keeps it bare. Earth and soft stone in beds that follow the height,
+	// washed out in runnels, with grass holding on where it can; grey rock in the cold.
+	float steep=smoothstep(.9,.7,norm.y+.3*(clod.g-.5)+.16*(fine.g-.5)+.12*(broad.b-.5));
+	if(steep>.01){
+		float beds=texture(grains,p*.037+pos.y*vec2(.031,.079)).g;
+		vec3 bare=mix(vec3(.45,.37,.265),vec3(.54,.46,.345),smoothstep(.34,.66,beds+.25*(rubble.r-.5)));
+		bare=mix(bare,stone*(.82+.4*beds),smoothstep(250.,300.,chill+40.*(broad.g-.5)));
+		bare+=.16*(rubble.g-.5)+.1*(fine.b-.5);
+		pasture=mix(pasture,bare,steep);
+	}
 	// Swamp pools have muddy banks, not beaches.
 	sand=mix(sand,mud*.85,smoothstep(.15,.5,swamp));
 	vec3 land=mix(sand,pasture,smoothstep(mix(14.,1.6,sweet),mix(26.,4.6,sweet),d+mix(4.,3.2,sweet)*(broad.r-.5)+sweet*1.6*(fine.g-.5))*(1.-wet*(1.-swamp)));
@@ -253,6 +310,16 @@ void fragment(){
 		vec3 ash=mix(vec3(.105,.096,.09),vec3(.31,.3,.29),smoothstep(.56,.76,broad.b+.35*(fine.r-.5)))+.07*(fine.b-.5);
 		land=mix(land,ash,soot*.95);
 		ember=soot*scorched.y*smoothstep(.6,.84,fine.r+.14*sin(t*2.1+p.x*1.7+p.y*2.3))*.85;
+	}
+
+	// Grass that wheels and feet have pressed down, and the soil that shows through it.
+	vec2 trod=(p-track_corner)/96.;
+	if(frost<.4 && across>3.4 && d>3. && min(trod.x,trod.y)>0. && max(trod.x,trod.y)<1.){
+		float laid=smoothstep(.05,.55,texture(tracks,trod).r+.1*(fine.r-.5));
+		if(laid>.01){
+			vec3 bed=mix(land*1.12+vec3(.085,.07,.03),vec3(.42,.345,.235)+.1*(fine.b-.5),laid*laid*smoothstep(.36,.66,clod.g+.3*(fine.g-.5)));
+			land=mix(land,bed,laid*.85);
+		}
 	}
 
 	// Snow over everything that is cold enough. A dusting lies in patches with grass and

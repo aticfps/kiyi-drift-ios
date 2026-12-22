@@ -151,7 +151,8 @@ func clear():
 	placing=""
 	ghost.hide()
 	version+=1
-	if game!=null:game.scene.mat.set_shader_parameter("cleared_at",Vector3.ZERO)
+	if game!=null:
+		for m in [game.scene.mat,game.scene.sward]:m.set_shader_parameter("cleared_at",Vector3.ZERO)
 
 func pack()->Dictionary:
 	for k in pieces:pieces[k].hp=snappedf(pieces[k].hp,.000001)
@@ -828,8 +829,9 @@ func clear_grass(p:Vector2):
 		some=true
 	if cleared==null:cleared=ImageTexture.create_from_image(img)
 	else:cleared.update(img)
-	game.scene.mat.set_shader_parameter("cleared",cleared)
-	game.scene.mat.set_shader_parameter("cleared_at",Vector3(from.x,from.y,CLEARED) if some else Vector3.ZERO)
+	for m in [game.scene.mat,game.scene.sward]:
+		m.set_shader_parameter("cleared",cleared)
+		m.set_shader_parameter("cleared_at",Vector3(from.x,from.y,CLEARED) if some else Vector3.ZERO)
 
 # Once per drawn frame.
 func draw(p:Vector2):

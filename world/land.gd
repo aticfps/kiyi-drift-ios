@@ -37,6 +37,9 @@ static var n_moist:=_noise(8,1./1500.,3)
 static var n_pool:=_noise(9,1./38.,2)
 static var n_wiggle:=_noise(10,1./260.,2)
 static var n_river:=_noise(11,1./1500.,2,false,.3)
+static var n_form:=_noise(12,1./1700.,2)
+static var n_rise:=_noise(13,1./720.,2,false,.42)
+static var n_gully:=_noise(14,1./640.,3,false,.45)
 
 static var region_lock:=Mutex.new()
 static var lock:=Mutex.new()
@@ -130,6 +133,30 @@ static func salty(p:Vector2)->bool:
 	var sea=sea_distance(p)
 	return sea<8. and sea<=shore_distance(p)+.01
 
+# The shape of the country between the mountains, metres to add. Plains, rolling hills and
+# table lands with steep edges take turns over a kilometre or two. Hills stand between
+# valleys that branch and join like those that water cuts, and get steeper towards the top
+# of a valley than at its floor.
+static func relief(p:Vector2,shore:float)->float:
+	var form=n_form.get_noise_2dv(p)
+	var hilly=smoothstep(-.3,.2,form)
+	# Bent a little: straight noise has no spurs and no hollows.
+	var bend=Vector2(n_wiggle.get_noise_2dv(p*.6),n_wiggle.get_noise_2dv(p*.6+Vector2(431.,-977.)))*52.
+	var old=wilds(p)
+	var q=p+bend
+	var rise=n_rise.get_noise_2dv(q)
+	var out=n_hill.get_noise_2dv(p)*lerpf(3.,6.,hilly)
+	var side=minf(absf(n_gully.get_noise_2dv(q))*2.6,1.)
+	side=side*(1.6-.6*side)
+	var hill=smoothstep(-.5,.6,rise)
+	out+=side*(.25+.75*hill)*lerpf(6.,46.,hilly)*lerpf(.5,1.,old)
+	# Table lands: flat above, a scarp of soft rock around them.
+	var table=smoothstep(.12,.32,n_form.get_noise_2dv(p*1.3+Vector2(-5200.,3100.)))*old
+	if table>.01:
+		var edge=rise+.1*n_hill.get_noise_2dv(p*1.7)
+		out=lerpf(out,(17.*smoothstep(.04,.12,edge)+12.*smoothstep(-.26,-.18,edge)+out*.3),table)
+	return out
+
 static func mountains(p:Vector2)->float:
 	return smoothstep(.1,.45,n_mtn.get_noise_2dv(p))
 
@@ -148,7 +175,8 @@ static func natural(p:Vector2,rivers:=true)->PackedFloat32Array:
 	var ridge=1.-smoothstep(0.,.5,absf(n_ridge.get_noise_2dv(p)))
 	ridge=(ridge*WALLS+30.)*tall*smoothstep(-40.,520.,d)
 	var inland=smoothstep(0.,160.,d)
-	var h=.075*clampf(d,-.12,11.)+inland*(lift*(1.-.6*swamp)+n_hill.get_noise_2dv(p)*7.*(1.-.85*swamp)+ridge)
+	var h=.075*clampf(d,-.12,11.)+inland*(lift*(1.-.6*swamp)+ridge)
+	if inland>0. and swamp<1.:h+=inland*relief(p,d)*(1.-.88*swamp)*(1.-.55*tall)
 	# Mountain sides break into steps: a cliff, then a shelf, then the next cliff.
 	if mtn>.12 and rivers:
 		# Not at the water: there it lies as flat as before.
@@ -273,7 +301,7 @@ static func settlement_pad(p:Vector2,h:float,shore:float)->float:
 	if shore<=0.:return h
 	for n in pads_near(Vector2i(floori(p.x/CELL),floori(p.y/CELL))):
 		var dist=p.distance_to(Vector2(n[0],n[1]))
-		if dist<n[3]:h=lerpf(h,n[2]+(h-n[2])*.12,(1.-smoothstep(n[4],n[3],dist))*smoothstep(0.,36.,shore))
+		if dist<n[3]:h=lerpf(h,n[2]+clampf((h-n[2])*.12,-1.6,1.6),(1.-smoothstep(n[4],n[3],dist))*smoothstep(0.,36.,shore))
 	return h
 
 # Ground before roads: natural land levelled around settlements.
@@ -317,6 +345,7 @@ static func road_line(a:Vector2,b:Vector2,ha:float,hb:float,salt:int,wiggle:floa
 	for k in n+1:
 		var t=float(k)/n
 		pts.append(a.lerp(b,t)+side*sin(PI*t)*wiggle*n_wiggle.get_noise_2d(t*length,float(salt%9973)))
+	keep_level(pts,side)
 	keep_dry(pts,side)
 	# Over lakes and the sea the road becomes a bridge, carried above the water.
 	var need=PackedFloat32Array()
@@ -333,7 +362,7 @@ static func road_line(a:Vector2,b:Vector2,ha:float,hb:float,salt:int,wiggle:floa
 		for k in range(1,n):
 			var sum=0.
 			var w=0.
-			for o in range(-3,4):
+			for o in range(-2,3):
 				var kk=clampi(k+o,0,n)
 				sum+=hs[kk]
 				w+=1.
@@ -343,6 +372,38 @@ static func road_line(a:Vector2,b:Vector2,ha:float,hb:float,salt:int,wiggle:floa
 	for k in range(1,n):hs[k]=clampf(hs[k],hs[k-1]-.22*pts[k].distance_to(pts[k-1]),hs[k-1]+.22*pts[k].distance_to(pts[k-1]))
 	for k in range(n-1,0,-1):hs[k]=clampf(hs[k],hs[k+1]-.22*pts[k].distance_to(pts[k+1]),hs[k+1]+.22*pts[k].distance_to(pts[k+1]))
 	return [pts,hs]
+
+# Roads go round a hill rather than over it: where the land beside the line lies closer to
+# the height of the road before and after, the line moves there.
+static func keep_level(pts:PackedVector2Array,side:Vector2):
+	var n=pts.size()-1
+	if n<12:return
+	var high=PackedFloat32Array()
+	for q in pts:high.append(natural(q)[0])
+	for turn in 4:
+		var off=PackedFloat32Array()
+		off.resize(n+1)
+		var some=false
+		for k in range(4,n-3):
+			var mean=0.
+			for o in range(-5,6):mean+=high[clampi(k+o,0,n)]
+			mean/=11.
+			if absf(high[k]-mean)<1.5:continue
+			var fall=(natural(pts[k]+side*7.)[0]-natural(pts[k]-side*7.)[0])/14.
+			if absf(fall)<.05:continue
+			off[k]=clampf((mean-high[k])/fall,-14.,14.)
+			some=true
+		if not some:return
+		var before=pts.duplicate()
+		for k in range(1,n):
+			var sum=0.
+			for o in range(-2,3):sum+=off[clampi(k+o,0,n)]
+			pts[k]+=side*sum*.2*minf(1.,minf(k,n-k)/8.)
+		# No bend tighter than a cart can take.
+		var even=pts.duplicate()
+		for k in range(1,n):even[k]=pts[k]*.5+(pts[k-1]+pts[k+1])*.25
+		for k in range(1,n):pts[k]=even[k]
+		for k in range(1,n):if pts[k]!=before[k]:high[k]=natural(pts[k])[0]
 
 # A road that only brushes the shore moves inland, instead of running along it in the water.
 static func keep_dry(pts:PackedVector2Array,side:Vector2):
@@ -457,7 +518,7 @@ static func make_trunks(i:int,j:int)->Array:
 		# Leave out roads that would need deep cuts through mountains.
 		var steep=false
 		for k in hs.size():
-			if absf(base_height(line[0][k])-hs[k])>14.:steep=true
+			if absf(base_height(line[0][k])-hs[k])>16.:steep=true
 		if steep:continue
 		var kind=GRAVEL if a.size+b.size>=3 and hash2(i,j,60+dir.x)>.25 else DIRT
 		out.append({"id":Vector3i(i,j,dir.x+dir.y*2),"pts":line[0],"hs":hs,"kind":kind})
@@ -830,10 +891,10 @@ static func sample(p:Vector2)->PackedFloat32Array:
 	var road=road_at(p)
 	var dist=absf(road[0])
 	# Under a bridge the ground stays at the water; the embankment rises behind its end.
-	if dist<20.:
+	if dist<28.:
 		var bed=road[2]
 		if f[1]<18. and dist<8. and road[6]<=1. and by_bridge(on_axis(p,road),Vector2(road[4],road[5])):bed-=.3
-		h=lerpf(h,bed,(1.-smoothstep(4.5,17.,dist))*bank(f[1]))
+		h=lerpf(h,bed,shoulder(h-bed,dist)*bank(f[1]))
 	var d=f[1]
 	var m=f[4]
 	var swamp=f[3]
@@ -847,10 +908,15 @@ static func sample(p:Vector2)->PackedFloat32Array:
 		forest*=1.-town*.85
 		farm*=1.-town
 		dry=lerpf(dry,.35+.5*smoothstep(-.3,.3,n_pool.get_noise_2dv(p*.4)),town)
+	elif farm>0.:
+		# The fields begin behind the last houses of a village.
+		for n in pads_near(Vector2i(floori(p.x/CELL),floori(p.y/CELL))):
+			if n[5]==0.:farm*=smoothstep(n[3]-40.,n[3]-8.,p.distance_to(Vector2(n[0],n[1])))
 	return PackedFloat32Array([h,d,chill,forest,swamp,farm,dry,road[0],road[1],f[2],pool])
 
+# Hills are hardly colder than the plain; real cold begins on the mountains.
 static func chill_at(p:Vector2,h:float,d:float)->float:
-	return 205.-n_temp.get_noise_2dv(p)*135.+maxf(h,0.)*1.5-45.*(1.-smoothstep(0.,250.,d))
+	return 205.-n_temp.get_noise_2dv(p)*135.+maxf(h,0.)*1.5*lerpf(.45,1.,smoothstep(20.,110.,h))-45.*(1.-smoothstep(0.,250.,d))
 
 # Callers that need several answers about one point pass its road_at() along.
 static func y(p:Vector2,road:=PackedFloat32Array())->float:
@@ -858,8 +924,12 @@ static func y(p:Vector2,road:=PackedFloat32Array())->float:
 	var h=settlement_pad(p,f[0],f[1])
 	if road.is_empty():road=road_at(p)
 	var dist=absf(road[0])
-	if dist<20.:h=lerpf(h,road[2],(1.-smoothstep(4.5,17.,dist))*(1. if dist<4.9 else bank(f[1])))
+	if dist<28.:h=lerpf(h,road[2],shoulder(h-road[2],dist)*(1. if dist<4.9 else bank(f[1])))
 	return h
+
+# How much of the land beside a road is shaped by it: a deep cutting has wider sides.
+static func shoulder(off:float,dist:float)->float:
+	return 1.-smoothstep(4.5,17.+clampf(absf(off)-3.,0.,9.)*1.1,dist)
 
 # How much of a road's embankment there is, by the distance to the water.
 static func bank(shore:float)->float:
@@ -922,6 +992,63 @@ static func snow_depth(p:Vector2,bands:PackedFloat32Array,road:=PackedFloat32Arr
 # Share of the ground hidden by this much snow.
 static func covered(depth:float)->float:
 	return smoothstep(.25,.75,minf(depth*.25,1.))
+
+# --- Fields -------------------------------------------------------------------------
+
+# Which field a place belongs to: [what grew there (0 wheat, 1 clover, 2 ploughed, 3 fallow,
+# 4 stubble), metres to its edge, the way its rows run x, y, its own die, whether a hedge
+# stands along that edge]. The land was parted in districts, each with its own direction and
+# its own size of plots. coast.gdshader plot() does the same sum.
+const DISTRICT:=390.
+static func toss(x:int,y:int,k:int)->float:
+	var h=((x*374761393)&0xffffffff)^((y*668265263)&0xffffffff)^((k*2246822519)&0xffffffff)
+	h=((h^(h>>13))*1274126177)&0xffffffff
+	h=h^(h>>16)
+	return float(h&65535)/65536.
+
+static func plot(p:Vector2)->PackedFloat32Array:
+	var base=Vector2i((p/DISTRICT-Vector2(.5,.5)).floor())
+	var best=INF
+	var second=INF
+	var c=Vector2i.ZERO
+	var mid=Vector2.ZERO
+	var other=Vector2.ZERO
+	for n in 4:
+		var q=base+Vector2i(n&1,n>>1)
+		var m=(Vector2(q)+Vector2(.3+.4*toss(q.x,q.y,1),.3+.4*toss(q.x,q.y,2)))*DISTRICT
+		var d=p.distance_squared_to(m)
+		if d<best:
+			second=best
+			other=mid
+			best=d
+			c=q
+			mid=m
+		elif d<second:
+			second=d
+			other=m
+	var edge=(second-best)/(2.*mid.distance_to(other))
+	var a=toss(c.x,c.y,3)*PI
+	var way=Vector2(cos(a),sin(a))
+	var q=Vector2((p-mid).dot(way),(p-mid).dot(Vector2(-way.y,way.x)))
+	q+=Vector2(6.*sin(q.y*.017+a*7.),5.*sin(q.x*.013+a*5.))
+	var wide=30.+30.*toss(c.x,c.y,4)
+	var long=88.+86.*toss(c.x,c.y,5)
+	var row=floori(q.y/wide)
+	var side=q.y-row*wide
+	q.x+=toss(row,c.x*31+c.y,6)*long
+	var col=floori(q.x/long)
+	var end=q.x-col*long
+	var hedge=toss(c.x,c.y,7)>.6
+	var near=minf(side,wide-side)
+	if near<edge:
+		edge=near
+		hedge=toss(row+int(side>wide*.5),c.x*31+c.y,8)>.62
+	near=minf(end,long-end)
+	if near<edge:
+		edge=near
+		hedge=toss(col+int(end>long*.5),row*17+c.x*31+c.y,9)>.72
+	var own=toss(col*57+row,c.x*31+c.y,10)
+	return PackedFloat32Array([0. if own<.27 else (1. if own<.47 else (2. if own<.6 else (3. if own<.83 else 4.))),edge,way.x,way.y,fposmod(own*37.,1.),float(hedge)])
 
 # --- Surfaces -----------------------------------------------------------------------
 

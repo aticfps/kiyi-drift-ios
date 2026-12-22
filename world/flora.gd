@@ -576,7 +576,7 @@ static func clump(b,rng:RandomNumberGenerator,c:Vector3,r:float,tall:float,leaf:
 		face(b,a,d,e,leaf*lerpf(.7,1.12,out.normalized().y*.5+.5)*rng.randf_range(.92,1.07),out)
 
 # Small green things, one bunch at a time. dry: how much of it is straw, in four steps.
-enum {TUFT,SWARD,FERN,SEDGE,PLUME}
+enum {TUFT,FERN,SEDGE,PLUME}
 static func blades(b,rng:RandomNumberGenerator,at:Vector3,size:float,sort:int,dry:=0.):
 	var straw=clampi(roundi(dry*3.),0,3)
 	var m=mould(Vector4i(BLADES,sort,straw,rng.randi()%SHAPES),func(o,dice):bunch(o,dice,sort,straw/3.))
@@ -637,14 +637,6 @@ static func bunch(b,rng:RandomNumberGenerator,sort:int,dry:float):
 				var side=Vector3(-out.z,0,out.x)*.05
 				var tip=root+out*rng.randf_range(.2,.75)+Vector3.UP*rng.randf_range(.7,1.05)
 				b.tri(root-side*1.5,root+side*1.5,tip,(Color("e6d9b0") if j%4==0 else straw)*rng.randf_range(.74,1.08))
-		SWARD:
-			var green=Color("6f8f45").lerp(Color("8ba04e"),rng.randf()).lerp(Color("bfa960"),dry*.75)*rng.randf_range(.88,1.08)
-			for i in 7:
-				var a=i*2.4+rng.randf_range(-.4,.4)
-				var out=Vector3(cos(a),0,sin(a))
-				var side=Vector3(-out.z,0,out.x)*.115
-				var root=out*rng.randf_range(.02,.3)
-				b.tri(root-side,root+side,root+out*rng.randf_range(.15,.6)+Vector3.UP,green*rng.randf_range(.76,1.16))
 	# Thin blades are lit like the ground they grow from, not each by its own side.
 	for i in b.normals.size():b.normals[i]=Vector3.UP
 

@@ -347,6 +347,7 @@ func step(dt:float):
 	howl-=dt
 	ties.tracking=false
 	ties.indoors_=false
+	ties.leaving=false
 	if life.haste>30.:return
 	for c in herds.keys():
 		var h=herds[c]
@@ -606,6 +607,8 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 				a.bite=dice.randf_range(3.,6.)
 				a.wait=5.
 	a.yaw=lerp_angle(a.yaw,a.aim,1.-exp(-dt*(3. if a.mood=="calm" else 9.)))
+	# Between walls it turns first and runs then, or it would circle around every corner.
+	if a.get("floor",-1)==0:pace*=clampf(cos(a.aim-a.yaw),.08,1.)
 	a.speed=move_toward(a.speed,pace,dt*(5. if a.mood=="calm" else 26.))
 	if Beasts.flies(a.kind):
 		var up=a.air>0. and a.mood=="flee"

@@ -43,8 +43,9 @@ func press(q:Vector2i,load_strength:int):
 
 # Feet and paws. state: [where it trod last, which foot]. gauge: how far each foot is from
 # the middle, foot: half its width and length, every: metres from one step to the next.
-# In deep snow the feet drag from hole to hole.
-func tread(state:Array,p:Vector2,gauge:float,foot:Vector2,every:float,depth:float,weight:=235):
+# In deep snow the feet drag from hole to hole. brush: how much the legs lay over of high
+# grass between the steps.
+func tread(state:Array,p:Vector2,gauge:float,foot:Vector2,every:float,depth:float,weight:=235,brush:=0):
 	if state.is_empty():
 		state.append_array([p,1.])
 		return
@@ -56,6 +57,11 @@ func tread(state:Array,p:Vector2,gauge:float,foot:Vector2,every:float,depth:floa
 		return
 	way/=far
 	var side=way.orthogonal()*gauge*state[1]
+	if brush>0:
+		var n=ceili(far*SCALE)
+		for i in n:
+			var mid=state[0].lerp(p,(i+.5)/n)*SCALE
+			for k in range(-2,3):press(Vector2i((mid+way.orthogonal()*k).floor()),brush/(1+absi(k)))
 	var to=(p+side)*SCALE
 	if depth>16.:
 		var from=(state[0]+side)*SCALE
@@ -106,14 +112,14 @@ func print_wheels(points:Array,slip:float,depth:=0.):
 					if d<radius:press(q,int((radius-d)*(37.+7.*slip)))
 		last[j]=points[j]
 
-func upload(material,p:Vector2,dt:float):
+func upload(materials:Array,p:Vector2,dt:float):
 	cooldown-=dt
 	var corner=Vector2i((p/32.).floor())-Vector2i.ONE
 	if corner!=origin:
 		origin=corner
 		atlas.fill(Color.BLACK)
 		for key in tiles:dirty[key]=true
-		material.set_shader_parameter("track_corner",Vector2(origin)*32.)
+		for m in materials:m.set_shader_parameter("track_corner",Vector2(origin)*32.)
 	elif cooldown>0. or dirty.is_empty():return
 	for key in dirty:
 		var xy:Vector2i=key-origin
