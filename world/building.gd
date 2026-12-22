@@ -542,6 +542,7 @@ static func features(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 				var c=Plans.core(s)
 				# The head of the stairs, tanks, collectors and dishes.
 				b.box(Vector3(c,top+1.3,-hd+3.),Vector3(2.9,2.6,4.2),s.wall)
+				s.hut=Rect2(c-1.6,-hd+.75,3.2,4.5)
 				b.box(Vector3(c,top+2.66,-hd+3.),Vector3(3.2,.14,4.5),s.trim)
 				Props.card(b,Vector3(c,top+1.1,-hd+5.12),Vector3.BACK,.9,2.,Color("4b4f50"))
 				for k in rng.randi_range(1,3):Props.solar_heater(b,Vector3((k-1)*2.3+rng.randf_range(-.3,.3)+(c*.0-hw*.2),top+.1,hd*.35),0.)

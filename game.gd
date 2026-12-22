@@ -491,6 +491,7 @@ func _physics_process(dt):
 	dust.damp=weather.wetness
 	dust.tick(dt,car,sim,gas)
 	dust.exhaust(dt,car,sim,gas,climate.air_at(felt_chill))
+	car.wipe(dt,sim.power>0. and weather.rain+weather.snowfall>.06)
 	doorway.tick(dt,self)
 	birds.tick(dt,sim.p)
 	view_on_car(dt)
@@ -952,7 +953,8 @@ func him()->Array:
 	# The whole car, where it will be in a moment.
 	var at=sim.p+sim.v*.3
 	var nose=Vector2.UP.rotated(sim.yaw)*1.9
-	return [L.xyz(at,.8),L.xyz(at+nose,.7),L.xyz(at-nose,.7)]
+	var flank=Vector2.RIGHT.rotated(sim.yaw)*.8
+	return [L.xyz(at,.8),L.xyz(at+nose,.7),L.xyz(at-nose,.7),L.xyz(at+flank,.6),L.xyz(at-flank,.6)]
 
 func around_him()->Array:
 	var out=[]

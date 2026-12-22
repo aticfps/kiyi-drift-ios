@@ -103,6 +103,23 @@ func cut():
 				var q=s.p+k[0]
 				if Cutaway.hides(s,Vector3(q.x,3.,q.y),toward)!=k[1]:wrong.append([turn,look,k])
 	t.test(wrong.is_empty(),"a wall he stands before is left alone, one that hides him gives way %s"%str(wrong.slice(0,2)))
+	# What only the roof hides counts too. A pitched one is flatter than the look down on it:
+	# its eaves decide. The head of the stairs on a flat one stands out.
+	var roofs=[]
+	for top in ["flat","hip","gable"]:
+		s.yaw=0.
+		s.top=top
+		s.hut=Rect2(-1.6,-s.d*.5+.75,3.2,4.5)
+		if top!="flat":s.erase("hut")
+		var toward=Basis.from_euler(Vector3(deg_to_rad(-44.),0.,0.)).z
+		var free=0
+		while Cutaway.hides(s,Vector3(s.p.x,3.,s.p.y-s.d*.5-.5-free*.25),toward):free+=1
+		var beside=0
+		while Cutaway.hides(s,Vector3(s.p.x+5.2,3.,s.p.y-s.d*.5-.5-beside*.25),toward):beside+=1
+		roofs.append([free*.25,beside*.25])
+	t.test(roofs[0][0]>roofs[0][1]+.4 and absf(roofs[1][0]-roofs[0][1])<.8 and absf(roofs[2][0]-roofs[0][1])<.8,"roofs and stair heads count when they hide him %s"%str(roofs))
+	s.top="flat"
+	s.erase("hut")
 	# Down in a moment and up again once he is clear.
 	var c=Cutaway.new()
 	var toward=Basis.from_euler(Vector3(deg_to_rad(-44.),-.55,0.)).z

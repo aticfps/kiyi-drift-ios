@@ -27,6 +27,9 @@ var marks:Array[Vector2]=[]
 var axles:Array[Vector2]=[]
 # How far each corner has sunk on a flat tyre, in metres.
 var sag:=[0.,0.,0.,0.]
+# The wipers, only made for the car somebody drives, and where they are in their sweep.
+var wipers=[]
+var sweep:=0.
 # The car in life/cars.gd a copy stands for.
 var stands_for=null
 
@@ -166,6 +169,39 @@ func carry(things:Array):
 			b.rod(c-Vector3(0,.2,0),c+Vector3(0,.12,0),.25,Color("8d8a62"),8,.17)
 			b.rod(c+Vector3(0,.1,0),c+Vector3(.02,.22,0),.06,Color("6f6a48"),6,.1)
 	cargo.mesh=b.mesh()
+
+# Two blades on the windscreen, going to and fro while it rains or snows and the engine runs.
+# They always finish their stroke.
+func wipe(dt:float,on:bool):
+	if sweep<=0. and not on:
+		for w in wipers:w.visible=false
+		return
+	if wipers.is_empty():
+		var b=Batch.new()
+		b.rod(Vector3.ZERO,Vector3(0,0,-.36),.018,TRIM.darkened(.35),4)
+		b.box(Vector3(0,.012,-.34),Vector3(.04,.02,.46),TRIM.darkened(.2))
+		var mesh=b.mesh()
+		for i in 2:
+			var w=MeshInstance3D.new()
+			w.mesh=mesh
+			w.material_override=mat
+			w.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			body.add_child(w)
+			wipers.append(w)
+	sweep+=dt/1.15
+	if sweep>=1.:sweep=sweep-1. if on else 0.
+	var m=Makes.KINDS[kind]
+	# The glass, from its lower edge to the roof.
+	var low=Vector3(0,m.glass[0],m.glass[1])
+	var up=Vector3(0,m.glass[2],m.glass[3])-low
+	var n=Vector3.RIGHT.cross(up).normalized()
+	if n.y<0.:n=-n
+	var lay=Basis(Vector3.RIGHT,n,-up.normalized())
+	if lay.determinant()<0.:lay=Basis(-Vector3.RIGHT,n,-up.normalized())
+	var turn=1.38-1.5*(.5-.5*cos(sweep*TAU))
+	for i in 2:
+		wipers[i].visible=true
+		wipers[i].transform=Transform3D(lay*Basis(Vector3.UP,turn),low+n*.03+up*.05+Vector3(-.62+.68*i,0,0)*(m.half.x-.12))
 
 func rim(s:int,what:String)->ArrayMesh:
 	var b=Batch.new()

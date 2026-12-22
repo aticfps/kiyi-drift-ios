@@ -31,7 +31,7 @@ func clear():
 func lower(it):
 	var s=it.build
 	var box={}
-	var v={"it":it,"cut":top_of(s)+2.5,"wait":PATIENCE,"fill":1.,"box":box,"node":null}
+	var v={"it":it,"cut":top_of(s)+maxf(2.5,rise_of(s)),"wait":PATIENCE,"fill":1.,"box":box,"node":null}
 	v.task=WorkerThreadPool.add_task(func():box.arrays=Rooms.build(s,Plans.plan(s,0)).arrays(),false,"rooms")
 	down[s.p]=v
 
@@ -82,7 +82,10 @@ static func hides(s:Dictionary,p:Vector3,toward:Vector3,wide:=0.)->bool:
 	# Already inside its outline: he stands in it, not behind it.
 	if absf(o.x)<half.x and absf(o.y)<half.y:return false
 	var from=0.
-	var to=(top_of(s)+wide-p.y)/toward.y
+	var eave=.45 if s.top!="flat" else 0.
+	half+=Vector2.ONE*eave
+	var top=top_of(s)
+	var to=(top+rise_of(s)+wide-p.y)/toward.y
 	for k in 2:
 		if absf(d[k])<.0001:
 			if absf(o[k])>half[k]:return false
@@ -91,7 +94,33 @@ static func hides(s:Dictionary,p:Vector3,toward:Vector3,wide:=0.)->bool:
 		var b=(half[k]-o[k])/d[k]
 		from=maxf(from,minf(a,b))
 		to=minf(to,maxf(a,b))
-	return to>from+.05
+	if to<=from+.05:return false
+	var body=(top+wide-p.y)/toward.y
+	if minf(to,body)>from+eave+.05:return true
+	# Over the walls, but perhaps not over the roof: follow the look up through it.
+	var t=maxf(from,body)
+	while t<to:
+		if p.y+t*toward.y<top+roof_at(s,o+d*t)+wide*.5:return true
+		t+=.35
+	return false
+
+# What the roof adds to the walls: at most, and over a point of the plan. As in
+# world/building.gd, roof() and the heads of the stairs.
+const TILT:={"hip":.52,"ridge":.5,"gable":.62,"tin":.16,"sheet":.24}
+static func rise_of(s:Dictionary)->float:
+	if s.top=="tin":return TILT.tin*(s.d+.45)
+	if TILT.has(s.top):return TILT[s.top]*((s.d if s.w>=s.d or s.top=="ridge" else s.w)*.5+.45)
+	return 2.75 if s.has("hut") else .7
+
+static func roof_at(s:Dictionary,q:Vector2)->float:
+	if s.top=="tin":return TILT.tin*(q.y+s.d*.5+.45)
+	if TILT.has(s.top):
+		var along=s.w>=s.d or s.top=="ridge"
+		var across=(s.d if along else s.w)*.5+.45-absf(q.y if along else q.x)
+		if s.top=="hip":across=minf(across,(s.w if along else s.d)*.5+.45-absf(q.x if along else q.y))
+		return TILT[s.top]*across
+	if s.has("hut") and s.hut.has_point(q):return 2.75
+	return .7
 
 func gather(scene,p:Vector2):
 	near.clear()
@@ -141,7 +170,7 @@ func tick(dt:float,scene,must_see:Array,spots:Array,toward:Vector3,but=null):
 			continue
 		furnish(it,v,scene.settlement.root)
 		var low=it.build.y+STUB
-		var high=top_of(it.build)+2.5
+		var high=top_of(it.build)+maxf(2.5,rise_of(it.build))
 		if v.wait>0.:
 			v.wait-=dt
 			v.cut=maxf(low,v.cut-dt*maxf(5.,(v.cut-low)*11.))

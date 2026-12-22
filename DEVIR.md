@@ -5,7 +5,7 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18 TestFlight’ta aktif.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 1503 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 1513 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
@@ -27,6 +27,21 @@
 ### Dördüncü liste — gerçekçilik, fizik ve çevre (Güncelleme 29–36)
 
 Oyuncunun 22 Aralık belgesi ("Bitene kadar bunu yap"): kamera (29), araç fiziği ve hasarı (30), çarpışma ve çevre (31), kar (32), yeryüzü (33), şehirler (34), terk edilmişlik (35), genel denetim (36). Sırayla, sormadan yapılır; main ve TestFlight için onay gerekir. Ayrıntı: `YOL_HARITASI.md`, "Dördüncü liste".
+
+### Güncelleme 36 — Genel denetim
+
+- **Arabaya binip inmek (`drive/doorway.gd`, yeni):** kapı açılır, şoför biner ya da iner, kapı kapanır (.95 / .8 sn). Yalnız görüntüdür: oyun hemen geçer, araba hareket edince canlandırma biter. Kapı, gövdenin aynı ağının ikinci çizimidir (`panels.swing`); gölgelendirici birinde kapıyı, ötekinde gerisini siler. İçeride koltuk, taban, direksiyon var (`coupe.cabin`). Kapının yeri `makes.gd` `door`. Şoför sol kapıyı kullanır, orası kapalıysa sağı.
+- **Soğukta buğu (`drive/cloud.gd`):** oyuncu ve yaşayan insanlar 8 derecenin altında nefes verir, zombiler vermez; egzoz 12 derecenin altında buhar atar, gazda hafif duman. Kuru asfaltta kayan lastik beyaz duman çıkarır.
+- **Toz** kumsal dışında zeminin rengini alır (`earth`); önce her yerde parlak turuncuydu.
+- **Silecek** (`coupe.wipe`): motor açıkken yağmur ve karda çalışır, ön cam `makes.gd` `glass`.
+- **Gövde ve tekerlek:** araba çok yatınca tekerlekler gövdeden ayrılıyordu, artık çamurlukla birlikte döner. Havada 63 dereceye kadar yatabiliyordu; `springs.LEAN` geri çeker.
+- **Yol çizgileri** kar altında kalır (`objects.gdshader`, UV.y .21); önce karın üstünde görünüyordu.
+- **Binanın arkasında kalmak:** `cutaway.hides` artık çatıyı, damdaki merdiven kulübesini ve arabanın iki yanını da hesaba katar.
+- **Kaba sahneler:** doğanın aldığı kasabalarda kaldırımdaki yeşil kutu yığını yerine gerçek ağaç ve çalıların sardığı araba; piknikte gerçek ağaç; kum torbası siperi gerçek torbalardan; düğünde devrilmiş masalar.
+- **Bakılıp giderilmiş bulunanlar:** ev içindeki eğreltiler (`builds.clear_grass`), kapı ve pencere vuruşlarının kaydı (`indoors.pound`), hayvan ve zombi ilişkisi (`ties.gd`). Aşağıdaki eski "bilinen sınır" satırlarında hâlâ geçebilirler.
+- **Kayıtlar:** `Life.STANDING` 5, `Life.PLANTED` 36.
+- **Ölçüm (bilgisayar):** kare p99 2,16 / 2,08 / 2,52 ms (şehir), en çok 4,18; bellek 166 MB, şehirde 226 MB. **Telefonda ölçülmedi.**
+- **Açık kalan:** bina, köprü korkuluğu ve otobüs durağı binası kırılmaz; arabalar ters dönmez.
 
 ### Güncelleme 35 — Terk edilmişlik
 
