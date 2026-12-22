@@ -692,7 +692,7 @@ func run_over():
 	for h in herds.values():
 		for a in h.list.duplicate():
 			var to=a.p-sim.p
-			if a.air>1.2 or absf(to.dot(way.orthogonal()))>1.05+Beasts.WHAT[a.kind].body.y or absf(to.dot(way))>2.5:continue
+			if a.air>1.2 or absf(to.dot(way.orthogonal()))>sim.body.x+.05+Beasts.WHAT[a.kind].body.y or absf(to.dot(way))>sim.body.y+.1:continue
 			var kg=Beasts.WHAT[a.kind].kg*a.size
 			game.fx.play_sound("dent" if kg>20. else "thud",.6)
 			fell(h,a)

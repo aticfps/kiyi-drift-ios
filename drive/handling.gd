@@ -82,7 +82,21 @@ var airtime:=0.
 var landed:=0.
 var flying:=false
 # Half width and half length of the body for collisions, and the corner rounding.
-const BODY:=Vector2(1.,2.4)
+const Makes=preload("res://drive/makes.gd")
+var kind:="coupe"
+var body:=Vector2(1.,2.4)
+var fore:=1.46
+var aft:=1.42
+var track:=.953
+# See drive/makes.gd.
+var vigour:=1.
+var top:=1.
+var hold_on:=1.
+var soft:=1.
+var lens:=[Vector2(-.62,-2.35),Vector2(.62,-2.35),Vector2(-.64,2.32),Vector2(.64,2.32)]
+# What hangs on the rope: weight against its own, and how much it drags, m/s2.
+var load_share:=0.
+var load_drag:=0.
 const CORNER:=.3
 
 # Only solids around the car are indexed: whole towns come and go in the distance, and
@@ -101,6 +115,25 @@ var power:=1.
 var flats:=[0.,0.,0.,0.]
 # Discs that come and go without the world, as for the walker.
 var extra=[]
+
+# Becomes another kind of car. Where it stands and what is broken stays.
+func make(what:String):
+	kind=what
+	var m=Makes.KINDS[what]
+	body=m.half
+	fore=m.fore
+	aft=m.aft
+	track=m.track
+	vigour=m.pull
+	top=m.top
+	hold_on=m.hold
+	soft=m.soft
+	lens=[Vector2(-m.side,.02-m.nose),Vector2(m.side,.02-m.nose),Vector2(-m.side-.02,m.rear-.04),Vector2(m.side+.02,m.rear-.04)]
+	load_share=0.
+	load_drag=0.
+
+func voice()->float:
+	return Makes.KINDS[kind].voice
 
 func streamed()->bool:
 	return world!=null and is_same(surfaces,world.obstacles)
@@ -143,7 +176,7 @@ func knock_lamps():
 	var spread=1.05+1.1*energy
 	for i in 2:
 		var side=-1. if i==0 else 1.
-		for set in [[lamps,Vector2(.62*side,-2.35)],[tails,Vector2(.64*side,2.32)]]:
+		for set in [[lamps,lens[i]],[tails,lens[i+2]]]:
 			var harm=force*(1.-smoothstep(.2,spread,point.distance_to(set[1])))
 			if harm<=.02 or set[0][i]<=.25:continue
 			set[0][i]=maxf(0.,set[0][i]-harm)
@@ -195,7 +228,7 @@ func reset(start:Vector2,angle:float):
 
 # Average of the axle heights, so short ripples are filtered by the wheelbase.
 func ride(at:Vector2,f:Vector2)->float:
-	return (L.y(at+f*1.46)+L.y(at-f*1.42))*.5
+	return (L.y(at+f*fore)+L.y(at-f*aft))*.5
 
 # How much an axle ploughs: nothing on a dusting, 1 in ankle-deep powder, more above that.
 func loose_depth(axle:Vector2,cover:float,road:=PackedFloat32Array(),depth:=18.)->float:
@@ -203,7 +236,7 @@ func loose_depth(axle:Vector2,cover:float,road:=PackedFloat32Array(),depth:=18.)
 	cover*=lerpf(.25,1.,smoothstep(2.,16.,depth))+.4*smoothstep(24.,75.,depth)
 	if road.is_empty():road=L.road_at(axle)
 	var loose=lerpf(.14,1.,smoothstep(4.,6.4,absf(road[0])))
-	var offset=Vector2.RIGHT.rotated(yaw)*.953
+	var offset=Vector2.RIGHT.rotated(yaw)*track
 	var packed=(pack.packed_at(axle-offset)+pack.packed_at(axle+offset))*.5
 	return cover*loose*(1.-.82*packed)
 
@@ -283,8 +316,8 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	var speed=v.length()
 	wet=1.-smoothstep(-.93,1.68,L.drive_dist(p))
 	# Separate front and rear contacts so crossing the verge changes grip progressively.
-	var front=p+f*1.46
-	var rear=p-f*1.42
+	var front=p+f*fore
+	var rear=p-f*aft
 	var road_front=L.road_at(front)
 	var road_rear=L.road_at(rear)
 	var lying=0. if snow.is_empty() else snow[-1]
@@ -321,10 +354,10 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	steering=move_toward(steering,steer,dt*response)
 	# A bent front axle limits how far the wheels turn.
 	var angle=steering*lerpf(.49,.295,fast)*(1.-.22*front_bent)
-	var front_scrub=side+1.46*turn-u*tan(angle)
-	var rear_scrub=side-1.42*turn
-	var front_cap=10.4*(1.-.44*sf-.085*df)*(1.-load_shift)
-	var rear_cap=10.1*(1.-.43*sr-.09*dr)*(1.+load_shift)
+	var front_scrub=side+fore*turn-u*tan(angle)
+	var rear_scrub=side-aft*turn
+	var front_cap=10.4*(1.-.44*sf-.085*df)*(1.-load_shift)*hold_on
+	var rear_cap=10.1*(1.-.43*sr-.09*dr)*(1.+load_shift)*hold_on
 	var spin_target=throttle*clampf(.7*sr+.23*dr+.45*fast*absf(steering)+absf(rear_scrub)*.046,0.,1.)
 	spin=lerpf(spin,spin_target,1.-exp(-dt*6.))
 	var lock_factor=.12 if brake else 1.-.39*spin-.2*fast*absf(steering)*throttle
@@ -340,7 +373,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	var rate=steering*lerpf(1.41,1.62,fast)*smoothstep(0.,5.,speed)*direction*c
 	rate*=1.-frost*.28-.075*powder
 	if brake:rate*=1.33
-	var moment=(front_force*1.46-rear_force*1.42)*.145
+	var moment=(front_force*fore-rear_force*aft)*.145
 	rate+=(pull+clampf(.16*(flats[2]+flats[3]-flats[0]-flats[1]),-.5,.5))*smoothstep(1.,15.,speed)
 	if wet>.84 and speed<4.5:
 		rate=steering*1.3*signf(gas if gas!=0. else u)
@@ -362,7 +395,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		var cut=0. if shift_timer>.04 and shifted!=-1 and gear>0 and shift_timer>0. else 1.
 		var limiter=1.-smoothstep(.985,1.,absf(u)/GEAR_TOP[gear]) if gear==GEAR_TOP.size()-1 else 1.
 		drive=gas*10.2*GEAR_PULL[gear]*torque(drive_rpm)/.94*cut*limiter*(1.-engine*.34)
-	drive*=(1.-.24*sr-.10*dr)*power
+	drive*=(1.-.24*sr-.10*dr)*power*vigour/(1.+.6*load_share)
 	# A hurt engine stumbles under load.
 	misfire=engine>.3 and gas>.3 and sin(elapsed*17.3+sin(elapsed*2.9)*3.)*sin(elapsed*5.1)>.72-engine*.5
 	if misfire:drive*=1.-.6*engine
@@ -370,7 +403,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	if stopping:drive=gas*15.*packed_grip*lerpf(1.,ground.x,.8)*c
 	if u< -6.4 and gas<0:drive=0.
 	if brake:drive*=.22
-	var drag=(.48+speed*.064+powder*(.44+.079*speed)+ground.y*(1.+speed*.05))*c+.021*speed*speed
+	var drag=(.48+speed*.064+powder*soft*(.44+.079*speed)+ground.y*soft*(1.+speed*.05)+load_drag)*c+.021*speed*speed
 	if coasting:drag+=2.45*packed_grip*c
 	if brake:drag+=5.2*packed_grip*ground.x*c
 	if limp>0.:drag+=limp*(1.1+.12*speed)*c
@@ -385,7 +418,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		turn+=gale.dot(r)*.3*fast*dt
 	v=v.move_toward(Vector2.ZERO,(drag+wet*(1.95+speed*.24)*c)*dt)
 	if speed<.14 and abs(gas)<.01 and c>.9:v=Vector2.ZERO
-	v=v.limit_length(21.*(1.-.22*engine))
+	v=v.limit_length(21.*top*(1.-.22*engine))
 	p+=v*dt
 	rise(dt,f)
 	var depth=L.drive_dist(p)
@@ -396,14 +429,14 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	struck=Vector3.ZERO
 	smashed=[]
 	for obj in (close_solids() if extra.is_empty() else close_solids()+extra):
-		var reach=obj.z+BODY.y+CORNER
+		var reach=obj.z+body.y+CORNER
 		if abs(obj.x-p.x)>reach or abs(obj.y-p.y)>reach:continue
 		var obstacle=Vector2(obj.x,obj.y)
 		# Closest point on the body: a rectangle with slightly rounded corners.
 		var rel=obstacle-p
 		var across=rel.dot(r)
 		var along=rel.dot(f)
-		var inner=BODY-Vector2(CORNER,CORNER)
+		var inner=body-Vector2(CORNER,CORNER)
 		var clamped=Vector2(clampf(across,-inner.x,inner.x),clampf(along,-inner.y,inner.y))
 		var core=p+r*clamped.x+f*clamped.y
 		var offset=core-obstacle

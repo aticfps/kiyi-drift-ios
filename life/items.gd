@@ -124,6 +124,7 @@ const DEF:={
 	"oil":{"name":"Motor yağı","kg":.1,"own":1},
 	"antifreeze":{"name":"Antifriz","kg":.1,"own":1},
 	"canister":{"name":"Bidon","kg":1.,"own":1},
+	"tow_rope":{"name":"Çekme halatı","kg":1.6,"own":1},
 	"hose":{"name":"Hortum","kg":.4},
 	"wrench":{"name":"Anahtar takımı","kg":1.8,"uses":240,"tool":"wrench","power":1.},
 	"generator":{"name":"Jeneratör","kg":36.,"bulky":1,"own":1},

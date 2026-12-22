@@ -1,0 +1,355 @@
+extends RefCounted
+# Checks of the kinds of car (PART=garage): their size, how they go, what they carry, the
+# bed of the van, and one pulling another on a rope.
+const L=preload("res://world/land.gd")
+const Chunk=preload("res://world/chunk.gd")
+const Items=preload("res://life/items.gd")
+const Mechanic=preload("res://drive/mechanic.gd")
+const Handling=preload("res://drive/handling.gd")
+const Makes=preload("res://drive/makes.gd")
+const Tow=preload("res://life/tow.gd")
+const FILE:="user://check_garage.save"
+var t
+var by
+var g
+var h
+var s
+var road:=Vector2.ZERO
+var way:=Vector2.UP
+
+func _init(to):
+	t=to
+	by=load("res://tests/life.gd").new(to)
+
+func run(tree:SceneTree):
+	var t0=Time.get_ticks_msec()
+	tree.root.size=Vector2i(896,414)
+	g=load("res://coast.tscn").instantiate()
+	tree.root.add_child(g)
+	g.set_physics_process(false)
+	g.set_process(false)
+	await tree.process_frame
+	h=g.hud
+	s=g.life
+	for name in [FILE,FILE+".old"]:DirAccess.remove_absolute(name)
+	s.file=FILE
+	s.dice.seed=5
+	going()
+	g.on_action("life")
+	g.climate.jump(2.45)
+	s.time=g.climate.time
+	place()
+	shapes()
+	found()
+	carrying()
+	lying()
+	towing()
+	caught()
+	kept()
+	back_to_free()
+	for name in [FILE,FILE+".old"]:DirAccess.remove_absolute(name)
+	print("Played garage ",Time.get_ticks_msec()-t0," ms")
+	g.hud=null
+	g.queue_free()
+	await tree.process_frame
+
+func whole(kind:String,p:Vector2,yaw:float)->Dictionary:
+	var c=load("res://tests/cars.gd").whole()
+	c.p=p
+	c.yaw=yaw
+	c.kind=kind
+	c.seen=s.time
+	return c
+
+func going():
+	var flat=L.find(Vector2.ZERO,9.,160,func(q):return t.flat(q) and L.dist(q)>30.)
+	var far={}
+	var most={}
+	for kind in Makes.KINDS:
+		var sim=Handling.new()
+		sim.make(kind)
+		sim.reset(flat,0.)
+		for i in 240:sim.step(1./60.,1.,0.,false)
+		far[kind]=sim.p.distance_to(flat)
+		var fast=Handling.new()
+		fast.make(kind)
+		fast.reset(flat,0.)
+		fast.v=Vector2(0,-40.)
+		fast.step(1./60.,1.,0.,false)
+		most[kind]=fast.v.length()
+	print("Four seconds of throttle: ",far," top speeds: ",most)
+	t.test(far.coupe>far.pickup*1.03 and far.pickup>far.van*1.03 and far.van>8.,"a van is slower than a pickup, a pickup than a car")
+	t.test(most.coupe>most.pickup and most.pickup>most.van and most.van>14.,"and so are their top speeds")
+	# On soft ground: mud, or the grass of the plain.
+	var field=L.find(Vector2(2212,-1549),20.,90,func(q):return L.ground(q).y>.36 and absf(L.road_at(q)[0])>30. and L.slope(q).length()<.12 and L.dist(q)>30.)
+	var kept_={}
+	for kind in ["coupe","pickup"]:
+		var sim=Handling.new()
+		sim.make(kind)
+		sim.reset(field,0.)
+		# How fast it rolls out from the same speed.
+		sim.v=Vector2(0,-12.)
+		for i in 60:sim.step(1./60.,0.,0.,false)
+		kept_[kind]=sim.v.length()/12.
+	print("Speed left after a second of rolling on grass: ",kept_)
+	t.test(kept_.pickup>kept_.coupe,"a pickup loses less on soft ground")
+	var plain=Handling.new()
+	var made=Handling.new()
+	made.make("van")
+	made.make("coupe")
+	for sim in [plain,made]:
+		sim.reset(flat,.4)
+		for i in 200:sim.step(1./60.,1.,.5*sin(i*.05),i>150)
+	t.test(plain.p==made.p and plain.yaw==made.yaw,"the car of the free drive goes as it always did")
+
+func place():
+	var pts=t.route()
+	for i in range(4,pts.size()-10):
+		if [0,2,4,6].all(func(k):return L.slope(pts[i+k]).length()<.06):
+			road=pts[i]
+			way=(pts[i+1]-pts[i]).normalized()
+			break
+	s.cars.clear()
+	s.builds.clear()
+	s.fires.clear()
+	stand(road+way.orthogonal()*3.)
+
+func stand(p:Vector2):
+	g.walker.hero.p=p
+	s.home={}
+	s.doing={}
+	g.view_on_foot(0.,true)
+	g.scene.update(p,80.)
+	g.scene.finish()
+	s.cars.seen_version=-1
+	s.feel()
+
+# Only what a check puts there.
+func alone(list:Array):
+	s.cars.clear()
+	s.cars.list=list
+	s.cars.look_out()
+	for k in s.cars.fresh:s.cars.gone[k]=true
+	s.cars.fresh={}
+	s.feel()
+
+func shapes():
+	var yaw=Vector2.UP.angle_to(way)
+	for kind in Makes.KINDS:
+		alone([whole(kind,road,yaw)])
+		var m=Makes.KINDS[kind]
+		var box=g.car.panels.original.get_aabb()
+		var bodies=g.car.panels.skin.mesh==g.car.shapes[kind].skin
+		t.test(bodies and g.car.kind==kind and absf(box.size.z*.5-m.half.y)<.2 and absf(box.size.x*.5-m.half.x)<.25,"%s is as large as it looks: %.2f by %.2f m, %.2f high"%[m.name,box.size.z,box.size.x,box.end.y])
+		t.test(g.sim.body==m.half and is_equal_approx(g.car.axles[0].y,-m.fore) and is_equal_approx(g.car.axles[3].y,m.aft),"%s stands on its own axles"%m.name)
+		var ends=s.cars.discs(road)
+		t.test(ends.size()==5 and absf(Vector2(ends[0].x,ends[0].y).distance_to(road)+ends[0].z-m.half.y)<.08,"and is solid from end to end")
+	# Two different ones side by side.
+	alone([whole("van",road,yaw),whole("pickup",road+way*9.,yaw)])
+	t.test(s.cars.copies.any(func(n):return n.visible and n.kind=="pickup") or g.car.kind=="pickup","a copy is of the right kind")
+
+func found():
+	var many={}
+	for i in 600:
+		var k=Makes.pick(s.cars.dice(Vector2(i*3.,i*7.),66).randf())
+		many[k]=many.get(k,0)+1
+	t.test(many.size()==3 and many.coupe>many.pickup and many.pickup>many.van and many.van>70,"all kinds are left behind: %s"%many)
+	# Nothing they stand in, however long they are.
+	var clear=true
+	var seen=0
+	for i in range(-6,7):
+		for j in range(-6,7):
+			var n=L.node(i,j)
+			if n.is_empty() or n.get("size",0)<1 or n.size>3 or seen>9:continue
+			for x in range(-1,2):
+				for y in range(-1,2):
+					var key=Vector2i((n.p/Chunk.SIZE).floor())+Vector2i(x,y)
+					if L.hash2(key.x,key.y,1730)>.03 or seen>9:continue
+					var chunk=Chunk.new().build(key)
+					for q in chunk.places:
+						if q[0]!="runner":continue
+						seen+=1
+						var m=Makes.KINDS[Makes.pick(s.cars.dice(q[1],66).randf())]
+						var ahead=Vector2.UP.rotated(q[3])
+						var reach=Makes.reach(m)
+						for o in chunk.solids:
+							var at=Vector2(o.x,o.y)
+							if at.distance_to(Geometry2D.get_closest_point_to_segment(at,q[1]-ahead*reach,q[1]+ahead*reach))<o.z+m.half.x-.2:clear=false
+	t.test(seen>2 and clear,"%d of them stand free"%seen)
+
+func carrying():
+	var yaw=Vector2.UP.angle_to(way)
+	var c=whole("pickup",road,yaw)
+	alone([c])
+	stand(road+way.orthogonal()*1.8)
+	s.bag=[Items.make("log",2)]
+	for i in 7:
+		s.bag=[Items.make("log",2)]
+		s.stow(s.bag[0])
+	t.test(Items.count(c.trunk,"log")==14 and s.bag.is_empty(),"fourteen trunks fit on a pickup")
+	s.bag=[Items.make("log",1)]
+	s.stow(s.bag[0])
+	t.test(s.bag.size()==1 and Items.count(c.trunk,"log")==14,"no more")
+	s.feel()
+	t.test(g.car.cargo.visible and g.car.cargo.mesh.get_faces().size()>100,"and are seen in its bed")
+	c.kind="coupe"
+	c.trunk=[]
+	alone([c])
+	s.stow(s.bag[0])
+	t.test(c.trunk.is_empty() and not g.car.cargo.visible,"a car takes none")
+	t.test(by.find_offer(s,"boot")>=0 and Makes.of(c).boot<Makes.KINDS.van.boot and Makes.KINDS.van.boot<Makes.KINDS.pickup.boot,"the boot of a car is the smallest")
+	by.take_offer(g,h,"boot")
+	t.test(h.life_screen.open=="list" and h.life_screen.holds==160. and h.life_screen.holds_logs==0,"its boot opens")
+	h.life_screen.close()
+	# Tanks differ, the thirst as well.
+	var used=[]
+	for kind in ["coupe","van"]:
+		var q=whole(kind,road,yaw)
+		q.on=true
+		var had=q.fuel
+		load("res://tests/cars.gd").trip(q,.5,5.)
+		used.append(had-q.fuel)
+	var big=whole("pickup",road,yaw)
+	t.test(used[1]>used[0]*1.1 and Mechanic.pour_fuel(big,100.,0.)==45.,"a van drinks more, a pickup holds 65 litres")
+	s.bag=[]
+
+func lying():
+	var yaw=Vector2.UP.angle_to(way)
+	var c=whole("van",road,yaw)
+	alone([c])
+	stand(road+way.orthogonal()*1.85)
+	t.test(by.find_offer(s,"in")>=0,"the back of the van can be entered")
+	by.take_offer(g,h,"in")
+	t.test(s.hidden() and s.home.kind=="van" and s.sheltered() and s.ROOM.van[2]>s.ROOM.car[2],"he lies there better than on a seat")
+	t.test(s.find_offers()[0].name=="Minibüs","and can get out")
+	s.step_out()
+	t.test(s.home.is_empty(),"and does")
+
+# Both in a row on the road, the first with someone at the wheel.
+func hitched(one:String,two:String)->Array:
+	var yaw=Vector2.UP.angle_to(way)
+	var a=whole(one,road,yaw)
+	var c=whole(two,road-way*(Makes.KINDS[one].half.y+Makes.KINDS[two].half.y+2.2),yaw)
+	c.battery=null
+	c.on=false
+	alone([a,c])
+	stand(road-way*(Makes.KINDS[one].half.y+.4)+way.orthogonal()*1.5)
+	s.bag=[Items.make("tow_rope")]
+	s.feel()
+	return [a,c]
+
+func towing():
+	var two=hitched("pickup","coupe")
+	s.bag=[]
+	s.feel()
+	t.test(by.find_offer(s,"hitch")<0,"no rope, no towing")
+	s.bag=[Items.make("tow_rope")]
+	s.feel()
+	t.test(by.find_offer(s,"hitch")>=0,"a rope can be tied")
+	by.take_offer(g,h,"hitch")
+	by.wait_done(g)
+	var tow=s.cars.tow
+	t.test(tow.tied() and is_same(tow.first,two[0]) and is_same(tow.second,two[1]) and not s.has("tow_rope"),"the one in front pulls")
+	s.feel()
+	t.test(by.find_offer(s,"unhitch")>=0 and tow.rope.visible,"the rope is seen and can be untied")
+	stand(two[1].p+way.orthogonal()*1.6-way)
+	t.test(by.find_offer(s,"board")<0 and by.find_offer(s,"boot")>=0,"nobody drives the one behind")
+	g.board_car(two[0])
+	two[0].on=true
+	g.sim.power=1.
+	t.test(g.sim.kind=="pickup" and s.cars.copies.any(func(n):return n.visible and is_same(n.stands_for,two[1])),"at the wheel, the other one still stands there")
+	var least=1e9
+	var most=0.
+	var off=0.
+	var pts=t.route()
+	var from=two[1].p
+	var worst=0
+	for i in 8*60:
+		var d=t.follow(g.sim,pts,8.)
+		g.sim.step(1./60.,d[0],d[1],false)
+		var t1=Time.get_ticks_usec()
+		s.cars.tow.pull(1./60.)
+		worst=maxi(worst,Time.get_ticks_usec()-t1)
+		var gap=(g.sim.p-Vector2.UP.rotated(g.sim.yaw)*g.sim.body.y).distance_to(Tow.eye(two[1]))
+		least=minf(least,gap)
+		most=maxf(most,gap)
+		if i>120:off=maxf(off,absf(L.road_at(two[1].p)[0]))
+	print("Towed ",two[1].p.distance_to(from)," m, rope ",least," to ",most," m, off the middle of the road by ",off,", rope left ",tow.wear,", worst step ",worst," us")
+	t.test(tow.tied() and two[1].p.distance_to(from)>22. and most<Tow.LONG+.06 and least>Tow.NEAR-.06,"it comes along at the length of the rope")
+	t.test(off<5. and absf(angle_difference(two[1].yaw,g.sim.yaw))<.9,"and keeps to the road behind him")
+	var node=s.cars.copies.filter(func(n):return is_same(n.stands_for,two[1]))[0]
+	t.test(Vector2(node.position.x,node.position.z).distance_to(two[1].p)<.01 and not s.cars.discs(g.sim.p,two[0]).any(func(o):return Vector2(o.x,o.y).distance_to(two[1].p)<1.),"it is drawn where it is, and is not in his own way")
+	# He gets out and unties it.
+	g.sim.v=Vector2.ZERO
+	g.change_seat(false)
+	t.test(tow.tied() and g.sim.power==0. and s.cars.all().size()>=2,"stopped, they stay tied")
+	stand(Tow.hook(two[0])+Vector2.RIGHT.rotated(two[0].yaw)*1.45)
+	by.take_offer(g,h,"unhitch")
+	by.wait_done(g)
+	t.test(not tow.tied() and s.has("tow_rope") and s.bag.any(func(i):return i.id=="tow_rope" and i.wear<1. and i.wear>.5),"untied, the rope is back, a little worn")
+	# The weight behind.
+	var far={}
+	for job in [["pickup","",0],["pickup","coupe",0],["coupe","van",0],["pickup","coupe",1],["pickup","coupe",4]]:
+		two=hitched(job[0],job[1] if job[1]!="" else "coupe")
+		if job[1]!="":tow.tie([two[0],two[1]])
+		for i in job[2]:two[1].tyres[i]=null
+		s.cars.board(two[0])
+		two[0].on=true
+		g.sim.power=1.
+		for i in 300:
+			g.sim.step(1./60.,1.,0.,false)
+			tow.pull(1./60.)
+		far[job]=g.sim.p.distance_to(road)
+		s.cars.driving=null
+		tow.clear()
+	print("Five seconds of throttle: ",far)
+	var f=far.values()
+	t.test(f[0]>f[1]*1.12 and f[1]>f[2]*1.1 and f[1]>f[3]*1.1 and f[3]>f[4]*1.4 and f[2]>4.,"what hangs on the rope costs speed, more without wheels")
+
+func caught():
+	var two=hitched("pickup","coupe")
+	var tow=s.cars.tow
+	tow.tie(two)
+	s.cars.board(two[0])
+	two[0].on=true
+	g.sim.power=1.
+	# A post right in front of the one behind.
+	var post=Tow.eye(two[1])+way*1.6
+	g.sim.extra=[Vector3(post.x,post.y,.3)]
+	var said=0
+	for i in 60*9:
+		if not tow.tied():break
+		g.sim.step(1./60.,1. if i%150<110 else -1.,0.,false)
+		tow.pull(1./60.)
+		said=i
+	var held=two[1].p.distance_to(Vector2(post.x,post.y))
+	print("Rope after pulling against a post for ",said/60.," s: tied ",tow.tied()," wear ",tow.wear," at ",held," m, he at ",g.sim.p.distance_to(road))
+	t.test(held>1.2 and (not tow.tied() or tow.wear<.95),"what it catches on holds it and strains the rope")
+	g.sim.extra=[]
+	if tow.tied():
+		tow.wear=.0001
+		g.sim.v=way*5.
+		for i in 120:
+			g.sim.step(1./60.,1.,0.,false)
+			tow.pull(1./60.)
+	t.test(not tow.tied() and g.sim.load_share==0. and g.sim.load_drag==0. and not tow.rope.visible,"a worn rope tears")
+	s.cars.driving=null
+
+func kept():
+	var two=hitched("van","pickup")
+	s.cars.tow.tie(two)
+	s.cars.tow.wear=.7
+	var data=bytes_to_var(var_to_bytes(s.cars.pack()))
+	s.cars.unpack(data)
+	var tow=s.cars.tow
+	t.test(tow.tied() and is_same(tow.first,s.cars.list[0]) and is_same(tow.second,s.cars.list[1]) and is_equal_approx(tow.wear,.7) and tow.first.kind=="van","rope and kinds are kept")
+	data.erase("tow")
+	for c in data.list:c.erase("kind")
+	s.cars.unpack(data)
+	s.feel()
+	t.test(not tow.tied() and s.cars.list.size()==2 and g.car.kind=="coupe","cars of old lives are still what they were")
+
+func back_to_free():
+	alone([whole("van",road,0.)])
+	g.on_action("home")
+	t.test(g.sim.kind=="coupe" and g.car.kind=="coupe" and g.sim.top==1. and not g.car.cargo.visible,"the free drive has its own car back")

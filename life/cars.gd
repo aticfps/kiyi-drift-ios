@@ -9,6 +9,7 @@ const Items=preload("res://life/items.gd")
 const Loot=preload("res://life/loot.gd")
 const Mechanic=preload("res://drive/mechanic.gd")
 const Coupe=preload("res://drive/coupe.gd")
+const Makes=preload("res://drive/makes.gd")
 const PAINTS:=["fff8e9","c9563f","4f7d8c","d8b45a","6f8a5c","8c8f96"]
 const SHOWN:=95.
 const COPIES:=2
@@ -41,10 +42,14 @@ var key_wait:=0.
 var from:=Vector2.ZERO
 var since:=0.
 var tokens={}
+# One behind another on a rope.
+var tow=preload("res://life/tow.gd").new()
 
 func setup(to):
 	life=to
 	game=to.game
+	add_child(tow)
+	tow.setup(self)
 
 func clear():
 	list=[]
@@ -56,11 +61,16 @@ func clear():
 	driving=null
 	shown=null
 	open=null
-	for c in copies:c.hide()
+	tow.clear()
+	for c in copies:
+		c.hide()
+		c.stands_for=null
 
 # Hands the car back to the free drive.
 func leave():
 	clear()
+	game.car.become("coupe")
+	game.sim.make("coupe")
 	game.sim.power=1.
 	game.sim.flats=[0.,0.,0.,0.]
 	game.sim.extra=[]
@@ -70,7 +80,7 @@ func leave():
 func pack()->Dictionary:
 	if driving!=null:store()
 	elif shown!=null and shown in list:shown.beam=game.lights.state
-	return {"list":list,"gone":gone,"wrecks":wrecks,"tanks":tanks}
+	return {"list":list,"gone":gone,"wrecks":wrecks,"tanks":tanks,"tow":tow.pack()}
 
 func unpack(from_:Dictionary):
 	clear()
@@ -79,6 +89,7 @@ func unpack(from_:Dictionary):
 	wrecks=from_.get("wrecks",{})
 	tanks=from_.get("tanks",{})
 	for c in list:c.on=false
+	tow.unpack(from_.get("tow",[]))
 
 static func key_of(p:Vector2)->Vector2i:
 	return Vector2i(roundi(p.x*2.),roundi(p.y*2.))
@@ -103,7 +114,7 @@ func look_out():
 			if fresh.has(key):
 				now[key]=fresh[key]
 				continue
-			var c=Mechanic.find(dice(q[1],61),q[1],q[3])
+			var c=Mechanic.find(dice(q[1],61),q[1],q[3],Makes.pick(dice(q[1],66).randf()))
 			c.trunk=life.person.portion(Loot.draw(dice(q[1],62),Loot.CAR,dice(q[1],63).randi_range(0,2),life.time),q[1],64)
 			c.seen=life.time
 			now[key]=c
@@ -121,7 +132,8 @@ func claim(c:Dictionary):
 
 func gap(c:Dictionary,p:Vector2)->float:
 	var way=Vector2.UP.rotated(c.yaw)
-	return p.distance_to(c.p+way*clampf((p-c.p).dot(way),-1.4,1.4))-1.
+	var far=Makes.of(c).half.y-1.
+	return p.distance_to(c.p+way*clampf((p-c.p).dot(way),-far,far))-1.
 
 func nearest(p:Vector2,reach:float):
 	var best=null
@@ -133,12 +145,14 @@ func nearest(p:Vector2,reach:float):
 	return best
 
 # What the walker runs into.
+# A towed one follows the car that is driven, so it is not in its way.
 func discs(p:Vector2,but=null)->Array:
 	var out=[]
 	for c in all():
-		if is_same(c,but) or c.p.distance_squared_to(p)>900.:continue
+		if is_same(c,but) or but!=null and is_same(but,tow.first) and is_same(c,tow.second) or c.p.distance_squared_to(p)>900.:continue
 		var way=Vector2.UP.rotated(c.yaw)
-		for t in [-1.42,-.71,0.,.71,1.42]:out.append(Vector3((c.p+way*t).x,(c.p+way*t).y,.94))
+		var far=Makes.reach(Makes.of(c))
+		for t in [-far,-far*.5,0.,far*.5,far]:out.append(Vector3((c.p+way*t).x,(c.p+way*t).y,Makes.of(c).half.x-.06))
 	return out
 
 # --- Showing them -----------------------------------------------------------------------
@@ -147,6 +161,8 @@ static func sag(c:Dictionary)->Array:
 	return c.tyres.map(func(t):return .2 if t==null else .1*smoothstep(.45,.05,t.air))
 
 func dress(node,c:Dictionary):
+	node.become(c.get("kind","coupe"))
+	node.carry(c.trunk)
 	var bare=[]
 	for t in c.tyres:bare.append(t==null)
 	var dust=clampf(.25+.6*c.damage,0.,.8) if c in list else .75
@@ -165,6 +181,7 @@ func stand(node,c:Dictionary):
 # The sim takes over the state of a car.
 func load_sim(c:Dictionary):
 	var sim=game.sim
+	sim.make(c.get("kind","coupe"))
 	sim.reset(c.p,c.yaw)
 	sim.damage=c.damage
 	sim.engine=c.engine
@@ -189,23 +206,33 @@ func store():
 	c.toe=game.car.panels.toe
 
 func show_near(p:Vector2):
-	if driving!=null:return
 	var near=all().filter(func(c):return c.p.distance_to(p)<SHOWN)
 	near.sort_custom(func(a,b):return a.p.distance_squared_to(p)<b.p.distance_squared_to(p))
 	var first=null if near.is_empty() else near[0]
 	# It keeps standing for the same one unless another is clearly nearer.
-	if shown!=null and first!=null and near.any(func(c):return is_same(c,shown)) and shown.p.distance_to(p)<first.p.distance_to(p)+4.:first=shown
+	if driving!=null:first=driving
+	elif shown!=null and first!=null and near.any(func(c):return is_same(c,shown)) and shown.p.distance_to(p)<first.p.distance_to(p)+4.:first=shown
 	if not is_same(first,shown):
 		if shown!=null:shown.beam=game.lights.state
 		shown=first
+		for node in copies:
+			if shown!=null and is_same(node.stands_for,shown):
+				node.hide()
+				node.stands_for=null
 		if shown==null:game.car.hide()
 		else:
 			catch_up(shown)
 			load_sim(shown)
 			stand(game.car,shown)
+	stand_by(near)
+
+# The others close by, as copies. The one on the rope always has its own.
+func stand_by(near:Array):
+	var others=near.filter(func(c):return not is_same(c,shown))
+	if tow.tied():others.sort_custom(func(a,b):return is_same(a,tow.second) and not is_same(b,tow.second))
 	var k=0
-	for c in near:
-		if is_same(c,shown) or k>=COPIES:continue
+	for c in others:
+		if k>=COPIES:break
 		if copies.size()<=k:
 			var node=Coupe.new()
 			add_child(node)
@@ -214,12 +241,17 @@ func show_near(p:Vector2):
 		var node=copies[k]
 		if not node.visible or not is_same(node.stands_for,c):
 			node.stands_for=c
-			catch_up(c)
+			if not is_same(c,tow.second) or driving==null:catch_up(c)
 			stand(node,c)
 		k+=1
 	for i in range(k,copies.size()):
 		copies[i].hide()
 		copies[i].stands_for=null
+	# The load of a pickup, as it comes and goes.
+	if shown!=null:game.car.carry(shown.trunk)
+	for node in copies:
+		if node.visible:node.carry(node.stands_for.trunk)
+	tow.draw()
 
 func redraw(c:Dictionary):
 	if is_same(c,shown):
@@ -284,9 +316,12 @@ func offers(p:Vector2)->Array:
 	var out=[]
 	var c=nearest(p,1.15)
 	if c==null:return out
-	out.append(life.offer("board","BİN","Araba",c))
+	var make=Makes.of(c)
+	if not is_same(c,tow.second):out.append(life.offer("board","BİN",make.name,c))
+	out.append_array(tow.offers(p))
 	out.append(life.offer("bonnet","KAPUT",Mechanic.missing(c,air_at(c)) if c in list else "Parçalara bak",c))
-	out.append(life.offer("boot","BAGAJ","%d eşya"%c.trunk.size() if not c.trunk.is_empty() else "Boş",c))
+	if c.get("kind","")=="van":out.append(life.offer("in","ARKAYA GEÇ","Yatacak yer var",["van",c.p]))
+	out.append(life.offer("boot",life.L.upper(make.store) if make.store!="Arka bölme" else "BAGAJ","%d eşya"%c.trunk.size() if not c.trunk.is_empty() else "Boş",c))
 	return out
 
 # A wreck in reach (see life.place_at_hand), opened for its parts.
@@ -576,6 +611,7 @@ func board(c:Dictionary):
 		stand(game.car,c)
 	driving=c
 	c.mine=true
+	stand_by(all().filter(func(o):return o.p.distance_to(c.p)<SHOWN))
 	since=0.
 	from=c.p
 	key_wait=0.
@@ -587,6 +623,10 @@ func get_out():
 	# He takes his foot off and turns the key; what the lamps do is up to him.
 	driving.on=false
 	driving.seen=life.time
+	if is_same(driving,tow.first):
+		tow.second.p=tow.second.p.snappedf(.01)
+		tow.second.yaw=snappedf(tow.second.yaw,.001)
+		tow.second.seen=life.time
 	if driving.beam>0 and current()>0.:life.say("Farlar açık kaldı: akü biter",5.)
 	driving=null
 	game.sim.power=0.
@@ -637,6 +677,7 @@ func drive(dt:float,gas:float,velocity:Vector2):
 		if sim.energy>.35 and sim.point.y< -1. and life.dice.randf()<sim.energy*.5:c.leak=true
 		life.jolted(sim.energy)
 		if sim.extra.has(sim.struck):life.builds.rammed(Vector2(sim.struck.x,sim.struck.y),sim.energy)
+	tow.pull(dt)
 	if since<.2:return
 	# The rest by fifths of a second.
 	var h=since/life.HOUR

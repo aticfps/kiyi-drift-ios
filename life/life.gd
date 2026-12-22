@@ -155,6 +155,7 @@ func setup(to):
 
 # Shown once, too small to see, while the menu covers it: see game.warm_up().
 func warm(aim:Vector3):
+	for kind in cars.Makes.KINDS:game.car.ready_shape(kind)
 	fires.start(Vector2(aim.x,aim.z),1.)
 	fires.nodes[0].scale=Vector3.ONE*.001
 	forage.show()
@@ -641,7 +642,7 @@ func around()->Dictionary:
 	return e
 
 # Shelter, how little it follows the weather, how good a bed it is.
-const ROOM:={"house":[1.,.75,.9],"car":[.92,.2,.4],"tent":[.8,.15,.5]}
+const ROOM:={"house":[1.,.75,.9],"car":[.92,.2,.4],"van":[.94,.3,.72],"tent":[.8,.15,.5]}
 
 func bed()->float:
 	if in_lean():return minf(.9,.14+.46*roof().get("bed",0.)+(.25 if has("blanket") else 0.)+(.12 if fires.warmth(here())>4. else 0.))
@@ -863,7 +864,7 @@ func find_offers()->Array:
 		out.append(offer("out","ÇIK","Barınak"))
 		return out
 	if not home.is_empty():
-		out.append(offer("out","ÇIK",Loot.of(home.kind_of)[0]))
+		out.append(offer("out","ÇIK","Minibüs" if home.kind_of=="van" else Loot.of(home.kind_of)[0]))
 		var kept=searched.get(home.key)
 		if kept!=null and not kept.things.is_empty():out.append(offer("look","BAK","%d eşya"%kept.things.size(),kept.things))
 		return out
@@ -1157,7 +1158,7 @@ func list_crafts()->Array:
 	return out
 
 # Seconds and pose of each piece of work.
-const WORK:={"vault":[1.5,""],"smash":[1.1,""],"shards":[2.6,""],"curtain":[2.6,""],"nailup":[3.6,""],"unboard":[3.,""],"frisk":[2.6,"kneel"],"fix":[7.,""],"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
+const WORK:={"hitch":[4.,"kneel"],"unhitch":[2.4,"kneel"],"vault":[1.5,""],"smash":[1.1,""],"shards":[2.6,""],"curtain":[2.6,""],"nailup":[3.6,""],"unboard":[3.,""],"frisk":[2.6,"kneel"],"fix":[7.,""],"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
 	"search":[4.,""],"force":[5.,""],"boil":[10.,"kneel"],"tea":[9.,"kneel"],"roast":[7.,"kneel"],"broth":[9.,"kneel"],"boil_salt":[10.,"kneel"],"stew":[11.,"kneel"],"bake":[8.,"kneel"],"water":[2.4,""],"pour":[1.8,""],"quench":[1.3,""],"smother":[2.,""],"stamp":[2.8,""],"alight":[1.6,"kneel"],"unpack":[3.,"kneel"],"grab":[.9,"kneel"],"noose":[1.4,""],"slay":[2.4,"kneel"],"fodder":[2.,""],"pull":[1.5,""],"refuel":[2.6,"kneel"],"cell":[2.4,"kneel"],"eggs":[1.8,"kneel"],"muck":[3.,""],"salt":[5.,"kneel"],
 	"hang":[4.,""],"unhang":[3.,""],"unrack":[4.,""],"empty":[1.6,"kneel"],"unset":[2.,"kneel"],"pluck":[.6,""],"trap":[4.,"kneel"],"dressing":[8.,"kneel"],
 	"tune":[2.6,""],"call":[3.,""],"aboard":[1.6,""],"stay":[1.2,""],"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"wash":[3.,"kneel"],"clean":[2.4,""],"poultice":[3.2,""],"oil":[2.6,""],"splint":[5.,"kneel"],"charge":[5.,"kneel"],"uncharge":[3.4,"kneel"],"rake":[2.6,"kneel"],"wrap":[3.6,""],"tear":[2.4,""]}
@@ -1197,7 +1198,7 @@ func start(what:String,arg=null,text:=""):
 		"boot":
 			stop()
 			cars.claim(arg)
-			game.hud.life_screen.open_store(arg.trunk,"Bagaj",BOOT)
+			game.hud.life_screen.open_store(arg.trunk,cars.Makes.of(arg).store,cars.Makes.of(arg).boot,cars.Makes.of(arg).logs)
 			return
 		"store":
 			stop()
@@ -1457,6 +1458,12 @@ func finish():
 		"bake":say("%d bazlama"%larder.bake(),6.)
 		"water":farm.water(arg)
 		"pour":farm.pour(arg)
+		"hitch":
+			cars.tow.tie(arg)
+			offers=find_offers()
+		"unhitch":
+			cars.tow.untie()
+			offers=find_offers()
 		"quench","smother","stamp","alight":blaze.finish(what,arg)
 		"unpack":events.unpack_crate(arg)
 		"pull","refuel","cell":power.call(what,arg)
@@ -1748,12 +1755,15 @@ func put_into(list:Array,item:Dictionary,most:float)->bool:
 	return true
 
 # Into the boot of the car beside him.
-const BOOT:=160.
 func stow(item:Dictionary):
 	var c=cars.nearest(here(),1.4)
 	if c==null:return
-	if Items.weight(c.trunk)+Items.weight([item])>BOOT:
-		say("Bagaj dolu")
+	var make=cars.Makes.of(c)
+	if item.id=="log" and Items.count(c.trunk,"log")+item.n>make.logs:
+		say("Tomruk buna sığmaz: kamyonet gerek" if make.logs==0 else "%d tomruktan çoğu sığmaz"%make.logs)
+		return
+	if Items.weight(c.trunk)+Items.weight([item])>make.boot:
+		say("%s dolu"%make.store)
 		return
 	cars.claim(c)
 	for k in bag.size():
@@ -1845,7 +1855,7 @@ func open_place(place:Array):
 
 func step_in(place:Array):
 	stop()
-	var kind=place[0] if place[0] in ["car","tent"] else "house"
+	var kind=place[0] if place[0] in ["car","tent","van"] else "house"
 	home={"kind":kind,"kind_of":place[0],"p":place[1],"at":game.walker.hero.p,"key":key_of(place)}
 	game.walker.hero.body.hide()
 	game.walker.velocity=Vector2.ZERO
@@ -2190,6 +2200,7 @@ func ride(dt:float):
 		hard.append_array(larder.discs())
 		hard.append_array(story.discs(here()))
 		game.sim.extra=hard
+		cars.show_near(here())
 	unsaved+=dt
 	if unsaved>=SAVE_EVERY:save()
 

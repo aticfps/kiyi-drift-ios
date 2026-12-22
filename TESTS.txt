@@ -801,7 +801,7 @@ farm   PASS the mood is saved
 farm   PASS an older life starts in good spirits
 farm   PASS a fall leaves him shaken
 farm   PASS all four have their words
-craft  PASS 67 of 93 recipes from the wild alone, the rest wants iron, tins or salt: []
+craft  PASS 68 of 94 recipes from the wild alone, the rest wants iron, tins or salt: []
 craft  PASS pot, leather, charcoal, saw, needle and hammer among them
 craft  PASS nothing in the tables is unknown or too long: []
 craft  PASS yarrow stops the blood and cleans
@@ -812,7 +812,7 @@ craft  PASS clothes full of holes warm half as well: 0.34 of 0.79
 craft  PASS a pot dries in half a day
 craft  PASS wet clay bursts in the kiln, dry clay seldom does
 craft  PASS a jug holds water like a bottle
-craft  PASS all 93 recipes give what they say and use what they ask: []
+craft  PASS all 94 recipes give what they say and use what they ask: []
 craft  PASS an axe of iron wants a practised hand
 craft  PASS a cold forge is no fire
 craft  PASS and iron does not get hot without one
@@ -845,7 +845,7 @@ craft  PASS only things there are have a lock
 craft  PASS nothing opens before what it is made of: []
 craft  PASS a fire drill is locked though all is at hand
 craft  PASS and cannot be begun
-craft  PASS what is open stands first, then the nearest step: [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 3, 3, 3, 3]
+craft  PASS what is open stands first, then the nearest step: [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3]
 craft  PASS the locked button does nothing
 craft  PASS two hours of work open it, and he is told: ["El işi: 1. seviye. Açıldı: ateş çubuğu, taş balta ve 18 şey daha"]
 craft  PASS the first string teaches most, the twentieth little
@@ -899,7 +899,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 106 ms
+map    PASS a sheet of coast is drawn the same twice, 256 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.016
 map    PASS and roads are on it
@@ -917,8 +917,8 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 70 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 19 squares
-map    PASS far from a tower, less at night: 260, 37, 22 m
+map    PASS a new survivor knows nothing but the place he woke at: 33 squares
+map    PASS far from a tower, less at night: 260, 52, 23 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1079,3 +1079,47 @@ events PASS fire, black ground and crates are kept
 events PASS both on the map
 events PASS old lives have none
 events PASS nothing goes on in the menu
+garage PASS a van is slower than a pickup, a pickup than a car
+garage PASS and so are their top speeds
+garage PASS a pickup loses less on soft ground
+garage PASS the car of the free drive goes as it always did
+garage PASS Araba is as large as it looks: 4.81 by 2.26 m, 1.63 high
+garage PASS Araba stands on its own axles
+garage PASS and is solid from end to end
+garage PASS Kamyonet is as large as it looks: 5.24 by 2.36 m, 1.82 high
+garage PASS Kamyonet stands on its own axles
+garage PASS and is solid from end to end
+garage PASS Minibüs is as large as it looks: 5.52 by 2.40 m, 2.27 high
+garage PASS Minibüs stands on its own axles
+garage PASS and is solid from end to end
+garage PASS a copy is of the right kind
+garage PASS all kinds are left behind: { "van": 100, "coupe": 334, "pickup": 166 }
+garage PASS 10 of them stand free
+garage PASS fourteen trunks fit on a pickup
+garage PASS no more
+garage PASS and are seen in its bed
+garage PASS a car takes none
+garage PASS the boot of a car is the smallest
+garage PASS its boot opens
+garage PASS a van drinks more, a pickup holds 65 litres
+garage PASS the back of the van can be entered
+garage PASS he lies there better than on a seat
+garage PASS and can get out
+garage PASS and does
+garage PASS no rope, no towing
+garage PASS a rope can be tied
+garage PASS the one in front pulls
+garage PASS the rope is seen and can be untied
+garage PASS nobody drives the one behind
+garage PASS at the wheel, the other one still stands there
+garage PASS it comes along at the length of the rope
+garage PASS and keeps to the road behind him
+garage PASS it is drawn where it is, and is not in his own way
+garage PASS stopped, they stay tied
+garage PASS untied, the rope is back, a little worn
+garage PASS what hangs on the rope costs speed, more without wheels
+garage PASS what it catches on holds it and strains the rope
+garage PASS a worn rope tears
+garage PASS rope and kinds are kept
+garage PASS cars of old lives are still what they were
+garage PASS the free drive has its own car back

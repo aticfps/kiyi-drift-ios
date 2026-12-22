@@ -2,7 +2,7 @@ extends RefCounted
 # What keeps a car going, part by part, with no scenery: battery, fuel, oil, water, belt,
 # tyres, lamps and the engine itself. A car is a dictionary, so it can be saved as it is:
 #
-# "p","yaw","paint"
+# "p","yaw","paint", "kind": in drive/makes.gd, a coupe when there is none
 # "battery": null or {"health","charge"}, both 0..1; the charge is of what its health still holds
 # "belt": 0 torn .. 1 new, -1 none
 # "oil","water","fuel": litres. "stale": how far the fuel has gone off, "glycol": share of antifreeze
@@ -11,6 +11,7 @@ extends RefCounted
 # "engine": 0 sound .. 1 ruined, "wired": can be started, "heat": the engine in degrees
 # "leak": the radiator is cracked, "on": the engine runs, "beam": the lamps left on
 # "seen": day it was last looked after, "trunk": what lies in it
+const Makes=preload("res://drive/makes.gd")
 const FUEL:=45.
 const OIL:=4.
 const WATER:=5.
@@ -30,8 +31,9 @@ static func round_to(v:float)->float:
 
 # One in many left whole enough to bring back. Never one that just starts: something that
 # cannot be done without is always missing.
-static func find(r:RandomNumberGenerator,p:Vector2,yaw:float)->Dictionary:
+static func find(r:RandomNumberGenerator,p:Vector2,yaw:float,kind:="coupe")->Dictionary:
 	var c=blank(p,yaw)
+	c.kind=kind
 	c.paint=r.randi_range(0,5)
 	c.engine=round_to(r.randf_range(.0,.42))
 	c.damage=round_to(r.randf_range(.02,.3))
@@ -129,7 +131,7 @@ static func run(c:Dictionary,h:float,km:float,gas:float,rough:float,air:float,la
 			c.on=false
 			out.append("dead")
 	if c.on:
-		c.fuel=maxf(0.,c.fuel-km*THIRST*(1.+.55*gas+.6*rough)-.55*h)
+		c.fuel=maxf(0.,c.fuel-km*THIRST*Makes.of(c).thirst*(1.+.55*gas+.6*rough)-.55*h)
 		if c.fuel<=0.:
 			c.on=false
 			out.append("dry")
@@ -205,7 +207,7 @@ static func strike(c:Dictionary,corner:int,energy:float,luck:float)->bool:
 # --- Filling ----------------------------------------------------------------------------
 
 static func pour_fuel(c:Dictionary,litres:float,stale:float)->float:
-	var n=clampf(litres,0.,FUEL-c.fuel)
+	var n=clampf(litres,0.,Makes.of(c).fuel-c.fuel)
 	if n<=0.:return 0.
 	c.stale=(c.stale*c.fuel+stale*n)/(c.fuel+n)
 	c.fuel+=n

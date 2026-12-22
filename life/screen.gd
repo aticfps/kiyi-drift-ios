@@ -37,9 +37,12 @@ func setup(to,with):
 # Holds at most so many kilos; below 0 nothing can be put in.
 var holds:=-1.
 # A chest, a boot: things go both ways.
-func open_store(things:Array,name:String,kg:float):
+# logs: how many trunks fit in.
+var holds_logs:=99
+func open_store(things:Array,name:String,kg:float,logs:=99):
 	open_list(things,name)
 	holds=kg
+	holds_logs=logs
 
 func open_list(things:Array,name:String):
 	holds=-1.
@@ -221,6 +224,7 @@ func worth(i:Dictionary)->String:
 	if i.id in ["oil","antifreeze"]:parts.append("arabaya dökülür")
 	if i.id=="wrench":parts.append("araba parçası söker, takar")
 	if i.id=="jack":parts.append("lastik sökmek için")
+	if i.id=="tow_rope":parts.append("arabayı arabaya bağlar, %s"%("sağlam" if i.get("wear",1.)>.6 else ("yıpranmış" if i.get("wear",1.)>.25 else "kopmak üzere")))
 	if i.id=="hose":parts.append("bidonla yakıt çeker")
 	if i.id=="canister":parts.append("10 L alır"+(", bayat" if i.get("stale",0.)>.5 else ""))
 	if i.id in ["belt","lamp"]:parts.append("araba parçası")
@@ -453,7 +457,9 @@ func tap(p:Vector2):
 			if l.tap[0]=="take":
 				life.take_from(list,l.tap[1])
 				if list.is_empty() and holds<0.:close()
-			elif l.tap[0]=="put":life.put_into(list,l.tap[1],holds)
+			elif l.tap[0]=="put":
+				if l.tap[1].id=="log" and Items.count(list,"log")+l.tap[1].n>holds_logs:life.say("Tomruk buna sığmaz: kamyonet gerek" if holds_logs==0 else "%d tomruktan çoğu sığmaz"%holds_logs)
+				else:life.put_into(list,l.tap[1],holds)
 			else:
 				close()
 				life.start(l.tap[1],l.tap[2],l.text)
@@ -482,7 +488,7 @@ func draw():
 		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-5,0),c+Vector2(-3,-6),c+Vector2(0,-13),c+Vector2(3.5,-6),c+Vector2(5,0),c+Vector2(0,4)]),hud.GOLD if on else hud.DIM)
 		if on:hud.word(c+Vector2(0,33),"%d dk"%ceili(life.flare*60.),10,hud.GOLD,true)
 	if not life.home.is_empty():
-		tip_line({"house":"İçeridesin, rüzgâr girmiyor","car":"Arabadasın, rüzgâr girmiyor","tent":"Çadırdasın","lean":"Barınaktasın, çatının %%%d'i kapalı"%roundi(life.roof().get("cover",0.)*100.),"tower":"Kuledesin, uzaklar görünüyor"}[life.home.kind],hud.TEAL)
+		tip_line({"house":"İçeridesin, rüzgâr girmiyor","car":"Arabadasın, rüzgâr girmiyor","van":"Minibüsün arkasındasın, uzanabilirsin","tent":"Çadırdasın","lean":"Barınaktasın, çatının %%%d'i kapalı"%roundi(life.roof().get("cover",0.)*100.),"tower":"Kuledesin, uzaklar görünüyor"}[life.home.kind],hud.TEAL)
 	else:
 		var goal=life.goal()
 		var walls=life.builds.room_at(life.here())
@@ -537,7 +543,7 @@ func draw():
 		hud.label(Vector2(x,r.get_center().y+12.),s.name,hud.fit(s.name,10,84),hud.WHITE,true)
 
 # What a piece of work is done with, for its button.
-const WITH:={"fell":"stone_axe","limb":"stone_axe","grub":"stone_axe","fire":"matches","relight":"matches","feed":"log","haul":"log","pick":"stick","strip":"stick","drink":"clean_water","fill":"clean_water","water":"clean_water",
+const WITH:={"hitch":"tow_rope","unhitch":"tow_rope","fell":"stone_axe","limb":"stone_axe","grub":"stone_axe","fire":"matches","relight":"matches","feed":"log","haul":"log","pick":"stick","strip":"stick","drink":"clean_water","fill":"clean_water","water":"clean_water",
 	"sleep":"@tired","couch":"@tired","bunk":"@tired","rest":"@hot","cast":"rod","search":"bag","frisk":"bag","rummage":"bag","boot":"bag","store":"bag","skin":"stone_knife","slay":"stone_knife","shear":"stone_knife","dig":"stone_hoe","weed":"stone_hoe","reap":"stone_hoe","quarry":"stone","build":"log","door":"#door","charge":"coal","uncharge":"leather","rake":"ash","unmake":"stone_hammer"}
 
 # One line under the plate: what to do next, or where he is.
@@ -661,7 +667,7 @@ func draw_ride():
 	var at=hud.gauge_at()+Vector2(58,-18)
 	hud.glass(Rect2(at,Vector2(118,62)))
 	var charge=0. if c.battery==null else c.battery.charge
-	for q in [[0,"YAKIT",c.fuel/life.cars.Mechanic.FUEL,.1,hud.GOLD],[1,"AKÜ",charge,.2,hud.TEAL],[2,"ISI",clampf((c.heat-40.)/80.,0.,1.),2.,Color("e8743a") if c.heat>108. else Color("6fb7c9")]]:
+	for q in [[0,"YAKIT",c.fuel/life.cars.Makes.of(c).fuel,.1,hud.GOLD],[1,"AKÜ",charge,.2,hud.TEAL],[2,"ISI",clampf((c.heat-40.)/80.,0.,1.),2.,Color("e8743a") if c.heat>108. else Color("6fb7c9")]]:
 		var y=at.y+17.+q[0]*17.
 		var low=q[2]<q[3] and q[3]<1. or q[0]==2 and c.heat>112.
 		hud.label(Vector2(at.x+11,y),q[1],10,RED if low and fposmod(life.game.weather.clock,.9)<.45 else hud.DIM)
@@ -835,6 +841,9 @@ func thing(i:Dictionary,c:Vector2):
 	elif i.id in ["wrench","jack","pump"]:
 		hud.draw_line(c+Vector2(-7,7),c+Vector2(4,-4),Color("a9b2b6"),4.,true)
 		hud.draw_arc(c+Vector2(6,-6),4.4,-.2,4.9,12,Color("a9b2b6"),3.,true)
+	elif i.id=="tow_rope":
+		for k in 3:hud.draw_arc(c+Vector2(0,k*3-3),8.-k*.6,0,TAU,20,Color("c8b48a") if k%2==0 else Color("a08c62"),2.6,true)
+		hud.draw_line(c+Vector2(5,6),c+Vector2(10,10),Color("a9b2b6"),2.6,true)
 	elif i.id=="hose":
 		for k in 2:hud.draw_arc(c+Vector2(0,k*3-1),7.5-k*2.,0,TAU,20,Color("4f8061"),2.4,true)
 	elif i.id=="log":

@@ -216,7 +216,7 @@ func marks()->Array:
 			if beds.all(func(b):return b.distance_to(p)>25.):beds.append(p)
 		for p in beds:out.append(["home",p,"Ev"])
 		for c in life.cars.list:
-			if c.get("mine",false) and not is_same(c,life.cars.driving):out.append(["car",c.p,"Araban"])
+			if c.get("mine",false) and not is_same(c,life.cars.driving):out.append(["car",c.p,{"pickup":"Kamyonetin","van":"Minibüsün"}.get(c.get("kind",""),"Araban")])
 		for q in life.hunt.traps:out.append(["trap",q.p,""])
 		for q in life.fires.list:
 			if q.lit and not q.has("camp"):out.append(["fire",q.p,""])

@@ -23,7 +23,21 @@ func split(a:Vector3,b:Vector3,c:Vector3,color:Color):
 
 # The fine mesh is built once. car.gdshader bends it from the dent uniforms,
 # so a crash no longer rebuilds 13k vertices on the CPU.
-func setup(b,body,mat):
+func setup(b,body):
+	material.shader=preload("res://drive/car.gdshader")
+	skin=MeshInstance3D.new()
+	skin.material_override=material
+	body.add_child(skin)
+	wear(fine(b))
+	upload()
+
+# Puts on the skin of another kind of car.
+func wear(mesh:ArrayMesh):
+	original=mesh
+	skin.mesh=mesh
+
+func fine(b)->ArrayMesh:
+	rest=Batch.new()
 	for i in range(0,b.verts.size(),3):
 		split(b.verts[i],b.verts[i+2],b.verts[i+1],b.colors[i])
 	var corners=[PackedFloat32Array(),PackedFloat32Array(),PackedFloat32Array()]
@@ -51,13 +65,7 @@ func setup(b,body,mat):
 	var mesh=ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},flags)
 	mesh.custom_aabb=mesh.get_aabb().grow(.75)
-	material.shader=preload("res://drive/car.gdshader")
-	skin=MeshInstance3D.new()
-	skin.mesh=mesh
-	skin.material_override=material
-	body.add_child(skin)
-	original=mesh
-	upload()
+	return mesh
 
 # The meshes of another car, with dents of its own.
 func share(of,body):

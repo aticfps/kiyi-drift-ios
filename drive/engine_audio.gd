@@ -73,7 +73,7 @@ func tick(dt:float,sim,gas:float,night:float,on_foot:bool):
 	set_gain(loops["idle"],master*sqrt(idle))
 	set_gain(loops["drive"],master*sqrt(1.-idle))
 	# A damaged engine wavers.
-	var rough=1.+sim.engine*.02*sin(sim.elapsed*23.)*sin(sim.elapsed*4.1)
+	var rough=sim.voice()+sim.engine*.02*sin(sim.elapsed*23.)*sin(sim.elapsed*4.1)
 	loops["idle"].pitch_scale=clampf(pow(rpm/LOOP_RPM["idle"],.6),.9,1.5)*rough
 	loops["drive"].pitch_scale=clampf(pow(rpm/LOOP_RPM["drive"],.55),.7,1.75)*rough
 	filter.cutoff_hz=lerpf(filter.cutoff_hz,700.+2300.*throttle+.35*rpm,1.-exp(-dt*8.))

@@ -15,7 +15,7 @@ const DRUGS:={"calmer":6,"antibiotic":8,"painkiller":12,"syrup":10,"charcoal":8,
 const SHED:={"rag":12,"axe":8,"shovel":9,"knife":4,"cord":8,"lighter":5,"matches":6,"boots":6,"rubber":6,"gloves":9,"cargo":5,"jacket":4,"raincoat":5,"bottle":8,"flashlight":5,"blanket":3,"paper":4,"vest":4,"satchel":3,"painkiller":2,"crowbar":5,"shells":3,"shotgun":1,"wrench":5,"hose":4,"canister":4,"pump":3,"seeds":9,"hoe":6,"bucket":8,"wire":6,"bulb":4,"heater":2,"generator":2,"radio":2,"hammer":7,"saw":5,"nail":10,"whetstone":4,"scrap":8,"sickle":3,"plank":4}
 const CAR:={"rag":8,"knife":2,"cord":2,"bottle":7,"clean_water":3,"paper":6,"lighter":5,"blanket":4,"jacket":3,"cap":3,"soda":3,"biscuits":4,"bandage":4,"flashlight":4,"painkiller":2,"cologne":4,"gloves":2,"raincoat":2,"chocolate":2,"wrench":2,"crowbar":2,"bat":1,"jack":5,"patch":3,"oil":2,"canister":2,"scrap":3}
 # What a workshop for cars has on its shelves.
-const AUTO:={"crowbar":5,"wrench":9,"jack":6,"hose":7,"canister":8,"pump":6,"patch":8,"oil":10,"antifreeze":6,"battery":5,"belt":6,"tyre":4,"lamp":5,"rag":6,"gloves":5,"wire":6,"bulb":3,"generator":3,"scrap":10,"hammer":5,"nail":4,"leather":1}
+const AUTO:={"crowbar":5,"tow_rope":4,"wrench":9,"jack":6,"hose":7,"canister":8,"pump":6,"patch":8,"oil":10,"antifreeze":6,"battery":5,"belt":6,"tyre":4,"lamp":5,"rag":6,"gloves":5,"wire":6,"bulb":3,"generator":3,"scrap":10,"hammer":5,"nail":4,"leather":1}
 const PLACE:={
 	"car":["Araba",3.2,0,2,0.,CAR],
 	"bin":["Çöp",2.2,0,2,0.,{"paper":10,"bottle":9,"rag":8,"tee":2,"apple":3,"bread":3}],

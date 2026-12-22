@@ -1094,7 +1094,7 @@ func beat(z:Dictionary,dt:float):
 		"home":
 			if life.hidden() and not life.driving():
 				home_hits+=1.
-				over_=home_hits>{"tent":4.,"car":26.}.get(life.home.get("kind",""),60.)
+				over_=home_hits>{"tent":4.,"car":26.,"van":34.}.get(life.home.get("kind",""),60.)
 				if over_:
 					home_hits=0.
 					life.say("Kapıyı kırdılar!",4.)
@@ -1199,7 +1199,7 @@ func run_over():
 	for z in list.duplicate():
 		if z.floor>=0 or z.mood=="down" and z.stay<1.8 and v<4.:continue
 		var to=z.p-sim.p
-		if absf(to.dot(way.orthogonal()))>1.12 or absf(to.dot(way))>2.45:continue
+		if absf(to.dot(way.orthogonal()))>sim.body.x+.12 or absf(to.dot(way))>sim.body.y+.05:continue
 		var away=(sim.v.normalized()+to.normalized()*.4).normalized()
 		game.fx.play_sound("dent" if v>7. else "thud",clampf(v/22.,.25,.75),.9)
 		if v>6.5 or z.mood=="down":

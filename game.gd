@@ -1044,7 +1044,7 @@ func change_seat(boarding):
 			life.cars.get_out()
 			life.time=climate.time
 			walker.extra.assign(life.builds.discs(sim.p)+life.cars.discs(sim.p))
-			walker.start(self,sim.p+Vector2(-2.3,.2).rotated(sim.yaw))
+			walker.start(self,sim.p+Vector2(-1.3-sim.body.x,.2).rotated(sim.yaw))
 			engine_audio.silence()
 			life.dress()
 			life.sense=0.

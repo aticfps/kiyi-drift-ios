@@ -5,12 +5,9 @@ extends RefCounted
 # so a house or a trunk throws a shadow without another shadow pass.
 const L=preload("res://world/land.gd")
 const BINS:=96
-# Lens positions in the car's frame, left and right.
 # Each lamp looks slightly to its own side, so two pools show near the car.
 const SPLAY:=.075
-const FRONT=[Vector2(-.62,-2.37),Vector2(.62,-2.37)]
-const REAR=[Vector2(-.64,2.36),Vector2(.64,2.36)]
-const LENS_HEIGHT:=.78
+const Makes=preload("res://drive/makes.gd")
 # Reach, half width per metre, rise per metre, height lit above the axis.
 const LOW=[27.,.46,.0,.25]
 const HIGH=[42.,.34,.03,.8]
@@ -85,7 +82,8 @@ func tick(dt:float,game):
 	var on_foot=game.walker.active
 	var ahead=Vector2.UP.rotated(sim.yaw)
 	var slope=tan(game.car.tilt)
-	var y=game.car.position.y+LENS_HEIGHT
+	var make=Makes.KINDS[sim.kind]
+	var y=game.car.position.y+make.lens
 	var shape=HIGH if state==HIGH_BEAM else LOW
 	# In survival only as long as the battery of the nearest car lasts.
 	var on=0. if state==OFF else 1.
@@ -93,11 +91,11 @@ func tick(dt:float,game):
 	for i in 2:
 		var power=on*output(sim.lamps[i],clock,float(i)*3.1)
 		lens[i]=power if sim.lamps[i]>.25 else -1.
-		var p=sim.p+FRONT[i].rotated(sim.yaw)
+		var p=sim.p+Vector2(make.side*(-1. if i==0 else 1.),-make.nose).rotated(sim.yaw)
 		# A knocked lamp points off to its own side and at the ground.
 		var bent=sim.lamp_bend[i]
 		var bent_shape=shape if bent==0. else [shape[0]*(1.-.45*absf(bent)),shape[1],shape[2]-.05*absf(bent),shape[3]]
-		aim_beam(i,p,y+slope*2.37,ahead.rotated(bent+(SPLAY if i==1 else -SPLAY)),bent_shape,power*(1.7 if state==HIGH_BEAM else 1.45),slope)
+		aim_beam(i,p,y+slope*make.nose,ahead.rotated(bent+(SPLAY if i==1 else -SPLAY)),bent_shape,power*(1.7 if state==HIGH_BEAM else 1.45),slope)
 	# Brake and reverse only light with someone at the wheel.
 	var pressed=not on_foot and (game.braking or (game.gas<0. and sim.forward_speed>.5))
 	var backing=not on_foot and game.gas<0. and sim.forward_speed<=.5
@@ -105,9 +103,9 @@ func tick(dt:float,game):
 		var alive=sim.tails[i]>.25
 		var power=(1. if pressed else .36*on) if alive else 0.
 		lens[i+2]=power if alive else -1.
-		var p=sim.p+(REAR[i]+Vector2(0,.12)).rotated(sim.yaw)
-		set_glow(i,Vector3(p.x,y-slope*2.36,p.y),power*2.6,RED,6.5 if pressed else 5.,-ahead)
-	var back=sim.p+Vector2(0,2.5).rotated(sim.yaw)
+		var p=sim.p+Vector2((make.side+.02)*(-1. if i==0 else 1.),make.rear+.12).rotated(sim.yaw)
+		set_glow(i,Vector3(p.x,y-slope*make.rear,p.y),power*2.6,RED,6.5 if pressed else 5.,-ahead)
+	var back=sim.p+Vector2(0,make.rear+.14).rotated(sim.yaw)
 	set_glow(2,Vector3(back.x,y,back.y),1.4 if backing and maxf(sim.tails[0],sim.tails[1])>.25 else 0.,Vector3(1.,.95,.84),7.5,-ahead)
 	# The walker, or the cabin's own faint light: just enough to find yourself.
 	var self_at=game.walker.hero.p if on_foot else sim.p

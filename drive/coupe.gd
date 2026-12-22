@@ -6,6 +6,8 @@ const TYRE=Color("201d21")
 const GLASS=Color("26303b")
 const BLACK=Color("272328")
 const TRIM=Color("a89c91")
+const STRIPE=Color("35617b")
+const Makes=preload("res://drive/makes.gd")
 var panels=preload("res://drive/panels.gd").new()
 var contact=MeshInstance3D.new()
 var body:Node3D
@@ -38,19 +40,155 @@ func loft(b,rings,col):
 func ring(y:float,w:float,f:float,r:float,k:float):
 	return [Vector3(-w+k,y,-f),Vector3(w-k,y,-f),Vector3(w,y,-f+k),Vector3(w,y,r-k),Vector3(w-k,y,r),Vector3(-w+k,y,r),Vector3(-w,y,r-k),Vector3(-w,y,-f+k)]
 
-func build(mat):
-	var plane=PlaneMesh.new()
-	plane.size=Vector2(3.01,5.83)
+# The meshes of each kind, made when it is first seen: "skin", "wheels", "axles", "contact".
+# A copy shares them with the car it was made from.
+var shapes={}
+var kind:=""
+var mat:Material
+# What lies in the open bed of a pickup.
+var cargo:MeshInstance3D
+var cargo_look:=""
+
+func build(with):
+	mat=with
 	var occlusion=ShaderMaterial.new()
 	occlusion.shader=preload("res://drive/contact.gdshader")
 	occlusion.render_priority=-1
-	contact.mesh=plane
 	contact.material_override=occlusion
+	frame()
+	panels.setup(body_of("coupe"),body)
+	shapes.coupe={"skin":panels.original}
+	finish("coupe")
+	become("coupe")
+
+# The nodes, still without their meshes.
+func frame():
 	contact.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(contact)
 	body=Node3D.new()
 	add_child(body)
+	for i in 4:
+		var wheel=Node3D.new()
+		add_child(wheel)
+		var disc=MeshInstance3D.new()
+		disc.material_override=mat
+		wheel.add_child(disc)
+		wheels.append([wheel,disc])
+		axles.append(Vector2.ZERO)
+		marks.append(Vector2.ZERO)
+		heights.append(0.)
+	cargo=MeshInstance3D.new()
+	cargo.material_override=mat
+	body.add_child(cargo)
+	cargo.hide()
+
+# The order of the wheels everywhere: front left, rear left, front right, rear right.
+func finish(what:String):
+	var m=Makes.KINDS[what]
+	var shape=shapes[what]
+	var plane=PlaneMesh.new()
+	plane.size=Vector2(2.*m.half.x+1.01,2.*m.half.y+1.03)
+	shape.contact=plane
+	shape.axles=[]
+	shape.wheels=[]
+	for s in [-1,1]:
+		var mesh=rim(s,what)
+		for z in [-m.fore,m.aft]:
+			shape.axles.append(Vector2(s*m.track,z))
+			shape.wheels.append(mesh)
+
+# Makes the meshes of a kind ahead of time.
+func ready_shape(what:String):
+	if shapes.has(what):return
+	shapes[what]={"skin":panels.fine(body_of(what))}
+	finish(what)
+
+func become(what:String):
+	if kind==what:return
+	ready_shape(what)
+	kind=what
+	var shape=shapes[what]
+	panels.wear(shape.skin)
+	contact.mesh=shape.contact
+	for i in 4:
+		wheels[i][1].mesh=shape.wheels[i]
+		axles[i]=shape.axles[i]
+	carry([])
+
+# Shows the load in the bed: trunks lengthwise, tyres, and boxes and sacks for the rest.
+func carry(things:Array):
+	var logs=0
+	var tyres=0
+	var rest=0
+	if kind=="pickup":
+		for i in things:
+			if i.id=="log":logs+=i.n
+			elif i.id=="tyre":tyres+=i.n
+			else:rest+=1
+	var look="" if logs+tyres+rest==0 else "%d %d %d"%[mini(logs,14),mini(tyres,3),mini(6,ceili(rest/2.))]
+	if look==cargo_look:return
+	cargo_look=look
+	cargo.visible=look!=""
+	if look=="":return
 	var b=Batch.new()
+	b.tag=Vector2(0.,.3)
+	# Five, four, five: the rows lie in the gaps of the ones below.
+	var top=0.
+	for i in mini(logs,14):
+		var row=0 if i<5 else (1 if i<9 else 2)
+		var x=[(i-2)*.31,(i-6.5)*.31,(i-11)*.29][row]
+		var c=Vector3(x,.99+.235*row,1.5+.05*sin(i*2.4))
+		b.rod(c-Vector3(0,0,.98),c+Vector3(0,0,.98),.142,Color("80593c")*(.9+.05*(i%4)),8,.13)
+		for e in [-1.,1.]:b.rod(c+Vector3(0,0,e*.97),c+Vector3(0,0,e*.99),.115,Color("d3a86f"),8,.115)
+		top=.14+.235*(row+1)
+	b.tag=Vector2(5.,.2)
+	for i in mini(tyres,3):
+		var c=Vector3(-.42,.92+top+.19*i,2.)
+		b.rod(c+Vector3(0,-.09,0),c+Vector3(0,.09,0),.36,Color("2b2a2e"),14,.36)
+		b.rod(c+Vector3(0,.085,0),c+Vector3(0,.1,0),.19,Color("a9a59d"),10,.19)
+	for i in mini(6,ceili(rest/2.)):
+		var c=Vector3([.42,-.36,.4,-.4,.04,.45][i],1.02+top,[.95,.98,1.55,1.5,1.25,2.12][i])
+		if i%2==0:
+			b.box(c,Vector3(.5,.38,.42),Color("a5804f"),Basis(Vector3.UP,.12*i-.1))
+			b.box(c+Vector3(0,.2,0),Vector3(.52,.03,.12),Color("d8c79c"),Basis(Vector3.UP,.12*i-.1))
+		else:
+			b.rod(c-Vector3(0,.2,0),c+Vector3(0,.12,0),.25,Color("8d8a62"),8,.17)
+			b.rod(c+Vector3(0,.1,0),c+Vector3(.02,.22,0),.06,Color("6f6a48"),6,.1)
+	cargo.mesh=b.mesh()
+
+func rim(s:int,what:String)->ArrayMesh:
+	var b=Batch.new()
+	b.rod(Vector3(-.16,0,0),Vector3(.16,0,0),.415,TYRE,20)
+	b.rod(Vector3(s*.16,0,0),Vector3(s*.173,0,0),.256,TRIM,16)
+	b.rod(Vector3(s*.173,0,0),Vector3(s*.181,0,0),.185,BLACK if what=="coupe" else TRIM.darkened(.25),14)
+	if what=="coupe":
+		for j in 5:
+			var angle=TAU*j/5
+			b.rod(Vector3(s*.19,0,0),Vector3(s*.19,.217*cos(angle),.217*sin(angle)),.027,TRIM,4)
+	else:
+		# Pressed steel with round holes, and nubs on the tread of the pickup.
+		for j in 8:
+			var angle=TAU*j/8
+			b.rod(Vector3(s*.176,.19*cos(angle),.19*sin(angle)),Vector3(s*.184,.19*cos(angle),.19*sin(angle)),.032,BLACK,6)
+		if what=="pickup":
+			for j in 14:
+				var angle=TAU*j/14
+				b.box(Vector3(0,.417*cos(angle),.417*sin(angle)),Vector3(.33,.03,.075),TYRE.lightened(.05),Basis(Vector3.RIGHT,angle))
+	b.rod(Vector3(s*.18,0,0),Vector3(s*.205,0,0),.086,TRIM,8)
+	return b.mesh()
+
+func body_of(what:String):
+	var b=Batch.new()
+	var m=Makes.KINDS[what]
+	for s in [-1,1]:
+		for z in [-m.fore,m.aft]:b.rod(Vector3(s*.94,.47,z),Vector3(s*(m.half.x+.008),.47,z),.469,TYRE,18)
+	match what:
+		"pickup":pickup(b)
+		"van":van(b)
+		_:coupe(b)
+	return b
+
+func coupe(b):
 	loft(b,[ring(.35,.87,2.23,2.22,.19),ring(.56,.982,2.36,2.31,.12),ring(.89,.99,2.32,2.29,.1),ring(1.02,.91,2.18,2.19,.12)],PAINT)
 	loft(b,[ring(1.019,.902,1.13,1.52,.06),ring(1.535,.742,.54,1.03,.089)],GLASS)
 	loft(b,[ring(1.515,.774,.57,1.07,.094),ring(1.59,.708,.506,1.004,.13)],PAINT)
@@ -66,23 +204,6 @@ func build(mat):
 		b.box(Vector3(s*.612,1.026,-1.68),Vector3(.057,.01,.95),Color("56382a"))
 		for j in 4:b.box(Vector3(s*.291,1.038,-1.49-.088*j),Vector3(.35,.025,.055),BLACK)
 		b.rod(Vector3(s*1.02,.79,-.21),Vector3(s*1.035,.79,-.21),.226,Color("cb421e"),18)
-		for z in [-1.46,1.42]:
-			b.rod(Vector3(s*.94,.47,z),Vector3(s*1.008,.47,z),.469,TYRE,18)
-			var wheel=Node3D.new()
-			add_child(wheel)
-			var rim=Batch.new()
-			rim.rod(Vector3(-.16,0,0),Vector3(.16,0,0),.415,TYRE,20)
-			rim.rod(Vector3(s*.16,0,0),Vector3(s*.173,0,0),.256,TRIM,16)
-			rim.rod(Vector3(s*.173,0,0),Vector3(s*.181,0,0),.185,BLACK,14)
-			for j in 5:
-				var angle=TAU*j/5
-				rim.rod(Vector3(s*.19,0,0),Vector3(s*.19,.217*cos(angle),.217*sin(angle)),.027,TRIM,4)
-			rim.rod(Vector3(s*.18,0,0),Vector3(s*.205,0,0),.086,TRIM,8)
-			var disc=rim.put(wheel,mat)
-			wheels.append([wheel,disc])
-			axles.append(Vector2(s*.953,z))
-			marks.append(Vector2.ZERO)
-			heights.append(0.)
 	b.box(Vector3(0,.743,-2.357),Vector3(.785,.248,.059),BLACK)
 	b.box(Vector3(0,.539,-2.361),Vector3(1.94,.138,.106),BLACK)
 	b.box(Vector3(0,.557,2.34),Vector3(1.931,.139,.11),BLACK)
@@ -91,28 +212,74 @@ func build(mat):
 	b.box(Vector3(0,1.035,-1.634),Vector3(.14,.02,1.057),Color("bf3b20"))
 	b.box(Vector3(0,1.602,.685),Vector3(.46,.055,.219),PAINT)
 	b.box(Vector3(0,1.609,.57),Vector3(.358,.042,.045),BLACK)
-	panels.setup(b,body,mat)
 
-# Another one like it for a car standing by: the same meshes, its own dents and paint.
+# A single cab with an open bed. FRONT is towards -Z.
+func pickup(b):
+	loft(b,[ring(.42,.9,2.44,.52,.15),ring(.62,1.,2.54,.52,.1),ring(1.02,1.005,2.52,.52,.08),ring(1.16,.94,2.4,.52,.12)],PAINT)
+	loft(b,[ring(1.155,.93,1.24,.44,.06),ring(1.72,.78,.72,.34,.08)],GLASS)
+	loft(b,[ring(1.705,.81,.76,.38,.09),ring(1.79,.74,.67,.31,.13)],PAINT)
+	# The bed: floor, sides with ribs, tail gate.
+	b.box(Vector3(0,.66,1.5),Vector3(1.78,.3,2.06),BLACK)
+	b.box(Vector3(0,.815,1.5),Vector3(1.76,.03,2.02),Color("5b5650"))
+	for i in 6:b.box(Vector3(-.7+.28*i,.835,1.5),Vector3(.09,.02,2.),Color("6d675f"))
+	b.box(Vector3(0,1.02,.5),Vector3(1.9,.42,.07),PAINT)
+	b.box(Vector3(0,.92,2.5),Vector3(1.9,.52,.08),PAINT)
+	b.box(Vector3(0,1.0,2.545),Vector3(1.1,.2,.02),PAINT)
+	for s in [-1,1]:
+		b.box(Vector3(s*.965,.92,1.5),Vector3(.1,.56,2.08),PAINT)
+		b.box(Vector3(s*.965,1.215,1.5),Vector3(.13,.04,2.1),BLACK)
+		for i in 4:b.box(Vector3(s*.905,1.,.8+.45*i),Vector3(.03,.36,.06),PAINT)
+		b.rod(Vector3(s*.91,1.16,-1.2),Vector3(s*.77,1.72,-.7),.045,PAINT,5)
+		b.rod(Vector3(s*.91,1.16,.4),Vector3(s*.77,1.72,.31),.07,PAINT,6)
+		b.box(Vector3(s*1.008,.9,.14),Vector3(.03,.05,.2),BLACK)
+		b.box(Vector3(s*1.06,1.24,-.95),Vector3(.24,.2,.1),BLACK)
+		b.box(Vector3(s*1.012,.62,-.5),Vector3(.03,.09,2.),BLACK)
+		b.box(Vector3(s*.7,.95,-2.525),Vector3(.38,.24,.06),Color("fff5ce"))
+		b.box(Vector3(s*.72,.93,2.535),Vector3(.22,.4,.06),Color("dc3623"))
+		# Roll bar behind the cab.
+		b.rod(Vector3(s*.82,1.2,.62),Vector3(s*.72,1.78,.62),.045,BLACK,6)
+	b.rod(Vector3(-.72,1.78,.62),Vector3(.72,1.78,.62),.045,BLACK,6)
+	b.box(Vector3(0,.95,-2.53),Vector3(.98,.24,.05),BLACK)
+	for i in 3:b.box(Vector3(0,.88+.07*i,-2.56),Vector3(.94,.02,.02),TRIM)
+	b.box(Vector3(0,.6,-2.55),Vector3(1.98,.19,.14),TRIM.darkened(.3))
+	b.box(Vector3(0,.56,2.56),Vector3(1.8,.14,.12),TRIM.darkened(.3))
+	b.box(Vector3(0,.74,2.55),Vector3(.44,.13,.02),Color("edad45"))
+	b.box(Vector3(0,1.185,-1.86),Vector3(1.1,.05,.8),PAINT)
+
+# A small bus: high, with a short nose and windows all round.
+func van(b):
+	loft(b,[ring(.36,.92,2.6,2.64,.17),ring(.58,1.03,2.7,2.7,.12),ring(1.1,1.03,2.66,2.7,.12),ring(1.24,1.,2.42,2.68,.12)],PAINT)
+	loft(b,[ring(1.235,.985,2.3,2.64,.1),ring(1.86,.92,1.72,2.56,.1)],GLASS)
+	loft(b,[ring(1.85,.94,1.76,2.6,.12),ring(2.12,.88,1.5,2.54,.16),ring(2.2,.76,1.34,2.4,.2)],PAINT)
+	for s in [-1,1]:
+		b.rod(Vector3(s*.95,1.24,-2.24),Vector3(s*.9,1.88,-1.7),.055,PAINT,5)
+		for z in [-1.3,-.36,.62,1.6]:b.rod(Vector3(s*.985,1.22,z),Vector3(s*.925,1.88,z),.05,PAINT,5)
+		b.rod(Vector3(s*.93,1.24,2.6),Vector3(s*.87,1.88,2.52),.1,PAINT,6)
+		b.box(Vector3(s*1.037,.84,.2),Vector3(.02,.17,4.5),STRIPE)
+		b.box(Vector3(s*1.04,.6,.05),Vector3(.02,.07,2.5),BLACK)
+		b.box(Vector3(s*1.045,1.05,-1.2),Vector3(.03,.05,.2),BLACK)
+		b.box(Vector3(s*1.12,1.36,-1.98),Vector3(.16,.32,.1),BLACK)
+		b.box(Vector3(s*.72,.86,-2.69),Vector3(.4,.26,.06),Color("fff5ce"))
+		b.box(Vector3(s*.86,1.0,2.69),Vector3(.2,.46,.06),Color("dc3623"))
+		b.rod(Vector3(s*.7,2.24,-1.),Vector3(s*.7,2.24,2.),.03,TRIM,5)
+	# The sliding door on the right.
+	for z in [-1.3,-.36]:b.box(Vector3(1.036,.9,z),Vector3(.02,.7,.025),BLACK)
+	b.box(Vector3(1.036,1.16,.5),Vector3(.02,.04,1.7),BLACK)
+	for z in [-.9,.4,1.7]:b.box(Vector3(0,2.25,z),Vector3(1.5,.03,.07),TRIM)
+	b.box(Vector3(0,.86,-2.69),Vector3(.98,.2,.05),BLACK)
+	b.box(Vector3(0,.55,-2.7),Vector3(2.,.2,.12),BLACK)
+	b.box(Vector3(0,.55,2.7),Vector3(1.98,.18,.12),BLACK)
+	b.box(Vector3(0,.8,2.71),Vector3(.44,.13,.02),Color("edad45"))
+	b.box(Vector3(0,1.5,2.63),Vector3(.05,.62,.03),PAINT)
+
+# Another one for a car standing by: the same meshes, its own dents and paint.
 func copy(of):
-	contact.mesh=of.contact.mesh
+	mat=of.mat
+	shapes=of.shapes
 	contact.material_override=of.contact.material_override
-	contact.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(contact)
-	body=Node3D.new()
-	add_child(body)
+	frame()
 	panels.share(of.panels,body)
-	for w in of.wheels:
-		var wheel=Node3D.new()
-		add_child(wheel)
-		var disc=MeshInstance3D.new()
-		disc.mesh=w[1].mesh
-		disc.material_override=w[1].material_override
-		wheel.add_child(disc)
-		wheels.append([wheel,disc])
-	axles=of.axles.duplicate()
-	marks=of.marks.duplicate()
-	heights=of.heights.duplicate()
+	become("coupe")
 
 # Its colour, how dull and rusty it has become 0..1, sunken corners and missing wheels.
 func dress(col:Color,dust:float,low:Array,bare:=[]):
@@ -127,8 +294,8 @@ func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:flo
 		marks[i]=p+axles[i].rotated(yaw)
 		heights[i]=L.y(marks[i])-.088*powder-sag[i]
 		mean+=heights[i]*.25
-	var pitch=atan((heights[0]+heights[2]-heights[1]-heights[3])/5.76)
-	var bank=atan((heights[2]+heights[3]-heights[0]-heights[1])/3.812)
+	var pitch=atan((heights[0]+heights[2]-heights[1]-heights[3])/(2.*(axles[1].y-axles[0].y)))
+	var bank=atan((heights[2]+heights[3]-heights[0]-heights[1])/(4.*axles[2].x))
 	# Off the ground the body keeps its attitude instead of following the terrain.
 	var aloft=smoothstep(.04,.3,air)
 	pitch=lerpf(pitch,tilt,aloft)
@@ -142,7 +309,7 @@ func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:flo
 	else:
 		tilt_rate-=landed*.5
 		tilt_rate+=((pitch+acc*.0048-tilt)*164.-tilt_rate*18.)*dt
-		roll_rate+=((bank+lateral*.0065-roll)*123.-roll_rate*14.)*dt
+		roll_rate+=((bank+lateral*.0065*Makes.KINDS[kind].lean-roll)*123.-roll_rate*14.)*dt
 		tilt+=dt*tilt_rate
 		roll+=dt*roll_rate
 	compression=mean if instant else move_toward(lerpf(compression,mean,k),mean,dt*1.45)

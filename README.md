@@ -22,6 +22,7 @@ Solda yuvarlak bir harita durur; dokununca bütün ekranı kaplar ve oyun bekler
 - **ÇÖMEL** düğmesiyle sessizce yürünür; farkında olmayan zombiye arkadan tek vuruş yeter. Bulunan evlerin pencerelerinden girilir, kapı ve pencerelere tahta çakılır, perde çekilir (`life/indoors.gd`, `life/fittings.gd`).
 - `life/person.gd` kişiyi tutar: meslek, özellikler, görünüş, zorluk; `life/maker.gd` seçim ekranını, `life/lesson.gd` ilk adımları çizer.
 - `life/folk.gd` başka insanları tutar: kamplar, takas, yardım, haydutlar; `life/talk.gd` konuşma ve takas ekranını çizer.
+- `drive/makes.gd` araç türlerinin sayılarını tutar (araba, kamyonet, minibüs), `life/tow.gd` halatla araç çekmeyi yürütür.
 - `life/blaze.gd` yayılan yangını, `life/events.gd` helikopteri, sandıkları ve büyük sürüyü yürütür.
 - `life/mind.gd` ruh hâlini tutar: panik, stres, can sıkıntısı, mutsuzluk; nedenleri ve çareleri VÜCUT panelinde yazar.
 - `life/shelter.gd` barınağı kurar: çatısı kapandıkça yağmur ve rüzgâr kesilir, önündeki ateşin ısısını geri yansıtır, zamanla ve fırtınada seyrelir.
