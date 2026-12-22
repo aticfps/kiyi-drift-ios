@@ -627,6 +627,7 @@ func get_out():
 	if driving==null:return
 	store()
 	# He takes his foot off and turns the key; what the lamps do is up to him.
+	if driving.on:game.engine_audio.shut()
 	driving.on=false
 	driving.seen=life.time
 	if is_same(driving,tow.first):
@@ -644,13 +645,16 @@ func turn_key():
 	if c.on:
 		c.on=false
 		key_wait=.4
-		game.fx.play_sound("panel",.1,1.6)
+		game.engine_audio.shut()
 		return
 	key_wait=1.5
+	var turns=1./sqrt(Makes.of(c).kg/1050.)
 	var what=Mechanic.crank(c,air_at(c),life.dice.randf())
 	match what:
 		"on":
-			game.fx.play_sound("starter",.6)
+			game.fx.play_sound("starter",.6,turns)
+			# It catches, races for a moment and settles.
+			game.sim.rpm=1900.
 			life.say("Motor çalıştı")
 		"key":life.say("Anahtar yok. Kaputtan düz kontak yap")
 		"none":life.say("Akü yok, hiçbir şey olmuyor")
@@ -658,13 +662,13 @@ func turn_key():
 			game.fx.play_sound("knap",.25,1.7)
 			life.say("Tık. Akü marşı çeviremiyor")
 		"dry":
-			game.fx.play_sound("starter",.55)
+			game.fx.play_sound("starter",.55,turns)
 			life.say("Marş basıyor ama yakıt yok")
 		"slow":
-			game.fx.play_sound("starter",.5,.72)
+			game.fx.play_sound("starter",.5,.72*turns)
 			life.say("Marş ağır dönüyor, soğuk ya da akü zayıf")
 		"no":
-			game.fx.play_sound("starter",.55,.95)
+			game.fx.play_sound("starter",.55,.95*turns)
 			life.say("Ateşlemedi, bir daha dene")
 
 const TROUBLE:={"belt":"Kayış koptu: su kaynayacak, akü dolmuyor","hot":"Motor hararet yaptı, dur ve soğut","oil":"Yağ bitti, motor kendini yiyor","dry":"Yakıt bitti",

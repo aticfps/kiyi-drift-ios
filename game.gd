@@ -396,7 +396,7 @@ func _physics_process(dt):
 		life.cars.drive(dt,gas,velocity)
 		life.ride(dt)
 		if walker.active:return
-	engine_audio.tick(dt,sim,gas,night(),false)
+	engine_audio.tick(dt,sim,gas,night(),false,braking)
 	if sim.hit>.45:
 		var object=scene.settlement.entries.get(sim.struck)
 		var kind=object.kind if object!=null else ("wood" if sim.struck.z<.25 else "solid")

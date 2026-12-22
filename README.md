@@ -82,6 +82,14 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 - [OBXJohn – Tires on Gravel Road 2](https://freesound.org/people/OBXJohn/sounds/251662/) zemine göre perdelenen lastik yuvarlanması (`tyre_gravel`)
 - [audible-edge – Chrysler LHS tire squeal 04](https://freesound.org/people/audible-edge/sounds/71739/) parkede kayma ciyaklaması (`tyre_squeal`)
 - [snakebarney – Car Start](https://freesound.org/people/snakebarney/sounds/138099/) marş (`starter`)
+- [Therancher01 – Crown Victoria Startup and idle](https://freesound.org/people/Therancher01/sounds/610774/) kamyonet rölantisi (`pickup_idle`)
+- [deleted_user_1995570 – Jeep-CJ5-1965-final](https://freesound.org/people/deleted_user_1995570/sounds/234902/) kamyonet sürüş döngüsü (`pickup_drive`)
+- [C-V – Diesel idle 1](https://freesound.org/people/C-V/sounds/565598/) minibüs rölantisi (`van_idle`)
+- [Evilmikie – vw diesel engine](https://freesound.org/people/Evilmikie/sounds/448217/) minibüs sürüş döngüsü (`van_drive`)
+- [craigsmith – Car gear shift lever](https://freesound.org/people/craigsmith/sounds/675264/) vites (`gear0`–`gear2`)
+- [craigsmith – Car with Squeaky Brakes](https://freesound.org/people/craigsmith/sounds/481702/) fren gıcırtısı (`brake_squeak`)
+- [greatsoundstube – handbrake on](https://freesound.org/people/greatsoundstube/sounds/629323/) el freni (`handbrake`)
+- [soundman9826 – car stop muffler 2](https://freesound.org/people/soundman9826/sounds/410142/) kontak kapanması (`engine_off`)
 - [sengjinn – AMBIENCE NIGHT FIELD CRICKET 01](https://freesound.org/people/sengjinn/sounds/175020/) gece cırcır böcekleri (`night_crickets`)
 
 ### Hayatta kalma kayıtları

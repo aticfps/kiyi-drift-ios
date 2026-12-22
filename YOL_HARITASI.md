@@ -126,7 +126,7 @@ Main birleştirmesi ve TestFlight gönderimi bu onayın içinde değildir.
 
 - **23 — Işık ve gölge (yapıldı, telefonda henüz denenmedi):** lambaların önündeki insan, zombi ve hayvan kendi silüetini düşürür; alçak nesnelerin gölgesi biter.
 - **24 — Köprüler (yapıldı, telefonda henüz denenmedi):** hiçbir bölüm su altında değil; ahşap, taş kemer, çelik kafes ve beton köprüler, ayaklar, uçlarda duvar ve yola düzgün bağlantı.
-- **25 — Araç sesleri:** türe göre motor, hızlanma, rölanti, fren, geri vites; hız ve devirle değişir.
+- **25 — Araç sesleri (yapıldı, telefonda henüz dinlenmedi):** araba, kamyonet ve minibüsün ayrı motoru; vites, fren, el freni, geri vites ve kontak sesleri; hız ve devirle değişir.
 - **26 — Ortam sesleri:** rüzgâr, su, kuş, yaprak ve bölgeye özgü sesler.
 - **27 — Doğa:** ağaç türleri, kaya, dağ, uçurum, nehir, göl, orman; daha dolu bir dünya.
 - **28 — Yaratıcı mod:** menüde ayrı; sınırsız eşya, araç, nesne; test ortamı.

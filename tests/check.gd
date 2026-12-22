@@ -776,6 +776,51 @@ func audio_tests():
 	probe.contact=0.
 	audio.tick(dt,probe,1.,1.,false)
 	test(audio.level[audio.roll]<.001 and audio.level[audio.crickets]>.3,"airborne wheels fall silent, crickets at night")
+	# Each kind of car: its own recordings, driven off, up through the gears, braked and reversed.
+	var heard={}
+	var rows=[]
+	var good=[true,true,true,true]
+	for kind in ["coupe","pickup","van"]:
+		probe=Handling.new()
+		probe.reset(kind_spot(L.GRASS),0.)
+		probe.make(kind)
+		audio.said.clear()
+		audio.tick(dt,probe,0.,0.,false)
+		heard[audio.loops["idle"].stream]=true
+		heard[audio.loops["drive"].stream]=true
+		var still=audio.loops["idle"].pitch_scale
+		var tones=[]
+		for i in 420:
+			probe.step(dt,1.,0.,false)
+			audio.tick(dt,probe,1.,0.,false)
+			if i%60==59:tones.append(audio.loops["drive"].pitch_scale)
+		var fast=[probe.v.length(),audio.filter.cutoff_hz,audio.said.size()]
+		var rub=0.
+		var stood=0
+		while probe.v.dot(Vector2.UP.rotated(probe.yaw))>.4 and stood<900:
+			probe.step(dt,-1.,0.,false)
+			audio.tick(dt,probe,-1.,0.,false)
+			rub=maxf(rub,audio.level[audio.rub])
+			stood+=1
+		var before=audio.level[audio.whine]
+		for i in 90:
+			probe.step(dt,-1.,0.,false)
+			audio.tick(dt,probe,-1.,0.,false)
+		var astern=[audio.level[audio.whine],audio.whine.pitch_scale,audio.level[audio.rub]]
+		rows.append([kind,snappedf(still,.01),snappedf(tones.min(),.01),snappedf(tones.max(),.01),snappedf(fast[0],.1),roundi(fast[1]),snappedf(rub,.01),snappedf(astern[0],.01),snappedf(astern[1],.01),audio.said.size()])
+		good[0]=good[0] and tones.max()>tones.min()+.12 and tones.max()<=2.05
+		good[1]=good[1] and fast[2]>0 and rub>.12
+		good[2]=good[2] and before<.03 and astern[0]>.06 and astern[2]<.06
+		audio.said.clear()
+		audio.tick(dt,probe,0.,0.,false,true)
+		audio.tick(dt,probe,0.,0.,false,true)
+		good[3]=good[3] and audio.said.count("handbrake")==1
+	print("Cars heard (idle, running low and high, speed, filter, brakes, reverse, its pitch, clunks): ",rows)
+	test(heard.size()==6,"every kind of car has an engine of its own")
+	test(good[0],"and it rises and falls with the revs")
+	test(good[1],"gears change with a clunk and the brakes rub")
+	test(good[2],"reverse gear sings, forward gears do not")
+	test(good[3],"the hand brake is heard once a pull")
 	audio.queue_free()
 
 # Hold the car on one spot so only the ground under it changes the result.

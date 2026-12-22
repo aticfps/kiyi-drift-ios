@@ -115,6 +115,11 @@ world  PASS engine idles, opens up on throttle and follows rpm gently
 world  PASS tyres squeal on paving and scrub on sand
 world  PASS mud has its own rolling sound
 world  PASS airborne wheels fall silent, crickets at night
+world  PASS every kind of car has an engine of its own
+world  PASS and it rises and falls with the revs
+world  PASS gears change with a clunk and the brakes rub
+world  PASS reverse gear sings, forward gears do not
+world  PASS the hand brake is heard once a pull
 game   PASS minor bump uses single recorded panel impact
 game   PASS chatter suppressed
 game   PASS pole break with crunch and delayed glass
@@ -911,7 +916,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 303 ms
+map    PASS a sheet of coast is drawn the same twice, 133 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.016
 map    PASS and roads are on it
@@ -929,7 +934,7 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 70 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 46 squares
+map    PASS a new survivor knows nothing but the place he woke at: 48 squares
 map    PASS far from a tower, less at night: 260, 62, 28 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land

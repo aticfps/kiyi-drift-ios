@@ -132,9 +132,6 @@ func make(what:String):
 	load_share=0.
 	load_drag=0.
 
-func voice()->float:
-	return Makes.KINDS[kind].voice
-
 func streamed()->bool:
 	return world!=null and is_same(surfaces,world.obstacles)
 
