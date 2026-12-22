@@ -633,6 +633,7 @@ func draw_low():
 	var cam=life.game.camera
 	for z in life.undead.list:
 		if z.heat>0. or z.wary<.04:continue
+		hud.tied=true
 		var at=cam.unproject_position(Vector3(z.p.x,z.y+2.15,z.p.y))
 		hud.draw_circle(at,7.,Color(.03,.085,.115,.72),true,-1,true)
 		hud.draw_arc(at,6.,-PI*.5,-PI*.5+TAU*z.wary,20,AMBER,2.4,true)
@@ -670,6 +671,7 @@ func aim_line(at:Vector2,h):
 	var k=2.
 	while k<far:
 		var q=p+h.way*k
+		hud.tied=true
 		hud.draw_circle(c.unproject_position(life.L.xyz(q,.5)),2.6 if full else 2.,Color(hud.TEAL if full else hud.WHITE,.85*(1.-.6*k/far)),true,-1,true)
 		k+=1.5
 

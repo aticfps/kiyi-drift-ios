@@ -590,15 +590,31 @@ func go_in(p:Vector2):
 	upstairs=-1
 
 # Written beside the old file first, so a crash leaves one of them whole.
-func save():
+# aside: the file is written by a worker while the game goes on; only gathering what goes
+# into it takes the frame's time.
+var writing:=-1
+func save(aside:=false):
 	unsaved=0.
 	if not on or file=="":return
+	written()
 	var to=path()
 	if over=="":at=home.at if not home.is_empty() else (bed_from if on_bunk else game.walker.hero.p)
+	var data=var_to_bytes(pack())
+	if aside:writing=WorkerThreadPool.add_task(put_down.bind(to,data),false,"save")
+	else:put_down(to,data)
+
+# Until the last one is on the disk nobody reads, replaces or deletes it.
+func written():
+	if writing<0:return
+	WorkerThreadPool.wait_for_task_completion(writing)
+	writing=-1
+
+func _exit_tree():written()
+
+static func put_down(to:String,data:PackedByteArray):
 	var f=FileAccess.open(to+".new",FileAccess.WRITE)
 	if f==null:return
 	# Its own checksum first: a file cut short is then never taken for a life.
-	var data=var_to_bytes(pack())
 	f.store_buffer(digest(data))
 	f.store_buffer(data)
 	f.close()
@@ -618,6 +634,7 @@ func path()->String:
 	return file if not creative.on or file=="" else creative.file_of(file)
 
 func read(from:=path())->Dictionary:
+	written()
 	if from=="":return {}
 	for name in [from,from+".old"]:
 		if not FileAccess.file_exists(name):continue
@@ -2221,7 +2238,7 @@ func step(dt:float,stick:Vector2,quick:bool):
 		sense=.12
 		feel()
 	unsaved+=dt
-	if unsaved>=SAVE_EVERY:save()
+	if unsaved>=SAVE_EVERY:save(true)
 	show_body(dt)
 
 # At the wheel: the body and the hours go on, the hands are busy.
@@ -2271,7 +2288,7 @@ func ride(dt:float):
 		game.sim.extra=hard
 		cars.show_near(here())
 	unsaved+=dt
-	if unsaved>=SAVE_EVERY:save()
+	if unsaved>=SAVE_EVERY:save(true)
 
 # Thrown against the belt or the wheel.
 func jolted(energy:float):

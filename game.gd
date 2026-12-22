@@ -229,6 +229,7 @@ func warm_up():
 	speck.box(Vector3.ZERO,Vector3.ONE*.0005,Color.BLACK)
 	speck.put(tiny,scene.settlement.intact)
 	speck.put(tiny,dust.ruts,false)
+	speck.put(tiny,life.house.mat)
 	dust.warm(tiny)
 	life.warm(aim)
 	walker.show()
@@ -239,6 +240,11 @@ func warm_up():
 	var cover=CanvasLayer.new()
 	cover.layer=10
 	add_child(cover)
+	for m in hud.chart.materials()+[veil.material]:
+		var dot=ColorRect.new()
+		dot.material=m
+		dot.size=Vector2.ONE
+		cover.add_child(dot)
 	var sheet=ColorRect.new()
 	sheet.color=ProjectSettings.get_setting("application/boot_splash/bg_color")
 	sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -246,6 +252,7 @@ func warm_up():
 	pixel.visible=pixel_style
 	veil.show()
 	fit_resolution()
+	lights.casts.warm(walker.figure)
 	for i in 3:await get_tree().process_frame
 	tiny.queue_free()
 	cover.queue_free()
@@ -497,7 +504,7 @@ func _physics_process(dt):
 	view_on_car(dt)
 	shake=move_toward(shake,0.,dt*.91)
 	camera.position+=Vector3(sin(sim.elapsed*78.),0,cos(sim.elapsed*97.))*shake
-	if hud:hud.queue_redraw()
+	if hud:hud.refresh()
 	if preview and "trace" in args and Engine.get_physics_frames()%60==0:
 		print("%.2f | %6.2f,%6.2f | %.2f speed %.1f angle %.2f slip %.2f" % [sim.elapsed,sim.p.x,sim.p.y,L.dist(sim.p),sim.v.length(),sim.yaw,sim.slip])
 	
@@ -1048,6 +1055,7 @@ func on_action(what:String):
 		"creative","creative_new":
 			life.leave()
 			if what=="creative_new" and life.file!="":
+				life.written()
 				for end in ["",".old",".new"]:DirAccess.remove_absolute(life.creative.file_of(life.file)+end)
 			life.creative.begin()
 			snow_start=false
@@ -1231,7 +1239,7 @@ func step_on_foot(dt):
 	dust.breathe(dt,self,climate.air_at(felt_chill))
 	doorway.tick(dt,self)
 	view_on_foot(dt)
-	hud.queue_redraw()
+	hud.refresh()
 
 # How he gets in and out is only seen.
 var doorway=preload("res://drive/doorway.gd").new()

@@ -966,6 +966,11 @@ func save_tests(g,h,date:float):
 	press(h,9,h.menu_rect(2).get_center())
 	press(h,9,h.menu_rect(0).get_center())
 	t.test(var_to_str(s.pack())==kept,"a life goes on exactly where it stopped")
+	# The save of every minute is written beside the game, and is whole when it is asked for.
+	s.save(true)
+	var begun=s.writing>=0
+	var whole=s.read()
+	t.test(begun and s.writing<0 and var_to_str(whole)==var_to_str(s.pack()),"the save of every minute is written by a worker and is whole")
 	# A broken file falls back to the one before.
 	s.save()
 	var f=FileAccess.open(FILE,FileAccess.WRITE)

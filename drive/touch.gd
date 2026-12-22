@@ -43,6 +43,26 @@ func _ready():
 	palette.setup(self)
 	add_child(chart)
 	chart.setup(self)
+	air.show_behind_parent=true
+	air.mouse_filter=MOUSE_FILTER_IGNORE
+	air.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	air.draw.connect(draw_air)
+	add_child(air)
+
+# Rain and snow move with the ground under them, so they are drawn anew every frame. The
+# buttons and words take longer to draw and hardly change: every other frame is enough,
+# unless something among them hangs over a place in the world (tied).
+var air:=Control.new()
+var tied:=false
+var drawn_in:=-9
+func refresh():
+	air.visible=rain_count()+snow_flakes()>0
+	if air.visible:air.queue_redraw()
+	if tied or Engine.get_process_frames()>=drawn_in+2:queue_redraw()
+
+func draw_air():
+	draw_rain()
+	draw_snow()
 
 func reset_input():
 	fingers.clear()
@@ -299,6 +319,8 @@ func draw_snow():
 	var roofed=mode=="foot" and game.life.on and game.life.dry>.5
 	var ground=ground_map() if night_blind>.02 or roofed else []
 	var drift=game.weather.drift*70.*scale_px
+	var dots=[PackedVector2Array(),PackedVector2Array(),PackedVector2Array()]
+	var tints=[PackedColorArray(),PackedColorArray(),PackedColorArray()]
 	for i in count:
 		var layer=FLAKE_LAYERS[i%3]
 		var seed=fposmod(i*.6180339,1.)
@@ -313,12 +335,19 @@ func draw_snow():
 			var hit=game.lights.lit(q.x,q.y)*night_blind if night_blind>.02 else 0.
 			if hit>.02:col=col.lerp(Color(1.,.95,.84,col.a),hit)
 		if texel>0.:
-			var side=texel*[1.,2.,2. if seed<.6 else 3.][i%3]
-			draw_rect(Rect2(Vector2(floorf(x0/texel),floorf(y0/texel))*texel,Vector2(side,side)),col)
+			# Squares, as short thick lines: one call for each of the three sizes.
+			var big=[1,2,2 if seed<.6 else 3][i%3]
+			var side=texel*big
+			var at=Vector2(floorf(x0/texel),floorf(y0/texel)+big*.5)*texel
+			dots[big-1].append(at)
+			dots[big-1].append(at+Vector2(side,0.))
+			tints[big-1].append(col)
 		else:
 			var r=(1.5+1.6*seed)*layer[1]*scale_px
-			draw_circle(Vector2(x0,y0),r*2.,Color(col.r,col.g,col.b,col.a*.16),true,-1.,true)
-			draw_circle(Vector2(x0,y0),r,col,true,-1.,true)
+			air.draw_circle(Vector2(x0,y0),r*2.,Color(col.r,col.g,col.b,col.a*.16),true,-1.,true)
+			air.draw_circle(Vector2(x0,y0),r,col,true,-1.,true)
+	for k in 3:
+		if not tints[k].is_empty():air.draw_multiline_colors(dots[k],tints[k],texel*(k+1))
 
 # One line batch per depth. Drift integrates wind so changing gusts do not
 # teleport the particles. Rain and existing flakes share the same front.
@@ -336,6 +365,42 @@ func draw_rain():
 	count=int(w.snowfall*game.climate.severe*RAIN_PER_LAYER*1.5) if mode=="drive" or mode=="foot" else 0
 	if count>0:streaks(count,Vector2(150.,260.),Vector2(1.9*signf(w.wind.x),.42),Color(.93,.96,1.,.3))
 
+# One layer's streaks move all together, so each layer is laid out once as a sheet a
+# little larger than the view and only pushed along, repeated over its edges.
+var sheets_of_rain:={}
+var rain_for:=[]
+func rain_sheet(layer:int,count:int,lean:Vector2,texel:float,scale_px:float)->PackedVector2Array:
+	var now=[size,texel]
+	if rain_for!=now or sheets_of_rain.size()>40:
+		rain_for=now
+		sheets_of_rain.clear()
+	var key=[layer,count,lean]
+	if sheets_of_rain.has(key):return sheets_of_rain[key]
+	var depth=.68+layer*.22
+	var lines=PackedVector2Array()
+	lines.resize(count*2)
+	for i in count:
+		var id=i*3+layer
+		var a=Vector2(fposmod(id*293.77,size.x+48.),fposmod(id*147.41+sin(id*7.17)*151.,size.y+48.))
+		lines[i*2]=(a/texel).floor()*texel
+		lines[i*2+1]=((a+lean*(11.+10.*fposmod(id*.618,1.))*depth*scale_px)/texel).floor()*texel
+	sheets_of_rain[key]=lines
+	return lines
+
+# Which parts of the view lie in the light, in squares; two rows are looked at anew each time.
+const SQUARES:=Vector2i(24,12)
+var in_light:=PackedByteArray()
+var light_row:=0
+func look_for_light(ground:Array,much:float):
+	var all=in_light.is_empty()
+	if all:in_light.resize(SQUARES.x*SQUARES.y)
+	var cell=size/Vector2(SQUARES)
+	for k in SQUARES.y if all else 2:
+		light_row=(light_row+1)%SQUARES.y
+		for x in SQUARES.x:
+			var q=ground[0]+ground[1]*((x+.5)*cell.x)+ground[2]*((light_row+.5)*cell.y)
+			in_light[light_row*SQUARES.x+x]=int(game.lights.lit(q.x,q.y)*much>.12)
+
 # pace: pixels per unit of drift sideways, pixels per second down. lean: one streak.
 func streaks(count:int,pace:Vector2,lean:Vector2,tint:Color):
 	var w=game.weather
@@ -346,29 +411,44 @@ func streaks(count:int,pace:Vector2,lean:Vector2,tint:Color):
 	var light=(.54+.46*(1.-game.night()))*(1.-.86*night_blind)
 	var roofed=mode=="foot" and game.life.on and game.life.dry>.5
 	var ground=ground_map() if night_blind>.02 or roofed else []
+	if night_blind>.02:look_for_light(ground,night_blind)
+	else:in_light.clear()
 	var bright=PackedVector2Array()
+	var wide=size+Vector2(48.,48.)
+	# In steps too small to see, so that a sheet lasts.
+	count=ceili(count/8.)*8
+	lean.x=snappedf(lean.x,.06)
 	for layer in 3:
-		var lines=PackedVector2Array()
-		lines.resize(count*2)
 		var depth=.68+layer*.22
 		var offset=Vector2(w.drift*pace.x,w.clock*pace.y)*depth*scale_px-eye*depth
-		for i in count:
-			var id=i*3+layer
-			var x=fposmod(id*293.77+offset.x,size.x+48.)-24.
-			var y=fposmod(id*147.41+offset.y+sin(id*7.17)*151.,size.y+48.)-24.
-			var a=Vector2(x,y)
-			var length_px=(11.+10.*fposmod(id*.618,1.))*depth*scale_px
-			var end=a+lean*length_px
-			lines[i*2]=(a/texel).floor()*texel
-			lines[i*2+1]=(end/texel).floor()*texel
-			if not ground.is_empty():
-				var q=ground[0]+ground[1]*x+ground[2]*y
-				if roofed and game.life.builds.cover_at(q)>.5:
-					lines[i*2+1]=lines[i*2]
-					continue
-				if night_blind>.02 and game.lights.lit(q.x,q.y)*night_blind>.12:bright.append_array([lines[i*2],lines[i*2+1]])
-		draw_multiline(lines,Color(tint.r*light,tint.g*light,tint.b*light,tint.a+.095*layer),maxf(1.,scale_px*(.86+layer*.29)))
-	if not bright.is_empty():draw_multiline(bright,Color(1.,.93,.78,.5),maxf(1.,scale_px*1.2))
+		offset=(Vector2(fposmod(offset.x,wide.x),fposmod(offset.y,wide.y))/texel).floor()*texel
+		var lines=rain_sheet(layer,count,lean,texel,scale_px)
+		var col=Color(tint.r*light,tint.g*light,tint.b*light,tint.a+.095*layer)
+		var thick=maxf(1.,scale_px*(.86+layer*.29))
+		if not roofed:
+			for k in 4:
+				air.draw_set_transform(offset-Vector2(24.,24.)-Vector2(wide.x*(k%2),wide.y*(k/2)))
+				air.draw_multiline(lines,col,thick)
+			air.draw_set_transform(Vector2.ZERO)
+			if ground.is_empty():continue
+		var seen=PackedVector2Array()
+		var per=Vector2(SQUARES)/size
+		for i in range(0,count*2,2):
+			var a=lines[i]+offset
+			if a.x>=wide.x:a.x-=wide.x
+			if a.y>=wide.y:a.y-=wide.y
+			a-=Vector2(24.,24.)
+			if roofed:
+				var q=ground[0]+ground[1]*a.x+ground[2]*a.y
+				if game.life.builds.cover_at(q)>.5:continue
+				seen.append(a)
+				seen.append(a+lines[i+1]-lines[i])
+			if in_light.is_empty() or a.x<0. or a.y<0. or a.x>=size.x or a.y>=size.y:continue
+			if in_light[int(a.y*per.y)*SQUARES.x+int(a.x*per.x)]:
+				bright.append(a)
+				bright.append(a+lines[i+1]-lines[i])
+		if not seen.is_empty():air.draw_multiline(seen,col,thick)
+	if not bright.is_empty():air.draw_multiline(bright,Color(1.,.93,.78,.5),maxf(1.,scale_px*1.2))
 
 # Date, clock and temperature; a storm warning takes turns with them.
 const ALARM=Color("ff7a4d")
@@ -527,6 +607,9 @@ func draw_mark(what:String,c:Vector2,col:Color):
 func _draw():
 	if not game:return
 	chart.wanted=false
+	tied=false
+	drawn_in=Engine.get_process_frames()
+	if rain_count()+snow_flakes()==0:air.hide()
 	face()
 	if chart.visible!=chart.wanted:chart.visible=chart.wanted
 
@@ -543,8 +626,6 @@ func face():
 	if mode=="map":
 		chart.full()
 		return
-	draw_rain()
-	draw_snow()
 	if mode=="maker":
 		backdrop(WIDTH)
 		maker.draw()

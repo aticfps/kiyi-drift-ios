@@ -80,6 +80,16 @@ func register(mesh:Mesh,material:ShaderMaterial)->int:
 	sheets.append([m,node.material_override])
 	return sheets.size()-1
 
+# Every kind of body drawn once, too small to see, so no lamp waits for its shader later.
+func warm(figure):
+	var speck=Transform3D(Basis.from_scale(Vector3.ONE*.001),Vector3.ZERO)
+	for s in sheets:
+		s[0].set_instance_transform(0,speck)
+		s[0].visible_instance_count=1
+	model(0,figure,speck)
+	for n in 2:figures[0][n].show()
+	render_target_update_mode=SubViewport.UPDATE_ONCE
+
 # --- Every frame ------------------------------------------------------------------------
 
 func begin():

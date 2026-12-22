@@ -143,6 +143,12 @@ func tick(dt:float,game):
 		fog_power=minf(1.,on if state!=OFF else (game.life.cars.current() if game.life.on else 1.))*clampf(maxf(output(sim.lamps[0],clock,1.),output(sim.lamps[1],clock,2.)),0.,1.)
 		tint[2]=AMBER
 		aim_beam(2,sim.p+Vector2(0,-make.nose-.05).rotated(sim.yaw),game.car.position.y+.42+slope*make.nose,ahead,FOG,1.25*fog_power,slope)
+	burning.clear()
+	for i in 3:
+		if at[i].w>.001:burning.append(i)
+	glowing.clear()
+	for i in range(FIRES,GLOWS):
+		if glow_at[i].w>.001:glowing.append(i)
 	if dark>.001:shade(game,on_foot)
 	casts.flush(self)
 
@@ -296,9 +302,11 @@ func block_ring(i:int,disc:Vector3,reach:float,top:=TALL):
 	mark((3+i-FIRES)*BINS,roundi(middle-half),maxi(roundi(middle-half)+1,roundi(middle+half)),d,TALL if top==TALL else (top-glow_to[i].w)/d)
 
 # Whether a point is in a lit beam, for rain and snow drawn over the view. 0..1.
+var burning:=[]
+var glowing:=[]
 func lit(x:float,z:float)->float:
 	var best=0.
-	for i in 3:
+	for i in burning:
 		var power=at[i].w
 		if power<=.001:continue
 		var dir=to[i]
@@ -308,7 +316,7 @@ func lit(x:float,z:float)->float:
 		if ahead<.2 or ahead>dir.z:continue
 		var t=absf(-dx*dir.y+dz*dir.x)/(ahead*dir.w+.12)
 		if t<1.:best=maxf(best,power*(1.-t)*(1.-ahead/dir.z)*1.6)
-	for i in range(FIRES,GLOWS):
+	for i in glowing:
 		if glow_at[i].w>.001:best=maxf(best,glow_at[i].w*.6*(1.-Vector2(x-glow_at[i].x,z-glow_at[i].z).length()/glow_tint[i].w))
 	return minf(best,1.)
 

@@ -9,7 +9,7 @@ const Meadow=preload("res://world/meadow.gd")
 const LOAD:=150.
 const KEEP:=215.
 # Main-thread time per frame for putting finished chunks into the scene.
-const BUDGET:=1500
+const BUDGET:=1000
 # Ground this close must not wait for the budget.
 const URGENT:=70.
 

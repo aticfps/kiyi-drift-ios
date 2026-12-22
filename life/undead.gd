@@ -473,11 +473,12 @@ func outside():
 		# Its walls, as squares it covers.
 		var half=Vector2(house.s.w,house.s.d)*.5
 		var r=half.length()
-		for i in n*n:
-			var m=f.middle(i)
-			if m.distance_squared_to(house.s.p)>r*r+r:continue
-			var q=house.to_own(m).abs()-half
-			if maxf(q.x,q.y)<.25:f.solid[i]=1
+		var lo=(house.s.p-Vector2(r+1.,r+1.)-f.from).floor().clamp(Vector2.ZERO,Vector2(n,n))
+		var hi=(house.s.p+Vector2(r+2.,r+2.)-f.from).floor().clamp(Vector2.ZERO,Vector2(n,n))
+		for y in range(int(lo.y),int(hi.y)):
+			for x in range(int(lo.x),int(hi.x)):
+				var q=house.to_own(f.middle(y*n+x)).abs()-half
+				if maxf(q.x,q.y)<.25:f.solid[y*n+x]=1
 	for k in life.builds.pieces:
 		if k.z>1:continue
 		var q=life.builds.pieces[k]
@@ -623,6 +624,9 @@ func mind(z:Dictionary,p:Vector2):
 
 # --- Every physics step -----------------------------------------------------------------
 
+func beat_now()->int:
+	return Engine.get_physics_frames() if not at_once else int(clock*60.)
+
 func step(dt:float):
 	clock+=dt
 	called=maxf(0.,called-dt)
@@ -646,19 +650,19 @@ func step(dt:float):
 	chasing=0
 	stealing(dt,p)
 	if not list.is_empty() or life.wild.ties.tracking:ways(dt)
-	var frame=Engine.get_physics_frames() if not at_once else int(clock*60.)
+	var frame=beat_now()
 	var crowd_={}
 	for i in list.size():
 		var z=list[i]
 		var d=z.p.distance_squared_to(p)
 		var by=dt
-		var every=1 if z.mood=="reel" or z.heat>0. and d<100. else (2 if z.heat>0. and d<1600. else (3 if d<1600. else 5))
+		# Sixty steps a second are plenty, and farther off fewer: draw() fills in between.
+		var every=1 if z.mood=="reel" else ((2 if d<100. else 3) if z.heat>0. and d<1600. else (4 if d<1600. else 8))
 		if every>1:
-			# Farther off fewer steps are enough.
-			if (frame+i)%every!=0:
-				z.was=z.p
-				continue
+			if (frame+i)%every!=0:continue
 			by=dt*every
+		z.beat=frame
+		z.every=every
 		z.think-=by
 		if z.think<=0.:
 			z.think+=.3
@@ -1383,6 +1387,7 @@ func draw(dt:float):
 	n.resize(sheets.size())
 	n.fill(0)
 	var f=Engine.get_physics_interpolation_fraction()
+	var now=beat_now()
 	var eye=life.here()
 	var house=life.house
 	mat.set_shader_parameter("snow_on",clampf(game.weather.snowfall*.7,0.,.6))
@@ -1394,7 +1399,7 @@ func draw(dt:float):
 		z.row=int(at.y if at.z>.5 else at.x)
 		var how=Color(at.x,at.y,at.z,z.who+.98*z.gore)
 		if z.fade<1.:how=Color(z.from,z.row,smoothstep(0.,1.,z.fade),how.a)
-		var p=z.was.lerp(z.p,f)
+		var p=z.was.lerp(z.p,clampf((now-z.get("beat",now)+f)/z.get("every",1),0.,1.))
 		place(z.look,n[z.look],Vector3(p.x,z.y,p.y),z.yaw,z.size,z.who,how)
 		n[z.look]+=1
 	for b in bodies:

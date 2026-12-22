@@ -66,6 +66,9 @@ func setup(to):
 	fog.draw.connect(draw_fog)
 	hide()
 
+func materials()->Array:
+	return [ground.material,fog.material]
+
 static func full_mask()->Image:
 	var i=Image.create_empty(4,4,false,Image.FORMAT_L8)
 	i.fill(Color.WHITE)
