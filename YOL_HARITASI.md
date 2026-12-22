@@ -53,15 +53,15 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 - Zor ve yavaş: çok malzeme, doğru alet ve zaman ister. Fırtına ve hasar yapıyı yıpratır, onarım gerekir.
 - Biten iş: oyuncu malzemesini kendi topladığı kapalı bir evde uyuyabilir, ev ısıyı tutar.
 
-### 5. Gerçekçi dünya  ← sıradaki
+### 5. Gerçekçi dünya  ✔ bitti (22 Aralık 2026, telefonda henüz denenmedi)
 
-- Şehirler az, birbirinden uzak ve çok daha büyük. Bugün en büyüğü yaklaşık 370 m ve en yakın yerleşim ortalama 860 m ötede.
+- Şehirler az, birbirinden uzak ve çok daha büyük. Önceden en büyüğü yaklaşık 370 m idi; şimdi bir şehir 2.080 m.
 - Bitişik binalar, yoğun merkez, seyrek kenar mahalle, gerçek oranlar.
 - İçine girilen ve aranan binalar: oda, mobilya, eşya.
 - Bina modelleri ve biyomlar baştan elden geçer: sık orman, bataklık, bozkır, yüksek dağ.
 - Biten iş: bir şehir yürüyerek en az 15 dakikada geçilir, her sokakta girilebilen bina vardır.
 
-### 6. Araba
+### 6. Araba  ← sıradaki
 
 - Çoğu araç hurda. Çalışır araç nadir.
 - Akü, yakıt, yağ, su, lastik, kayış; her parça ayrı bozulur ve ayrı onarılır.

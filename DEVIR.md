@@ -5,9 +5,9 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 16 TestFlight’ta aktif.** 22 Aralık 2026 saat 02.28’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #14](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50921564820), `macos-26`, tek deneme. Kaynak `main` dalındaki `d581808`; 1–8. aşamaların hepsi içinde. Build 16'yı tekrar gönderme, sonraki numara 17.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 394 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için dört parçayı aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life` (en uzunu ~25 sn). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 405 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için dört parçayı aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life` (en uzunu ~25 sn). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
-- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), `YOL_HARITASI.md`. Hepsi aşağıda.
+- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 16'dan sonra main'de, TestFlight'a henüz gönderilmedi:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
@@ -16,7 +16,23 @@
 
 1. **Build 17 (onay gerekir).** Gelince oyuncudan ilk dakikanın "en uzun" değerini tekrar iste. Build 16'da 231 ms idi.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
-3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–4 bitti, sıradaki Güncelleme 5 (gerçekçi dünya).
+3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–5 bitti, sıradaki Güncelleme 6 (araba).
+
+### Güncelleme 5 — Gerçekçi dünya
+
+Dünya baştan dağıtıldı: şehirler nadir ve büyük, binaların içine giriliyor, biyomlar yenilendi. **Eski yer adları ve koordinatlar geçersiz**; aşağıdaki geçmiş bölümlerde geçen kasabaları arama. Bugün kasaba denemesi için `L.node(8,-8)` (Taştepe), şehir için `L.city_of(0,0)` (Yıldızşehir, 4875, 4872) kullanılıyor.
+
+- **Yerleşimler (`L.node`):** boy 0 kavşak, 1 mezra, 2 köy, 3 kasaba, 4 şehir. 7×7 hücrede en çok bir şehir. Taranan 49 büyük hücrede 10 şehir çıktı; en yakın yerleşimin kenarı ortalama 607 m.
+- **Şehir planı (`world/cityplan.gd`):** 2.080 m çap, yürüyerek bir uçtan bir uca 15,1 dakika. Geniş bulvarlar mahalleleri ayırır: merkez, orta, dış, toplu konut, sanayi, kenar. Yıldızşehir'de 61 km sokak ve yaklaşık 3.300 bina planlandı; suya ve dik yere düşenler atlanır.
+- **Şehirde ne durur (`world/city.gd`):** merkezde yan duvarı ortak bitişik apartmanlar avlu çevirir, dışarı doğru seyrekleşir, kenarda bahçeli evler olur. Bir mahalleye bir kez karar verilir (`pieces`), her chunk kendi parçasını kurar.
+- **Bina (`world/building.gd` dışı, `world/plans.gd` içi, `world/rooms.gd` ağı):** bina kısa bir sözlüktür; oda, duvar, kapı, pencere, merdiven ve mobilya ondan hesaplanır, dışarıdan görünen pencere gerçekten bir odanın penceresidir. Yeni bina türü için: `Building` içinde tarif, `Plans.rooms` içinde bölme, `Loot` içinde eşya. `Plans.open_up` kapıyı kapatan mobilyayı kaldırır.
+- **İçeride yürüme (`life/indoors.gd`, `life.house`):** yaklaşınca kat planı kurulur, disk çarpışmaların yerini duvarlar alır, çatı ve üst katlar açılır. Kapılar kilitli olabilir, kırılabilir, açık bırakılabilir (esinti yapar). Dolaplar tek tek aranır, yatakta uyunur. Kayda `doors` ve `floor` girer.
+- **Biyomlar:** kızılçam, kavak, huş, söğüt, kayın ve maki; sık orman ve devrik kütük, sazlı bataklık, otlu bozkır, 255 m'ye çıkan dağlar. Ağacın görünüşü `sort`, kullanımı `kind`. Kar bantları 13 (`climate.BANDS` ve `snow.gdshaderinc` birlikte değişmeli).
+- **Yokuş:** yukarı yürümek yavaşlatır (en az %34 hız) ve daha çok enerji ister. Kamera, tepe araya girerse geri çekilir (`game.back`, `stand_off`); sabit 53 sayısını kullanma.
+- **Testler (`tests/town.gd`):** 52 binanın bütün odalarına girilebilir, 1.613 dolabın 33'ü dışında hepsine ulaşılır; şehir 15 dakikadan uzun; 182 sokağın 178'inde girilebilir bina var (kalan dördü su kıyısında ya da boş). `tests/life.gd` gerçek yürüyüşle kapı, merdiven, dolap, yatak ve üst katta kayıt dener.
+- **Denge denemesi:** `tests/night.gd` dört mevsimde de ilk geceyi sağ atlattı. İlkbaharda yağmur yüzünden ateş 20. denemede tuttu, iç sıcaklık 34,6'ya indi.
+- **Ölçüm (masaüstü):** `bench.gd` artık şehrin içinden de geçer. Kare p95 2,1–2,3 ms, en uzun 5,2 ms; parça üretimi ortanca 49 ms (iş parçacığında), şehir merkezinde en çok ~205 ms. Dünya parmak izi 1863876281. Çizilen üçgen: sık orman ~230.000, şehir merkezi ~70.000, bataklık ~84.000. **Telefonda ölçülmedi; ilk bakılacak yer sık orman.**
+- **Bilinen sınırlar:** dağda karakter nadiren (%1) sırtın ardında kalır. Arabanın oyuncu yapılarına çarpması Güncelleme 6'da.
 
 ### Güncelleme 4 — İnşaat
 

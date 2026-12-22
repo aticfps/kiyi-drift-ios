@@ -115,6 +115,12 @@ func run():
 	back.reverse()
 	pts=back
 	await pass_over(world,sim,pts,"way back")
+	# The worst there is: along the avenue through the middle of a city.
+	var town=L.city_of(0,0)
+	pts=PackedVector2Array()
+	for x in range(-620,621,20):pts.append(town.p+Vector2(x,0).rotated(town.angle))
+	world.update(pts[0],999.)
+	await pass_over(world,sim,pts,"through the city")
 	world.shutdown()
 	print("nodes ",L.nodes.size()," regions ",L.built.size()," buckets ",L.buckets.size())
 	quit()

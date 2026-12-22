@@ -436,7 +436,12 @@ static func paving(chunk,p:Vector2,yaw:float,seed:int):
 			var c=[Vector2i(i,j+1),Vector2i(i+1,j+1),Vector2i(i+1,j),Vector2i(i,j)].map(func(k):
 				var q=p+(Vector2(k)/n-Vector2(.5,.5)).rotated(yaw)*13.6
 				return Vector3(q.x,y[k.y*(n+1)+k.x],q.y))
-			b.quad(c[0],c[1],c[2],c[3],Color("bfb196" if (i+j)%2 else "b3a58a")*(.97+.05*L.hash2(i*7+j,seed&1023,77)))
+			# One colour for all slabs: two that are nearly alike fall on different entries of the palette.
+			b.quad(c[0],c[1],c[2],c[3],Color("8d8371"))
+			var middle=(c[0]+c[2])*.5
+			for k in 4:c[k]=middle+(c[k]-middle)*.94+Vector3.UP*.025
+			# Now and then one is broken out.
+			if L.hash2(i*7+j,seed&1023,77)<.96:b.quad(c[0],c[1],c[2],c[3],Color("b9ac92"))
 	b.tag=old
 
 static func covered(chunk,p:Vector2,room:float)->bool:

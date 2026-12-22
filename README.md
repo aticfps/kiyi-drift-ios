@@ -2,7 +2,7 @@
 
 Godot 4.8 Standard ile çalışan, çevrimdışı ve tek oyunculu bir açık dünya sürüş oyunu. Projeyi içe aktarıp F5 ile başlat.
 
-Dünya sınırsızdır ve tamamı üretilir. Elle çizilmiş bir harita yoktur. Aynı tohum (`L.SEED`) her açılışta aynı dünyayı verir. Kıyılar, göller, ovalar, tarlalar, bozkır, ormanlar, bataklıklar, dağlar ve karlı yaylalar birbirine geçer. Köyler ve kasabalar 1,1 km'lik bir ızgaraya dağılır ve toprak, çakıl ve parke yollarla bağlanır. Sağ üstte bulunduğun yerin adı yazar, örneğin "KAVAKSU" ya da "YAZIÇAY BATAKLIĞI".
+Dünya sınırsızdır ve tamamı üretilir. Elle çizilmiş bir harita yoktur. Aynı tohum (`L.SEED`) her açılışta aynı dünyayı verir. Kıyılar, göller, ovalar, tarlalar, bozkır, ormanlar, bataklıklar, dağlar ve karlı yaylalar birbirine geçer. Mezralar, köyler ve kasabalar seyrektir, şehirler nadirdir ama yaklaşık 2 km genişliğindedir; hepsi toprak, çakıl ve parke yollarla bağlanır. Sağ üstte bulunduğun yerin adı yazar, örneğin "KAVAKSU" ya da "YAZIÇAY BATAKLIĞI".
 
 Menüde **Hayatta kal**, **Serbest sürüş** ve **Karda sürüş** var. Hayatta kalma modunda ormanda arabasız uyanırsın; soğuk, ıslaklık, açlık, susuzluk, yorgunluk, yaralar ve hastalıklar gerçek saatlerle ilerler (aşağıya bak).
 
@@ -28,7 +28,9 @@ Bir tam gün 60 dakika, bir mevsim 8 gündür. Yazın hiçbir yerde kar olmaz, k
 - `world/land.gd` bütün sorguları yapar. Her şey noktanın konumundan hesaplanır, bu yüzden dünyanın kenarı yoktur.
   - Kıta, göl, tepe, dağ ve sırt, sıcaklık ve nem için ayrı gürültü katmanları vardır. Deniz ve göller kıta ve göl katmanlarından çıkar. Dağlar yükseklik ve "chill" (soğukluk) değeriyle kar tutar.
   - Nem ormanı, tarlayı ve bozkırı belirler. Alçak ve nemli yerlerde bataklık havuzları ve çamur oluşur.
-  - Her 1,1 km'lik hücrede kuru ve düz bir yer bulunursa bir düğüm olur: kavşak, mezra, köy ya da kasaba. Komşu düğümler kıvrımlı yollarla bağlanır. Derin yarma gerektiren yollar atlanır. Kasabaların içinde kısa sokaklar vardır.
+  - Her 1,1 km'lik hücrede kuru ve düz bir yer bulunursa bir düğüm olur: kavşak, mezra, köy, kasaba ya da nadiren şehir. Komşu düğümler kıvrımlı yollarla bağlanır. Derin yarma gerektiren yollar atlanır. Kasabaların içinde kısa sokaklar vardır.
+- `world/cityplan.gd` şehrin sokaklarını, `world/city.gd` bloklarını kurar: ortada bitişik apartmanlar, dışarı doğru ayrık bloklar, toplu konut, sanayi ve bahçeli evler.
+- `world/building.gd` binanın dışını, `world/plans.gd` odalarını ve eşyasını, `world/rooms.gd` iç görünüşünü aynı tariften üretir. Hayatta kalma modunda `life/indoors.gd` ile içeri girilir, kat kat gezilir, dolaplar aranır, yatakta uyunur.
 - `world/chunk.gd` 64 m'lik parçaları iş parçacıklarında üretir: zemin ağı, ağaçlar, kayalar, sazlar, saman balyaları, yol kenarındaki evler, direkler, fenerler ve odun yığınları. `world/world.gd` arabanın çevresindeki 150 m'yi yükler, 215 m'den uzaktakileri siler.
 - Zemin rengi `world/coast.gdshader` içinde, köşe verilerinden okunan su mesafesi, yol mesafesi, yol türü, soğukluk, orman, bataklık, tarla ve kuruluk değerleriyle çizilir.
 
