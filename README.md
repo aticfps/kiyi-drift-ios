@@ -19,6 +19,7 @@ Bir tam gün 60 dakika, bir mevsim 8 gündür. Yazın hiçbir yerde kar olmaz, k
 - Karakter eşyasız başlar. `life/works.gd` uzun el işlerini yürütür: çakmaktaşından bıçak ve balta yontma, ottan ip, ateş yayı, meşale, ağaç kesme ve doğrama, dal kırma, eğreti barınak. İş oyun saatiyle ölçülür (20 cm'lik gövde taş baltayla yarım saatten uzun sürer), sürerken zaman hızlanır; yarım kalan kesik gövdede durur. Kesilen ağacın kütüğü kalır, on gün sonra yerinde fidan çıkar, otuz dört günde büyür.
 - `life/shelter.gd` barınağı kurar: çatısı kapandıkça yağmur ve rüzgâr kesilir, önündeki ateşin ısısını geri yansıtır, zamanla ve fırtınada seyrelir.
 - `life/builds.gd` inşaatı yürütür: çit, örme ve kütük duvar, kapı, çatı, taş ocak, sedir, taş duvar, kazık sur ve gözcü kulesi. Her yapı adım adım yükselir; malzeme çantadan ve yakındaki yığınlardan harcanır. Duvarla ve çatıyla kapanan yer ev olur: yağmur ve rüzgâr girmez, ocağın ısısını tutar. Yapılar zamanla ve fırtınada yıpranır, bakımsız kalan çöker.
+- `life/cars.gd` ve `drive/mechanic.gd` arabaları yürütür. Çoğu hurdadır ve parça verir; çok azı onarılabilir. Akü, kayış, yağ, su, yakıt, dört lastik ve farlar **KAPUT** panelinden tek tek sökülür ve takılır, her biri ayrı eskir. Soğukta marş zor basar, açık unutulan far aküyü bitirir.
 - `life/forage.gd` yerdeki dalları, taşları, çakmaktaşını, kuru otu, böğürtleni, kuşburnuyu, mantarı, fındığı ve su gözlerini tohumdan üretir; meyveler mevsimine göre çıkar, toplanan bir süre sonra yeniden biter. `life/loot.gd` evlerin, dükkânların, arabaların ve çöplerin içini belirler.
 - `life/fires.gd` ateşi yakar: odun yer, yağmurda söner, yakınını ısıtır ve kurutur, gece ağaçların gölgesini yere düşürür.
 - `life/figure.gd` ve `life/motion.gd` 13 eklemli insan modelini ve hareketlerini kurar: yürüme, koşma, nefes nefese kalma, titreme, topallama, oturma, yatma, düşme. Kıyafet modelde görünür.
@@ -60,6 +61,7 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 - [Dmitry_mansurev64 – Sedan engine loop](https://freesound.org/people/Dmitry_mansurev64/sounds/748027/) sürüş döngüsü (`engine_drive`)
 - [OBXJohn – Tires on Gravel Road 2](https://freesound.org/people/OBXJohn/sounds/251662/) zemine göre perdelenen lastik yuvarlanması (`tyre_gravel`)
 - [audible-edge – Chrysler LHS tire squeal 04](https://freesound.org/people/audible-edge/sounds/71739/) parkede kayma ciyaklaması (`tyre_squeal`)
+- [snakebarney – Car Start](https://freesound.org/people/snakebarney/sounds/138099/) marş (`starter`)
 - [sengjinn – AMBIENCE NIGHT FIELD CRICKET 01](https://freesound.org/people/sengjinn/sounds/175020/) gece cırcır böcekleri (`night_crickets`)
 
 ### Hayatta kalma kayıtları

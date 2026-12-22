@@ -9,8 +9,10 @@ const HOME:={"beans":9,"tuna":5,"compote":5,"biscuits":7,"honey":3,"apricot":4,"
 	"tee":4,"shirt":5,"sweater":5,"jacket":3,"parka":2,"raincoat":2,"knife":5,"axe":2,"shovel":2,"jeans":4,"cargo":3,"thermal":2,"boots":3,"sneakers":3,"beanie":4,"cap":2,"fur":1,"gloves":3,"scarf":4,"bag":2,"satchel":2,"vest":2}
 const SHOP:={"beans":14,"tuna":12,"compote":9,"biscuits":14,"chocolate":9,"soda":12,"clean_water":9,"apricot":6,"honey":4,"matches":8,"lighter":5,"paper":6,"cologne":6,"tea_bag":7,"bread":5}
 const DRUGS:={"antibiotic":8,"painkiller":12,"syrup":10,"charcoal":8,"bandage":16,"cologne":9}
-const SHED:={"rag":12,"axe":8,"shovel":9,"knife":4,"cord":8,"lighter":5,"matches":6,"boots":6,"rubber":6,"gloves":9,"cargo":5,"jacket":4,"raincoat":5,"bottle":8,"flashlight":5,"blanket":3,"paper":4,"vest":4,"satchel":3,"painkiller":2}
-const CAR:={"rag":8,"knife":2,"cord":2,"bottle":7,"clean_water":3,"paper":6,"lighter":5,"blanket":4,"jacket":3,"cap":3,"soda":3,"biscuits":4,"bandage":4,"flashlight":4,"painkiller":2,"cologne":4,"gloves":2,"raincoat":2,"chocolate":2}
+const SHED:={"rag":12,"axe":8,"shovel":9,"knife":4,"cord":8,"lighter":5,"matches":6,"boots":6,"rubber":6,"gloves":9,"cargo":5,"jacket":4,"raincoat":5,"bottle":8,"flashlight":5,"blanket":3,"paper":4,"vest":4,"satchel":3,"painkiller":2,"wrench":5,"hose":4,"canister":4,"pump":3}
+const CAR:={"rag":8,"knife":2,"cord":2,"bottle":7,"clean_water":3,"paper":6,"lighter":5,"blanket":4,"jacket":3,"cap":3,"soda":3,"biscuits":4,"bandage":4,"flashlight":4,"painkiller":2,"cologne":4,"gloves":2,"raincoat":2,"chocolate":2,"wrench":2,"jack":5,"patch":3,"oil":2,"canister":2}
+# What a workshop for cars has on its shelves.
+const AUTO:={"wrench":9,"jack":6,"hose":7,"canister":8,"pump":6,"patch":8,"oil":10,"antifreeze":6,"battery":5,"belt":6,"tyre":4,"lamp":5,"rag":6,"gloves":5}
 const PLACE:={
 	"car":["Araba",3.2,0,2,0.,CAR],
 	"bin":["Çöp",2.2,0,2,0.,{"paper":10,"bottle":9,"rag":8,"tee":2,"apple":3,"bread":3}],
@@ -20,8 +22,8 @@ const PLACE:={
 	"BERBER":["Berber",4.5,1,3,.3,{"cologne":14,"rag":13,"paper":5,"soda":4,"bandage":3}],"KAFE":["Kafe",5.,2,4,.3,{"tea_bag":11,"biscuits":9,"soda":9,"pot":6,"clean_water":7,"chocolate":5}],
 	"ECZANE":["Eczane",5.,2,5,.55,DRUGS],"BANKA":["Banka",5.,0,2,.7,{"paper":14,"shirt":4,"soda":3}],
 	"market":["Market",7.,4,7,.35,SHOP],"health":["Sağlık ocağı",7.,3,6,.4,DRUGS],
-	"garage":["Tamirhane",6.,1,4,.4,SHED],"mill":["Atölye",6.,1,4,.4,SHED],"barn":["Ahır",5.,1,3,.1,SHED],"workshops":["İşlik",6.,1,4,.4,SHED],
-	"station":["Akaryakıt istasyonu",6.,2,5,.3,{"soda":11,"chocolate":9,"biscuits":8,"lighter":9,"raincoat":6,"paper":6,"clean_water":8,"cap":5,"gloves":5}],
+	"garage":["Tamirhane",6.,2,5,.4,AUTO],"mill":["Atölye",6.,1,4,.4,SHED],"barn":["Ahır",5.,1,3,.1,SHED],"workshops":["İşlik",6.,1,4,.4,AUTO],
+	"station":["Akaryakıt istasyonu",6.,2,5,.3,{"soda":11,"chocolate":9,"biscuits":8,"lighter":9,"raincoat":6,"paper":6,"clean_water":8,"cap":5,"gloves":5,"oil":8,"antifreeze":6,"canister":6,"patch":4,"battery":2}],
 	"police":["Karakol",6.,1,4,.6,{"flashlight":9,"boots":8,"jacket":8,"bandage":8,"painkiller":4,"vest":6}],
 	"fire":["İtfaiye",6.,1,4,.5,{"boots":9,"axe":9,"parka":6,"blanket":9,"bandage":9,"flashlight":7,"gloves":8}],
 	"school":["Okul",6.,1,4,.4,{"paper":12,"bag":9,"sweater":6,"biscuits":6,"cap":4,"bottle":7}],
@@ -57,11 +59,13 @@ static func stock_of(room:String,building:String)->Dictionary:
 	match room:
 		"GIYIM":return CLOTHES
 		"MARKET","canteen":return SHOP
-		"HIRDAVAT","garage","mill","depot","shed","barn":return SHED
+		"garage":return AUTO
+		"HIRDAVAT","mill","depot","shed","barn":return SHED
 		"class","office","archive","study":return PAPER
 		"kitchen":return KITCHEN
 	if building=="health":return DRUGS
-	if building in ["garage","mill","depot","barn","fire"]:return SHED
+	if building=="garage":return AUTO
+	if building in ["mill","depot","barn","fire"]:return SHED
 	if building=="market":return SHOP
 	return SHED if building in ["house","hut"] else HOME
 
@@ -107,6 +111,19 @@ static func draw(r:RandomNumberGenerator,table:Dictionary,n:int,today:float)->Ar
 			if d.has("empties"):item.full=snappedf(r.randf_range(.4,1.),.01)
 			if d.has("days"):item.born=today-d.days*r.randf_range(.9,3.)
 			if d.has("slot") and d.slot!="back":item.tint=Color(d.col).lerp(Color.from_hsv(r.randf(),.45,.5),.45).to_html(false)
+			match id:
+				"battery":
+					item.health=snappedf(r.randf_range(.45,1.),.01)
+					item.charge=snappedf(r.randf_range(.15,.9),.01)
+				"tyre":
+					item.wear=snappedf(r.randf_range(.3,1.),.01)
+					item.air=snappedf(r.randf_range(.1,.9),.01)
+				"belt":item.wear=snappedf(r.randf_range(.4,1.),.01)
+				"oil","antifreeze":item.vol=snappedf(r.randf_range(.5,2.),.1)
+				"canister":
+					if r.randf()<.3:
+						item.petrol=snappedf(r.randf_range(.5,6.),.1)
+						item.stale=snappedf(r.randf_range(.1,.6),.01)
 			Items.put(out,item)
 			break
 	return out

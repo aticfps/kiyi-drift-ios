@@ -480,6 +480,24 @@ func crushed(from:Vector2,to:Vector2)->bool:
 		else:touch(k)
 	return hit
 
+# Driven into. A fence gives way, a palisade hardly notices.
+const TOUGH:={"fence":.25,"wattle":.4,"logs":1.6,"door":.6,"stone":2.4,"palisade":2.2,"tower":1.4,"hearth":1.2,"bunk":.3}
+func rammed(p:Vector2,energy:float):
+	var best=null
+	var least=1.6
+	for k in pieces:
+		if k.z==ROOF or pieces[k].n==0:continue
+		var d=gap(k,p)
+		if d<least:
+			least=d
+			best=k
+	if best==null:return
+	var q=pieces[best]
+	q.hp-=energy*1.1/TOUGH.get(q.kind,1.)
+	game.fx.play_sound("wood",.5,.8)
+	if q.hp<=0.:raze(best,.5)
+	else:touch(best)
+
 # --- Rooms ------------------------------------------------------------------------------
 
 # How much rain the roof over a point keeps off, 0..1.

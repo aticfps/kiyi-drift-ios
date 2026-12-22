@@ -59,6 +59,16 @@ func setup(b,body,mat):
 	original=mesh
 	upload()
 
+# The meshes of another car, with dents of its own.
+func share(of,body):
+	material.shader=of.material.shader
+	skin=MeshInstance3D.new()
+	skin.mesh=of.original
+	skin.material_override=material
+	body.add_child(skin)
+	original=of.original
+	upload()
+
 func repair():
 	dents.clear()
 	toe.fill(0.)

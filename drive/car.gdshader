@@ -9,11 +9,15 @@ uniform vec4 dent_dir[MAX_DENTS];
 uniform int dents=0;
 // Snow settled on the car, 0..1. Lies on the roof, bonnet and boot first.
 uniform float snow_on=0.;
+// The colour it was sprayed in, and how far years outdoors have dulled it.
+uniform vec3 coat=vec3(1.,.973,.914);
+uniform float dust=0.;
 varying vec3 paint;
 varying float facing;
 varying vec3 rest;
 // Lamp glass: 1 and 2 front left and right, 3 and 4 at the back; 0 is bodywork.
 varying float glass;
+varying float body;
 uniform vec4 lens=vec4(0.);
 
 vec4 dent(vec3 p){
@@ -43,6 +47,9 @@ void vertex(){
 	glass=0.;
 	if(distance(paint,vec3(1.,.961,.808))<.03)glass=VERTEX.x<0.?1.:2.;
 	else if(distance(paint,vec3(.863,.212,.137))<.03 && VERTEX.z>2.)glass=VERTEX.x<0.?3.:4.;
+	body=distance(paint,vec3(1.,.973,.914))<.03?1.:0.;
+	if(body>.5)paint=coat;
+	vec3 own=paint;
 	if(dents>0){
 		vec4 a=dent(CUSTOM0.xyz);
 		vec4 b=dent(CUSTOM1.xyz);
@@ -50,7 +57,7 @@ void vertex(){
 		VERTEX=dent(VERTEX).xyz;
 		NORMAL=normalize(cross(b.xyz-a.xyz,c.xyz-a.xyz));
 		float burn=max(a.w,max(b.w,c.w));
-		paint=mix(COLOR.rgb,vec3(.18824,.17255,.16863),smoothstep(.08,.75,burn)*CUSTOM0.w);
+		paint=mix(own,vec3(.18824,.17255,.16863),smoothstep(.08,.75,burn)*CUSTOM0.w);
 	}
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	facing=normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz).y;
@@ -58,6 +65,14 @@ void vertex(){
 }
 void fragment(){
 	vec3 c=paint;
+	if(dust>.001 && glass<.5){
+		vec3 patch=floor(rest*7.);
+		float grain=fract(sin(dot(patch,vec3(12.99,78.23,37.71)))*43758.55);
+		float low=smoothstep(1.1,.35,rest.y);
+		c=mix(c,vec3(.52,.47,.39),dust*(.18+.42*low));
+		// Rust comes through along the sills and in spots.
+		c=mix(c,vec3(.42,.24,.15)*(.8+.4*grain),body*step(1.-dust*(.05+.42*low),grain));
+	}
 	if(snow_on>.001){
 		vec3 cell=floor(rest*9.);
 		float grain=fract(sin(dot(cell,vec3(12.99,78.23,37.71)))*43758.55);

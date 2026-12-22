@@ -235,6 +235,14 @@ func hold(what:String):
 			tube([[c+Vector3(0,-.18,-.01),.003,.004,FORE_R,FORE_R,1.],[c+Vector3(0,-.12,-.01),.006,.02,FORE_R,FORE_R,1.],[c+Vector3(0,-.05,-.01),.007,.022,FORE_R,FORE_R,1.]],Color("4b555d") if what=="stone_knife" else Color("aab4b9"),GEAR,6)
 		"stone":
 			tube([[c+Vector3(0,-.075,-.015),.03,.035,FORE_R,FORE_R,1.],[c+Vector3(0,-.02,-.015),.05,.055,FORE_R,FORE_R,1.],[c+Vector3(0,.035,-.015),.03,.035,FORE_R,FORE_R,1.]],Color("8f8d84"),GEAR,7)
+		"battery":
+			# In both arms before the belly.
+			var q=Vector3(0,1.02,-.36)
+			box(q,Vector3(.27,.2,.19),Color("26323c"),GEAR,CHEST)
+			box(q+Vector3(0,.11,0),Vector3(.275,.03,.195),Color("c9563f"),GEAR,CHEST)
+		"tyre":
+			tube([[Vector3(.31,1.28,-.02),.35,.35,CHEST,CHEST,1.],[Vector3(.49,1.28,-.02),.35,.35,CHEST,CHEST,1.]],Color("201d21"),GEAR,14,Vector3.UP,Vector3.BACK)
+			tube([[Vector3(.488,1.28,-.02),.2,.2,CHEST,CHEST,1.],[Vector3(.5,1.28,-.02),.19,.19,CHEST,CHEST,1.]],Color("8d8a84"),GEAR,10,Vector3.UP,Vector3.BACK)
 		"log","logs":
 			for k in (2 if what=="logs" else 1):
 				var y=1.58+.2*k

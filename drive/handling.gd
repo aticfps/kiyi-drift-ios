@@ -94,6 +94,13 @@ var indexed_at:=Vector2.INF
 # The streamed world (world/world.gd). It hands out nearby solids by chunk and raises
 # solids_version only for changes near the car. Without it `surfaces` is searched.
 var world=null
+# 0 with the engine off, 1 pulling as it should.
+var power:=1.
+# How flat each tyre is, 0 hard .. 1 flat, 7 with no wheel, in the order of the wheels of coupe.gd:
+# front left, rear left, front right, rear right.
+var flats:=[0.,0.,0.,0.]
+# Discs that come and go without the world, as for the walker.
+var extra=[]
 
 func streamed()->bool:
 	return world!=null and is_same(surfaces,world.obstacles)
@@ -228,13 +235,15 @@ func gearbox(dt:float,gas:float,u:float):
 	shifted=0
 	shift_timer=maxf(0.,shift_timer-dt)
 	var road=absf(u)
-	var target=IDLE+(REDLINE-IDLE)*clampf(road/GEAR_TOP[gear],0.,1.)
+	if power<=0.:gas=0.
+	var target=(IDLE if power>0. else 0.)+(REDLINE-IDLE)*clampf(road/GEAR_TOP[gear],0.,1.)
 	# Wheelspin and a slipping clutch at low speed let the engine rev above road speed.
 	var free=maxf(gas,0.)*(1.-smoothstep(.5,3.,road))*(1600.+600.*float(gear==0))
 	target=minf(REDLINE,maxf(target,IDLE+free)+spin*1200.)
 	if gas<=0. or shift_timer>0.:target=lerpf(target,IDLE+(REDLINE-IDLE)*clampf(road/GEAR_TOP[gear],0.,1.),.85)
 	drive_rpm=target
 	rpm=lerpf(rpm,target,1.-exp(-dt*(14. if gas>0. else 7.)))
+	if power<=0. and rpm<60.:rpm=0.
 	lift_pop=last_gas>.6 and gas<.1 and rpm>SHIFT_HARD
 	last_gas=gas
 	if u< -.5:
@@ -298,8 +307,9 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	ground=(gf+gr)*.5
 	ground_kind=L.ground_kind(p)
 	var packed_grip=lerpf(1.,.62,frost)
-	var front_bent=(corners[0]+corners[1])*.5
-	var rear_bent=(corners[2]+corners[3])*.5
+	var front_bent=minf(1.6,(corners[0]+corners[1])*.5+(flats[0]+flats[2])*.8)
+	var rear_bent=minf(1.6,(corners[2]+corners[3])*.5+(flats[1]+flats[3])*.8)
+	var limp=flats[0]+flats[1]+flats[2]+flats[3]
 	var fast=smoothstep(3.,15.,speed)
 	var coasting=absf(gas)<.03
 	var stopping=u*gas<0.
@@ -331,7 +341,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	rate*=1.-frost*.28-.075*powder
 	if brake:rate*=1.33
 	var moment=(front_force*1.46-rear_force*1.42)*.145
-	rate+=pull*smoothstep(1.,15.,speed)
+	rate+=(pull+clampf(.16*(flats[2]+flats[3]-flats[0]-flats[1]),-.5,.5))*smoothstep(1.,15.,speed)
 	if wet>.84 and speed<4.5:
 		rate=steering*1.3*signf(gas if gas!=0. else u)
 	var water=L.drive_dist(p)
@@ -352,7 +362,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		var cut=0. if shift_timer>.04 and shifted!=-1 and gear>0 and shift_timer>0. else 1.
 		var limiter=1.-smoothstep(.985,1.,absf(u)/GEAR_TOP[gear]) if gear==GEAR_TOP.size()-1 else 1.
 		drive=gas*10.2*GEAR_PULL[gear]*torque(drive_rpm)/.94*cut*limiter*(1.-engine*.34)
-	drive*=1.-.24*sr-.10*dr
+	drive*=(1.-.24*sr-.10*dr)*power
 	# A hurt engine stumbles under load.
 	misfire=engine>.3 and gas>.3 and sin(elapsed*17.3+sin(elapsed*2.9)*3.)*sin(elapsed*5.1)>.72-engine*.5
 	if misfire:drive*=1.-.6*engine
@@ -363,6 +373,9 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	var drag=(.48+speed*.064+powder*(.44+.079*speed)+ground.y*(1.+speed*.05))*c+.021*speed*speed
 	if coasting:drag+=2.45*packed_grip*c
 	if brake:drag+=5.2*packed_grip*ground.x*c
+	if limp>0.:drag+=limp*(1.1+.12*speed)*c
+	# In gear the dead engine holds it back a little.
+	if power<=0. and speed>1.5:drag+=.5*c
 	var friction=front_force+rear_force
 	var slope=L.slope(p)
 	v+=(f*drive+r*friction-slope*5.6*c)*dt
@@ -382,7 +395,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		v-=n*minf(0.,v.dot(n))*1.08
 	struck=Vector3.ZERO
 	smashed=[]
-	for obj in close_solids():
+	for obj in (close_solids() if extra.is_empty() else close_solids()+extra):
 		var reach=obj.z+BODY.y+CORNER
 		if abs(obj.x-p.x)>reach or abs(obj.y-p.y)>reach:continue
 		var obstacle=Vector2(obj.x,obj.y)

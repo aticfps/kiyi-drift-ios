@@ -72,7 +72,7 @@ static func populate(chunk,spec,yaw,town,i,j):
 	else:
 		if rng.randf()<(.78 if service else .6):
 			var car_at=p+dir*rng.randf_range(-1.65,1.65)+front*9.45
-			if clear_span(car_at,dir,2.46,3.39):
+			if clear_span(car_at,dir,2.46,3.39) and not runner(chunk,car_at,yaw,.07):
 				var start=b.verts.size()
 				b.tag.y=spec.batch.wear
 				vehicle(b,rng,service,rich)
@@ -92,6 +92,13 @@ static func populate(chunk,spec,yaw,town,i,j):
 				place(chunk,bin_at,yaw,start,.37,.48,2)
 				chunk.places.append(["bin",bin_at,[Vector3(bin_at.x,bin_at.y,.7)]])
 	b.tag=old
+
+# One car in many could be made to run again. It is no part of the scenery: life/cars.gd
+# puts it there, and somebody may drive it away.
+static func runner(chunk,at:Vector2,yaw:float,share:float)->bool:
+	if L.hash2(roundi(at.x*4.),roundi(at.y*4.),1719)>=share:return false
+	chunk.places.append(["runner",at,[],yaw+PI*.5+(PI if L.hash2(roundi(at.x*4.),roundi(at.y*4.),1720)<.5 else 0.)])
+	return true
 
 static func clear_span(at,dir,span,minimum):
 	var y=L.y(at)

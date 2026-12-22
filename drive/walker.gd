@@ -204,7 +204,7 @@ func draw(dt:float,game):
 		motion.holding=1. if carry=="torch" else 0.
 		figure.hold(carry)
 	else:figure.hold("lamp" if motion.weight.hold>.3 and lamp else "")
-	motion.load=1. if carry in ["log","logs"] else 0.
+	motion.load=1. if carry in ["log","logs","tyre"] else 0.
 	motion.tick(dt)
 	figure.material.set_shader_parameter("soak",soak)
 	figure.material.set_shader_parameter("snow_on",dusted)

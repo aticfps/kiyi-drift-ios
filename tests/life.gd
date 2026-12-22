@@ -26,6 +26,7 @@ func run(tree:SceneTree):
 	item_tests()
 	figure_tests()
 	place_tests()
+	load("res://tests/cars.gd").parts(t)
 	print("Body and place checks ",Time.get_ticks_msec()-t0," ms")
 	await played(tree)
 
@@ -655,6 +656,7 @@ func played(tree:SceneTree):
 	sleep_tests(g,h)
 	house_tests(g,h)
 	load("res://tests/builds.gd").new(t,self,g).run()
+	load("res://tests/cars.gd").new(t,self,g).run()
 	save_tests(g,h,date)
 	for name in [FILE,FILE+".old",FILE+".new"]:DirAccess.remove_absolute(name)
 	print("Played life ",Time.get_ticks_msec()-t0," ms")

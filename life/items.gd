@@ -82,6 +82,18 @@ const DEF:={
 	"pot":{"name":"Tencere","kg":.9},
 	"blanket":{"name":"Battaniye","kg":1.4,"clo":1.1},
 	"flashlight":{"name":"El feneri","kg":.25},
+	"battery":{"name":"Akü","kg":14.,"bulky":1,"own":1},
+	"tyre":{"name":"Lastik","kg":9.,"bulky":2,"own":1},
+	"belt":{"name":"Kayış","kg":.2,"own":1},
+	"lamp":{"name":"Far","kg":1.2},
+	"oil":{"name":"Motor yağı","kg":.1,"own":1},
+	"antifreeze":{"name":"Antifriz","kg":.1,"own":1},
+	"canister":{"name":"Bidon","kg":1.,"own":1},
+	"hose":{"name":"Hortum","kg":.4},
+	"wrench":{"name":"Anahtar takımı","kg":1.8,"uses":240,"tool":"wrench","power":1.},
+	"jack":{"name":"Kriko","kg":3.4},
+	"pump":{"name":"Ayak pompası","kg":1.3},
+	"patch":{"name":"Lastik yama","kg":.05,"uses":4},
 }
 const SLOTS:=["hat","neck","top","coat","legs","feet","hands","back"]
 # Pockets, without any bag.
@@ -106,6 +118,10 @@ static func label(item:Dictionary,today:=0.)->String:
 	elif item.has("left"):text+="  %d"%item.left
 	if item.has("fuel"):text+="  %d dk"%roundi(item.fuel*60.)
 	if item.has("full"):text+="  %.1f L"%item.full
+	if item.has("vol"):text+="  %.1f L"%item.vol
+	if item.has("charge"):text+="  %%%d"%roundi(item.charge*100.)
+	if item.has("wear"):text+="  %%%d"%roundi(item.wear*100.)
+	if item.id=="canister":text+="  boş" if item.get("petrol",0.)<.05 else "  %.1f L yakıt"%item.petrol
 	return text
 
 # 0 good, 1 stale, 2 rotten.
@@ -117,8 +133,12 @@ static func rot(item:Dictionary,today:float)->int:
 
 static func weight(bag:Array)->float:
 	var kg=0.
-	for i in bag:kg+=(.05+i.full) if i.has("full") else DEF[i.id].kg*i.n
+	for i in bag:kg+=(.05+i.full) if i.has("full") else DEF[i.id].kg*i.n+.75*i.get("petrol",0.)+.9*i.get("vol",0.)
 	return kg
+
+# What is carried on the shoulder and in the arms, in trunks of 14 kg.
+static func burden(bag:Array)->float:
+	return weight(bag.filter(func(i):return DEF[i.id].has("bulky")))/14.
 
 # What fills the bag: a trunk on the shoulder does not.
 static func stowed(bag:Array)->float:
@@ -133,7 +153,7 @@ static func count(bag:Array,id:String)->int:
 # Things of one kind lie together unless their state differs.
 static func put(bag:Array,item:Dictionary):
 	for i in bag:
-		if i.id!=item.id or i.has("left") or i.has("full") or i.has("fuel") or DEF[i.id].has("slot"):continue
+		if i.id!=item.id or i.has("left") or i.has("full") or i.has("fuel") or DEF[i.id].has("slot") or DEF[i.id].has("own"):continue
 		if absf(i.get("born",0.)-item.get("born",0.))>.5:continue
 		i.n+=item.n
 		return

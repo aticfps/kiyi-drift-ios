@@ -9,12 +9,14 @@ const FADED=Color("8b979c")
 const LINE=Color(1.,1.,1.,.09)
 var hud
 var life
-# "", "bag", "body", "make", "list"
+# "", "bag", "body", "make", "list", "car"
 var open:=""
 var title:=""
 var list=[]
 var scroll:=0.
 var tall:=0.
+# The car whose parts are listed.
+var machine=null
 # The row whose buttons are out.
 var chosen=null
 # A finger on the panel: [id, where it began, scroll then, moved].
@@ -31,6 +33,13 @@ func open_list(things:Array,name:String):
 	list=things
 	reset()
 
+func show_car(c:Dictionary):
+	var again=open=="car" and is_same(machine,c)
+	open="car"
+	machine=c
+	life.cars.open=c
+	if not again:reset()
+
 func show(what:String):
 	open="" if open==what else what
 	reset()
@@ -42,6 +51,7 @@ func reset():
 
 func close():
 	open=""
+	life.cars.open=null
 	reset()
 
 # --- Places on the screen ---------------------------------------------------------------
@@ -83,6 +93,13 @@ func lines()->Array:
 		"list":
 			if list.is_empty():out.append({"h":30,"text":"Boş","col":FADED})
 			for i in list:out.append({"h":38,"item":i,"text":Items.label(i,life.time),"sub":worth(i),"tap":["take",i]})
+		"car":
+			if machine.has("wreck"):out.append({"h":26,"head":"HURDA, BİR DAHA YÜRÜMEZ"})
+			else:
+				var lack=life.cars.Mechanic.missing(machine,life.cars.air_at(machine))
+				out.append({"h":26,"head":"SIRADA:  "+life.L.upper(lack) if lack!="" else "YOLA HAZIR"})
+			for r in life.cars.rows(machine):out.append({"h":38,"item":r.token,"text":r.text,"sub":r.sub,"weightless":true,"col":hud.WHITE if not r.acts.is_empty() else FADED,"buttons":r.acts})
+			if out.size()<2:out.append({"h":30,"text":"İşe yarar bir şey kalmamış","col":FADED})
 		"make":
 			for c in life.crafts():
 				if c.has("head"):
@@ -120,6 +137,14 @@ func worth(i:Dictionary)->String:
 	if d.has("kindle"):parts.append("alevi tutuşturur")
 	elif d.has("burn"):parts.append("ateşi besler")
 	if i.id=="log":parts.append("omuzda taşınır, en çok iki")
+	if i.id=="battery":parts.append("ömrü %%%d, kucakta taşınır"%roundi(i.health*100.))
+	if i.id=="tyre":parts.append("havası %%%d, en çok iki"%roundi(i.air*100.))
+	if i.id in ["oil","antifreeze"]:parts.append("arabaya dökülür")
+	if i.id=="wrench":parts.append("araba parçası söker, takar")
+	if i.id=="jack":parts.append("lastik sökmek için")
+	if i.id=="hose":parts.append("bidonla yakıt çeker")
+	if i.id=="canister":parts.append("10 L alır"+(", bayat" if i.get("stale",0.)>.5 else ""))
+	if i.id in ["belt","lamp"]:parts.append("araba parçası")
 	if i.id=="flint":parts.append("keskin taş olur")
 	if i.id=="clay":parts.append("duvar sıvar")
 	if d.get("tool","")=="spade":parts.append("kili üç kat hızlı kazar")
@@ -140,6 +165,7 @@ func uses(i:Dictionary)->Array:
 	if i.id=="cologne" and life.body.needy("clean")>=0:out.append(["YARAYA SÜR","clean",null])
 	if i.id in ["bandage","rag"] and life.body.needy("wrap")>=0:out.append(["YARAYI SAR","wrap",null])
 	if i.id in ["tee","shirt","shorts"]:out.append(["YIRT","tear",i])
+	if life.home.is_empty() and life.cars.nearest(life.here(),1.4)!=null:out.append(["BAGAJA","stow",i])
 	out.append(["BIRAK","drop",i])
 	return out
 
@@ -314,6 +340,26 @@ func draw():
 		hud.label(r.get_center()+Vector2(0,-2),s.text,12,hud.TEAL,true)
 		hud.label(r.get_center()+Vector2(0,12),s.name,9,hud.WHITE,true)
 
+# At the wheel: how the body does, what happens, and the instruments.
+func draw_ride():
+	var all=life.body.troubles()
+	for i in mini(6,all.size()):
+		var r=Rect2(117+39*i,102,35,35)
+		var col=level_colour(all[i].level)
+		hud.box(r,hud.DARK,9)
+		icon(all[i].id,r.get_center(),col)
+	draw_notes()
+	var c=life.cars.driving
+	if c==null:return
+	hud.box(Rect2(117,70,212,26),hud.DARK,9)
+	var charge=0. if c.battery==null else c.battery.charge
+	for q in [[0,"YAKIT",c.fuel/life.cars.Mechanic.FUEL,.1,hud.GOLD],[1,"AKÜ",charge,.2,hud.TEAL],[2,"ISI",clampf((c.heat-40.)/80.,0.,1.),2.,Color("e8743a") if c.heat>108. else Color("6fb7c9")]]:
+		var x=127+q[0]*68
+		var low=q[2]<q[3] and q[3]<1. or q[0]==2 and c.heat>112.
+		hud.label(Vector2(x,83),q[1],9,RED if low and fposmod(life.game.weather.clock,.9)<.45 else FADED)
+		hud.draw_rect(Rect2(x,87,56,4),Color(1.,1.,1.,.16))
+		hud.draw_rect(Rect2(x,87,56*clampf(q[2],0.,1.),4),RED if low else q[4])
+
 func draw_notes():
 	var y=hud.size.y-26-(life.notes.size()-1)*22
 	var x=hud.size.x*.5-(60. if open=="" else 214.)
@@ -397,7 +443,7 @@ func icon(id:String,c:Vector2,col:Color):
 
 # What kind of thing it is, 24 px.
 func thing(i:Dictionary,c:Vector2):
-	var d=Items.DEF[i.id]
+	var d=Items.DEF.get(i.id,{})
 	var ink=Color(1.,1.,1.,.85)
 	if d.has("slot"):
 		var col=Color(i.get("tint",d.col)).lightened(.08)
@@ -429,6 +475,30 @@ func thing(i:Dictionary,c:Vector2):
 		hud.box(Rect2(c-Vector2(9,8),Vector2(18,16)),Color("eee7d6"),4)
 		hud.draw_rect(Rect2(c.x-1.8,c.y-5,3.6,10),RED)
 		hud.draw_rect(Rect2(c.x-5,c.y-1.8,10,3.6),RED)
+	elif i.id=="battery":
+		hud.box(Rect2(c-Vector2(10,5),Vector2(20,14)),Color("33424d"),3)
+		hud.draw_rect(Rect2(c.x-10,c.y-6,20,3),Color("c9563f"))
+		for s in [-6,3]:hud.draw_rect(Rect2(c.x+s,c.y-9,3,4),ink)
+	elif i.id=="tyre":
+		hud.draw_circle(c,8,Color("2b2a2e"),false,5.,true)
+		hud.draw_circle(c,3.6,Color("a9a59d"),true,-1,true)
+	elif i.id=="belt":
+		hud.draw_arc(c+Vector2(-5,0),5,PI*.5,PI*1.5,12,Color("6f6a64"),2.6,true)
+		hud.draw_arc(c+Vector2(5,0),5,-PI*.5,PI*.5,12,Color("6f6a64"),2.6,true)
+		for s in [-5,5]:hud.draw_line(c+Vector2(-5,s),c+Vector2(5,s),Color("6f6a64"),2.6,true)
+	elif i.id in ["oil","antifreeze","canister","water"]:
+		var col=Color({"oil":"b98a3d","antifreeze":"4fae9a","canister":"b8483c","water":"6fb7c9"}[i.id])
+		hud.box(Rect2(c-Vector2(7,6),Vector2(14,16)),col,3)
+		hud.draw_rect(Rect2(c.x-6,c.y-10,5,4),ink)
+		hud.draw_line(c+Vector2(1,-8),c+Vector2(7,-8),col,2.4)
+	elif i.id=="lamp":
+		hud.draw_circle(c+Vector2(-1,0),8,Color("a9b2b6"),true,-1,true)
+		hud.draw_circle(c+Vector2(-1,0),5.4,Color("fff3cf"),true,-1,true)
+	elif i.id in ["wrench","jack","pump"]:
+		hud.draw_line(c+Vector2(-7,7),c+Vector2(4,-4),Color("a9b2b6"),4.,true)
+		hud.draw_arc(c+Vector2(6,-6),4.4,-.2,4.9,12,Color("a9b2b6"),3.,true)
+	elif i.id=="hose":
+		for k in 2:hud.draw_arc(c+Vector2(0,k*3-1),7.5-k*2.,0,TAU,20,Color("4f8061"),2.4,true)
 	elif i.id=="log":
 		hud.draw_line(c+Vector2(-9,4),c+Vector2(7,-4),Color("6b4c33"),10.,true)
 		hud.draw_circle(c+Vector2(7,-4),5.,Color("c79a63"),true,-1,true)
@@ -485,7 +555,7 @@ func thing(i:Dictionary,c:Vector2):
 func draw_panel():
 	var r=panel()
 	hud.box(r,Color(.03,.085,.115,.95),14)
-	hud.label(r.position+Vector2(16,27),{"bag":"ÇANTA","body":"VÜCUT","make":"YAP","list":life.L.upper(title)}[open],15,hud.GOLD)
+	hud.label(r.position+Vector2(16,27),{"bag":"ÇANTA","body":"VÜCUT","make":"YAP","car":"KAPUT","list":life.L.upper(title)}[open],15,hud.GOLD)
 	if open=="bag":
 		var kg=Items.stowed(life.bag)
 		hud.label(r.position+Vector2(110,27),"%.1f / %d kg"%[kg,life.room()],12,RED if kg>life.room() else hud.WHITE)
@@ -556,9 +626,10 @@ func draw_line_of(l:Dictionary,p:Vector2,w:float,out:bool):
 	if l.has("item"):
 		if out:hud.box(Rect2(p-Vector2(6,0),Vector2(w+12,l.h+42)),Color(1.,1.,1.,.07),10)
 		thing(l.item,p+Vector2(13,18))
-		hud.label(p+Vector2(34,16 if l.sub!="" else 23),l.text,13)
+		hud.label(p+Vector2(34,16 if l.sub!="" else 23),l.text,13,l.get("col",hud.WHITE))
 		if l.sub!="":hud.label(p+Vector2(34,31),l.sub,10,FADED)
-		var kg="%.2f kg"%Items.weight([l.item])
+		var kg="" if l.get("weightless",false) else "%.2f kg"%Items.weight([l.item])
+		if l.get("weightless",false) and not l.buttons.is_empty() and not out:kg=l.buttons[0][0]
 		hud.label(p+Vector2(w-hud.font.get_string_size(kg,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x,22),kg,10,FADED)
 		if out:
 			for k in l.buttons.size():

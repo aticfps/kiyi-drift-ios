@@ -66,6 +66,10 @@ func positions():
 func exit_rect():
 	return Rect2(size.x-131,74,70,40)
 
+# Starts and stops the engine of a car in survival.
+func key_rect():
+	return Rect2(size.x-131,122,70,40)
+
 # Light switch beside the speed panel: low beam, high beam, off.
 func lights_rect():
 	return Rect2(263,22,66,43)
@@ -86,6 +90,7 @@ func at(p):
 		if p.distance_to(Vector2(83,43))<=27:return "pause"
 		if lights_rect().grow(4).has_point(p):return "lights"
 		if game.can_walk() and exit_rect().has_point(p):return "leave"
+		if game.life.on and key_rect().has_point(p):return "key"
 		for k in positions():
 			var d=p-positions()[k]
 			if abs(d.x)<45 and abs(d.y)<(55 if k=="gas" else 39):return k
@@ -109,6 +114,7 @@ func _input(e):
 		if e.pressed and not e.echo:
 			if e.keycode==KEY_ESCAPE and mode in ["drive","foot","pause"]:action.emit("play" if mode=="pause" else "pause")
 			if mode=="foot" and e.keycode in [KEY_E,KEY_ENTER] and game.walker.can_board():action.emit("board")
+			if mode=="drive" and e.keycode==KEY_R and game.life.on:action.emit("key")
 			if mode=="drive" and e.keycode==KEY_E and game.can_walk():action.emit("leave")
 			if e.keycode==KEY_F and mode in ["drive","foot"]:action.emit("lights" if mode=="drive" else "torch")
 		elif e.keycode==KEY_ENTER and mode not in ["drive","foot"]:action.emit(options()[0][0])
@@ -365,7 +371,12 @@ func _draw():
 		var door=exit_rect()
 		box(door,GOLD,19)
 		label(door.position+Vector2(35,26),"İN",16,INK,true)
-	if game.drift_length>1.:
+	if game.life.on:
+		var on=game.life.cars.driving!=null and game.life.cars.driving.on
+		box(key_rect(),DARK if on else TEAL,19)
+		label(key_rect().position+Vector2(35,26),"KAPAT" if on else "MARŞ",14,WHITE if on else INK,true)
+		life_screen.draw_ride()
+	elif game.drift_length>1.:
 		box(Rect2(x-63,23,126,36),INK,18)
 		label(Vector2(x,46),"DRİFT  %d m"%int(game.drift_length),14,GOLD,true)
 	for k in positions():

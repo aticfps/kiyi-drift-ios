@@ -14,9 +14,10 @@ const Windfall=preload("res://world/windfall.gd")
 const JOBS:={"fell":["","chop",460.,1.05],"limb":["","hew",400.,1.15],"strip":["","work",240.,0.],"craft":["kneel","knap",150.,.8],
 	"build":["","work",330.,0.],"mend":["","work",280.,0.],"daub":["","work",260.,0.],"raze":["","work",330.,0.],
 	"grub":["","hew",430.,1.2],"dig":["kneel","",300.,0.],"quarry":["","hew",400.,1.3],
+	"mechanic":["","work",240.,0.],
 	"camp":["","work",280.,0.],"roof":["","work",230.,0.],"bedding":["kneel","",200.,0.],"strike":["","work",240.,0.],"drill":["kneel","drill",430.,1.7]}
 # Nobody does these with a trunk on the shoulder.
-const TWO_HANDS:=["fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","rummage","break","couch","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
+const TWO_HANDS:=["mechanic","fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","rummage","break","couch","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
 const DRILL_HOURS:=.3
 # from: used up. need: only has to be there. tool: worn a little.
 const RECIPES:={
@@ -261,6 +262,7 @@ func hours_of(what:String,arg)->float:
 		"strike":return .25
 		"drill":return DRILL_HOURS
 		"grub":return (.35+.5*fell_hours(arg[2]))/sqrt(maxf(1.,power("axe")))
+		"mechanic":return life.cars.hours_of(arg)
 		"dig":return .3/maxf(1.,power("spade"))
 		"quarry":return .3
 		"build","mend","daub","raze":return life.builds.hours_of(what,arg)
@@ -306,6 +308,7 @@ func target(what:String,arg)->Vector2:
 			return Geometry2D.get_closest_point_to_segment(game.walker.hero.p,f.from,f.to)
 		"roof","bedding":return life.shelters.list[arg].p
 		"camp":return arg.p
+		"mechanic":return arg.car.p if arg.has("car") else Vector2.INF
 	return Vector2.INF
 
 # Every physics step while something is being done.
@@ -317,7 +320,7 @@ func step(dt:float):
 		d.beat+=dt
 		game.walker.motion.stroke=fposmod(d.beat/d.every,1.)
 		if floorf(d.beat/d.every-Motion.HIT)!=floorf(before):strike(d)
-	elif d.do in ["strip","camp","roof","bedding","strike","craft","build","mend","daub","raze","dig"]:
+	elif d.do in ["strip","camp","roof","bedding","strike","craft","build","mend","daub","raze","dig","mechanic"]:
 		var before=d.beat
 		d.beat+=dt
 		if floorf(d.beat/2.2)!=floorf(before/2.2):game.fx.play_sound(noise(d),.26,.9)
@@ -326,6 +329,7 @@ func step(dt:float):
 func noise(d:Dictionary)->String:
 	if d.has("sound"):return d.sound
 	if d.do in ["mend","raze"]:return "wood"
+	if d.do=="mechanic":return "knap" if int(d.beat/2.2)%3 else "panel"
 	return "snap" if d.do=="camp" and int(d.beat/2.2)%2==0 else "rustle"
 
 # The blade or the stone lands.
@@ -393,6 +397,7 @@ func finish(what:String,arg):
 			life.shelters.remove(k)
 			life.leave_at(p,back)
 		"build","mend","daub","raze":life.builds.finish(what,arg)
+		"mechanic":life.cars.finish(arg)
 		"grub":
 			game.scene.windfall.grub(arg[0],arg[1])
 			life.gain(Items.make("stick",2))
@@ -580,6 +585,8 @@ func in_hand()->String:
 			return tool("knife").get("id","") if RECIPES[life.doing.arg].tool!="" else ""
 	var logs=Items.count(life.bag,"log")
 	if logs>0:return "log" if logs==1 else "logs"
+	for id in ["battery","tyre"]:
+		if life.has(id):return id
 	return "torch" if life.flare>0. and life.doing.is_empty() else ""
 
 # --- Drawing ----------------------------------------------------------------------------
@@ -625,8 +632,8 @@ func draw_torch():
 
 # Changes when the heap has to be drawn anew.
 func heap_look(things:Array)->String:
-	var rest=things.any(func(i):return not i.id in ["log","stick","bough"])
-	return "%d %d %d %s"%[mini(6,Items.count(things,"log")),mini(3,ceili(Items.count(things,"stick")/3.)),mini(3,ceili(Items.count(things,"bough")/4.)),rest]
+	var rest=things.any(func(i):return not i.id in ["log","stick","bough","tyre","battery"])
+	return "%d %d %d %d %d %s"%[mini(3,Items.count(things,"tyre")),mini(2,Items.count(things,"battery")),mini(6,Items.count(things,"log")),mini(3,ceili(Items.count(things,"stick")/3.)),mini(3,ceili(Items.count(things,"bough")/4.)),rest]
 
 func heap(b,things:Array):
 	var dice=RandomNumberGenerator.new()
@@ -651,7 +658,17 @@ func heap(b,things:Array):
 		var a=dice.randf_range(-.5,.5)
 		var way=Vector3(cos(a),0.,sin(a))
 		Shelter.bough(b,dice,off+Vector3(-.3,.1+.03*i,.35)+Vector3(dice.randf_range(-.12,.12),0,dice.randf_range(-.18,.18))-way*.1,way,way.cross(Vector3.UP),Vector3.UP,.7)
-	if not things.any(func(i):return not i.id in ["log","stick","bough"]):return
+	b.tag=Vector2(5.,.2)
+	for i in mini(3,Items.count(things,"tyre")):
+		var c=Vector3(.1,.1+.19*i,-.75)
+		b.rod(c+Vector3(0,-.09,0),c+Vector3(0,.09,0),.36,Color("201d21"),14,.36)
+		b.rod(c+Vector3(0,.085,0),c+Vector3(0,.1,0),.2,Color("8d8a84"),10,.2)
+	for i in mini(2,Items.count(things,"battery")):
+		var c=Vector3(-.45+.36*i,.11,-.55)
+		b.box(c,Vector3(.27,.2,.19),Color("26323c"))
+		b.box(c+Vector3(0,.11,0),Vector3(.27,.03,.19),Color("c9563f"))
+		for s in [-.08,.08]:b.box(c+Vector3(s,.14,.04),Vector3(.03,.04,.03),Color("a9b2b6"))
+	if not things.any(func(i):return not i.id in ["log","stick","bough","tyre","battery"]):return
 	off=Vector3(-.75,0,.1) if logs+Items.count(things,"stick")+Items.count(things,"bough")>0 else Vector3.ZERO
 	b.tag=Vector2(5.,.2)
 	b.rod(off+Vector3(0,-.03,0),off+Vector3(0,.24,0),.3,Color("7a6242"),8,.17)

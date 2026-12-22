@@ -72,9 +72,32 @@ func build(k:Vector2i)->Dictionary:
 	Fleet.shore(self)
 	Rural.plant(self,Rural.field(self))
 	scatter()
+	left_behind()
 	for spec in props:
 		if spec.kind=="house" and spec.plan!="stop" and not spec.has("build"):places.append([spec.get("label","") if spec.get("label","")!="" else spec.plan,spec.p,spec.solids])
 	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees,"places":places,"rocks":rocks,"finds":Forage.list(self)}
+
+# In villages and small towns a car that could run again stands on the verge now and then.
+# Draws no dice of its own, so nothing else in the chunk depends on it.
+func left_behind():
+	var middle=origin+Vector2(.5,.5)*SIZE
+	var town=L.nearest_node(middle)
+	if town.is_empty() or town.size>3 or town.p.distance_to(middle)>town.radius+20.:return
+	if L.hash2(key.x,key.y,1730)>[0.,.045,.04,.035][town.size]:return
+	for k in 26:
+		var p=origin+Vector2(5.+(SIZE-10.)*L.hash2(key.x*31+k,key.y,1731),5.+(SIZE-10.)*L.hash2(key.x,key.y*31+k,1732))
+		var road=L.road_at(p)
+		if absf(road[0])<3.6 or absf(road[0])>11. or L.dist(p)<6. or L.slope(p).length()>.16:continue
+		var yaw=Vector2(road[4],road[5]).angle()+(L.hash2(key.x,key.y,1733)-.5)*.5
+		var way=Vector2.from_angle(yaw)
+		var clear=absf(L.road_at(p+way*2.4)[0])>2.6 and absf(L.road_at(p-way*2.4)[0])>2.6
+		for list in [solids]+props.map(func(s):return s.solids):
+			for o in list:
+				var q=Vector2(o.x,o.y)
+				if q.distance_to(Geometry2D.get_closest_point_to_segment(q,p-way*1.5,p+way*1.5))<o.z+1.25:clear=false
+		if not clear:continue
+		places.append(["runner",p,[],yaw+PI*.5])
+		return
 
 # Samples on the vertex grid plus a one-vertex border for normals.
 func sample_grid():

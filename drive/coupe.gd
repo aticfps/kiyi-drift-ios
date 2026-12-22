@@ -20,6 +20,10 @@ var roll:=0.
 var marks:Array[Vector2]=[]
 var axles:Array[Vector2]=[]
 var heights=[]
+# How far each corner has sunk on a flat tyre, in metres.
+var sag:=[0.,0.,0.,0.]
+# The car in life/cars.gd a copy stands for.
+var stands_for=null
 
 func loft(b,rings,col):
 	for j in range(1,rings.size()):
@@ -89,11 +93,39 @@ func build(mat):
 	b.box(Vector3(0,1.609,.57),Vector3(.358,.042,.045),BLACK)
 	panels.setup(b,body,mat)
 
+# Another one like it for a car standing by: the same meshes, its own dents and paint.
+func copy(of):
+	contact.mesh=of.contact.mesh
+	contact.material_override=of.contact.material_override
+	contact.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(contact)
+	body=Node3D.new()
+	add_child(body)
+	panels.share(of.panels,body)
+	for w in of.wheels:
+		var wheel=Node3D.new()
+		add_child(wheel)
+		var disc=MeshInstance3D.new()
+		disc.mesh=w[1].mesh
+		disc.material_override=w[1].material_override
+		wheel.add_child(disc)
+		wheels.append([wheel,disc])
+	axles=of.axles.duplicate()
+	marks=of.marks.duplicate()
+	heights=of.heights.duplicate()
+
+# Its colour, how dull and rusty it has become 0..1, sunken corners and missing wheels.
+func dress(col:Color,dust:float,low:Array,bare:=[]):
+	panels.material.set_shader_parameter("coat",Vector3(col.r,col.g,col.b))
+	panels.material.set_shader_parameter("dust",dust)
+	sag=low
+	for i in 4:wheels[i][0].visible=bare.is_empty() or not bare[i]
+
 func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:float,instant:=false,powder:=0.,wheelspin:=0.,locked:=false,air:=0.,landed:=0.):
 	var mean=0.
 	for i in 4:
 		marks[i]=p+axles[i].rotated(yaw)
-		heights[i]=L.y(marks[i])-.088*powder
+		heights[i]=L.y(marks[i])-.088*powder-sag[i]
 		mean+=heights[i]*.25
 	var pitch=atan((heights[0]+heights[2]-heights[1]-heights[3])/5.76)
 	var bank=atan((heights[2]+heights[3]-heights[0]-heights[1])/3.812)

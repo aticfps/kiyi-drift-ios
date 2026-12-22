@@ -87,8 +87,9 @@ func tick(dt:float,game):
 	var slope=tan(game.car.tilt)
 	var y=game.car.position.y+LENS_HEIGHT
 	var shape=HIGH if state==HIGH_BEAM else LOW
-	# A survivor has no car.
-	var on=0. if state==OFF or game.life.on else 1.
+	# In survival only as long as the battery of the nearest car lasts.
+	var on=0. if state==OFF else 1.
+	if game.life.on:on*=game.life.cars.current()
 	for i in 2:
 		var power=on*output(sim.lamps[i],clock,float(i)*3.1)
 		lens[i]=power if sim.lamps[i]>.25 else -1.

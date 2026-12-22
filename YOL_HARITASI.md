@@ -61,14 +61,14 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 - Bina modelleri ve biyomlar baştan elden geçer: sık orman, bataklık, bozkır, yüksek dağ.
 - Biten iş: bir şehir yürüyerek en az 15 dakikada geçilir, her sokakta girilebilen bina vardır.
 
-### 6. Araba  ← sıradaki
+### 6. Araba  ✔ bitti (22 Aralık 2026, telefonda henüz denenmedi)
 
 - Çoğu araç hurda. Çalışır araç nadir.
 - Akü, yakıt, yağ, su, lastik, kayış; her parça ayrı bozulur ve ayrı onarılır.
 - Motor çalıştırma, soğukta marş almama, farın aküyü bitirmesi.
 - Biten iş: sıfırdan bir arabayı parçalarını bulup çalıştırmak saatler süren bir hedeftir.
 
-### 7. Av ve balık
+### 7. Av ve balık  ← sıradaki
 
 - Geyik, tavşan, domuz, kurt, kuş; iz sürme ve kaçma davranışı.
 - Olta, tuzak, ok ve yay. Balık mevsime, saate ve suya göre değişir.

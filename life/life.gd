@@ -13,6 +13,7 @@ const Shelter=preload("res://life/shelter.gd")
 const Works=preload("res://life/works.gd")
 const Builds=preload("res://life/builds.gd")
 const Indoors=preload("res://life/indoors.gd")
+const Cars=preload("res://life/cars.gd")
 # Real seconds in a game hour.
 const HOUR:=150.
 # Morning of the first day of summer.
@@ -39,6 +40,8 @@ var builds=Builds.new()
 var works=Works.new()
 # Houses to walk through.
 var house=Indoors.new()
+# Wrecks, and the few cars that can be brought back.
+var cars=Cars.new()
 # Hours left in the torch in hand, 0 without one, and where its flame is.
 var flare:=0.
 var torch_tip:=Vector3.ZERO
@@ -91,6 +94,8 @@ func setup(to):
 	builds.setup(self)
 	add_child(house)
 	house.setup(self)
+	add_child(cars)
+	cars.setup(self)
 	dice.randomize()
 	if DisplayServer.get_name()!="headless":file="user://life.save"
 
@@ -121,14 +126,17 @@ func fire_near()->float:
 
 # Behind walls, out of sight. A lean-to is open: who lies in it is seen.
 func hidden()->bool:
-	return on and not home.is_empty() and not home.kind in ["lean","tower"]
+	return driving() or on and not home.is_empty() and not home.kind in ["lean","tower"]
 
 func in_lean()->bool:
 	return home.get("kind","")=="lean"
 
 # A roof overhead and walls around: a storm does not reach him.
 func sheltered()->bool:
-	return hidden() or house.inside
+	return hidden() or house.inside or driving()
+
+func driving()->bool:
+	return on and cars.driving!=null
 
 # The lean-to one is in: its row, or empty.
 func roof()->Dictionary:
@@ -173,7 +181,7 @@ func enter(fresh:bool)->Vector2:
 	redraw_heaps()
 	works.show()
 	game.walker.room=house
-	game.walker.extra.assign(builds.discs(at))
+	game.walker.extra.assign(builds.discs(at)+cars.discs(at))
 	return at
 
 # A world nobody has been in yet.
@@ -192,6 +200,7 @@ func blank():
 	works.clear()
 	builds.clear()
 	house.clear()
+	cars.clear()
 	upstairs=-1
 
 func leave():
@@ -206,6 +215,7 @@ func leave():
 	works.clear()
 	builds.clear()
 	house.clear()
+	cars.leave()
 	game.walker.room=null
 	works.hide()
 	for h in heaps.values():h.queue_free()
@@ -247,6 +257,7 @@ func die(cause:String):
 	stop()
 	haste=1.
 	flare=0.
+	if driving():game.change_seat(false)
 	if not home.is_empty():step_out()
 	at=game.walker.hero.p
 	game.walker.motion.stance="fall"
@@ -265,7 +276,7 @@ func pack()->Dictionary:
 	return {"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"home":home,"body":body.pack(),"bag":bag,
 		"fires":fires.list,"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,
-		"builds":builds.pack(),"chipped":works.chipped,"doors":house.doors,"floor":house.floor_ if house.inside else -1}
+		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"doors":house.doors,"floor":house.floor_ if house.inside else -1}
 
 func unpack(from:Dictionary):
 	time=from.time
@@ -289,6 +300,7 @@ func unpack(from:Dictionary):
 	builds.unpack(from.get("builds",{}))
 	works.chipped=from.get("chipped",{})
 	house.doors=from.get("doors",{})
+	cars.unpack(from.get("cars",{}))
 	upstairs=from.get("floor",-1)
 
 # The storey a loaded game goes on in, -1 for outdoors. Once the world around stands.
@@ -339,6 +351,7 @@ func waiting()->String:
 # --- What is around ---------------------------------------------------------------------
 
 func here()->Vector2:
+	if cars.driving!=null:return game.sim.p
 	return game.walker.hero.p if home.is_empty() else home.p
 
 func around()->Dictionary:
@@ -378,11 +391,13 @@ func around()->Dictionary:
 		# It throws the fire's heat back.
 		e.fire*=1.+.35*over_it.get("cover",0.)
 		e.sun*=.4
-	elif not home.is_empty() and not up_high():
-		var room=ROOM.get(home.kind,ROOM.house)
+	elif driving() or not home.is_empty() and not up_high():
+		var room=ROOM.car if driving() else ROOM.get(home.kind,ROOM.house)
 		e.shelter=room[0]
 		e.air=lerpf(e.air,c.mean_air(c.time)-(game.felt_chill-c.MIDDLE)/c.DEGREE+3.,room[1])
 		e.sun=0.
+		# The heater lives off the hot engine.
+		if driving() and cars.driving.on:e.air=lerpf(e.air,maxf(e.air,21.),smoothstep(45.,80.,cars.driving.heat))
 	if body.asleep and has("blanket"):e.cover=Items.DEF.blanket.clo
 	return e
 
@@ -399,12 +414,13 @@ func bed()->float:
 
 func watts()->float:
 	if body.asleep:return Body.ASLEEP
+	if driving():return 150.
 	if not doing.is_empty():return doing.watts if doing.has("watts") else 170. if doing.do in ["eat","drink","wear","off","wrap","clean","wash","dose"] else 230.
 	if resting:return Body.REST
 	var v=game.walker.going
 	if v<.2:return Body.STAND
 	var effort=lerpf(Body.STAND,290.,minf(1.,v/2.3)) if v<2.9 else 820.*minf(1.1,v/5.2)
-	return effort*(1.+1.4*clampf(game.walker.climb,0.,.8)+.5*game.walker.sunk+.35*load_share()+.3*Items.count(bag,"log"))
+	return effort*(1.+1.4*clampf(game.walker.climb,0.,.8)+.5*game.walker.sunk+.35*load_share()+.3*Items.burden(bag))
 
 func room()->float:
 	var back=body.worn.get("back")
@@ -525,6 +541,7 @@ func find_offers()->Array:
 		var things=piles[heap].things
 		if Items.count(things,"log")>0 and Items.count(bag,"log")<2:out.append(offer("haul","OMUZLA","Tomruk",things))
 		if things.size()>1 or things[0].id!="log":out.append(offer("look","BAK","Ceset" if piles[heap].has("who") else "Yerdekiler",things))
+	out.append_array(cars.offers(p))
 	out.append_array(works.tree_offers(p))
 	var place=place_at_hand(p)
 	if not place.is_empty():
@@ -536,6 +553,8 @@ func find_offers()->Array:
 		else:
 			if not state.things.is_empty():out.append(offer("look","BAK",kind[0],state.things))
 			if place[0]!="bin" and place[0]!="boat":out.append(offer("in","GİR",kind[0],place))
+		if place[0]=="car":out.append(offer("bonnet","KAPUT","Parça sök",cars.wreck_of(place)))
+		if place[0]=="station" and cars.can_pump():out.append(offer("mechanic","YAKIT ÇEK","Yer altı deposu",{"act":"off","part":"tank","place":place}))
 	match water_at_hand(p):
 		"fresh":
 			out.append(offer("drink","İÇ","Su bulanık","lake"))
@@ -662,8 +681,24 @@ const WORK:={"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4
 # Starts something. Quick things happen at once.
 func start(what:String,arg=null,text:=""):
 	if over!="" or body.asleep:return
-	if Items.count(bag,"log")>0 and what in works.TWO_HANDS:put_down_logs()
+	if Items.burden(bag)>0. and what in works.TWO_HANDS:put_down_logs()
 	match what:
+		"board":
+			stop()
+			game.board_car(arg)
+			return
+		"bonnet":
+			stop()
+			game.hud.life_screen.show_car(arg)
+			return
+		"boot":
+			stop()
+			cars.claim(arg)
+			game.hud.life_screen.open_list(arg.trunk,"Bagaj")
+			return
+		"stow":
+			stow(arg)
+			return
 		"haul":
 			haul(arg)
 			return
@@ -983,6 +1018,21 @@ func drop(item:Dictionary):
 	Items.put(piles[heap].things,item)
 	redraw_heaps()
 
+# Into the boot of the car beside him.
+const BOOT:=160.
+func stow(item:Dictionary):
+	var c=cars.nearest(here(),1.4)
+	if c==null:return
+	if Items.weight(c.trunk)+Items.weight([item])>BOOT:
+		say("Bagaj dolu")
+		return
+	cars.claim(c)
+	for k in bag.size():
+		if is_same(bag[k],item):
+			bag.remove_at(k)
+			break
+	Items.put(c.trunk,item)
+
 # One thing, or as much of it as can be carried, out of a list into the bag.
 func take_from(list:Array,item:Dictionary)->bool:
 	var one=Items.DEF[item.id].kg
@@ -994,7 +1044,7 @@ func take_from(list:Array,item:Dictionary)->bool:
 			say("Omzunda yer yok")
 			return false
 	var n=item.n
-	if item.n==1 or item.has("full") or item.has("left"):
+	if item.n==1 or item.has("full") or item.has("left") or Items.DEF[item.id].has("own"):
 		if not fits(item):
 			say("Çantan dolu")
 			return false
@@ -1033,7 +1083,7 @@ func tidy_piles():
 
 func put_down_logs():
 	for i in bag.duplicate():
-		if i.id=="log":drop(i)
+		if Items.DEF[i.id].has("bulky"):drop(i)
 	game.fx.play_sound("wood",.2,.6)
 
 # Several things at once onto the ground.
@@ -1289,11 +1339,11 @@ func step(dt:float,stick:Vector2,quick:bool):
 		if home.is_empty():stop()
 		elif in_lean() and stick.length()>.6 and doing.is_empty():step_out()
 	var free=home.is_empty() and doing.is_empty() and not body.asleep and not resting and m.weight.lie+m.weight.sit<.4
-	var logs=Items.count(bag,"log")
-	var run=quick and logs==0 and not body.winded and body.breath>.02 and body.leg()<.55
+	var logs=Items.burden(bag)
+	var run=quick and logs<=0. and not body.winded and body.breath>.02 and body.leg()<.55
 	var carried=load_share()
 	if home.is_empty():
-		walker.step(dt,game,stick if free else Vector2.ZERO,run,body.able()*(1.-.3*carried)*(1.-.22*logs))
+		walker.step(dt,game,stick if free else Vector2.ZERO,run,body.able()*(1.-.3*carried)*maxf(.35,1.-.22*logs))
 		at=walker.hero.p
 	else:walker.going=0.
 	body.breathe(dt,walker.going>2.9,walker.going>.3,carried)
@@ -1319,6 +1369,48 @@ func step(dt:float,stick:Vector2,quick:bool):
 	if unsaved>=SAVE_EVERY:save()
 	show_body(dt)
 
+# At the wheel: the body and the hours go on, the hands are busy.
+func ride(dt:float):
+	time=game.climate.time
+	haste=1.
+	for k in range(notes.size()-1,-1,-1):
+		notes[k][1]-=dt
+		if notes[k][1]<=0.:notes.remove_at(k)
+	game.walker.hero.p=game.sim.p
+	at=game.sim.p
+	body.breathe(dt,false,false,0.)
+	owed+=dt
+	if owed>=.1:
+		var h=owed/HOUR
+		owed=0.
+		live(h)
+	if not driving():return
+	look-=dt
+	if look<=0.:
+		look=1.
+		look_around()
+	sense-=dt
+	if sense<=0.:
+		sense=.3
+		forage.refresh(here())
+		cars.look_out()
+		var hard=[]
+		for f in fires.list:hard.append(Vector3(f.p.x,f.p.y,.3))
+		hard.append_array(shelters.discs())
+		hard.append_array(builds.discs(here()))
+		hard.append_array(cars.discs(here(),cars.driving))
+		game.sim.extra=hard
+	unsaved+=dt
+	if unsaved>=SAVE_EVERY:save()
+
+# Thrown against the belt or the wheel.
+func jolted(energy:float):
+	if energy<.3 or dice.randf()>energy*1.3:return
+	var hard=energy>.62
+	body.hurt("chest" if dice.randf()<.55 else ("head" if dice.randf()<.5 else "arm_l"),"deep" if hard and dice.randf()<.3 else ("cut" if dice.randf()<.35 else "bruise"),clampf(energy*.6,.2,.6))
+	body.health-=.32*maxf(0.,energy-.4)
+	say("Çarpmada yaralandın",5.)
+
 # What is around him: plants, things to do, things in the way, a roof.
 func feel():
 	forage.refresh(here())
@@ -1327,6 +1419,9 @@ func feel():
 	for f in fires.list:game.walker.extra.append(Vector3(f.p.x,f.p.y,.38))
 	game.walker.extra.append_array(shelters.discs())
 	game.walker.extra.append_array(builds.discs(here()))
+	cars.look_out()
+	cars.show_near(here())
+	game.walker.extra.append_array(cars.discs(here()))
 	dry=0. if up_high() else (1. if house.inside else builds.cover_at(here()))
 	var walls=builds.room_at(here())
 	indoors=0. if walls.is_empty() or up_high() else walls.closed*walls.roofed
@@ -1339,18 +1434,21 @@ func live(h:float):
 	works.burn(h)
 	builds.age(h/24.,h*maxf(0.,game.climate.severe-.2))
 	builds.tick(h,here())
+	cars.rest(h)
 	if body.asleep:body.rest(h,bed())
 	for e in body.tick(h,around(),watts()):
 		match e[0]:
 			"die":
 				die(e[1])
 				return
-			"faint":faint(e[1])
+			"faint":
+				if driving():game.change_seat(false)
+				faint(e[1])
 			"note":say(e[1])
 			"ill":say(ILL[e[1]],7.)
 			"well":say(WELL[e[1]],6.)
 			"cough":
-				if not body.asleep:game.walker.motion.act("cough",1.2)
+				if not body.asleep and not driving():game.walker.motion.act("cough",1.2)
 				game.fx.play_sound("cough",.25+.35*e[1],.97)
 			"sick":
 				if body.asleep and not fainted:wake("Miden bulanarak uyandın")
@@ -1440,7 +1538,7 @@ func redraw_heaps():
 
 # Materials of the dead lit like everything else.
 func lit()->Array:
-	var out=house.lit()
+	var out=house.lit()+cars.materials()
 	for h in heaps.values():
 		if h.has_meta("figure"):out.append(h.get_meta("figure").material)
 	return out

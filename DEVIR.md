@@ -5,9 +5,9 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 16 TestFlight’ta aktif.** 22 Aralık 2026 saat 02.28’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #14](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50921564820), `macos-26`, tek deneme. Kaynak `main` dalındaki `d581808`; 1–8. aşamaların hepsi içinde. Build 16'yı tekrar gönderme, sonraki numara 17.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 405 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için dört parçayı aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life` (en uzunu ~25 sn). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 442 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için dört parçayı aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life` (en uzunu ~25 sn). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
-- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), `YOL_HARITASI.md`. Hepsi aşağıda.
+- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 16'dan sonra main'de, TestFlight'a henüz gönderilmedi:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
@@ -16,7 +16,23 @@
 
 1. **Build 17 (onay gerekir).** Gelince oyuncudan ilk dakikanın "en uzun" değerini tekrar iste. Build 16'da 231 ms idi.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
-3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–5 bitti, sıradaki Güncelleme 6 (araba).
+3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–6 bitti, sıradaki Güncelleme 7 (av ve balık).
+
+### Güncelleme 6 — Araba
+
+Hayatta kalmada araba artık var, ama bulunduğu hâliyle hiçbiri yürümez. Serbest sürüş aynı kaldı.
+
+- **Araba mekaniği (`drive/mechanic.gd`):** arabanın hâli tek bir sözlüktür, oyundan bağımsız sınanır. Akü (ömür ve doluluk), kayış, yağ, su ve antifriz, yakıt ve bayatlığı, dört lastik (diş ve hava), farlar, motor, kontak. `crank` marşı, `bump` vurdurmayı, `run` yolda aşınmayı, `sit` duran arabanın başına geleni hesaplar.
+- **Kurallar:** soğukta akü az verir, yağ koyulaşır, marş zor basar. Kayış koparsa su kaynar ve akü dolmaz. Yağsız motor kendini yer. Antifrizsiz su −5'te radyatörü çatlatır. Farlar dolu aküyü yaklaşık 5,5 oyun saatinde bitirir. Yakıt bekledikçe bayatlar.
+- **Nerede:** `places` içinde `["runner", nokta, [], yön]`. Şehirde yaklaşık 1.300 hurdaya 14 tane düşer (`Street.runner`), köy ve kasabada `chunk.left_behind` seyrek olarak yol kenarına koyar. Her birinde ortalama dört beş şey eksiktir, lastiğin biri hep yoktur. Kalan bütün arabalar hurdadır; **KAPUT** ile parçaları sökülür.
+- **Arabaları tutan yer (`life/cars.gd`, `life.cars`):** el sürülen araba `list` içine geçer ve bırakıldığı yerde kalır. En yakındaki `game.car` ile çizilir (far, ses ve ezik onundur), iki tanesi daha onun kopyasıdır (`coupe.copy`). Boya ve pas `car.gdshader` içindeki `coat` ve `dust`.
+- **İşler:** hepsi `works` içindeki tek `mechanic` işidir, oyun saatiyle sürer. Anahtar takımı, kriko, pompa, hortum ve bidon ister. Akü kucakta, lastik omuzda taşınır (`Items.burden`). İstasyonların yer altı deposundan hortum ve bidonla yakıt çekilir.
+- **Direksiyonda:** **MARŞ/KAPAT** düğmesi; yakıt, akü ve ısı göstergesi. Beden ve saat işlemeye devam eder (`life.ride`), sıcak motor kabini ısıtır, sert çarpma yaralar. Oyuncunun yapısına çarpmak onu yıpratır: çit kırılır, kazık sur dayanır (`builds.rammed`).
+- **`drive/handling.gd`:** `power` (motorun gücü, kapalıyken 0), `flats` (inik ya da eksik lastik), `extra` (oyuncu yapıları ve diğer arabalar). Serbest sürüşte 1, 0 ve boş kalmalı; `cars.leave()` geri koyar.
+- **Kayıt:** `cars` anahtarı (`list`, `gone`, `wrecks`, `tanks`). Yüklenen arabanın motoru kapalıdır.
+- **Testler (`tests/cars.gd`):** mekanik tek başına; ardından oyunda dokunarak bir arabanın bütün parçaları takılır, çalıştırılır, sürülür, farı açık bırakılır, kaydedilir. Parçalar eldeyken işin kendisi yaklaşık 2,7 oyun saati sürüyor; asıl süre parçaları bulmaktır ve **baştan sona oynanarak ölçülmedi.**
+- **Ölçüm (masaüstü):** kare p95 2,1–2,5 ms, en uzun 6,8 ms; parmak izi 1863876281, değişmedi. Köye araç koyan adım parça başına 0,013 ms. **Telefonda denenmedi.**
+- **Bilinen sınırlar:** aynı anda en çok üç onarılabilir araba çizilir. Bulunan arabaların hepsi aynı kupedir, renkleri değişir. Hurdadan sökülen parçanın yeri dışarıdan görünmez.
 
 ### Güncelleme 5 — Gerçekçi dünya
 
@@ -32,7 +48,7 @@ Dünya baştan dağıtıldı: şehirler nadir ve büyük, binaların içine giri
 - **Testler (`tests/town.gd`):** 52 binanın bütün odalarına girilebilir, 1.613 dolabın 33'ü dışında hepsine ulaşılır; şehir 15 dakikadan uzun; 182 sokağın 178'inde girilebilir bina var (kalan dördü su kıyısında ya da boş). `tests/life.gd` gerçek yürüyüşle kapı, merdiven, dolap, yatak ve üst katta kayıt dener.
 - **Denge denemesi:** `tests/night.gd` dört mevsimde de ilk geceyi sağ atlattı. İlkbaharda yağmur yüzünden ateş 20. denemede tuttu, iç sıcaklık 34,6'ya indi.
 - **Ölçüm (masaüstü):** `bench.gd` artık şehrin içinden de geçer. Kare p95 2,1–2,3 ms, en uzun 5,2 ms; parça üretimi ortanca 49 ms (iş parçacığında), şehir merkezinde en çok ~205 ms. Dünya parmak izi 1863876281. Çizilen üçgen: sık orman ~230.000, şehir merkezi ~70.000, bataklık ~84.000. **Telefonda ölçülmedi; ilk bakılacak yer sık orman.**
-- **Bilinen sınırlar:** dağda karakter nadiren (%1) sırtın ardında kalır. Arabanın oyuncu yapılarına çarpması Güncelleme 6'da.
+- **Bilinen sınırlar:** dağda karakter nadiren (%1) sırtın ardında kalır. Arabanın oyuncu yapılarına çarpması Güncelleme 6'da geldi.
 
 ### Güncelleme 4 — İnşaat
 

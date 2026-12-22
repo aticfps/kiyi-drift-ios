@@ -1,0 +1,642 @@
+extends Node3D
+# Cars in survival. Nearly all are wrecks to take parts from; one in many can be brought
+# back with a battery, tyres, a belt, oil, water and fuel found elsewhere.
+# drive/mechanic.gd knows how each part ages and what it does; this keeps the cars, shows
+# those near, and does the work on them. The nearest one is game.car, so lamps, sounds and
+# dents are the driving game's own; others close by are copies of its meshes.
+const L=preload("res://world/land.gd")
+const Items=preload("res://life/items.gd")
+const Loot=preload("res://life/loot.gd")
+const Mechanic=preload("res://drive/mechanic.gd")
+const Coupe=preload("res://drive/coupe.gd")
+const PAINTS:=["fff8e9","c9563f","4f7d8c","d8b45a","6f8a5c","8c8f96"]
+const SHOWN:=95.
+const COPIES:=2
+const CAN:=10.
+const TOOLS:={"wrench":"anahtar takımı","jack":"kriko","hose":"hortum","pump":"pompa","canister":"bidon"}
+
+var life
+var game
+# Cars somebody has laid hands on, wherever they stand now.
+var list=[]
+# Where they stood at first: Vector2i -> true.
+var gone={}
+# Wrecks already opened: Vector2i -> car.
+var wrecks={}
+# Fuel left under filling stations: Vector2i -> litres.
+var tanks={}
+# Untouched ones in the loaded chunks: Vector2i -> car, made from their place alone.
+var fresh={}
+var seen_version:=-1
+# At the wheel of this one; null on foot.
+var driving=null
+# The one game.car stands for.
+var shown=null
+var copies=[]
+# The one whose bonnet is open.
+var open=null
+var key_wait:=0.
+var from:=Vector2.ZERO
+var since:=0.
+var tokens={}
+
+func setup(to):
+	life=to
+	game=to.game
+
+func clear():
+	list=[]
+	gone={}
+	wrecks={}
+	tanks={}
+	fresh={}
+	seen_version=-1
+	driving=null
+	shown=null
+	open=null
+	for c in copies:c.hide()
+
+# Hands the car back to the free drive.
+func leave():
+	clear()
+	game.sim.power=1.
+	game.sim.flats=[0.,0.,0.,0.]
+	game.sim.extra=[]
+	game.car.dress(Color(PAINTS[0]),0.,[0.,0.,0.,0.])
+	game.lights.state=game.lights.LOW_BEAM
+
+func pack()->Dictionary:
+	if driving!=null:store()
+	elif shown!=null and shown in list:shown.beam=game.lights.state
+	return {"list":list,"gone":gone,"wrecks":wrecks,"tanks":tanks}
+
+func unpack(from_:Dictionary):
+	clear()
+	list=from_.get("list",[])
+	gone=from_.get("gone",{})
+	wrecks=from_.get("wrecks",{})
+	tanks=from_.get("tanks",{})
+	for c in list:c.on=false
+
+static func key_of(p:Vector2)->Vector2i:
+	return Vector2i(roundi(p.x*2.),roundi(p.y*2.))
+
+static func dice(p:Vector2,salt:int)->RandomNumberGenerator:
+	return Loot.dice(p,salt)
+
+# --- Which cars there are ---------------------------------------------------------------
+
+func all()->Array:
+	return list+fresh.values()
+
+func look_out():
+	if seen_version==game.scene.version:return
+	seen_version=game.scene.version
+	var now={}
+	for k in game.scene.chunks:
+		for q in game.scene.chunks[k].places:
+			if q[0]!="runner":continue
+			var key=key_of(q[1])
+			if gone.has(key):continue
+			if fresh.has(key):
+				now[key]=fresh[key]
+				continue
+			var c=Mechanic.find(dice(q[1],61),q[1],q[3])
+			c.trunk=Loot.draw(dice(q[1],62),Loot.CAR,dice(q[1],63).randi_range(0,2),life.time)
+			c.seen=life.time
+			now[key]=c
+	fresh=now
+
+# From now on it is remembered.
+func claim(c:Dictionary):
+	if c.has("wreck"):
+		wrecks[key_of(c.p)]=c
+		return
+	if list.any(func(o):return is_same(o,c)):return
+	gone[key_of(c.p)]=true
+	fresh.erase(key_of(c.p))
+	list.append(c)
+
+func gap(c:Dictionary,p:Vector2)->float:
+	var way=Vector2.UP.rotated(c.yaw)
+	return p.distance_to(c.p+way*clampf((p-c.p).dot(way),-1.4,1.4))-1.
+
+func nearest(p:Vector2,reach:float):
+	var best=null
+	for c in all():
+		var d=gap(c,p)
+		if d<reach:
+			reach=d
+			best=c
+	return best
+
+# What the walker runs into.
+func discs(p:Vector2,but=null)->Array:
+	var out=[]
+	for c in all():
+		if is_same(c,but) or c.p.distance_squared_to(p)>900.:continue
+		var way=Vector2.UP.rotated(c.yaw)
+		for t in [-1.42,-.71,0.,.71,1.42]:out.append(Vector3((c.p+way*t).x,(c.p+way*t).y,.94))
+	return out
+
+# --- Showing them -----------------------------------------------------------------------
+
+static func sag(c:Dictionary)->Array:
+	return c.tyres.map(func(t):return .2 if t==null else .1*smoothstep(.45,.05,t.air))
+
+func dress(node,c:Dictionary):
+	var bare=[]
+	for t in c.tyres:bare.append(t==null)
+	var dust=clampf(.25+.6*c.damage,0.,.8) if c in list else .75
+	node.dress(Color(PAINTS[c.paint]),dust,sag(c),bare)
+	node.panels.dents=c.dents
+	node.panels.toe=c.toe
+	node.panels.upload()
+
+func stand(node,c:Dictionary):
+	dress(node,c)
+	node.show()
+	node.pose(c.p,c.yaw,0.,0.,0.,0.,.01,true)
+	node.reset_physics_interpolation()
+	node.body.reset_physics_interpolation()
+
+# The sim takes over the state of a car.
+func load_sim(c:Dictionary):
+	var sim=game.sim
+	sim.reset(c.p,c.yaw)
+	sim.damage=c.damage
+	sim.engine=c.engine
+	sim.lamps=c.lamps
+	sim.tails=c.tails
+	sim.corners=c.corners
+	sim.lamp_bend=c.bend
+	sim.pull=c.pull
+	sim.power=0.
+	sim.flats=Mechanic.flats(c)
+	game.lights.state=c.beam
+
+func store():
+	var c=driving
+	var sim=game.sim
+	c.p=sim.p.snappedf(.01)
+	c.yaw=snappedf(sim.yaw,.001)
+	c.damage=sim.damage
+	c.pull=sim.pull
+	c.beam=game.lights.state
+	c.dents=game.car.panels.dents
+	c.toe=game.car.panels.toe
+
+func show_near(p:Vector2):
+	if driving!=null:return
+	var near=all().filter(func(c):return c.p.distance_to(p)<SHOWN)
+	near.sort_custom(func(a,b):return a.p.distance_squared_to(p)<b.p.distance_squared_to(p))
+	var first=null if near.is_empty() else near[0]
+	# It keeps standing for the same one unless another is clearly nearer.
+	if shown!=null and first!=null and near.any(func(c):return is_same(c,shown)) and shown.p.distance_to(p)<first.p.distance_to(p)+4.:first=shown
+	if not is_same(first,shown):
+		if shown!=null:shown.beam=game.lights.state
+		shown=first
+		if shown==null:game.car.hide()
+		else:
+			catch_up(shown)
+			load_sim(shown)
+			stand(game.car,shown)
+	var k=0
+	for c in near:
+		if is_same(c,shown) or k>=COPIES:continue
+		if copies.size()<=k:
+			var node=Coupe.new()
+			add_child(node)
+			node.copy(game.car)
+			copies.append(node)
+		var node=copies[k]
+		if not node.visible or not is_same(node.stands_for,c):
+			node.stands_for=c
+			catch_up(c)
+			stand(node,c)
+		k+=1
+	for i in range(k,copies.size()):
+		copies[i].hide()
+		copies[i].stands_for=null
+
+func redraw(c:Dictionary):
+	if is_same(c,shown):
+		game.sim.flats=Mechanic.flats(c)
+		stand(game.car,c)
+	for node in copies:
+		if node.visible and is_same(node.stands_for,c):stand(node,c)
+
+func materials()->Array:
+	var out=[]
+	for c in copies:
+		if c.visible:out.append(c.panels.material)
+	return out
+
+# Whether the headlights of the nearest car have current.
+func current()->float:
+	if shown==null or shown.battery==null:return 0.
+	return smoothstep(0.,.1,shown.battery.charge)
+
+# Days that went by without anyone near.
+func catch_up(c:Dictionary):
+	var days=life.time-c.seen
+	if days<.02:return
+	var cold=1e9
+	var climate=game.climate
+	var chill=L.cold(c.p)
+	# The hour before sunrise of each night, at most a season of them.
+	for k in range(maxi(ceili(c.seen-.2),floori(life.time)-8),floori(life.time)+1):cold=minf(cold,climate.mean_air(k+.2)-(chill-climate.MIDDLE)/climate.DEGREE-5.)
+	Mechanic.sit(c,days,climate.air_at(chill),cold)
+	c.seen=life.time
+
+# --- On foot ----------------------------------------------------------------------------
+
+func has(id:String)->bool:
+	if life.has(id):return true
+	return life.builds.stock(id,life.here())>0
+
+# The actual thing, from the bag or a heap close by: [list it is in, it], or empty.
+func thing(id:String,better:Callable=func(_i):return 0.)->Array:
+	var best=[]
+	var most=-1e9
+	for things in life.builds.around(life.here()):
+		for i in things:
+			if i.id==id and better.call(i)>most:
+				most=better.call(i)
+				best=[things,i]
+	return best
+
+func spend(found:Array):
+	for k in found[0].size():
+		if is_same(found[0][k],found[1]):
+			found[0][k].n-=1
+			if found[0][k].n<=0:found[0].remove_at(k)
+			break
+	life.tidy_piles()
+
+func give(item:Dictionary):
+	if life.fits(item):Items.put(life.bag,item)
+	else:life.leave_at(life.here(),[item])
+
+func offers(p:Vector2)->Array:
+	var out=[]
+	var c=nearest(p,1.15)
+	if c==null:return out
+	out.append(life.offer("board","BİN","Araba",c))
+	out.append(life.offer("bonnet","KAPUT",Mechanic.missing(c,air_at(c)) if c in list else "Parçalara bak",c))
+	out.append(life.offer("boot","BAGAJ","%d eşya"%c.trunk.size() if not c.trunk.is_empty() else "Boş",c))
+	return out
+
+# A wreck in reach (see life.place_at_hand), opened for its parts.
+func wreck_of(place:Array)->Dictionary:
+	var key=key_of(place[1])
+	if wrecks.has(key):return wrecks[key]
+	if not fresh_wrecks.has(key):
+		if fresh_wrecks.size()>40:fresh_wrecks.clear()
+		fresh_wrecks[key]=Mechanic.wreck(dice(place[1],64),place[1])
+	return fresh_wrecks[key]
+var fresh_wrecks={}
+
+func air_at(c:Dictionary)->float:
+	return game.climate.air_at(L.cold(c.p))
+
+func tank_of(place:Array)->float:
+	var key=key_of(place[1])
+	if not tanks.has(key):
+		var r=dice(place[1],65)
+		return snappedf(r.randf_range(8.,45.),.1) if r.randf()<.55 else 0.
+	return tanks[key]
+
+# --- Work on them -----------------------------------------------------------------------
+
+# Everything that can be done to a car, by part, for the panel:
+# {"part","text","sub","acts":[[label,act]]}. The sub text says what is lacking.
+func rows(c:Dictionary)->Array:
+	var out=[]
+	var old=c.has("wreck")
+	var tool=has("wrench")
+	var row=func(part:String,icon:String,text:String,sub:String,acts:Array):
+		if not tokens.has(part):tokens[part]={"id":icon,"n":1}
+		tokens[part].id=icon
+		out.append({"token":tokens[part],"text":text,"sub":sub,"acts":acts.map(func(a):return [a[0],"mechanic",{"act":a[1],"car":c,"part":part}])})
+	var need="" if tool else "anahtar takımı gerek"
+	# Battery.
+	var spare=thing("battery",func(i):return i.health*(.3+i.charge))
+	if c.battery!=null:
+		var b=c.battery
+		row.call("battery","battery","Akü  %%%d dolu"%roundi(b.charge*100.),need if need!="" else grade_battery(b),[["SÖK","off"]] if tool else [])
+	elif not old:row.call("battery","battery","Akü yok",need if need!="" else ("yanında var" if not spare.is_empty() else "tamirhanede ya da hurdada ara"),[["TAK","fit"]] if tool and not spare.is_empty() else [])
+	# Belt.
+	var strap=thing("belt",func(i):return i.wear)
+	if c.belt>0.:row.call("belt","belt","Kayış  %s"%Mechanic.grade(c.belt),need if need!="" else "su pompasını ve şarjı çevirir",[["SÖK","off"]] if tool else [])
+	elif not old:row.call("belt","belt","Kayış yok" if c.belt<0. else "Kayış kopuk",need if need!="" else ("yanında var" if not strap.is_empty() else "başka bir arabadan sök"),[["TAK","fit"]] if tool and not strap.is_empty() else [])
+	# Oil.
+	var can=thing("oil",func(i):return i.vol)
+	var sump=[]
+	if not old and not can.is_empty() and c.oil<Mechanic.OIL-.1:sump.append(["DÖK","fit"])
+	if old and c.oil>.2 and tool:sump.append(["BOŞALT","off"])
+	if not old or c.oil>.2:row.call("oil","oil","Motor yağı  %.1f / %d L"%[c.oil,Mechanic.OIL],need if old and need!="" else ("yağsız motor yanar" if c.oil<.9 else ""),sump)
+	if not old:
+		# Water.
+		var acts=[]
+		if c.water<Mechanic.WATER-.1:
+			if life.has("dirty_water") or life.has("clean_water"):acts.append(["SU KOY","fit"])
+			if not thing("antifreeze").is_empty():acts.append(["ANTİFRİZ","glycol"])
+		var frost="çatlak: su tutmaz" if c.leak else "%d dereceye kadar donmaz"%roundi(Mechanic.freezes(c)) if c.water>.5 else "su şişesiyle doldurulur"
+		if c.leak and tool:acts=[["ONAR","weld"]]
+		row.call("water","water","Radyatör  %.1f / %d L"%[c.water,Mechanic.WATER],frost,acts)
+	# Tyres.
+	for i in 4:
+		var t=c.tyres[i]
+		var name=["Sol ön","Sol arka","Sağ ön","Sağ arka"][i]
+		var lift="" if tool and has("jack") else "anahtar takımı ve kriko gerek"
+		if t==null:
+			if old:continue
+			var wheel=thing("tyre",func(k):return k.wear+k.air*.2)
+			row.call("tyre%d"%i,"tyre","%s lastik yok"%name,lift if lift!="" else ("yanında var" if not wheel.is_empty() else "hurdalardan sök"),[["TAK","fit"]] if lift=="" and not wheel.is_empty() else [])
+			continue
+		var acts=[]
+		if not old:
+			if t.wear<=.02:pass
+			elif t.air<.9 and has("pump"):acts.append(["ŞİŞİR","pump"])
+			if t.air<=.12 and has("patch"):acts.push_front(["YAMA","patch"])
+		if lift=="":acts.append(["SÖK","off"])
+		row.call("tyre%d"%i,"tyre","%s lastik  %s"%[name,Mechanic.grade(t.wear)],("inik" if t.air<.3 else "havası %%%d"%roundi(t.air*100.))+("" if lift=="" else ", sökmek için kriko"),acts)
+	# Fuel.
+	var acts=[]
+	var jug=thing("canister",func(i):return i.get("petrol",0.))
+	var room=thing("canister",func(i):return CAN-i.get("petrol",0.))
+	if not old and not jug.is_empty() and jug[1].get("petrol",0.)>.1:acts.append(["DOLDUR","fit"])
+	if c.fuel>.2 and has("hose") and not room.is_empty() and room[1].get("petrol",0.)<CAN-.2:acts.append(["ÇEK","off"])
+	if not old or c.fuel>.2:row.call("fuel","canister","Yakıt  %.1f L"%c.fuel,("bayat" if c.stale>.5 else "")+(", " if c.stale>.5 and acts.is_empty() else "")+("bidon ve hortum gerek" if acts.is_empty() else ""),acts)
+	# Lamps.
+	for i in 2:
+		if c.lamps[i]>.25:
+			if old:row.call("lamp%d"%i,"lamp",["Sol far","Sağ far"][i],need,[["SÖK","off"]] if tool else [])
+		elif not old:row.call("lamp%d"%i,"lamp",["Sol far kırık","Sağ far kırık"][i],need if need!="" else ("yanında var" if has("lamp") else "hurdalardan sök"),[["TAK","fit"]] if tool and has("lamp") else [])
+	if not old:
+		row.call("engine","wrench","Motor  %%%d sağlam"%roundi((1.-c.engine)*100.),need if need!="" else ("bakım 1 L yağ ister" if c.engine>.12 else ""),[["BAKIM","weld"]] if tool and c.engine>.12 and not can.is_empty() else [])
+		if not c.wired:row.call("key","wrench","Kontak kilitli","bıçak ya da anahtar takımı gerek" if not (tool or life.works.power("knife")>0.) else "telleri birleştir",[["DÜZ KONTAK","fit"]] if tool or life.works.power("knife")>0. else [])
+	return out
+
+static func grade_battery(b:Dictionary)->String:
+	return "%s, ömrü %%%d"%["boş" if b.charge<.12 else ("zayıf" if b.charge<.4 else "iyi"),roundi(b.health*100.)]
+
+# Game hours of one job.
+func hours_of(arg:Dictionary)->float:
+	match arg.part.left(4):
+		"batt":return .3
+		"belt":return .7
+		"oil":return .15 if arg.act=="fit" else .4
+		"wate":return .1 if arg.act!="weld" else 1.6
+		"tyre":return {"pump":.2,"patch":.4}.get(arg.act,.5)
+		"fuel":return .08 if arg.act=="fit" else .3
+		"lamp":return .3
+		"engi":return 2.5
+		"key":return .5
+		"tank":return .4
+	return .2
+
+func finish(arg:Dictionary):
+	if arg.part=="tank":
+		pump_out(arg)
+		return
+	var c=arg.car
+	claim(c)
+	if not c.has("wreck") and is_same(c,shown):c.beam=game.lights.state
+	var part=arg.part
+	var fit=arg.act=="fit"
+	var word=""
+	match part.left(4):
+		"batt":
+			if fit:
+				var b=thing("battery",func(i):return i.health*(.3+i.charge))
+				if b.is_empty():return
+				c.battery={"health":b[1].health,"charge":b[1].charge}
+				spend(b)
+				word="Akü takıldı"
+			elif c.battery!=null:
+				give(Items.make("battery",1,c.battery.duplicate()))
+				c.battery=null
+				word="Aküyü söktün: 14 kilo"
+		"belt":
+			if fit:
+				var b=thing("belt",func(i):return i.wear)
+				if b.is_empty():return
+				c.belt=b[1].wear
+				spend(b)
+				word="Kayış takıldı"
+			else:
+				give(Items.make("belt",1,{"wear":c.belt}))
+				c.belt=-1.
+				word="Kayışı söktün"
+		"oil":
+			if fit:
+				var b=thing("oil",func(i):return i.vol)
+				if b.is_empty():return
+				var n=minf(b[1].vol,Mechanic.OIL-c.oil)
+				c.oil+=n
+				b[1].vol-=n
+				if b[1].vol<.05:spend(b)
+				word="Yağ: %.1f litre"%c.oil
+			else:
+				give(Items.make("oil",1,{"vol":Mechanic.round_to(minf(3.,c.oil*.85))}))
+				c.oil=0.
+				word="Yağı boşalttın"
+		"wate":
+			if arg.act=="weld":
+				c.leak=false
+				life.works.wear_out("wrench",6)
+				word="Radyatör artık su tutuyor"
+			elif arg.act=="glycol":
+				var b=thing("antifreeze")
+				if b.is_empty():return
+				b[1].vol-=Mechanic.pour_water(c,b[1].vol,1.)
+				if b[1].vol<.05:spend(b)
+				word="%d dereceye kadar donmaz"%roundi(Mechanic.freezes(c))
+			else:
+				for id in ["dirty_water","clean_water"]:
+					for i in life.bag:
+						if i.id==id:i.full-=Mechanic.pour_water(c,i.full,0.)
+				life.empty_bottles()
+				word="Radyatörde %.1f litre su var"%c.water
+		"tyre":tyre(c,int(part.right(1)),arg.act)
+		"fuel":
+			if fit:
+				var b=thing("canister",func(i):return i.get("petrol",0.))
+				if b.is_empty():return
+				b[1].petrol=maxf(0.,b[1].get("petrol",0.)-Mechanic.pour_fuel(c,b[1].get("petrol",0.),b[1].get("stale",.3)))
+				word="Depoda %.1f litre var"%c.fuel
+			else:c.fuel-=siphon(c.fuel,c.stale)
+		"lamp":
+			var i=int(part.right(1))
+			if fit:
+				if not life.has("lamp") and life.builds.stock("lamp",life.here())<1:return
+				life.builds.spend("lamp",1,life.here())
+				c.lamps[i]=1.
+				c.bend[i]=0.
+				word="Far takıldı"
+			else:
+				c.lamps[i]=0.
+				give(Items.make("lamp"))
+				word="Farı söktün"
+		"engi":
+			var b=thing("oil",func(i):return i.vol)
+			if b.is_empty():return
+			b[1].vol-=1.
+			if b[1].vol<.05:spend(b)
+			c.engine=maxf(.08,c.engine-.22)
+			life.works.wear_out("wrench",8)
+			word="Motor %%%d sağlam"%roundi((1.-c.engine)*100.)
+		"key":
+			c.wired=true
+			word="Kontak hazır, marşa basabilirsin"
+	if part.left(4) in ["batt","belt","tyre","lamp"] and arg.act in ["fit","off"]:life.works.wear_out("wrench",2)
+	if word!="":life.say(word,5.)
+	game.fx.play_sound("panel",.22,1.3)
+	redraw(c)
+	life.unsaved=maxf(life.unsaved,life.SAVE_EVERY-3.)
+	# Back to the open bonnet for the next part.
+	if life.over=="" and open!=null and is_same(open,c):game.hud.life_screen.show_car(c)
+
+func tyre(c:Dictionary,i:int,act:String):
+	match act:
+		"fit":
+			var b=thing("tyre",func(k):return k.wear+k.air*.2)
+			if b.is_empty():return
+			c.tyres[i]={"wear":b[1].wear,"air":b[1].air}
+			spend(b)
+			life.say("Lastik takıldı" if b[1].air>.3 else "Lastik takıldı ama inik: şişir")
+		"off":
+			var t=c.tyres[i]
+			if t==null:return
+			c.tyres[i]=null
+			give(Items.make("tyre",1,t))
+			life.say("Lastiği söktün")
+		"pump":
+			c.tyres[i].air=1.
+			life.say("Lastik sertleşti")
+			life.body.breath=maxf(0.,life.body.breath-.4)
+		"patch":
+			var b=thing("patch")
+			if b.is_empty():return
+			b[1].left-=1
+			if b[1].left<=0:spend(b)
+			c.tyres[i].air=.2
+			life.say("Yama tuttu, şimdi şişir")
+
+# Sucks fuel into the canister with most room. Returns the litres.
+func siphon(there:float,stale:float)->float:
+	var b=thing("canister",func(i):return CAN-i.get("petrol",0.))
+	if b.is_empty():return 0.
+	var had=b[1].get("petrol",0.)
+	var n=minf(there,CAN-had)
+	b[1].stale=Mechanic.round_to((b[1].get("stale",0.)*had+stale*n)/maxf(.01,had+n))
+	b[1].petrol=had+n
+	life.say("%.1f litre yakıt çektin"%n)
+	return n
+
+func pump_out(arg:Dictionary):
+	var there=tank_of(arg.place)
+	tanks[key_of(arg.place[1])]=maxf(0.,there-siphon(there,.45))
+	if there<.2:life.say("Yer altı deposu boş")
+
+func can_pump()->bool:
+	return has("hose") and not thing("canister",func(i):return CAN-i.get("petrol",0.)).is_empty()
+
+# --- At the wheel -----------------------------------------------------------------------
+
+func board(c:Dictionary):
+	claim(c)
+	catch_up(c)
+	if not is_same(c,shown):
+		if shown!=null:shown.beam=game.lights.state
+		shown=c
+		load_sim(c)
+		stand(game.car,c)
+	driving=c
+	since=0.
+	from=c.p
+	key_wait=0.
+	open=null
+
+func get_out():
+	if driving==null:return
+	store()
+	# He takes his foot off and turns the key; what the lamps do is up to him.
+	driving.on=false
+	driving.seen=life.time
+	if driving.beam>0 and current()>0.:life.say("Farlar açık kaldı: akü biter",5.)
+	driving=null
+	game.sim.power=0.
+
+# The key.
+func turn_key():
+	var c=driving
+	if c==null or key_wait>0.:return
+	if c.on:
+		c.on=false
+		key_wait=.4
+		game.fx.play_sound("panel",.1,1.6)
+		return
+	key_wait=1.5
+	var what=Mechanic.crank(c,air_at(c),life.dice.randf())
+	match what:
+		"on":
+			game.fx.play_sound("starter",.6)
+			life.say("Motor çalıştı")
+		"key":life.say("Anahtar yok. Kaputtan düz kontak yap")
+		"none":life.say("Akü yok, hiçbir şey olmuyor")
+		"click":
+			game.fx.play_sound("knap",.25,1.7)
+			life.say("Tık. Akü marşı çeviremiyor")
+		"dry":
+			game.fx.play_sound("starter",.55)
+			life.say("Marş basıyor ama yakıt yok")
+		"slow":
+			game.fx.play_sound("starter",.5,.72)
+			life.say("Marş ağır dönüyor, soğuk ya da akü zayıf")
+		"no":
+			game.fx.play_sound("starter",.55,.95)
+			life.say("Ateşlemedi, bir daha dene")
+
+const TROUBLE:={"belt":"Kayış koptu: su kaynayacak, akü dolmuyor","hot":"Motor hararet yaptı, dur ve soğut","oil":"Yağ bitti, motor kendini yiyor","dry":"Yakıt bitti",
+	"flat":"Lastik indi","weak":"Akü neredeyse bitti","dead":"Akü bitti, motor sustu","ruined":"Motor kilitlendi"}
+
+# Every physics step while driving, after the sim has moved.
+func drive(dt:float,gas:float,velocity:Vector2):
+	var c=driving
+	var sim=game.sim
+	key_wait=maxf(0.,key_wait-dt)
+	if not c.on and gas>0. and Mechanic.bump(c,sim.v.length(),life.dice.randf()):life.say("Vurdurma tuttu, motor çalıştı")
+	since+=dt
+	if sim.energy>0.:
+		var i=(0 if sim.point.x<0. else 2)+(1 if sim.point.y>0. else 0)
+		if Mechanic.strike(c,i,sim.energy,life.dice.randf()):life.say(TROUBLE.flat)
+		if sim.energy>.35 and sim.point.y< -1. and life.dice.randf()<sim.energy*.5:c.leak=true
+		life.jolted(sim.energy)
+		if sim.extra.has(sim.struck):life.builds.rammed(Vector2(sim.struck.x,sim.struck.y),sim.energy)
+	if since<.2:return
+	# The rest by fifths of a second.
+	var h=since/life.HOUR
+	since=0.
+	var km=sim.p.distance_to(from)/1000.
+	from=sim.p
+	c.engine=maxf(c.engine,sim.engine)
+	var lamps=0. if game.lights.state==0 else (1. if game.lights.state==1 else 1.2)
+	for what in Mechanic.run(c,h,km,maxf(0.,gas),clampf(sim.ground.y*.3,0.,1.),air_at(c),lamps*float(c.lamps[0]>.25 or c.lamps[1]>.25)):life.say(TROUBLE[what],6.)
+	sim.engine=c.engine
+	sim.power=Mechanic.power(c)
+	sim.flats=Mechanic.flats(c)
+	var now=sag(c)
+	if now!=game.car.sag:game.car.sag=now
+	c.seen=life.time
+
+# On foot: what the parked one with its lamps on loses.
+func rest(h:float):
+	if driving!=null or shown==null:return
+	if not list.any(func(c):return is_same(c,shown)):return
+	Mechanic.cool(shown,h,air_at(shown))
+	shown.seen=life.time
+	if game.lights.state>0 and shown.battery!=null:
+		shown.battery.charge=maxf(0.,shown.battery.charge-h/Mechanic.LAMP_HOURS/maxf(.1,shown.battery.health))

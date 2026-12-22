@@ -1,5 +1,6 @@
 extends Node
 const BANK={
+	"starter":preload("res://art/starter.ogg"),
 	"panel":preload("res://art/panel.ogg"),
 	"dent":preload("res://art/dent.ogg"),
 	"grind":preload("res://art/grind.ogg"),

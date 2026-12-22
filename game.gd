@@ -281,6 +281,10 @@ func start_life(fresh:bool):
 	sim.reset(p,0.)
 	scene.update(p,70.)
 	car.hide()
+	life.cars.shown=null
+	life.cars.look_out()
+	life.cars.show_near(p)
+	walker.extra.append_array(life.cars.discs(p))
 	life.go_in(p)
 	walker.start(self,p)
 	walker.dusted=0.
@@ -375,7 +379,12 @@ func _physics_process(dt):
 		return
 	controls()
 	var velocity=sim.v
+	if life.on and sim.power<=0. and gas>0. and life.cars.driving.on==false and sim.forward_speed<.5:gas=0.
 	sim.step(dt,gas,steer,braking)
+	if life.on:
+		life.cars.drive(dt,gas,velocity)
+		life.ride(dt)
+		if walker.active:return
 	engine_audio.tick(dt,sim,gas,night(),false)
 	if sim.hit>.45:
 		var object=scene.settlement.entries.get(sim.struck)
@@ -449,8 +458,9 @@ func storm_damage(dt:float):
 				fx.play_sound("wood",.1+.55*near,.44)
 				fx.play_sound("panel",.05+.4*near*near,.42)
 				shake=maxf(shake,.1*near*near)
-				if life.on:life.struck(e[1],e[3])
-				elif not walker.active:crushed(e[1],e[3])
+				if walker.active:
+					if life.on:life.struck(e[1],e[3])
+				else:crushed(e[1],e[3])
 
 # A trunk that comes down on the car. It cannot be aimed there, only driven under.
 func crushed(from:Vector2,to:Vector2):
@@ -775,6 +785,9 @@ func on_action(what:String):
 		fx.play_sound("panel",.05,2.6)
 		hud.queue_redraw()
 		return
+	if what=="key":
+		if life.driving():life.cars.turn_key()
+		return
 	hud.reset_input()
 	if what=="restart" and walker.active:what="board"
 	match what:
@@ -921,6 +934,11 @@ func step_on_foot(dt):
 	view_on_foot(dt)
 	hud.queue_redraw()
 
+# Survival: into this very car.
+func board_car(c:Dictionary):
+	life.cars.board(c)
+	change_seat(true)
+
 func change_seat(boarding):
 	hud.reset_input()
 	fx.reset()
@@ -937,7 +955,15 @@ func change_seat(boarding):
 	else:
 		dust.clear()
 		hud.mode="foot"
-		walker.start(self)
+		if life.on:
+			life.cars.get_out()
+			life.time=climate.time
+			walker.extra.assign(life.builds.discs(sim.p)+life.cars.discs(sim.p))
+			walker.start(self,sim.p+Vector2(-2.3,.2).rotated(sim.yaw))
+			engine_audio.silence()
+			life.dress()
+			life.sense=0.
+		else:walker.start(self)
 		view_on_foot(0.,true)
 
 # Step out anywhere once the car has nearly stopped.

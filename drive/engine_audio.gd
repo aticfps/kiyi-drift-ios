@@ -69,7 +69,7 @@ func tick(dt:float,sim,gas:float,night:float,on_foot:bool):
 	var pushing=clampf(gas,0.,1.)*sim.contact*(0. if sim.shift_timer>.04 and sim.shifted!=-1 else 1.)
 	throttle=lerpf(throttle,pushing,1.-exp(-dt*(9. if pushing>throttle else 5.)))
 	var idle=1.-smoothstep(950.,1600.,rpm)
-	var master=(.15+.13*throttle+.05*rpm/sim.REDLINE)*(.6 if sim.misfire else 1.)
+	var master=(0. if sim.power<=0. else 1.)*(.15+.13*throttle+.05*rpm/sim.REDLINE)*(.6 if sim.misfire else 1.)
 	set_gain(loops["idle"],master*sqrt(idle))
 	set_gain(loops["drive"],master*sqrt(1.-idle))
 	# A damaged engine wavers.

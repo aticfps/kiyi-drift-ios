@@ -373,6 +373,7 @@ static func kerb(chunk,town:Dictionary,o:Dictionary,spec:Dictionary,p:Vector2,ya
 	b.tag=old
 
 static func vehicle(chunk,town:Dictionary,rng:RandomNumberGenerator,at:Vector2,yaw:float,rich:float,wear:float):
+	if Street.runner(chunk,at,yaw,.02):return
 	var b=chunk.shadow
 	var old=b.tag
 	b.tag=Vector2(5.,wear)
