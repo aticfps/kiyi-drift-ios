@@ -1,0 +1,30 @@
+Kıyı Drift
+Copyright (c) 2026 aticfps. Tüm hakları saklıdır.
+
+Bu depodaki kaynak kodu, görseller, metinler, modeller, gölgelendiriciler ve
+oyun tasarımı hak sahibine aittir. Hak sahibinin önceden verilmiş yazılı izni
+olmadan bunların tamamı ya da bir bölümü kopyalanamaz, değiştirilemez,
+derlenemez, dağıtılamaz, satılamaz, yayımlanamaz ve başka bir üründe
+kullanılamaz. Deponun herkese açık olması bir kullanım izni vermez.
+GitHub'ın kendi kullanım koşullarının GitHub içinde tanıdığı görüntüleme ve
+çatallama hakları bunun dışındadır.
+
+Aşağıdakiler hak sahibine ait değildir ve kendi koşullarına bağlıdır:
+- README.md içinde adı geçen Freesound kayıtları (CC0 1.0).
+- Godot Engine ve içindeki üçüncü taraf bileşenleri (MIT ve kendi lisansları).
+
+------------------------------------------------------------------------------
+
+Kıyı Drift
+Copyright (c) 2026 aticfps. All rights reserved.
+
+The source code, images, texts, models, shaders and game design in this
+repository belong to the copyright holder. No part of them may be copied,
+modified, compiled, distributed, sold, published or used in another product
+without the holder's prior written permission. Public visibility of this
+repository grants no licence. The rights to view and fork within GitHub that
+GitHub's own terms of service give are not affected.
+
+The following do not belong to the holder and remain under their own terms:
+- The Freesound recordings named in README.md (CC0 1.0).
+- Godot Engine and its third-party components (MIT and their own licences).

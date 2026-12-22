@@ -258,3 +258,7 @@ Son komut yaklaşık 14 saniyelik otomatik sürüşü açar. Normal açılışta
 ### Hava kayıtları
 
 [Light Rain Distant Thunder July 5th 2016, kvgarlic](https://commons.wikimedia.org/wiki/File:Light_Rain_Distant_Thunder_July_5th_2016.wav) · [Freesound 349454](https://freesound.org/people/kvgarlic/sounds/349454/) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Aynı saha kaydından iki kesit alındı. Yağmur için 32–46. saniyeler çapraz geçişle döngüye alındı. Gök gürültüsü için 22–34. saniyelerdeki alçak frekanslar ayrıldı. İkisi de mono 22,05 kHz Ogg Vorbis olarak oyunla birlikte gelir.
+
+## Lisans
+
+Tüm hakları saklıdır, ayrıntı `LICENSE` dosyasında. Yukarıda adı geçen ses kayıtları CC0, Godot Engine MIT lisanslıdır.
