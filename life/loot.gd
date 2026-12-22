@@ -31,6 +31,7 @@ const PLACE:={
 	"fire":["İtfaiye",6.,1,4,.5,{"boots":9,"axe":9,"parka":6,"blanket":9,"bandage":9,"flashlight":7,"gloves":8,"generator":4,"wire":4,"radio":7}],
 	"school":["Okul",6.,1,4,.4,{"paper":12,"bag":9,"sweater":6,"biscuits":6,"cap":4,"bottle":7}],
 	"townhall":["Belediye",6.,1,3,.5,{"paper":12,"tea_bag":8,"lighter":6,"shirt":5,"cologne":5,"radio":5,"letter":5}],
+	"library":["Kütüphane",6.,1,4,.35,{"paper":12,"book":10,"letter":4,"tea_bag":4,"satchel":3,"lighter":3}],
 	"estate":["Çiftlik",6.,2,5,.3,SHED]}
 const HOUSE:=["Ev",5.5,1,4,.45,HOME]
 

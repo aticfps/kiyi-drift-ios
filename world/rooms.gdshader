@@ -7,6 +7,8 @@ render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 // Height of the floor in view, and how far up things are drawn.
 uniform float ground=0.;
 uniform float ceiling=3.;
+// Seen from outside, over walls sawn off at this height (world/cutaway.gd); 0 for inside.
+uniform float stub=0.;
 uniform sampler2D weathering : repeat_enable, filter_linear_mipmap;
 varying vec2 glow;
 void vertex(){
@@ -18,12 +20,12 @@ void fragment(){
 	bool wall=finish>9.5;
 	if(wall)finish-=10.;
 	float up=pos.y-ground;
-	if(up>ceiling)discard;
+	if(up>ceiling || (stub>0. && up>stub))discard;
 	vec3 c=COLOR.rgb;
 	if(wall){
 		vec2 eye=normalize(toward.xz);
 		float ahead=dot(pos.xz-seek.xz,eye);
-		float keep=mix(2.6,.34,smoothstep(-1.5,.1,ahead));
+		float keep=stub>0.?stub:mix(2.6,.34,smoothstep(-1.5,.1,ahead));
 		if(up>keep)discard;
 		// Inside of the cut wall.
 		if(!FRONT_FACING)c=vec3(.13,.12,.11);
@@ -41,10 +43,6 @@ void fragment(){
 		float seam=smoothstep(.44,.5,max(tile.x,tile.y));
 		if(!wall || up<1.35)c*=1.-.2*seam*fade;
 		if(wall && up<1.35)c=mix(c,vec3(.83,.86,.85),.45);
-	}else if(finish>3.5 && finish<4.5){
-		vec2 cell=fract(UV*vec2(1.25,.8))-.5;
-		float arch=step(abs(cell.x),.36)*step(abs(cell.y),.38);
-		c=mix(c*.7,mix(c,vec3(.8,.66,.4),.35*step(.3,abs(cell.x))),arch);
 	}else if(finish>4.5){
 		vec2 slab=abs(fract(UV*1.25)-.5);
 		c*=1.-.14*smoothstep(.46,.5,max(slab.x,slab.y))*fade;
@@ -53,6 +51,8 @@ void fragment(){
 	vec3 fleck=texture(weathering,(pos.xz+pos.yy*1.3)*.31).rgb;
 	c*=.86+.2*stain.r+.1*(fleck.g-.5);
 	if(wall && finish<.5)c*=1.-.24*smoothstep(.56,.75,stain.b);
+	// Nobody is in there: dimmer than the street, so the eye stays with the walker.
+	if(stub>0.)c=mix(c,vec3(dot(c,vec3(.3,.56,.14))),.25)*.7;
 	ALBEDO=c;
 	// Daylight from the windows, and the windows themselves.
 	if(finish>2.5 && finish<3.5){

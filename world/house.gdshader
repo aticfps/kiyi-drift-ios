@@ -12,16 +12,29 @@ uniform int marks=0;
 uniform sampler2D weathering : repeat_enable, filter_linear_mipmap;
 // Somebody is inside: everything from this height up is left out.
 uniform float cut=1e6;
+// Buildings brought down to a stub because they hide the player (world/cutaway.gd):
+// centre, height of the cut and turn, and half their size.
+const int MOST=6;
+uniform int veils=0;
+uniform vec4 veil[MOST];
+uniform vec2 veil_half[MOST];
+// 1 while the cut is solid, 0 once the rooms below are drawn.
+uniform float veil_fill[MOST];
+varying flat int lowered;
+// Where the line of sight meets the cut, in the building's own frame.
+varying vec2 spot;
 // One bit for every door that stands open.
 uniform int ajar=0;
 varying vec3 paint;
 varying vec2 exposure;
 varying float wear;
 varying float roof_snow;
+varying float up_n;
 varying float height_m;
 void vertex(){
 	wear=CUSTOM0.w;
 	height_m=VERTEX.y;
+	up_n=NORMAL.y;
 	vec3 n=abs(NORMAL);
 	vec2 plane=n.y>.55?VERTEX.xz:vec2(n.x>n.z?VERTEX.z:VERTEX.x,VERTEX.y);
 	exposure=plane+mod(MODEL_MATRIX[3].xz,vec2(191.,157.));
@@ -45,6 +58,18 @@ void vertex(){
 	float snow=snow_cover(snow_at(UV2.x),0.);
 	roof_snow=snow*smoothstep(.34,.66,NORMAL.y);
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+	lowered=-1;
+	spot=vec2(0.);
+	for(int k=0;k<MOST;k++){
+		if(k>=veils)break;
+		if(distance(MODEL_MATRIX[3].xz,veil[k].xy)>.3)continue;
+		lowered=k;
+		vec3 q=pos-toward*((pos.y-veil[k].z)/toward.y);
+		vec2 o=q.xz-veil[k].xy;
+		float c=cos(veil[k].w);
+		float s=sin(veil[k].w);
+		spot=vec2(o.x*c+o.y*s,o.y*c-o.x*s);
+	}
 }
 float grain(vec2 cell){
 	vec3 v=fract(cell.xyx*vec3(.1031,.103,.0973));
@@ -54,6 +79,17 @@ float grain(vec2 cell){
 void fragment(){
 	if(!IN_SHADOW_PASS && opened(pos,FRAGCOORD.xy,.9))discard;
 	if(!IN_SHADOW_PASS && pos.y>cut)discard;
+	bool section=false;
+	float rim=0.;
+	if(!IN_SHADOW_PASS && lowered>=0 && pos.y>veil[lowered].z){
+		// The cut is filled where the building stands and see-through beside it.
+		vec2 e=veil_half[lowered]-abs(spot);
+		rim=min(e.x,e.y);
+		if(rim<0.)discard;
+		int cell=(int(FRAGCOORD.y)&3)*4+(int(FRAGCOORD.x)&3);
+		if(rim>=.26 && (SCREEN[cell]+.5)/16.>veil_fill[lowered])discard;
+		section=true;
+	}
 	vec3 col=paint;
 	float finish=UV2.y;
 	if(finish>19.5){
@@ -96,7 +132,7 @@ void fragment(){
 	col=mix(col,grey*vec3(.86,.827,.74),wear*.46);
 	col*=1.-wear*(.11+.34*smoothstep(.54,.75,streak)+.27*wet_base);
 	if(finish<6.5 && (finish<2.5 || finish>3.5)){
-		float peel=smoothstep(.845,.893,stain.g+.5*(fleck.r-.5)+wear*.31);
+		float peel=smoothstep(.875,.93,stain.g+.5*(fleck.r-.5)+wear*.31);
 		vec3 substrate=mix(vec3(.37,.315,.25),vec3(.22,.196,.157),fleck.b);
 		if(finish>5.5 || (finish>3.5 && finish<4.5)){
 			substrate=vec3(.424,.211,.106)*(.65+.57*fleck.b);
@@ -109,10 +145,21 @@ void fragment(){
 			substrate=mix(vec3(.50,.26,.17),vec3(.55,.49,.41),smoothstep(.395,.49,max(seam.x,seam.y)));
 			col=mix(col,substrate,peel*wear*.74);
 		}
-		float moss=smoothstep(.79,.889,blotch+wet*.41+.09*wet_base)*smoothstep(.27,.8,wear);
-		vec3 green=mix(vec3(.133,.181,.081),vec3(.394,.442,.189),fleck.r);
-		col=mix(col,green*(.68+.52*stain.b),moss*.96);
+		// Algae creep up from the ground and hang under the eaves in streaks; only a roof
+		// or a wet foot of a wall grows real cushions of moss.
+		float level_top=smoothstep(.3,.7,up_n);
+		float foot=1.-smoothstep(.05,.95,height_m+.55*(fleck.g-.5));
+		float moss=smoothstep(.86,.97,blotch+wet*.3+.26*foot+.07*level_top)*smoothstep(.27,.8,wear);
+		vec3 green=mix(vec3(.17,.19,.1),vec3(.37,.4,.2),fleck.r)*(.7+.5*stain.b);
+		col=mix(col,green,moss*mix(.62,.82,level_top));
+		col=mix(col,col*vec3(.8,.86,.7),wear*(1.-level_top)*.55*smoothstep(.5,.82,streak+.25*foot));
 	}
 	if(finish>7.5)col*=.7+.54*fleck.g;
 	ALBEDO=mix(col,vec3(.86,.91,.98),roof_snow);
+	if(section){
+		// Sawn walls round a dark inside.
+		vec3 shown=rim<.26?vec3(.43,.4,.35):vec3(.17,.16,.145);
+		ALBEDO=vec3(0.);
+		EMISSION=shown*daylight;
+	}
 }

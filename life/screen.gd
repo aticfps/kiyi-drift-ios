@@ -91,13 +91,16 @@ func main_button()->Vector2:
 	return Vector2(hud.size.x-114,hud.size.y-88)
 func side_button(i:int)->Rect2:
 	return Rect2(hud.size.x-304,hud.size.y-72-48*i,130,40)
+# A column of round buttons over the big one.
+func column(i:int)->Rect2:
+	return Rect2(hud.size.x-108,hud.size.y-200-55*i,48,46)
 func bag_button()->Rect2:
-	return Rect2(hud.size.x-152,hud.size.y-188,92,38)
+	return column(0)
 func make_button()->Rect2:
-	return Rect2(hud.size.x-152,hud.size.y-234,92,38)
+	return column(1)
 # Takes bow or spear in hand, the next one, or puts it away.
 func arm_button()->Rect2:
-	return Rect2(hud.size.x-152,hud.size.y-280,92,38)
+	return column(2)
 func arms()->Array:
 	return life.fight.arms()
 # The big button is for the weapon or the rod.
@@ -110,14 +113,14 @@ func arm_name()->String:
 	return {"":"SİLAH AL","bow":"YAY","spear":"MIZRAK"}[id]
 # Pushes the dead away, or treads on one that lies there.
 func shove_at()->Vector2:
-	return Vector2(hud.size.x-196,hud.size.y-150)
+	return Vector2(hud.size.x-141,hud.size.y-168)
 # Finger on the big button while aiming: [id, moved].
 var aim_finger=[]
 func sign_at(i:int)->Rect2:
 	return Rect2(hud.size.x-60-39*(i+1),22,35,35)
 # Lights the torch or puts it out; right of the flashlight when there is one.
 func torch_button()->Rect2:
-	return Rect2(397 if life.has("flashlight") else 325,22,66,42)
+	return Rect2(371 if life.has("flashlight") else 322,22,42,42)
 func panel()->Rect2:
 	if cards.on():return cards.box()
 	return Rect2(hud.size.x-486,64,428,hud.size.y-64-12)
@@ -425,16 +428,14 @@ func draw():
 	draw_signs()
 	draw_notes()
 	if life.flare>0. or life.has("torch"):
-		var r=torch_button()
 		var on=life.flare>0.
-		hud.box(r,hud.DARK)
-		var c=r.position+Vector2(33,16)
-		hud.draw_line(c+Vector2(0,8),c+Vector2(0,0),Color("8a6238"),3.)
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-5,0),c+Vector2(0,-11),c+Vector2(5,0),c+Vector2(0,4)]),hud.GOLD if on else Color("55646b"))
-		hud.label(r.position+Vector2(33,37),"%d DK"%ceili(life.flare*60.) if on else "MEŞALE",10,hud.GOLD if on else Color("8b979c"),true)
+		var c=torch_button().get_center()
+		hud.disc(c,21,Color(.3,.21,.06,.8) if on else hud.GLASS,Color(hud.GOLD,.9) if on else hud.RIM,2 if on else 1)
+		hud.draw_line(c+Vector2(0,12),c+Vector2(0,1),Color("a5743f"),3.6,true)
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-5,0),c+Vector2(-3,-6),c+Vector2(0,-13),c+Vector2(3.5,-6),c+Vector2(5,0),c+Vector2(0,4)]),hud.GOLD if on else hud.DIM)
+		if on:hud.word(c+Vector2(0,33),"%d dk"%ceili(life.flare*60.),10,hud.GOLD,true)
 	if not life.home.is_empty():
-		hud.box(Rect2(117,70,200,24),hud.DARK,10)
-		hud.label(Vector2(129,86),{"house":"İçeridesin, rüzgâr girmiyor","car":"Arabadasın, rüzgâr girmiyor","tent":"Çadırdasın","lean":"Barınaktasın, çatının %%%d'i kapalı"%roundi(life.roof().get("cover",0.)*100.),"tower":"Kuledesin, uzaklar görünüyor"}[life.home.kind],11,hud.TEAL)
+		tip_line({"house":"İçeridesin, rüzgâr girmiyor","car":"Arabadasın, rüzgâr girmiyor","tent":"Çadırdasın","lean":"Barınaktasın, çatının %%%d'i kapalı"%roundi(life.roof().get("cover",0.)*100.),"tower":"Kuledesin, uzaklar görünüyor"}[life.home.kind],hud.TEAL)
 	else:
 		var goal=life.goal()
 		var walls=life.builds.room_at(life.here())
@@ -447,30 +448,25 @@ func draw():
 			goal="Peşinde %d zombi var"%life.undead.chasing
 			if life.undead.holding>0:goal="Tutuldun! İT düğmesine bas"
 		if goal!="":
-			var w=hud.font.get_string_size(goal,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x
-			hud.box(Rect2(117,70,w+24,24),Color(.04,.11,.15,.6),10)
-			hud.label(Vector2(129,86),goal,11,RED if life.undead.chasing>0 else Color(hud.GOLD,.95))
+			tip_line(goal,RED if life.undead.chasing>0 else hud.GOLD)
 	if open!="":
 		draw_panel()
 		return
-	var labels=[[bag_button(),"ÇANTA","bag"],[make_button(),"YAP","stone_axe"]]
-	if not arms().is_empty():labels.append([arm_button(),arm_name()])
-	for q in labels:
-		var side=q.size()>2
-		hud.frame(q[0],hud.DARK,Color(1.,1.,1.,.16),19)
-		if side:cards.picture(q[2],q[0].position+Vector2(20,19),21.)
-		hud.label(q[0].get_center()+Vector2(12 if side else 0,5),q[1],12 if side else 13,hud.WHITE,true)
-	# A thin line under the bag shows how full it is.
-	var share=clampf(Items.stowed(life.bag)/life.room(),0.,1.2)/1.2
-	var b=bag_button()
-	hud.draw_rect(Rect2(b.position.x+16,b.end.y-7,(b.size.x-32)*share,2),RED if share>.83 else hud.TEAL)
+	# How full the bag is stands around it.
+	var share=clampf(Items.stowed(life.bag)/life.room(),0.,1.)
+	hud.small(bag_button().get_center(),"ÇANTA",func(c):cards.picture("bag",c,25.))
+	if share>.01:hud.draw_arc(bag_button().get_center(),20.,-PI*.5,-PI*.5+TAU*share,40,RED if share>.99 else (AMBER if share>.8 else hud.TEAL),2.4,true)
+	hud.small(make_button().get_center(),"YAP",func(c):cards.picture("stone_axe",c,25.))
+	if not arms().is_empty():
+		var held=life.hunt.arm
+		hud.small(arm_button().get_center(),arm_name(),func(c):cards.picture(held if held!="" else arms()[0],c,25.,1. if held!="" else .5),Color(hud.GOLD,.9) if held!="" else hud.RIM)
 	var at=main_button()
 	if not life.doing.is_empty() or life.resting:
-		hud.draw_circle(at,48,hud.DARK,true,-1,true)
+		hud.disc(at,46,Color(.03,.085,.115,.78))
 		if life.resting:hud.label(at+Vector2(0,-3),"DİNLENİYOR",11,hud.TEAL,true)
 		else:
-			hud.draw_arc(at,46,-PI*.5,-PI*.5+TAU*(1.-life.doing.left/life.doing.secs),48,hud.GOLD,5.,true)
-			hud.label(at+Vector2(0,-3),life.doing.text,11,hud.GOLD,true)
+			hud.draw_arc(at,43,-PI*.5,-PI*.5+TAU*(1.-life.doing.left/life.doing.secs),48,hud.GOLD,5.,true)
+			hud.label(at+Vector2(0,-3),life.doing.text,hud.fit(life.doing.text,11,76),hud.GOLD,true)
 		if life.doing.has("job"):hud.label(at+Vector2(0,-19),life.game.climate.clock(),11,hud.WHITE,true)
 		hud.label(at+Vector2(0,15),"BIRAK" if not life.resting else "KALK",13,hud.WHITE,true)
 		if life.works.again>0:hud.label(at+Vector2(0,30),"%d tane daha"%life.works.again,9,hud.TEAL,true)
@@ -480,22 +476,37 @@ func draw():
 	if from==0:draw_arms(at)
 	elif not life.offers.is_empty():
 		var o=life.offers[0]
-		hud.draw_circle(at,48,hud.TEAL,true,-1,true)
-		hud.label(at+Vector2(0,2 if o.name!="" else 6),o.text,16 if o.text.length()<7 else 13,hud.INK,true)
-		if o.name!="":hud.label(at+Vector2(0,19),o.name,10,hud.INK,true)
+		var with=WITH.get(o.do,"")
+		hud.act(at,o.text,o.name,(func(c):cards.picture(with,c,26.)) if with!="" else null)
 	for i in mini(3,life.offers.size()-from):
 		var r=side_button(i)
 		var s=life.offers[i+from]
-		hud.box(r,hud.DARK,19)
-		hud.label(r.get_center()+Vector2(0,-2),s.text,12,hud.TEAL,true)
-		hud.label(r.get_center()+Vector2(0,12),s.name,9,hud.WHITE,true)
+		hud.glass(r,20)
+		var with=WITH.get(s.do,"")
+		if with!="":cards.picture(with,r.position+Vector2(22,20),22.)
+		var x=r.get_center().x+(14. if with!="" else 0.)
+		hud.label(Vector2(x,r.get_center().y+(-2. if s.name!="" else 5.)),s.text,hud.fit(s.text,12,84),hud.TEAL,true)
+		hud.label(Vector2(x,r.get_center().y+12.),s.name,hud.fit(s.name,10,84),hud.WHITE,true)
+
+# What a piece of work is done with, for its button.
+const WITH:={"fell":"stone_axe","limb":"stone_axe","grub":"stone_axe","fire":"matches","relight":"matches","feed":"log","haul":"log","pick":"stick","strip":"stick","drink":"clean_water","fill":"clean_water","water":"clean_water",
+	"sleep":"@tired","couch":"@tired","bunk":"@tired","rest":"@hot","cast":"rod","search":"bag","frisk":"bag","rummage":"bag","boot":"bag","store":"bag","skin":"stone_knife","slay":"stone_knife","shear":"stone_knife","dig":"stone_hoe","weed":"stone_hoe","reap":"stone_hoe","quarry":"stone","build":"log","door":"#door"}
+
+# One line under the plate: what to do next, or where he is.
+func tip_line(text:String,col:Color):
+	var w=hud.font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x
+	var r=Rect2(113,71,w+34,23)
+	hud.glass(r,11)
+	var c=r.position+Vector2(13,11.5)
+	hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-4,0),c+Vector2(0,-4),c+Vector2(4,0),c+Vector2(0,4)]),col)
+	hud.label(r.position+Vector2(24,16),text,11,hud.WHITE if col!=RED else RED)
 
 # The big button with a weapon or the rod in hand, and what goes with it.
 func draw_arms(at:Vector2):
 	var a=life.angling
 	if a.stage!="":
 		var hot=a.stage=="bite"
-		hud.draw_circle(at,48,RED if hot and fposmod(a.clock,.3)<.15 else (hud.GOLD if hot or a.stage=="fight" else hud.DARK),true,-1,true)
+		big(at,RED if hot and fposmod(a.clock,.3)<.15 else hud.GOLD,hot or a.stage=="fight")
 		var text={"cast":"...","wait":"TOPLA","bite":"ÇEK!","fight":"SAR"}[a.stage]
 		hud.label(at+Vector2(0,4),text,17,hud.INK if a.stage in ["bite","fight"] else hud.WHITE,true)
 		if a.stage=="wait":hud.label(at+Vector2(0,21),life.game.climate.clock(),10,hud.TEAL,true)
@@ -513,20 +524,20 @@ func draw_arms(at:Vector2):
 	var h=life.hunt
 	var f=life.fight
 	if f.HAND.has(h.arm):
-		hud.draw_circle(at,48,hud.GOLD if not f.blow.is_empty() else hud.DARK,true,-1,true)
+		big(at,hud.GOLD,not f.blow.is_empty())
 		hud.label(at+Vector2(0,6),"VUR",18,hud.INK if not f.blow.is_empty() else hud.GOLD,true)
 		draw_breath(at)
 		return
 	var full=h.pull>=.999
 	if f.GUN.has(h.arm):
-		hud.draw_circle(at,48,hud.GOLD if h.aiming else hud.DARK,true,-1,true)
+		big(at,hud.GOLD,h.aiming)
 		var ink=hud.INK if h.aiming else hud.GOLD
 		hud.label(at+Vector2(0,3),"DOLUYOR" if f.filling>0. else ("BIRAK" if h.aiming else "NİŞAN"),13 if f.filling>0. else 15,ink,true)
 		var left=f.loaded(h.arm)
 		hud.label(at+Vector2(0,20),"%d / %d"%[left,f.rounds(h.arm)],11,ink if h.aiming else (RED if left==0 else hud.WHITE),true)
 		if h.aiming:aim_line(at,h)
 		return
-	hud.draw_circle(at,48,hud.GOLD if h.aiming else hud.DARK,true,-1,true)
+	big(at,hud.GOLD,h.aiming)
 	var n=Items.count(life.bag,"fletched")+Items.count(life.bag,"arrow") if h.arm=="bow" else -1
 	var ink=hud.INK if h.aiming else hud.GOLD
 	hud.label(at+Vector2(0,3),("BIRAK" if h.pull>.3 else "GER") if h.aiming and h.arm=="bow" else ("FIRLAT" if h.aiming and h.pull>.3 else ("NİŞAN" if h.arm=="bow" else "SAPLA")),15,ink,true)
@@ -538,13 +549,15 @@ func draw_breath(at:Vector2):
 	var k=clampf(life.body.breath,0.,1.)
 	hud.draw_arc(at,53,-PI*.5,-PI*.5+TAU*k,48,RED if k<.3 else hud.TEAL,4.,true)
 
+func big(at:Vector2,col:Color,down:bool):
+	hud.disc(at,46,Color(col,.92) if down else Color(.03,.085,.115,.78),Color(col,.9),2)
+
 func draw_shove():
 	var what=life.fight.close()
 	if what=="":return
 	var at=shove_at()
 	var on=life.undead.holding>0
-	hud.draw_circle(at,33,RED if on and fposmod(life.undead.clock,.4)<.2 else hud.DARK,true,-1,true)
-	hud.draw_arc(at,33,0,TAU,40,hud.GOLD,2.,true)
+	hud.disc(at,32,RED if on and fposmod(life.undead.clock,.4)<.2 else hud.GLASS,Color(hud.GOLD,.9),2)
 	hud.label(at+Vector2(0,5),"İT" if what=="push" else "EZ",16,hud.WHITE if on else hud.GOLD,true)
 
 func aim_line(at:Vector2,h):
@@ -563,45 +576,43 @@ func aim_line(at:Vector2,h):
 # At the wheel: how the body does, what happens, and the instruments.
 func draw_ride():
 	var all=life.body.troubles()
-	for i in mini(6,all.size()):
-		var r=Rect2(117+39*i,102,35,35)
-		var col=level_colour(all[i].level)
-		hud.box(r,hud.DARK,9)
-		icon(all[i].id,r.get_center(),col)
+	for i in mini(6,all.size()):draw_sign(all[i],Rect2(113+40*i,72,35,35))
 	draw_notes()
 	var c=life.cars.driving
 	if c==null:return
-	hud.box(Rect2(117,70,212,26),hud.DARK,9)
+	var at=hud.gauge_at()+Vector2(58,-18)
+	hud.glass(Rect2(at,Vector2(118,62)))
 	var charge=0. if c.battery==null else c.battery.charge
 	for q in [[0,"YAKIT",c.fuel/life.cars.Mechanic.FUEL,.1,hud.GOLD],[1,"AKÜ",charge,.2,hud.TEAL],[2,"ISI",clampf((c.heat-40.)/80.,0.,1.),2.,Color("e8743a") if c.heat>108. else Color("6fb7c9")]]:
-		var x=127+q[0]*68
+		var y=at.y+17.+q[0]*17.
 		var low=q[2]<q[3] and q[3]<1. or q[0]==2 and c.heat>112.
-		hud.label(Vector2(x,83),q[1],9,RED if low and fposmod(life.game.weather.clock,.9)<.45 else FADED)
-		hud.draw_rect(Rect2(x,87,56,4),Color(1.,1.,1.,.16))
-		hud.draw_rect(Rect2(x,87,56*clampf(q[2],0.,1.),4),RED if low else q[4])
+		hud.label(Vector2(at.x+11,y),q[1],10,RED if low and fposmod(life.game.weather.clock,.9)<.45 else hud.DIM)
+		hud.bar(Rect2(at.x+50,y-7,57,5),q[2],RED if low else q[4])
 
 func draw_notes():
-	var y=hud.size.y-26-(life.notes.size()-1)*22
-	var x=hud.size.x*.5-(60. if open=="" else 214.)
+	var y=hud.size.y-(26 if hud.mode!="drive" else 126)-(life.notes.size()-1)*24
+	var x=hud.size.x*.5-(60. if open=="" else (214. if cards.on() else 143.))
 	for n in life.notes:
 		var a=minf(1.,n[1]*2.)
 		var w=hud.font.get_string_size(n[0],HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
-		hud.box(Rect2(x-w*.5-10,y-15,w+20,21),Color(.04,.11,.15,snappedf(.72*a,.1)),8)
+		hud.box(Rect2(x-w*.5-12,y-15,w+24,22),Color(.035,.09,.12,snappedf(.72*a,.1)),11)
 		hud.label(Vector2(x,y),n[0],13,Color(hud.WHITE,a),true)
-		y+=22
+		y+=24
 
 func level_colour(level:int)->Color:
 	return [hud.TEAL,Color("d9c06a"),AMBER,Color("e8743a"),RED][level]
 
 func draw_signs():
 	var all=life.body.troubles()
-	for i in mini(7,all.size()):
-		var r=sign_at(i)
-		var col=level_colour(all[i].level)
-		hud.box(r,hud.DARK,9)
-		if all[i].level>=3 and fposmod(life.game.weather.clock,.9)<.45:hud.box(r,Color(RED,.35),9)
-		icon(all[i].id,r.get_center(),col)
-		for k in all[i].level:hud.draw_rect(Rect2(r.position.x+6+k*6,r.end.y-4,4,2),col)
+	for i in mini(7,all.size()):draw_sign(all[i],sign_at(i))
+
+# The ring around it closes as the trouble grows; a bad one throbs.
+func draw_sign(t:Dictionary,r:Rect2):
+	var col=level_colour(t.level)
+	var c=r.get_center()
+	hud.disc(c,18,Color(.45,.1,.06,.8) if t.level>=3 and fposmod(life.game.weather.clock,.9)<.45 else hud.GLASS)
+	hud.draw_arc(c,18.,-PI*.5,-PI*.5+TAU*clampf(t.level/4.,.05,1.),32,col,2.4,true)
+	icon(t.id,c+Vector2(0,1),col)
 
 # Signs of trouble, about 20 px across.
 func icon(id:String,c:Vector2,col:Color):
@@ -1052,5 +1063,5 @@ func draw_end():
 	hud.label(m+Vector2(0,20),"Evin ve tarlan bu kıyıda, bir sonraki gelene kaldı" if saved else ("Çantan düştüğün yerde kaldı, becerilerin seninle" if life.fell!=Vector2.INF else "Becerilerin seninle"),12,Color(1.,1.,1.,.6*a),true)
 	if life.since<2.2:return
 	for i in 2:
-		hud.box(end_button(i),hud.GOLD if i==0 else hud.DARK,14)
+		hud.box(end_button(i),hud.GOLD if i==0 else hud.GLASS,14)
 		hud.label(end_button(i).get_center()+Vector2(0,6),["YENİ KARAKTER" if saved else "UYAN","ANA MENÜ"][i],15,hud.INK if i==0 else hud.WHITE,true)

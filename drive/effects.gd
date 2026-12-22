@@ -1,4 +1,5 @@
 extends Node
+const Tread=preload("res://drive/tread.gd")
 const BANK={
 	"starter":preload("res://art/starter.ogg"),
 	"panel":preload("res://art/panel.ogg"),
@@ -11,8 +12,6 @@ const BANK={
 	"report_a":preload("res://art/report_a.ogg"),
 	"report_b":preload("res://art/report_b.ogg"),
 	"distant":preload("res://art/distant_shot.ogg"),
-	"step0":preload("res://art/step0.ogg"),
-	"step1":preload("res://art/step1.ogg"),
 	"cough":preload("res://art/cough.ogg"),
 	"gulp":preload("res://art/gulp.ogg"),
 	"match":preload("res://art/match.ogg"),
@@ -54,6 +53,7 @@ var last_event=[]
 var impacts=0
 
 func _ready():
+	Tread.bank()
 	# Leave ambience and music levels alone. Limit overlapping fast transients.
 	bus=AudioServer.bus_count
 	AudioServer.add_bus()
@@ -88,7 +88,7 @@ func play_sound(key:String,gain:float,rate:=1.):
 			free_voice=voice
 			break
 		if voice.volume_db<free_voice.volume_db:free_voice=voice
-	free_voice.stream=BANK[key]
+	free_voice.stream=BANK[key] if BANK.has(key) else Tread.bank()[key]
 	free_voice.volume_db=linear_to_db(gain)
 	free_voice.pitch_scale=rate*randf_range(.966,1.034)
 	free_voice.play()

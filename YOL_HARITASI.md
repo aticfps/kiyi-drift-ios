@@ -89,6 +89,10 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 
 - Çalışma masası, masada yapılan tarifler, yeni yapım ve çanta ekranı.
 
+## Güncelleme 11 — Oyuncunun Build 17 notları (yapıldı)
+
+- Yürürken tekleme, binaların dibindeki görüntü, camilerin kaldırılması, zemine göre ayak sesleri, yeni HUD ve menü.
+
 Yol haritasının yazılı maddeleri bitti. Sıradaki iş telefonda denemek ve dengeyi oynayarak ayarlamak; yeni içerik için oyuncuyla yeni bir liste çıkarılmalı.
 
 ## İstek nereye gitti
@@ -106,6 +110,7 @@ Yol haritasının yazılı maddeleri bitti. Sıradaki iş telefonda denemek ve d
 | Zombiler | 8 |
 | Tarım, hayvan, elektrik, telsiz, hikâye | 9 |
 | Çalışma masası, güzel yapım ekranı | 10 |
+| Ayak sesleri, bina dibi, HUD, tekleme | 11 |
 
 ## Açık kararlar
 

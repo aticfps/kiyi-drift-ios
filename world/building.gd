@@ -95,7 +95,8 @@ static func hall(rng:RandomNumberGenerator,kind:String,w:float,d:float)->Diction
 	s.label={"market":"MARKET","garage":["OTO","LASTIK","SERVIS"][rng.randi_range(0,2)],"mill":"SANAYI","depot":"","barn":""}[kind]
 	return s
 
-const CIVIC:={"school":["e2d3a8","b4553a","OKUL",3,3.3],"health":["e8e6df","2e6e9e","SAGLIK",2,3.2],"police":["c9cdd0","2d3f5c","POLIS",2,3.2],"townhall":["d9cdb3","8a7556","BELEDIYE",3,3.4],"fire":["a2452f","e8e2d0","ITFAIYE",2,3.6]}
+const CIVIC:={"school":["e2d3a8","b4553a","OKUL",3,3.3],"health":["e8e6df","2e6e9e","SAGLIK",2,3.2],"police":["c9cdd0","2d3f5c","POLIS",2,3.2],"townhall":["d9cdb3","8a7556","BELEDIYE",3,3.4],"fire":["a2452f","e8e2d0","ITFAIYE",2,3.6],
+	"library":["a5644a","e6dcc6","KÜTÜPHANE",2,3.5]}
 static func civic(rng:RandomNumberGenerator,kind:String,w:float,d:float)->Dictionary:
 	var c=CIVIC[kind]
 	var s=blank("public",kind,w,d,c[3],rng.randi()&0x7fffffff)
@@ -105,15 +106,6 @@ static func civic(rng:RandomNumberGenerator,kind:String,w:float,d:float)->Dictio
 	s.trim=Color(c[1])
 	s.label=c[2]
 	s.top="flat"
-	return s
-
-static func mosque(rng:RandomNumberGenerator,w:float)->Dictionary:
-	var s=blank("mosque","mosque",w,w,1,rng.randi()&0x7fffffff)
-	s.h0=6.4
-	s.wall=Color("cfc6b2")*rng.randf_range(.94,1.04)
-	s.trim=Color("a99f8b")
-	s.finish=1.
-	s.top="dome"
 	return s
 
 # --- Drawing ----------------------------------------------------------------------------
@@ -215,14 +207,6 @@ static func pane(b,s:Dictionary,rng:RandomNumberGenerator,w:Dictionary,base:floa
 		b.tag.x=0.
 		balcony(b,s,rng,side,w.u,base,minf(w.w+1.1,3.2))
 		return
-	if s.use=="mosque":
-		card(b,s,side,w.u,y,.02,w.w+.3,w.h+.3,s.trim*1.1)
-		b.tag.x=3.
-		card(b,s,side,w.u,y,.035,w.w,w.h,GLASS)
-		b.tag.x=0.
-		for k in 3:card(b,s,side,w.u+(k-1)*w.w*.3,y,.05,.05,w.h,IRON)
-		card(b,s,side,w.u,y+2.4,.03,w.w*.7,.9,GLASS)
-		return
 	card(b,s,side,w.u,y,.02,w.w+.16,w.h+.16,frame)
 	b.tag.x=3.
 	card(b,s,side,w.u,y,.035,w.w,w.h,lit)
@@ -314,7 +298,6 @@ static func entrance(b,s:Dictionary,rng:RandomNumberGenerator,o:Dictionary,k:int
 			block(b,s,0,o.x,3.05,1.1,5.2,.2,2.2,s.trim)
 			for x in [-2.3,2.3]:b.box(Vector3(o.x+x,1.55,s.d*.5+1.95),Vector3(.26,3.,.26),s.wall.lerp(Color.WHITE,.2))
 			block(b,s,0,o.x,.05,1.,5.2,.3,2.,Color("a7a296"))
-		"mosque":leaf(b,s,o,k,2.7,Color("4a3222"),false)
 		"market":
 			b.tag.x=3.
 			var n=roundi((s.w-.8)/2.4)
@@ -406,22 +389,6 @@ static func roof(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 				var c=Vector3(rng.randf_range(-.35,.35)*s.w,top+rise*.7,-.18*s.d)
 				b.box(c+Vector3.UP*.5,Vector3(.62,1.7,.55),Color("8a5140"))
 				b.box(c+Vector3.UP*1.38,Vector3(.78,.12,.7),Color("6f6a61"))
-		"dome":
-			b.box(Vector3(0,top+.1,0),Vector3(s.w+.5,.3,s.d+.5),s.trim)
-			b.box(Vector3(0,top+.9,0),Vector3(s.w*.8,1.5,s.d*.8),s.wall*.96)
-			var r=s.w*.38
-			var lead=Color("7f888d")
-			var rings=5
-			var n=14
-			for j in rings:
-				var a0=j*PI*.5/rings
-				var a1=(j+1)*PI*.5/rings
-				for k in n:
-					var t0=k*TAU/n
-					var t1=(k+1)*TAU/n
-					var q=func(t:float,a:float):return Vector3(cos(t)*cos(a)*r,top+1.6+sin(a)*r*.86,sin(t)*cos(a)*r)
-					b.quad(q.call(t1,a0),q.call(t0,a0),q.call(t0,a1),q.call(t1,a1),lead*(.94+.08*(k%2)))
-			b.rod(Vector3(0,top+1.6+r*.84,0),Vector3(0,top+2.9+r*.86,0),.07,Color("c5a24a"),5)
 		_:
 			b.box(Vector3(0,top+.05,0),Vector3(s.w,.1,s.d),Color("8d8a83"))
 			for side in 4:
@@ -486,21 +453,11 @@ static func features(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 				b.box(Vector3(-hw+1.2,top*.5+2.,-hd+1.2),Vector3(2.2,top+4.,2.2),s.wall)
 				b.box(Vector3(-hw+1.2,top+4.1,-hd+1.2),Vector3(2.6,.25,2.6),s.trim)
 			if s.kind=="police":b.rod(Vector3(hw*.7,top,-2.),Vector3(hw*.7,top+5.,-2.),.06,Color("8a9091"),4)
+			if s.kind=="library":
+				# Tall brick piers and a pale cornice.
+				var n=maxi(4,roundi(s.w/3.2))
+				for k in n+1:card(b,s,0,(float(k)/n-.5)*(s.w-.5),top*.5,.09,.42,top,s.wall*.86)
+				b.box(Vector3(0,top-.12,hd+.12),Vector3(s.w+.4,.3,.34),s.trim)
 			if s.kind=="townhall":
 				block(b,s,0,0.,top+.9,-.3,3.,2.,.5,s.wall)
 				b.rod(spot(s,0,0.,top+1.05,.0),spot(s,0,0.,top+1.05,.06),.72,Color("ece6d6"),12)
-		"mosque":
-			# Porch with three small domes, and the minaret.
-			var stone=s.wall.lerp(Color.WHITE,.12)
-			for k in 4:b.rod(Vector3((k-1.5)*s.w*.3,.1,hd+2.7),Vector3((k-1.5)*s.w*.3,3.1,hd+2.7),.17,stone,7)
-			b.box(Vector3(0,3.3,hd+1.5),Vector3(s.w*.98,.4,3.),s.trim)
-			for k in 3:b.rod(Vector3((k-1)*s.w*.3,3.5,hd+1.5),Vector3((k-1)*s.w*.3,4.5,hd+1.5),1.35,Color("7f888d"),10,.25)
-			b.box(Vector3(0,.06,hd+1.5),Vector3(s.w*.98,.22,3.),Color("b7b0a0"))
-			var m=Vector3((hw+1.2)*s.side,0,hd-1.2)
-			b.box(m+Vector3.UP*3.4,Vector3(2.1,7.4,2.1),s.wall*.97)
-			b.rod(m+Vector3.UP*7.,m+Vector3.UP*20.,.86,stone,10,.74)
-			for y in [13.4,17.6]:
-				b.rod(m+Vector3.UP*(y-.5),m+Vector3.UP*y,.8,stone*.95,10,1.35)
-				b.rod(m+Vector3.UP*y,m+Vector3.UP*(y+.85),1.35,s.trim*1.1,10,1.35)
-			b.rod(m+Vector3.UP*20.,m+Vector3.UP*24.6,.95,Color("7f888d"),10,.04)
-			b.rod(m+Vector3.UP*24.4,m+Vector3.UP*25.6,.05,Color("c5a24a"),4)

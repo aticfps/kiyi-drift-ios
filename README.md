@@ -120,7 +120,7 @@ Aşağıdaki CC0 seslerin bölümleri seçildi, ses seviyeleri düzenlendi ve Og
 - [craigsmith – S36-09](https://freesound.org/people/craigsmith/sounds/675475/) sürtünme (`grind`)
 - [magnuswaker – Car Crash (with Glass)](https://freesound.org/people/magnuswaker/sounds/592388/) ve [squareal – Car Crash](https://freesound.org/people/squareal/sounds/237375/) ağır çarpma ve cam
 - [The Free Firearm Sound Library](https://opengameart.org/content/the-free-firearm-sound-library) kayıtları Ben Jaszczak, Brian Nelson, Kevin Heras ve Matthew Nanney. [Kaynak kesit listesi](https://github.com/yegors/hard-lines/blob/main/public/audio/README.md) içindeki PPQ ve M45 yakın sesleri, açık hava yankılarıyla eşleştirildi.
-- [Joseph Sardin / BigSoundBank – Footsteps](https://bigsoundbank.com/footsteps-shoe-on-concrete-s0514.html) aynı listedeki ilk iki adım kesiti.
+- Ayak sesleri, her zemin için dört kesit (`step_*`), hepsi CC0: [HenKonen](https://freesound.org/people/HenKonen/sounds/682128/) çim, [SecureSubset](https://freesound.org/people/SecureSubset/sounds/813621/) toprak, [savataivanov](https://freesound.org/people/savataivanov/sounds/384082/) kum, [Letterborne](https://freesound.org/people/Letterborne/sounds/744710/) yaprak, [serøutōnin--deprivəd](https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/854495/) çakıl, [jmayoff](https://freesound.org/people/jmayoff/sounds/255149/) kar, [audioninja001](https://freesound.org/people/audioninja001/sounds/455056/) asfalt ve beton, [ChloePieterse](https://freesound.org/people/ChloePieterse/sounds/764473/) tahta, [Nox_Sound](https://freesound.org/people/Nox_Sound/sounds/548384/) çamur
 
 ## Kontroller
 

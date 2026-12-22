@@ -1069,7 +1069,7 @@ func run_over():
 
 # --- In houses --------------------------------------------------------------------------
 
-const TENANTS:={"home":.42,"core":.5,"shop":.45,"market":.8,"public":.75,"side":.35,"mosque":.3}
+const TENANTS:={"home":.42,"core":.5,"shop":.45,"market":.8,"public":.75,"side":.35}
 # Who is in the house at hand comes to be when its storey does.
 func indoors():
 	var house=life.house

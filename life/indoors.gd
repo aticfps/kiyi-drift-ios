@@ -11,7 +11,7 @@ const Items=preload("res://life/items.gd")
 const NEAR:=4.5
 const FAR:=7.
 # How likely a front door is locked.
-const SHUT:={"core":.3,"home":.45,"shop":.5,"market":.35,"public":.4,"side":.35,"mosque":.1}
+const SHUT:={"core":.3,"home":.45,"shop":.5,"market":.35,"public":.4,"side":.35}
 
 var life
 var game

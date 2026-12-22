@@ -1847,10 +1847,10 @@ func step(dt:float,stick:Vector2,quick:bool):
 		elif in_lean() and stick.length()>.6 and doing.is_empty():step_out()
 	var free=home.is_empty() and doing.is_empty() and not body.asleep and not resting and m.weight.lie+m.weight.sit<.4
 	var logs=Items.burden(bag)
-	var run=quick and logs<=0. and wet_to<.25 and not hunt.aiming and angling.stage=="" and not body.winded and body.breath>.02 and body.leg()<.55
+	var run=quick and logs<=0. and wet_to<.25 and not hunt.aiming and angling.stage=="" and not body.winded and body.breath>body.SPENT and body.leg()<.55
 	var carried=load_share()
 	if home.is_empty():
-		walker.step(dt,game,stick if free and angling.stage=="" else Vector2.ZERO,run,body.able()*(1.-.3*carried)*maxf(.35,1.-.22*logs)*(.5 if hunt.aiming else 1.)*stroke()*fight.freedom())
+		walker.step(dt,game,stick if free and angling.stage=="" else Vector2.ZERO,run,body.able()*(1.-.3*carried)*maxf(.35,1.-.22*logs)*(.5 if hunt.aiming else 1.)*stroke()*fight.freedom()*(body.sprint_left() if run else 1.))
 		at=walker.hero.p
 	else:walker.going=0.
 	if swimming:struggle(dt)

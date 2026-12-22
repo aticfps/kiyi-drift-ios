@@ -610,6 +610,30 @@ func wait_done(g):
 		g._physics_process(dt)
 		i+=1
 
+# Out of breath with the stick held: he drops to a walk once, and does not stutter
+# between the two.
+func spent(g):
+	var b=g.life.body
+	var from=g.walker.hero.p
+	var kept=b.breath
+	b.breath=.06
+	var turns=0
+	var was=0.
+	var way=0.
+	for f in 120*6:
+		if f%120==0:g.walker.hero.p=from
+		g.life.step(1./120.,Vector2(-1.,0.),true)
+		var v=g.walker.velocity.length()
+		if absf(v-was)>.05:
+			if way!=0. and signf(v-was)!=way:turns+=1
+			way=signf(v-was)
+		was=v
+	t.test(turns<=3 and b.breath>.02,"out of breath he settles into a walk (%d changes of pace)"%turns)
+	b.breath=kept
+	b.winded=false
+	g.walker.hero.p=from
+	play(g,.3)
+
 func played(tree:SceneTree):
 	var t0=Time.get_ticks_msec()
 	tree.root.size=Vector2i(896,414)
@@ -648,6 +672,7 @@ func played(tree:SceneTree):
 	t.touch(h,5,Vector2.ZERO,false)
 	t.test(gone>1.5 and gone<5.4 and s.body.breath<breath-.03,"walking is slow, running costs breath")
 	play(g,.5)
+	spent(g)
 	first_day(g,h)
 	g.walker.hero.p=g.walker.safe(s.fires.list[0].p+Vector2(.5,.9))
 	s.fires.list[0].wood=4.

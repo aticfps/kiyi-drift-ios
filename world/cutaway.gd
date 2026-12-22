@@ -1,0 +1,173 @@
+extends RefCounted
+# Buildings that hide the player come down to waist height in one clean cut, the way an
+# architect draws a floor. Only those that really stand between him and the camera: a wall
+# he merely stands before or beside is left alone. house.gdshader draws the cut.
+const L=preload("res://world/land.gd")
+const Plans=preload("res://world/plans.gd")
+const Rooms=preload("res://world/rooms.gd")
+const MOST:=6
+# What stays of the walls, above the ground floor.
+const STUB:=1.15
+# How far off a building can still be tall enough to matter.
+const REACH:=46.
+# Once he is in the clear a building waits this long before it rises again.
+const PATIENCE:=.35
+
+var near=[]
+var scan:=0.
+# item -> {"cut": height left, "wait", "fill", "task", "box", "node"}
+var down={}
+# Rooms still being made for a building that is up again.
+var stale=[]
+
+func clear():
+	near.clear()
+	for it in down.keys():raise(it)
+	for v in stale:WorkerThreadPool.wait_for_task_completion(v.task)
+	stale.clear()
+	scan=0.
+
+func lower(it):
+	var s=it.build
+	var box={}
+	var v={"cut":top_of(s)+2.5,"wait":PATIENCE,"fill":1.,"box":box,"node":null}
+	v.task=WorkerThreadPool.add_task(func():box.arrays=Rooms.build(s,Plans.plan(s,0)).arrays(),false,"rooms")
+	down[it]=v
+
+func raise(it):
+	var v=down[it]
+	if v.node!=null:v.node.queue_free()
+	elif v.task>=0:stale.append(v)
+	down.erase(it)
+
+# The ground floor, seen over the sawn walls.
+func furnish(it,v,root):
+	if v.node!=null or not WorkerThreadPool.is_task_completed(v.task):return
+	WorkerThreadPool.wait_for_task_completion(v.task)
+	v.task=-1
+	var s=it.build
+	var node=MeshInstance3D.new()
+	node.mesh=ArrayMesh.new()
+	node.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,v.box.arrays)
+	v.box.clear()
+	var m=ShaderMaterial.new()
+	m.shader=preload("res://world/rooms.gdshader")
+	m.set_shader_parameter("weathering",preload("res://art/grains.png"))
+	m.set_shader_parameter("ground",s.y+Plans.level(s,0))
+	m.set_shader_parameter("stub",STUB-Plans.level(s,0))
+	node.material_override=m
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.transform=Transform3D(Basis(Vector3.UP,-s.yaw),Vector3(s.p.x,s.y,s.p.y))
+	node.visible=false
+	root.add_child(node)
+	v.node=node
+
+func lit()->Array:
+	var out=[]
+	for v in down.values():
+		if v.node!=null:out.append(v.node.material_override)
+	return out
+
+static func top_of(s:Dictionary)->float:
+	return s.y+Plans.level(s,s.floors)
+
+# Does this building stand between p, at a height, and the camera? wide: how much bigger
+# than it is it counts.
+static func hides(s:Dictionary,p:Vector3,toward:Vector3,wide:=0.)->bool:
+	var o=Vector2(p.x,p.z)-s.p
+	o=o.rotated(-s.yaw)
+	var d=Vector2(toward.x,toward.z).rotated(-s.yaw)
+	var half=Vector2(s.w,s.d)*.5+Vector2.ONE*wide
+	# Already inside its outline: he stands in it, not behind it.
+	if absf(o.x)<half.x and absf(o.y)<half.y:return false
+	var from=0.
+	var to=(top_of(s)+wide-p.y)/toward.y
+	for k in 2:
+		if absf(d[k])<.0001:
+			if absf(o[k])>half[k]:return false
+			continue
+		var a=(-half[k]-o[k])/d[k]
+		var b=(half[k]-o[k])/d[k]
+		from=maxf(from,minf(a,b))
+		to=minf(to,maxf(a,b))
+	return to>from+.05
+
+func gather(scene,p:Vector2):
+	near.clear()
+	for k in scene.chunks:
+		if scene.distance_to(k,p)>REACH:continue
+		for it in scene.chunks[k].items:
+			if it.get("build")!=null and not it.gone and it.build.p.distance_to(p)<REACH:near.append(it)
+
+# must_see: points that open a building when it hides one of them; spots: then those that
+# hide one of these open too. but: the building he is in.
+func tick(dt:float,scene,must_see:Array,spots:Array,toward:Vector3,but=null):
+	scan-=dt
+	var p=Vector2(must_see[0].x,must_see[0].z)
+	if scan<=0.:
+		scan=.2
+		gather(scene,p)
+	var must=[]
+	var hidden=false
+	for it in near:
+		if it.gone or is_same(it,but):continue
+		for q in must_see:
+			if hides(it.build,q,toward,.25 if down.has(it) else 0.):
+				hidden=true
+				must.append(it)
+				break
+	if hidden:
+		for it in near:
+			if it.gone or is_same(it,but) or must.has(it):continue
+			for q in spots:
+				if hides(it.build,q,toward):
+					must.append(it)
+					break
+	for it in must:
+		if not down.has(it):
+			if down.size()>=MOST:continue
+			lower(it)
+		down[it].wait=PATIENCE
+	for k in range(stale.size()-1,-1,-1):
+		if WorkerThreadPool.is_task_completed(stale[k].task):
+			WorkerThreadPool.wait_for_task_completion(stale[k].task)
+			stale.remove_at(k)
+	for it in down.keys():
+		var v=down[it]
+		if it.gone or is_same(it,but):
+			raise(it)
+			continue
+		furnish(it,v,scene.settlement.root)
+		var low=it.build.y+STUB
+		var high=top_of(it.build)+2.5
+		if v.wait>0.:
+			v.wait-=dt
+			v.cut=maxf(low,v.cut-dt*maxf(5.,(v.cut-low)*11.))
+		else:
+			v.cut+=dt*maxf(6.,(v.cut-low)*7.)
+			if v.cut>=high:
+				raise(it)
+				continue
+		v.fill=move_toward(v.fill,0. if v.node!=null and v.wait>0. and v.cut<low+.4 else 1.,dt*(7. if v.wait>0. else 14.))
+		if v.node!=null:v.node.visible=v.fill<1.
+
+func feed(materials:Array):
+	var at=PackedVector4Array()
+	var half=PackedVector2Array()
+	var fill=PackedFloat32Array()
+	for it in down:
+		if at.size()>=MOST:break
+		var s=it.build
+		at.append(Vector4(s.p.x,s.p.y,down[it].cut,s.yaw))
+		half.append(Vector2(s.w,s.d)*.5)
+		fill.append(down[it].fill)
+	var n=at.size()
+	at.resize(MOST)
+	half.resize(MOST)
+	fill.resize(MOST)
+	for m in materials:
+		m.set_shader_parameter("veils",n)
+		if n==0:continue
+		m.set_shader_parameter("veil",at)
+		m.set_shader_parameter("veil_half",half)
+		m.set_shader_parameter("veil_fill",fill)

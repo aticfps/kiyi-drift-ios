@@ -5,10 +5,10 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 17 TestFlight’ta aktif.** 22 Aralık 2026 saat 13.30’da (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #16](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51030441042), `macos-26`; kaynak `main` dalındaki `1c5d461`. Actions #15 boş makine bulunamadığı için hiç başlamadan düştü, Apple'a bir şey gitmedi. Build 17'yi tekrar gönderme, sonraki numara 18.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 747 kontrol geçti (Build 17'de 727), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 752 kontrol geçti (Build 17'de 727), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
-- **Main'de değil, yalnız çalışma dalında:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme). Oyuncu Build 17'yi telefonda denedi: "Oyun gayet akıcı, başlangıç için iyiyiz". Kare süreleri sayıyla henüz gelmedi.
+- **Main'de değil, yalnız çalışma dalında:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17'yi telefonda denedi: "Oyun gayet akıcı, başlangıç için iyiyiz". Kare süreleri sayıyla henüz gelmedi.
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 17'nin içinde ayrıca:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
@@ -17,7 +17,19 @@
 
 1. **Build 17'nin telefonda denenmesi.** Oyuncudan ilk dakikanın "en uzun" değerini (Build 16'da 231 ms) ve sık ormanda, gece zombili şehir merkezinde ve fırtınada kare sürelerini iste.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
-3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–9 bitti; yazılı liste tükendi. Sıradaki iş telefonda denemek, dengeyi oynayarak ayarlamak ve oyuncuyla yeni bir liste çıkarmak.
+3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–11 bitti; yazılı liste tükendi. Sıradaki iş telefonda denemek, dengeyi oynayarak ayarlamak ve oyuncuyla yeni bir liste çıkarmak.
+
+### Güncelleme 11 — Oyuncunun Build 17 notları
+
+Oyuncunun isteği (22 Aralık 2026): zemine göre ayak sesi, binaların dibindeki çirkin görüntü, HUD ve arayüzün iyileştirilmesi, oyunda cami olmaması, yürürken teklemenin düzelmesi.
+
+- **Tekleme (`life/body.gd`, `drive/walker.gd`):** kare hızı değil, koşuyla yürüyüş arasında gidip gelmeydi. Nefes %2'nin üstündeyken koşu açılıyor, %1'de kesiliyordu. Artık tek sınır var (`SPENT`), son çeyrekte hız yavaşça düşer (`sprint_left`), zemin hızı yumuşak değişir (`pace`), çubuğun koşu sınırında pay var.
+- **Bina dibi (`world/cutaway.gd`):** oyuncuyla kamera arasına gerçekten giren bina bütün olarak 1,15 m'ye iner ve gerçek zemin kat odaları loş görünür; diğer binalar bütün kalır. En çok altı bina (`MOST`). Kat planı olmayanlar (durak, saat, sundurma) `shelter` malzemesiyle eski açıklığı kullanır. `house.gdshader` içinde `veil*`, `rooms.gdshader` içinde `stub`.
+- **Cami yok:** model, plan, minber, kubbe ve minare silindi. Yerine **halk kütüphanesi** geldi (`library`; okuma salonu, arşiv; kitap ve kâğıt bulunur). Oyuncu istemediği için geri ekleme.
+- **Dünya parmak izi değişti:** 836486503 (öncesi 1863876281). Sebep yalnız cami yerine kütüphane; kayıt düzeni değişmedi, o arsalardaki bina değişir (Build 17 kaydıyla ayrıca denenmedi).
+- **Ayak sesleri (`drive/tread.gd`):** dokuz zemin (asfalt/beton, tahta, çakıl, toprak, kum, çim, yaprak, çamur, kar), dörder kesit, aynısı art arda gelmez. Zemini `ground()` seçer: evde oda döşemesi, köprü, kar örtüsü, yol türü, kaldırım, şehir avlusu, orman altı, yağmurda çamur. Yeni zemin: `LOUD` satırı ve dört `art/step_*.ogg`. Kesitler ölçümle seçildi, kulakla dinlenmedi; **oyuncudan yorum iste**.
+- **HUD (`drive/touch.gd`, `life/screen.gd`):** her şey aynı camda (`glass`, `disc`, `frame`). Solda durdurma, saat kadranlı yer kutusu ve fener; ortada altta devirli hız göstergesi, hasar yalnız varsa; hayatta kalmada yanında yakıt, akü, ısı. Yayayken araba simgesi uzaklığını yazar. Hayatta kalmada ÇANTA, YAP ve silah yuvarlak simge; çantanın halkası doluluğu, durum simgesinin halkası şiddeti gösterir. Büyük düğme ve yan seçenekler neyle yapıldığını gösterir (`WITH`). Test, düğmelerin birbirine binmediğini denetler.
+- **Ölçüm (masaüstü):** aynı makinede önceki sürümle art arda: şehirde kare p95 2,0 ms, en uzun 3,8–4,0 ms (öncesi 2,0–2,1 ve 4,6–6,2). Bu ölçüm sürüştür, HUD'un ekran kartı yükünü ve yürürken bina kesmeyi içermez. **Telefonda denenmedi.**
 
 ### Güncelleme 10 — Çalışma masası ve yeni ekranlar
 

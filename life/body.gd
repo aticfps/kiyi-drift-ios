@@ -302,14 +302,21 @@ func suffer(h:float,events:Array):
 
 # --- Breath, in real seconds ------------------------------------------------------------
 
+const SPENT:=.02
 # load: weight carried over what is comfortable, 0..1.
 func breathe(dt:float,running:bool,walking:bool,load:=0.):
 	var most=lung_room()
 	if running:breath-=dt/34.*(1.+1.3*load)*(1.+.8*tired_out())/maxf(.25,most)
 	else:breath+=dt/(24. if walking else 13.)*maxf(.25,most)
 	breath=clampf(breath,0.,most)
-	if breath<=.01:winded=true
+	# One border only: with a second, higher one for running he would hang between the two
+	# and change from a run to a walk several times a second.
+	if breath<=SPENT:winded=true
 	elif breath>.3*most:winded=false
+
+# How much of his full run is left: the last quarter of the breath slows him down.
+func sprint_left()->float:
+	return lerpf(.7,1.,smoothstep(0.,.28,breath/maxf(.2,lung_room())))
 
 func lung_room()->float:
 	return clampf(1.-.25*flu-.62*lungs-.25*smoothstep(1300.,EMPTY,food)-.3*smoothstep(1.5,4.,water)-.35*poison-.3*smoothstep(35.6,33.,core),.15,1.)

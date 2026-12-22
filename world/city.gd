@@ -2,7 +2,7 @@ extends RefCounted
 # What stands on the blocks of a city (streets: world/cityplan.gd). In the middle houses
 # share their side walls and close every block around a courtyard; further out they stand
 # apart, and at the edge small houses keep their gardens. Every quarter has its park and
-# some of its school, mosque, market and other public buildings.
+# some of its school, library, market and other public buildings.
 # A quarter is decided once and kept; each chunk builds the pieces whose centre it holds.
 const L=preload("res://world/land.gd")
 const Plan=preload("res://world/cityplan.gd")
@@ -73,14 +73,14 @@ static func lay_out(town:Dictionary,x:int,y:int)->Array:
 
 static func special(town:Dictionary,q:Dictionary,rng:RandomNumberGenerator)->Array:
 	if q.kind=="core":
-		return {Vector2i(0,0):["square","townhall","mosque"],Vector2i(-1,0):["market","park","health"],Vector2i(0,-1):["police","mosque","park"],Vector2i(-1,-1):["school","park","fire"]}[Vector2i(q.x,q.y)]
+		return {Vector2i(0,0):["square","townhall","library"],Vector2i(-1,0):["market","park","health"],Vector2i(0,-1):["police","market","park"],Vector2i(-1,-1):["school","park","fire"]}[Vector2i(q.x,q.y)]
 	var turn=int(Plan.h(town,q.x,q.y,7)*4.)
 	match q.kind:
-		"mid":return ["park",["school","health","school","market"][turn],["mosque","mosque","fire","police"][turn],["parking","","parking",""][turn]]
-		"outer":return ["park",["school","mosque","market","school"][turn]]
-		"estate":return ["park",["school","market","mosque","health"][turn]]
+		"mid":return ["park",["school","health","school","market"][turn],["library","health","fire","police"][turn],["parking","","parking",""][turn]]
+		"outer":return ["park",["school","library","market","school"][turn]]
+		"estate":return ["park",["school","market","school","health"][turn]]
 		"works":return ["parking"]
-	return [["mosque","","school","park"][turn]]
+	return [["market","","school","park"][turn]]
 
 # A front along one side of a plot. at: middle of the front line.
 static func put(s:Dictionary,k:String,at:Vector2,turn:int,w:float,d:float,more:={})->Dictionary:
@@ -242,18 +242,18 @@ static func public(s:Dictionary,use:String):
 	var at=e[0]+e[1]*e[2]*.5
 	var back=plot.size.y if turn%2==0 else plot.size.x
 	match use:
-		"school","health","police","fire","townhall","market","mosque":
-			var size={"school":[32.5,14.],"health":[26.,14.],"police":[19.5,13.],"fire":[22.75,13.],"townhall":[22.75,14.],"market":[22.75,15.],"mosque":[14.,14.]}[use]
-			var w=minf(size[0],floorf((e[2]-1.)/BAY)*BAY) if use!="mosque" else 14.
+		"school","health","police","fire","townhall","market","library":
+			var size={"school":[32.5,14.],"health":[26.,14.],"police":[19.5,13.],"fire":[22.75,13.],"townhall":[22.75,14.],"market":[22.75,15.],"library":[19.5,13.]}[use]
+			var w=minf(size[0],floorf((e[2]-1.)/BAY)*BAY)
 			var deep=minf(8.,maxf(1.,back-size[1]-16.))
-			put(s,"mosque" if use=="mosque" else ("hall" if use=="market" else "civic"),at-FACE[turn]*deep,turn,w,size[1],{"kind":use})
+			put(s,"hall" if use=="market" else "civic",at-FACE[turn]*deep,turn,w,size[1],{"kind":use})
 			# Open ground on both sides and behind.
 			for k in floori(e[2]/13.):
 				for r in floori((back-1.)/13.):
 					var q=e[0]+e[1]*13.*(k+.5+(e[2]/13.-floorf(e[2]/13.))*.5)-FACE[turn]*13.*(r+.5)
 					var v=q-(at-FACE[turn]*(deep+size[1]*.5))
 					if absf(v.dot(e[1]))<w*.5+7. and absf(v.dot(FACE[turn]))<size[1]*.5+7.:continue
-					var list={"school":["playground","park","square"],"mosque":["square","park","park"],"market":["parking","parking","parking"],"townhall":["square","park","square"]}.get(use,["parking","park","square"])
+					var list={"school":["playground","park","square"],"library":["square","park","park"],"market":["parking","parking","parking"],"townhall":["square","park","square"]}.get(use,["parking","park","square"])
 					if rng.randf()<.8:s.out.append({"k":"open","kind":list[rng.randi_range(0,2)],"p":q,"turn":turn,"seed":rng.randi(),"rich":s.rich})
 			if use in ["police","fire","school"]:s.out.append({"k":"service","kind":{"police":"police","fire":"fire","school":"city"}[use],"p":at-FACE[turn]*(deep-4.2)+e[1]*(w*.5+3.),"turn":turn,"seed":rng.randi()})
 			greenery(s,plot,4)
@@ -333,8 +333,7 @@ static func spec_of(o:Dictionary)->Dictionary:
 			return s
 		"house":return Building.house(rng,o.style,o.rich,o.w,o.d)
 		"hall":return Building.hall(rng,o.kind,o.w,o.d)
-		"civic":return Building.civic(rng,o.kind,o.w,o.d)
-	return Building.mosque(rng,o.w)
+	return Building.civic(rng,o.kind,o.w,o.d)
 
 static func house(chunk,town:Dictionary,o:Dictionary,p:Vector2,yaw:float):
 	var spec=Building.raise(spec_of(o),p,yaw,chunk.near(p)[2])

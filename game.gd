@@ -753,24 +753,47 @@ func paint():
 	if walker.active and not life.hidden():
 		var chest=L.xyz(walker.hero.p,1.+walker.lift)
 		seek=Vector4(chest.x,chest.y,chest.z,1.9)
-	# Houses hide a whole street, so more of them gives way than of a tree.
-	var houses=[scene.settlement.intact]+scene.settlement.damaged+life.house.lit()
-	for m in [scene.mat,life.builds.mat]+houses:
+	for m in [scene.mat,life.builds.mat]:
 		m.set_shader_parameter("seek",seek)
 		m.set_shader_parameter("toward",camera.basis.z)
+	# Buildings come down as a whole, and only those that hide him.
+	var houses=[scene.settlement.intact]+scene.settlement.damaged+life.house.lit()
+	if home:cutaway.clear()
+	else:cutaway.tick(0. if paused else get_process_delta_time(),scene,him(),around_him(),camera.basis.z,life.house.item if life.house.inside else null)
+	cutaway.feed(houses)
+	# Canopies open round him or the car like a crown does.
 	var wide=seek
-	if walker.active:wide.w=5.6
+	if wide.w>0.:wide.w=2.6
 	elif not home:
 		var roof=L.xyz(sim.p,.8)
-		wide=Vector4(roof.x,roof.y,roof.z,7.)
-	for m in houses:m.set_shader_parameter("seek",wide)
+		wide=Vector4(roof.x,roof.y,roof.z,4.5)
+	scene.settlement.shelter.set_shader_parameter("seek",wide)
+	for m in scene.settlement.damaged:
+		if m.get_meta("open",false):m.set_shader_parameter("seek",wide)
+	for m in houses+[scene.settlement.shelter]:m.set_shader_parameter("toward",camera.basis.z)
 	# The driver knows where the car is: its body keeps a hint of light of its own.
 	var hint=.42 if paused and not home else .1
 	car.panels.material.set_shader_parameter("daylight",sun.max(Vector3(.86,.93,1.1)*hint))
 	car.panels.material.set_shader_parameter("lens",lights.lens)
 
+# What should not disappear behind a building: him, then the ground around him.
+var cutaway=preload("res://world/cutaway.gd").new()
+func him()->Array:
+	if walker.active:return [L.xyz(walker.hero.p,1.+walker.lift)]
+	# The whole car, where it will be in a moment.
+	var at=sim.p+sim.v*.3
+	var nose=Vector2.UP.rotated(sim.yaw)*1.9
+	return [L.xyz(at,.8),L.xyz(at+nose,.7),L.xyz(at-nose,.7)]
+
+func around_him()->Array:
+	var out=[]
+	var far=2. if walker.active else 3.4
+	var at=him()[0]
+	for d in [camera.basis.x,-camera.basis.x,-Vector3(camera.basis.z.x,0.,camera.basis.z.z).normalized()]:out.append(at+d*far)
+	return out
+
 func lit():
-	return [scene.mat,life.builds.mat,scene.coast,car.panels.material,scene.settlement.intact,walker.figure.material]+scene.settlement.damaged+life.lit()
+	return [scene.mat,life.builds.mat,scene.coast,car.panels.material,scene.settlement.intact,scene.settlement.shelter]+cutaway.lit()+[walker.figure.material]+scene.settlement.damaged+life.lit()
 
 func inspect_car():
 	camera.size=8.2
@@ -891,6 +914,7 @@ func shutdown():
 	if not snow_search.is_empty():spawn("snow")
 	scene.shutdown()
 	fx.reset()
+	cutaway.clear()
 	paused=true
 	engine_audio.stop()
 	for stream in [sea,wind,distant,gull,rainfall,thunder,crackle]:

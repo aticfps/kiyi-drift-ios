@@ -26,7 +26,7 @@ const SIZE:={
 	"shoes":Vector3(.9,.32,.95),"coats":Vector3(.8,.26,1.8),"shelf":Vector3(1.4,.45,2.),"crates":Vector3(.95,.8,1.1),"cabinet":Vector3(.9,.45,1.4),
 	"till":Vector3(1.7,.62,1.02),"cooler":Vector3(1.2,.7,2.),"rack":Vector3(1.9,.5,1.75),"bench":Vector3(1.9,.7,.95),"tyres":Vector3(.72,.72,.95),"drum":Vector3(.6,.6,.9),
 	"machine":Vector3(1.6,1.1,1.5),"hay":Vector3(1.5,1.,1.1),"trough":Vector3(1.7,.6,.6),"drugs":Vector3(1.,.42,1.9),"locker":Vector3(1.2,.5,1.9),"board":Vector3(2.4,.08,2.),
-	"pew":Vector3(1.1,1.15,.76),"minber":Vector3(1.,2.4,2.6),"chair3":Vector3(1.7,.6,.85),"oven":Vector3(1.8,1.2,2.),"barber":Vector3(.75,1.1,1.25),"table":Vector3(1.,1.,.75),"radiator":Vector3(1.,.16,.62)}
+	"pew":Vector3(1.1,1.15,.76),"chair3":Vector3(1.7,.6,.85),"oven":Vector3(1.8,1.2,2.),"barber":Vector3(.75,1.1,1.25),"table":Vector3(1.,1.,.75),"radiator":Vector3(1.,.16,.62)}
 # What stands on the floor without being in the way.
 const SOFT:=["board","radiator"]
 # In the middle of a room, not against a wall.
@@ -53,14 +53,15 @@ const KEEP:={
 	"class":["board","pew","pew","pew","pew","pew","pew","desk","cabinet"],"canteen":["counter","cooler","table","table","table"],
 	"exam":["cot","desk","cabinet","basin"],"ward":["cot","cot","cot","night","night","cabinet"],"drugs":["drugs","drugs","drugs","desk"],
 	"cell":["cot","wc"],"lockers":["locker","locker","locker","chair3"],"dorm":["cot","cot","cot","locker"],
-	"prayer":["minber","books","shelf"]}
+	"reading":["books","books","books","table","books","books","table","books","chair3"]}
 
 const PUBLIC:={
 	"school":[["class","class","class","office","class","class"],["canteen","wc","class","class","office","class"]],
 	"health":[["exam","exam","ward","ward","exam","office"],["drugs","wc","ward","exam","store","ward"]],
 	"police":[["office","office","office","lockers"],["cell","wc","cell","store"]],
 	"townhall":[["office","office","office","office"],["archive","wc","office","office"]],
-	"fire":[["garage","garage","lockers","office"],["dorm","wc","kitchen","store"]]}
+	"fire":[["garage","garage","lockers","office"],["dorm","wc","kitchen","store"]],
+	"library":[["reading","reading","office","reading"],["archive","wc","reading","store"]]}
 
 # Where the floor of a storey is above the ground at the middle of the building.
 static func level(s:Dictionary,f:int)->float:
@@ -97,7 +98,6 @@ static func outs(s:Dictionary)->Array:
 			else:out.append({"x":(hw-OUTER-1.1)*s.side,"z":hd,"n":Vector2.DOWN,"w":DOOR,"k":"home"})
 		"hut":out.append({"x":-hw*.38*s.side,"z":hd,"n":Vector2.DOWN,"w":DOOR,"k":"home"})
 		"public":out.append({"x":c if not is_nan(c) else 0.,"z":hd,"n":Vector2.DOWN,"w":1.7,"k":"public"})
-		"mosque":out.append({"x":0.,"z":hd,"n":Vector2.DOWN,"w":1.7,"k":"mosque"})
 		"hall":out.append({"x":0. if s.kind=="market" else -hw*.42,"z":hd,"n":Vector2.DOWN,"w":2. if s.kind=="market" else 1.1,"k":"market" if s.kind=="market" else "side"})
 	return out
 
@@ -173,7 +173,6 @@ static func rooms(s:Dictionary,f:int)->Dictionary:
 					back.append([lists[1][(k+part*n+f*2)%lists[1].size()],1.])
 				row(p,front,x.x,1.05,x.y,hd,hall)
 				row(p,back,x.x,-hd,x.y,-1.05,hall)
-		"mosque":room(p,"prayer",-hw,-hd,hw,hd)
 		_:
 			if s.w>9. and s.d>8.5 and s.kind!="barn":
 				var z=-hd+3.
@@ -235,7 +234,7 @@ static func home(p:Dictionary,s:Dictionary,x0:float,z0:float,x1:float,z1:float,s
 # Windows of a floor: [{"side": 0 front, 1 right, 2 back, 3 left, "u": along that side to the
 # right as seen from outside, "w","h","y": sill,"k","room"}].
 const PANE:={"living":[1.9,1.5,.8],"salon":[1.3,1.2,.9],"kitchen":[1.2,1.15,1.],"bed":[1.5,1.4,.85],"bed2":[1.3,1.4,.85],"study":[1.4,1.4,.85],"bath":[.6,.55,1.6],"wc":[.6,.55,1.6],
-	"core":[.9,1.3,.9],"class":[1.9,1.6,.85],"office":[1.5,1.4,.9],"prayer":[1.1,2.2,1.],"store":[.8,.5,1.7],"cell":[.6,.4,1.9],"entry":[.5,.9,1.2]}
+	"core":[.9,1.3,.9],"class":[1.9,1.6,.85],"office":[1.5,1.4,.9],"reading":[1.5,1.9,.8],"store":[.8,.5,1.7],"cell":[.6,.4,1.9],"entry":[.5,.9,1.2]}
 static func windows(s:Dictionary,p:Dictionary)->Array:
 	var out=[]
 	var hw=s.w*.5-OUTER
@@ -252,13 +251,13 @@ static func windows(s:Dictionary,p:Dictionary)->Array:
 			var on=[absf(r.end.y-hd),absf(r.end.x-hw),absf(r.position.y+hd),absf(r.position.x+hw)][side]<.01
 			if not on:continue
 			# A room with light from the front or back needs none from the side, except in houses.
-			if side%2==1 and not s.use in ["house","hut","hall","mosque"]:continue
+			if side%2==1 and not s.use in ["house","hut","hall"]:continue
 			if side%2==1 and q.k=="core":continue
 			var from=r.position.x if side%2==0 else r.position.y
 			var size=r.size.x if side%2==0 else r.size.y
 			var shop=p.f==0 and s.use=="flat" and side==0 and q.k in s.shops
 			if shop:continue
-			var every=2.9 if q.k in ["class","prayer","office"] else (3.6 if high else 4.6)
+			var every=2.9 if q.k in ["class","reading","office"] else (3.6 if high else 4.6)
 			var n=maxi(1,int(size/every))
 			if side%2==1:n=1 if s.use!="hall" else n
 			for j in n:

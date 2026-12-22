@@ -23,6 +23,11 @@ const WHITE=Color("fff7e6")
 const GOLD=Color("ffb33f")
 const DARK=Color(.04,.11,.15,.85)
 const TEAL=Color("85ebdc")
+# Everything over the game lies on the same smoked glass with a thin light rim.
+const GLASS=Color(.035,.09,.12,.68)
+const RIM=Color(1.,1.,1.,.17)
+const DIM=Color("9aa8ab")
+const RED=Color("e2482f")
 
 func _ready():
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
@@ -53,29 +58,31 @@ func options():
 	return []
 
 func menu_rect(i):
-	return Rect2(66,size.y*.5+18+i*55,256,45)
+	return Rect2(62,size.y*.5+15+i*56,284,50)
 
 # Beside the first line of the menu: give up the living one and begin again.
 func anew_rect():
-	return Rect2(332,size.y*.5+18,112,45)
+	return Rect2(354,size.y*.5+15,104,50)
 
 func positions():
 	return {"left":Vector2(100,size.y-67),"right":Vector2(193,size.y-67),"reverse":Vector2(size.x-191,size.y-67),"gas":Vector2(size.x-98,size.y-76),"brake":Vector2(size.x-191,size.y-146)}
 
-# Step-out button under the region panel, shown only while the car has nearly stopped.
+# Steps out; shown only while the car has nearly stopped.
 func exit_rect():
-	return Rect2(size.x-131,74,70,40)
+	return Rect2(size.x-137,22,76,42)
 
 # Starts and stops the engine of a car in survival.
 func key_rect():
-	return Rect2(size.x-131,122,70,40)
+	return Rect2(size.x-221,22,76,42)
 
-# Light switch beside the speed panel: low beam, high beam, off.
+# Where, when and how warm.
+const PLATE:=Rect2(113,22,200,42)
+# Light switch beside it: low beam, high beam, off. On foot the flashlight.
 func lights_rect():
-	return Rect2(263,22,66,43)
+	return Rect2(322,22,42,42)
 
 func torch_rect():
-	return Rect2(325,22,66,42)
+	return Rect2(322,22,42,42)
 
 # A lamp with its rays, seen from the side; dead rays are left out.
 func lamp_icon(p:Vector2,col:Color,rays:int,rise:=0.):
@@ -95,8 +102,8 @@ func at(p):
 			var d=p-positions()[k]
 			if abs(d.x)<45 and abs(d.y)<(55 if k=="gas" else 39):return k
 	else:
-		if Rect2(size.x-301,16,130,53).has_point(p):return "pixel"
-		if Rect2(size.x-166,16,116,53).has_point(p):return "sound"
+		if Rect2(size.x-298,16,130,50).has_point(p):return "pixel"
+		if Rect2(size.x-164,16,112,50).has_point(p):return "sound"
 		if mode=="home" and waiting!="" and anew_rect().has_point(p):
 			if sure:return "life_new"
 			sure=true
@@ -158,19 +165,42 @@ func box(rect,color,r=12):
 		styles[key]=s
 	draw_style_box(s,rect)
 
-# A box with a thin rim.
-func frame(rect,color,rim,r=12):
-	var key=[color,rim,r]
+# A box with a thin rim and a soft shadow.
+func frame(rect,color,rim,r=12,wide=1):
+	var key=[color,rim,r,wide]
 	var s=styles.get(key)
 	if s==null:
 		s=StyleBoxFlat.new()
 		s.bg_color=color
 		s.border_color=rim
-		s.set_border_width_all(1)
+		s.set_border_width_all(wide)
 		s.set_corner_radius_all(r)
 		s.anti_aliasing_size=.6
+		s.shadow_color=Color(0.,.02,.04,.2*color.a)
+		s.shadow_size=5
 		styles[key]=s
 	draw_style_box(s,rect)
+
+func glass(rect,r=12):
+	frame(rect,GLASS,RIM,r)
+
+func disc(p:Vector2,r:float,fill:=GLASS,rim:=RIM,wide:=1):
+	frame(Rect2(p-Vector2(r,r),Vector2(r,r)*2.),fill,rim,ceili(r),wide)
+
+# Words straight on the view, without a box behind them.
+func word(p,t,px=11,col=WHITE,center=false):
+	if center:p.x-=font.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x*.5
+	draw_string_outline(font,p,t,HORIZONTAL_ALIGNMENT_LEFT,-1,px,4,Color(.01,.05,.08,.62*col.a))
+	draw_string(font,p,t,HORIZONTAL_ALIGNMENT_LEFT,-1,px,col)
+
+# The size at which a name fits.
+func fit(t:String,px:int,w:float)->int:
+	while px>8 and font.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x>w:px-=1
+	return px
+
+func bar(rect:Rect2,share:float,col:Color):
+	draw_rect(rect,Color(1.,1.,1.,.16))
+	draw_rect(Rect2(rect.position,Vector2(rect.size.x*clampf(share,0.,1.),rect.size.y)),col)
 
 func label(p,t,px=14,col=WHITE,center=false):
 	if center:p.x-=font.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x*.5
@@ -299,17 +329,106 @@ func status()->Array:
 # Pause screen: when it is and what the sky does, with ways to skip ahead.
 const SKIPS=[["later","+6 SAAT"],["season","MEVSİM"],["storm","FIRTINA"]]
 func skip_rect(i:int):
-	return Rect2(size.x-158,122+i*42,99,36)
+	return Rect2(size.x-294+i*80,132,75,36)
 
 func draw_calendar():
 	var c=game.climate
-	box(Rect2(size.x-294,70,235,44),DARK)
-	label(Vector2(size.x-280,88),"%s   %s"%[c.date(),c.clock()],13)
-	label(Vector2(size.x-280,105),game.outlook(),11,ALARM if c.omen>.12 or c.severe>.3 else GOLD)
-	if game.life.on:return
+	var free=not game.life.on
+	glass(Rect2(size.x-304,72,255,106 if free else 52))
+	dial(Vector2(size.x-279,98))
+	label(Vector2(size.x-258,95),"%s   %s"%[c.date(),c.clock()],13)
+	label(Vector2(size.x-258,112),game.outlook(),11,ALARM if c.omen>.12 or c.severe>.3 else GOLD)
+	if not free:return
 	for i in SKIPS.size():
-		box(skip_rect(i),DARK)
-		label(skip_rect(i).position+Vector2(49,23),SKIPS[i][1],11,TEAL,true)
+		frame(skip_rect(i),Color(1.,1.,1.,.07),RIM,10)
+		label(skip_rect(i).position+Vector2(37,23),SKIPS[i][1],11,TEAL,true)
+
+# --- Signs shared by the views ---------------------------------------------------------
+
+# A clock without figures: noon above, midnight below, the sun or the moon within.
+func dial(p:Vector2):
+	draw_arc(p,13.,0.,TAU,40,Color(1.,1.,1.,.2),1.5,true)
+	var day=fposmod(game.climate.time,1.)
+	draw_arc(p,13.,PI*.5,PI*.5+TAU*day,40,Color(GOLD,.75),1.5,true)
+	draw_circle(p+Vector2.from_angle(PI*.5+TAU*day)*13.,2.6,WHITE,true,-1,true)
+	if game.night()<.5:
+		draw_circle(p,4.2,GOLD,true,-1,true)
+		for k in 8:
+			var d=Vector2.from_angle(k*PI/4.)
+			draw_line(p+d*5.8,p+d*7.8,GOLD,1.4,true)
+	else:
+		var moon=PackedVector2Array()
+		for k in 13:moon.append(p+Vector2(1.5,0.)+Vector2.from_angle(PI*.5+PI*k/12.)*6.5)
+		for k in range(1,12):moon.append(p+Vector2(1.5,0.)+Vector2.from_angle(PI*1.5-PI*k/12.)*Vector2(2.6,6.5))
+		draw_colored_polygon(moon,Color("dfe8f2"))
+
+func draw_plate():
+	disc(Vector2(83,43),21)
+	for dx in [-4.5,4.5]:draw_line(Vector2(83+dx,36),Vector2(83+dx,50),WHITE,3.6,true)
+	glass(PLATE,13)
+	dial(PLATE.position+Vector2(22,21))
+	var place=game.L.region(game.here())
+	label(PLATE.position+Vector2(42,18),place,fit(place,13,PLATE.size.x-52))
+	var now=status()
+	label(PLATE.position+Vector2(42,33),now[0],fit(now[0],11,PLATE.size.x-52),now[1])
+
+# A round switch with a lamp in it.
+func draw_lamp(at:Rect2,on:bool,rise:=0.,col:=GOLD):
+	var c=at.get_center()
+	disc(c,21,Color(.3,.21,.06,.8) if on else GLASS,Color(col,.9) if on else RIM,2 if on else 1)
+	lamp_icon(c+Vector2(-6,0),col if on else DIM,3 if on else 0,rise)
+
+# A car from above.
+func car_icon(p:Vector2,col:Color,k:=1.):
+	draw_style_box(plain(col,3),Rect2(p-Vector2(5.5,10)*k,Vector2(11,20)*k))
+	draw_rect(Rect2(p+Vector2(-3.8,-4.6)*k,Vector2(7.6,3.4)*k),INK)
+	draw_rect(Rect2(p+Vector2(-3.8,4.)*k,Vector2(7.6,2.6)*k),INK)
+	for s in [-1.,1.]:
+		for y in [-6.,5.]:draw_rect(Rect2(p+Vector2(5.9*s-1.1,y-2.4)*k,Vector2(2.2,4.8)*k),col)
+
+func plain(col:Color,r:int)->StyleBoxFlat:
+	var key=[col,r]
+	if not styles.has(key):
+		var s=StyleBoxFlat.new()
+		s.bg_color=col
+		s.set_corner_radius_all(r)
+		styles[key]=s
+	return styles[key]
+
+# The big button: what is done here, and with what. icon is called with its middle.
+func act(at:Vector2,text:String,sub:="",icon=null,col:=TEAL,down:=false):
+	disc(at,46,Color(col,.9) if down else Color(.03,.085,.115,.78),Color(col,.95),3)
+	var ink=INK if down else col
+	var y=2. if sub!="" else 6.
+	if icon!=null:
+		icon.call(at+Vector2(0,-17))
+		y+=9.
+	label(at+Vector2(0,y),text,fit(text,17 if icon==null else 15,78),ink,true)
+	if sub!="":label(at+Vector2(0,y+15),sub,fit(sub,11,72),INK if down else WHITE,true)
+
+# A small round button with its name under it.
+func small(c:Vector2,text:String,icon:Callable,rim:=RIM):
+	disc(c,21,GLASS,rim)
+	icon.call(c)
+	word(c+Vector2(0,32),text,fit(text,9,66),WHITE,true)
+
+const SAID={"life":"Topla, yap, ısın, dayan","free":"Yollar, şehirler, dağlar","snow":"Kış, kar ve buz"}
+func draw_mark(what:String,c:Vector2,col:Color):
+	match what:
+		"life":
+			draw_colored_polygon(PackedVector2Array([c+Vector2(-6,3),c+Vector2(-3.5,-4),c+Vector2(0,-10),c+Vector2(2.5,-4.5),c+Vector2(4.5,-6),c+Vector2(6.5,3),c+Vector2(3.5,7),c+Vector2(-3.5,7)]),col)
+			for s in [-1.,1.]:draw_line(c+Vector2(-9,12.+s*1.2),c+Vector2(9,12.-s*1.2),col,2.4,true)
+		"free","restart":car_icon(c,col)
+		"snow":
+			for k in 3:
+				var d=Vector2.from_angle(k*PI/3.+PI*.5)*10.
+				draw_line(c-d,c+d,col,2.,true)
+				for s in [-1.,1.]:
+					for a in [.8,-.8]:draw_line(c+d*s*.62,c+d*s*.62+(d*s).rotated(a)*.36,col,1.6,true)
+		"play":draw_colored_polygon(PackedVector2Array([c+Vector2(-6,-9),c+Vector2(9,0),c+Vector2(-6,9)]),col)
+		"home":
+			draw_polyline(PackedVector2Array([c+Vector2(-10,0),c+Vector2(0,-9),c+Vector2(10,0)]),col,2.4,true)
+			draw_polyline(PackedVector2Array([c+Vector2(-7,0),c+Vector2(-7,9),c+Vector2(7,9),c+Vector2(7,0)]),col,2.4,true)
 
 func _draw():
 	if not game:return
@@ -326,10 +445,13 @@ func _draw():
 			var from=Color(.026,.088,.123,.93*(1.-smoothstep(168.,534.,i*30.)))
 			var to=Color(from,.93*(1.-smoothstep(168.,534.,i*30.+30.)))
 			draw_polygon(PackedVector2Array([Vector2(i*30,0),Vector2(i*30+30,0),Vector2(i*30+30,size.y),Vector2(i*30,size.y)]),PackedColorArray([from,to,to,from]))
-		box(Rect2(size.x-294,22,127,38),DARK,19)
-		label(Vector2(size.x-230,46),"PİKSEL  AÇIK" if game.pixel_style else "PİKSEL  KAPALI",12,TEAL,true)
-		box(Rect2(size.x-158,22,99,38),DARK,19)
-		label(Vector2(size.x-108,46),"SES  AÇIK" if music else "SES  KAPALI",12,WHITE,true)
+		for q in [[Rect2(size.x-294,22,125,38),"PİKSEL",game.pixel_style],[Rect2(size.x-161,22,112,38),"SES",music]]:
+			var r:Rect2=q[0]
+			glass(r,19)
+			label(r.position+Vector2(17,24),q[1],12,WHITE if q[2] else DIM)
+			var knob=Rect2(r.end.x-48,r.position.y+10,34,18)
+			frame(knob,Color(TEAL,.85) if q[2] else Color(1.,1.,1.,.12),Color(1.,1.,1.,.2),9)
+			draw_circle(knob.position+Vector2(25 if q[2] else 9,9),6.4,INK if q[2] else DIM,true,-1,true)
 		for i in 3:draw_colored_polygon(PackedVector2Array([Vector2(68+13*i,h-146),Vector2(77+13*i,h-146),Vector2(84+13*i,h-161),Vector2(75+13*i,h-161)]),GOLD)
 		label(Vector2(120,h-148),"SINIRSIZ DÜNYA",12,GOLD)
 		if mode=="home":
@@ -342,71 +464,99 @@ func _draw():
 			label(Vector2(68,h-10),game.life.lasted()+" hayattasın" if game.life.on else "Yürüyorsun" if game.walker.active else "HASAR  %d%%     /     DRİFT  %d m" % [game.sim.damage*100,game.total_slide],13)
 		for i in options().size():
 			var rect=menu_rect(i)
-			box(rect,GOLD if i==0 else DARK)
-			label(rect.position+Vector2(18,29),options()[i][1],16,INK if i==0 else (TEAL if options()[i][0]=="snow" else WHITE))
-			arrow(rect.end-Vector2(24,22),0.,INK if i==0 else WHITE,.65)
+			var what=options()[i][0]
+			var ink=INK if i==0 else WHITE
+			frame(rect,Color(GOLD,.96) if i==0 else GLASS,Color(1.,1.,1.,.35) if i==0 else RIM,13)
+			draw_mark(what,rect.position+Vector2(29,25),INK if i==0 else (TEAL if what=="snow" else GOLD))
+			var said=SAID.get(what,"")
+			label(rect.position+Vector2(56,31 if said=="" else 23),options()[i][1],16,ink)
+			if said!="":label(rect.position+Vector2(56,39),said,11,Color(INK,.8) if i==0 else DIM)
+			arrow(Vector2(rect.end.x-24,rect.get_center().y),0.,ink,.6)
 		if mode=="home" and waiting!="":
-			box(anew_rect(),Color("8d3324") if sure else DARK)
+			frame(anew_rect(),Color("8d3324") if sure else GLASS,RIM,13)
 			label(anew_rect().get_center()+Vector2(0,5),"EMİN MİSİN?" if sure else "YENİ",13,WHITE,true)
 		if mode=="pause":
 			draw_calendar()
 			var rows=game.meter.lines()
-			box(Rect2(size.x-388,size.y-34-rows.size()*17,329,14+rows.size()*17),DARK)
+			glass(Rect2(size.x-388,size.y-34-rows.size()*17,339,14+rows.size()*17))
 			for i in rows.size():label(Vector2(size.x-376,size.y-26-(rows.size()-1-i)*17),rows[i],11,WHITE if i==rows.size()-1 else GOLD)
 		return
-	draw_circle(Vector2(83,43),23,DARK,true,-1,true)
-	for dx in [-5,5]:draw_line(Vector2(83+dx,35),Vector2(83+dx,51),WHITE,4)
-	box(Rect2(117,22,138,43),DARK)
-	label(Vector2(130,41),"%d km/sa" % (game.sim.v.length()*3.6),14)
-	label(Vector2(130,56),"HASAR  %d%%" % roundi(game.sim.damage*100),11,GOLD)
-	draw_rect(Rect2(207,49,36,5),Color("55646b"))
-	draw_rect(Rect2(207,49,36*(1.-game.sim.damage),5),TEAL)
-	# Gear and a thin rev strip that turns gold near the limiter.
-	var sim=game.sim
-	var reverse=sim.forward_speed< -.5
-	label(Vector2(225,41),"R" if reverse else str(sim.gear+1),15,GOLD if not reverse else WHITE,true)
-	var rev=clampf((sim.rpm-sim.IDLE)/(sim.REDLINE-sim.IDLE),0.,1.)
-	draw_rect(Rect2(130,60,113,2),Color("55646b"))
-	draw_rect(Rect2(130,60,113*rev,2),GOLD if rev>.86 else WHITE)
-	var lamps=lights_rect()
+	draw_plate()
 	var state=game.lights.state
-	box(lamps,DARK)
-	lamp_icon(lamps.position+Vector2(20,16),WHITE if state==1 else (TEAL if state==2 else Color("55646b")),0 if state==0 else 3,2.4 if state==1 else 0.)
-	label(lamps.position+Vector2(27,37),["KAPALI","KISA","UZUN"][state],10,GOLD if state>0 else Color("8b979c"),true)
-	# One dot per headlight: whole, cracked, gone.
-	for i in 2:
-		var life=game.sim.lamps[i]
-		draw_circle(lamps.position+Vector2(56,14+i*13),3.6,TEAL if life>=.75 else (GOLD if life>.25 else Color("e2482f")),true,-1,true)
-	box(Rect2(size.x-261,22,200,43),DARK)
-	label(Vector2(size.x-161,40),game.L.region(game.sim.p),12,WHITE,true)
-	var now=status()
-	label(Vector2(size.x-161,56),now[0],12,now[1],true)
+	var lamps=lights_rect()
+	draw_lamp(lamps,state>0,2.4 if state==1 else 0.,GOLD if state!=2 else Color("8fc4ff"))
+	# One dot per headlight once one of them is cracked or gone.
+	if game.sim.lamps[0]<.75 or game.sim.lamps[1]<.75:
+		for i in 2:
+			var lens=game.sim.lamps[i]
+			draw_circle(lamps.get_center()+Vector2(-4+i*8,15),2.8,TEAL if lens>=.75 else (GOLD if lens>.25 else RED),true,-1,true)
+	draw_gauge()
 	if game.can_walk():
 		var door=exit_rect()
-		box(door,GOLD,19)
-		label(door.position+Vector2(35,26),"İN",16,INK,true)
+		frame(door,Color(GOLD,.94),Color(1.,1.,1.,.35),21)
+		man_icon(door.position+Vector2(22,21),INK)
+		label(door.position+Vector2(47,27),"İN",16,INK,true)
 	if game.life.on:
 		var on=game.life.cars.driving!=null and game.life.cars.driving.on
-		box(key_rect(),DARK if on else TEAL,19)
-		label(key_rect().position+Vector2(35,26),"KAPAT" if on else "MARŞ",14,WHITE if on else INK,true)
+		frame(key_rect(),GLASS if on else Color(TEAL,.92),RIM if on else Color(1.,1.,1.,.35),21)
+		label(key_rect().get_center()+Vector2(0,5),"KAPAT" if on else "MARŞ",14,WHITE if on else INK,true)
 		life_screen.draw_ride()
 	elif game.drift_length>1.:
-		box(Rect2(x-63,23,126,36),INK,18)
-		label(Vector2(x,46),"DRİFT  %d m"%int(game.drift_length),14,GOLD,true)
+		glass(Rect2(x-52,20,104,46),14)
+		label(Vector2(x,36),"DRİFT",10,DIM,true)
+		label(Vector2(x,57),"%d m"%int(game.drift_length),19,GOLD,true)
 	for k in positions():
 		var pos=positions()[k]
-		var extent=Vector2(39,50 if k=="gas" else (29 if k=="brake" else 35))
 		var active=k in fingers.values()
-		box(Rect2(pos-extent,extent*2.),TEAL if active else (GOLD if k=="gas" else DARK),19)
-		var col=INK if active or k=="gas" else WHITE
-		if k in ["left","right"]:arrow(pos,PI if k=="left" else 0.,col,1.25)
-		elif k=="gas":
-			arrow(pos+Vector2(0,-11),-PI*.5,col,.8)
-			label(pos+Vector2(0,20),"GAZ",16,col,true)
+		var gas=k=="gas"
+		var extent=Vector2(39,50 if gas else (29 if k=="brake" else 37))
+		var fill=Color(GOLD,.92) if active else (Color(.23,.17,.07,.74) if gas else GLASS)
+		frame(Rect2(pos-extent,extent*2.),fill,Color(GOLD,.9) if gas or active else RIM,37 if k in ["left","right"] else 19,2 if gas else 1)
+		var col=INK if active else (GOLD if gas else WHITE)
+		if k in ["left","right"]:arrow(pos+Vector2(-2 if k=="left" else 2,0),PI if k=="left" else 0.,col,1.25)
+		elif gas:
+			arrow(pos+Vector2(0,-14),-PI*.5,col,.8)
+			label(pos+Vector2(0,16),"GAZ",17,col,true)
+			for i in 3:draw_line(pos+Vector2(-13,27+i*5),pos+Vector2(13,27+i*5),Color(col,.45),1.6)
 		elif k=="reverse":
-			label(pos+Vector2(0,0),"FREN",14,col,true)
-			label(pos+Vector2(0,16),"GERİ",10,col,true)
-		else:label(pos+Vector2(0,5),"EL FRENİ",12,col,true)
+			label(pos+Vector2(0,1),"FREN",14,col,true)
+			label(pos+Vector2(0,16),"GERİ",10,Color(col,.75),true)
+		else:
+			draw_arc(pos+Vector2(0,-7),8.5,0.,TAU,28,Color("ff7a4d") if not active else INK,1.8,true)
+			label(pos+Vector2(0,-3),"P",11,Color("ff7a4d") if not active else INK,true)
+			label(pos+Vector2(0,17),"EL FRENİ",10,col,true)
+
+# Speed in the middle of a rev counter, the gear below it, and what is broken beside it.
+func gauge_at()->Vector2:
+	return Vector2(size.x*.5,size.y-64)
+
+func draw_gauge():
+	var sim=game.sim
+	var c=gauge_at()
+	var from=PI*.75
+	disc(c,46)
+	draw_arc(c,39.,from,from+PI*1.5,48,Color(1.,1.,1.,.16),4.,true)
+	var rev=clampf((sim.rpm-sim.IDLE)/(sim.REDLINE-sim.IDLE),0.,1.)
+	if rev>.01:draw_arc(c,39.,from,from+PI*1.5*rev,48,Color("ff7a4d") if rev>.86 else GOLD,4.,true)
+	draw_arc(c,39.,from+PI*1.5*.86,from+PI*1.5,12,Color(RED,.55),1.5,true)
+	label(c+Vector2(0,8),str(roundi(sim.v.length()*3.6)),27,WHITE,true)
+	label(c+Vector2(0,21),"km/sa",9,DIM,true)
+	var back=sim.forward_speed< -.5
+	label(c+Vector2(0,40),"R" if back else str(sim.gear+1),15,WHITE if back else GOLD,true)
+	if sim.damage>.005:
+		var r=Rect2(c.x-150,c.y+4,92,38)
+		glass(r)
+		label(r.position+Vector2(11,17),"HASAR",10,DIM)
+		var text="%d%%"%roundi(sim.damage*100.)
+		label(Vector2(r.end.x-11-font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,r.position.y+17),text,12)
+		bar(Rect2(r.position+Vector2(11,24),Vector2(70,5)),sim.damage,RED if sim.damage>.6 else (Color("e9a13b") if sim.damage>.25 else TEAL))
+
+func man_icon(p:Vector2,col:Color):
+	draw_circle(p+Vector2(1,-8),3.2,col,true,-1,true)
+	draw_line(p+Vector2(0,-4),p+Vector2(-1,3),col,3.6,true)
+	draw_polyline(PackedVector2Array([p+Vector2(-1,3),p+Vector2(4,6),p+Vector2(4,11)]),col,2.4,true)
+	draw_polyline(PackedVector2Array([p+Vector2(-1,3),p+Vector2(-4,7),p+Vector2(-7,10)]),col,2.4,true)
+	draw_polyline(PackedVector2Array([p+Vector2(0,-3),p+Vector2(5,0),p+Vector2(8,-2)]),col,2.,true)
 
 const RUN_AT:=.97
 # A survivor's breath is short: there the finger has to leave the ring.
@@ -437,47 +587,43 @@ func foot_input(id,p,down,dragged):
 	if id==stick_id:
 		var push=(p-stick_center)/44.
 		stick=push.limit_length(1.)
-		sprint=push.length()>(RUN_OUTSIDE if game.life.on else RUN_AT)
+		# A finger resting on the border does not flicker between a run and a walk.
+		sprint=push.length()>(RUN_OUTSIDE if game.life.on else RUN_AT)-(.17 if sprint else 0.)
 	queue_redraw()
 
 func foot_draw():
 	var a=game.walker
 	var c=game.camera
-	draw_circle(Vector2(83,43),23,DARK,true,-1,true)
-	for dx in [-5,5]:draw_line(Vector2(83+dx,35),Vector2(83+dx,51),WHITE,4)
-	box(Rect2(117,22,200,42),DARK)
-	label(Vector2(129,40),game.L.region(a.hero.p),12)
-	var now=status()
-	label(Vector2(129,56),now[0],11,now[1])
-	if game.has_lamp():
-		var hand=torch_rect()
-		box(hand,DARK)
-		lamp_icon(hand.position+Vector2(25,15),WHITE if game.lights.torch else Color("55646b"),3 if game.lights.torch else 0)
-		label(hand.position+Vector2(33,37),"FENER",10,GOLD if game.lights.torch else Color("8b979c"),true)
+	draw_plate()
+	if game.has_lamp():draw_lamp(torch_rect(),game.lights.torch)
+	draw_stick()
 	if game.life.on:
-		draw_stick()
-		var body=game.life.body
-		if body.breath<.97:
-			var pad=stick_center if stick_id>=0 else Vector2(136,size.y-91)
-			var full=body.breath/maxf(.2,body.lung_room())
-			draw_arc(pad,66,PI*.75,PI*.75+PI*1.5*full,48,Color("e2482f") if body.winded else Color(TEAL,.8),3.5,true)
 		life_screen.draw()
 		return
-	var head=c.unproject_position(game.L.xyz(a.hero.p,2.07))
-	draw_colored_polygon(PackedVector2Array([head+Vector2(-5,-6),head+Vector2(5,-6),head]),TEAL)
+	# Where the car waits, once it is out of sight.
 	var point=c.unproject_position(game.L.xyz(a.car_pos,1.4))
-	var clamped=point.clamp(Vector2(74,98),size-Vector2(74,69))
+	var clamped=point.clamp(Vector2(80,104),size-Vector2(80,80))
 	if point!=clamped and not a.can_board():
-		draw_circle(clamped,17,DARK)
-		arrow(clamped,(point-size*.5).angle(),GOLD,.76)
-	draw_stick()
-	if not a.can_board():return
-	var door=Vector2(size.x-119,size.y-89)
-	draw_circle(door,50,TEAL,true,-1,true)
-	label(door+Vector2(0,6),"BİN",18,INK,true)
+		var way=(point-size*.5).normalized()
+		disc(clamped,20)
+		var tip=PackedVector2Array()
+		for v in [Vector2(30,0),Vector2(22.5,-6),Vector2(22.5,6)]:tip.append(clamped+v.rotated(way.angle()))
+		draw_colored_polygon(tip,GOLD)
+		car_icon(clamped,GOLD,.85)
+		word(clamped+Vector2(0,33),"%d m"%roundi(a.car_pos.distance_to(a.hero.p)),11,WHITE,true)
+	if a.can_board():act(Vector2(size.x-119,size.y-89),"BİN","",func(p):car_icon(p,TEAL))
 
 func draw_stick():
-	var pad=stick_center if stick_id>=0 else Vector2(136,size.y-91)
-	draw_circle(pad,56,Color(.031,.075,.11,.49),true,-1,true)
-	draw_arc(pad,55,0,TAU,64,Color(GOLD,.75) if sprint else Color(1,1,1,.4),2.5 if sprint else 1.5,true)
-	draw_circle(pad+stick*39,23,Color(GOLD,.9) if sprint else Color(.89,.97,.95,.84),true,-1,true)
+	var held=stick_id>=0
+	var pad=stick_center if held else Vector2(136,size.y-91)
+	disc(pad,56,Color(.03,.08,.11,.42 if held else .3),Color(GOLD,.85) if sprint else Color(1.,1.,1.,.4 if held else .24),2)
+	for k in 4:arrow(pad+Vector2.from_angle(k*PI*.5)*46.,k*PI*.5,Color(1.,1.,1.,.4 if held else .28),.36)
+	var thumb=pad+stick*36.
+	disc(thumb,23,Color(GOLD,.92) if sprint else Color(.89,.97,.95,.85 if held else .62),Color(1.,1.,1.,.5))
+	if not game.life.on:return
+	# What is left of his breath, once he has used some.
+	var body=game.life.body
+	if body.breath>=.97:return
+	var full=clampf(body.breath/maxf(.2,body.lung_room()),0.,1.)
+	draw_arc(pad,63,PI*.75,PI*2.25,48,Color(.03,.08,.11,.45),5.,true)
+	draw_arc(pad,63,PI*.75,PI*.75+PI*1.5*full,48,RED if body.winded else TEAL,3.,true)

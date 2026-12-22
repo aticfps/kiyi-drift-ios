@@ -16,6 +16,7 @@ func init(parent,material):
 	mat=material
 	intact.shader=preload("res://world/house.gdshader")
 	intact.set_shader_parameter("weathering",preload("res://art/grains.png"))
+	shelter=intact.duplicate()
 	rng.seed=7162
 	for i in 44:
 		var b=Batch.new()
@@ -57,7 +58,7 @@ func register(spec:Dictionary)->Dictionary:
 	elif not spec.batch.verts.is_empty():m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,spec.arrays)
 	var node=MeshInstance3D.new()
 	node.mesh=m
-	node.material_override=intact if kind=="house" else mat
+	node.material_override=(intact if spec.has("build") else shelter) if kind=="house" else mat
 	node.position=spec.base
 	root.add_child(node)
 	var item={"node":node,"base":spec.base,"kind":kind,"mesh":m,"marks":[],"wires":[],"health":1.,"axis":Vector3.RIGHT,"speed":0.,"angle":0.,"target":0.,"solid":Vector3.ZERO,"paint":null,"strength":1.,"broken":null,"solids":[],"gone":false}
@@ -67,12 +68,15 @@ func register(spec:Dictionary)->Dictionary:
 # Undamaged houses share one material with the dent shader, so the shader is
 # compiled at load rather than on the first crash. Damaged houses get their own.
 var intact=ShaderMaterial.new()
+# Roofs without a building under them: bus stops, station canopies, the clock.
+var shelter:ShaderMaterial
 # Lit materials of houses that are currently damaged. game.gd feeds them daylight.
 var damaged=[]
 
 func dent(obj):
 	if obj.paint==null:
-		obj.paint=intact.duplicate()
+		obj.paint=(intact if obj.build!=null else shelter).duplicate()
+		obj.paint.set_meta("open",obj.build==null)
 	if obj.node.material_override!=obj.paint:
 		obj.node.material_override=obj.paint
 		damaged.append(obj.paint)
@@ -255,7 +259,7 @@ func restore(scene):
 		obj.health=obj.strength
 		obj.angle=0.
 		obj.node.basis=Basis.IDENTITY
-		if obj.kind=="house":obj.node.material_override=intact
+		if obj.kind=="house":obj.node.material_override=intact if obj.build!=null else shelter
 		obj.marks.clear()
 	for wire in wires:wire.show()
 	damaged.clear()

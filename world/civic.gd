@@ -11,7 +11,7 @@ const Street=preload("res://world/street.gd")
 const Identity=preload("res://world/identity.gd")
 const Lots=preload("res://world/lots.gd")
 
-const PLANS=["school","health","police","townhall","fire","market","mosque"]
+const PLANS=["school","health","police","townhall","fire","market","library"]
 static var lock:=Mutex.new()
 static var cache:={}
 
@@ -33,7 +33,6 @@ static func wanted(town:Dictionary)->Array:
 	var pop=Identity.of(town).population
 	var list=[]
 	if town.size>=2:list.append("townhall")
-	if pop>=70:list.append("mosque")
 	if pop>=130:
 		for k in clampi(pop/2600+1,1,3):list.append("school")
 	if pop>=600:
@@ -41,6 +40,7 @@ static func wanted(town:Dictionary)->Array:
 	if pop>=500:
 		for k in clampi(pop/2200+1,1,3):list.append("market")
 	if pop>=800:list.append("police")
+	if pop>=1000:list.append("library")
 	if pop>=1900:list.append("fire")
 	return list
 
@@ -85,7 +85,7 @@ static func make_layout(town:Dictionary)->Dictionary:
 				if absi(t.x-g.x)<=1 and absi(t.y-g.y)<=1:near=true
 			if near:continue
 			var ring=Vector2(g).length()*13./town.radius
-			var aim={"townhall":0.,"health":.35,"market":.4,"school":.55,"police":.5,"fire":.65,"mosque":.25}[kind]
+			var aim={"townhall":0.,"health":.35,"market":.4,"school":.55,"police":.5,"fire":.65,"library":.25}[kind]
 			var s=absf(ring-aim)+.25*L.hash2(town.cell.x*67+g.x,town.cell.y*67+g.y,500+n)
 			if kind=="townhall" and plaza!=Lots.NO_LOT:s=Vector2(g-plaza).length()*.1+.05*L.hash2(g.x,g.y,501)
 			# Yards go beside the building along the street.
@@ -117,7 +117,6 @@ static func at(town:Dictionary,i:int,j:int)->Array:
 
 # On one lot of a town: smaller than its likes in a city (world/city.gd).
 static func spec(rng:RandomNumberGenerator,kind:String)->Dictionary:
-	if kind=="mosque":return Building.mosque(rng,11.4)
 	return Building.hall(rng,kind,13.,10.8) if kind=="market" else Building.civic(rng,kind,13.,11.)
 
 # --- Yards -------------------------------------------------------------------------

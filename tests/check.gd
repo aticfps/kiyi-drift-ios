@@ -527,7 +527,7 @@ func neighbourhood_tests():
 	test(plans.size()>=9,"varied building types across settlements")
 	test(separated and clear_road,"neighbouring buildings are separate and roads are clear")
 	print("Widest building ",radius,", with rooms ",outlines.size()," of ",positions.size())
-	test(plans.has_all(["flats","villa","school","market","mosque"]),"flats, houses, a school, a market and a mosque are generated")
+	test(plans.has_all(["flats","villa","school","market"]) and not plans.has("mosque"),"flats, houses, a school and a market are generated")
 	test(outlines.size()>=positions.size()*.9 and radius<13.,"nearly every building can be entered")
 	test(surfaces.has(1) and surfaces.has(2) and surfaces.has(3) and surfaces.has(4),"stone, tiled roofs, glazing and shutters have material data")
 	print("Weathered ",neglected," sheltered ",preserved," total ",positions.size())
@@ -896,6 +896,17 @@ func budget_tests(g):
 	g.restart()
 
 func controls_tests(g,h):
+	# No button lies on another, on the road or on foot.
+	var u=h.life_screen
+	var road=[h.PLATE,h.lights_rect(),h.key_rect(),h.exit_rect(),Rect2(h.gauge_at()-Vector2(46,46),Vector2(92,92))]
+	for k in h.positions():road.append(Rect2(h.positions()[k]-Vector2(39,50 if k=="gas" else (29 if k=="brake" else 37)),Vector2(78,100 if k=="gas" else (58 if k=="brake" else 74))))
+	var walk=[h.PLATE,h.torch_rect(),u.bag_button(),u.make_button(),u.arm_button(),Rect2(u.main_button()-Vector2(46,46),Vector2(92,92)),Rect2(u.shove_at()-Vector2(32,32),Vector2(64,64)),u.side_button(0),u.side_button(1),u.side_button(2),u.sign_at(6),u.sign_at(0)]
+	var clear=true
+	for set in [road,walk]:
+		for i in set.size():
+			clear=clear and Rect2(Vector2(59,0),h.size-Vector2(118,0)).encloses(set[i])
+			for j in i:clear=clear and not set[i].intersects(set[j])
+	test(clear,"no button covers another, and all keep clear of the notch")
 	touch(h,0,h.positions().gas,true)
 	touch(h,1,h.positions().right,true)
 	g.controls()
@@ -1006,7 +1017,7 @@ func breakable_tests(g):
 	test(g.car.panels.dents.size()==dents,"no repeated damage at rest")
 	g.on_action("pause")
 	g.on_action("restart")
-	test(g.sim.damage==0 and not g.car.panels.deformed() and house.node.material_override==s.intact and s.damaged.is_empty() and house.marks.is_empty(),"ARACI TOPARLA repairs the car and the house")
+	test(g.sim.damage==0 and not g.car.panels.deformed() and house.node.material_override==(s.intact if house.build!=null else s.shelter) and s.damaged.is_empty() and house.marks.is_empty(),"ARACI TOPARLA repairs the car and the house")
 	ram(g,pole,240)
 	test(pole.angle>1. and not g.sim.surfaces.has(pole.solid),"pole breaks and falls")
 	g.on_action("restart")
@@ -1529,9 +1540,26 @@ func storm_tests(g,h):
 		a.tread=0.
 		var from=a.hero.p
 		var stick=(Vector2.RIGHT*step[0]).rotated(a.YAW)
+		for i in 60:a.step(dt,g,stick)
+		a.hero.p=from
 		a.velocity=Vector2.RIGHT*step[0]*a.RUN
 		for i in 60:a.step(dt,g,stick)
 		walked.append((a.hero.p-from).dot(Vector2.RIGHT*step[0]))
+	# Every ground has its own steps.
+	var Tread=load("res://drive/tread.gd")
+	var under=[Tread.ground(field,g)]
+	c.depth.fill(0.)
+	var damp=w.wetness
+	w.wetness=0.
+	var spots={"sand":func(q):return L.ground_kind(q)==L.SAND and L.dist(q)>3. and absf(L.road_at(q)[0])>9.,
+		"gravel":func(q):var r=L.road_at(q);return absf(r[0])<2. and int(r[1])==L.GRAVEL and not L.on_bridge(q),
+		"hard":func(q):var r=L.road_at(q);return absf(r[0])<2. and int(r[1])==L.PAVING,
+		"leaf":func(q):return L.sample(q)[3]>.6 and L.ground_kind(q)==L.GRASS and L.dist(q)>5.}
+	for kind in spots:
+		var q=L.find(field,24.,60,spots[kind])
+		under.append(Tread.ground(q,g) if q!=Vector2.INF else "none of "+kind)
+	w.wetness=damp
+	test(under==["snow"]+spots.keys() and Tread.bank().size()==Tread.LOUD.size()*Tread.TAKES,"snow, sand, gravel, asphalt and leaves each sound their own way %s"%str(under))
 	c.jump(c.time)
 	print("Half a second on foot: with the wind, against it, in 60 cm of snow ",walked.map(func(x):return snappedf(x,.01)))
 	test(walked[0]>walked[1]*2. and walked[1]>.4 and walked[2]<1.6 and walked[2]>.8,"wind and deep snow slow the walker, never to a stop")

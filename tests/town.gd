@@ -18,6 +18,7 @@ func _init(to):
 
 func run():
 	rooms()
+	cut()
 	city()
 
 func dice(n:int)->RandomNumberGenerator:
@@ -57,11 +58,10 @@ func rooms():
 	for k in 2:
 		for w in [[9.75,11.5,4],[13.,11.5,5],[16.25,11.5,4],[19.5,13.,5],[11.4,10.4,3]]:made.append(Building.flats(dice(k),w[0],w[1],w[2],.6,k==0,k==1))
 		for style in ["coast","plain","timber","highland"]:made.append(Building.house(dice(k+7),style,.3+k*.4,8.6+k*.6,8.2+k*.3))
-		for use in ["school","health","police","fire","townhall"]:
+		for use in ["school","health","police","fire","townhall","library"]:
 			made.append(Building.civic(dice(k),use,22.75,14.))
 			made.append(Building.civic(dice(k),use,13.,11.))
 		for use in [["market",22.75,15.],["market",13.,10.8],["garage",11.2,9.4],["mill",22.75,15.],["depot",19.5,14.],["barn",9.,7.6]]:made.append(Building.hall(dice(k),use[0],use[1],use[2]))
-		made.append(Building.mosque(dice(k),14.))
 	var count=0
 	var lost=[]
 	var boxes=0
@@ -86,6 +86,47 @@ func rooms():
 	t.test(lost.is_empty() and count>250,"every room of every kind of building can be walked into")
 	t.test(far<=boxes*.03 and boxes>800,"cupboards and shelves can be stood in front of")
 
+# A building comes down only when it stands between him and the camera.
+func cut():
+	var Cutaway=load("res://world/cutaway.gd")
+	var s=Building.flats(dice(3),13.,11.5,4,.6,false,false)
+	s.p=Vector2(100,50)
+	s.y=2.
+	var wrong=[]
+	for turn in 8:
+		s.yaw=turn*TAU/8.
+		for look in [Vector2(-.55,-44.),Vector2(0.,-53.)]:
+			var toward=Basis.from_euler(Vector3(deg_to_rad(look.y),look.x,0.)).z
+			var flat=Vector2(toward.x,toward.z).normalized()
+			var side=flat.orthogonal()
+			for k in [[flat*12.,false],[-flat*9.5,true],[-flat*30.,false],[side*14.,false],[-side*14.,false],[Vector2.ZERO,false]]:
+				var q=s.p+k[0]
+				if Cutaway.hides(s,Vector3(q.x,3.,q.y),toward)!=k[1]:wrong.append([turn,look,k])
+	t.test(wrong.is_empty(),"a wall he stands before is left alone, one that hides him gives way %s"%str(wrong.slice(0,2)))
+	# Down in a moment and up again once he is clear.
+	var c=Cutaway.new()
+	var toward=Basis.from_euler(Vector3(deg_to_rad(-44.),-.55,0.)).z
+	var root=Node3D.new()
+	var it={"build":s,"gone":false}
+	var scene={"chunks":{0:{"items":[it]}},"settlement":{"root":root}}
+	var stage=Stage.new()
+	stage.chunks=scene.chunks
+	stage.settlement=scene.settlement
+	var behind=s.p-Vector2(toward.x,toward.z).normalized()*9.5
+	for k in 40:
+		c.tick(.05,stage,[Vector3(behind.x,3.,behind.y)],[],toward)
+		OS.delay_msec(4)
+	var low=c.down.has(it) and c.down[it].cut<s.y+1.2 and c.down[it].fill==0. and c.lit().size()==1
+	for k in 60:c.tick(.05,stage,[Vector3(200,3,200)],[],toward)
+	t.test(low and c.down.is_empty(),"it sinks to a low wall with its rooms in view and rises again")
+	c.clear()
+	root.free()
+
+class Stage:
+	var chunks
+	var settlement
+	func distance_to(_k,_p)->float:return 0.
+
 func city():
 	var town=L.city_of(0,0)
 	var again=[]
@@ -101,7 +142,7 @@ func city():
 			if q.is_empty():continue
 			kinds[q.kind]=true
 			for o in City.pieces(town,x,y):
-				if not o.k in ["flats","house","hall","civic","mosque"]:continue
+				if not o.k in ["flats","house","hall","civic"]:continue
 				var front:Vector2=o.p+City.FACE[o.turn]*o.d*.5
 				if not City.stands(o,town.p+o.p.rotated(town.angle),town.angle+o.turn*PI*.5):continue
 				var key=Vector2i((front/40.).floor())

@@ -30,11 +30,14 @@ var extra=[]
 var room=null
 var tread=0.
 var pace=1.
+# What the ground allows right here; pace follows it without a jolt.
+var allowed=1.
 # How deep the legs sink, 0..1, for the way they are lifted.
 var sunk=0.
 # How steeply the ground rises the way he walks.
 var climb:=0.
 var foot=0
+var tread_on=preload("res://drive/tread.gd").new()
 var heading:=0.
 var velocity:=Vector2.ZERO
 # Above the ground: on a bunk, up a tower.
@@ -183,11 +186,12 @@ func step(dt,game,stick:Vector2,quick:=true,able:=1.):
 		if tread<=0.:
 			tread=.25
 			var deep=L.snow_depth(hero.p,game.climate.depth) if not under else 0.
-			pace=1.-.5*smoothstep(8.,55.,deep)
+			allowed=1.-.5*smoothstep(8.,55.,deep)
 			sunk=smoothstep(6.,45.,deep)
 			# Uphill is slow and hard work; steep downhill is slow too.
 			climb=L.slope(hero.p).dot(walk.normalized()) if not under else 0.
-			pace*=clampf(exp(-1.5*(absf(climb+.05)-.05)),.34,1.04)
+			allowed*=clampf(exp(-1.5*(absf(climb+.05)-.05)),.34,1.04)
+		pace=lerpf(pace,allowed,1.-exp(-dt*7.))
 		goal=walk*(RUN if quick else WALK)*able*pace*(1.-.42*maxf(0.,-walk.normalized().dot(shove)))
 		hero.aim=walk.normalized()
 	velocity=velocity.move_toward(goal,dt*(34. if walking else 26.))
@@ -204,7 +208,7 @@ func step(dt,game,stick:Vector2,quick:=true,able:=1.):
 		foot=1-foot
 		if swims or lift<-.12:
 			if foot==0 or not swims:game.fx.play_sound("swim" if swims else "splash",.22,1. if swims else 1.25)
-		else:game.fx.play_sound("step"+str(foot),.11+.1*smoothstep(2.,4.6,going),.92 if sunk>.1 else 1.)
+		else:tread_on.step(hero.p,game,going,sunk,room)
 	still=0. if walking else still+dt
 	if room!=null:room.step(dt,hero.p)
 	pose()

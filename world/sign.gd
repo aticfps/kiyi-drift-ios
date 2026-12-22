@@ -3,7 +3,7 @@ extends RefCounted
 # Faces are part of the damage mesh of whatever building carries them.
 const IVORY=Color("e7dfcd")
 const SIGNS={"FIRIN":"9b5526","KAFE":"385747","ECZANE":"ae3030","MARKET":"2f6077","OTO":"ae3d2c","LASTIK":"35557a","SERVIS":"41484d",
-	"OKUL":"8a3a2c","SAGLIK":"2e6e9e","POLIS":"2d3f5c","BELEDIYE":"5a4632","ITFAIYE":"a8291f","AKARYAKIT":"2f6b3a",
+	"OKUL":"8a3a2c","SAGLIK":"2e6e9e","POLIS":"2d3f5c","BELEDIYE":"5a4632","ITFAIYE":"a8291f","KÜTÜPHANE":"6b3a2e","AKARYAKIT":"2f6b3a",
 	"BAKKAL":"3d6b45","BERBER":"7a3550","BANKA":"1f3f6b","SANAYI":"3a4a5a","GIYIM":"6a3f63","HIRDAVAT":"6b5a2c","DURAK":"1f4f8f"}
 # Five rows of three bits per letter. Faces are part of the damage mesh.
 const FONT={"A":[2,5,7,5,5],"C":[7,4,4,4,7],"E":[7,4,6,4,7],"F":[7,4,6,4,4],

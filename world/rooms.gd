@@ -2,7 +2,7 @@ extends RefCounted
 # The inside of a storey as one mesh, made when somebody comes to the door: floors, walls with
 # their windows, stairs and furniture from world/plans.gd, in the building's own frame.
 #
-# UV2.y is the finish read by rooms.gdshader: 0 plain, 1 boards, 2 tiles, 3 glass, 4 carpet,
+# UV2.y is the finish read by rooms.gdshader: 0 plain, 1 boards, 2 tiles, 3 glass,
 # 5 stone; from 10 up the same on a wall, which gives way between the eye and the walker.
 # UV2.x is how much light falls there from the windows.
 const Batch=preload("res://world/batch.gd")
@@ -18,10 +18,10 @@ const CLOTH:=["7d4f46","5d6f7d","7d7a52","8a7a62","54655a","84606f"]
 const GOODS:=["b5483a","d0a13c","4f7a55","3f6a8c","d9d0b8","8a4a6a","c9723a","6f7f86"]
 
 const FLOORS:={"living":[1.,"9a7850"],"salon":[1.,"86694a"],"bed":[1.,"94744e"],"bed2":[1.,"94744e"],"study":[1.,"7d5f40"],"kitchen":[2.,"b9b3a2"],"bath":[2.,"c3cdcd"],"wc":[2.,"c3cdcd"],
-	"hall":[1.,"85684a"],"entry":[2.,"a59c8a"],"core":[5.,"a7a296"],"store":[5.,"8d8a82"],"office":[1.,"8c7354"],"archive":[5.,"8d8a82"],"class":[1.,"9b7f57"],"prayer":[4.,"8f3a36"],
+	"hall":[1.,"85684a"],"entry":[2.,"a59c8a"],"core":[5.,"a7a296"],"store":[5.,"8d8a82"],"office":[1.,"8c7354"],"archive":[5.,"8d8a82"],"class":[1.,"9b7f57"],"reading":[1.,"8a6a48"],
 	"garage":[5.,"77766f"],"mill":[5.,"77766f"],"barn":[0.,"8a744f"],"depot":[5.,"83827b"],"market":[2.,"c2c0b6"],"cell":[5.,"7f7e78"]}
 const WALLS:={"living":"cbbd9f","salon":"bfae8f","bed":"b9c0ae","bed2":"c6b59b","study":"b3a78d","kitchen":"d3cbb4","bath":"b7c9c9","wc":"b7c9c9","hall":"c9bfa8","entry":"c9bfa8","core":"bdc4ae",
-	"store":"a9a496","office":"c7c1ae","class":"cfc7a6","prayer":"cfc8b4","garage":"9d9a91","mill":"98a09c","barn":"8c6f4c","depot":"a2a6a4","market":"d2d2ca","cell":"a4a79f","ward":"c9d6d6","exam":"cdd8d6","drugs":"cdd8d6"}
+	"store":"a9a496","office":"c7c1ae","class":"cfc7a6","reading":"c4b893","garage":"9d9a91","mill":"98a09c","barn":"8c6f4c","depot":"a2a6a4","market":"d2d2ca","cell":"a4a79f","ward":"c9d6d6","exam":"cdd8d6","drugs":"cdd8d6"}
 
 static func paint(kind:String)->Color:
 	return Color(WALLS.get(kind,"c4bca6"))
@@ -30,7 +30,7 @@ static func build(s:Dictionary,p:Dictionary)->Batch:
 	var b=Batch.new()
 	var f=p.f
 	var y=Plans.level(s,f)
-	var high=minf(Plans.HEAD,(s.h0 if f==0 else s.fh)-.2) if s.use!="hall" and s.use!="mosque" else 3.2
+	var high=minf(Plans.HEAD,(s.h0 if f==0 else s.fh)-.2) if s.use!="hall" else 3.2
 	var shines=panes(s,p)
 	for k in p.rooms.size():ground(b,s,p,k,y,shines)
 	for w in p.walls:wall(b,s,p,w,y,high)
@@ -419,10 +419,6 @@ static func thing(b,name:String,rng:RandomNumberGenerator):
 			box.call(0.,.43,.32,w,.05,.34,PINE*.92)
 			box.call(0.,.68,.5,w,.3,.04,PINE*.92)
 			for x in [-1.,1.]:box.call(x*(w*.5-.08),.21,.34,.05,.42,.3,DARK)
-		"minber":
-			for k in 7:box.call(0.,.14+k*.15,d*.5-.2-k*.24,.86,.3+k*.3,.26,wood)
-			box.call(0.,2.,back+.3,.95,.1,.7,wood*.8)
-			for x in [-1.,1.]:b.quad(Vector3(x*.47,.1,d*.5),Vector3(x*.47,.1,back),Vector3(x*.47,2.3,back),Vector3(x*.47,.9,d*.5),wood*.9)
 		"oven":
 			box.call(0.,h*.5,0.,w,h,d,Color("8a5140"))
 			box.call(0.,1.05,d*.5+.01,.9,.5,.02,DARK)
