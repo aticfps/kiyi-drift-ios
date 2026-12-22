@@ -28,9 +28,10 @@ var tails:=[1.,1.]
 var lamp_bend:=[0.,0.]
 var smashed:=[]
 var struck:=Vector3.ZERO
-var winter:=0.
-# Storm snow lying on top, 0..1 (world/weather.gd).
-var fresh:=0.
+# Snow lying per band of cold, cm (world/climate.gd). Empty means none.
+var snow:=PackedFloat32Array()
+# Push of a storm on the car, m/s2, on the map.
+var gale:=Vector2.ZERO
 var pack=preload("res://drive/snowpack.gd").new()
 var powder:=0.
 var frost:=0.
@@ -189,8 +190,10 @@ func reset(start:Vector2,angle:float):
 func ride(at:Vector2,f:Vector2)->float:
 	return (L.y(at+f*1.46)+L.y(at-f*1.42))*.5
 
-func loose_depth(axle:Vector2,cover:float,road:=PackedFloat32Array())->float:
+# How much an axle ploughs: nothing on a dusting, 1 in ankle-deep powder, more above that.
+func loose_depth(axle:Vector2,cover:float,road:=PackedFloat32Array(),depth:=18.)->float:
 	if cover<=0.:return 0.
+	cover*=lerpf(.25,1.,smoothstep(2.,16.,depth))+.4*smoothstep(24.,75.,depth)
 	if road.is_empty():road=L.road_at(axle)
 	var loose=lerpf(.14,1.,smoothstep(4.,6.4,absf(road[0])))
 	var offset=Vector2.RIGHT.rotated(yaw)*.953
@@ -275,11 +278,19 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	var rear=p-f*1.42
 	var road_front=L.road_at(front)
 	var road_rear=L.road_at(rear)
-	var sf=L.snow(front,winter,fresh,road_front)
-	var sr=L.snow(rear,winter,fresh,road_rear)
+	var lying=0. if snow.is_empty() else snow[-1]
+	var sf=0.
+	var sr=0.
+	var depth_front=0.
+	var depth_rear=0.
+	if lying>0.:
+		depth_front=L.snow_depth(front,snow,road_front)
+		depth_rear=L.snow_depth(rear,snow,road_rear)
+		sf=L.covered(depth_front)
+		sr=L.covered(depth_rear)
 	frost=(sf+sr)*.5
-	var df=loose_depth(front,sf,road_front)
-	var dr=loose_depth(rear,sr,road_rear)
+	var df=loose_depth(front,sf,road_front,depth_front)
+	var dr=loose_depth(rear,sr,road_rear,depth_rear)
 	powder=(df+dr)*.5
 	# Surface grip fades out under snow so winter handling is unchanged.
 	var gf=L.ground(front,road_front).lerp(Vector3(1.,0.,1.),sf)
@@ -355,6 +366,10 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	var friction=front_force+rear_force
 	var slope=L.slope(p)
 	v+=(f*drive+r*friction-slope*5.6*c)*dt
+	# A storm shoves the body sideways and swings its nose downwind; a parked car stays put.
+	if gale!=Vector2.ZERO and speed>.6:
+		v+=gale*dt
+		turn+=gale.dot(r)*.3*fast*dt
 	v=v.move_toward(Vector2.ZERO,(drag+wet*(1.95+speed*.24)*c)*dt)
 	if speed<.14 and abs(gas)<.01 and c>.9:v=Vector2.ZERO
 	v=v.limit_length(21.*(1.-.22*engine))

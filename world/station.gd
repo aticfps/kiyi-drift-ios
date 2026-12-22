@@ -3,6 +3,7 @@ extends RefCounted
 # leaves. Sites are found once per town where an intercity road crosses a ring just
 # beyond the last lots; one per small town, two for large ones, the escape road first.
 # Local frame: +Z faces the road, whose centre is 14 m ahead.
+const Flora=preload("res://world/flora.gd")
 const L=preload("res://world/land.gd")
 const Props=preload("res://world/props.gd")
 const Batch=preload("res://world/batch.gd")
@@ -158,7 +159,7 @@ static func build(chunk,rng:RandomNumberGenerator,site:Array,chill:float)->Dicti
 			var z=-5.+k*3.
 			g.box(Vector3(x,top.call(x,z)+.005,z),Vector3(.06,.01,2.9),Color("6a6760"))
 	if burned:g.box(Vector3(1.,SURF+.01,3.),Vector3(6.,.02,5.),soot)
-	g.tag.x=0.
+	g.tag.x=Flora.LAWN
 	for k in (14 if rusted else 6):
 		var w=Vector2(rng.randf_range(-8.,8.),rng.randf_range(-5.,7.))
 		g.box(Vector3(w.x,top.call(w.x,w.y)+.1,w.y),Vector3(.4,.3+rng.randf()*.4,.4),Color("5d7a3c")*rng.randf_range(.8,1.1))

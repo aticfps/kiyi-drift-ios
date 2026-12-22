@@ -19,8 +19,6 @@ const GRAVEL:=2
 const PAVING:=3
 const GRASS:=4
 const MUD:=5
-# Fresh snow from a storm brings the line this far down.
-const FRESH_REACH:=75.
 
 static var n_cont:=_noise(1,1./2600.,3)
 static var n_lake:=_noise(2,1./650.,2)
@@ -616,15 +614,28 @@ static func shore_normal(p:Vector2)->Vector2:
 
 # --- Snow ---------------------------------------------------------------------------
 
-static func chill(p:Vector2,winter:float,road:=PackedFloat32Array())->float:
-	return chill_at(p,y(p,road),shore_distance(p))+winter*117.
+# How cold a place is, whatever the season: higher, further inland and further north.
+static func cold(p:Vector2,road:=PackedFloat32Array())->float:
+	return chill_at(p,y(p,road),shore_distance(p))
 
-static func snow(p:Vector2,winter:float,fresh:=0.,road:=PackedFloat32Array())->float:
-	return smoothstep(264.,322.,chill(p,winter,road)+fresh*FRESH_REACH)
+# The heights: bare rock, highland villages, the first and the last snow.
+static func alpine(p:Vector2)->float:
+	return smoothstep(264.,322.,cold(p))
 
-# Where a storm falls as snow: a band below the lying snow line.
-static func snowing(p:Vector2,winter:float)->float:
-	return smoothstep(180.,240.,chill(p,winter))
+# A value kept per band of cold (world/climate.gd FIRST, STEP). Same as snow.gdshaderinc.
+static func banded(bands:PackedFloat32Array,chill:float)->float:
+	if bands.is_empty():return 0.
+	var x=clampf((chill-75.)/50.,0.,bands.size()-1.)
+	var i=mini(int(x),bands.size()-2)
+	return lerpf(bands[i],bands[i+1],x-i)
+
+# Snow lying at a point, cm.
+static func snow_depth(p:Vector2,bands:PackedFloat32Array,road:=PackedFloat32Array())->float:
+	return banded(bands,cold(p,road))
+
+# Share of the ground hidden by this much snow.
+static func covered(depth:float)->float:
+	return smoothstep(.25,.75,minf(depth*.25,1.))
 
 # --- Surfaces -----------------------------------------------------------------------
 
@@ -681,12 +692,13 @@ static func nearest_node(p:Vector2)->Dictionary:
 				best=n
 	return best
 
-static func biome(p:Vector2,winter:=0.)->String:
+static func biome(p:Vector2)->String:
 	var s=sample(p)
+	var high=smoothstep(264.,322.,s[2])>.6
 	if s[1]<26.:return "kıyı"
-	if snow(p,winter)>.6 and s[9]>.3:return "dağ"
+	if high and s[9]>.3:return "dağ"
 	if s[9]>.35:return "dağ"
-	if snow(p,winter)>.6:return "yayla"
+	if high:return "yayla"
 	if s[4]>.5:return "bataklık"
 	if s[3]>.4:return "orman"
 	if s[6]>.5:return "bozkır"

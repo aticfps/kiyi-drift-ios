@@ -16,6 +16,7 @@ var root:Node3D
 var coast=ShaderMaterial.new()
 var mat=ShaderMaterial.new()
 var settlement=preload("res://world/settlement.gd").new()
+var windfall=preload("res://world/windfall.gd").new()
 var obstacles:Array[Vector3]=[]
 # Raised when obstacles change near the camera, so the car and the walker look again.
 # Chunks come and go far outside that range during a normal drive.
@@ -41,6 +42,7 @@ func build(parent:Node3D):
 	coast.set_shader_parameter("grains",preload("res://art/grains.png"))
 	mat.shader=preload("res://world/objects.gdshader")
 	settlement.init(root,mat)
+	windfall.world=self
 
 func key_of(p:Vector2)->Vector2i:
 	return Vector2i(floori(p.x/Chunk.SIZE),floori(p.y/Chunk.SIZE))
@@ -193,8 +195,10 @@ func apply(data:Dictionary):
 	complete(data.key)
 
 func start(data:Dictionary)->Array:
-	var entry={"nodes":[],"solids":[],"items":[]}
+	# meshes: the shadow batch's slices, so a tree in them can be taken out later.
+	var entry={"nodes":[],"solids":[],"items":[],"trees":data.trees,"meshes":[],"done":false}
 	chunks[data.key]=entry
+	windfall.patch(data,SLICE)
 	var job=[data,0,entry]
 	jobs.append(job)
 	return job
@@ -204,8 +208,9 @@ func complete(k:Vector2i):
 		if job[0].key!=k:continue
 		while not advance(job):pass
 
-# One step: the ground, then each slice of the batches, then one house or pole at a time. The solids
-# come last and together, so the car re-indexes once per chunk. True when done.
+# One step: the ground, then each slice of the batches, then one house or pole at a time,
+# then one fallen tree at a time. The solids come last and together, so the car re-indexes
+# once per chunk. True when done.
 func advance(job:Array)->bool:
 	var data=job[0]
 	var entry=job[2]
@@ -226,15 +231,20 @@ func advance(job:Array)->bool:
 		node.mesh=ArrayMesh.new()
 		node.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,piece[0])
 		node.material_override=mat
-		if not piece[1]:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if piece[1]:entry.meshes.append(node.mesh)
+		else:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(node)
 		entry.nodes.append(node)
-	else:
+	elif step<=data.pieces.size()+data.props.size():
 		entry.items.append(settlement.place(data.props[step-1-data.pieces.size()]))
-	if step<data.pieces.size()+data.props.size():return false
+	else:
+		var fallen=data.fallen[step-1-data.pieces.size()-data.props.size()]
+		data.solids.append_array(windfall.lay(data.key,entry,fallen[0],fallen[1],true).solids)
+	if step<data.pieces.size()+data.props.size()+data.fallen.size():return false
 	entry.solids.append_array(data.solids)
 	for item in entry.items:entry.solids.append_array(item.solids)
 	for s in entry.solids:obstacles.append(s)
+	entry.done=true
 	jobs=jobs.filter(func(j):return not is_same(j,job))
 	if distance_to(data.key,center)<NEAR:version+=1
 	built_count+=1
@@ -270,6 +280,23 @@ func solids_near(p:Vector2,reach:float)->Array:
 		for s in chunks[k].solids:
 			if absf(s.x-p.x)<=reach and absf(s.y-p.y)<=reach and not broken.has(s):out.append(s)
 	return out
+
+# Folds vertices of the shadow batch into one point, which draws nothing. Positions come
+# first in a surface's vertex buffer, 12 bytes each.
+func collapse(entry:Dictionary,from:int,count:int,point:Vector3):
+	for j in entry.meshes.size():
+		var a=maxi(from-j*SLICE,0)
+		var b=mini(from+count-j*SLICE,SLICE)
+		if a>=b:continue
+		var folded=PackedVector3Array()
+		folded.resize(b-a)
+		folded.fill(point)
+		entry.meshes[j].surface_update_vertex_region(0,a*12,folded.to_byte_array())
+
+func add_solids(entry:Dictionary,list:Array):
+	entry.solids.append_array(list)
+	for s in list:obstacles.append(s)
+	version+=1
 
 func break_solids(list:Array):
 	for s in list:

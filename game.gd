@@ -5,7 +5,11 @@ var scene=preload("res://world/world.gd").new()
 var car=preload("res://drive/coupe.gd").new()
 var dust=preload("res://drive/cloud.gd").new()
 var birds=preload("res://world/gulls.gd").new()
+var climate=preload("res://world/climate.gd").new()
 var weather=preload("res://world/weather.gd").new()
+# The free drive's own date while the snow mode runs on another.
+var kept_time:=.35
+var kept_felled={}
 # Snow settled on the car, 0..1.
 var car_snow=0.
 var camera=Camera3D.new()
@@ -35,10 +39,6 @@ var walker=preload("res://drive/walker.gd").new()
 var pixel=ColorRect.new()
 var pixel_style=true
 var total_slide=0.
-var cycle=.26
-var season=0
-var leaves=0.
-var seasons=["Yaz","Sonbahar","Kış","İlkbahar"]
 var distant
 var wind
 var rainfall
@@ -133,7 +133,8 @@ func _ready():
 		piece.hide()
 		parts.append([piece,Vector3.ZERO,0.])
 	if not preview:
-		config.load("user://driver.cfg")
+		# Checks run headless: they neither read nor write the player's file.
+		if DisplayServer.get_name()!="headless":config.load("user://driver.cfg")
 		best=config.get_value("driver","best",0.)
 		sound=config.get_value("driver","sound",true)
 		var layer=CanvasLayer.new()
@@ -144,8 +145,8 @@ func _ready():
 		hud.music=sound
 		hud.game=self
 		pixel_style=config.get_value("driver","pixel",true)
-		cycle=config.get_value("driver","cycle",.26)
-		season=clampi(config.get_value("driver","season",0),0,3)
+		read_world()
+		climate.jump(kept_time)
 		AudioServer.set_bus_mute(0,not sound)
 	if preview:restart("beach" in args)
 	else:on_action("home")
@@ -165,7 +166,7 @@ func spawn(kind:String)->Array:
 	elif kind=="beach":
 		var q=L.find(spot[0],24.,60,func(q):
 			var d=L.shore_distance(q)
-			return d>3. and d<6. and L.snow(q,0.)<.1)
+			return d>3. and d<6. and L.alpine(q)<.1)
 		if q!=Vector2.INF:spot=[q,L.shore_normal(q).orthogonal()]
 	spawns[kind]=spot
 	return spot
@@ -178,7 +179,7 @@ func snowy_road()->Array:
 				for e in L.edges_of(dx,dy):
 					var pts:PackedVector2Array=e.pts
 					for k in range(2,pts.size()-2,3):
-						if L.snow(pts[k],0.)>.97:return [pts[k],(pts[k+1]-pts[k]).normalized()]
+						if L.alpine(pts[k])>.97:return [pts[k],(pts[k+1]-pts[k]).normalized()]
 	return L.road_spot(Vector2.ZERO)
 
 # While the menu is up, get both starting places ready and draw every effect once, too
@@ -244,7 +245,10 @@ func restart(beach=false):
 	shake=0.
 	car.panels.repair()
 	thunder.stop()
-	weather.reset(snow_start)
+	# Snow mode is a morning in the middle of winter; the free drive keeps its own date.
+	set_date(WINTER_DRIVE if snow_start else kept_time)
+	scene.windfall.use({} if snow_start else kept_felled)
+	weather.reset(climate)
 	car_snow=0.
 	for part in parts:
 		part[0].hide()
@@ -308,6 +312,7 @@ func _physics_process(dt):
 	scene.settlement.tick(dt)
 	fx.tick(dt)
 	stream()
+	storm_damage(dt)
 	if walker.active:
 		step_on_foot(dt)
 		return
@@ -372,6 +377,32 @@ func _physics_process(dt):
 		print("%.2f | %6.2f,%6.2f | %.2f speed %.1f angle %.2f slip %.2f" % [sim.elapsed,sim.p.x,sim.p.y,L.dist(sim.p),sim.v.length(),sim.yaw,sim.slip])
 	
 
+# What a severe storm breaks near the player, with its noise.
+func storm_damage(dt:float):
+	var eye=walker.hero.p if walker.active else sim.p
+	var keep=[sim.p]
+	if walker.active:keep.append(eye)
+	for e in scene.windfall.tick(dt,climate,weather.shove,eye,keep):
+		var near=1.-smoothstep(6.,58.,eye.distance_to(e[1]))
+		match e[0]:
+			"crack","pole":
+				fx.play_sound("wood",.12+.6*near,.62)
+			"land":
+				fx.play_sound("wood",.1+.55*near,.44)
+				fx.play_sound("panel",.05+.4*near*near,.42)
+				shake=maxf(shake,.1*near*near)
+				if not walker.active:crushed(e[1],e[3])
+
+# A trunk that comes down on the car. It cannot be aimed there, only driven under.
+func crushed(from:Vector2,to:Vector2):
+	var at=Geometry2D.get_closest_point_to_segment(sim.p,from,to)
+	if at.distance_to(sim.p)>1.5:return
+	sim.damage=minf(1.,sim.damage+.16)
+	car.panels.crush((at-sim.p).rotated(-sim.yaw),-(to-from).normalized().rotated(-sim.yaw),.3,car.axles)
+	scatter_parts(L.xyz(sim.p,1.),9)
+	fx.play_sound("crush",.5,.9)
+	shake=.22
+
 var next_part:=0
 func scatter_parts(from:Vector3,count:int):
 	for i in count:
@@ -390,12 +421,13 @@ func _process(dt):
 	var near=1.-smoothstep(2.,43.,L.dist(sim.p))
 	rainfall.stream_paused=weather.rain<.005
 	rainfall.volume_db=linear_to_db(.00001+.49*weather.rain)
-	wind.volume_db=linear_to_db(.00001+.29*weather.gust+.59*maxf(smoothstep(12.,55.,aim.y),smoothstep(230.,300.,L.chill(sim.p,sim.winter))))
+	wind.volume_db=linear_to_db(.00001+minf(1.1,.29*weather.gust+.59*maxf(smoothstep(12.,55.,aim.y),smoothstep(6.,-6.,climate.air_at(felt_chill)))))
+	wind.pitch_scale=1.+.16*minf(1.,weather.shove.length())
 	sea.volume_db=linear_to_db(maxf(.00001,.66*near))
 	gull.volume_db=linear_to_db(maxf(.00001,.62*near))
 	distant.volume_db=linear_to_db(maxf(.00001,.49*near))
 	call_timer-=dt
-	if call_timer<=0. and weather.storm<.42 and near>.25 and (not paused or hud.mode=="home"):
+	if call_timer<=0. and weather.storm<.42 and climate.omen<.1 and climate.sun>-.05 and near>.25 and (not paused or hud.mode=="home"):
 		var birdsound=gull if randf()<.50 else distant
 		if DisplayServer.get_name()!="headless":birdsound.play()
 		call_timer=randf_range(23.,38.)
@@ -419,35 +451,68 @@ func save_prefs():
 	config.set_value("driver","best",best)
 	config.set_value("driver","sound",sound)
 	config.set_value("driver","pixel",pixel_style)
-	config.set_value("driver","season",season)
-	config.set_value("driver","cycle",cycle)
+	write_world()
 	config.save("user://driver.cfg")
+
+# What the free drive remembers of its world: the date and the trees that are down.
+func write_world():
+	config.set_value("driver","time",kept_time)
+	config.set_value("world","felled",kept_felled)
+
+func read_world():
+	# Builds before 17 stored a season and a five-minute day that began at sunrise.
+	var old=clampi(config.get_value("driver","season",0),0,3)*climate.SEASON_DAYS+fposmod(config.get_value("driver","cycle",.1)+.25,1.)
+	kept_time=maxf(0.,float(config.get_value("driver","time",old)))
+	var down=config.get_value("world","felled",{})
+	if down is Dictionary:kept_felled=down
 
 func sky(dt):
 	advance(dt)
 	paint()
 
-# Time of day and season feed the tyre model, so they advance with physics.
+# A morning with deep snow on the ground.
+const WINTER_DRIVE:=20.42
+func set_date(t:float):
+	if absf(climate.time-t)>.0001:climate.jump(t)
+	scene.windfall.today=climate.time
+
+# Skip ahead from the pause screen, or to the next season's fourth day, or to just before
+# the next severe storm. The weather there is the weather that would have come anyway.
+func skip(what:String):
+	var t=climate.time
+	match what:
+		"later":t+=.25
+		"season":t=(floorf(t/climate.SEASON_DAYS)+1.)*climate.SEASON_DAYS+3.+fposmod(t,1.)
+		"storm":t=climate.next_wild(t+.04)-.035
+	set_date(t)
+	if not snow_start:kept_time=climate.time
+	weather.reset(climate)
+	sim.pack.clear()
+	car_snow=0.
+
+# How cold and how damp it is where the camera looks; asked again after a few metres.
+var felt_at:=Vector2.INF
+var felt_chill:=225.
+var felt_damp:=.5
+func feel(where:Vector2):
+	if where.distance_squared_to(felt_at)<9.:return
+	felt_at=where
+	felt_chill=L.cold(where)
+	felt_damp=maxf(smoothstep(-.29,.29,L.n_moist.get_noise_2dv(where)),1.-smoothstep(8.,156.,L.shore_distance(where)))
+
+# The clock and the weather feed the tyre model, so they advance with physics.
 func advance(dt):
-	cycle+=dt/300.
-	if cycle>=1.:
-		cycle-=1.
-		season=(season+1)%4
-	var frozen=[0.,0.,1.,0.]
-	var autumn=[0.,1.,0.,0.]
-	var blend=smoothstep(.73,1.,cycle)
-	sim.winter=lerpf(frozen[season],frozen[(season+1)%4],blend)
-	leaves=lerpf(autumn[season],autumn[(season+1)%4],blend)
-	weather.tick(dt,sim.winter)
-	sim.fresh=weather.fresh
+	climate.advance(dt)
+	if not snow_start:kept_time=climate.time
 	var where=Vector2(aim.x,aim.z)
+	feel(where)
 	weather.follow(where,camera.size)
-	var snow_share=L.snowing(where,sim.winter)
-	var falling=weather.storm*snow_share
-	var humidity=maxf(smoothstep(-.29,.29,L.n_moist.get_noise_2dv(where)),1.-smoothstep(8.,156.,L.shore_distance(where)))
-	if weather.local_air(dt,snow_share,humidity,cycle) and DisplayServer.get_name()!="headless" and sound:
-		thunder.volume_db=-4.
+	if weather.tick(dt,climate,felt_chill,felt_damp) and DisplayServer.get_name()!="headless" and sound:
+		thunder.volume_db=-4.+linear_to_db(weather.thunder_near)
 		thunder.play()
+	sim.snow=climate.depth
+	sim.gale=weather.shove*2.9
+	var falling=weather.snowfall
 	if falling>.02:sim.pack.fill(falling*.022,dt)
 	# Snow settles on the parked car and blows off once it gets going.
 	var speed=sim.v.length()
@@ -455,14 +520,41 @@ func advance(dt):
 
 # Strength of falling snow where the camera looks.
 func snowfall()->float:
-	return weather.storm*L.snowing(Vector2(aim.x,aim.z),sim.winter)
+	return weather.snowfall
+
+# What the sky is doing, in words, for the pause screen.
+func outlook()->String:
+	var sky="Açık"
+	if climate.severe>.3:sky="Tipi" if weather.snowfall>weather.rain else "Şiddetli fırtına"
+	elif climate.omen>.12:sky="Fırtına yaklaşıyor"
+	elif climate.storm>.08:sky="Kar yağıyor" if weather.snowfall>weather.rain else "Yağmur"
+	elif climate.cloud>.3:sky="Bulutlu"
+	var lying=climate.snow_over(felt_chill)
+	return "%d°   %s%s"%[temperature(),sky,"   Yerde %d cm kar"%roundi(lying) if lying>=1. else ""]
+
+func temperature()->int:
+	return roundi(climate.air_at(felt_chill))
 
 func night()->float:
-	return 1.-smoothstep(-.3,.05,sin(cycle*TAU))
+	return 1.-smoothstep(-.14,.03,climate.sun)
 
-# 0 until dusk has gone, 1 in the middle of the night when nothing can be made out.
+# 0 until dusk has gone, 1 at night when nothing can be made out.
 func pitch()->float:
-	return 1.-smoothstep(-.56,-.2,sin(cycle*TAU))
+	return 1.-smoothstep(-.26,-.1,climate.sun)
+
+# The sun crosses from the right of the view to the left. It never drops so low that a
+# shadow would leave the drawn area; clouds and dusk fade the shadows out before that.
+var sun_from:=Vector3.ZERO
+func turn_sun():
+	var half=acos(clampf(-tan(climate.LATITUDE)*tan(.4091*cos(TAU*(climate.time-3.)/climate.YEAR)),-1.,1.))/TAU*24.
+	var across=clampf((climate.hour()-12.)/maxf(half,1.),-1.,1.)
+	var tall=clampf(asin(clampf(climate.sun,0.,1.)),.33,.96)
+	var flat=Vector3(-across*1.25,0.,-.96).normalized()
+	var to=flat*cos(tall)+Vector3.UP*sin(tall)
+	# Small steps: a sun that turns every frame would make shadow edges crawl.
+	if to.angle_to(sun_from)<.006:return
+	sun_from=to
+	light.look_at(light.global_position-to,Vector3.UP)
 
 func jump_camera():
 	eye_from=camera.position
@@ -505,29 +597,42 @@ func place_camera(fraction:=-1.):
 # Shader inputs only change what is drawn, so they are sent once per rendered frame.
 const NIGHT:=Vector3(.012,.017,.03)
 func paint():
-	var noon=sin(cycle*TAU)
-	var bright=smoothstep(-.38,.34,noon)
+	var high=climate.sun
+	var bright=smoothstep(-.12,.24,high)
 	# Dusk is blue; after it only shapes against the sky are left.
 	var black=pitch()
-	var sun=Vector3(.22,.31,.53).lerp(NIGHT,black).lerp(Vector3(1.,1.,1.),bright)
-	sun+=Vector3(.26,.055,-.075)*(1.-smoothstep(.0,.4,absf(noon)))
+	var sun=Vector3(.22,.31,.53).lerp(NIGHT,black).lerp(Vector3(.95,.97,1.01).lerp(Vector3.ONE,smoothstep(.35,.75,high)),bright)
+	sun+=Vector3(.26,.055,-.075)*(1.-smoothstep(.0,.24,absf(high-.02)))*(1.-.7*climate.cloud)
 	var home=hud!=null and hud.mode=="home"
-	var front=0. if home else weather.storm
-	sun*=Vector3.ONE.lerp(Vector3(.57,.67,.8),front)
+	var front=0. if home else maxf(weather.storm,climate.cloud*.6)
+	sun*=Vector3.ONE.lerp(Vector3(.6,.665,.745),front)
+	if not home:
+		# A sick yellow-green light before a severe storm, then the day goes dark.
+		sun*=Vector3.ONE.lerp(Vector3(.87,.87,.68),climate.omen)
+		sun*=Vector3.ONE.lerp(Vector3(.66,.67,.69),climate.severe)
 	sun+=Vector3(.62,.71,.87)*weather.lightning
+	turn_sun()
 	if home:
 		sun=Vector3.ONE
 		black=0.
+		var show=Vector3(.29,.96,-.96)
+		light.look_at(light.global_position-show,Vector3.UP)
+		sun_from=show.normalized()
 	lights.dark=clampf(1.-maxf(sun.x,sun.y),0.,1.)
 	lights.tick(0. if paused else get_process_delta_time(),self)
-	veil.visible=not home and weather.mist>.018
+	veil.visible=not home and maxf(weather.mist,weather.blind)>.018
 	if veil.visible:
 		veil.material.set_shader_parameter("anchor",Vector2(aim.x,aim.z))
 		var screen=get_viewport().get_visible_rect().size
 		veil.material.set_shader_parameter("span",Vector2(screen.x/maxf(1.,screen.y),1.25)*camera.size)
-		veil.material.set_shader_parameter("density",weather.mist)
+		# Fog and a severe storm together still leave the road ahead visible.
+		veil.material.set_shader_parameter("density",weather.mist*(1.-.5*weather.blind))
+		veil.material.set_shader_parameter("blind",weather.blind)
 		veil.material.set_shader_parameter("drift",weather.drift)
-		veil.material.set_shader_parameter("tint",Vector3(.79,.86,.91)*sun+Vector3(.035,.047,.055)*(1.-.85*black))
+		# Mist is grey rather than sky blue; driven snow makes it white.
+		var grey=Vector3.ONE*(sun.x*.3+sun.y*.5+sun.z*.2)
+		var pale=sun.lerp(grey,.45)*Vector3(.8,.86,.91)*(1.+.42*climate.severe*minf(1.,weather.snowfall))
+		veil.material.set_shader_parameter("tint",pale+Vector3(.035,.047,.055)*(1.-.85*black))
 	scene.mat.set_shader_parameter("breeze",Vector2(weather.clock,weather.wind.x*(.18+weather.gust)))
 	scene.coast.set_shader_parameter("rain",weather.rain)
 	scene.coast.set_shader_parameter("wetness",weather.wetness)
@@ -535,12 +640,20 @@ func paint():
 	dust.set_light(sun,lights)
 	pixel.material.set_shader_parameter("lift",1.-.8*black)
 	pixel.material.set_shader_parameter("haze",Vector3(.78,.83,.92)*sun)
+	scene.coast.set_shader_parameter("parched",climate.parched)
+	scene.coast.set_shader_parameter("ice_line",climate.ice)
+	var soft=0. if home else maxf(.85*climate.cloud,1.-smoothstep(-.02,.1,high))
+	var level=sun_from.y
 	for m in lit():
 		m.set_shader_parameter("daylight",sun)
+		m.set_shader_parameter("soft",soft)
+		m.set_shader_parameter("level",level)
+		m.set_shader_parameter("gain",clampf(.692/level,.85,1.4))
 		lights.feed(m)
-		m.set_shader_parameter("winter",sim.winter)
-		m.set_shader_parameter("fresh",weather.fresh)
-		m.set_shader_parameter("fall",leaves)
+		m.set_shader_parameter("winter",climate.bare)
+		m.set_shader_parameter("fall",climate.fall)
+		m.set_shader_parameter("spring",climate.spring)
+		m.set_shader_parameter("snow_depth",climate.depth)
 	# The driver knows where the car is: its body keeps a hint of light of its own.
 	var hint=.42 if paused and not home else .1
 	car.panels.material.set_shader_parameter("daylight",sun.max(Vector3(.86,.93,1.1)*hint))
@@ -551,7 +664,8 @@ func lit():
 
 func inspect_car():
 	camera.size=8.2
-	camera.position=L.xyz(sim.p,.8)+camera.basis.z*53.-Vector3(2.8,0,0)
+	# To the right of the menu, below the calendar.
+	camera.position=L.xyz(sim.p,.8)+camera.basis.z*53.-Vector3(2.8,0,.55)
 	jump_camera()
 func on_action(what:String):
 	# Switches that must not lift the fingers off the pedals.
@@ -564,6 +678,7 @@ func on_action(what:String):
 	hud.reset_input()
 	if what=="restart" and walker.active:what="board"
 	match what:
+		"later","season","storm":skip(what)
 		"pixel":
 			pixel_style=not pixel_style
 			save_prefs()

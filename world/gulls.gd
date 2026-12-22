@@ -36,7 +36,7 @@ func settle(p:Vector2):
 		for k in 12:
 			var q=p+Vector2.from_angle(rng.randf_range(0.,TAU))*rng.randf_range(14.,28.)
 			var d=L.shore_distance(q)
-			if d>.6 and d<6. and L.snow(q,0.)<.2:
+			if d>.6 and d<6. and L.alpine(q)<.2:
 				g[2]=q
 				g[3]=-1.
 				g[0].position=L.xyz(q,.17)

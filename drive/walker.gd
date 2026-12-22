@@ -12,6 +12,8 @@ var car_pos:Vector2
 var car_axis:Vector2
 var blocks=[]
 var walk_time=0.
+var tread=0.
+var pace=1.
 var foot=0
 
 func setup(game):
@@ -130,12 +132,19 @@ func step(dt,game,stick:Vector2):
 	if hero.p.distance_squared_to(gathered)>144. or gathered_version!=game.scene.version:gather(hero.p,game.scene.version)
 	var walking=stick.length()>.12
 	var walk=stick.limit_length(1.).rotated(-YAW)
+	# Wading through deep snow is slow, and so is walking into a storm.
+	var shove=game.weather.shove
+	if shove!=Vector2.ZERO and (walking or shove.length()>.8):move(shove*dt*(1.5 if walking else .35))
 	if walking:
-		move(walk*dt*5.25)
+		tread-=dt
+		if tread<=0.:
+			tread=.25
+			pace=1.-.5*smoothstep(8.,55.,L.snow_depth(hero.p,game.climate.depth))
+		move(walk*dt*5.25*pace*(1.-.42*maxf(0.,-walk.normalized().dot(shove))))
 		hero.aim=walk.normalized()
 		walk_time-=dt
 		if walk_time<=0.:
 			foot=1-foot
 			game.fx.play_sound("step"+str(foot),.21)
-			walk_time=.286
+			walk_time=.286/pace
 	pose(dt,walking)

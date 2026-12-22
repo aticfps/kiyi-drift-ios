@@ -15,22 +15,22 @@ Bu dosya **ne yapacağız ve hangi sırayla** sorusunun cevabıdır. O anki tekn
 
 ## Hazır olanlar
 
-Sonsuz dünya, kasabalar, yollar, köprüler, kırsal; sürüş fiziği ve hasar; yağmur, kar, sis, gök gürültüsü; yürüme; zifiri gece, ayrı ayrı kırılan farlar ve el feneri.
+Sonsuz dünya, kasabalar, yollar, köprüler, kırsal; sürüş fiziği ve hasar; yağmur, kar, sis, gök gürültüsü; yürüme; zifiri gece, ayrı ayrı kırılan farlar ve el feneri; takvim, mevsimler, sıcaklık ve şiddetli fırtına.
 
 ## Sıra
 
-### 1. Zaman, mevsim ve hava  ← öneri: buradan başla
+### 1. Zaman, mevsim ve hava  ✔ bitti (22 Aralık 2026, telefonda henüz denenmedi)
 
 Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırada.
 
-- Uzun gün. Bugün bir gün 5 dakika ve her gün mevsim değişiyor. Öneri: bir gün 60 dakika, bir mevsim 8 gün.
+- Uzun gün: bir gün 60 dakika, bir mevsim 8 gün.
 - Gece uzunluğu mevsime göre değişir: yazın kısa, kışın uzun.
 - Gerçek sıcaklık (°C): mevsim, saat, yükseklik, rüzgâr ve yağış birlikte belirler.
 - Kar biyoma göre değil mevsime göre yağar. Yazın hiçbir yerde kar olmaz. Kışın her yere yağabilir, dağda daha çok birikir. İlkbahar ve sonbahar yağmurlu geçer.
 - Şiddetli fırtına: önce belirtisi görülür, sonra vurur. Görüş kapanır, araba ve yaya savrulur, ağaç ve direk devrilir, yol kapanabilir.
 - Biten iş: bir yıl hızlandırılmış oynatıldığında yazın kar sıfır, kışın her bölgede kar görülür. Saat ve mevsim kaydedilir.
 
-### 2. Karakter ve beden
+### 2. Karakter ve beden  ← sıradaki
 
 - Gerçekçi oranlı insan modeli; yürüme, koşma, yorulma, üşüme ve yaralı duruşu.
 - Beden ısısı, ıslaklık ve kıyafet. Üşüyen karakter yavaşlar, elleri titrer; aşırı sıcakta su kaybeder.
@@ -101,6 +101,6 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 
 ## Açık kararlar
 
-- Gün ve mevsim uzunluğu. Öneri: 60 dakika ve 8 gün.
+- ~~Gün ve mevsim uzunluğu.~~ Karar: 60 dakika ve 8 gün.
 - Ölünce ne olur. Öneri: Zomboid gibi karakter gider, dünya ve yaptıkların kalır.
 - "Gerçekçi" görünüm. Öneri: piksel tarz kalır; oranlar, ayrıntı ve hareket gerçekçi olur. Tarz tümden değişirse önceki çizimlerin çoğu yeniden yapılır.

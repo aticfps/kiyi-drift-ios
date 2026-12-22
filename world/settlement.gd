@@ -182,11 +182,8 @@ func strike(sim,scene):
 		obj.axis=Vector3.UP.cross(dir).normalized()
 		obj.speed=sim.hit*.136
 		obj.target=(1.-obj.health/obj.strength)*.29
-		if obj.health<=0.:
-			var end=obj.base+dir*6.
-			obj.target=acos(clampf((L.y(Vector2(end.x,end.z))+.18-obj.base.y)/6.,-.35,.35))
-			scene.break_solids([obj.solid])
-		if not moving.has(obj):moving.append(obj)
+		if obj.health<=0.:topple(obj,dir,obj.speed,scene)
+		elif not moving.has(obj):moving.append(obj)
 		for wire in obj.wires:wire.hide()
 	else:
 		if obj.marks.size()>=10:return
@@ -199,6 +196,30 @@ func strike(sim,scene):
 		f[0].reset_physics_interpolation()
 		f[1]=Vector3(rng.randf_range(-3,3),rng.randf_range(1.,5.),rng.randf_range(-3,3))-dir*2.
 		f[2]=rng.randf_range(2.,5.)
+
+# A pole goes down along dir and takes its wires with it.
+func topple(obj,dir:Vector3,speed:float,scene):
+	var end=obj.base+dir*6.
+	obj.health=minf(obj.health,0.)
+	obj.axis=Vector3.UP.cross(dir).normalized()
+	obj.speed=speed
+	obj.target=acos(clampf((L.y(Vector2(end.x,end.z))+.18-obj.base.y)/6.,-.35,.35))
+	scene.break_solids([obj.solid])
+	if not moving.has(obj):moving.append(obj)
+	for wire in obj.wires:wire.hide()
+
+# A standing pole near the eye that would fall clear of the people, or null.
+func loose_pole(eye:Vector2,dir:Vector2,keep:Array):
+	var found=[]
+	for obj in structures:
+		if obj.kind!="pole" or obj.health<=0. or not obj.has("station"):continue
+		var p=Vector2(obj.base.x,obj.base.z)
+		if p.distance_to(eye)>55.:continue
+		var clear=true
+		for k in keep:
+			if k.distance_to(Geometry2D.get_closest_point_to_segment(k,p,p+dir*6.5))<3.:clear=false
+		if clear:found.append(obj)
+	return found[rng.randi()%found.size()] if not found.is_empty() else null
 
 func tick(dt):
 	for i in range(moving.size()-1,-1,-1):

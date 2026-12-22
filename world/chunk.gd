@@ -39,6 +39,9 @@ var occupied=[]
 var houses={}
 # Pieces planted on leftover paving: [point, kind].
 var courts=[]
+# Trees that can come down: [point, first vertex and count in the shadow batch, height,
+# random state before it was built, kind, chill]. world/windfall.gd builds the same one again.
+var trees=[]
 # Signs and stops near this chunk: [point, half width]. Tall trees must not hide them.
 var views=[]
 var ground={}
@@ -58,7 +61,7 @@ func build(k:Vector2i)->Dictionary:
 	Fleet.shore(self)
 	Rural.plant(self,Rural.field(self))
 	scatter()
-	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props}
+	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees}
 
 # Samples on the vertex grid plus a one-vertex border for normals.
 func sample_grid():
@@ -395,8 +398,7 @@ func scatter():
 			if settled and town.size==3 and s[8]==L.PAVING:
 				# Only plant in gaps between the lots. Leave kerbs and lamps clear.
 				if road>7.1 and roll<.37 and absf(L.road_at(p)[0])>7.1:
-					shadow.chill=chill
-					Flora.broadleaf(shadow,rng,p,rng.randf_range(3.9,6.8))
+					grow(p,rng.randf_range(3.9,6.8),Flora.BROAD,chill)
 					solids.append(Vector3(p.x,p.y,.23))
 				continue
 			if settled:tree*=.12
@@ -407,12 +409,11 @@ func scatter():
 			if steep>1.1:tree*=.2
 			if roll<tree and hides_view(p):continue
 			if roll<tree:
-				shadow.chill=chill
 				var height=rng.randf_range(4.,9.6)*(1.-.4*smoothstep(290.,335.,chill))
 				var leafy=(1.-smoothstep(240.,290.,chill))*(.55 if s[4]<.3 else .9)
-				if s[4]>.5:dead_tree(p,height*.7,chill)
-				elif rng.randf()<leafy*.5:Flora.broadleaf(shadow,rng,p,height*.85)
-				else:Flora.pine(shadow,rng,p,height)
+				if s[4]>.5:grow(p,height*.7,Flora.DEAD,chill)
+				elif rng.randf()<leafy*.5:grow(p,height*.85,Flora.BROAD,chill)
+				else:grow(p,height,Flora.PINE,chill)
 				solids.append(Vector3(p.x,p.y,.23))
 				continue
 			roll-=tree
@@ -436,6 +437,13 @@ func scatter():
 			if roll<cover:
 				if s[3]>.5:fern(p,chill)
 				else:tuft(p,rng.randf_range(.45,1.1),chill,s[6])
+
+func grow(p:Vector2,height:float,kind:int,chill:float):
+	shadow.chill=chill
+	var from=shadow.verts.size()
+	var state=rng.state
+	Flora.tree(shadow,rng,p,height,kind)
+	trees.append([p,from,shadow.verts.size()-from,height,state,kind,chill])
 
 func tuft(p:Vector2,size:float,chill:float,dry:=0.):
 	var b=flat
@@ -488,18 +496,6 @@ func reeds(p:Vector2,chill:float):
 		b.tri(at-w,at+w,at+lean,c)
 		if k%3==0:b.rod(at+lean*.82,at+lean*.97,.05,Color("5a3b26"),4)
 	b.tag=Vector2.ZERO
-
-func dead_tree(p:Vector2,height:float,chill:float):
-	var b=shadow
-	b.chill=chill
-	var base=L.xyz(p,-.2)
-	var bark=Color("4a4038")
-	var top=base+Vector3(rng.randf_range(-.4,.4),height,rng.randf_range(-.4,.4))
-	b.rod(base,top,.2,bark,5,.06,false)
-	for i in 4:
-		var from=base.lerp(top,rng.randf_range(.45,.85))
-		var a=rng.randf_range(0,TAU)
-		b.rod(from,from+Vector3(cos(a)*1.4,rng.randf_range(.3,1.1),sin(a)*1.4),.07,bark,4,.02,false)
 
 func bale(p:Vector2,chill:float):
 	var b=shadow

@@ -79,6 +79,9 @@ func at(p):
 	else:
 		if Rect2(size.x-301,16,130,53).has_point(p):return "pixel"
 		if Rect2(size.x-166,16,116,53).has_point(p):return "sound"
+		if mode=="pause":
+			for i in SKIPS.size():
+				if skip_rect(i).has_point(p):return SKIPS[i][0]
 		for i in options().size():
 			if menu_rect(i).has_point(p):return options()[i][0]
 	return ""
@@ -200,11 +203,18 @@ const RAIN_PER_LAYER=104
 
 func rain_count()->int:
 	if mode!="drive" and mode!="foot":return 0
-	return int(game.weather.rain*RAIN_PER_LAYER)
+	return int(game.weather.rain*RAIN_PER_LAYER*(1.+.7*game.climate.severe))
 
 func draw_rain():
+	var w=game.weather
 	var count=rain_count()
-	if count==0:return
+	if count>0:streaks(count,Vector2(124.,768.),Vector2(.32*w.wind.x*(1.+w.gust),1.),Color(.76,.87,1.,.28))
+	# In a blizzard loose snow races along almost level with the ground.
+	count=int(w.snowfall*game.climate.severe*RAIN_PER_LAYER*1.5) if mode=="drive" or mode=="foot" else 0
+	if count>0:streaks(count,Vector2(150.,260.),Vector2(1.9*signf(w.wind.x),.42),Color(.93,.96,1.,.3))
+
+# pace: pixels per unit of drift sideways, pixels per second down. lean: one streak.
+func streaks(count:int,pace:Vector2,lean:Vector2,tint:Color):
 	var w=game.weather
 	var scale_px=size.y/720.
 	var eye=w.travel*size.y
@@ -217,21 +227,43 @@ func draw_rain():
 		var lines=PackedVector2Array()
 		lines.resize(count*2)
 		var depth=.68+layer*.22
-		var offset=Vector2(w.drift*124.,w.clock*768.)*depth*scale_px-eye*depth
+		var offset=Vector2(w.drift*pace.x,w.clock*pace.y)*depth*scale_px-eye*depth
 		for i in count:
 			var id=i*3+layer
 			var x=fposmod(id*293.77+offset.x,size.x+48.)-24.
 			var y=fposmod(id*147.41+offset.y+sin(id*7.17)*151.,size.y+48.)-24.
 			var a=Vector2(x,y)
 			var length_px=(11.+10.*fposmod(id*.618,1.))*depth*scale_px
-			var end=a+Vector2(.32*w.wind.x*(1.+w.gust),1.)*length_px
+			var end=a+lean*length_px
 			lines[i*2]=(a/texel).floor()*texel
 			lines[i*2+1]=(end/texel).floor()*texel
 			if not ground.is_empty():
 				var q=ground[0]+ground[1]*x+ground[2]*y
 				if game.lights.lit(q.x,q.y)*night_blind>.12:bright.append_array([lines[i*2],lines[i*2+1]])
-		draw_multiline(lines,Color(.76*light,.87*light,light,.28+.095*layer),maxf(1.,scale_px*(.86+layer*.29)))
+		draw_multiline(lines,Color(tint.r*light,tint.g*light,tint.b*light,tint.a+.095*layer),maxf(1.,scale_px*(.86+layer*.29)))
 	if not bright.is_empty():draw_multiline(bright,Color(1.,.93,.78,.5),maxf(1.,scale_px*1.2))
+
+# Date, clock and temperature; a storm warning takes turns with them.
+const ALARM=Color("ff7a4d")
+func status()->Array:
+	var c=game.climate
+	if (c.omen>.12 or c.severe>.3) and fposmod(game.weather.clock,5.)<2.6:
+		return ["ŞİDDETLİ FIRTINA" if c.severe>.3 else "FIRTINA YAKLAŞIYOR",ALARM]
+	return ["%s   %s   %d°"%[c.date(),c.clock(),game.temperature()],GOLD]
+
+# Pause screen: when it is and what the sky does, with ways to skip ahead.
+const SKIPS=[["later","+6 SAAT"],["season","MEVSİM"],["storm","FIRTINA"]]
+func skip_rect(i:int):
+	return Rect2(size.x-158,122+i*42,99,36)
+
+func draw_calendar():
+	var c=game.climate
+	box(Rect2(size.x-294,70,235,44),DARK)
+	label(Vector2(size.x-280,88),"%s   %s"%[c.date(),c.clock()],13)
+	label(Vector2(size.x-280,105),game.outlook(),11,ALARM if c.omen>.12 or c.severe>.3 else GOLD)
+	for i in SKIPS.size():
+		box(skip_rect(i),DARK)
+		label(skip_rect(i).position+Vector2(49,23),SKIPS[i][1],11,TEAL,true)
 
 func _draw():
 	if not game:return
@@ -268,6 +300,7 @@ func _draw():
 			label(rect.position+Vector2(18,29),options()[i][1],16,INK if i==0 else (TEAL if options()[i][0]=="snow" else WHITE))
 			arrow(rect.end-Vector2(24,22),0.,INK if i==0 else WHITE,.65)
 		if mode=="pause":
+			draw_calendar()
 			var rows=game.meter.lines()
 			box(Rect2(size.x-388,size.y-34-rows.size()*17,329,14+rows.size()*17),DARK)
 			for i in rows.size():label(Vector2(size.x-376,size.y-26-(rows.size()-1-i)*17),rows[i],11,WHITE if i==rows.size()-1 else GOLD)
@@ -296,8 +329,9 @@ func _draw():
 		var life=game.sim.lamps[i]
 		draw_circle(lamps.position+Vector2(56,14+i*13),3.6,TEAL if life>=.75 else (GOLD if life>.25 else Color("e2482f")),true,-1,true)
 	box(Rect2(size.x-261,22,200,43),DARK)
-	label(Vector2(size.x-161,40),game.L.region(game.sim.p)+"  /  "+game.seasons[game.season],12,WHITE,true)
-	label(Vector2(size.x-161,56),"Serbest sürüş",12,GOLD,true)
+	label(Vector2(size.x-161,40),game.L.region(game.sim.p),12,WHITE,true)
+	var now=status()
+	label(Vector2(size.x-161,56),now[0],12,now[1],true)
 	if game.can_walk():
 		var door=exit_rect()
 		box(door,GOLD,19)
@@ -349,7 +383,8 @@ func foot_draw():
 	for dx in [-5,5]:draw_line(Vector2(83+dx,35),Vector2(83+dx,51),WHITE,4)
 	box(Rect2(117,22,200,42),DARK)
 	label(Vector2(129,40),game.L.region(a.hero.p),12)
-	label(Vector2(129,56),"YAYA",11,GOLD)
+	var now=status()
+	label(Vector2(129,56),now[0],11,now[1])
 	var hand=torch_rect()
 	box(hand,DARK)
 	lamp_icon(hand.position+Vector2(25,15),WHITE if game.lights.torch else Color("55646b"),3 if game.lights.torch else 0)

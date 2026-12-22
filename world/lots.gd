@@ -100,7 +100,7 @@ static func build(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,kind:Strin
 			for k in 6:
 				var c=Vector3(rng.randf_range(-3.,3.),.3,rng.randf_range(-3.6,1.6))
 				b.box(c,Vector3(rng.randf_range(.4,1.2),rng.randf_range(.2,.6),rng.randf_range(.4,1.)),stone*.8,Basis(Vector3.UP,rng.randf()*TAU))
-			b.tag.x=0.
+			b.tag.x=Flora.LAWN
 			for k in 10:
 				var c=Vector3(rng.randf_range(-3.4,3.4),.35,rng.randf_range(-4.,2.))
 				b.box(c,Vector3(.5,.5+rng.randf()*.5,.5),Color("5d7a3c")*rng.randf_range(.8,1.1))
@@ -177,7 +177,7 @@ static func square(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,paved:boo
 	var b=chunk.shadow
 	var start=b.verts.size()
 	var old=b.tag
-	b.tag=Vector2(1.,0.)
+	b.tag=Vector2(5.,0.)
 	var stone=Color("c4b49a")*rng.randf_range(.9,1.04)
 	piece(b,kind,rng,stone,wear)
 	var tree=kind=="planter"
@@ -195,7 +195,7 @@ static func square(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,paved:boo
 # One piece of square furniture at the local origin, +Z to the front.
 static func piece(b,kind:String,rng:RandomNumberGenerator,stone:Color,wear:float):
 	var old=b.tag
-	b.tag=Vector2(1.,0.)
+	b.tag=Vector2(5.,0.)
 	match kind:
 		"fountain":
 			for k in 8:
@@ -232,7 +232,7 @@ static func piece(b,kind:String,rng:RandomNumberGenerator,stone:Color,wear:float
 			b.box(Vector3(0,2.1,1.15),Vector3(2.4,.06,.6),Color("b84a3a"),Basis(Vector3.RIGHT,.35))
 		"planter":
 			b.box(Vector3(0,.25,0),Vector3(2.,.5,2.),stone)
-			b.tag.x=0.
+			b.tag.x=5.
 			b.box(Vector3(0,.52,0),Vector3(1.8,.06,1.8),Color("4a3a2a"))
 			b.tag.x=5.
 			for x in [-1.7,1.7]:
@@ -285,7 +285,7 @@ static func main_square(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,town
 	var solids=[]
 	var trees=[]
 	var stone=Color("c4b49a")*rng.randf_range(.92,1.03)
-	b.tag=Vector2(1.,0.)
+	b.tag=Vector2(5.,0.)
 	b.box(Vector3(0,.04,0),Vector3(12.6,.08,12.6),Color("a99c88")*(1.-wear*.12))
 	for e in 4:
 		var turn=Basis(Vector3.UP,e*PI*.5)
@@ -296,7 +296,7 @@ static func main_square(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,town
 			# A great plane tree with a stone seat around it, the coffee house tables
 			# in its shade and the fountain on the far corner.
 			var tree=Vector3(-2.4,0,-1.8)
-			b.tag.x=1.
+			b.tag.x=5.
 			for k in 8:
 				var turn=Basis(Vector3.UP,k*TAU/8.)
 				b.box(tree+turn*Vector3(0,.24,1.35),Vector3(1.2,.48,.42),stone,turn)
@@ -325,7 +325,7 @@ static func main_square(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,town
 				if x==0. or wear<.55:
 					b.box(Vector3(x+.85,7.,-4.6),Vector3(1.6,1.,.03),Color("c4302b")*(1.-wear*.35))
 				solids.append(Vector3(x,-4.6,.25))
-			b.tag.x=0.
+			b.tag.x=Flora.LAWN
 			for x in [-5.5,5.5]:
 				b.box(Vector3(x,.45,-.5),Vector3(.8,.9+wear*.5,9.),Color("3f5f32")*rng.randf_range(.85,1.1))
 				for z in [-4.5,-1.5,1.5,3.5]:solids.append(Vector3(x,z,.55))
@@ -355,7 +355,7 @@ static func main_square(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,town
 				solids.append(Vector3(x,5.2,.25))
 			boat(b,rng,Vector3(-1.5,0,-2.),wear)
 			for x in [-2.6,-1.5,-.4]:solids.append(Vector3(x,-2.,1.))
-			b.tag.x=0.
+			b.tag.x=5.
 			for k in 3:b.box(Vector3(3.+k*.9,.25,-3.8+rng.randf()),Vector3(1.2,.5,1.),Color("6e7a5a")*rng.randf_range(.8,1.1))
 			b.tag.x=5.
 			solids.append(Vector3(4.,-3.4,1.3))
@@ -536,7 +536,7 @@ static func court_piece(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,kind
 	var start=b.verts.size()
 	var old=b.tag
 	b.chill=chill
-	b.tag=Vector2(1.,0.)
+	b.tag=Vector2(5.,0.)
 	var wear=Decay.condition_at(p)
 	var solids=[]
 	var trees=[]
@@ -547,7 +547,7 @@ static func court_piece(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,kind
 			for sg in [-1.,1.]:
 				b.box(Vector3(0,.02,sg*h),Vector3(h*2.+.3,.44,.3),stone)
 				b.box(Vector3(sg*h,.02,0),Vector3(.3,.44,h*2.-.3),stone*.96)
-			b.tag=Vector2(0.,0.)
+			b.tag=Vector2(Flora.LAWN,0.)
 			b.box(Vector3(0,0,0),Vector3(h*2.-.2,.36,h*2.-.2),grass)
 			for k in 7:
 				var at=Vector3(rng.randf_range(-2.2,2.2),.28,rng.randf_range(-2.2,2.2))
@@ -560,8 +560,9 @@ static func court_piece(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,kind
 			for sg in [-1.,1.]:
 				b.box(Vector3(0,.1,sg*.8),Vector3(3.4,.6,.2),stone)
 				b.box(Vector3(sg*1.6,.1,0),Vector3(.2,.6,1.4),stone*.95)
-			b.tag=Vector2(0.,0.)
+			b.tag=Vector2(5.,0.)
 			b.box(Vector3(0,.08,0),Vector3(3.1,.5,1.5),Color("5a4632"))
+			b.tag.x=Flora.LAWN
 			for k in 6:
 				var at=Vector3(-1.25+k*.5,.5,rng.randf_range(-.3,.3))
 				if rng.randf()<wear*.35:continue
@@ -572,7 +573,7 @@ static func court_piece(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,kind
 			for sg in [-1.,1.]:
 				b.box(Vector3(0,.03,sg*.65),Vector3(1.5,.22,.2),stone)
 				b.box(Vector3(sg*.65,.03,0),Vector3(.2,.22,1.1),stone*.95)
-			b.tag=Vector2(0.,0.)
+			b.tag=Vector2(5.,0.)
 			b.box(Vector3(0,.02,0),Vector3(1.1,.16,1.1),Color("5a4632"))
 			trees.append([Vector2.ZERO,rng.randf_range(4.2,5.6)])
 			solids.append(Vector3(0,0,.5))
@@ -619,7 +620,8 @@ static func alley(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,wear:float
 				for k in 3:b.box(Vector3(mid+rng.randf_range(-.6,.6),.12,side*rng.randf_range(2.2,3.)),Vector3(.4,.22,.3),wall*.85,Basis(Vector3.UP,rng.randf()*TAU))
 				continue
 			var h=rng.randf_range(1.5,1.9)
-			b.tag.x=1. if rng.randf()<.4 else 5.
+			# One throw nobody reads: the rest of the chunk keeps its dice.
+			rng.randf()
 			b.box(Vector3(mid,h*.5,side*3.3),Vector3(run+.02,h,.28),wall)
 			b.box(Vector3(mid,h+.05,side*3.3),Vector3(run+.06,.1,.36),wall*.82)
 			b.tag.x=5.
@@ -636,7 +638,7 @@ static func alley(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,wear:float
 			for k in 4:b.box(c+Vector3(0,.15+k*.25,0),Vector3(1.4,.24,.6),Color("7a5a3a")*rng.randf_range(.85,1.1))
 			solids.append(Vector3(c.x,c.z,.7))
 	# Litter and weeds along the foot of the walls.
-	b.tag.x=0.
+	b.tag.x=Flora.LAWN
 	for k in 4:
 		var c=Vector3(rng.randf_range(-5.5,5.5),.15,(2.9 if rng.randf()<.5 else -2.9))
 		b.box(c,Vector3(.4,.3+wear*.3,.35),Color("5d7a3c")*rng.randf_range(.8,1.1))

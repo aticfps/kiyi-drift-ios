@@ -1,4 +1,5 @@
 extends RefCounted
+const Flora=preload("res://world/flora.gd")
 const Fleet=preload("res://world/fleet.gd")
 # Sanayi sitesi: the repair estate a larger town keeps outside itself, on a through
 # road away from the escape route. Two rows of workshop units face the road across
@@ -94,7 +95,7 @@ static func build(chunk,rng:RandomNumberGenerator,site:Array,chill:float):
 	for k in 9:
 		var w=Vector2(rng.randf_range(-11.,11.),rng.randf_range(1.,8.))
 		g.box(Vector3(w.x,.125+lift.call(w.x,w.y),w.y),Vector3(rng.randf_range(.8,2.),.01,rng.randf_range(.6,1.4)),Color("3a3834"))
-	g.tag.x=0.
+	g.tag.x=Flora.LAWN
 	for k in 18:
 		var w=Vector2(rng.randf_range(-13.,13.),rng.randf_range(-9.,9.))
 		g.box(Vector3(w.x,.25+lift.call(w.x,w.y),w.y),Vector3(.4,.3+rng.randf()*.5,.4),Color("5d7a3c")*rng.randf_range(.8,1.1))

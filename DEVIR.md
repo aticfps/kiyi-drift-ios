@@ -5,9 +5,10 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 16 TestFlight’ta aktif.** 22 Aralık 2026 saat 02.28’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #14](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50921564820), `macos-26`, tek deneme. Kaynak `main` dalındaki `d581808`; 1–8. aşamaların hepsi içinde. Build 16'yı tekrar gönderme, sonraki numara 17.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 213 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için iki yarıyı aynı anda çalıştır: `PART=world` ve `PART=game`.
+- **Godot 4.8** ile 244 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için üç parçayı aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky` (en uzunu ~25 sn). `PART` verilmezse hepsi art arda koşar (~55 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
-- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi (aşağıda), `YOL_HARITASI.md`.
+- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), `YOL_HARITASI.md`. İkisi de aşağıda.
+- **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 16'dan sonra main'de, TestFlight'a henüz gönderilmedi:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
 
@@ -15,11 +16,27 @@
 
 1. **Build 17 (onay gerekir).** Gelince oyuncudan ilk dakikanın "en uzun" değerini tekrar iste. Build 16'da 231 ms idi.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
-3. **Sonra.** `YOL_HARITASI.md` sırası. Öneri 1. güncellemeden (zaman, mevsim, hava) başlamak; oyuncunun onayını ve dosyanın sonundaki açık kararların cevabını bekle.
+3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1 bitti, sıradaki Güncelleme 2 (karakter ve beden).
+
+### Güncelleme 1 — Zaman, mevsim ve hava
+
+- **`world/climate.gd` (`game.climate`):** her şey tek sayıdan çıkar: `time`, ilk yazın başından beri geçen gün. Bir gün 60 gerçek dakika, bir mevsim 8 gün, bir yıl 32 gün. Sıra: Yaz 0–8, Sonbahar 8–16, Kış 16–24, İlkbahar 24–32. Tam sayı gece yarısı, `x.5` öğle. Yağışlar ve fırtınalar günün numarasından ve dünya tohumundan çizilir, canlı zar atılmaz. Bu yüzden kayıt yalnız `time` tutar, ileri atlamak zaten gelecek olan havayı getirir, fırtına önceden belirti verebilir.
+- **Güneş:** enleme göre hesaplanır. Karanlık saat yazın 9,4, kışın 14,6. `game.turn_sun()` ışığı sağdan sola çevirir, gölgeler gün içinde uzayıp kısalır.
+- **Sıcaklık:** mevsim, birkaç günlük sıcak ve soğuk dalgalar, saat, bulut, yağış; yer farkı `L.cold(p)` ile (yükseklik, kıyıya uzaklık, kuzey). Üç yıllık benzetimde yaz en çok 31°, kış en az -8°.
+- **Kar:** cm olarak 8 soğukluk bandında tutulur (`climate.depth`). Aynı hesap `L.snow_depth` / `L.covered` ve `world/snow.gdshaderinc` içinde; birini değiştirirsen ötekini de değiştir. Yazın hiçbir bantta kar yok, kışın her bantta var, dağda 40–90 cm. Eski `winter`, `fresh`, `L.snow`, `L.chill` kalktı; dağ ve yayla ayrımı `L.alpine`.
+- **`world/weather.gd` (`game.weather`):** iklimin oyuncunun bulunduğu yerdeki etkisi: yağmur mu kar mı, ıslaklık, sis, hamle hamle rüzgâr, şimşek, `blind` (kapanan görüş), `shove` (itme). Gerçek saniyeyle çalışır.
+- **Şiddetli fırtına:** yarım mevsimde en çok bir, yılda ~6 tane, 3,5–5,5 oyun saati (9–14 gerçek dakika). Yaklaşık 4 gerçek dakika önce hava sarımsı yeşile döner, rüzgâr hamleleri ve uzak gök gürültüsü başlar, arayüzde "FIRTINA YAKLAŞIYOR" yazar. Fırtınada hareketli araba yana itilir (2 saniyede ~2,7 m), park hâlindeki itilmez; yaya rüzgâra karşı yavaşlar.
+- **`world/windfall.gd`:** fırtına 6–15 saniyede bir ağaç ya da direk devirir. `chunk.trees` her ağacın zar durumunu saklar, devrilince aynı ağaç ayrı düğüm olarak kurulur ve birleşik ağdaki köşeleri tek noktaya toplanır (`World.collapse`). Gövde yere inince, üstünde kimse yokken çarpışmalı olur. Yarıya yakını yol kenarından seçilir ve şeridin yarısını kapatır. Parça yeniden yüklenince ağaç hâlâ yerdedir; 8 gün sonra yerine yenisi gelir. En çok 200 ağaç hatırlanır.
+- **Yaya ve araba karda:** `Handling.snow` bantları alır, 16–24 cm kar eski davranışın aynısı, daha derini daha ağır. Yaya 8 cm'den sonra yavaşlamaya başlar.
+- **Arayüz:** bölge kutusunda tarih, saat ve sıcaklık. Mola ekranında takvim, havanın sözle anlatımı ve üç atlama düğmesi: `+6 SAAT`, `MEVSİM`, `FIRTINA`. Bunlar denemek için; hayatta kalma modunda olmayacak.
+- **Kayıt:** `driver/time` ve `world/felled`. Eski sürümün mevsimi ve saati yeni takvime çevrilir (`game.read_world`). KARDA SÜRÜŞ hep kış 5. gün sabahında başlar, serbest sürüşün tarihine ve devrilen ağaçlarına dokunmaz. Başsız çalışmada oyuncunun kaydı ne okunur ne yazılır.
+- **Yüzey etiketleri (`world/flora.gd`):** `STREET` 5 taş ve sokak eşyası, `LAWN` 6 çim, yabani ot ve çalı. Önceden taşların bir kısmı yaprak (1) etiketliydi, sonbaharda turuncu olurdu.
+- **Ölçüm (masaüstü):** `bench.gd` parmak izi aynı (4007064759), kare süresi eski sürümle aynı düzeyde (p95 2,0, p99 2,5 ms). Fırtınada `paint` ~0,2 ms, ağaç seçme en çok 0,35 ms, devirme en çok 1 ms, tarih atlama 3,7 ms. Telefonda ölçülmedi.
+- Deneme için tarihler: 9,29 sonbahar fırtınası (sabah), 22,54 kış tipisi (öğle), 26,75 ilkbahar fırtınası (akşam karanlığı), 20,42 derin kar.
 
 ### Zifiri gece ve farlar
 
-- **Gece:** `game.pitch()` alacakaranlıktan sonra 0'dan 1'e çıkar, `NIGHT` neredeyse siyah. `pixel.gdshader` içindeki `lift` gece karanlık tonları yükseltmeyi bırakır. Kar, yağmur, duman ve toz da kararır, yalnız ışığın içinde parlar. Gün hâlâ 5 dakika (uzatma 1. güncellemede).
+- **Gece:** `game.pitch()` alacakaranlıktan sonra 0'dan 1'e çıkar, `NIGHT` neredeyse siyah. `pixel.gdshader` içindeki `lift` gece karanlık tonları yükseltmeyi bırakır. Kar, yağmur, duman ve toz da kararır, yalnız ışığın içinde parlar.
 - **`drive/lights.gd` (`game.lights`):** sol far, sağ far ve yayanın feneri üç ayrı huzme. Her huzme 96 yöne bölünür, her yönde ilk engele uzaklık `beam_stop` dokusuna yazılır. Engeller arabanın çarptığı disklerin aynısı, bu yüzden evler ve ağaçlar gölge yapar. Disklerin yüksekliği yok: alçak bir engel de arkasını karartır.
 - **`world/beams.gdshaderinc`:** bütün ışıklı gölgelendiriciler bunu kullanır. Yeni bir ışıklı malzeme eklersen `lights.feed(malzeme)` çağır. Gündüz `dark` 0 olur, hiçbiri çalışmaz; gündüz görüntüsü eski sürümle piksel piksel aynı (merkez ve dağ).
 - **Lambalar:** `sim.lamps`, `sim.tails` (1 sağlam, 0,75 altı çatlak ve titrek, 0,25 altı kırık), `sim.lamp_bend` çarpık far. `knock_lamps` çarpma noktasına yakın lambayı kırar. Sert önden çarpma ikisini birden kırar. Onarım hepsini düzeltir. Park, fren ve geri vites lambaları var.
@@ -63,7 +80,7 @@
 
 ### 7. aşama — Hava ve atmosfer
 
-- `world/weather.gd` mevcut fırtınayı yerel sıcaklığa göre yağmur ve kara ayırır. Gün doğumunda nem ve kıyıya yakınlık sisi artırır. Rüzgâr kar ve yağmuru sürükler, bitkiler sallanır. Islak zemin yağıştan sonra nem oranına göre kurur. `world/coast.gdshader` su birikintilerini, damla halkalarını ve far yansımalarını gösterir. Islaklık görseldir. Lastik tutuşu, kar birikmesi, sıkışma ve erime korunur.
+- (Bu bölümün hava yönetimi Güncelleme 1 ile değişti, yukarı bak.) `world/weather.gd` mevcut fırtınayı yerel sıcaklığa göre yağmur ve kara ayırır. Gün doğumunda nem ve kıyıya yakınlık sisi artırır. Rüzgâr kar ve yağmuru sürükler, bitkiler sallanır. Islak zemin yağıştan sonra nem oranına göre kurur. `world/coast.gdshader` su birikintilerini, damla halkalarını ve far yansımalarını gösterir. Islaklık görseldir. Lastik tutuşu, kar birikmesi, sıkışma ve erime korunur.
 - `world/mist.gdshader` araç çevresini daha açık bırakır. `drive/touch.gd` yaya ve araç modlarında en çok 312 yağmur çizgisini üç katmanda çizer. `game.gd` fırtına ışığını ve gecikmeli gök gürültüsünü yönetir. `art/field_rain.ogg` ve `art/field_thunder.ogg` kvgarlic saha kaydından çevrimdışı kesitlerdir. Lisans ve kaynak README.md içinde.
 - Karşılaştırmada arayüz gizlendi, konum ve fırtına gücü sabit tutuldu. Gölpınar (6326,-3004), kıyı (92,-163), dağ yolu (-4025,-1642). Piksel filtresi dört sahnede açık, birinde kapalıydı. `tests/check.gd` içinde atmosphere_tests 13 yeni kontrol içeriyor.
 
@@ -133,7 +150,7 @@
 - Yeni modeller `world/flora.gd` içinde: çam, yapraklı ağaç, köşeli kayalar.
   - Kar, sonbahar rengi, kışın yaprak dökme ve yosun `world/objects.gdshader` içinde mevsime göre hesaplanır. Yüzey türü `Batch.tag` ile UV'ye yazılır.
 - Yağan kar yeniden 2B oldu (oyuncunun isteği). 3B `world/snowfall.*` silindi. `drive/touch.gd` `draw_snow()` üç katmanlı tanelerle çizer.
-- Biriken kar (oyuncunun isteği): `world/weather.gd` fırtına (`storm`) ve taze kar (`fresh`, 0..1) tutar. `L.snow(p,winter,fresh)` kar çizgisini `fresh*75` aşağı indirir; aynı terim `fresh` uniform'u ile zemin ve nesne shader'larında var. `snowpack.fill` izleri karo karo doldurur. `game.car_snow` araba shader'ında `snow_on`.
+- Biriken kar: derinliği `world/climate.gd` tutar (Güncelleme 1). `snowpack.fill` izleri karo karo doldurur. `game.car_snow` araba shader'ında `snow_on`.
 - Silinenler: `world/forest.gd`, `world/scenery.gd`, `world/depot.gd`, `drive/ambush.gd`. Hikâye modu ve Dereköy çatışması da gitti, çünkü sabit haritaya bağlıydılar. Eski hâli `b22cfa8` commit'inde.
 - `world/land.gd` baştan yazıldı:
   - Gürültü katmanları: kıta, göl, tepe, dağ, sırt, sıcaklık, nem, havuz. `natural(p)` yükseklik, kıyı mesafesi, dağ, bataklık ve nem döndürür.
@@ -148,7 +165,7 @@
 ### Bilinen sınırlar
 
 - Koordinatlar float. Yaklaşık 30 km'den sonra titreme başlayabilir. Çözüm olarak ileride orijin kaydırma gerekir.
-- Kırılan nesneler, parçaları silinip yeniden yüklenince sağlam döner.
+- Kırılan nesneler (direk, fidan, odun yığını), parçaları silinip yeniden yüklenince sağlam döner. Fırtınanın devirdiği ağaçlar devrik kalır.
 - Demo (`-- demo`) eski kumsala göre ayarlı direksiyon girdileri kullanıyor, yeni dünyada bir yere çarpabilir.
 
 ## Build 14’teki değişiklikler

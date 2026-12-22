@@ -37,7 +37,7 @@ void vertex(){
 		VERTEX+=offset-vec3(0.,min(.28,amount*.35),0.);
 	}
 	paint=mix(COLOR.rgb,vec3(.19608,.13725,.11765),min(amount,.85));
-	float snow=smoothstep(264.,322.,UV2.x+winter*117.+fresh*75.);
+	float snow=snow_cover(snow_at(UV2.x),0.);
 	roof_snow=snow*smoothstep(.34,.66,NORMAL.y);
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 }

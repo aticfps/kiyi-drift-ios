@@ -8,12 +8,33 @@ const LEAVES:=1.
 const NEEDLES:=2.
 const ROCK:=3.
 const GRASS:=4.
+# Street furniture and stone; and lawns, weeds and hedges that follow the seasons but
+# stand still, unlike GRASS. A stone tagged LEAVES would turn orange in autumn.
+const STREET:=5.
+const LAWN:=6.
 
 const ICO_V:=[Vector3(-1,1.618,0),Vector3(1,1.618,0),Vector3(-1,-1.618,0),Vector3(1,-1.618,0),
 	Vector3(0,-1,1.618),Vector3(0,1,1.618),Vector3(0,-1,-1.618),Vector3(0,1,-1.618),
 	Vector3(1.618,0,-1),Vector3(1.618,0,1),Vector3(-1.618,0,-1),Vector3(-1.618,0,1)]
 const ICO_F:=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],
 	[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]]
+
+enum {PINE,BROAD,DEAD}
+static func tree(b,rng:RandomNumberGenerator,p:Vector2,height:float,kind:int):
+	match kind:
+		PINE:pine(b,rng,p,height)
+		BROAD:broadleaf(b,rng,p,height)
+		DEAD:dead_tree(b,rng,p,height)
+
+static func dead_tree(b,rng:RandomNumberGenerator,p:Vector2,height:float):
+	var base=L.xyz(p,-.2)
+	var bark=Color("4a4038")
+	var top=base+Vector3(rng.randf_range(-.4,.4),height,rng.randf_range(-.4,.4))
+	b.rod(base,top,.2,bark,5,.06,false)
+	for i in 4:
+		var from=base.lerp(top,rng.randf_range(.45,.85))
+		var a=rng.randf_range(0,TAU)
+		b.rod(from,from+Vector3(cos(a)*1.4,rng.randf_range(.3,1.1),sin(a)*1.4),.07,bark,4,.02,false)
 
 static var spheres:={}
 

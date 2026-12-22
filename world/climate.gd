@@ -1,0 +1,224 @@
+extends RefCounted
+# Time, seasons and weather. Everything here follows from `time` (days since the start of
+# the first summer) and the world seed: fronts are drawn per day, never rolled live. So a
+# save only needs the time, skipping ahead gives the weather that would have come anyway,
+# and a severe storm can announce itself before it arrives.
+const L=preload("res://world/land.gd")
+
+const DAY_SECONDS:=3600.
+const SEASON_DAYS:=8.
+const YEAR:=32.
+const SEASONS:=["Yaz","Sonbahar","Kış","İlkbahar"]
+const LATITUDE:=.68
+# Temperatures are kept for a place this cold (land.gd chill_at); others differ by a
+# degree for every DEGREE of chill.
+const MIDDLE:=225.
+const DEGREE:=26.
+# Snow depth is kept for this many bands of chill, every STEP from FIRST up. Colder
+# ground gets more of its precipitation as snow and loses it later.
+const BANDS:=8
+const FIRST:=75.
+const STEP:=50.
+# Chance of a front in each quarter of a day, and of a severe storm in each half season.
+const WET:=[.08,.27,.27,.25]
+const WILD:=[.5,1.,1.,.65]
+
+var time:=.35
+# Sine of the sun's height: 1 overhead, 0 on the horizon.
+var sun:=1.
+var storm:=0.
+var cloud:=0.
+var severe:=0.
+# Rises through the hour and a half before a severe storm.
+var omen:=0.
+# Direction a severe storm blows, on the map.
+var gale:=Vector2.RIGHT
+var air:=20.
+# Snow lying in each band, cm.
+var depth:=PackedFloat32Array()
+# Still water freezes where chill is above this.
+var ice:=999.
+# Autumn colour, bare branches, spring green and late summer drought, each 0..1.
+var fall:=0.
+var bare:=0.
+var spring:=0.
+var parched:=0.
+
+func _init():
+	depth.resize(BANDS)
+	refresh()
+
+# --- Calendar ---------------------------------------------------------------------------
+
+static func year_day(t:float)->float:
+	return fposmod(t,YEAR)
+
+static func season_of(t:float)->int:
+	return int(year_day(t)/SEASON_DAYS)%4
+
+static func hour_of(t:float)->float:
+	return (t-floorf(t))*24.
+
+# Height of the sun for the latitude, so summer nights are short and winter nights long.
+static func sun_at(t:float)->float:
+	var tilt=.4091*cos(TAU*(t-3.)/YEAR)
+	return sin(LATITUDE)*sin(tilt)+cos(LATITUDE)*cos(tilt)*cos((t-floorf(t)-.5)*TAU)
+
+func season()->int:return season_of(time)
+func hour()->float:return hour_of(time)
+
+func date()->String:
+	return "%s %d. gün"%[SEASONS[season()],int(fmod(year_day(time),SEASON_DAYS))+1]
+
+func clock()->String:
+	var minutes=int(hour()*60.)
+	return "%02d:%02d"%[minutes/60,minutes%60]
+
+# --- Temperature ------------------------------------------------------------------------
+
+static func chance(kind:int,i:int)->float:
+	var r=RandomNumberGenerator.new()
+	r.seed=hash(Vector3i(i,kind,L.SEED))
+	return r.randf()
+
+# Warm and cold spells of a few days, smaller in summer.
+static func spell(t:float)->float:
+	var x=t/2.5
+	var i=floori(x)
+	return (lerpf(chance(11,i),chance(11,i+1),smoothstep(0.,1.,x-i))*2.-1.)*4.2
+
+static func mean_air(t:float)->float:
+	return 11.5+12.5*cos(TAU*(t-4.5)/YEAR)
+
+static func air_now(t:float,clouds:float,falling:float,wild:float)->float:
+	var mean=mean_air(t)
+	var warm=clampf((mean+1.)/25.,0.,1.)
+	var daily=lerpf(3.4,6.4,warm)*(1.-.55*clouds)*cos((hour_of(t)-15.)/24.*TAU)
+	return mean+spell(t)*(1.-.45*warm)+daily-(2.4+1.6*wild)*falling
+
+func air_at(chill:float)->float:
+	return air-(chill-MIDDLE)/DEGREE
+
+# Share of precipitation that falls as snow at this temperature.
+static func snow_share(degrees:float)->float:
+	return 1.-smoothstep(-.3,2.4,degrees)
+
+# --- Fronts -----------------------------------------------------------------------------
+
+static func by_season(values:Array,t:float)->float:
+	var x=year_day(t)/SEASON_DAYS-.5
+	var i=floori(x)
+	return lerpf(values[posmod(i,4)],values[posmod(i+1,4)],smoothstep(.2,.8,x-i))
+
+# Fronts that begin on a day: [start, length, strength, severe], in days.
+var known={}
+func fronts(day:int)->Array:
+	if known.has(day):return known[day]
+	if known.size()>90:known.clear()
+	var out=[]
+	var r=RandomNumberGenerator.new()
+	r.seed=hash(Vector3i(day,21,L.SEED))
+	for quarter in 4:
+		var roll=r.randf()
+		var start=day+(quarter+r.randf()*.7)/4.
+		var length=r.randf_range(2.,6.5)/24.
+		var force=r.randf_range(.35,.85)
+		if roll<by_season(WET,start):out.append([start,length,force,0.])
+	var wild=wild_start(floori(day/4.))
+	if floori(wild[0])==day:out.append(wild)
+	known[day]=out
+	return out
+
+# The severe storm of a half season, or one that never comes.
+static func wild_start(half:int)->Array:
+	var r=RandomNumberGenerator.new()
+	r.seed=hash(Vector3i(half,31,L.SEED))
+	var roll=r.randf()
+	var start=half*4.+r.randf_range(.5,3.7)
+	var length=r.randf_range(3.5,5.5)/24.
+	if roll>=by_season(WILD,start):return [-99.,0.,0.,0.]
+	return [start,length,1.,1.]
+
+# Start of the next severe storm after `t`.
+static func next_wild(t:float)->float:
+	for half in range(floori(t/4.),floori(t/4.)+24):
+		var s=wild_start(half)[0]
+		if s>t:return s
+	return t
+
+static func hump(t:float,start:float,length:float,lead:float,tail:float)->float:
+	return smoothstep(start-lead,start+.028,t)*(1.-smoothstep(start+length-.03,start+length+tail,t))
+
+# [falling, cloud, severe, omen, day the severe storm began]
+func sky_at(t:float)->Array:
+	var out=[0.,0.,0.,0.,0]
+	var today=floori(t)
+	for day in range(today-1,today+2):
+		for f in fronts(day):
+			if t<f[0]-.09 or t>f[0]+f[1]+.09:continue
+			out[0]=maxf(out[0],f[2]*hump(t,f[0],f[1],0.,.02))
+			out[1]=maxf(out[1],minf(1.,f[2]+.3)*hump(t,f[0],f[1],.08 if f[3]>0. else .05,.06))
+			if f[3]>0.:
+				out[2]=maxf(out[2],hump(t,f[0],f[1],0.,.02))
+				out[3]=maxf(out[3],smoothstep(f[0]-.068,f[0]-.01,t)*(1.-smoothstep(f[0],f[0]+.02,t)))
+				out[4]=day
+	return out
+
+# --- Running ----------------------------------------------------------------------------
+
+func refresh():
+	sun=sun_at(time)
+	var sky=sky_at(time)
+	storm=sky[0]
+	cloud=sky[1]
+	severe=sky[2]
+	omen=sky[3]
+	if severe+omen>0.:
+		var side=1. if chance(41,sky[4])<.5 else -1.
+		gale=Vector2(side,lerpf(-.5,.5,chance(42,sky[4]))).normalized()
+	air=air_now(time,cloud,storm,severe)
+	var y=year_day(time)
+	fall=smoothstep(8.7,12.,y)*(1.-smoothstep(17.,20.,y))
+	bare=smoothstep(12.5,16.3,y)*(1.-smoothstep(25.,28.,y))
+	spring=smoothstep(25.,27.5,y)*(1.-smoothstep(29.5,32.,y))
+	parched=smoothstep(1.5,6.,y)*(1.-smoothstep(9.,11.5,y))
+	ice=MIDDLE+(mean_air(time)+spell(time)+2.5)*DEGREE
+
+# Snow falls, settles and melts for this many hours of the present weather.
+func settle(hours:float):
+	for i in BANDS:
+		var degrees=air_at(FIRST+i*STEP)
+		var share=snow_share(degrees)
+		var d=depth[i]+3.6*storm*share*hours
+		if d>0.:
+			var thaw=maxf(0.,degrees)*.3+storm*(1.-share)*(.5+.25*maxf(0.,degrees))
+			d=(d-thaw*hours)*(1.-.0035*hours)
+		depth[i]=clampf(d,0.,90.)
+
+var owed:=0.
+func advance(dt:float):
+	if dt<=0.:return
+	time+=dt/DAY_SECONDS
+	owed+=dt
+	# Weather moves slowly: a tenth of a second is fifteen game seconds at most.
+	if owed<.1:return
+	refresh()
+	settle(owed*24./DAY_SECONDS)
+	owed=0.
+
+# Go to another moment. The snow lying then is worked out from the weeks before it.
+func jump(t:float):
+	depth.fill(0.)
+	owed=0.
+	var step=1./24.
+	time=maxf(0.,t)-20.
+	while time<maxf(0.,t)-step*.5:
+		refresh()
+		settle(1.)
+		time+=step
+	time=maxf(0.,t)
+	refresh()
+
+# Snow over a place this cold, cm.
+func snow_over(chill:float)->float:
+	return L.banded(depth,chill)

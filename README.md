@@ -8,7 +8,7 @@ Menüde **Serbest sürüş** ve **Karda sürüş** var. Araba neredeyse durduğu
 
 Hikâye modu ve Dereköy çatışması kaldırıldı, çünkü elle çizilmiş haritaya bağlıydılar. Eski hâli git geçmişinde `b22cfa8` commit'inde duruyor.
 
-Bir tam gün beş dakikadır. Her gün mevsim değişir, kışın kar aşağılara iner. Farlar hava kararınca belirginleşir. Evlerde darbe noktasına yakın yüzey parçaları kırılır. Direkler ve fidanlar çarpışma yönüne göre devrilir, odun yığınları dağılır.
+Bir tam gün 60 dakika, bir mevsim 8 gündür. Yazın hiçbir yerde kar olmaz, kışın her yere yağar ve dağda daha çok birikir. Kış geceleri uzun, yaz geceleri kısadır; gece zifiri karanlıktır, yalnız farlar ve el feneri aydınlatır. Şiddetli fırtınadan önce hava sararır ve rüzgâr hamleleri başlar; fırtına görüşü kapatır, arabayı ve yayayı iter, ağaç ve direk devirir. Duraklatma ekranındaki **+6 saat**, **Mevsim** ve **Fırtına** düğmeleri zamanı ileri alır. Evlerde darbe noktasına yakın yüzey parçaları kırılır. Direkler ve fidanlar çarpışma yönüne göre devrilir, odun yığınları dağılır.
 
 ## Dünya nasıl üretilir
 
@@ -123,9 +123,9 @@ Son komut yaklaşık 14 saniyelik otomatik sürüşü açar. Normal açılışta
 - `world/land.gd` ve `world/chunk.gd` dünyayı üretir (yukarıya bak). Derin suya doğru yaklaşık 2,5 metrelik sınır ve düşük hızda kıyıya dönüş yardımı bulunur. Bataklık havuzları sığdır, arabayı yavaşlatır ama tutmaz.
 - `world/flora.gd` çam, yapraklı ağaç ve kaya modellerini düz yüzlü olarak üretir. Kar örtüsü, sonbahar rengi, kışın yaprağını döken ağaçlar ve kayalardaki yosun `world/objects.gdshader` içinde mevsime ve yüzeyin yukarı bakışına göre hesaplanır. Kış vadiye indiğinde ağaçlar da karlanır.
 - Yağan kar `drive/touch.gd` içinde ekrana düz taneler olarak çizilir. Taneler üç derinlikte düşer, rüzgârla salınır ve kamera kayınca dünyada yerinde kalır. Piksel görünümünde piksel ızgarasına oturur, gece sönükleşir.
-- `world/weather.gd` kar fırtınalarını yönetir. Fırtınalar birkaç dakikada bir gelip geçer. Yağan kar biriktikçe kar çizgisi vadiye iner, yazın vadiler bile beyazlaşır. Teker izleri dolar, park halindeki arabanın tavanı ve kaputu kar tutar, araba hızlanınca kar savrulur. Fırtına dinince taze kar erir, kışın daha yavaş. Biriken kar tutuşu ve izleri fizikte de değiştirir.
+- `world/climate.gd` takvimi, güneşi, sıcaklığı, yağışları ve kar derinliğini tek bir tarihten hesaplar; aynı tarih hep aynı havayı verir. `world/weather.gd` bunun oyuncunun bulunduğu yerdeki etkisini yürütür: yağmur ya da kar, ıslak zemin, sis, rüzgâr, şimşek. Teker izleri dolar, park halindeki arabanın tavanı ve kaputu kar tutar, araba hızlanınca kar savrulur. Kar derinliği tutuşu ve izleri fizikte de değiştirir. `world/windfall.gd` fırtınada ağaç devirir; gövde yolda kalır ve kaydedilir.
 - `drive/cloud.gd` ön ve arka teker izleri ile iki ayrı toz kaynağını yönetir. Bellek kullanımı için eski izler sırayla silinir. Kum yüzeyi kalıcı olarak oyulmaz.
-- `tests/check.gd` 107 kontrol içerir. Yerleri sabit koordinatla değil, üretici sorgularıyla bulur: biyom dağılımı, yol ağı, parça yükleme ve silme, belirlenimcilik, zeminler, yürüyüş, kırılabilir nesneler ve hava. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
+- `tests/check.gd` 244 kontrol içerir. Yerleri sabit koordinatla değil, üretici sorgularıyla bulur: biyom dağılımı, yol ağı, parça yükleme ve silme, belirlenimcilik, zeminler, yürüyüş, kırılabilir nesneler ve hava. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
 
 ## Performans
 

@@ -53,7 +53,7 @@ static func fits(c:Vector2,yaw:float,stations:Array)->bool:
 static func build(chunk,rng:RandomNumberGenerator,c:Vector2,yaw:float,wear:float):
 	var b=chunk.shadow
 	var old=b.tag
-	b.tag=Vector2(1.,0.)
+	b.tag=Vector2(5.,0.)
 	var turn=Basis(Vector3.UP,-yaw)
 	var stone=Color("b9b2a4")
 	var at=func(x,z,lift):
@@ -97,9 +97,9 @@ static func build(chunk,rng:RandomNumberGenerator,c:Vector2,yaw:float,wear:float
 				continue
 			var tall=rng.randf_range(.7,1.1)
 			b.box(pos+Vector3(0,tall*.5,0),Vector3(.5,tall,.12),face,turn*lean)
-			b.tag.x=0.
+			b.tag.x=Flora.LAWN
 			if rng.randf()<.5+wear*.4:b.box(pos+Vector3(0,.2,0)+turn*Vector3(0,0,.8),Vector3(.6,.25+wear*.3,1.4),Color("5d7a3c")*rng.randf_range(.8,1.1),turn)
-			b.tag.x=1.
+			b.tag.x=5.
 	b.tag=old
 	# Cypresses along the wall: narrow stacked crowns.
 	for k in 6:
@@ -113,7 +113,7 @@ static func build(chunk,rng:RandomNumberGenerator,c:Vector2,yaw:float,wear:float
 static func cypress(b,rng:RandomNumberGenerator,p:Vector2,height:float):
 	var base=L.xyz(p,-.1)
 	var old=b.tag
-	b.tag=Vector2(1.,rng.randf())
+	b.tag=Vector2(Flora.NEEDLES,rng.randf())
 	var green=Color("2f4a2c")*rng.randf_range(.85,1.1)
 	b.rod(base,base+Vector3(0,1.,0),.12,Color("4a3a2a"),5)
 	var steps=5

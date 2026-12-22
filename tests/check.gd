@@ -5,6 +5,7 @@ const Handling=preload("res://drive/handling.gd")
 const L=preload("res://world/land.gd")
 const Chunk=preload("res://world/chunk.gd")
 const Roads=preload("res://world/roads.gd")
+const Climate=preload("res://world/climate.gd")
 var faults:=0
 var dt:=1./120.
 func test(ok:bool,label:String):
@@ -33,11 +34,11 @@ func spot(test_fn:Callable,around:=Vector2.ZERO,step:=9.,rings:=160)->Vector2:
 	return L.find(around,step,rings,test_fn)
 
 func flat(q:Vector2)->bool:
-	return L.slope(q).length()<.06 and L.snow(q,0.)<.01
+	return L.slope(q).length()<.06 and L.alpine(q)<.01
 
 func kind_spot(kind:int)->Vector2:
 	if kind==L.MUD:
-		return spot(func(q):return L.slope(q).length()<.08 and L.ground_weights(q)[kind]>.85 and L.dist(q)>.5 and L.snow(q,0.)<.01,Vector2.ZERO,20.,260)
+		return spot(func(q):return L.slope(q).length()<.08 and L.ground_weights(q)[kind]>.85 and L.dist(q)>.5 and L.alpine(q)<.01,Vector2.ZERO,20.,260)
 	return spot(func(q):return flat(q) and L.ground_weights(q)[kind]>.97 and L.dist(q)>3.)
 
 # Along the shore, so a run on the beach stays on sand.
@@ -72,24 +73,28 @@ func start_on(sim,pts:PackedVector2Array,at:=2):
 
 # --- Run ------------------------------------------------------------------------------
 
-# PART=world or PART=game runs one half, so both can run at the same time.
+# PART=world, game or sky runs one third, so all three can run at the same time.
 func run():
 	var part=OS.get_environment("PART")
-	if part!="game":world_part()
-	if part!="world":await game_part()
+	if part in ["","world"]:world_part()
+	if part in ["","game"]:await game_part(true,false)
+	if part in ["","sky"]:await game_part(false,true)
 	print("FAILURES=",faults)
 	quit(1 if faults>0 else 0)
 
 func world_part():
 	var t0=Time.get_ticks_msec()
 	generator_tests()
+	climate_tests()
 	aftermath_tests()
 	rural_tests()
 	fleet_tests()
 	handling_tests()
 	print("Generator and handling checks ",Time.get_ticks_msec()-t0," ms")
 
-func game_part():
+# Loads the game; then driving and the streets, or the weather and the lamps.
+func game_part(streets:bool,sky:bool):
+	var t0=Time.get_ticks_msec()
 	root.size=Vector2i(896,414)
 	var g=load("res://coast.tscn").instantiate()
 	root.add_child(g)
@@ -97,25 +102,29 @@ func game_part():
 	g.set_process(false)
 	await process_frame
 	var h=g.hud
-	impact_tests(g)
+	if streets:impact_tests(g)
 	test(h.mode=="home" and g.paused and h.size.x>h.size.y,"landscape menu")
 	test(h.options().size()==2 and h.options()[0][0]=="free" and h.options()[1][0]=="snow","sandbox menu: free and snow")
 	touch(h,9,h.menu_rect(0).get_center(),true)
 	test(not g.paused and h.mode=="drive","free drive")
 	test(L.ground_kind(g.sim.p)==L.GRAVEL and g.scene.chunks.size()>=9,"start on a gravel road with the ground around it")
-	streaming_tests(g)
-	budget_tests(g)
-	meter_tests()
-	controls_tests(g,h)
-	walk_tests(g,h)
-	street_tests(g)
-	breakable_tests(g)
-	await snow_tests(g,h)
-	weather_tests(g)
-	atmosphere_tests(g)
-	view_tests(g,h)
-	lamp_tests(g,h)
-	dust_tests(g)
+	if streets:
+		streaming_tests(g)
+		budget_tests(g)
+		meter_tests()
+		controls_tests(g,h)
+		walk_tests(g,h)
+		street_tests(g)
+		breakable_tests(g)
+		dust_tests(g)
+	if sky:
+		await snow_tests(g,h)
+		weather_tests(g)
+		atmosphere_tests(g)
+		storm_tests(g,h)
+		view_tests(g,h)
+		lamp_tests(g,h)
+	print("Game checks ",Time.get_ticks_msec()-t0," ms")
 	g.hud=null
 	g.queue_free()
 	await process_frame
@@ -191,10 +200,79 @@ func generator_tests():
 			if not nd.is_empty() and nd.size==3 and town==Vector2.INF:town=nd.p
 	var nd=L.nearest_node(town)
 	test(L.region(town)==L.upper(nd.name) and L.region(town+Vector2(nd.radius+150.,0))!=L.region(town),"towns and their countryside are named")
-	# Snow lies high in summer and spreads down in winter.
-	var high=spot(func(q):return L.snow(q,0.)>.9,Vector2.ZERO,40.,120)
-	var valley=spot(func(q):return L.snow(q,0.)<.01 and L.snow(q,1.)>.9 and L.dist(q)>5.,Vector2.ZERO,40.,120)
-	test(high!=Vector2.INF and valley!=Vector2.INF,"snow on the heights, winter brings it down")
+	# Winter snow lies deeper on the heights than in the valleys.
+	var high=spot(func(q):return L.alpine(q)>.9,Vector2.ZERO,40.,120)
+	var valley=spot(func(q):return absf(L.cold(q)-215.)<12. and L.dist(q)>5.,Vector2.ZERO,40.,120)
+	var c2=Climate.new()
+	c2.jump(20.42)
+	print("Snow on winter day 5: heights ",snappedf(L.snow_depth(high,c2.depth),.1)," cm, valley ",snappedf(L.snow_depth(valley,c2.depth),.1)," cm")
+	test(L.snow_depth(high,c2.depth)>L.snow_depth(valley,c2.depth)+3. and L.covered(L.snow_depth(valley,c2.depth))>.5,"winter snow lies everywhere, deepest on the heights")
+
+# --- Climate --------------------------------------------------------------------------
+
+func climate_tests():
+	var c=Climate.new()
+	var summer=0.
+	var everywhere=true
+	var dark=[0,0,0,0]
+	var warmest=-99.
+	var coldest=99.
+	var lying=[]
+	for year in 3:
+		var most=PackedFloat32Array()
+		most.resize(c.BANDS)
+		c.jump(year*c.YEAR)
+		for k in int(c.YEAR*24.):
+			c.time=year*c.YEAR+k/24.
+			c.refresh()
+			c.settle(1.)
+			var s=c.season()
+			if c.sun<0.:dark[s]+=1
+			if s==0:
+				warmest=maxf(warmest,c.air)
+				for d in c.depth:summer=maxf(summer,d)
+			if s==2:
+				coldest=minf(coldest,c.air)
+				for i in c.BANDS:most[i]=maxf(most[i],c.depth[i])
+		lying.append(Array(most).map(func(d):return roundi(d)))
+		for d in most:everywhere=everywhere and d>1.
+	print("Three years: summer snow ",summer," cm, deepest winter snow by cold ",lying,", ",snappedf(coldest,.1)," to ",snappedf(warmest,.1)," degrees, dark hours a day ",dark.map(func(n):return snappedf(n/24.,.1)))
+	test(summer==0.,"no snow lies anywhere in summer")
+	test(everywhere,"every region gets snow in every winter")
+	test(warmest>26. and warmest<36. and coldest< -3. and coldest> -16.,"summers are warm and winters freeze")
+	test(dark[2]>dark[0]*1.4 and absf(dark[1]/24.-12.)<1.5,"winter nights are long and summer nights short")
+	# Severe storms: a sign first, then the storm, a few each year.
+	var storms=0
+	var signs=true
+	for half in 24:
+		var s=c.wild_start(half)
+		if s[0]<0.:continue
+		storms+=1
+		var before=c.sky_at(s[0]-.012)
+		var during=c.sky_at(s[0]+.06)
+		if before[3]<.9 or before[2]>0. or c.sky_at(s[0]-.09)[3]>0. or during[2]<1. or during[3]>0.:signs=false
+		if absf(c.next_wild(s[0]-.5)-s[0])>.0001:signs=false
+	print("Severe storms in three years ",storms)
+	test(storms>=9 and storms<=24 and signs,"every severe storm announces itself first")
+	var fronts=0
+	for day in int(c.YEAR*3.):fronts+=c.fronts(day).size()
+	test(fronts>50 and fronts<140,"fronts come and go through the year")
+	# The same moment is the same world, however it was reached.
+	var other=Climate.new()
+	other.jump(9.7)
+	c.jump(20.42)
+	other.jump(20.42)
+	test(c.depth==other.depth and c.air==other.air and c.storm==other.storm,"a date always brings the same weather and snow")
+	var from=c.time
+	for i in 3000:c.advance(.1)
+	other.jump(c.time)
+	var gap=0.
+	for i in c.BANDS:gap=maxf(gap,absf(c.depth[i]-other.depth[i]))
+	print("Played five minutes from winter day 5: ",snappedf((c.time-from)*24.,.01)," h, snow differs from the jump by ",snappedf(gap,.01)," cm")
+	test(absf(c.time-from-300./3600.)<.0001 and gap<1.,"playing to a moment and skipping to it agree")
+	test(c.air_at(300.)<c.air_at(150.)-4. and c.snow_share(-3.)==1. and c.snow_share(6.)==0.,"the heights are colder, and cold decides between rain and snow")
+	c.time=16.
+	test(c.date()=="Kış 1. gün" and c.clock()=="00:00" and Climate.season_of(33.)==0,"the calendar turns with the days")
 
 # --- Night and lamps ------------------------------------------------------------------
 
@@ -233,11 +311,11 @@ func lamp_tests(g,h):
 		if Lights.output(.4,i/60.,0.)<.1:dips+=1
 	test(Lights.output(.2,3.,0.)==0. and Lights.output(1.,3.,0.)==1. and dips>5 and dips<300,"a cracked headlight flickers, a broken one is dark")
 	# The view: pitch dark at midnight, one lamp gone, the switch, the torch.
-	var kept=[g.cycle,g.sim.lamps.duplicate(),g.lights.state,g.sim.yaw,h.mode]
+	var kept=[g.climate.time,g.sim.lamps.duplicate(),g.lights.state,g.sim.yaw,h.mode]
 	h.mode="drive"
 	h.size=Vector2(896,414)
-	g.cycle=.75
-	g.weather.lightning=0.
+	g.set_date(4.)
+	g.weather.reset(g.climate)
 	g.sim.lamps=[0.,1.]
 	g.lights.state=1
 	g.paint()
@@ -273,10 +351,10 @@ func lamp_tests(g,h):
 	g.lights.cycle()
 	g.paint()
 	test(g.lights.state==0 and g.lights.at[1].w==0.,"headlights can be switched off")
-	g.cycle=.25
+	g.set_date(4.5)
 	g.paint()
 	test(g.lights.dark<.05,"no lamp work by day")
-	g.cycle=kept[0]
+	g.set_date(kept[0])
 	g.sim.lamps=kept[1]
 	g.lights.state=kept[2]
 	g.sim.yaw=kept[3]
@@ -475,7 +553,7 @@ func handling_tests():
 	for i in 60:sim.step(dt,0.,.75,true)
 	test(sim.v.length()<before-2.5,"handbrake")
 	# Water pushes the car back out.
-	var shore=spot(func(q):var d=L.shore_distance(q);return d>4. and d<6. and L.slope(q).length()<.1 and L.snow(q,0.)<.1)
+	var shore=spot(func(q):var d=L.shore_distance(q);return d>4. and d<6. and L.slope(q).length()<.1 and L.alpine(q)<.1)
 	sim.reset(shore,Vector2.UP.angle_to(-L.shore_normal(shore)))
 	sim.surfaces=[]
 	var low=5.
@@ -626,8 +704,14 @@ func pinned_speed(pos:Vector2)->float:
 		s.p=pos
 	return s.v.length()
 
-func stop_distance(pos:Vector2,dir:=Vector2.UP)->float:
+# The same depth of snow at every height, cm.
+func lay_snow(sim,cm:float):
+	sim.snow.resize(Climate.BANDS)
+	sim.snow.fill(cm)
+
+func stop_distance(pos:Vector2,dir:=Vector2.UP,cm:=0.)->float:
 	var car=Handling.new()
+	lay_snow(car,cm)
 	car.reset(pos,Vector2.UP.angle_to(dir))
 	car.v=dir*14.
 	for i in 360:
@@ -635,8 +719,9 @@ func stop_distance(pos:Vector2,dir:=Vector2.UP)->float:
 		if car.forward_speed<=0.:return car.p.distance_to(pos)
 	return INF
 
-func yaw_test(pos:Vector2,counter:bool,dir:=Vector2.UP)->float:
+func yaw_test(pos:Vector2,counter:bool,dir:=Vector2.UP,cm:=0.)->float:
 	var car=Handling.new()
+	lay_snow(car,cm)
 	car.reset(pos,Vector2.UP.angle_to(dir))
 	car.v=dir*14.
 	for i in 150:
@@ -956,32 +1041,32 @@ func snow_tests(g,h):
 	var road=g.spawn("snow")
 	var along=beach_dir(sand)
 	var dry_stop=stop_distance(sand,along)
-	var snow_stop=stop_distance(road[0],road[1])
+	var snow_stop=stop_distance(road[0],road[1],18.)
 	print("Braking from 14 m/s, sand %.2f m, snow %.2f m"%[dry_stop,snow_stop])
 	test(snow_stop>dry_stop*1.3 and snow_stop<10.,"snow braking")
-	var slide=yaw_test(road[0],false,road[1])
+	var slide=yaw_test(road[0],false,road[1],18.)
 	var dry=yaw_test(sand,false,along)
-	var catch_angle=yaw_test(road[0],true,road[1])
+	var catch_angle=yaw_test(road[0],true,road[1],18.)
 	print("Slip 0.5 s after steering, sand %.2f, snow %.2f, snow with countersteer %.2f"%[dry,slide,catch_angle])
 	test(slide>dry+5. and dry>4.,"progressive rear breakaway on sand and snow")
 	test(catch_angle<slide*.7,"opposite lock arrests slide")
 	g.on_action("home")
 	touch(h,4,h.menu_rect(1).get_center(),true)
-	test(g.snow_start and not g.paused and L.snow(g.sim.p,0.)>.97 and absf(L.road_at(g.sim.p)[0])<3.,"snow mode starts on a snowy road")
-	g.weather.storm=1.
-	g._process(1./60.)
-	test(h.snow_flakes()>100,"snow falls up high")
-	var in_pass=g.aim
-	g.aim=L.xyz(g.spawn("beach")[0])
-	test(h.snow_flakes()==0,"no snow on the coast")
-	g.aim=in_pass
-	g.weather.storm=0.
+	print("Snow mode ",g.climate.date()," ",g.climate.clock(),", ",snappedf(L.snow_depth(g.sim.p,g.climate.depth),.1)," cm on the road")
+	test(g.snow_start and not g.paused and g.climate.season()==2 and L.covered(L.snow_depth(g.sim.p,g.sim.snow))>.97 and absf(L.road_at(g.sim.p)[0])<3.,"snow mode starts on a snowy road in winter")
+	# The same front falls as snow in the cold and as rain where it is warm.
+	g.weather.tick(.01,still(-5.,1.),225.,.3)
+	var flakes=h.snow_flakes()
+	var drops=h.rain_count()
+	g.weather.tick(.01,still(12.,1.),225.,.3)
+	test(flakes>100 and drops==0 and h.snow_flakes()==0 and h.rain_count()>60,"a front is snow in the cold and rain in the warm")
+	g.weather.reset(g.climate)
 	# Powder: an open snowfield with no solids ahead.
 	var field=Vector2.INF
 	var heading=Vector2.UP
 	var q0=road[0]
 	for tries in 12:
-		var q=spot(func(q):return L.chill(q,0.)>334. and absf(L.road_at(q)[0])>14. and L.slope(q).length()<.2 and L.dist(q)>20.,q0,14.,60)
+		var q=spot(func(q):return L.cold(q)>334. and absf(L.road_at(q)[0])>14. and L.slope(q).length()<.2 and L.dist(q)>20.,q0,14.,60)
 		if q==Vector2.INF:break
 		teleport(g,q)
 		heading=-L.slope(q).normalized() if L.slope(q).length()>.01 else Vector2.UP
@@ -989,7 +1074,7 @@ func snow_tests(g,h):
 		for s in g.scene.obstacles:
 			var d=Vector2(s.x,s.y)-q
 			if d.length()<38. and d.dot(heading)>-3. and absf(d.cross(heading))<s.z+2.:clear=false
-		if clear and L.chill(q+heading*40.,0.)>330. and L.dist(q+heading*40.)>5.:
+		if clear and L.cold(q+heading*40.)>330. and L.dist(q+heading*40.)>5.:
 			field=q
 			break
 		q0=q+Vector2(150,90)
@@ -1027,24 +1112,13 @@ func snow_tests(g,h):
 	await process_frame
 
 func weather_tests(g):
-	var w=preload("res://world/weather.gd").new()
-	var valley=spot(func(q):return L.snow(q,0.)<.01 and L.snow(q,0.,1.)>.6 and L.dist(q)>5.,g.sim.p,30.,120)
-	w.reset(true)
-	w.timer=999.
-	for i in 1200:w.tick(.1,0.)
-	test(valley!=Vector2.INF and w.fresh>.9 and L.snow(valley,0.,w.fresh)>.6,"storm snow builds up below the snow line")
-	w.target=0.
-	w.timer=999.
-	for i in 2400:w.tick(.1,0.)
-	test(w.fresh==0. and w.storm==0.,"fresh snow melts after the storm")
-	var turns=0
-	var was=w.target>0.
-	for i in 30000:
-		w.tick(.1,1.)
-		if (w.target>0.)!=was:
-			turns+=1
-			was=w.target>0.
-	test(turns>8,"storms come and go")
+	var c=still(-4.,1.)
+	for i in 5:c.settle(1.)
+	var after=c.snow_over(225.)
+	c.storm=0.
+	c.air=9.
+	for i in 6:c.settle(1.)
+	test(after>10. and c.snow_over(225.)<after*.6 and c.snow_over(424.)>c.snow_over(225.),"a front leaves snow that melts from the warm places first")
 	var pack=g.sim.pack
 	pack.clear()
 	pack.press(Vector2i(800,1600),250)
@@ -1053,8 +1127,10 @@ func weather_tests(g):
 	for i in 6000:pack.fill(.03,dt)
 	test(deep>.9 and pack.packed_at(at)<deep*.6,"falling snow fills the ruts")
 	pack.clear()
-	g.weather.reset(true)
+	# A winter storm on the pass.
 	var road=g.spawn("snow")
+	g.set_date(g.climate.next_wild(16.)+.05)
+	g.weather.reset(g.climate)
 	g.sim.reset(road[0],0.)
 	g.aim=L.xyz(g.sim.p)
 	g.car_snow=0.
@@ -1064,22 +1140,20 @@ func weather_tests(g):
 	for i in 600:g.advance(dt)
 	test(coat>.6 and g.car_snow<coat-.3,"snow settles on the parked car and blows off")
 	g.paint()
-	test(g.car.panels.material.get_shader_parameter("snow_on")==g.car_snow and g.scene.coast.get_shader_parameter("fresh")==g.weather.fresh,"weather reaches the shaders")
+	test(g.car.panels.material.get_shader_parameter("snow_on")==g.car_snow and g.scene.coast.get_shader_parameter("snow_depth")==g.climate.depth and g.scene.mat.get_shader_parameter("snow_depth")==g.climate.depth,"weather reaches the shaders")
 	g.restart()
 	test(g.car_snow==0.,"restart clears the car")
 	g.on_action("home")
 
 func view_tests(g,h):
 	touch(h,9,h.menu_rect(0).get_center(),true)
-	g.cycle=.999
-	g.season=1
+	g.set_date(15.9999)
 	g.sky(1.)
-	test(g.season==2 and g.sim.winter==1.,"winter follows autumn")
-	g.cycle=.74
+	test(g.climate.season()==2 and h.status()[0].begins_with("Kış 1. gün   00:00"),"winter follows autumn")
+	g.set_date(23.)
 	g.sky(0.)
 	test(g.scene.coast.get_shader_parameter("daylight").x<.4,"night")
-	g.cycle=.24
-	g.season=0
+	g.set_date(4.5)
 	g.sky(0.)
 	g.on_action("pause")
 	g.pixel_style=true
@@ -1125,7 +1199,7 @@ func dust_tests(g):
 	var field=Vector2.INF
 	var q0=g.sim.p
 	for tries in 10:
-		var q=spot(func(q):var s=L.sample(q);return maxf(s[5],s[6])>.7 and L.ground_kind(q)==L.GRASS and L.slope(q).length()<.05 and L.dist(q)>40. and L.snow(q,0.)<.01,q0,20.,120)
+		var q=spot(func(q):var s=L.sample(q);return maxf(s[5],s[6])>.7 and L.ground_kind(q)==L.GRASS and L.slope(q).length()<.05 and L.dist(q)>40. and L.alpine(q)<.01,q0,20.,120)
 		if q==Vector2.INF:break
 		teleport(g,q)
 		if g.scene.obstacles.all(func(s):return Vector2(s.x,s.y).distance_to(q)>22.):
@@ -1294,42 +1368,247 @@ func fleet_tests():
 	Chunk.Fleet.queue(jam,at,dir,Vector3i(0,0,0))
 	test(count==jam.solids.size(),"unrelated routes never inherit the queue")
 
+# A climate with its weather set by hand, at noon in summer; weather.gd only reads fields.
+func still(air:float,storm:=0.,severe:=0.):
+	var c=Climate.new()
+	c.time=4.5
+	c.refresh()
+	c.air=air
+	c.storm=storm
+	c.severe=severe
+	c.omen=0.
+	return c
+
 func atmosphere_tests(g):
 	var w=preload("res://world/weather.gd").new()
-	w.reset(false)
-	w.storm=1.
+	var c=still(15.,1.)
 	w.strike_in=.1
-	var early=w.local_air(.11,0.,.8,.3)
+	var early=w.tick(.11,c,225.,.3)
 	test(not early and w.lightning>0. and w.thunder_due>1.,"distant lightning precedes thunder")
 	var sounds=0
 	for i in 120:
-		if w.local_air(.1,0.,.8,.3):sounds+=1
+		if w.tick(.1,c,225.,.3):sounds+=1
 	test(sounds==1 and w.lightning==0.,"one delayed rumble per strike")
+	for i in 100:w.tick(.1,c,225.,.3)
 	test(w.rain==1. and w.wetness>.98,"warm rain soaks the road")
-	w.local_air(.1,.4,.8,.3)
-	test(is_equal_approx(w.rain,.6),"mixed precipitation shares the same front")
-	w.local_air(.1,1.,.8,.3)
-	test(w.rain==0. and w.wetness>.9,"snow suppresses rain without instant drying")
-	w.storm=0.
-	for i in 600:w.local_air(.1,0.,0.,.3)
+	c.air=1.05
+	w.tick(.1,c,225.,.3)
+	test(absf(w.rain-.5)<.02 and is_equal_approx(w.rain+w.snowfall,1.),"mixed precipitation shares the same front")
+	c.air=-5.
+	w.tick(.1,c,225.,.3)
+	test(w.rain==0. and w.snowfall==1. and w.wetness>.9,"snow suppresses rain without instant drying")
+	c.storm=0.
+	c.air=20.
+	for i in 900:w.tick(.1,c,225.,0.)
 	test(w.wetness==0. and w.mist==0.,"dry air clears puddles and fog")
-	for i in 100:w.local_air(.1,0.,1.,.0)
-	test(w.mist>.7,"humid sunrise produces mist even without a storm")
+	c.time=4.25
+	c.sun=.06
+	c.air=9.
+	for i in 200:w.tick(.1,c,225.,0.)
+	var parched=w.mist
+	for i in 200:w.tick(.1,c,225.,1.)
+	test(parched==0. and w.mist>.6,"humid sunrise produces mist even without a storm")
 	w.follow(Vector2(8200,-45000),13.)
 	w.follow(Vector2(8200,-45000),27.)
 	test(w.travel==Vector2.ZERO,"changing zoom alone cannot move precipitation")
-	w.reset(false)
-	test(w.wetness==0. and w.mist==0. and w.thunder_due<0. and w.rain==0.,"new game clears weather effects")
+	w.reset()
+	test(w.wetness==0. and w.mist==0. and w.thunder_due<0. and w.rain==0. and w.blind==0.,"new game clears weather effects")
 	test(g.rainfall.stream.loop and not g.thunder.stream.loop and g.thunder.stream.get_length()>10.,"recorded rain loops and thunder plays once")
 	g.on_action("free")
 	g.aim=L.xyz(Vector2(6326.122,-3003.68))
-	g.weather.storm=1.
-	g.weather.target=1.
-	g.weather.timer=999.
+	g.set_date(g.climate.next_wild(8.)+.05)
+	g.weather.reset(g.climate)
 	for i in 60:g.advance(.1)
 	g.paint()
-	test(g.hud.rain_count()>0 and g.hud.rain_count()<=g.hud.RAIN_PER_LAYER and g.veil.visible and g.scene.coast.get_shader_parameter("wetness")>.4,"rain rendering and wet road follow local weather")
+	test(g.hud.rain_count()>0 and g.hud.rain_count()<=g.hud.RAIN_PER_LAYER*1.7 and g.veil.visible and g.scene.coast.get_shader_parameter("wetness")>.4,"rain rendering and wet road follow local weather")
 	g.hud.mode="foot"
 	test(g.hud.rain_count()>0,"rain on foot")
 	g.on_action("home")
 	test(not g.veil.visible and g.hud.rain_count()==0 and g.weather.thunder_due<0.,"menu clears the veil, drops and thunder")
+	g.kept_time=.35
+
+# --- Severe storms --------------------------------------------------------------------
+
+# Vertices a chunk's merged mesh would draw for one of its trees.
+func drawn(data:Dictionary,tree:Array)->PackedVector3Array:
+	var all=PackedVector3Array()
+	for piece in data.pieces:
+		if piece[1]:all.append_array(piece[0][Mesh.ARRAY_VERTEX])
+	return all.slice(tree[1],tree[1]+tree[2])
+
+func storm_tests(g,h):
+	var c=g.climate
+	var w=g.weather
+	var s=g.scene
+	var fall=s.windfall
+	g.on_action("free")
+	var start=c.next_wild(8.)
+	g.set_date(start-.012)
+	w.reset(c)
+	var warned=false
+	for i in 100:
+		g.advance(.1)
+		if h.status()[0]=="FIRTINA YAKLAŞIYOR":warned=true
+	test(warned and c.omen>.8 and w.shove==Vector2.ZERO and w.gust>.1 and w.blind==0.,"gusts and a warning come before a severe storm, nothing pushes yet")
+	g.set_date(start+.06)
+	w.reset(c)
+	var hardest=0.
+	for i in 300:
+		g.advance(.1)
+		hardest=maxf(hardest,w.shove.length())
+	g.paint()
+	test(hardest>.9 and hardest<=1. and w.blind>.35 and g.veil.visible and g.sim.gale.dot(c.gale)>.5,"a severe storm blows hard and shuts the view")
+	# Two cars roll over the same field, one of them in the storm; a third is parked in it.
+	var field=kind_spot(L.GRASS)
+	var side=[]
+	for blow in [0.,2.9,2.9]:
+		var car=Handling.new()
+		car.reset(field,0.)
+		if side.size()<2:car.v=Vector2(0,-14.)
+		car.gale=Vector2(blow,0)
+		for i in 240:car.step(dt,.4 if side.size()<2 else 0.,0.,false)
+		side.append(car.p.x-field.x)
+	print("Two seconds across a storm: ",side.map(func(x):return snappedf(x,.01))," m sideways")
+	test(side[1]-side[0]>1. and side[1]-side[0]<9. and absf(side[2])<.02,"a storm pushes a moving car; a parked one stays")
+	# On foot: with the wind, against it, and in deep snow.
+	teleport(g,field)
+	g.change_seat(false)
+	var a=g.walker
+	var walked=[]
+	for step in [[1.,0.],[-1.,0.],[1.,60.]]:
+		w.shove=Vector2.RIGHT if step[1]==0. else Vector2.ZERO
+		c.depth.fill(step[1])
+		a.hero.p=a.safe(field+Vector2(6,0))
+		a.tread=0.
+		var from=a.hero.p
+		var stick=(Vector2.RIGHT*step[0]).rotated(a.YAW)
+		for i in 60:a.step(dt,g,stick)
+		walked.append((a.hero.p-from).dot(Vector2.RIGHT*step[0]))
+	c.jump(c.time)
+	print("Half a second on foot: with the wind, against it, in 60 cm of snow ",walked.map(func(x):return snappedf(x,.01)))
+	test(walked[0]>walked[1]*2. and walked[1]>.4 and walked[2]<1.6 and walked[2]>.8,"wind and deep snow slow the walker, never to a stop")
+	g.change_seat(true)
+	# One tree comes down in the forest.
+	var forest=spot(func(q):return L.sample(q)[3]>.85 and L.alpine(q)<.01 and L.dist(q)>12. and L.dist(q)<26.,Vector2.ZERO,30.,120)
+	teleport(g,forest)
+	s.finish()
+	fall.today=c.time
+	var choice=[]
+	for i in 12:
+		if choice.is_empty():choice=fall.pick(forest,Vector2(.8,.6),[forest])
+	test(not choice.is_empty(),"a storm finds a tree to break")
+	if choice.is_empty():return
+	var key=choice[0]
+	var dir=choice[2]
+	var tree=s.chunks[key].trees[choice[1]]
+	test(fall.gap(forest,tree[0],tree[0]+dir*tree[3])>=3.6,"it would not fall on the player")
+	var data=s.generate(key)
+	var whole=drawn(data,tree)
+	var parts=fall.model(tree)
+	var pivot=L.xyz(tree[0],fall.BREAK)
+	var twin=whole.size()==tree[2] and tree[2]>40
+	for i in whole.size():
+		var v=parts[0].verts[i]+pivot
+		if v.distance_to(Vector3(whole[i].x,maxf(whole[i].y,pivot.y),whole[i].z))>.002:twin=false
+	test(twin,"the broken tree is the tree that stood there")
+	var before=s.chunks[key].solids.size()
+	fall.bring_down(key,choice[1],dir)
+	var middle=tree[0]+dir*tree[3]*.4
+	var lies=func():return s.solids_near(middle,.8).any(func(o):return is_equal_approx(o.z,.22))
+	var landed=0
+	var calm=still(15.)
+	for i in 900:
+		for e in fall.tick(dt,calm,Vector2.ZERO,forest,[middle]):
+			if e[0]=="land":landed+=1
+	test(landed==1 and fall.falling.size()==1 and not lies.call(),"it lands once and is not solid while someone stands there")
+	fall.tick(dt,calm,Vector2.ZERO,forest,[forest])
+	var trunk=s.chunks[key].solids.size()-before
+	test(fall.falling.is_empty() and trunk>2 and lies.call(),"the trunk then blocks the way")
+	var driver=Handling.new()
+	var cross=dir.orthogonal()
+	driver.reset(middle-cross*7.,Vector2.UP.angle_to(cross))
+	driver.surfaces=s.chunks[key].solids.slice(before)
+	driver.v=cross*9.
+	var bang=0.
+	for i in 150:
+		driver.step(dt,.3,0.,false)
+		bang=maxf(bang,driver.hit)
+	test(bang>1.,"a car hits the fallen trunk")
+	# A tree that comes down on a car driven under it.
+	g.sim.damage=0.
+	g.crushed(g.sim.p+Vector2(8,3),g.sim.p+Vector2(8,-3))
+	var spared=g.sim.damage
+	g.crushed(g.sim.p+Vector2(-5,.4),g.sim.p+Vector2(4,.4))
+	test(spared==0. and g.sim.damage>.1 and g.sim.damage<.3,"a tree hurts only the car it lands on")
+	g.on_action("restart")
+	# The chunk comes back with the tree still down.
+	s.unload(key)
+	test(s.solids_near(middle,.8).all(func(o):return not is_equal_approx(o.z,.22)),"the trunk leaves with its chunk")
+	data=s.generate(key)
+	s.apply(data)
+	var root_point=L.xyz(tree[0])
+	test(s.chunks[key].solids.size()==before+trunk and lies.call() and Array(drawn(data,tree)).all(func(v):return v==root_point),"the tree is still down when the chunk returns")
+	# The snow mode has its own date and its own trees.
+	var when=g.kept_time
+	g.on_action("snow")
+	var apart=fall.felled.is_empty() and g.climate.season()==2
+	for i in 20:g.advance(.1)
+	g.on_action("home")
+	g.on_action("free")
+	test(apart and g.kept_time==when and is_equal_approx(c.time,when) and fall.felled.has(key),"snow mode leaves the free drive's date and fallen trees alone")
+	# Saved and read back.
+	g.write_world()
+	var file=ConfigFile.new()
+	file.parse(g.config.encode_to_text())
+	var mine=g.config
+	var trees=g.kept_felled
+	g.config=file
+	g.kept_time=0.
+	g.kept_felled={}
+	g.read_world()
+	test(is_equal_approx(g.kept_time,when) and g.kept_felled==trees and trees.has(key),"the date and the fallen trees are saved")
+	g.config=ConfigFile.new()
+	g.config.set_value("driver","season",2)
+	g.config.set_value("driver","cycle",.25)
+	g.read_world()
+	test(is_equal_approx(g.kept_time,16.5) and g.kept_felled.is_empty(),"a save from an older build keeps its season and hour")
+	g.config=mine
+	g.kept_time=when
+	g.kept_felled=trees
+	# Eight days later another tree has grown.
+	teleport(g,forest)
+	s.finish()
+	fall.today+=fall.REGROW+.5
+	s.unload(key)
+	s.apply(s.generate(key))
+	test(s.chunks[key].solids.size()==before and not fall.felled.has(key),"another tree grows after eight days")
+	# A storm left to itself breaks things, and never remembers more than its limit.
+	g.set_date(start+.06)
+	var events={}
+	for i in 60*60*3:
+		for e in fall.tick(1./60.,c,c.gale,forest,[forest]):events[e[0]]=events.get(e[0],0)+1
+	print("Three minutes of storm in the forest: ",events)
+	test(events.get("crack",0)>=8 and events.get("crack",0)<=30 and events.get("land",0)>=events.crack-2,"a severe storm brings trees down one at a time")
+	for i in 260:fall.felled[Vector2i(9000+i,0)]={0:[0.,c.time]}
+	fall.trim()
+	var count=0
+	for k in fall.felled:count+=fall.felled[k].size()
+	test(count<=fall.LIMIT,"old fallen trees are forgotten beyond the limit")
+	fall.felled.clear()
+	s.unload_all(s.chunks.keys())
+	# Skipping ahead from the pause screen.
+	g.on_action("restart")
+	g.on_action("pause")
+	var t=c.time
+	touch(h,3,h.skip_rect(0).get_center(),true)
+	touch(h,3,Vector2.ZERO,false)
+	var later=c.time-t
+	touch(h,3,h.skip_rect(1).get_center(),true)
+	touch(h,3,Vector2.ZERO,false)
+	var next=c.season()==(Climate.season_of(t+.25)+1)%4 and is_equal_approx(fposmod(c.time,1.),fposmod(t+.25,1.))
+	touch(h,3,h.skip_rect(2).get_center(),true)
+	touch(h,3,Vector2.ZERO,false)
+	test(is_equal_approx(later,.25) and next and c.omen>.3 and c.next_wild(c.time)-c.time<.04 and g.kept_time==c.time and g.paused,"the pause screen skips to later, to the next season and to the next storm")
+	g.kept_time=.35
+	g.kept_felled.clear()
+	g.on_action("home")

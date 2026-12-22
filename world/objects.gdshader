@@ -1,9 +1,11 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 #include "res://world/light.gdshaderinc"
-// UV.x tags the surface (see world/batch.gd): 1 leaves, 2 needles, 3 rock, 4 grass, 5 street objects.
+// UV.x tags the surface (see world/flora.gd): 1 leaves, 2 needles, 3 rock, 4 grass, 5 street
+// objects, 6 lawns, weeds and hedges.
 // UV.y is a random value per object.
 varying vec3 up_normal;
+varying float pack;
 uniform vec2 breeze=vec2(0.);
 void vertex(){
 	// Leaves and grass only. Trunks, buildings and collision shapes stay fixed.
@@ -12,6 +14,7 @@ void vertex(){
 		float sway=.75+.36*sin(phase)+.22*sin(phase*1.81);
 		VERTEX.x+=breeze.y*sway*(UV.x==1.?.147:.067);
 	}
+	pack=snow_at(UV2.x);
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	up_normal=normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz);
 }
@@ -20,24 +23,26 @@ void fragment(){
 	float kind=UV.x;
 	if(kind>.5){
 		float lum=dot(c,vec3(.3,.59,.11));
-		// Same snow line as the ground in world/coast.gdshader, with a ragged edge.
-		float line=smoothstep(264.,322.,UV2.x+winter*117.+fresh*75.+7.*sin(pos.x*.37+pos.z*.29)+4.*sin(pos.x*1.3-pos.z*.9));
+		// The same snow as on the ground around it, with a ragged edge.
+		float line=snow_cover(pack,.13*sin(pos.x*.37+pos.z*.29)+.1*sin(pos.x*1.3-pos.z*.9));
 		if(kind<1.5){
 			vec3 autumn=mix(vec3(.86,.46,.13),vec3(.72,.2,.11),UV.y);
 			autumn=mix(autumn,vec3(.88,.7,.2),step(.78,UV.y));
+			c=mix(c,vec3(.56,.72,.31)*lum*2.3,spring*.6);
 			c=mix(c,autumn*lum*2.3,fall);
 			// In winter the crown becomes a grey-brown mesh of bare twigs.
 			c=mix(c,vec3(.4,.35,.31)*(.75+.5*UV.y),winter);
 			float h=fract(sin(dot(floor(pos*3.3),vec3(12.99,78.23,37.71)))*43758.55);
 			if(h<winter*.5)discard;
-		}else if(kind>3.5 && kind<4.5){
-			c=mix(c,vec3(.74,.55,.3)*lum*1.7,fall*.6);
+		}else if((kind>3.5 && kind<4.5) || kind>5.5){
+			c=mix(c,vec3(.5,.72,.3)*lum*1.9,spring*.5);
+			c=mix(c,vec3(.74,.55,.3)*lum*1.7,max(fall*.6,winter*.8));
 		}else if(kind>2.5 && kind<3.5){
 			// Moss on the tops of shaded rocks away from the coast.
 			float moss=smoothstep(.45,.9,up_normal.y)*(1.-line);
 			c=mix(c,vec3(.36,.42,.26)*(lum*2.4),moss*.3);
 		}
-		if(kind>4.5 && UV.y>.45){
+		if(kind>4.5 && kind<5.5 && UV.y>.45){
 			vec3 cell=floor(pos*9.);
 			float chip=fract(sin(dot(cell,vec3(12.99,78.23,37.71)))*43758.55);
 			float bloom=sin(pos.x*3.7+pos.z*2.4)+sin(pos.z*6.5+pos.y*2.1)+chip;

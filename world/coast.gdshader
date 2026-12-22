@@ -5,7 +5,7 @@ render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 //   UV.x  distance to open water in metres (negative in the sea, lakes and pools)
 //   UV.y  absolute distance across the nearest road
 //   CUSTOM0.x the same with a sign per side, for paint near the centre line
-//   UV2.x chill: how cold the place is; snow lies above 264..322 with season and storms
+//   UV2.x chill: how cold the place is; decides how much snow lies (world/climate.gd)
 //   UV2.y road kind (1 dirt, 2 gravel, 3 paving)
 //   COLOR forest, swamp, farmland, dryness
 uniform sampler2D grains : repeat_enable, filter_linear_mipmap;
@@ -17,13 +17,21 @@ uniform vec3 daylight=vec3(1.);
 #include "res://world/beams.gdshaderinc"
 uniform vec4 flash=vec4(0.);
 uniform float winter=0.;
-uniform float fresh=0.;
 uniform float fall=0.;
+uniform float spring=0.;
+uniform float parched=0.;
+#include "res://world/snow.gdshaderinc"
+// Water is frozen where chill is above this.
+uniform float ice_line=999.;
+// See light.gdshaderinc.
+uniform float soft=0.;
+uniform float level=.692;
 uniform float rain=0.;
 uniform float wetness=0.;
 // Lowers the glint threshold when 3D is drawn below panel resolution, so sparkles survive upscaling.
 uniform float sparkle=0.;
 varying float chill;
+varying float pack;
 varying float lane;
 
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -32,6 +40,7 @@ void vertex(){
 	pos=VERTEX;
 	norm=NORMAL;
 	chill=UV2.x;
+	pack=snow_at(chill);
 	lane=CUSTOM0.x;
 }
 
@@ -45,7 +54,7 @@ void fragment(){
 	float swamp=COLOR.g;
 	float farm=COLOR.b;
 	float dry=COLOR.a;
-	float frost=smoothstep(264.,322.,chill+winter*117.+fresh*75.+21.*(broad.g-.5)+6.*(fine.r-.5));
+	float frost=snow_cover(pack,.55*(broad.g-.5)+.2*(fine.r-.5));
 
 	// Sand near the water.
 	float sandlight=clamp(.51+.34*(broad.r-.5)+.10*(fine.r-.5)+.17*(fine.b-.5)+.05*(broad.b-.5),0.,1.);
@@ -55,7 +64,19 @@ void fragment(){
 	sand=mix(sand,vec3(.83,.61,.38)+.09*(fine.g-.5),wet*.79*(1.-swamp));
 
 	// Grass, steppe, farmland and forest floor.
-	vec3 pasture=mix(vec3(.31,.435,.243),vec3(.63,.41,.18),fall)+.24*(broad.r-.5)+.16*(fine.g-.5);
+	vec3 green=mix(vec3(.31,.435,.243),vec3(.345,.51,.205),spring);
+	green=mix(green,vec3(.5,.475,.27),parched*.5);
+	green=mix(green,vec3(.63,.41,.18),fall);
+	// Dead grass until spring.
+	vec3 pasture=mix(green,vec3(.47,.42,.3),winter)+.24*(broad.r-.5)+.16*(fine.g-.5);
+	if(spring>.02){
+		vec2 bed=floor(p*4.7);
+		float bloom=hash(bed);
+		if(bloom>.95){
+			vec3 petal=bloom<.968?vec3(.96,.85,.34):(bloom<.986?vec3(.95,.94,.9):vec3(.84,.36,.42));
+			pasture=mix(pasture,petal,spring*smoothstep(.47,.6,broad.g)*(1.-forest)*(1.-dry));
+		}
+	}
 	vec3 steppe=vec3(.62,.56,.33)+.18*(broad.r-.5)+.12*(fine.g-.5);
 	pasture=mix(pasture,steppe,dry*(1.-fall*.5));
 	if(farm>.02){
@@ -65,13 +86,15 @@ void fragment(){
 		vec2 dir=vec2(cos(h*6.28),sin(h*6.28));
 		float rows=sin(dot(p,dir)*3.3);
 		vec3 crop=h<.33?vec3(.71,.6,.3):(h<.66?vec3(.38,.5,.23):vec3(.45,.33,.22));
+		crop=mix(crop,vec3(.36,.52,.21),spring*.6);
 		crop=mix(crop,vec3(.6,.45,.25),fall*.6);
+		crop=mix(crop,vec3(.42,.33,.245),winter*.85);
 		crop*=1.+.09*rows+.1*(fine.r-.5);
 		vec2 edge=abs(fract(p/64.+vec2(.37*sin(p.y*.011),.31*sin(p.x*.013)))-.5);
 		float margin=smoothstep(.47,.49,max(edge.x,edge.y));
 		pasture=mix(pasture,mix(crop,pasture,margin),farm);
 	}
-	vec3 litter=mix(vec3(.25,.31,.17),vec3(.42,.29,.15),.35+.4*fall)+.2*(broad.g-.5)+.14*(fine.r-.5);
+	vec3 litter=mix(vec3(.25,.31,.17),vec3(.42,.29,.15),.35+.4*max(fall,winter))+.2*(broad.g-.5)+.14*(fine.r-.5);
 	pasture=mix(pasture,litter,forest*smoothstep(.3,.6,broad.r+.3*fine.g));
 	vec3 mud=vec3(.29,.27,.17)+.12*(broad.r-.5)+.08*(fine.g-.5);
 	pasture=mix(pasture,mud,swamp*smoothstep(.35,.7,broad.g+.4*fine.r));
@@ -205,7 +228,7 @@ void fragment(){
 		sea=mix(sea,murk,swamp);
 		// Cold water freezes over.
 		vec3 ice=vec3(.72,.82,.88)+.08*(broad.b-.5)+.06*n;
-		sea=mix(sea,ice,smoothstep(300.,330.,chill+winter*117.)*smoothstep(-.5,1.5,depth));
+		sea=mix(sea,ice,smoothstep(-14.,14.,chill-ice_line)*smoothstep(-.5,1.5,depth));
 		col=mix(col,sea,smoothstep(-.15,1.55,depth+.18*n));
 		float edge=abs(depth-.32+.41*n);
 		float foam=(1.-smoothstep(.04,1.1,edge))*(.48+.6*a.r+.35*b.r)*(1.-swamp);
@@ -224,9 +247,9 @@ void light(){
 	vec3 lighting=daylight;
 	if(flash.w>0.)lighting+=vec3(1.45,.69,.22)*flash.w*(1.-smoothstep(.28,3.1,distance(pos,flash.xyz)));
 	float ndl=dot(NORMAL,LIGHT);
-	float br=clamp(.987+(ndl-.692)*.77,.46,1.18);
-	vec3 shade=mix(vec3(.252,.258,.336),vec3(.37,.485,.68),smoothstep(264.,322.,chill+winter*117.+fresh*75.));
-	vec3 shadow=mix(shade,vec3(1.025,1.,.955),ATTENUATION);
+	float br=clamp(.987+(ndl-level)*.77,.46,1.18);
+	vec3 shade=mix(vec3(.252,.258,.336),vec3(.37,.485,.68),snow_cover(pack,0.));
+	vec3 shadow=mix(shade,vec3(1.025,1.,.955),mix(ATTENUATION,.8,soft));
 	DIFFUSE_LIGHT+=br*shadow*lighting;
 	if(dark>.001)DIFFUSE_LIGHT+=beams(pos,norm,1.);
 }
