@@ -10,6 +10,7 @@ const Building=preload("res://world/building.gd")
 const Street=preload("res://world/street.gd")
 const Identity=preload("res://world/identity.gd")
 const Lots=preload("res://world/lots.gd")
+const Parcels=preload("res://world/parcels.gd")
 
 const PLANS=["school","health","police","townhall","fire","market","library"]
 static var lock:=Mutex.new()
@@ -49,17 +50,14 @@ static func make_layout(town:Dictionary)->Dictionary:
 	var plaza=Lots.square_lot(town)
 	# Street-front lots on straight grid streets, level enough for a block.
 	var spots={}
-	var reach=int((town.radius-8.)/13.)
-	for i in range(-reach,reach+1):
-		for j in range(-reach,reach+1):
-			var g=Vector2i(i,j)
-			if g==plaza or (town.size==3 and g==Vector2i(1,1)):continue
-			var p=town.p+Vector2(i,j).rotated(town.angle)*13.
-			if p.distance_to(town.p)>town.radius-8.:continue
-			var road=L.road_at(p)
-			if road[6]>1. or absf(absf(road[0])-13.)>.1:continue
-			var yaw=atan2(road[5],road[4])+(PI if road[0]>0. else 0.)
-			if absf(sin(2.*(yaw-town.angle)))>.001:continue
+	var lots=Parcels.of(town)
+	for g in lots:
+			var lot=lots[g]
+			if g==plaza or (town.size==3 and g==Vector2i(1,1)) or lot.has("green"):continue
+			# In towns on a straight street; a village takes what there is.
+			if town.size>1 and not lot.row or absf(lot.set-13.)>(.1 if lot.row else 1.):continue
+			var p:Vector2=lot.p
+			var yaw:float=lot.yaw
 			var h=L.y(p)
 			var level=true
 			for q in [p+Vector2(-6,-6),p+Vector2(6,6),p+Vector2(-6,6),p+Vector2(6,-6),p+Vector2(0,-6),p+Vector2(0,6),p+Vector2(-6,0),p+Vector2(6,0)]:
@@ -84,16 +82,14 @@ static func make_layout(town:Dictionary)->Dictionary:
 			for t in taken:
 				if absi(t.x-g.x)<=1 and absi(t.y-g.y)<=1:near=true
 			if near:continue
-			var ring=Vector2(g).length()*13./town.radius
+			var ring=lots[g].p.distance_to(town.p)/town.radius
 			var aim={"townhall":0.,"health":.35,"market":.4,"school":.55,"police":.5,"fire":.65,"library":.25}[kind]
 			var s=absf(ring-aim)+.25*L.hash2(town.cell.x*67+g.x,town.cell.y*67+g.y,500+n)
 			if kind=="townhall" and plaza!=Lots.NO_LOT:s=Vector2(g-plaza).length()*.1+.05*L.hash2(g.x,g.y,501)
 			# Yards go beside the building along the street.
 			var yard=null
 			if kind in ["school","market"]:
-				var along=Vector2i(Vector2.from_angle(spots[g]-town.angle).round())
-				for side in [along,-along]:
-					var y=g+side
+				for y in lots[g].next:
 					if spots.has(y) and not taken.has(y) and y!=plaza:
 						yard=y
 						break
@@ -116,7 +112,13 @@ static func at(town:Dictionary,i:int,j:int)->Array:
 # --- Buildings ---------------------------------------------------------------------
 
 # On one lot of a town: smaller than its likes in a city (world/city.gd).
-static func spec(rng:RandomNumberGenerator,kind:String)->Dictionary:
+static func spec(rng:RandomNumberGenerator,kind:String,small:=false)->Dictionary:
+	if small and kind!="market":
+		# The school of a village: a long room or two under one roof.
+		var s=Building.civic(rng,kind,11.4,8.4)
+		s.floors=1
+		s.top="hip"
+		return s
 	return Building.hall(rng,kind,13.,10.8) if kind=="market" else Building.civic(rng,kind,13.,11.)
 
 # --- Yards -------------------------------------------------------------------------

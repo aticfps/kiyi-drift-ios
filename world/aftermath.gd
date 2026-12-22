@@ -1,6 +1,7 @@
 extends "res://world/plot.gd"
 # Local +X is forward. Keep all geometry in the owning chunk's static batch.
 const Identity=preload("res://world/identity.gd")
+const Parcels=preload("res://world/parcels.gd")
 const IVORY=Color("eee7d6")
 const INK=Color("262a31")
 const GLASS=Color("385563")
@@ -249,7 +250,7 @@ static func reserve(town,spots,out):
 	var axis=Vector2.from_angle(id.escape-town.angle)
 	var jobs=[]
 	if id.fate=="unfinished":jobs.append("frame")
-	if id.fate in ["panic","fire","siege","flood"]:
+	if town.size>1 and id.fate in ["panic","fire","siege","flood"]:
 		var staged={}
 		for g in out.keys():
 			var k=out[g][0]
@@ -258,15 +259,14 @@ static func reserve(town,spots,out):
 				out[g]=[k,"scene"]
 		for g in out.keys():
 			if out[g]==["health","main"]:
-				var along=Vector2i(Vector2.from_angle(spots[g]-town.angle).round())
-				for q in [g+along,g-along]:
+				for q in Parcels.of(town)[g].next:
 					if spots.has(q) and not out.has(q):
 						out[q]=["health","scene"]
 						break
 				if out.values().has(["health","scene"]):break
 	if id.fate in ["silent","orderly"]:return
 	if town.size>=2 and id.founding in ["mining","market","pass","farming"]:jobs.append("train")
-	jobs.append("picnic" if id.fate=="reclaimed" or L.hash2(town.cell.x,town.cell.y,803)<.48 else "wedding")
+	if town.size>1 or not out.values().any(func(o):return o[1]=="scene"):jobs.append("picnic" if id.fate=="reclaimed" or L.hash2(town.cell.x,town.cell.y,803)<.48 else "wedding")
 	for job in jobs:
 		var pick=null
 		var best=-INF

@@ -475,6 +475,25 @@ func settle(a:Dictionary):
 		a.y=L.y(a.p)
 		a.y_at=a.p
 
+# Out of the door and the one it runs from stands before it: along the wall and around the
+# corner, not back inside.
+func past_wall(a:Dictionary,p:Vector2,away:Vector2)->Vector2:
+	var house=life.house
+	if not house.ready_:return Vector2.ZERO
+	var half=Vector2(house.s.w,house.s.d)*.5
+	var q=house.to_own(a.p)
+	var over=q.abs()-half
+	if maxf(over.x,over.y)>1.5:return Vector2.ZERO
+	var face=Vector2(signf(q.x),0.) if over.x>over.y else Vector2(0.,signf(q.y))
+	var way=away.rotated(-house.s.yaw)
+	if way.dot(face)>=0.:return Vector2.ZERO
+	var along=face.orthogonal()
+	var from=house.to_own(p)
+	# It keeps to the side it has begun with.
+	if a.get("round")==null or a.get("round_till",0.)<wild.clock:a.round=1. if (q-from).dot(along)>=0. else -1.
+	a.round_till=wild.clock+1.
+	return (along*a.round+face*lerpf(.9,.1,smoothstep(.2,1.,maxf(over.x,over.y)))).normalized().rotated(house.s.yaw)
+
 # The nearest way out for one that wants to get away.
 func way_out(a:Dictionary)->Vector2:
 	var house=life.house

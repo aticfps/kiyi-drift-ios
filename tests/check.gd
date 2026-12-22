@@ -113,6 +113,7 @@ func world_part():
 	bridge_tests()
 	nature_tests()
 	ground_tests()
+	plan_tests()
 	climate_tests()
 	aftermath_tests()
 	rural_tests()
@@ -637,7 +638,7 @@ func tidy_tests():
 	# A bend of a ring road is not a junction.
 	var bend=[[0.,0.,20.,0.],[20.,0.,34.,14.]]
 	test(Roads.arms(bend,Vector2(20,0))==2 and Roads.arms(bend+[[20.,0.,20.,-20.]],Vector2(20,0))==3,"bends in a street get no zebra crossings")
-	# Leftover paving of the big radial town is planted, clear of roads and front doors.
+	# Leftover paving of the big town is planted, clear of roads and front doors.
 	var town=L.node(-1,0)
 	var pieces=0
 	var clear=true
@@ -659,7 +660,7 @@ func tidy_tests():
 					var o=(at-p).rotated(-chunk.houses[p])
 					if o.y>0. and o.y<9. and absf(o.x)<2.:clear=false
 	print("Planted pieces ",pieces)
-	test(pieces>=40 and solid,"wide leftover paving is planted with solid beds, trees and benches")
+	test(pieces>=12 and solid,"wide leftover paving is planted with solid beds, trees and benches")
 	test(clear,"planted pieces leave the road and the front doors open")
 
 func neighbourhood_tests():
@@ -1028,6 +1029,88 @@ func teleport(g,p:Vector2,dir:=Vector2.UP):
 	g.camera.position=g.aim+g.camera.basis.z*g.back
 	g.scene.finish()
 
+# Villages and towns: how they are laid out, and that no two are the same.
+func plan_tests():
+	var Parcels=load("res://world/parcels.gd")
+	var Townplan=load("res://world/townplan.gd")
+	var Yard=load("res://world/yard.gd")
+	var names={}
+	var twins=0
+	var close=0
+	var odd=0
+	var lots=0
+	var lanes=0
+	var shapes={}
+	var few=0
+	var towns=[]
+	for i in range(-6,7):
+		for j in range(-6,7):
+			var n=L.node(i,j)
+			if n.is_empty() or n.size<1 or n.cell!=Vector2i(i,j):continue
+			if names.has(n.name):twins+=1
+			names[n.name]=true
+			if n.size<4 and towns.size()<26:towns.append(n)
+	for n in towns:
+		var all=Parcels.of(n)
+		var built=all.keys().filter(func(g):return all[g].set>10.6 and all[g].set<18.5)
+		if built.size()<14:few+=1
+		shapes[str(n.size)+str(Townplan.plan(n).streets.map(func(w):return Vector2i((w.pts[-1]/6.).round())))]=true
+		for g in built:
+			var o=all[g]
+			lots+=1
+			if not o.row:lanes+=1
+			# The front looks at the street.
+			if absf(L.road_at(o.p+Vector2.DOWN.rotated(o.yaw)*6.)[0])>=o.set-3.:odd+=1
+			for q in built:
+				if q!=g and all[q].p.distance_to(o.p)<12.4:close+=1
+	print("Settlements ",towns.size()," lots ",lots," on bends ",lanes," shapes ",shapes.size()," too close ",close," turned away ",odd," small ",few)
+	test(names.size()>60 and twins==0,"no two places have the same name")
+	test(shapes.size()>=towns.size()*.8,"hardly two places are laid out alike")
+	test(close==0 and lanes>lots*.1,"houses stand along bent lanes too, none in another")
+	test(odd<=lots*.01 and few<=2,"and look at their street")
+	# Roads from outside run into the ends of the streets and bend no tighter than a car can.
+	var tight=0
+	var loose=0
+	var trunks=0
+	for i in range(-6,6):
+		for j in range(-6,6):
+			for e in L.trunks_of(i,j):
+				trunks+=1
+				for k in range(1,e.pts.size()-1):
+					var a=absf((e.pts[k]-e.pts[k-1]).angle_to(e.pts[k+1]-e.pts[k]))
+					if a>.001 and e.pts[k-1].distance_to(e.pts[k+1])*.5/a<10.:
+						tight+=1
+						break
+			var n=L.node(i,j)
+			if n.is_empty() or n.size<1 or n.size>3:continue
+			for e in L.trunks_of(i,j):
+				var start:Vector2=e.pts[0]
+				if start.distance_to(n.p)>1. and not L.arms_of(n).any(func(arm):return arm.pts[-1].distance_to(start)<.1):loose+=1
+	print("Roads between places ",trunks," too tight ",tight," loose ends ",loose)
+	test(trunks>100 and tight==0,"no road between places bends tighter than ten metres")
+	test(loose==0,"they begin where a street ends")
+	# Every way of fencing has solids and gives way.
+	var ways={}
+	for style in Yard.WAYS:
+		for k in Yard.WAYS[style]:ways[k]=true
+	var good=true
+	for k in ways:
+		var c=Chunk.new()
+		c.origin=Vector2.ZERO
+		var rng=RandomNumberGenerator.new()
+		rng.seed=4
+		Yard.panel(c,rng,k,2.3,.4,.2)
+		if c.shadow.verts.is_empty() or c.shadow.parts.size()!=1 or c.shadow.parts[0].solids.size()!=3 or not load("res://world/breakage.gd").STUFF.has(c.shadow.parts[0].stuff):good=false
+	test(ways.size()>=8 and good,"every kind of fence stands in the way and can be run down")
+	# A village: yards around its houses.
+	var village=towns.filter(func(n):return n.size==1)[0]
+	var c=Chunk.new()
+	c.build(Vector2i((village.p/64.).floor()))
+	var stuffs={}
+	for part in c.shadow.parts:stuffs[part.stuff]=stuffs.get(part.stuff,0)+1
+	print("Village yards ",village.name," ",stuffs)
+	test(stuffs.size()>=2 and c.shadow.parts.size()>=12,"a village has fences and household things")
+
 func street_tests(g):
 	var town=L.node(8,-8)
 	var dir=Vector2.from_angle(town.angle)
@@ -1060,7 +1143,8 @@ func street_tests(g):
 		if a.gathered.distance_to(a.hero.p)>10.:a.gather(a.hero.p,s.version)
 		a.move(dir*.05)
 	print("Pavement ",(a.hero.p-walk_start).dot(dir))
-	test((a.hero.p-walk_start).dot(dir)>51.,"walk the pavement past the street furniture")
+	# A bus stands with two wheels on it; he has to squeeze past.
+	test((a.hero.p-walk_start).dot(dir)>44.,"walk the pavement past the street furniture")
 	a.exit()
 	test(net.wires.size()>0,"streamed utility poles connect")
 	if net.wires.is_empty():return

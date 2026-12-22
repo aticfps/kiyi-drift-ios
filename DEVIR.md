@@ -5,7 +5,7 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18 TestFlight’ta aktif.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 1486 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 1495 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
@@ -27,6 +27,19 @@
 ### Dördüncü liste — gerçekçilik, fizik ve çevre (Güncelleme 29–36)
 
 Oyuncunun 22 Aralık belgesi ("Bitene kadar bunu yap"): kamera (29), araç fiziği ve hasarı (30), çarpışma ve çevre (31), kar (32), yeryüzü (33), şehirler (34), terk edilmişlik (35), genel denetim (36). Sırayla, sormadan yapılır; main ve TestFlight için onay gerekir. Ayrıntı: `YOL_HARITASI.md`, "Dördüncü liste".
+
+### Güncelleme 34 — Yerleşimler
+
+- **Sokak planı (`world/townplan.gd`, yeni):** köy ve kasabaların sokakları artık bir ana caddeden büyür. Köy: kıvrımlı ana yol, bir iki dar sokak ya da ortada yeşil alan. Kasaba: düz cadde, meydan, arka sokaklar, kıvrımlı eski mahalle. Büyük kasaba: T kavşaklı düz sokaklar ve bir köşede eski mahalle. Eski iç içe halka planı kalktı.
+- **Yön ve yollar (`world/land.gd`):** yerleşim komşularına göre döner (`bearing`); şehirlerarası yol sokağın ucuna bağlanır (`arms_of`, `gate`), merkezde yıldız kavşak olmaz. Viraj 10 m'den dar olamaz (`loosen`). Aynı adlı iki yer kalmadı.
+- **Arsalar (`world/parcels.gd`, yeni):** her arsanın yeri ve yönü tek yerden okunur. Düz sokakta 13 m ızgara, kıvrımlı sokakta yol boyunca. Yerleşime bir şey koyan kod `i,j*13` yerine `Parcels.of(town)` kullanmalı.
+- **Bahçeler (`world/yard.gd`, yeni):** her evin çevresinde çit ya da duvar, kapı yolu, sebze tarhı, meyve ağacı, odun, çamaşır ipi, kuyu. On çeşit çevirme var, her yerleşimin kendi alışkanlığı var; hepsi çarpışmalı ve kırılır.
+- **Karakter:** her yerleşimin kendi sıva, kiremit ve çatı biçimi (`building.gd` `manner`). Köyde otopark ve otobüs konvoyu yok, okul tek katlı.
+- **Bordür:** kaldırım kenarında taş sırası ve gölgeli oluk; evlerin arası artık beton değil, çim.
+- **Şehir parkları ve meydanları (`city.gd` `park`, `plaza`):** blok başına tek tasarım: yollar, ağaç öbekleri, çocuk parkı, çit; meydanda kesintisiz taş döşeme ve ağaç sıraları.
+- **Hayvan:** evden kaçan hayvan kapı eşiğinde takılıyordu; şimdi duvar boyunca uzaklaşır (`ties.gd` `past_wall`).
+- **Kayıtlar:** köy ve kasabaların sokakları ve evleri yer değiştirdi. Eski kayıttaki yapı bir sokağın ya da evin üstünde kalabilir. `Life.STANDING` 3, `Life.PLANTED` 34.
+- **Ölçüm (bilgisayar):** kare p99 2,48 / 2,11 / 3,36 ms (şehir), en çok 5,35; parça üretimi arka planda ortanca 55 ms (önce 48). **Telefonda ölçülmedi.**
 
 ### Güncelleme 33 — Yeryüzü
 

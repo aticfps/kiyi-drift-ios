@@ -9,6 +9,7 @@ const L=preload("res://world/land.gd")
 const Flora=preload("res://world/flora.gd")
 const Street=preload("res://world/street.gd")
 const Identity=preload("res://world/identity.gd")
+const Parcels=preload("res://world/parcels.gd")
 const Decay=preload("res://world/decay.gd")
 
 const KINDS_RICH=["park","park","garden","parking","playground"]
@@ -20,6 +21,8 @@ static func wealth(town:Dictionary,i:int,j:int)->float:
 
 static func pick(rng:RandomNumberGenerator,town:Dictionary,i:int,j:int,ring:float)->String:
 	var rich=wealth(town,i,j)
+	# A village has no car parks. What is not built on is grass, a garden or a fallen house.
+	if town.size==1:return ["","","garden","ruin"][rng.randi_range(0,3)]
 	var list=KINDS_RICH if rich>.55 else KINDS_POOR
 	# The town centre keeps its squares tidy; the edge is mostly empty ground.
 	if ring>.8 and rng.randf()<.5:return ""
@@ -284,9 +287,9 @@ static func square_lot(town:Dictionary)->Vector2i:
 	var first=Identity.of(town).square_corner
 	for k in order.size():
 		var o=order[(k+first)%order.size()]
-		var p=town.p+Vector2(o).rotated(town.angle)*13.
-		var setback=absf(L.road_at(p)[0])
-		if setback<10.6 or setback>18.5:continue
+		var lot=Parcels.of(town).get(o)
+		if lot==null or not lot.row or lot.set<10.6 or lot.set>18.5:continue
+		var p:Vector2=lot.p
 		var h=L.y(p)
 		var flat=true
 		for dx in [-6.,0.,6.]:
@@ -298,7 +301,7 @@ static func square_lot(town:Dictionary)->Vector2i:
 
 static func main_square(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,town:Dictionary,wear:float):
 	var id=Identity.of(town)
-	var kind=id.square
+	var kind=id.square if town.size>1 else "anatolian"
 	var fled=id.fate in ["panic","siege","fire"]
 	var b=chunk.shadow
 	var start=b.verts.size()
@@ -550,7 +553,7 @@ static func court_room(chunk,town:Dictionary,area:Rect2,solids:Array,q:Vector2,l
 					var o=(q-p).rotated(-chunk.houses[p])
 					if o.y>0.:room=minf(room,absf(o.x)-1.1)
 					continue
-			elif gap>=room or absf(L.road_at(p)[0])<6.8:continue
+			elif gap>=room or absf(L.road_at(p)[0])<6.8 or not Parcels.of(town).has(Vector2i(i,j)):continue
 			room=minf(room,gap)
 	if room<least:return room
 	for s in solids:

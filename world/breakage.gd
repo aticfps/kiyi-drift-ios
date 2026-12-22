@@ -30,6 +30,7 @@ const STUFF:={
 	"shelter":{"need":5.,"mass":240.,"way":"over","bits":1,"sound":"iron"},
 	"shed":{"need":4.4,"mass":230.,"way":"boards","bits":14,"sound":"wood"},
 	"drum":{"need":.8,"mass":34.,"way":"along","bits":1,"sound":"iron"},
+	"log":{"need":1.6,"mass":95.,"way":"boards","bits":10,"sound":"wood"},
 	"tyres":{"need":.8,"mass":40.,"way":"boards","bits":5,"sound":"leaves"},
 	"barrier":{"need":.8,"mass":48.,"way":"along","bits":1,"sound":"leaves","heavy":true},
 	"bin":{"need":1.1,"mass":170.,"way":"along","bits":1,"sound":"iron","heavy":true},

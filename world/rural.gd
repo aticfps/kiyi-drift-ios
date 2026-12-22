@@ -13,7 +13,7 @@ const DARK=Color("312e29")
 var r=RandomNumberGenerator.new()
 
 static func village(owner,town,at,angle,ring):
-	if ring<.54 or town.size==3 or absf(sin(2.*(angle-town.angle)))>.001:return false
+	if ring<(.3 if town.size==1 else .54) or town.size==3:return false
 	var roll=L.hash2(roundi(at.x),roundi(at.y),941)
 	if roll>=.48:return false
 	var level=L.y(at)

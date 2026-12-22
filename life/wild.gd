@@ -528,6 +528,9 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 			if a.get("floor",-1)==0:
 				var out=ties.way_out(a)
 				if out!=Vector2.ZERO:course=Vector2.UP.angle_to(out)
+			else:
+				var by=ties.past_wall(a,p,away)
+				if by!=Vector2.ZERO:course=Vector2.UP.angle_to(by)
 			a.aim=course
 			pace=w.run*hurt*(1. if a.get("floor",-1)<0 else .4)*(1. if a.size>.8 else .9)
 			if a.p.distance_to(p)>120. and a.get("off")==null:pace*=.4

@@ -82,7 +82,21 @@ static func lot(rng:RandomNumberGenerator,town:Dictionary,at:Vector2i,ring:float
 		if grid and roll<(.85 if ring<.5 else .45):return flats(rng,11.4,10.6,rng.randi_range(2,4) if ring<.6 else rng.randi_range(2,3),.7 if ring<.5 else .12,false,false)
 	elif town.size==2 and grid and ring<.5 and roll<.45:return flats(rng,11.4,10.2,2,.8,false,false)
 	elif town.size<3 and roll<.12:return hall(rng,"barn",9.,7.6)
-	return house(rng,town.style,rich,rng.randf_range(8.6,9.4),rng.randf_range(7.9,8.6))
+	return manner(rng,town,house(rng,town.style,rich,rng.randf_range(8.6,9.4),rng.randf_range(7.9,8.6)))
+
+# Every place has its own lime, its own tiles and its own way of roofing: what the quarry, the
+# kiln and the builder next door had to give. Most of its houses keep to it.
+const ROOFS:={"coast":["a9613f","9d5540","b0714a"],"highland":["5f5d5a","6d655b","7d4132"],"timber":["5d4a3b","6b5647","8f4531"],"plain":["a9613f","8f4531","96603f"]}
+static func manner(rng:RandomNumberGenerator,town:Dictionary,s:Dictionary)->Dictionary:
+	var own=func(k):return L.hash2(town.cell.x,town.cell.y,870+k)
+	var look=STYLE[town.style]
+	if rng.randf()<.7:
+		s.wall=s.wall.lerp(Color(look.wall[int(own.call(1)*look.wall.size())]),.65)
+		s.trim=Color(look.trim[int(own.call(2)*look.trim.size())])
+	if s.top in ["hip","gable"] and rng.randf()<.75:
+		s.top="hip" if own.call(3)<.55 else "gable"
+		s.roof=Color(ROOFS[town.style][int(own.call(4)*3.)])*rng.randf_range(.88,1.08)
+	return s
 
 static func hall(rng:RandomNumberGenerator,kind:String,w:float,d:float)->Dictionary:
 	var s=blank("hall",kind,w,d,1,rng.randi()&0x7fffffff)

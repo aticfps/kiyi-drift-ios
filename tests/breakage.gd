@@ -112,7 +112,8 @@ func marks():
 	t.test(b.parts.is_empty(),"what is cut off takes its mark along")
 
 # The nearest standing thing of this stuff that has room before it: [key, entry, number, direction].
-func seek(stuffs:Array)->Array:
+# room: how far it must be able to go before it meets something.
+func seek(stuffs:Array,room:=0.)->Array:
 	var towns=[]
 	for i in range(-3,4):
 		for j in range(-3,4):
@@ -140,7 +141,7 @@ func seek(stuffs:Array)->Array:
 						if not s.breakage.frail.has(o) and absf(rel.cross(d))<o.z+1.2 and rel.dot(d)>-6. and rel.dot(d)<3.6+o.z:
 							clear=false
 							break
-					if clear:return [k,e,i,d]
+					if clear and (room<=0. or s.breakage.space(q,d,part.solids)>=room):return [k,e,i,d]
 	return []
 
 func drive_at(q:Vector2,d:Vector2,speed:float,frames:=200):
@@ -183,7 +184,7 @@ func world_tests():
 		s.breakage.use({})
 		t.test(s.breakage.wrecks.is_empty() and part.solids.all(func(o):return s.obstacles.has(o)) and again.heaps.is_empty(),"ARACI TOPARLA puts it up again")
 	# Something heavy is pushed along and stays in the way.
-	var bin=seek(["bin","hay"])
+	var bin=seek(["bin","hay"],2.)
 	t.test(not bin.is_empty(),"a bin or a bale stands somewhere")
 	if bin.is_empty():return
 	var part=bin[1].parts[bin[2]]

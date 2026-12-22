@@ -29,7 +29,7 @@ static func populate(chunk,spec,yaw,town,i,j):
 	b.chill=spec.batch.chill
 	var old=b.tag
 	b.tag=Vector2(5.,0.)
-	if spec.plan in ["villa","terrace","lodge","chalet","barn"] and rng.randf()<.83:
+	if town.size==3 and spec.plan in ["villa","terrace","lodge","chalet","barn"] and rng.randf()<.83:
 		for sign_x in [-1.,1.]:
 			var at=p+front*5.22+dir*3.16*sign_x
 			if clear_span(at,dir,2.02,6.9):

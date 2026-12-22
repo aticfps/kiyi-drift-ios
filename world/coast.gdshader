@@ -216,7 +216,8 @@ void fragment(){
 		vec2 edge=abs(fract(blocks)-.5);
 		float grout=smoothstep(.413,.5,max(edge.x,edge.y));
 		vec3 court=vec3(.545,.494,.418)+.1*(fine.g-.5)+.12*(broad.r-.5)-.068*grout;
-		land=mix(court,land,smoothstep(10.,15.,across+2.*(fine.r-.5)));
+		// Slabs between the pavement and the houses; behind them grass has always been.
+		land=mix(court,land,smoothstep(8.6,11.4,across+2.6*(fine.r-.5)+1.6*(broad.b-.5)));
 	}
 	if(across<7.){
 		vec3 road=kind<1.5?vec3(.47,.37,.26):vec3(.47,.402,.324);
@@ -252,7 +253,12 @@ void fragment(){
 			vec2 joints=abs(fract(p*.82)-.5);
 			float seam=smoothstep(.442,.498,max(joints.x,joints.y));
 			vec3 walk=vec3(.56,.535,.493)+.085*(fine.g-.5)-.074*seam;
-			walk+=.11*(1.-smoothstep(.08,.17,abs(UV.y-4.74)));
+			// The kerb: a row of pale stones a hand high, and the gutter they shade.
+			float stones=1.-smoothstep(.12,.17,abs(UV.y-4.74));
+			float joint=smoothstep(.46,.49,abs(fract((p.x*.71+p.y*.71)*.9)-.5));
+			walk=mix(walk,vec3(.66,.64,.59)+.07*(fine.r-.5)-.16*joint,stones);
+			walk*=1.-.2*(1.-smoothstep(.03,.12,abs(UV.y-4.96)));
+			road*=1.-.34*smoothstep(4.24,4.5,UV.y);
 			land=mix(mix(road,walk,smoothstep(4.52,4.63,UV.y)),land,smoothstep(6.38,6.74,UV.y));
 		}else{
 			land=mix(road,land,smoothstep(width,width+1.4,across+fine.r-.5));

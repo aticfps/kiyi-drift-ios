@@ -14,6 +14,8 @@ const Street=preload("res://world/street.gd")
 const Avenue=preload("res://world/avenue.gd")
 const Lots=preload("res://world/lots.gd")
 const Civic=preload("res://world/civic.gd")
+const Yard=preload("res://world/yard.gd")
+const Parcels=preload("res://world/parcels.gd")
 const Station=preload("res://world/station.gd")
 const Cemetery=preload("res://world/cemetery.gd")
 const Estate=preload("res://world/estate.gd")
@@ -222,20 +224,23 @@ func neighbourhood():
 	courts=[]
 	var before=Vector3i(shadow.verts.size(),flat.verts.size(),props.size())
 	var last=Vector2.INF
-	for i in range(int(c.x)-4,int(c.x)+5):
-		for j in range(int(c.y)-4,int(c.y)+5):
-			var p=town.p+Vector2(i,j).rotated(town.angle)*13.
+	var lots=Parcels.of(town)
+	for i in range(int(c.x)-5,int(c.x)+6):
+		for j in range(int(c.y)-5,int(c.y)+6):
+			var lot=lots.get(Vector2i(i,j))
+			if lot==null:continue
+			var p:Vector2=lot.p
 			var made=Vector3i(shadow.verts.size(),flat.verts.size(),props.size())
 			if made!=before:occupied.append(last)
 			before=made
 			last=p
-			if not inside(p) or p.distance_to(town.p)>town.radius-8.:continue
+			if not inside(p):continue
 			var road=L.road_at(p)
-			var setback=absf(road[0])
+			var setback:float=lot.set
 			# Deeper lots, inside blocks, take open uses only: yards, car parks, gardens.
 			var interior=setback>18.5
 			# A lot on an alley: the lane runs through it between garden walls.
-			if road[6]>1. and setback<6.8:
+			if road[6]>1.5 and setback<6.8:
 				var lane=RandomNumberGenerator.new()
 				lane.seed=hash(Vector4i(town.cell.x,town.cell.y,i,j))^L.SEED^5309
 				Lots.alley(self,lane,p,atan2(road[5],road[4]),Decay.condition_at(p))
@@ -243,14 +248,18 @@ func neighbourhood():
 			if setback<6.8 or setback>34.:continue
 			var local=RandomNumberGenerator.new()
 			local.seed=hash(Vector4i(town.cell.x,town.cell.y,i,j))^L.SEED
-			var yaw=atan2(road[5],road[4])+(PI if road[0]>0. else 0.)
+			var yaw:float=lot.yaw
 			if Vector2i(i,j)==plaza:
 				Lots.main_square(self,local,p,yaw,town,Decay.condition_at(p))
+				continue
+			if lot.has("green"):
+				if lot.green==0 and plaza==Lots.NO_LOT:Lots.main_square(self,local,p,yaw,town,Decay.condition_at(p))
+				else:Yard.green(self,local,p,yaw,Decay.condition_at(p))
 				continue
 			var civic=Civic.at(town,i,j)
 			if not civic.is_empty():
 				if civic[1]=="main":
-					var spec=Building.raise(Civic.spec(local,civic[0]),p,yaw,near(p)[2])
+					var spec=Building.raise(Civic.spec(local,civic[0],town.size==1),p,yaw,near(p)[2])
 					props.append(spec)
 					# Reserve one kerb slot per service, keeping building entrances free.
 					if civic[0] in ["fire","police","school"]:
@@ -283,7 +292,7 @@ func neighbourhood():
 			# Outside the core, houses sit a little off the street line, as on real plots.
 			# Street furniture keeps the street's own direction.
 			var facing=yaw
-			var home=Building.lot(local,town,Vector2i(i,j),ring,rich,absf(sin(2.*(yaw-town.angle)))<.001) if not empty else {}
+			var home=Building.lot(local,town,Vector2i(i,j),ring,rich,lot.row) if not empty else {}
 			if home.get("use","")=="house" and ring>.45:yaw+=local.randf_range(-.16,.16)
 			var h=L.y(p)
 			var valid=true
@@ -303,10 +312,14 @@ func neighbourhood():
 			houses[p]=yaw
 			props.append(spec)
 			Street.populate(self,spec,facing,town,i,j)
+			if home.use in ["house","hut"]:Yard.around(self,town,Vector2i(i,j),lot,home,facing,rich)
 	if Vector3i(shadow.verts.size(),flat.verts.size(),props.size())!=before:occupied.append(last)
 	# Wide paved corners at junctions fall between lots. Use the half-way points;
 	# a building on a surrounding lot stays within 6.5 m of its centre, 9.2 m away.
 	if town.size<2:return
+	var bent_lots=[]
+	for g in lots:
+		if not lots[g].row and absf(lots[g].p.x-origin.x-32.)<50. and absf(lots[g].p.y-origin.y-32.)<50.:bent_lots.append(lots[g].p)
 	for i in range(int(c.x)-4,int(c.x)+4):
 		for j in range(int(c.y)-4,int(c.y)+4):
 			var p=town.p+(Vector2(i,j)+Vector2(.5,.5)).rotated(town.angle)*13.
@@ -317,15 +330,16 @@ func neighbourhood():
 			var built=0
 			var away=Vector2.ZERO
 			for o in [Vector2(0,0),Vector2(1,0),Vector2(0,1),Vector2(1,1)]:
-				var q=town.p+(Vector2(i,j)+o).rotated(town.angle)*13.
-				var front=absf(L.road_at(q)[0])
+				var lot=lots.get(Vector2i(Vector2(i,j)+o))
+				if lot==null:continue
+				var front:float=lot.set
 				if front<10.6:continue
 				built+=1
 				if absf(front-13.)<.1:built+=9
 				away=(Vector2(.5,.5)-o)*3.2
 			if built>1:continue
 			p+=away.rotated(town.angle)
-			if not inside(p):continue
+			if not inside(p) or bent_lots.any(func(q):return q.distance_squared_to(p)<90.):continue
 			var road=L.road_at(p)
 			if absf(road[0])<6.8:continue
 			var local=RandomNumberGenerator.new()

@@ -257,17 +257,94 @@ static func public(s:Dictionary,use:String):
 					if rng.randf()<.8:s.out.append({"k":"open","kind":list[rng.randi_range(0,2)],"p":q,"turn":turn,"seed":rng.randi(),"rich":s.rich})
 			if use in ["police","fire","school"]:s.out.append({"k":"service","kind":{"police":"police","fire":"fire","school":"city"}[use],"p":at-FACE[turn]*(deep-4.2)+e[1]*(w*.5+3.),"turn":turn,"seed":rng.randi()})
 			greenery(s,plot,4)
+		"park":park(s,plot)
+		"square":plaza(s,plot)
 		_:
 			var nx=maxi(1,floori(plot.size.x/13.5))
 			var nz=maxi(1,floori(plot.size.y/13.5))
 			for i in nx:
 				for j in nz:
 					var q=plot.position+Vector2((i+.5)/nx*plot.size.x,(j+.5)/nz*plot.size.y)
-					var kind=use
-					if use=="park":kind=["park","park","playground","square","park"][rng.randi_range(0,4)]
-					if use=="square":kind="main" if i==nx/2 and j==nz/2 else ("square" if rng.randf()<.75 else "park")
-					s.out.append({"k":"open","kind":kind,"p":q,"turn":turn,"seed":rng.randi(),"rich":s.rich})
-			if use=="park":greenery(s,plot,16)
+					s.out.append({"k":"open","kind":use,"p":q,"turn":turn,"seed":rng.randi(),"rich":s.rich})
+
+# A path from a to b, benches along it, in lengths that follow the ground.
+static func walk(s:Dictionary,a:Vector2,b:Vector2,wide:float,seats:bool):
+	var rng:RandomNumberGenerator=s.rng
+	var n=maxi(1,roundi(a.distance_to(b)/4.))
+	var way=(b-a).angle()
+	for k in n:
+		var p=a.lerp(b,(k+.5)/n)
+		s.out.append({"k":"walk","p":p,"turn":0,"way":way,"long":a.distance_to(b)/n,"wide":wide,"seed":rng.randi()})
+		if seats and k%4==1 and rng.randf()<.8:
+			var side=1. if rng.randf()<.5 else -1.
+			s.out.append({"k":"seat","p":p+Vector2(0,side*(wide*.5+.5)).rotated(way),"turn":0,"way":way+(PI if side>0. else 0.),"seed":rng.randi(),"kind":"lamp" if k%8==5 else "bench"})
+
+# One park for a whole block: ways that lead from its corners or its gates to the middle,
+# lawns between them, trees in groups, a hedge along the pavement.
+static func park(s:Dictionary,plot:Rect2):
+	var rng:RandomNumberGenerator=s.rng
+	var r=plot.grow(-1.5)
+	var c=r.get_center()+Vector2(rng.randf_range(-.08,.08)*r.size.x,rng.randf_range(-.08,.08)*r.size.y)
+	var round=minf(5.5,minf(r.size.x,r.size.y)*.2)
+	var gates=[]
+	var form=rng.randi_range(0,2)
+	if form!=1:gates.append_array([Vector2(c.x,r.position.y),Vector2(r.end.x,c.y),Vector2(c.x,r.end.y),Vector2(r.position.x,c.y)])
+	if form!=0:gates.append_array([r.position,Vector2(r.end.x,r.position.y),r.end,Vector2(r.position.x,r.end.y)])
+	if form==2:
+		for k in 3:gates.remove_at(rng.randi_range(0,gates.size()-1))
+	for g in gates:walk(s,g,c+(g-c).normalized()*round,2.6 if rng.randf()<.7 else 3.4,true)
+	s.out.append({"k":"round","p":c,"turn":0,"wide":round,"seed":rng.randi(),"kind":["fountain","tree","monument"][rng.randi_range(0,2)]})
+	if form==0 and minf(r.size.x,r.size.y)>38.:
+		# A way around, half way out.
+		var ring=[]
+		for k in 12:ring.append(c+Vector2.from_angle(k*TAU/12.)*r.size*.32)
+		for k in 12:walk(s,ring[k],ring[(k+1)%12],2.,k%3==0)
+	var on_path=func(p:Vector2,room:float)->bool:
+		return s.out.any(func(o):return o.k=="walk" and absf(o.p.x-p.x)<9. and absf(o.p.y-p.y)<9. and maxf(0.,absf((p-o.p).rotated(-o.way).x)-o.long*.5)<room and absf((p-o.p).rotated(-o.way).y)<o.wide*.5+room) or p.distance_to(c)<round+room
+	# One playground, where it fits between the ways.
+	for k in 40:
+		var p=r.position+Vector2(rng.randf_range(.12,.88),rng.randf_range(.12,.88))*r.size
+		if not r.grow(-6.).has_point(p) or on_path.call(p,5.2):continue
+		s.out.append({"k":"open","kind":"playground","p":p,"turn":rng.randi_range(0,3),"seed":rng.randi(),"rich":s.rich})
+		break
+	var play=s.out.filter(func(o):return o.k=="open").map(func(o):return o.p)
+	var clear=func(p:Vector2)->bool:return r.has_point(p) and not on_path.call(p,1.1) and play.all(func(q):return q.distance_to(p)>7.5)
+	for k in maxi(4,int(r.get_area()/260.)):
+		var at=r.position+Vector2(rng.randf(),rng.randf())*r.size
+		for m in rng.randi_range(1,4):
+			var p=at+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(2.,7.)
+			if clear.call(p):s.out.append({"k":"tree","turn":0,"p":p,"seed":rng.randi(),"h":rng.randf_range(5.,10.)})
+	for turn in 4:
+		var e=side(r,turn)
+		var t=1.2
+		while t<e[2]-1.:
+			var p=e[0]+e[1]*t
+			if not on_path.call(p,1.3) and rng.randf()<.88:s.out.append({"k":"hedge","p":p,"turn":turn,"seed":rng.randi()})
+			t+=2.2
+
+# One square for a whole block, paved from edge to edge: the monument or the market in the
+# middle, rows of trees in their pits and benches under them.
+static func plaza(s:Dictionary,plot:Rect2):
+	var rng:RandomNumberGenerator=s.rng
+	var nx=maxi(1,roundi(plot.size.x/13.))
+	var nz=maxi(1,roundi(plot.size.y/13.))
+	var cell=plot.size/Vector2(nx,nz)
+	var rows=rng.randf()<.5
+	for i in nx:
+		for j in nz:
+			var q=plot.position+(Vector2(i,j)+Vector2(.5,.5))*cell
+			var seed=rng.randi()
+			s.out.append({"k":"paving","p":q,"turn":0,"size":cell,"seed":seed})
+			if i==nx/2 and j==nz/2:
+				s.out.append({"k":"open","kind":"main","p":q,"turn":0,"seed":seed,"rich":s.rich,"bare":true})
+				continue
+			var edge=(j==0 or j==nz-1) if rows else (i==0 or i==nx-1)
+			if edge:
+				for d in [-3.2,3.2]:
+					var p=q+(Vector2(d,0) if rows else Vector2(0,d))
+					s.out.append({"k":"pit","p":p,"turn":0,"seed":rng.randi(),"h":rng.randf_range(5.,7.5)})
+				s.out.append({"k":"seat","p":q,"turn":0,"way":0. if rows else PI*.5,"seed":rng.randi(),"kind":"bench"})
+			elif rng.randf()<.45:s.out.append({"k":"seat","p":q+Vector2(rng.randf_range(-3.,3.),rng.randf_range(-3.,3.)),"turn":0,"way":rng.randi_range(0,3)*PI*.5,"seed":rng.randi(),"kind":["bed","lamp","bench"][rng.randi_range(0,2)]})
 
 # Cars left standing on the avenues: people tried to get out along them.
 static func wrecks(town:Dictionary,q:Dictionary,out:Array,rng:RandomNumberGenerator):
@@ -411,30 +488,113 @@ static func other(chunk,town:Dictionary,o:Dictionary,p:Vector2,yaw:float):
 		"service":
 			if covered(chunk,p,1.6):return
 			Fleet.park(chunk,p,yaw+PI*.5,o.kind,Decay.condition_at(p)*.6)
+		"walk","seat","round","hedge","pit","paving":piece(chunk,rng,town,o,p,yaw)
 		"open":
 			var h=L.y(p)
 			for q in [Vector2(-5,0),Vector2(5,0),Vector2(0,-5),Vector2(0,5)]:
 				var road=L.road_at(p+q)
 				if absf(L.y(p+q,road)-h)>.8 or absf(road[0])<6.4 or L.dist(p+q)<4.:return
-			if o.kind in ["main","square"]:paving(chunk,p,yaw,o.seed)
+			if o.kind in ["main","square"] and not o.has("bare"):paving(chunk,p,yaw,o.seed)
 			if o.kind=="main":Lots.main_square(chunk,rng,p,yaw,town,Decay.condition_at(p))
 			elif o.kind=="square":Lots.square(chunk,rng,p,yaw,true,Decay.condition_at(p))
 			else:Lots.build(chunk,rng,p,yaw,o.kind,Decay.condition_at(p),o.rich)
 			chunk.footprints.append([p,yaw,5.4,5.4])
 
+# What parks and squares are made of.
+static func piece(chunk,rng:RandomNumberGenerator,town:Dictionary,o:Dictionary,p:Vector2,yaw:float):
+	if absf(L.road_at(p)[0])<6.6 or L.dist(p)<4.:return
+	var wear=Decay.condition_at(p)
+	var b=chunk.shadow
+	var old=b.tag
+	var from=b.verts.size()
+	b.tag=Vector2(5.,.1)
+	match o.k:
+		"paving":
+			paving(chunk,p,yaw,o.seed,o.size)
+		"walk":
+			var f=chunk.flat
+			var was=f.tag
+			f.tag=Vector2(5.,.1)
+			var way=town.angle+o.way
+			var along=Vector2.from_angle(way)*(o.long*.5+.25)
+			var across=Vector2.from_angle(way+PI*.5)*o.wide*.5
+			var c=[p-along+across,p+along+across,p+along-across,p-along-across].map(func(q):return L.xyz(q)+Vector3.UP*.06)
+			f.quad(c[0],c[1],c[2],c[3],Color("a8987a")*(1.-.12*wear))
+			f.tag=was
+		"round":
+			var f=chunk.flat
+			var was=f.tag
+			f.tag=Vector2(5.,.1)
+			var middle=L.xyz(p)+Vector3.UP*.09
+			for k in 14:
+				var u=L.xyz(p+Vector2.from_angle(-k*TAU/14.)*o.wide)+Vector3.UP*.08
+				var v=L.xyz(p+Vector2.from_angle(-(k+1)*TAU/14.)*o.wide)+Vector3.UP*.08
+				f.tri(middle,u,v,Color("b3a486")*(1.-.1*wear)) if f.has_method("tri") else f.quad(middle,u,v,middle,Color("b3a486")*(1.-.1*wear))
+			f.tag=was
+			if o.kind=="tree":
+				chunk.rng.seed=o.seed
+				chunk.grow(p,rng.randf_range(10.,13.),Flora.BROAD,chunk.near(p)[2])
+				chunk.solids.append(Vector3(p.x,p.y,.5))
+			else:
+				Lots.piece(b,o.kind,rng,Color("b7ab93"),wear)
+				b.place(from,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
+				chunk.solids.append(Vector3(p.x,p.y,1.85 if o.kind=="fountain" else 1.3))
+			for k in 4:
+				var a=k*PI*.5+PI*.25
+				bench_at(chunk,p+Vector2.from_angle(yaw+a)*(o.wide-.7),yaw+a+PI*.5)
+		"seat":
+			if o.kind=="bench":bench_at(chunk,p,town.angle+o.way)
+			elif o.kind=="lamp":
+				b.rod(Vector3.ZERO,Vector3(0,3.4,0),.06,Color("2f3436"),5)
+				b.box(Vector3(0,3.5,0),Vector3(.34,.36,.34),Color("cfc9b4")*(1.-.4*wear))
+				b.part(from,"frame",Vector3.ZERO,[[0.,0.,.2]],3.4)
+				b.place(from,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
+				chunk.take()
+			else:
+				b.box(Vector3(0,.28,0),Vector3(3.,.56,1.5),Color("a59a86"))
+				b.tag.x=Flora.LAWN
+				for k in 5:b.box(Vector3(-1.1+k*.55,.62+rng.randf()*.12,rng.randf_range(-.2,.2)),Vector3(.6,.4+.3*rng.randf(),.8),Color("5d7a3c")*rng.randf_range(.8,1.15))
+				b.place(from,Vector3.ZERO,Basis(Vector3.UP,-town.angle-o.way),L.xyz(p))
+				for x in [-1.,0.,1.]:
+					var q=p+Vector2(x,0).rotated(town.angle+o.way)
+					chunk.solids.append(Vector3(q.x,q.y,.75))
+		"hedge":
+			b.tag.x=Flora.LAWN
+			var high=rng.randf_range(.75,1.)+wear*.5*rng.randf()
+			b.box(Vector3(0,high*.5,0),Vector3(2.15,high,.75),Color("3f5f32")*rng.randf_range(.86,1.12))
+			b.part(from,"hedge",Vector3.ZERO,[[-.6,0.,.45],[.6,0.,.45]],1.)
+			b.place(from,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
+			chunk.take()
+		"pit":
+			for s in 4:b.box(Basis(Vector3.UP,s*PI*.5)*Vector3(0,.1,.75),Vector3(1.6,.24,.14),Color("8f8674"),Basis(Vector3.UP,s*PI*.5))
+			b.box(Vector3(0,.1,0),Vector3(1.4,.12,1.4),Color("5d4a35"))
+			b.place(from,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p)+Vector3.UP*.06)
+			chunk.rng.seed=o.seed
+			chunk.grow(p,o.h,Flora.BROAD,chunk.near(p)[2])
+			chunk.solids.append(Vector3(p.x,p.y,.28))
+	b.tag=old
+
+static func bench_at(chunk,p:Vector2,yaw:float):
+	if absf(L.road_at(p)[0])<6.4:return
+	var b=chunk.shadow
+	var from=b.verts.size()
+	Lots.bench(b,Vector3.ZERO)
+	b.place(from,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
+	chunk.take()
+
 # Flagstones over one plot of a square, following the ground.
-static func paving(chunk,p:Vector2,yaw:float,seed:int):
+static func paving(chunk,p:Vector2,yaw:float,seed:int,size:=Vector2(13.6,13.6)):
 	var b=chunk.flat
 	var old=b.tag
 	b.tag=Vector2(5.,.1)
 	var n=7
 	var y=PackedFloat32Array()
 	for j in n+1:
-		for i in n+1:y.append(L.y(p+(Vector2(i,j)/n-Vector2(.5,.5)).rotated(yaw)*13.6)+.1)
+		for i in n+1:y.append(L.y(p+((Vector2(i,j)/n-Vector2(.5,.5))*size).rotated(yaw))+.1)
 	for j in n:
 		for i in n:
 			var c=[Vector2i(i,j+1),Vector2i(i+1,j+1),Vector2i(i+1,j),Vector2i(i,j)].map(func(k):
-				var q=p+(Vector2(k)/n-Vector2(.5,.5)).rotated(yaw)*13.6
+				var q=p+((Vector2(k)/n-Vector2(.5,.5))*size).rotated(yaw)
 				return Vector3(q.x,y[k.y*(n+1)+k.x],q.y))
 			# One colour for all slabs: two that are nearly alike fall on different entries of the palette.
 			b.quad(c[0],c[1],c[2],c[3],Color("8d8371"))

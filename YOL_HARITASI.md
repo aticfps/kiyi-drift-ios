@@ -140,7 +140,7 @@ Oyuncunun Build 18 sonrası belgesi. Hedef: doğa, araç, fizik, hava ve etkile�
 - **31 — Çarpışma ve çevre (yapıldı, telefonda henüz denenmedi):** çit, levha, küçük ağaç ve eşyalar malzemesine ve darbeye göre kırılır, eğilir, devrilir.
 - **32 — Kar (yapıldı, telefonda henüz denenmedi):** araçtaki karın gerçekçi erimesi; kar derinliği, izler, çatı ve ağaç karı.
 - **33 — Yeryüzü (yapıldı, telefonda henüz denenmedi):** daha çeşitli arazi, çayır ve tarlalar; ezilen ot; keskin olmayan geçişler; çizgili topraksız zemin.
-- **34 — Şehirler:** kaldırım, bordür, geçit, kavşak; her yerleşimin kendi karakteri.
+- **34 — Şehirler (yapıldı, telefonda henüz denenmedi):** kaldırım, bordür, geçit, kavşak; her yerleşimin kendi karakteri.
 - **35 — Terk edilmişlik:** bakımsız binalar, paslı araçlar, çatlak asfalt, doğanın geri alışı, geçmişin izleri.
 - **36 — Genel denetim:** bütün mekanik, animasyon ve modeller; listede olmayan yapaylıklar da.
 

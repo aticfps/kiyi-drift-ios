@@ -6,6 +6,7 @@ extends RefCounted
 # temperature (snow) and moisture (steppe, farmland, forest, swamp). Settlements sit
 # on a jittered 1100 m grid; roads join neighbouring settlements.
 const Cityplan=preload("res://world/cityplan.gd")
+const Townplan=preload("res://world/townplan.gd")
 const SEED:=1453
 const CELL:=1100.
 const BUCKET:=32.
@@ -196,6 +197,7 @@ const SUFFIX=["köy","ova","dere","tepe","pınar","yurt","bel","kaya","alan","b�
 # there is room for two kilometres of streets. Empty where the land has none.
 const CITY_GRID:=7
 static var cities:={}
+static var places:={}
 static func city_of(i:int,j:int)->Dictionary:
 	var m=Vector2i(floori(i/float(CITY_GRID)),floori(j/float(CITY_GRID)))
 	lock.lock()
@@ -233,10 +235,10 @@ static func find_city(m:Vector2i)->Dictionary:
 
 # Node of a grid cell: a settlement or a plain junction. Empty when the cell has no dry,
 # gentle ground for one. size: 0 junction, 1 hamlet, 2 village, 3 town, 4 city.
-static func node(i:int,j:int)->Dictionary:
+static func place(i:int,j:int)->Dictionary:
 	var key=Vector2i(i,j)
 	lock.lock()
-	var known=nodes.get(key)
+	var known=places.get(key)
 	lock.unlock()
 	if known!=null:return known
 	var found={}
@@ -261,14 +263,64 @@ static func node(i:int,j:int)->Dictionary:
 		# And far from where a survivor starts alone in the woods.
 		if CAMPS.any(func(c):return c.distance_to(p)<620.+45.*size):continue
 		if f[5]<220. and size==0 and hash2(i,j,43)<.25:size=1
-		var name=PREFIX[int(hash2(i,j,41)*PREFIX.size())]+SUFFIX[int(hash2(i,j,42)*SUFFIX.size())]
+		# No two places near each other share a name.
+		var word=posmod(i*157+j*211+SEED,PREFIX.size()*SUFFIX.size())
+		var name=PREFIX[word%PREFIX.size()]+SUFFIX[word/PREFIX.size()]
 		var style="coast" if f[5]<225. else ("highland" if chill_at(p,f[0],f[5])>268. else ("timber" if f[4]>.05 else "plain"))
 		found={"style":style,"angle":hash2(i,j,91)*PI,"layout":int(hash2(i,j,92)*3.),"p":p,"h":f[0],"size":size,"name":name,"cell":key,"radius":50.+45.*size}
 		break
 	lock.lock()
+	places[key]=found
+	lock.unlock()
+	return found
+
+# The same place, turned so that its streets point to where its roads go.
+static func node(i:int,j:int)->Dictionary:
+	var key=Vector2i(i,j)
+	lock.lock()
+	var known=nodes.get(key)
+	lock.unlock()
+	if known!=null:return known
+	var found=place(i,j).duplicate()
+	if not found.is_empty() and found.size>0 and found.size<4:found.angle=bearing(found)
+	lock.lock()
 	nodes[key]=found
 	lock.unlock()
 	return found
+
+static func bearing(n:Dictionary)->float:
+	var arms=Townplan.arm_angles(n)
+	var goals=[]
+	for d in [Vector2i(1,0),Vector2i(0,1),Vector2i(1,1),Vector2i(-1,0),Vector2i(0,-1),Vector2i(-1,-1)]:
+		var o=n.cell+d
+		var first=n.cell.min(o)
+		var step=(o-n.cell).abs()
+		# As in make_trunks.
+		if step==Vector2i(1,1) and hash2(first.x,first.y,50)>.3:continue
+		var other=place(o.x,o.y)
+		if other.is_empty() or hash2(first.x,first.y,51+step.x+step.y*2)<.12 and other.size<4:continue
+		goals.append([(other.p-n.p).angle(),1.+.4*other.size])
+	if goals.is_empty():return n.angle
+	var best=n.angle
+	var most=-INF
+	for k in 72:
+		var a=k*TAU/72.
+		var sum=0.
+		var used={}
+		for g in goals:
+			var near=-1.
+			var which=0
+			for m in arms.size():
+				var c=cos(g[0]-a-arms[m])
+				if c>near:
+					near=c
+					which=m
+			sum+=g[1]*(near-(.35 if used.has(which) else 0.))
+			used[which]=true
+		if sum>most:
+			most=sum
+			best=a
+	return best
 
 # The levelled ground around: [centre x, centre y, height, where it ends, where it is even,
 # radius if it is a city].
@@ -335,18 +387,29 @@ static func clear_height(q:Vector2)->float:
 	if d>=BRIDGE_END+3.:return .7
 	return minf(natural(q)[0],1.)+BRIDGE_DECK+BRIDGE_RISE*smoothstep(0.,70.,-d)
 
+# out_a, out_b: which way it leaves its two ends, if that is given.
 # Polyline of a road with smoothed bed heights and arc length at each point.
-static func road_line(a:Vector2,b:Vector2,ha:float,hb:float,salt:int,wiggle:float)->Array:
+static func road_line(a:Vector2,b:Vector2,ha:float,hb:float,salt:int,wiggle:float,out_a:=Vector2.ZERO,out_b:=Vector2.ZERO)->Array:
 	var length=a.distance_to(b)
 	var n=maxi(2,ceili(length/16.))
 	var side=(b-a).normalized().orthogonal()
 	var pts=PackedVector2Array()
 	var hs=PackedFloat32Array()
+	# The further it has to turn, the sooner it does; so two roads from one gate part at once.
+	var bow_a=minf(130.,length*.3)*lerpf(1.,.5,smoothstep(.1,1.4,absf(out_a.angle_to(b-a)))) if out_a!=Vector2.ZERO else 0.
+	var bow_b=minf(130.,length*.3)*lerpf(1.,.5,smoothstep(.1,1.4,absf(out_b.angle_to(a-b)))) if out_b!=Vector2.ZERO else 0.
 	for k in n+1:
 		var t=float(k)/n
-		pts.append(a.lerp(b,t)+side*sin(PI*t)*wiggle*n_wiggle.get_noise_2d(t*length,float(salt%9973)))
+		# It leaves a street the way the street points, and bends towards its goal.
+		var q=a.lerp(b,t)
+		if out_a!=Vector2.ZERO or out_b!=Vector2.ZERO:
+			var c=a+(out_a*bow_a if out_a!=Vector2.ZERO else (b-a)*.33)
+			var d=b+(out_b*bow_b if out_b!=Vector2.ZERO else (a-b)*.33)
+			q=a.bezier_interpolate(c,d,b,t)
+		pts.append(q+side*sin(PI*t)*wiggle*n_wiggle.get_noise_2d(t*length,float(salt%9973)))
 	keep_level(pts,side)
 	keep_dry(pts,side)
+	loosen(pts,out_a,out_b)
 	# Over lakes and the sea the road becomes a bridge, carried above the water.
 	var need=PackedFloat32Array()
 	for k in n+1:
@@ -372,6 +435,47 @@ static func road_line(a:Vector2,b:Vector2,ha:float,hb:float,salt:int,wiggle:floa
 	for k in range(1,n):hs[k]=clampf(hs[k],hs[k-1]-.22*pts[k].distance_to(pts[k-1]),hs[k-1]+.22*pts[k].distance_to(pts[k-1]))
 	for k in range(n-1,0,-1):hs[k]=clampf(hs[k],hs[k+1]-.22*pts[k].distance_to(pts[k+1]),hs[k+1]+.22*pts[k].distance_to(pts[k+1]))
 	return [pts,hs]
+
+# No bend tighter than BEND metres: the points around it move until a car can follow.
+const BEND:=24.
+static func loosen(pts:PackedVector2Array,out_a:Vector2,out_b:Vector2):
+	var n=pts.size()-1
+	if n<4:return
+	for turn in 360:
+		var some=false
+		if turn%8==0:spread(pts)
+		for k in range(1,n):
+			var u=pts[k]-pts[k-1]
+			var v=pts[k+1]-pts[k]
+			if absf(u.angle_to(v))*BEND*2.<u.length()+v.length():continue
+			pts[k]=pts[k]*.5+(pts[k-1]+pts[k+1])*.25
+			some=true
+		# It goes on the way the street ends.
+		for s in 2:
+			var way=out_a if s==0 else out_b
+			if way==Vector2.ZERO:continue
+			var o=0 if s==0 else n
+			var i=1 if s==0 else n-1
+			var step=pts[i]-pts[o]
+			if absf(way.angle_to(step))*BEND*2.<step.length():continue
+			pts[i]=pts[i].lerp(pts[o]+way*step.length(),.5)
+			some=true
+		if not some:return
+
+# The same number of points on the same line, at equal distances.
+static func spread(pts:PackedVector2Array):
+	var n=pts.size()-1
+	var old=pts.duplicate()
+	var length=0.
+	for k in n:length+=old[k].distance_to(old[k+1])
+	var run=0.
+	var i=1
+	for k in n:
+		var d=old[k].distance_to(old[k+1])
+		while d>0. and i<n and run+d>=length*i/n:
+			pts[i]=old[k].lerp(old[k+1],(length*i/n-run)/d)
+			i+=1
+		run+=d
 
 # Roads go round a hill rather than over it: where the land beside the line lies closer to
 # the height of the road before and after, the line moves there.
@@ -479,12 +583,24 @@ static func incoming(i:int,j:int)->Array:
 			if e.id.z==d.x+d.y*2:out.append(e)
 	return out
 
-# Where a road from another place reaches a settlement: its centre, or the end of the
-# avenue that points that way.
-static func gate(n:Dictionary,to:Vector2)->Vector2:
-	if n.size<4:return n.p
+# Where a road from another place reaches a settlement, and which way it leads out there:
+# the end of the street or the avenue that points that way.
+static func gate(n:Dictionary,to:Vector2)->Array:
+	if n.size==0:return [n.p,Vector2.ZERO]
+	if n.size<4:
+		var found=[n.p,Vector2.ZERO]
+		# Nobody drives out at the far side to come back around the houses.
+		var off=1.9
+		for arm in arms_of(n):
+			var k=arm.pts.size()-1
+			if k<2 or arm.pts[k].distance_to(n.p)<44.:continue
+			var turn=absf(angle_difference((arm.pts[k]-n.p).angle(),(to-n.p).angle()))
+			if turn<off:
+				off=turn
+				found=[arm.pts[k],arm.pts[k-1].direction_to(arm.pts[k])]
+		return found
 	var way=(to-n.p).rotated(-n.angle).angle()
-	var best=Vector2.INF
+	var best=[Vector2.INF,Vector2.ZERO]
 	var least=1.1
 	for g in Cityplan.gates():
 		var turn=absf(angle_difference(g[0].angle(),way))
@@ -494,7 +610,7 @@ static func gate(n:Dictionary,to:Vector2)->Vector2:
 		for k in 14:dry=dry and dist(n.p+(g[0]+g[1]*22.*k).rotated(n.angle))>=8.
 		if dry:
 			least=turn
-			best=n.p+g[0].rotated(n.angle)
+			best=[n.p+g[0].rotated(n.angle),-g[1].rotated(n.angle)]
 	return best
 
 static func make_trunks(i:int,j:int)->Array:
@@ -507,13 +623,15 @@ static func make_trunks(i:int,j:int)->Array:
 		if b.is_empty():continue
 		if hash2(i,j,51+dir.x+dir.y*2)<.12 and a.size<4 and b.size<4:continue
 		var salt=i*7919+j*104729+dir.x*31+dir.y*17
-		var from=gate(a,b.p)
-		var to=gate(b,a.p)
+		var way_a=gate(a,b.p)
+		var way_b=gate(b,a.p)
+		var from:Vector2=way_a[0]
+		var to:Vector2=way_b[0]
 		if from==Vector2.INF or to==Vector2.INF:continue
 		# Roads between other places go round a city.
 		var city=city_of(i,j)
 		if not city.is_empty() and a.size<4 and b.size<4 and Geometry2D.get_closest_point_to_segment(city.p,from,to).distance_to(city.p)<city.radius+90.:continue
-		var line=road_line(from,to,a.h if a.size<4 else base_height(from),b.h if b.size<4 else base_height(to),salt,minf(70.,from.distance_to(to)*.07))
+		var line=road_line(from,to,a.h if a.size==0 else base_height(from),b.h if b.size==0 else base_height(to),salt,minf(70.,from.distance_to(to)*.07),way_a[1],way_b[1])
 		var hs:PackedFloat32Array=line[1]
 		# Leave out roads that would need deep cuts through mountains.
 		var steep=false
@@ -533,37 +651,77 @@ static func make_edges(i:int,j:int)->Array:
 	if a.size==4:
 		for s in Cityplan.streets(a):lay(out,a,s)
 		return out
-	var reach=[0.,65.,88.,127.][a.size]
-	var kind=PAVING if a.size==3 else DIRT
-	var axes=[Vector2.RIGHT.rotated(a.angle),Vector2.DOWN.rotated(a.angle)]
-	for axis in 2:
-		var u=axes[axis]
-		var v=axes[1-axis]
-		if axis==1 and a.size==1:break
-		# Through roads already serve the centre of a large grid. Keep its
-		# inner blocks intact instead of cutting the crossroads twice more.
-		if a.size!=3 or a.layout!=0:street(out,a,-u*reach,u*reach,kind)
-		if a.size==1 or a.layout==1:continue
-		var rows=2 if a.size==3 else 1
-		for row in range(-rows,rows+1):
-			if row==0:continue
-			var offset=v*39.*row
-			if a.layout==0:
-				street(out,a,offset-u*reach*.81,offset+u*reach*.81,kind)
-			elif axis==0:
-				street(out,a,offset,offset+u*reach*signi(row),kind)
-			elif abs(row)==1:
-				street(out,a,offset-u*reach*.66,offset+u*reach*.66,kind)
-	if a.size>1 and a.layout==1:
-		for ring in (2 if a.size==3 else 1):
-			var radius=51.+ring*46.
-			for k in 12:
-				var start=a.angle+k*TAU/12.
-				street(out,a,Vector2.from_angle(start)*radius,Vector2.from_angle(start+TAU/12.)*radius,kind)
+	var laid=arms_of(a)
+	var ends=[]
+	for k in laid.size():
+		var arm=laid[k]
+		ends.append(arm)
+		# The two halves of the main street are one street.
+		if k==1 and laid[0].pts.size()>1 and arm.pts.size()>1:
+			var pts=laid[0].pts.duplicate()
+			var hs=laid[0].hs.duplicate()
+			pts.reverse()
+			hs.reverse()
+			pts.append_array(arm.pts.slice(1))
+			hs.append_array(arm.hs.slice(1))
+			out[-1].pts=pts
+			out[-1].hs=hs
+			continue
+		if arm.pts.size()>1:add_street(out,a,arm.pts.duplicate(),arm.hs.duplicate(),arm)
+	for w in Townplan.plan(a).streets:line_of(out,a,w,trunks_of(i,j)+incoming(i,j))
+	var kind=PAVING if a.size==3 else (GRAVEL if Townplan.h(a,2)<.5 else DIRT)
 	var passing=incoming(i,j)
 	trim(out,a,passing+trunks_of(i,j))
 	dead_ends(out,a,kind,passing)
 	alleys(out,a,passing)
+	return out
+
+static func add_street(out:Array,town:Dictionary,pts:PackedVector2Array,hs:PackedFloat32Array,w:Dictionary):
+	out.append({"id":Vector3i(town.cell.x,town.cell.y,10+out.size()),"pts":pts,"hs":hs,"kind":w.kind,"narrow":w.narrow,"bent":w.bent})
+
+# A street of the plan on the ground: as far from its beginning as water, steep ground and
+# the roads that come in from outside leave it.
+static func line_of(out:Array,town:Dictionary,w:Dictionary,passing:Array):
+	var pts=PackedVector2Array()
+	var hs=PackedFloat32Array()
+	var run=0.
+	for k in w.pts.size():
+		var p=town.p+w.pts[k].rotated(town.angle)
+		if dist(p)<8.:break
+		var h=base_height(p)
+		if k>0:
+			run+=p.distance_to(pts[-1])
+			if absf(h-hs[-1])>.2*p.distance_to(pts[-1]):break
+			if run>16. and w.bent and not roomy(passing,p):break
+		pts.append(p)
+		hs.append(h)
+	if run<30. or pts.size()<3:return
+	# What does not come out where it was meant to is a dead end.
+	add_street(out,town,pts,hs,w)
+
+# The streets a road from outside can join, from the centre outwards, as far as there is
+# firm ground: [{"pts","hs","kind","narrow","bent"}].
+static var arm_cache:={}
+static func arms_of(town:Dictionary)->Array:
+	lock.lock()
+	var hit=arm_cache.get(town.cell)
+	lock.unlock()
+	if hit!=null:return hit
+	var out=[]
+	for w in Townplan.plan(town).arms:
+		var arm={"pts":PackedVector2Array(),"hs":PackedFloat32Array(),"kind":w.kind,"narrow":w.narrow,"bent":w.bent}
+		for q in w.pts:
+			var p=town.p+q.rotated(town.angle)
+			if dist(p)<9.:break
+			var h=base_height(p)
+			if not arm.pts.is_empty() and absf(h-arm.hs[-1])>.2*p.distance_to(arm.pts[-1]):break
+			arm.pts.append(p)
+			arm.hs.append(h)
+		out.append(arm)
+	lock.lock()
+	if arm_cache.size()>400:arm_cache.clear()
+	arm_cache[town.cell]=out
+	lock.unlock()
 	return out
 
 # A street whose loose end would brush a road between towns is cut back, lot by lot, to
@@ -572,6 +730,7 @@ static func make_edges(i:int,j:int)->Array:
 static func trim(out:Array,town:Dictionary,passing:Array):
 	var streets=out.filter(func(e):return e.id.z>=10)
 	for e in streets:
+		if e.get("bent",false):continue
 		for flip in [false,true]:
 			var pts:PackedVector2Array=e.pts
 			var hs:PackedFloat32Array=e.hs
@@ -633,7 +792,7 @@ static func alleys(out:Array,town:Dictionary,passing:Array):
 	var wanted=[0,0,2,5][town.size]
 	var kind=GRAVEL if town.style in ["coast","timber"] else DIRT
 	var made=0
-	var streets=out.filter(func(e):return e.id.z>=10 and e.get("narrow",1.)==1.)
+	var streets=out.filter(func(e):return e.id.z>=10 and e.get("narrow",1.)==1. and not e.get("bent",false))
 	for e in streets:
 		if made>=wanted:return
 		var pts:PackedVector2Array=e.pts
@@ -682,7 +841,7 @@ static func alleys(out:Array,town:Dictionary,passing:Array):
 static func dead_ends(out:Array,town:Dictionary,kind:int,passing:Array):
 	var wanted=[0,3,8,14][town.size]
 	var made=0
-	var streets=out.filter(func(e):return e.id.z>=10)
+	var streets=out.filter(func(e):return e.id.z>=10 and not e.get("bent",false))
 	for e in streets:
 		if made>=wanted:return
 		var pts:PackedVector2Array=e.pts
