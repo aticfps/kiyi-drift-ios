@@ -4,6 +4,7 @@ extends "res://tests/wild.gd"
 const Farm=preload("res://life/farm.gd")
 const Skills=preload("res://life/skills.gd")
 const Builds=preload("res://life/builds.gd")
+const Stock=preload("res://life/stock.gd")
 const Climate=preload("res://world/climate.gd")
 
 func run(tree:SceneTree):
@@ -28,7 +29,7 @@ func crop_tables():
 		var c=Farm.CROP[id]
 		if not Items.DEF.has(c.seed[0]) or not Items.DEF.has(c.gives[0]) or not Farm.SOW.has(id):bad.append(id)
 	for id in Larder.POT:
-		if not Items.DEF.has(id) and id!="egg":bad.append(id)
+		if not Items.DEF.has(id) and true:bad.append(id)
 	for table in [Loot.SHED,Loot.PAPER,Loot.KITCHEN]:
 		for id in table:
 			if not Items.DEF.has(id):bad.append(id)
@@ -93,6 +94,9 @@ func played(tree:SceneTree):
 	kitchen()
 	storing()
 	kept()
+	strays()
+	livestock()
+	dangers()
 	print("Played farming ",Time.get_ticks_msec()-t0," ms")
 	g.hud=null
 	g.queue_free()
@@ -351,3 +355,221 @@ func kept():
 	s.skills.hours={"farm":12.}
 	s.create()
 	t.test(s.skills.level("farm")==0 and s.builds.pieces.has(k),"the next one inherits the field but not the skill")
+
+# --- Animals ----------------------------------------------------------------------------
+
+func pet(kind:int,off:Vector2,more:={})->Dictionary:
+	var q={"kind":kind,"male":false,"p":s.here()+off,"yaw":0.,"tone":1.,"build":1.,"grow":1.}
+	q.merge(more,true)
+	var a=s.stock.alive(q)
+	s.stock.list.append(a)
+	return a
+
+func put(at:Vector3i,kind:String,more:={}):
+	var q={"kind":kind,"at":at,"n":Builds.steps(kind),"hp":1.,"daub":0,"level":0.,"open":false,"turn":0,"day":0.}
+	q.merge(more,true)
+	s.builds.pieces[at]=q
+	s.builds.version+=1
+	return q
+
+# A closed yard of so many cells a side around him.
+func pen(half:int)->Vector2i:
+	var c=Builds.cell_of(s.here())
+	for i in range(-half,half):
+		for e in [-half,half]:
+			put(Vector3i(c.x+i,c.y+e,0),"fence")
+			put(Vector3i(c.x+e,c.y+i,1),"fence")
+	return c
+
+func strays():
+	var found={Stock.SHEEP:0,Stock.HEN:0}
+	var near=true
+	var some=0
+	for i in range(-12,12):
+		for j in range(-12,12):
+			var town=L.node(i,j)
+			if town.is_empty() or town.radius>=260.:continue
+			some+=1
+			for c in Wild.cells(town.p,town.radius+150.):
+				var q=Wild.draw_up(c)
+				if q.is_empty() or not found.has(q.kind):continue
+				found[q.kind]+=1
+	print("Strays around %d villages: %d flocks, %d of hens"%[some,found[6],found[7]])
+	t.test(found[6]>some*.1 and found[7]>some*.1 and found[6]+found[7]<some*1.6,"hens and sheep ran off from the villages")
+	# Caught with grain.
+	on_grid(1.45)
+	s.stock.clear()
+	s.bag=[Items.make("wheat",2),Items.make("cord",2)]
+	var p=s.here()
+	var h2=herd(Stock.HEN,p+Vector2(6,0),2)
+	t.test(by.take_offer(g,h,"lure") and s.stock.luring>30. and Items.count(s.bag,"wheat")==1,"grain is held out to them")
+	s.wild.look=99.
+	by.play(g,14.)
+	var close=h2.list.filter(func(a):return a.p.distance_to(s.here())<3.)
+	t.test(not close.is_empty(),"and they come")
+	if close.is_empty():return
+	s.skills.hours.farm=200.
+	var had=h2.list.size()
+	for k in 4:
+		if s.has("hen"):break
+		g.walker.hero.p=close[0].p+Vector2(.6,0)
+		s.stock.luring=20.
+		by.take_offer(g,h,"grab")
+	t.test(s.has("hen") and h2.list.size()==had-1,"a hen is caught and carried")
+	s.start("release",s.find("hen"))
+	t.test(not s.has("hen") and s.stock.list.size()==1 and s.stock.list[0].kind==Stock.HEN,"let go it is his")
+	# A sheep on a rope.
+	s.wild.herds.clear()
+	h2=herd(Stock.SHEEP,s.here()+Vector2(1.2,0),1)
+	s.stock.luring=20.
+	s.stock.bait=s.here()
+	for k in 4:
+		if s.stock.list.size()==2:break
+		by.take_offer(g,h,"noose")
+	t.test(s.stock.list.size()==2 and s.stock.list[1].led and Items.count(s.bag,"cord")==1,"a sheep is roped")
+	if s.stock.list.size()<2:return
+	var sheep=s.stock.list[1]
+	var from=sheep.p
+	for k in 60:
+		g.walker.hero.p+=Vector2(.0,.25)
+		by.play(g,.2)
+	t.test(sheep.led and sheep.p.distance_to(from)>8. and sheep.p.distance_to(s.here())<6.,"it follows him: %.1f m"%sheep.p.distance_to(from))
+	g.walker.hero.p=sheep.p+Vector2(.9,0)
+	by.play(g,.1)
+	t.test(by.take_offer(g,h,"untie") and not sheep.led and Items.count(s.bag,"cord")==2,"and stays where it is let go")
+
+# The clock for the animals alone.
+func days(n:float):
+	for i in int(n*24./.5):
+		g.climate.advance(.5*s.HOUR)
+		s.time=g.climate.time
+		g.weather.rain=0.
+		s.stock.hours(.5)
+
+func livestock():
+	on_grid(1.45)
+	s.stock.clear()
+	s.wild.clear()
+	s.wild.show()
+	s.dice.seed=9
+	var c=pen(4)
+	var coop=put(Vector3i(c.x+2,c.y-3,3),"coop")
+	var rack=put(Vector3i(c.x-3,c.y-3,3),"feeder")
+	var trough=put(Vector3i(c.x-3,c.y+2,3),"trough",{"water":60.})
+	var hens=[]
+	for i in 4:hens.append(pet(Stock.HEN,Vector2(1.+i*.4,0)))
+	var ewe=pet(Stock.SHEEP,Vector2(-1,1),{"wool":.3})
+	days(3.)
+	t.test(coop.get("eggs",0)>=6 and coop.eggs<=12,"four hens lay %d eggs in three summer days"%coop.get("eggs",0))
+	t.test(ewe.food>.4 and trough.water<54. and trough.water>30.,"the yard feeds them in summer, the trough gives %d litres"%int(60.-trough.water))
+	t.test(coop.get("dung",0.)+rack.get("dung",0.)>1.,"there is dung")
+	g.walker.hero.p=Builds.middle(Vector3i(c.x+2,c.y-3,3))+Vector2(0,1.3)
+	by.play(g,.2)
+	var n=coop.eggs
+	t.test(by.take_offer(g,h,"eggs") and Items.count(s.bag,"egg")==n and coop.eggs==0,"eggs are taken out")
+	# Wool with a knife, milk after a lamb.
+	s.bag=[Items.make("knife"),Items.make("bottle",2)]
+	ewe.wool=.9
+	ewe.p=s.here()+Vector2(.9,0)
+	ewe.goal=ewe.p
+	s.stock.look=9.
+	t.test(by.take_offer(g,h,"shear") and ewe.wool==0. and s.has("wool"),"shorn: %d balls of wool"%Items.count(s.bag,"wool"))
+	ewe.milk=1.3
+	ewe.p=s.here()+Vector2(.9,0)
+	t.test(by.take_offer(g,h,"milk") and Items.count(s.bag,"milk")==2 and ewe.milk<.1,"milked")
+	s.body.food=1500.
+	s.sip(s.find("milk"))
+	t.test(s.body.food<1100.,"and drunk")
+	# Young ones.
+	var ram=pet(Stock.SHEEP,Vector2(-1,2),{"male":true})
+	coop.eggs=8
+	pet(Stock.HEN,Vector2(1,1),{"male":true})
+	rack.feed=30.
+	var before=s.stock.list.size()
+	trough.water=60.
+	days(3.)
+	trough.water=60.
+	t.test(s.stock.list.any(func(a):return a.kind==Stock.HEN and a.grow<.7),"eggs left under a hen with a cock hatch")
+	for k in 11:
+		days(1.)
+		trough.water=60.
+		rack.feed=30.
+	var lamb=s.stock.list.filter(func(a):return a.kind==Stock.SHEEP and a.grow<.9)
+	t.test(not lamb.is_empty() and ewe.milk>.3,"the ewe has a lamb and gives milk after %d animals"%before)
+	t.test(ewe.wool>.6,"the wool grows again")
+	# Winter: nothing grows, the rack is all they have.
+	g.climate.jump(18.)
+	s.time=18.
+	s.stock.list=[]
+	ewe=pet(Stock.SHEEP,Vector2(-1,1),{"food":1.,"wool":1.})
+	rack.feed=0.
+	trough.water=60.
+	days(4.6)
+	var thin=ewe.food
+	t.test(thin<=.01,"in winter a sheep finds nothing")
+	s.bag=[Items.make("grass",200)]
+	g.walker.hero.p=Builds.middle(Vector3i(c.x-3,c.y-3,3))+Vector2(0,1.2)
+	by.play(g,.2)
+	t.test(by.take_offer(g,h,"fodder") and rack.feed>9.5,"hay goes into the rack: %.1f kg"%rack.feed)
+	days(2.)
+	t.test(ewe.food>.8 and ewe.hp>.5 and rack.feed<9.,"and brings it through")
+	# In and out of the save.
+	var data=bytes_to_var(var_to_bytes(s.pack()))
+	s.stock.clear()
+	s.unpack(data)
+	t.test(s.stock.list.size()==1 and s.stock.list[0].wool>.9 and s.stock.list[0].has("mood"),"they are in the save")
+	# Grass is cut for them in summer.
+	on_grid(1.45)
+	s.stock.mown={}
+	s.bag=[Items.make("knife")]
+	t.test(by.make(g,h,"Ot biç") and Items.count(s.bag,"grass")>=30,"a sheaf of hay is cut")
+	t.test(s.stock.no_grass(s.here())!="","the same place needs days to grow again")
+
+func dangers():
+	# Eighty nights in the open against a pen and a coop.
+	var gone=[0,0]
+	for pass_ in 2:
+		on_grid(1.95)
+		s.stock.clear()
+		s.wild.clear()
+		s.dice.seed=3
+		var c=pen(3) if pass_==1 else Builds.cell_of(s.here())
+		if pass_==1:put(Vector3i(c.x+1,c.y-2,3),"coop")
+		for i in 30:pet(Stock.SHEEP if i%2 else Stock.HEN,Vector2(-1.5+.1*i,.4))
+		g.walker.hero.p+=Vector2(200,0)
+		for k in 3:
+			for n in 16:
+				for a in s.stock.list:
+					a.food=1.
+					a.water=1.
+				s.time=1.95+n*.5/24.
+				s.stock.hours(.5)
+		gone[pass_]=30-s.stock.list.size()
+	print("Lost in three nights: open %d, penned %d of 30"%gone)
+	t.test(gone[0]>=6 and gone[1]<=3,"a pen and a coop keep wolves and foxes off")
+	t.test(not s.stock.news.is_empty() or gone[1]==0,"he hears of it when he is back")
+	# In at dusk, out in the morning, never through the fence.
+	on_grid(1.45)
+	s.stock.clear()
+	s.wild.clear()
+	s.wild.show()
+	var c=pen(3)
+	put(Vector3i(c.x+1,c.y-2,3),"coop")
+	var hen=pet(Stock.HEN,Vector2(-1.5,1.))
+	var sheep=pet(Stock.SHEEP,Vector2(1.,2.))
+	var out=false
+	var moved=0.
+	for k in 240:
+		var from=sheep.p
+		by.play(g,.25)
+		moved+=from.distance_to(sheep.p)
+		for a in [hen,sheep]:out=out or absf(a.p.x-c.x*2.)>6. or absf(a.p.y-c.y*2.)>6.
+	t.test(moved>2. and not out,"they graze about inside the fence: %.0f m"%moved)
+	g.climate.jump(1.84)
+	s.time=1.84
+	by.play(g,25.)
+	t.test(hen.hidden,"the hen goes into the coop at dusk")
+	g.climate.jump(2.3)
+	s.time=2.3
+	by.play(g,1.)
+	t.test(not hen.hidden,"and comes out in the morning")

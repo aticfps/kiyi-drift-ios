@@ -17,10 +17,11 @@ const JOBS:={"fell":["","chop",460.,1.05],"limb":["","hew",400.,1.15],"strip":["
 	"grub":["","hew",430.,1.2],"dig":["kneel","",300.,0.],"quarry":["","hew",400.,1.3],
 	"mechanic":["","work",240.,0.],"read":["sit","",95.,0.],
 	"sow":["kneel","",210.,0.],"weed":["kneel","",220.,0.],"reap":["kneel","",260.,0.],"manure":["","work",270.,0.],"clear":["","work",250.,0.],
+	"milk":["kneel","",180.,0.],"shear":["kneel","",240.,0.],"mow":["","work",300.,0.],
 	"skin":["kneel","",240.,0.],"worms":["kneel","",260.,0.],"rack":["","work",250.,0.],
 	"camp":["","work",280.,0.],"roof":["","work",230.,0.],"bedding":["kneel","",200.,0.],"strike":["","work",240.,0.],"drill":["kneel","drill",430.,1.7]}
 # Nobody does these with a trunk on the shoulder.
-const TWO_HANDS:=["read","sow","weed","reap","manure","clear","water","stew","bake","mechanic","skin","worms","rack","hang","unhang","unrack","trap","basket","empty","salt","boil_salt","broth","cast","fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","rummage","break","couch","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
+const TWO_HANDS:=["read","milk","shear","mow","grab","noose","fodder","slay","sow","weed","reap","manure","clear","water","stew","bake","mechanic","skin","worms","rack","hang","unhang","unrack","trap","basket","empty","salt","boil_salt","broth","cast","fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","rummage","break","couch","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
 const DRILL_HOURS:=.3
 # from: used up. need: only has to be there. tool: worn a little.
 const RECIPES:={
@@ -32,6 +33,9 @@ const RECIPES:={
 	"flour":{"head":"ÇİFTLİK","text":"Un öğüt","from":[["wheat",1]],"need":["stone"],"tool":"","hours":.4,"knap":false,"note":"İki taş arasında; ekmek olur"},
 	"stone_hoe":{"head":"ÇİFTLİK","text":"Taş çapa yap","from":[["flint",1],["stick",1],["cord",1]],"need":["stone"],"tool":"knife","hours":.6,"knap":true,"note":"Toprağı kabartır, tarla açar"},
 	"bucket":{"head":"ÇİFTLİK","text":"Tahta kova oy","from":[["log",1],["cord",2]],"need":[],"tool":"knife","hours":1.6,"knap":false,"note":"On litre su taşır"},
+	"sweater":{"head":"ÇİFTLİK","text":"Yün kazak ör","from":[["wool",4]],"need":["stick"],"tool":"","hours":5.,"knap":false,"note":"Islanınca bile sıcak tutar"},
+	"scarf":{"head":"ÇİFTLİK","text":"Yün atkı ör","from":[["wool",1]],"need":["stick"],"tool":"","hours":1.5,"knap":false,"note":"Boynu ve göğsü korur"},
+	"blanket":{"head":"ÇİFTLİK","text":"Yün battaniye ör","from":[["wool",6]],"need":["stick"],"tool":"","hours":6.,"knap":false,"note":"Gece ayazında uyutur"},
 	"club":{"head":"SİLAH","text":"Sopa yont","from":[["stick",2]],"need":[],"tool":"knife","hours":.3,"knap":false,"note":"Zombiyi sersemletir, çabuk kırılır"},
 	"spear":{"head":"AV","text":"Mızrak yap","from":[["stick",1],["flint",1],["cord",1]],"need":["stone"],"tool":"knife","hours":.8,"knap":true,"note":"Yakına sapla ya da 13 m'ye kadar fırlat"},
 	"bow":{"head":"AV","text":"Yay yont","from":[["stick",2],["cord",3]],"need":[],"tool":"knife","hours":2.,"knap":false,"note":"30 m'ye kadar; ok gerekir"},
@@ -290,6 +294,7 @@ func hours_of(what:String,arg)->float:
 		"quarry":return .3
 		"build","mend","daub","raze":return life.builds.hours_of(what,arg)
 		"sow","weed","reap","manure","clear":return life.farm.HOURS[what]
+		"milk","shear","mow":return life.stock.HOURS[what]
 	return .1
 
 func missing(k:int)->int:
@@ -354,7 +359,7 @@ func step(dt:float):
 		d.beat+=dt
 		game.walker.motion.stroke=fposmod(d.beat/d.every,1.)
 		if floorf(d.beat/d.every-Motion.HIT)!=floorf(before):strike(d)
-	elif d.do in ["strip","camp","roof","bedding","strike","craft","build","mend","daub","raze","dig","mechanic","skin","worms","rack","read","till","sow","weed","reap","manure","trough","grind","shear"]:
+	elif d.do in ["strip","camp","roof","bedding","strike","craft","build","mend","daub","raze","dig","mechanic","skin","worms","rack","read","till","sow","weed","reap","manure","trough","grind","shear","milk","mow"]:
 		var before=d.beat
 		d.beat+=dt
 		if floorf(d.beat/2.2)!=floorf(before/2.2):game.fx.play_sound(noise(d),.26,.9)
@@ -435,6 +440,7 @@ func finish(what:String,arg):
 			life.leave_at(p,back)
 		"build","mend","daub","raze":life.builds.finish(what,arg)
 		"sow","weed","reap","manure","clear":life.farm.finish(what,arg)
+		"milk","shear","mow":life.stock.finish(what,arg)
 		"mechanic":life.cars.finish(arg)
 		"read":
 			var through=life.skills.leaf(arg.about,1.)

@@ -17,7 +17,7 @@ const DROPS:=160
 const REGROWN:=14.
 const SHY:=.45
 # Which of them can be taken for a stag or a drake.
-const SEXED:=[0,2,5]
+const SEXED:=[0,2,5,6,7]
 
 var life
 var game
@@ -148,20 +148,26 @@ static func draw_up(cell:Vector2i)->Dictionary:
 	if s[1]<-20.:return {}
 	var odds=Beasts.odds(s[3],s[6],s[9],s[4],minf(s[1],s[10]))
 	var roll=r.randf()
+	var town=L.nearest_node(home)
+	var room=.0 if town.is_empty() else home.distance_to(town.p)-town.radius
 	var kind=-1
 	for k in odds.size():
 		roll-=odds[k]
 		if roll<0.:
 			kind=k
 			break
+	if not town.is_empty() and room<(60. if kind in [Beasts.RABBIT,Beasts.PARTRIDGE,Beasts.DUCK] else 220.):
+		# What ran off from the villages stays near them; nothing lives in a city.
+		kind=-1
+		if town.radius<260.:
+			var luck=r.randf()
+			if room<50. and luck<.42:kind=Beasts.HEN
+			elif room>10. and room<230. and luck>.76:kind=Beasts.SHEEP
 	if kind<0:return {}
-	var town=L.nearest_node(home)
-	var room=.0 if town.is_empty() else home.distance_to(town.p)-town.radius
-	if not town.is_empty() and room<(60. if kind in [Beasts.RABBIT,Beasts.PARTRIDGE,Beasts.DUCK] else 220.):return {}
 	var points=[]
 	for k in 60:
 		if points.size()==6:break
-		var p=home+Vector2.from_angle(r.randf()*TAU)*sqrt(r.randf())*(80. if kind!=Beasts.RABBIT else 30.)
+		var p=home+Vector2.from_angle(r.randf()*TAU)*sqrt(r.randf())*(30. if kind in [Beasts.RABBIT,Beasts.HEN] else 80.)
 		if not good(p):continue
 		if kind==Beasts.DUCK and minf(L.shore_distance(p),L.dist(p))>16.:continue
 		points.append(p)
@@ -335,6 +341,12 @@ func mind(h:Dictionary,a:Dictionary,p:Vector2):
 	var d=a.p.distance_to(p)
 	a.wait-=.2
 	if a.mood in ["charge","bite"]:return
+	if kind>=Beasts.SHEEP and life.stock.luring>0. and a.p.distance_to(life.stock.bait)<20. and game.walker.going<2.9:
+		# Grain on the ground makes up for a lot.
+		a.fear=0.
+		a.mood="calm"
+		a.goal=life.stock.bait+Vector2.from_angle(a.phase*7.)*.8
+		return
 	if kind==Beasts.WOLF and h.bold>0.:return
 	var range=notice(a,p)
 	var near=range/maxf(d,.5)
@@ -451,6 +463,12 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 				a.aim=Vector2.UP.angle_to(to)
 				pace=w.walk*(1. if to.length()<14. else 1.8)
 			a.neck=move_toward(a.neck,-.92 if pace<.1 and a.lie<.1 and fposmod(clock*.13+a.phase*9.,1.)<.72 else .1,dt*1.6)
+		"follow":
+			a.lie=move_toward(a.lie,0.,dt*3.)
+			a.neck=move_toward(a.neck,.15,dt*2.)
+			if to.length()>1.7:
+				a.aim=Vector2.UP.angle_to(to)
+				pace=clampf((to.length()-1.3)*1.6,.4,4.2)
 		"alert":
 			a.lie=move_toward(a.lie,0.,dt*2.)
 			a.neck=move_toward(a.neck,1.,dt*4.)
@@ -680,7 +698,7 @@ func run_over():
 			if kg>20.:
 				life.jolted(clampf(v/45.,0.,.5))
 				sim.damage=minf(1.,sim.damage+.0004*kg*v/12.)
-			life.say("%s çarptın"%{Beasts.DEER:"Geyiğe",Beasts.RABBIT:"Tavşana",Beasts.BOAR:"Domuza",Beasts.WOLF:"Kurda",Beasts.PARTRIDGE:"Kekliğe",Beasts.DUCK:"Ördeğe"}[a.kind],5.)
+			life.say("%s çarptın"%{Beasts.DEER:"Geyiğe",Beasts.RABBIT:"Tavşana",Beasts.BOAR:"Domuza",Beasts.WOLF:"Kurda",Beasts.PARTRIDGE:"Kekliğe",Beasts.DUCK:"Ördeğe",Beasts.SHEEP:"Koyuna",Beasts.HEN:"Tavuğa"}[a.kind],5.)
 
 # --- Reading the ground -----------------------------------------------------------------
 
@@ -796,9 +814,9 @@ func draw(_dt:float):
 	counts.fill(0)
 	var f=Engine.get_physics_interpolation_fraction()
 	var eye=life.here()
-	for h in herds.values():
-		for a in h.list:
-			if a.p.distance_squared_to(eye)>4900.:continue
+	for l in herds.values().map(func(h):return h.list)+[life.stock.list]:
+		for a in l:
+			if a.p.distance_squared_to(eye)>4900. or a.get("hidden",false):continue
 			var k=a.kind*2+(1 if a.male and a.kind in SEXED else 0)
 			if counts[k]>=MANY:continue
 			var p=a.was.lerp(a.p,f)

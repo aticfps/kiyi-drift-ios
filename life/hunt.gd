@@ -399,7 +399,7 @@ func parts(c:Dictionary)->Array:
 	var out=[]
 	var k=smoothstep(.4,1.,c.size)
 	var lots=[["meat",w.meat],["fat",w.fat],["bone",w.bone],["hide" if w.kg>20. else "pelt",w.hide],["feather",w.feather]]
-	if w.meat==0 or c.kind==Beasts.DUCK:lots.append(["small_meat",1 if c.kind==Beasts.PARTRIDGE else 1])
+	if w.meat==0 or c.kind==Beasts.DUCK:lots.append(["small_meat",3 if c.kind==Beasts.HEN else 1])
 	for l in lots:
 		if l[1]<=0 or c.kind==Beasts.DUCK and l[0]=="meat":continue
 		var n=maxi(1,roundi(l[1]*k))

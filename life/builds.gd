@@ -36,8 +36,11 @@ const KIND:={
 	"bed":{"name":"Tarla yatağı","on":"cell","steps":[[]],"hours":.9,"tall":.1,"tight":0.,"leak":0.,"mass":0.,"wear":0.,"torn":0.,"tool":"spade","sound":"rustle","note":"Dört metrekare çapalanmış toprak; tohum ekilir"},
 	"trough":{"name":"Yalak","on":"cell","steps":[[["log",1]],[["log",1]]],"hours":.7,"tall":.5,"tight":0.,"leak":0.,"mass":0.,"wear":.002,"torn":.002,"tool":"axe","sound":"chop","note":"60 litre yağmur toplar; hayvan içer, kova dolar"},
 	"chest":{"name":"Sandık","on":"cell","steps":[[["log",1]],[["log",1],["cord",1]]],"hours":.5,"tall":.6,"tight":0.,"leak":0.,"mass":0.,"wear":.001,"torn":0.,"tool":"axe","sound":"wood","note":"120 kilo eşya alır"},
-	"scarecrow":{"name":"Korkuluk","on":"cell","steps":[[["stick",3],["cord",1],["grass",4]]],"hours":.3,"tall":1.8,"tight":0.,"leak":0.,"mass":0.,"wear":.01,"torn":.06,"tool":"","sound":"rustle","note":"Dokuz metre içindeki tarladan hayvanı uzak tutar"}}
-const YARD:=["bed","trough","chest","scarecrow"]
+	"scarecrow":{"name":"Korkuluk","on":"cell","steps":[[["stick",3],["cord",1],["grass",4]]],"hours":.3,"tall":1.8,"tight":0.,"leak":0.,"mass":0.,"wear":.01,"torn":.06,"tool":"","sound":"rustle","note":"Dokuz metre içindeki tarladan hayvanı uzak tutar"},
+	"coop":{"name":"Kümes","on":"cell","steps":[[["log",1]],[["log",2],["cord",1]],[["stick",6],["cord",1]]],"hours":.8,"tall":1.2,"tight":0.,"leak":0.,"mass":0.,"wear":.002,"torn":.01,"tool":"axe","sound":"chop","note":"Sekiz tavuk geceler; yumurta burada birikir"},
+	"feeder":{"name":"Yemlik","on":"cell","steps":[[["stick",5],["cord",1]],[["stick",6],["cord",1]]],"hours":.4,"tall":.95,"tight":0.,"leak":0.,"mass":0.,"wear":.003,"torn":.01,"tool":"","sound":"wood","note":"30 kilo yem alır, kışın hayvanı besler"}}
+const YARD:=["bed","trough","chest","scarecrow","coop","feeder"]
+const Stock=preload("res://life/stock.gd")
 const Farm=preload("res://life/farm.gd")
 const ORDER:=["fence","wattle","logs","door","roof","hearth","bunk","stone","palisade","tower"]
 # Clay pressed into a wall, twice, and what it does.
@@ -849,7 +852,7 @@ func model(b,q:Dictionary,from:Vector3,flat:=false):
 		return
 	match q.kind:
 		"tower":tower(b,dice,base,q.n)
-		"bed","trough","chest","scarecrow":
+		"bed","trough","chest","scarecrow","coop","feeder":
 			var way=NEXT[q.turn]
 			var out=Vector3(way.x,0,way.y)
 			var c=middle(q.at)
@@ -859,6 +862,8 @@ func model(b,q:Dictionary,from:Vector3,flat:=false):
 				"bed":Farm.model(b,dice,base,q if q.has("crop") else Farm.fresh(),(func(_p):return 0.) if flat else (func(p):return L.y(c+p)-high))
 				"trough":Farm.trough(b,base,out,q)
 				"chest":Farm.chest(b,base,out,q.n)
+				"coop":Stock.coop(b,base,out,q)
+				"feeder":Stock.feeder(b,base,out,q)
 				"scarecrow":Farm.scarecrow(b,base,out)
 		"hearth","bunk":
 			var way=NEXT[q.turn]

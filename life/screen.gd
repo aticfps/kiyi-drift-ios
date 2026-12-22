@@ -194,6 +194,9 @@ func worth(i:Dictionary)->String:
 		"seeds":parts.append("şimdi ekilir" if life.farm.in_season(i.about,life.time) else "mevsimi değil")
 		"potato":parts.append("közle, pişir ya da dördünü ek")
 		"wheat":parts.append("un öğüt ya da ek")
+		"hen":parts.append("çitli bir yerde sal")
+		"egg":parts.append("közle ya da pişir")
+		"wool":parts.append("kazak, atkı ve battaniye örülür")
 		"onion":parts.append("dördü bir yatağa ekilir")
 		"drybean":parts.append("tencerede pişer ya da ekilir")
 		"flour":parts.append("ateşte bazlama olur")
@@ -222,6 +225,7 @@ func uses(i:Dictionary)->Array:
 	elif d.has("kcal"):out.append(["YE","eat",i])
 	if i.id in ["antibiotic","painkiller","syrup","charcoal"]:out.append(["KULLAN","dose",i])
 	if i.id=="book" and not life.skills.finished(i.about):out.append(["OKU","read",i])
+	if i.id=="hen":out.append(["SAL","release",i])
 	if i.id=="torch" and life.flare<=0.:out.append(["YAK","kindle",null])
 	if i.id=="cologne" and life.body.needy("clean")>=0:out.append(["YARAYA SÜR","clean",null])
 	if i.id in ["bandage","rag"] and life.body.needy("wrap")>=0:out.append(["YARAYI SAR","wrap",null])
@@ -745,6 +749,18 @@ func thing(i:Dictionary,c:Vector2):
 		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-8,-6),c+Vector2(8,-6),c+Vector2(6,9),c+Vector2(-6,9)]),Color("8a6238"))
 		hud.draw_arc(c+Vector2(0,-6),7.5,PI,TAU,12,ink,1.6,true)
 		if i.get("water",0.)>.2:hud.draw_rect(Rect2(c.x-7,c.y-6,14,3),Color("6fb7c9"))
+	elif i.id=="hen":
+		hud.draw_circle(c+Vector2(1,3),7.,Color("a5683c"),true,-1,true)
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(5,0),c+Vector2(11,-7),c+Vector2(8,4)]),Color("6d4026"))
+		hud.draw_circle(c+Vector2(-5,-5),3.8,Color("b87a4a"),true,-1,true)
+		hud.draw_circle(c+Vector2(-5,-9),1.9,Color("b8322a"),true,-1,true)
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-8,-6),c+Vector2(-12,-4),c+Vector2(-8,-3)]),Color("d9a63a"))
+	elif i.id in ["egg","baked_egg"]:
+		hud.draw_circle(c+Vector2(0,2),6.4,Color("efe0c8") if i.id=="egg" else Color("b98a5a"),true,-1,true)
+		hud.draw_circle(c+Vector2(0,-2),5.,Color("efe0c8") if i.id=="egg" else Color("b98a5a"),true,-1,true)
+	elif i.id=="wool":
+		for q in [Vector2(-5,2),Vector2(4,3),Vector2(0,-4),Vector2(-1,5),Vector2(6,-2)]:hud.draw_circle(c+q,5.,Color("e6ddca"),true,-1,true)
+		hud.draw_arc(c,5.5,.4,2.6,10,Color("b8ab90"),1.4,true)
 	elif i.id=="seeds":
 		hud.box(Rect2(c-Vector2(7,9),Vector2(14,18)),Color("e6dcc0"),2)
 		hud.draw_rect(Rect2(c.x-7,c.y-9,14,5),Color("4f8061"))

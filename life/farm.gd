@@ -259,7 +259,7 @@ func reap(k:Vector3i,q:Dictionary):
 		var s=packet_of(q.crop)
 		s.n=2
 		got.append(s)
-	if q.crop=="wheat":got.append(Items.make("grass",10))
+	if q.crop=="wheat":got.append(Items.make("grass",30))
 	var kg=Items.weight([got[0]])
 	q.soil=clampf(q.soil-c.takes,.1,1.)
 	q.merge({"crop":"","grow":0.,"health":1.,"ripe":0.},true)

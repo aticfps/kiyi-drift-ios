@@ -4,9 +4,9 @@ extends Node3D
 const L=preload("res://world/land.gd")
 const Items=preload("res://life/items.gd")
 const Batch=preload("res://world/batch.gd")
-const ROAST:={"meat":"cooked_meat","small_meat":"cooked_meat","fish":"cooked_fish","mushroom":"grilled","chestnut":"roasted","potato":"baked_potato","pumpkin":"baked_pumpkin"}
+const ROAST:={"meat":"cooked_meat","small_meat":"cooked_meat","fish":"cooked_fish","mushroom":"grilled","chestnut":"roasted","potato":"baked_potato","pumpkin":"baked_pumpkin","egg":"baked_egg"}
 # So many of these at a time; the rest is kept.
-const FEW:={"potato":6,"pumpkin":1}
+const FEW:={"potato":6,"pumpkin":1,"egg":6}
 const SALTED:={"meat":"salted_meat","fish":"salted_fish"}
 const DRIED:={"meat":"jerky","salted_meat":"jerky","fish":"dried_fish","salted_fish":"dried_fish"}
 # Hours in fair dry weather, and how much one rack holds, kilograms.

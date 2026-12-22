@@ -36,7 +36,10 @@ const BANK={
 	"groan2":preload("res://art/groan2.ogg"),
 	"snarl":preload("res://art/snarl.ogg"),
 	"hack":preload("res://art/hack.ogg"),
-	"pound":preload("res://art/pound.ogg")
+	"pound":preload("res://art/pound.ogg"),
+	"bleat":preload("res://art/bleat.ogg"),
+	"cluck":preload("res://art/cluck.ogg"),
+	"crow":preload("res://art/crow.ogg")
 }
 var voices=[]
 var pending=[]
