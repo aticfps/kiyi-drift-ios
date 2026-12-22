@@ -39,16 +39,31 @@ var height:=0.
 # Blows a door has taken: [house, door] -> 0..1.
 var knocks={}
 var scan:=0.
+# Ways in and out on the ground floor, doors first and then windows a man fits through:
+# {"id","at","n": outwards,"w","h","y": sill,"window","in","out": where one stands before it}.
+const WIN:=100
+const BOARDS:=3
+const BOARD_HITS:=45.
+const GLASS_HITS:=14.
+var gaps=[]
+# What was done to them: house -> {"at": [x, z, height, turn],"gaps": {id -> {"g","broken",
+# "clear","open","free","boards","wear","hits","curtain"}}}.
+var fits={}
+var fittings=preload("res://life/fittings.gd").new()
 
 func setup(to):
 	life=to
 	game=life.game
 	mat.shader=preload("res://world/rooms.gdshader")
 	mat.set_shader_parameter("weathering",preload("res://art/grains.png"))
+	add_child(fittings)
+	fittings.setup(self)
 
 func clear():
 	drop()
 	doors={}
+	fits={}
+	fittings.clear()
 
 static func key_of(build:Dictionary)->Vector2i:
 	return Vector2i(roundi(build.p.x*2.),roundi(build.p.y*2.))
@@ -103,6 +118,7 @@ func drop():
 	item=null
 	s={}
 	ways=[]
+	gaps=[]
 	ready_=false
 	inside=false
 	flight=-1
@@ -157,6 +173,7 @@ func collect(f:int,now:=false):
 		ready_=true
 		skin=(item.paint if item.paint!=null else game.scene.settlement.intact).duplicate()
 		item.node.material_override=skin
+		find_gaps()
 		show_doors()
 		game.walker.gathered_version=-2
 
@@ -209,6 +226,25 @@ func break_door(k:int,broken:=true):
 
 # A blow against a shut door, share of what it stands. True when it gives way.
 func pound(k:int,share:float)->bool:
+	var hits=share*95.
+	var o=state(k)
+	if k>=WIN and not o.get("broken",false) and not o.get("open",false):
+		o=touch(k)
+		o.hits=o.get("hits",0.)+hits
+		if o.hits<GLASS_HITS:return false
+		smash(k)
+		if inside:life.say("Pencereyi kırdılar!",5.)
+		return o.get("boards",0)==0
+	if o.get("boards",0)>0:
+		o.wear=o.get("wear",0.)+hits
+		if o.wear>=BOARD_HITS:
+			o.wear=0.
+			o.boards-=1
+			game.fx.play_sound("crush",.5,1.3)
+			life.say("Bir tahta kırıldı, %d kaldı"%o.boards if o.boards>0 else "Son tahta da kırıldı!",4.)
+			fittings.scan=0.
+		return k>=WIN and o.boards==0
+	if k>=WIN:return true
 	var key=[key_of(s),k]
 	knocks[key]=knocks.get(key,0.)+share
 	if knocks[key]<1.:return false
@@ -235,6 +271,203 @@ func door_at(p:Vector2,reach:=1.25)->int:
 		var d=Vector2(maxf(0.,absf(q.x-ways[k].x)-ways[k].w*.5),q.y-ways[k].z)
 		if d.length()<reach:return k
 	return -1
+
+# --- Windows, boards and curtains -------------------------------------------------------
+
+func find_gaps():
+	gaps=[]
+	for k in ways.size():gaps.append({"id":k,"at":Vector2(ways[k].x,ways[k].z),"n":Vector2.DOWN,"w":ways[k].w,"h":2.05,"y":0.,"window":false})
+	var p=storeys[0].plan
+	for k in p.panes.size():
+		var q=p.panes[k]
+		if q.w<.6 or q.h<.8 or q.y>1.3:continue
+		var u=q.u if q.side in [0,3] else -q.u
+		var g={"id":WIN+k,"at":[Vector2(u,s.d*.5),Vector2(s.w*.5,u),Vector2(u,-s.d*.5),Vector2(-s.w*.5,u)][q.side],"n":[Vector2(0,1),Vector2(1,0),Vector2(0,-1),Vector2(-1,0)][q.side],"w":q.w,"h":q.h,"y":q.y,"window":true}
+		var spot=before(g)
+		# Nobody gets past a wardrobe.
+		if spot==Vector2.INF:continue
+		g.in=spot
+		g.out=g.at+g.n*.62
+		gaps.append(g)
+
+# Free ground just inside a window.
+func before(g:Dictionary)->Vector2:
+	for deep in [.6,.75,.9,1.05]:
+		for side in [0.,.25,-.25]:
+			if absf(side)>g.w*.5:continue
+			var q=g.at-g.n*(Plans.OUTER+deep-.2)+g.n.orthogonal()*side
+			if not storeys[0].rects.any(func(o):return o.grow(.33).has_point(q)):return q
+	return Vector2.INF
+
+func gap(id:int)->Dictionary:
+	for g in gaps:
+		if g.id==id:return g
+	return {}
+
+func frame()->Array:
+	return [s.p.x,s.p.y,s.y,s.yaw]
+
+static func shape(g:Dictionary)->Array:
+	return [g.at.x,g.at.y,g.n.x,g.n.y,g.w,g.h,g.y,g.window]
+
+func state(id:int)->Dictionary:
+	return fits.get(key_of(s),{}).get("gaps",{}).get(id,{})
+
+# The same, to be written to.
+func touch(id:int)->Dictionary:
+	var key=key_of(s)
+	if not fits.has(key):fits[key]={"at":frame(),"gaps":{}}
+	var all=fits[key].gaps
+	if not all.has(id):
+		all[id]={"g":shape(gap(id))}
+		if id>=WIN:all[id].curtain=hung_first(id)
+	fittings.scan=0.
+	return all[id]
+
+# Half the windows of homes still have their curtains, pulled aside.
+func hung_first(id:int)->int:
+	return 2 if s.use in ["flat","house","hut"] and Loot.dice(s.p,300+id).randf()<.55 else 0
+
+# 0 no curtain, 1 drawn, 2 pulled aside.
+func hung(id:int)->int:
+	return state(id).get("curtain",hung_first(id))
+
+func passable(id:int)->bool:
+	if id<WIN:return is_open(id)
+	var o=state(id)
+	return o.get("boards",0)==0 and (o.get("open",false) or o.get("broken",false))
+
+# Nobody looks in or out here.
+func covered(id:int)->bool:
+	return not is_open(id) if id<WIN else hung(id)==1 or state(id).get("boards",0)>=2
+
+# Whether light and sight go through any wall of the ground floor.
+func shown()->float:
+	if floor_>0:return .5
+	return 1. if gaps.any(func(g):return not covered(g.id)) else .12
+
+# Does the line from outside to inside pass a window or door nobody covered?
+func peeped(from:Vector2,to:Vector2)->bool:
+	var a=to_own(from)
+	var c=to_own(to)
+	for g in gaps:
+		if covered(g.id) or g.window and life.low:continue
+		var da=(a-g.at).dot(g.n)
+		var dc=(c-g.at).dot(g.n)
+		if da<=0. or dc>=0.:continue
+		var at=a.lerp(c,da/(da-dc))
+		if absf((at-g.at).dot(g.n.orthogonal()))>g.w*.5:continue
+		var free=true
+		var far=at.distance_to(c)
+		var k=Plans.OUTER+.2
+		while k<far-.3 and free:
+			free=not hits_on(0,to_world(at.move_toward(c,k)),.02,true)
+			k+=.3
+		if free:return true
+	return false
+
+func is_locked_window(id:int)->bool:
+	return not state(id).get("free",false) and Loot.dice(s.p,200+id).randf()<.5
+
+func smash(id:int):
+	var o=touch(id)
+	o.broken=true
+	o.hits=0.
+	game.fx.play_sound("shards",.6,life.dice.randf_range(.9,1.1))
+
+# The opening he stands at, on his side of the wall.
+func gap_at(p:Vector2,windows:=true)->int:
+	if not ready_ or floor_!=0 or flight>=0:return -1
+	var q=to_own(p)
+	var best=-1
+	var least=.62
+	for g in gaps:
+		if g.window!=windows:continue
+		var stand=(g.in if inside else g.out) if g.window else g.at+g.n*(-.6 if inside else .6)
+		var side=clampf((q-stand).dot(g.n.orthogonal()),-g.w*.4,g.w*.4)
+		var d=(stand+g.n.orthogonal()*side).distance_to(q)
+		if d<least:
+			least=d
+			best=g.id
+	return best
+
+func can_board()->bool:
+	return life.works.power("hammer")>0. and life.builds.stock("plank",life.here())>=1 and life.builds.stock("nail",life.here())>=2
+
+func board_offers(id:int,out:Array):
+	var o=state(id)
+	if inside and o.get("boards",0)<BOARDS and not is_open(id):
+		if can_board():out.append(life.offer("nailup","TAHTA ÇAK","%d / %d"%[o.get("boards",0),BOARDS],id))
+		elif life.works.power("hammer")>0. or life.has("plank"):out.append(life.offer("tell","TAHTA ÇAK","Malzeme eksik","Tahta çakmak için 1 tahta, 2 çivi ve çekiç gerek"))
+	if o.get("boards",0)>0 and (inside or id>=WIN) and life.works.power("hammer")+life.works.power("axe")+(1. if life.has("crowbar") else 0.)>0.:out.append(life.offer("unboard","SÖK","%d tahta"%o.boards,id))
+
+func window_offers(p:Vector2)->Array:
+	var out=[]
+	var id=gap_at(p)
+	if id<0:return out
+	var o=state(id)
+	if o.get("boards",0)==0:
+		if passable(id):
+			out.append(life.offer("vault","ÇIK" if inside else "GİR","Pencere",id))
+			if o.get("broken",false):
+				if not o.get("clear",false):out.append(life.offer("shards","CAMI TEMİZLE","Kesmesin",id))
+			else:out.append(life.offer("sash","KAPAT","Pencere",id))
+		elif inside or not is_locked_window(id):out.append(life.offer("sash","AÇ","Pencere",id))
+		else:out.append(life.offer("smash","CAMI KIR","Kilitli, ses çıkarır",id))
+	if inside:
+		match hung(id):
+			1:out.append(life.offer("drape","PERDEYİ AÇ","Pencere",id))
+			2:out.push_front(life.offer("drape","PERDEYİ ÇEK","Işığın görünmesin",id))
+			0:
+				if life.has("cloth") or Items.count(life.bag,"rag")>=4:out.append(life.offer("curtain","PERDE AS","Kumaş" if life.has("cloth") else "4 bez",id))
+	board_offers(id,out)
+	return out
+
+func use_sash(id:int):
+	var o=touch(id)
+	o.open=not o.get("open",false)
+	o.free=true
+	game.fx.play_sound("wood",.12,1.5)
+	life.sound(life.here(),7.)
+	life.sense=0.
+
+func use_curtain(id:int):
+	var o=touch(id)
+	o.curtain=2 if o.curtain==1 else 1
+	game.fx.play_sound("rustle",.3,1.1)
+
+func hang_curtain(id:int):
+	if not Items.take(life.bag,"cloth") and not Items.take(life.bag,"rag",4):return
+	touch(id).curtain=1
+	life.say("Perde asıldı, içerisi görünmez")
+
+func board(id:int):
+	if not can_board() or state(id).get("boards",0)>=BOARDS:return
+	life.builds.spend("plank",1,life.here())
+	life.builds.spend("nail",2,life.here())
+	var o=touch(id)
+	o.boards=o.get("boards",0)+1
+	life.hunt.dull(held_hammer(),2)
+	game.fx.play_sound("wood",.6,1.25)
+	life.sound(life.here(),32.)
+	life.say("%d tahta çakıldı"%o.boards if o.boards<BOARDS else "Sağlamca kapandı")
+	life.sense=0.
+
+func held_hammer()->String:
+	for i in life.bag:
+		if Items.DEF[i.id].get("tool","")=="hammer":return i.id
+	return ""
+
+func unboard(id:int):
+	var o=touch(id)
+	if o.get("boards",0)<1:return
+	o.boards-=1
+	o.wear=0.
+	life.leave_or_gain(Items.make("plank"))
+	life.leave_or_gain(Items.make("nail"))
+	game.fx.play_sound("wood",.5,.8)
+	life.sound(life.here(),24.)
+	life.sense=0.
 
 # --- Walls, floors and stairs -----------------------------------------------------------
 
@@ -398,15 +631,20 @@ func offers(p:Vector2)->Array:
 		var w=thing_at(p,func(t):return Salvage.WHAT.has(t.k))
 		if w>=0 and Salvage.held(life)!="":
 			var state=life.searched.get(box_key(w))
-			if not Loot.BOX.has(things()[w].k) or state!=null and state.things.is_empty():out.append(life.offer("unmake","PARÇALA",Salvage.WHAT[things()[w].k][0],w))
+			if (not Loot.BOX.has(things()[w].k) or state!=null and state.things.is_empty()) and gap_at(p)<0:out.append(life.offer("unmake","PARÇALA",Salvage.WHAT[things()[w].k][0],w))
 	var d=door_at(p)
-	if d>=0:
+	out.append_array(window_offers(p))
+	if d>=0 and state(d).get("boards",0)>0:
+		if inside:board_offers(d,out)
+		else:out.append(life.offer("tell","KAPALI","Tahta çakılı","Kapı içeriden tahtayla kapatılmış. Pencereyi dene"))
+	elif d>=0:
 		if is_broken(d):
 			if Items.count(life.bag,"stick")>=4 and life.has("cord"):out.append(life.offer("fix","ONAR","Kırık kapı",d))
 			else:out.append(life.offer("tell","ONAR","4 dal, 1 ip gerek","Kırık kapıyı onarmak için 4 dal ve 1 ip gerek"))
 		elif is_open(d):out.append(life.offer("door","KAPAT","Kapı",d))
 		elif is_locked(d) and not inside:out.append(life.offer("break","ZORLA","Kapı kilitli",d))
 		else:out.push_front(life.offer("door","AÇ","Kapı",d))
+		if inside and not is_broken(d):board_offers(d,out)
 	return out
 
 func use_door(k:int):
@@ -460,7 +698,7 @@ func lying(k:int)->Array:
 
 # Is any way in standing open where he is.
 func drafty()->bool:
-	return inside and floor_==0 and int(bits()[0])!=0
+	return inside and floor_==0 and (int(bits()[0])!=0 or gaps.any(func(g):return g.window and passable(g.id) and hung(g.id)!=1))
 
 # --- For the lamps ----------------------------------------------------------------------
 
@@ -485,6 +723,7 @@ func discs()->Array:
 # --- Drawing ----------------------------------------------------------------------------
 
 func draw(dt:float):
+	fittings.draw(dt)
 	for f in storeys:storeys[f].node.visible=inside and f==floor_
 	if skin==null:return
 	var level=s.y+Plans.level(s,floor_)
@@ -498,4 +737,4 @@ func draw(dt:float):
 	mat.set_shader_parameter("ceiling",3.3 if flight<0 else 4.)
 
 func lit()->Array:
-	return [mat] if skin==null else [mat,skin]
+	return ([mat] if skin==null else [mat,skin])+fittings.lit()

@@ -178,6 +178,8 @@ func played(tree:SceneTree):
 	guns()
 	walls()
 	houses()
+	openings()
+	creeping()
 	cars()
 	crowds()
 	print("Played the dead ",Time.get_ticks_msec()-t0," ms")
@@ -503,6 +505,243 @@ func houses():
 	t.test(not house.is_broken(0) and not house.is_open(0) and not s.has("cord"),"and shuts again")
 	house.drop()
 	g.walker.room=house
+
+# A house of the test town with a window he fits through.
+func home_with_window()->int:
+	var town=L.node(8,-8)
+	stand(town.p,1.45)
+	g.scene.update(town.p,215.)
+	g.scene.finish()
+	var house=s.house
+	for k in g.scene.chunks:
+		for q in g.scene.chunks[k].items:
+			if q.get("build")==null or q.build.use!="house" or q.build.p.distance_to(town.p)>90.:continue
+			house.take(q)
+			house.collect(0,true)
+			for w in house.gaps:
+				if not w.window or g.walker.inside(house.to_world(w.out),.3):continue
+				u.survey(house.to_world(w.out))
+				if u.blocked({"floor":-1},house.to_world(w.out+w.n*4.)) or not u.clear_between(house.to_world(w.out),house.to_world(w.out+w.n*5.),-1):continue
+				return w.id
+	return -1
+
+func be(own:Vector2):
+	g.walker.hero.p=s.house.to_world(own)
+	s.at=g.walker.hero.p
+	play(.3)
+
+func openings():
+	var id=home_with_window()
+	t.test(id>=0,"a window he fits through")
+	if id<0:return
+	var house=s.house
+	var w=house.gap(id)
+	for k in house.ways.size():house.set_door(k,false)
+	be(w.out)
+	house.touch(id).free=false
+	house.touch(id).curtain=0
+	var locked=house.is_locked_window(id)
+	house.touch(id).free=true
+	s.feel()
+	t.test(not house.inside and s.offers.any(func(o):return o.do=="sash") and not house.passable(id),"a window that is not locked opens from outside")
+	by.take_offer(g,h,"sash")
+	s.feel()
+	t.test(house.passable(id) and s.offers.any(func(o):return o.do=="vault"),"an open one lets him in")
+	s.start("vault",id,"GİR")
+	play(.7)
+	var mid=s.astride() and g.walker.lift>house.height+.3
+	play(1.6)
+	t.test(mid and house.inside and s.doing.is_empty() and not g.walker.inside(s.here(),.27),"he climbs over the sill and stands in the room")
+	# Out again when he is stopped on the way.
+	s.start("vault",id,"ÇIK")
+	play(.3)
+	s.stop()
+	t.test(house.inside and not s.astride() and not g.walker.inside(s.here(),.27),"stopped on the sill he is back in the room")
+	by.take_offer(g,h,"sash")
+	# Breaking glass is loud and leaves shards.
+	house.touch(id).free=false
+	house.fits[house.key_of(house.s)].gaps[id].open=false
+	be(w.out)
+	s.wild.din=0.
+	s.feel()
+	if locked:t.test(s.offers.any(func(o):return o.do=="smash"),"a locked one has to be broken")
+	s.start("smash",id,"KIR")
+	while not s.doing.is_empty():play(.05)
+	t.test(house.passable(id) and house.state(id).broken and s.wild.din>20.,"breaking it is heard")
+	be(w.in)
+	s.feel()
+	s.start("shards",id,"")
+	play(3.2)
+	t.test(house.state(id).clear,"the shards can be cleared away")
+	# Curtains: who stands outside sees in, or not.
+	var z=u.rise(house.to_world(w.out+w.n*3.),0,41)
+	z.yaw=Vector2.UP.angle_to(s.here()-z.p)
+	u.survey(s.here())
+	var d=z.p.distance_to(s.here())
+	var plain=u.sees(z,s.here(),d)
+	s.low=true
+	var under=u.sees(z,s.here(),d)
+	s.low=false
+	s.bag=[Items.make("cloth")]
+	s.start("curtain",id,"")
+	play(3.4)
+	t.test(plain and not under and house.hung(id)==1 and not s.has("cloth") and not u.sees(z,s.here(),d),"through a bare window he is seen, below the sill or behind a curtain not")
+	for o in house.gaps:
+		if o.window:house.touch(o.id).curtain=1
+	var dim=house.shown()
+	house.touch(id).curtain=2
+	t.test(dim<.2 and house.shown()==1.,"with every curtain drawn hardly any light gets out")
+	# Boards.
+	u.list=[]
+	s.feel()
+	t.test(not s.offers.any(func(o):return o.do in ["nailup","unboard"]),"no boards without board and hammer")
+	s.bag=[Items.make("plank",4),Items.make("nail",12),Items.make("hammer")]
+	for k in 3:
+		s.feel()
+		s.start("nailup",id,"")
+		play(5.)
+	t.test(house.state(id).boards==3 and Items.count(s.bag,"plank")==1 and Items.count(s.bag,"nail")==6 and not house.passable(id),"three boards close it")
+	s.feel()
+	t.test(not s.offers.any(func(o):return o.do in ["vault","nailup"]) and s.offers.any(func(o):return o.do=="unboard"),"then nobody climbs through")
+	s.start("unboard",id,"")
+	play(4.)
+	t.test(house.state(id).boards==2 and Items.count(s.bag,"plank")==2,"a board taken down is kept")
+	# The door too.
+	var way=house.ways[0]
+	be(Vector2(way.x,way.z-.7))
+	house.set_door(0,false)
+	s.start("nailup",0,"")
+	play(5.)
+	s.feel()
+	t.test(house.state(0).boards==1 and not s.offers.any(func(o):return o.do=="door"),"a boarded door stays shut")
+	be(Vector2(way.x,way.z+.7))
+	s.feel()
+	t.test(s.offers.any(func(o):return o.do=="tell" and o.name=="Tahta çakılı"),"from outside as well")
+	# Kept in the save, and drawn.
+	house.fittings.scan=0.
+	house.fittings.draw(.1)
+	var there=house.fittings.shown.size()
+	var kept=bytes_to_var(var_to_bytes(s.pack()))
+	t.test(there>=1 and kept.fits[house.key_of(house.s)].gaps[id].boards==2,"boards are drawn and saved")
+	# How long glass and boards hold one of them.
+	var hits=[]
+	for boards in [0,2]:
+		var o=house.touch(id)
+		o.erase("broken")
+		o.erase("open")
+		o.boards=boards
+		var n=0
+		while n<400:
+			n+=1
+			if house.pound(id,1./Undead.DOOR_HITS):break
+		hits.append(n)
+	t.test(hits[0]<20 and hits[1]>90 and house.passable(id),"glass holds %d blows, two boards %d"%hits)
+	# One of them comes through the window.
+	be(w.in)
+	house.set_door(0,false)
+	house.touch(id).curtain=2
+	z=u.rise(house.to_world(w.out+w.n*3.),0,42)
+	var time=0.
+	var over=false
+	while time<30. and z.floor<0:
+		z.heat=16.
+		z.goal=s.here()
+		over=over or not z.vault.is_empty()
+		play(.25)
+		time+=.25
+	t.test(over and z.floor==0 and not house.hits_on(0,z.p,.1),"through the broken window one climbs in after %.1f s"%time)
+	s.over=""
+	u.list=[]
+	u.holding=0
+	z=u.rise(house.to_world(w.out),0,43)
+	z.vault=[id,-1.,.6]
+	z.p=house.to_world(w.out.lerp(w.in,.6))
+	u.topple(z,w.n)
+	t.test(z.vault.is_empty() and not house.hits_on(maxi(0,z.floor),z.p,.1),"struck on the sill it falls to one side")
+	u.list=[]
+	s.body=Body.new(4)
+	house.drop()
+	g.walker.room=house
+
+func creeping():
+	stand(field)
+	var v0=g.walker.going
+	by.press(h,9,h.life_screen.low_button().get_center())
+	t.test(s.low,"the button takes him down")
+	t.touch(h,5,Vector2(136,h.size.y-91),true)
+	t.drag(h,5,Vector2(136,h.size.y-91)+Vector2(-52,0))
+	play(1.5)
+	var slow=g.walker.going
+	var hushed=s.wild.loudness()
+	var bent=g.walker.motion.weight.low
+	s.low=false
+	play(1.5)
+	var fast=g.walker.going
+	var loud=s.wild.loudness()
+	t.touch(h,5,Vector2.ZERO,false)
+	t.test(slow>.7 and slow<fast*.62 and hushed<loud*.2 and bent>.5,"bent low he is slow, %.1f against %.1f m/s, and quiet, %.0f against %.0f m"%[slow,fast,hushed,loud])
+	# How near he gets before one that looks his way knows.
+	var near=[]
+	for low in [false,true]:
+		stand(field)
+		s.low=low
+		var z=put(Vector2(9,0),0,false)
+		var time=0.
+		while z.heat<=0. and time<8.:
+			play(.1)
+			time+=.1
+		near.append(time)
+	t.test(near[0]<1.2 and near[1]>near[0]*2.,"upright he is seen at once, low after a while: %.1f and %.1f s"%near)
+	# It wonders first, and loses interest.
+	stand(field)
+	s.low=true
+	var z=put(Vector2(6,0),0,false)
+	play(.8)
+	var wonder=u.alert()
+	z.yaw+=PI
+	z.aim=z.yaw
+	play(4.)
+	t.test(wonder>.1 and wonder<1. and z.heat<=0. and u.alert()<wonder,"one that wonders turns away again: %.2f, then %.2f"%[wonder,u.alert()])
+	# From behind, with a knife.
+	var blows=[]
+	var din=[]
+	for low in [false,true]:
+		var n=0
+		for k in 12:
+			stand(field)
+			s.bag=[Items.make("knife")]
+			s.hunt.take_up("knife")
+			s.low=low
+			z=put(Vector2(1.,0),0,false)
+			z.yaw+=PI
+			z.aim=z.yaw
+			s.wild.din=0.
+			if low and k==0:t.test(s.fight.mark() or not g.walker.hero.aim.is_equal_approx(Vector2.RIGHT),"the button says it will be silent")
+			while u.list.has(z) and n<200:
+				s.body.breath=1.
+				z.p=field+Vector2(1.,0)
+				s.fight.blow={"id":"knife","t":.7,"secs":1.,"way":Vector2.RIGHT,"done":true}
+				s.fight.land()
+				n+=1
+				if n==1:din.append(s.wild.din)
+		blows.append(n/12.)
+	t.test(blows[1]<1.4 and blows[0]>blows[1]*1.5 and din[1]<din[0]*.4,"from behind one stab is enough, and hardly heard: %.1f against %.1f"%[blows[1],blows[0]])
+	# It is learned by doing.
+	stand(field)
+	z=put(Vector2(9,0),0,false)
+	z.yaw+=PI
+	z.aim=z.yaw
+	s.low=true
+	g.walker.going=1.
+	for i in 600:u.stealing(dt,s.here())
+	t.test(s.skills.hours.get("sneak",0.)>.1,"creeping past them teaches it")
+	s.low=true
+	s.body.tired=1.
+	u.list=[]
+	s.rest()
+	play(.3)
+	t.test(not s.low,"resting ends it")
+	s.stop()
 
 func cars():
 	stand(field)

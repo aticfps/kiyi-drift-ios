@@ -148,7 +148,7 @@ func practice():
 	s.start("read",s.bag[0])
 	t.test(s.doing.is_empty(),"and is not read twice")
 	h.life_screen.show("body")
-	t.test(h.life_screen.lines().filter(func(l):return l.has("skill")).size()==10,"all skills are on the body panel")
+	t.test(h.life_screen.lines().filter(func(l):return l.has("skill")).size()==s.skills.WHAT.size(),"all skills are on the body panel")
 	h.life_screen.close()
 
 func bed_key()->Vector3i:

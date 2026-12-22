@@ -105,7 +105,20 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 
 - Tarifler, yapılar ve araba işleri becerinin basamağıyla açılır; yapım ekranı neyin ne zaman açılacağını gösterir.
 
-Yol haritasının yazılı maddeleri bitti. Sıradaki iş telefonda denemek ve dengeyi oynayarak ayarlamak; yeni içerik için oyuncuyla yeni bir liste çıkarılmalı.
+## İkinci liste — Zomboid'e göre eksikler
+
+22 Aralık 2026. Oyuncu "Hepsini sıra sıra yapalım" dedi. Her biri ayrı güncelleme; sıra şu:
+
+- **15 — Gizlilik ve ev güçlendirme (yapıldı, telefonda henüz denenmedi):** çömelme, fark edilme göstergesi, arkadan sessiz vuruş; bulunan evin kapı ve penceresine tahta çakma, perde, pencereden girip çıkma (zombi de girer).
+- **16 — Ruh hâli:** panik, stres, can sıkıntısı, mutsuzluk; nişana, uykuya ve dövüşe etkisi, çareleri.
+- **17 — Karakter oluşturma:** meslek, iyi ve kötü özellikler; zorluk ayarı (zombi sayısı, eşya bolluğu) ve öğretici.
+- **18 — Başka insanlar:** hayatta kalanlar; takas, yardım, düşmanlık.
+- **19 — Olaylar:** helikopter, uzaktan gelen büyük sürü, yayılan yangın.
+- **20 — Araç çeşidi:** kamyonet, minibüs, araç çekme.
+- **21 — Beslenme ve silahlar:** protein, vitamin, kilo; yeni ateşli silahlar ve ekler.
+- **22 — Yaşayan dünya:** zombi ile hayvan birbirini fark eder, zombi suda da peşinden gelir, hayvan evlere girer ve kapı zorlar.
+
+Main birleştirmesi ve TestFlight gönderimi bu onayın içinde değildir.
 
 ## İstek nereye gitti
 

@@ -38,6 +38,8 @@ var pull:=0.
 var fishing:=0.
 # How hard a fish pulls.
 var tug:=0.
+# Keeping low, on bent knees.
+var low:=0.
 var clock:=0.
 # Where in one stroke of the axe or the stone, 0..1; it lands at HIT.
 var stroke:=0.
@@ -47,7 +49,7 @@ const HIT:=.62
 
 var figure
 # How far each stance and gesture has taken over.
-var weight={"kneel":0.,"sit":0.,"lie":0.,"fall":0.,"winded":0.,"hold":0.,"hug":0.,"act":0.,"warm":0.,"load":0.,"swim":0.,"aim":0.,"fish":0.}
+var weight={"kneel":0.,"sit":0.,"lie":0.,"fall":0.,"winded":0.,"hold":0.,"hug":0.,"act":0.,"warm":0.,"load":0.,"swim":0.,"aim":0.,"fish":0.,"low":0.}
 var last_gesture:=""
 
 func _init(to):
@@ -84,6 +86,7 @@ func target(k:String)->float:
 		"act":return 1. if left>0. else 0.
 		"load":return load if stance=="" else 0.
 		"aim":return aim if stance=="" else 0.
+		"low":return low if stance=="" else 0.
 		"fish":return fishing if stance=="" else 0.
 		"warm":return warming if stance=="sit" else 0.
 	return 0.
@@ -103,6 +106,7 @@ func tick(dt:float):
 		if run>0.:floor_lift=lerpf(-1.,-.062-.042*cos(TAU*2.*(stride-.15)),run)
 	else:idle(q)
 	bear(q)
+	if weight.low>.002:stoop(q,weight.low)
 	for k in ["kneel","sit","lie","fall","swim"]:
 		if weight[k]>.002:blend(q,call(k),weight[k])
 	hands(q)
@@ -220,6 +224,22 @@ func bear(q):
 		q[k+1]=lerpf(q[k+1],.04,c)
 		q[k+2]=lerpf(q[k+2],1.12 if side==0 else 1.02,c)
 		q[k+3]=lerpf(q[k+3],1.72 if side==0 else 1.9,c)
+
+# Bent at hip and knee with the head up, arms close; the legs go on walking beneath him.
+func stoop(q,w:float):
+	for side in 2:
+		var k=F.STEP_L+side*4
+		q[k]=q[k]*lerpf(1.,.85,w)+1.02*w
+		q[k+1]+=.1*w
+		q[k+2]=q[k+2]*lerpf(1.,.7,w)+1.36*w
+		q[k+3]+=.34*w
+		var a=F.SWING_L+side*4
+		q[a]=lerpf(q[a],.62+.3*q[a],w)
+		q[a+3]=lerpf(q[a+3],1.1,w)
+		q[a+2]=lerpf(q[a+2],.35,w)
+	q[F.PITCH]-=.3*w
+	q[F.BEND]-=.42*w
+	q[F.NOD]+=.44*w
 
 # Both hands on an axe: across at a standing trunk, or down on a lying one.
 func swing(q,w:float):

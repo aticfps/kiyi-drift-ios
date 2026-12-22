@@ -102,6 +102,9 @@ func make_button()->Rect2:
 # Takes bow or spear in hand, the next one, or puts it away.
 func arm_button()->Rect2:
 	return column(2)
+# Down on bent knees, and up again.
+func low_button()->Rect2:
+	return Rect2(hud.size.x-166,hud.size.y-255,48,46)
 func arms()->Array:
 	return life.fight.arms()
 # The big button is for the weapon or the rod.
@@ -363,6 +366,9 @@ func touch(id:int,p:Vector2,down:bool,drag:bool)->bool:
 	if make_button().grow(4).has_point(p):
 		show("make")
 		return true
+	if low_button().grow(4).has_point(p):
+		life.crouch(not life.low)
+		return true
 	if not arms().is_empty() and arm_button().grow(4).has_point(p) and life.angling.stage=="":
 		var all=arms()
 		var k=all.find(life.hunt.arm)
@@ -486,6 +492,7 @@ func draw():
 	if not arms().is_empty():
 		var held=life.hunt.arm
 		hud.small(arm_button().get_center(),arm_name(),func(c):cards.picture(held if held!="" else arms()[0],c,25.,1. if held!="" else .5),Color(hud.GOLD,.9) if held!="" else hud.RIM)
+	draw_low()
 	var at=main_button()
 	if not life.doing.is_empty() or life.resting:
 		hud.disc(at,46,Color(.03,.085,.115,.78))
@@ -551,7 +558,7 @@ func draw_arms(at:Vector2):
 	var f=life.fight
 	if f.HAND.has(h.arm):
 		big(at,hud.GOLD,not f.blow.is_empty())
-		hud.label(at+Vector2(0,6),"VUR",18,hud.INK if not f.blow.is_empty() else hud.GOLD,true)
+		hud.label(at+Vector2(0,6),"SESSİZ" if f.mark() else "VUR",14 if f.mark() else 18,hud.INK if not f.blow.is_empty() else hud.GOLD,true)
 		draw_breath(at)
 		return
 	var full=h.pull>=.999
@@ -577,6 +584,36 @@ func draw_breath(at:Vector2):
 
 func big(at:Vector2,col:Color,down:bool):
 	hud.disc(at,46,Color(col,.92) if down else Color(.03,.085,.115,.78),Color(col,.9),2)
+
+# The eye of whoever might see him, open as far as he is found out.
+func draw_low():
+	var c=low_button().get_center()
+	var k=life.undead.alert()
+	var col=RED if k>=1. else (AMBER if k>.02 else (hud.TEAL if life.low else hud.WHITE))
+	hud.small(c,"KALK" if life.low else "ÇÖMEL",func(at):eye(at,k,col),Color(col,.9) if life.low or k>.02 else hud.RIM)
+	if k>.02 and k<1.:hud.draw_arc(c,20.,-PI*.5,-PI*.5+TAU*k,40,AMBER,2.4,true)
+	# Over the heads of those that begin to wonder.
+	var cam=life.game.camera
+	for z in life.undead.list:
+		if z.heat>0. or z.wary<.04:continue
+		var at=cam.unproject_position(Vector3(z.p.x,z.y+2.15,z.p.y))
+		hud.draw_circle(at,7.,Color(.03,.085,.115,.72),true,-1,true)
+		hud.draw_arc(at,6.,-PI*.5,-PI*.5+TAU*z.wary,20,AMBER,2.4,true)
+
+func eye(c:Vector2,open_:float,col:Color):
+	var lid=lerpf(1.6,6.5,open_)
+	var top=PackedVector2Array()
+	var low_=PackedVector2Array()
+	for i in 9:
+		var x=-10.+i*2.5
+		var y=lid*(1.-x*x/100.)
+		top.append(c+Vector2(x,-y))
+		low_.append(c+Vector2(x,y))
+	hud.draw_polyline(top,col,1.8,true)
+	hud.draw_polyline(low_,col,1.8,true)
+	if open_>.02:hud.draw_circle(c,lerpf(1.4,3.4,open_),col,true,-1,true)
+	else:
+		for x in [-6.,0.,6.]:hud.draw_line(c+Vector2(x*.8,2),c+Vector2(x,6),col,1.6,true)
 
 func draw_shove():
 	var what=life.fight.close()

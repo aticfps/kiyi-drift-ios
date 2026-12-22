@@ -581,6 +581,33 @@ undead PASS the door holds two of them for 63 s
 undead PASS then they are in the room
 undead PASS a broken door can be mended
 undead PASS and shuts again
+undead PASS a window he fits through
+undead PASS a window that is not locked opens from outside
+undead PASS an open one lets him in
+undead PASS he climbs over the sill and stands in the room
+undead PASS stopped on the sill he is back in the room
+undead PASS breaking it is heard
+undead PASS the shards can be cleared away
+undead PASS through a bare window he is seen, below the sill or behind a curtain not
+undead PASS with every curtain drawn hardly any light gets out
+undead PASS no boards without board and hammer
+undead PASS three boards close it
+undead PASS then nobody climbs through
+undead PASS a board taken down is kept
+undead PASS a boarded door stays shut
+undead PASS from outside as well
+undead PASS boards are drawn and saved
+undead PASS glass holds 14 blows, two boards 104
+undead PASS through the broken window one climbs in after 4.2 s
+undead PASS struck on the sill it falls to one side
+undead PASS the button takes him down
+undead PASS bent low he is slow, 1.3 against 2.3 m/s, and quiet, 3 against 20 m
+undead PASS upright he is seen at once, low after a while: 0.1 and 8.1 s
+undead PASS one that wonders turns away again: 0.83, then 0.00
+undead PASS the button says it will be silent
+undead PASS from behind one stab is enough, and hardly heard: 1.0 against 2.6
+undead PASS creeping past them teaches it
+undead PASS resting ends it
 undead PASS a car runs one down and feels it: 11.0 to 10.0 m/s
 undead PASS slowly it only knocks it over
 undead PASS they do not stand in one another: 0
@@ -851,7 +878,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 93 ms
+map    PASS a sheet of coast is drawn the same twice, 159 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.016
 map    PASS and roads are on it
@@ -869,8 +896,8 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 70 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 36 squares
-map    PASS far from a tower, less at night: 260, 56, 25 m
+map    PASS a new survivor knows nothing but the place he woke at: 16 squares
+map    PASS far from a tower, less at night: 260, 38, 22 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first

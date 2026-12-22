@@ -9,6 +9,8 @@ uniform float ground=0.;
 uniform float ceiling=3.;
 // Seen from outside, over walls sawn off at this height (world/cutaway.gd); 0 for inside.
 uniform float stub=0.;
+// 1 for boards and curtains of a house seen from outside: nothing gives way.
+uniform float whole=0.;
 uniform sampler2D weathering : repeat_enable, filter_linear_mipmap;
 varying vec2 glow;
 void vertex(){
@@ -25,7 +27,7 @@ void fragment(){
 	if(wall){
 		vec2 eye=normalize(toward.xz);
 		float ahead=dot(pos.xz-seek.xz,eye);
-		float keep=stub>0.?stub:mix(2.6,.34,smoothstep(-1.5,.1,ahead));
+		float keep=stub>0.?stub:whole>.5?99.:mix(2.6,.34,smoothstep(-1.5,.1,ahead));
 		if(up>keep)discard;
 		// Inside of the cut wall.
 		if(!FRONT_FACING)c=vec3(.13,.12,.11);

@@ -766,7 +766,8 @@ func paint():
 	if walker.active and not life.hidden():
 		var chest=L.xyz(walker.hero.p,1.+walker.lift)
 		seek=Vector4(chest.x,chest.y,chest.z,1.9)
-	for m in [scene.mat,life.builds.mat]:
+	# The walls of the room he is in are cut low before him (world/rooms.gdshader).
+	for m in [scene.mat,life.builds.mat,life.house.mat]+life.house.fittings.lit():
 		m.set_shader_parameter("seek",seek)
 		m.set_shader_parameter("toward",camera.basis.z)
 	# Buildings come down as a whole, and only those that hide him.

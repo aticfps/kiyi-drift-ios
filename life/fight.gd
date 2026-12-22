@@ -110,17 +110,29 @@ func land():
 
 func hit(z:Dictionary,w:Dictionary,share:float)->String:
 	var harm=w.harm*share*strength()*(1.+.5*life.skills.share("fight"))*life.dice.randf_range(.75,1.25)
+	var quiet=life.low and share>=1. and life.undead.unaware(z,life.here())
 	# One on the ground cannot turn its head away; one that has not noticed even less.
 	if z.mood in ["down","rise"]:harm*=1.7
+	elif quiet:harm*=(4.6 if w.reach<1.2 else 2.9)+1.5*life.skills.share("sneak")
 	elif z.heat<=0.:harm*=1.8
 	game.fx.play_sound("hack",.7,life.dice.randf_range(.9,1.1))
 	game.fx.play_sound(w.sound,.4,.9)
-	life.wild.din=maxf(life.wild.din,14.)
+	life.wild.din=maxf(life.wild.din,3. if quiet else 14.)
 	var was=z.p
 	var how=life.undead.wound(z,harm,(z.p-life.here()).normalized(),w.push*share*strength())
 	life.skills.practise("fight",.12)
+	if quiet:
+		life.skills.practise("sneak",.35)
+		if how=="dead":life.say("Sessizce indirdin",3.)
 	if how=="dead":fallen(was)
 	return how
+
+# One within reach that knows nothing of him, for the word on the button.
+func mark()->bool:
+	if not life.low or not HAND.has(life.hunt.arm):return false
+	var p=life.here()
+	var z=life.undead.before(p,game.walker.hero.aim,HAND[life.hunt.arm].reach+.4,1.4)
+	return z!=null and life.undead.unaware(z,p)
 
 func fallen(_p:Vector2):
 	killed+=1

@@ -180,7 +180,7 @@ func add(c:Vector2i,n:int):
 
 func rise(p:Vector2,kind:int,who:int)->Dictionary:
 	var z={"p":p,"was":p,"yaw":dice.randf()*TAU,"aim":0.,"look":who%Husk.LOOKS.size(),"who":who,"kind":kind,"hp":KIND[kind].hp,"gore":0.,
-		"clip":"idle","t":dice.randf(),"row":0,"from":0.,"fade":1.,"mood":"idle","heat":0.,"goal":p,"think":dice.randf()*.4,"wait":dice.randf()*8.,"pace":0.,
+		"wary":0.,"vault":[],"clip":"idle","t":dice.randf(),"row":0,"from":0.,"fade":1.,"mood":"idle","heat":0.,"goal":p,"think":dice.randf()*.4,"wait":dice.randf()*8.,"pace":0.,
 		"size":dice.randf_range(.93,1.05),"home":Vector2i.ZERO,"floor":-1,"low":false,"y":L.y(p),"y_at":p,"side":1. if dice.randf()<.5 else -1.,"stuck":0.,"turn":0.,"stay":0.,
 		"climb":[],"hits":0,"bored":0.,"sees":false,"held":false,"what":[]}
 	z.aim=z.yaw
@@ -322,6 +322,7 @@ func beacon()->float:
 		if game.lights.state!=0 and life.cars.current()>.1:out=95.
 	elif life.flare>0. and not life.hidden():out=42.
 	elif game.lights.torch and game.has_lamp() and not life.hidden():out=38.
+	if life.house.inside:out*=life.house.shown()
 	for f in life.fires.list:
 		if f.lit and f.heat>.15 and f.p.distance_to(here)<30.:out=maxf(out,24.+30.*f.heat*(1. if not life.builds.room_at(f.p).get("shut",false) else (.4 if life.builds.cover_at(f.p)<.5 else .15)))
 	for l in life.power.lit:
@@ -480,10 +481,15 @@ func outside():
 				if x+i>=0 and x+i<n and y>0 and y<=n:f.down[(y-1)*n+x+i]=cost
 			elif y+i>=0 and y+i<n and x>0 and x<=n:f.right[(y+i)*n+x-1]=cost
 	if house.inside:
-		for k in house.ways.size():
-			f.aim(house.to_world(Vector2(house.ways[k].x,house.ways[k].z+.7)),0 if house.is_open(k) else 30)
+		for g in house.gaps:f.aim(house.to_world(g.at+g.n*.7),worth(g))
 	else:f.aim(p)
 	return f
+
+# How much farther one goes to spare itself this way in: an open door is best.
+func worth(g:Dictionary)->int:
+	var o=life.house.state(g.id)
+	if life.house.passable(g.id):return 6 if g.window else 0
+	return 30+12*o.get("boards",0)+(0 if not g.window or o.get("broken",false) else 2)
 
 const STEP:=.4
 func within(floor_:int):
@@ -500,7 +506,7 @@ func within(floor_:int):
 	elif house.inside and not stairs.is_empty():f.aim(foot(floor_,house.floor_>floor_))
 	elif floor_>0 and not stairs.is_empty():f.aim(foot(floor_,false))
 	else:
-		for k in house.ways.size():f.aim(Vector2(house.ways[k].x,house.ways[k].z-.45),0 if house.is_open(k) else 30)
+		for g in house.gaps:f.aim(g.in if g.window else g.at-g.n*.45,worth(g))
 	return f
 
 # Where the stairs begin on a floor, going up or down, in the house's own frame.
@@ -513,8 +519,9 @@ func foot(floor_:int,up:bool)->Vector2:
 func sees(z:Dictionary,p:Vector2,d:float)->bool:
 	var house=life.house
 	if life.hidden() and not life.driving() or life.swimming:return false
+	var peep=house.inside and z.floor<0 and house.floor_==0
 	if house.inside:
-		if z.floor!=house.floor_:return false
+		if z.floor!=house.floor_ and not peep:return false
 	elif z.floor>=0:return false
 	var lamp=game.lights.dark>.4 and (life.flare>0. or game.lights.torch and game.has_lamp())
 	var far=22.*lerpf(.3,1.,clampf(1.-game.lights.dark,0.,1.))
@@ -522,19 +529,51 @@ func sees(z:Dictionary,p:Vector2,d:float)->bool:
 	for f in life.fires.list:
 		if f.lit and f.p.distance_to(p)<5.:far=maxf(far,20.)
 	if life.power.lamp_near(p,7.):far=maxf(far,22.)
-	far*=.62 if game.walker.going<1.1 and not life.driving() else 1.
+	if life.low:far*=.46*(1.-.35*life.skills.share("sneak"))*(.8 if game.walker.going<.15 else 1.)
+	else:far*=.62 if game.walker.going<1.1 and not life.driving() else 1.
 	far*=1.-.35*life.canopy
+	# Into a dark room nobody sees far.
+	if peep and not (lamp or life.power.lamp_near(p,7.)):far=minf(far,9.)
 	# From behind only very near.
 	if absf(angle_difference(z.yaw,Vector2.UP.angle_to(p-z.p)))>1.25:far*=.28
 	if z.heat>0.:far*=1.25
 	if d>maxf(1.4,far):return false
+	if peep:return house.peeped(z.p,p) and clear_between(z.p,house.to_world(house.to_own(z.p).clamp(-Vector2(house.s.w,house.s.d)*.5,Vector2(house.s.w,house.s.d)*.5)),z.floor)
 	return clear_between(z.p,p,z.floor)
+
+# How fast one that has him before its eyes knows it, per second.
+func slow_look(d:float)->float:
+	if d<2. or life.driving():return 9.
+	return lerpf(1.1,.4,smoothstep(3.,12.,d))*(1.-.3*life.skills.share("sneak")) if life.low else lerpf(6.,2.2,smoothstep(6.,20.,d))
+
+# What it does not notice: neither roused nor looking his way.
+func unaware(z:Dictionary,p:Vector2)->bool:
+	return z.heat<=0. and not z.sees and not z.mood in ["down","rise","grab"] and (z.wary<.5 or absf(angle_difference(z.yaw,Vector2.UP.angle_to(p-z.p)))>1.25)
+
+# How near he is to being found out: 0 nobody looks, below 1 something wonders, 1 seen.
+func alert()->float:
+	var out=0.
+	for z in list:
+		if z.heat>0. and z.sees:return 1.
+		if z.heat<=0.:out=maxf(out,minf(.99,z.wary))
+	return out
 
 func mind(z:Dictionary,p:Vector2):
 	var d=z.p.distance_to(p)
 	var was=z.sees
 	z.sees=life.over=="" and sees(z,p,d)
+	if z.heat<=0. and z.mood=="idle":
+		# Whoever keeps low has a moment before it makes out what moves there.
+		if z.sees:
+			z.wary+=.3*slow_look(d)
+			if z.wary<1.:
+				z.sees=false
+				z.turn=NAN
+				z.wait=maxf(z.wait,1.5)
+				z.aim=lerp_angle(z.yaw,Vector2.UP.angle_to(p-z.p),.5)
+		else:z.wary=maxf(0.,z.wary-.09)
 	if z.sees:
+		z.wary=1.
 		z.goal=p
 		z.heat=16.
 		z.hits=0
@@ -585,6 +624,7 @@ func step(dt:float):
 	if life.haste>30.:return
 	holding=0
 	chasing=0
+	stealing(dt,p)
 	if not list.is_empty():ways(dt)
 	var frame=Engine.get_physics_frames() if not at_once else int(clock*60.)
 	var crowd_={}
@@ -629,6 +669,15 @@ func step(dt:float):
 			if z.mood!="down":best=minf(best,z.p.distance_to(p))
 		if best<26.:groan(.5*(1.-best/28.),dice.randf_range(.86,1.12))
 
+# Creeping past those who do not know of him is what teaches it.
+func stealing(dt:float,p:Vector2):
+	if not life.low or game.walker.going<.3:return
+	var near=false
+	for z in list:
+		if z.heat>0. and z.sees:return
+		near=near or z.heat<=0. and z.p.distance_squared_to(p)<330.
+	if near:life.skills.practise("sneak",dt/75.)
+
 func groan(gain:float,rate:float):
 	game.fx.play_sound("groan%d"%dice.randi_range(0,2),gain,rate)
 
@@ -660,6 +709,9 @@ func go(z:Dictionary,dt:float,p:Vector2):
 	var k=KIND[z.kind]
 	if not z.climb.is_empty():
 		climb(z,dt)
+		return
+	if not z.vault.is_empty():
+		vault(z,dt)
 		return
 	match z.mood:
 		"reel":
@@ -794,7 +846,10 @@ func course(z:Dictionary,p:Vector2,d:float)->Vector2:
 				return Vector2.ZERO
 			var k=gate(q,-1.)
 			if k>=0:
-				if house.is_open(k):return (house.to_world(Vector2(house.ways[k].x,house.ways[k].z+.9))-z.p).normalized()
+				if k>=house.WIN and house.passable(k):
+					z.vault=[k,1.,0.]
+					return Vector2.ZERO
+				if house.passable(k):return (house.to_world(house.gap(k).at+house.gap(k).n*.9)-z.p).normalized()
 				at_door(z,k)
 				return Vector2.ZERO
 		if z.sees and d<1.6:return (p-z.p).normalized()
@@ -829,7 +884,10 @@ func course(z:Dictionary,p:Vector2,d:float)->Vector2:
 	if house.inside or house.ready_ and house.off(house.s,z.goal)<0.:
 		var k=gate(house.to_own(z.p),1.)
 		if k>=0:
-			if house.is_open(k):return (house.to_world(Vector2(house.ways[k].x,house.ways[k].z-.9))-z.p).normalized()
+			if k>=house.WIN and house.passable(k):
+				z.vault=[k,-1.,0.]
+				return Vector2.ZERO
+			if house.passable(k):return (house.to_world(house.gap(k).at-house.gap(k).n*.9)-z.p).normalized()
 			at_door(z,k)
 			return Vector2.ZERO
 	if z.goal.distance_to(p)<4. and outer!=null and outer.index(z.p)>=0:
@@ -853,16 +911,24 @@ func course(z:Dictionary,p:Vector2,d:float)->Vector2:
 # The way in or out it stands at: side 1 outside, -1 inside. -1 when at none.
 func gate(q:Vector2,side:float)->int:
 	var house=life.house
-	for k in house.ways.size():
-		var o=house.ways[k]
-		if absf(q.x-o.x)<o.w*.5+.15 and (q.y-o.z)*side>-.3 and (q.y-o.z)*side<1.15:return k
-	return -1
+	var shut=-1
+	var free=false
+	for g in house.gaps:
+		var out=(q-g.at).dot(g.n)*side
+		var along=absf((q-g.at).dot(g.n.orthogonal()))
+		var open=house.passable(g.id)
+		free=free or open
+		if out<-.3 or out>1.15 or along>g.w*.5+.15:continue
+		if open or not g.window:return g.id
+		if along<g.w*.4:shut=g.id
+	# While there is an open way in nobody beats on glass.
+	return -1 if free else shut
 
 func at_door(z:Dictionary,k:int):
 	z.mood="bang"
 	z.stay=1.25
 	z.what=["door",k,life.house.key_of(life.house.s)]
-	z.aim=Vector2.UP.angle_to((life.house.to_world(Vector2(life.house.ways[k].x,life.house.ways[k].z))-z.p))
+	z.aim=Vector2.UP.angle_to((life.house.to_world(life.house.gap(k).at)-z.p))
 	play(z,"bang")
 
 # The built piece between two points.
@@ -878,6 +944,41 @@ func between(a:Vector2,b:Vector2):
 			least=d
 			best=k
 	return best
+
+# Over a sill, in or out; every other one falls on its face on the far side.
+func vault(z:Dictionary,dt:float):
+	var house=life.house
+	var g=house.gap(z.vault[0]) if house.ready_ else {}
+	if g.is_empty():
+		z.vault=[]
+		return
+	z.vault[2]=minf(1.,z.vault[2]+dt/1.9)
+	var t=z.vault[2]
+	var from=g.out if z.vault[1]<0. else g.in
+	var to=g.in if z.vault[1]<0. else g.out
+	z.p=house.to_world(from.lerp(to,t))
+	z.y=house.s.y+Plans.FLOOR*(t if z.vault[1]<0. else 1.-t)+.8*sin(PI*t)
+	z.yaw=Vector2.UP.angle_to((to-from).rotated(house.s.yaw))
+	z.aim=z.yaw
+	play(z,KIND[z.kind].hunt)
+	z.t=fposmod(z.t+dt*.5,1.)
+	if t<1.:return
+	z.vault=[]
+	z.y_at=Vector2.INF
+	settle_floor(z)
+	if dice.randf()<.5:topple(z,(to-from).rotated(house.s.yaw).normalized())
+
+# Struck while it hangs over the sill: back to the nearer side.
+func off_sill(z:Dictionary):
+	if z.vault.is_empty():return
+	var g=life.house.gap(z.vault[0])
+	z.vault=[]
+	if g.is_empty():return
+	var a=life.house.to_world(g.in)
+	var b=life.house.to_world(g.out)
+	z.p=a if z.p.distance_to(a)<z.p.distance_to(b) else b
+	z.y_at=Vector2.INF
+	settle_floor(z)
 
 # Up or down the stairs, three seconds long.
 func climb(z:Dictionary,dt:float):
@@ -942,7 +1043,7 @@ func beat(z:Dictionary,dt:float):
 	var over_=true
 	match z.what[0]:
 		"door":
-			if life.house.ready_ and life.house.key_of(life.house.s)==z.what[2] and not life.house.is_open(z.what[1]):over_=life.house.pound(z.what[1],1./DOOR_HITS)
+			if life.house.ready_ and life.house.key_of(life.house.s)==z.what[2] and not life.house.passable(z.what[1]):over_=life.house.pound(z.what[1],1./DOOR_HITS)
 		"piece":
 			if life.builds.pieces.has(z.what[1]) and not life.builds.pieces[z.what[1]].open:over_=life.builds.pound(z.what[1],1.)
 		"tower":
@@ -981,6 +1082,7 @@ func wound(z:Dictionary,harm:float,way:Vector2,push:float)->String:
 	return "hit"
 
 func shove(z:Dictionary,way:Vector2,speed:float):
+	off_sill(z)
 	z.mood="reel"
 	z.stay=.7
 	z.turn=way.angle()
@@ -990,6 +1092,7 @@ func shove(z:Dictionary,way:Vector2,speed:float):
 	play(z,"reel")
 
 func topple(z:Dictionary,way:Vector2):
+	off_sill(z)
 	z.climb=[]
 	z.mood="down"
 	z.stay=dice.randf_range(2.2,4.2)

@@ -95,6 +95,8 @@ var atlas=preload("res://drive/atlas.gd").new()
 # What is being done: {"do","text","secs","left","arg"}.
 var doing={}
 var resting:=false
+# Keeping low so as not to be noticed.
+var low:=false
 var fainted:=false
 # Why it ended, and the seconds since.
 var over:=""
@@ -172,6 +174,9 @@ func fire_near()->float:
 	if not on:return 0.
 	var k=fires.nearest(here(),16.,true)
 	return 0. if k<0 else clampf(fires.list[k].heat,.2,1.)*(1.-smoothstep(1.5,16.,fires.list[k].p.distance_to(here())))
+
+func crouch(down:bool):
+	low=down and home.is_empty() and not swimming and not driving() and not body.asleep
 
 # Behind walls, out of sight. A lean-to is open: who lies in it is seen.
 func hidden()->bool:
@@ -442,7 +447,7 @@ func pack()->Dictionary:
 	return {"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"home":home,"body":body.pack(),"bag":bag,
 		"fires":fires.list,"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,"wick":wick,
-		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"story":story.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"floor":house.floor_ if house.inside else -1}
+		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"story":story.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1}
 
 func unpack(from:Dictionary):
 	time=from.time
@@ -467,6 +472,7 @@ func unpack(from:Dictionary):
 	builds.unpack(from.get("builds",{}))
 	works.chipped=from.get("chipped",{})
 	house.doors=from.get("doors",{})
+	house.fits=from.get("fits",{})
 	cars.unpack(from.get("cars",{}))
 	wild.unpack(from.get("wild",{}))
 	hunt.unpack(from.get("hunt",{}))
@@ -1097,7 +1103,7 @@ func list_crafts()->Array:
 	return out
 
 # Seconds and pose of each piece of work.
-const WORK:={"frisk":[2.6,"kneel"],"fix":[7.,""],"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
+const WORK:={"vault":[1.5,""],"smash":[1.1,""],"shards":[2.6,""],"curtain":[2.6,""],"nailup":[3.6,""],"unboard":[3.,""],"frisk":[2.6,"kneel"],"fix":[7.,""],"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
 	"search":[4.,""],"force":[5.,""],"boil":[10.,"kneel"],"tea":[9.,"kneel"],"roast":[7.,"kneel"],"broth":[9.,"kneel"],"boil_salt":[10.,"kneel"],"stew":[11.,"kneel"],"bake":[8.,"kneel"],"water":[2.4,""],"pour":[1.8,""],"grab":[.9,"kneel"],"noose":[1.4,""],"slay":[2.4,"kneel"],"fodder":[2.,""],"pull":[1.5,""],"refuel":[2.6,"kneel"],"cell":[2.4,"kneel"],"eggs":[1.8,"kneel"],"muck":[3.,""],"salt":[5.,"kneel"],
 	"hang":[4.,""],"unhang":[3.,""],"unrack":[4.,""],"empty":[1.6,"kneel"],"unset":[2.,"kneel"],"pluck":[.6,""],"trap":[4.,"kneel"],"dressing":[8.,"kneel"],
 	"tune":[2.6,""],"call":[3.,""],"aboard":[1.6,""],"stay":[1.2,""],"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"wash":[3.,"kneel"],"clean":[2.4,""],"poultice":[3.2,""],"oil":[2.6,""],"splint":[5.,"kneel"],"charge":[5.,"kneel"],"uncharge":[3.4,"kneel"],"rake":[2.6,"kneel"],"wrap":[3.6,""],"tear":[2.4,""]}
@@ -1195,6 +1201,12 @@ func start(what:String,arg=null,text:=""):
 			house.use_door(arg)
 			offers=find_offers()
 			return
+		"sash","drape":
+			stop()
+			if what=="sash":house.use_sash(arg)
+			else:house.use_curtain(arg)
+			offers=find_offers()
+			return
 		"couch":
 			var bed=house.lying(arg)
 			soft_bed=Loot.BEDS[house.things()[arg].k][2]
@@ -1253,6 +1265,15 @@ func start(what:String,arg=null,text:=""):
 	elif what=="eat" and Items.DEF[arg.id].has("tin"):secs=6.
 	secs/=body.grip()
 	if Skills.DEED.has(what):secs*=skills.ease(Skills.DEED[what][0])
+	if what=="vault":
+		var g=house.gap(arg)
+		if g.is_empty() or not house.passable(arg):return
+		var way=[g.in,g.out] if house.inside else [g.out,g.in]
+		if house.inside and game.walker.inside(house.to_world(g.out),.3):
+			say("Dışarısı kapalı, buradan çıkılmaz")
+			return
+		over_sill=[house.to_world(way[0]),house.to_world(way[1])]
+		low=false
 	doing={"do":what,"arg":arg,"text":text,"secs":secs,"left":secs}
 	resting=false
 	if home.is_empty():game.walker.motion.stance=how[1]
@@ -1261,13 +1282,40 @@ func start(what:String,arg=null,text:=""):
 		"eat","dose":m.act("eat",secs)
 		"sip":m.act("drink",secs)
 		"drink":game.fx.play_sound("gulp",.5)
-		"search","rummage","frisk","fix","force","break","wear","off","clean","wrap","poultice","oil","splint","tear":m.act("work",secs)
+		"search","rummage","frisk","fix","force","break","wear","off","clean","wrap","poultice","oil","splint","tear","shards","curtain","unboard":m.act("work",secs)
+		"smash":m.act("push",.45)
+		"nailup":m.act("hew",secs)
 	if what in ["force","break"]:
 		game.fx.play_sound("wood",.35,.8)
 		sound(here(),30.)
 
+# Where a climb through a window begins and ends.
+var over_sill=[]
+func astride()->bool:
+	return not over_sill.is_empty() and doing.get("do","")=="vault"
+
+# Along the way through the window; the walls do not count.
+func over_the_sill():
+	var t=1.-doing.left/doing.secs
+	var walker=game.walker
+	walker.hero.p=over_sill[0].lerp(over_sill[1],t)
+	walker.face((over_sill[1]-over_sill[0]).normalized())
+	walker.velocity=Vector2.ZERO
+	walker.motion.low=1.
+	walker.lift=house.height+.75*sin(PI*clampf(t,0.,1.))
+	walker.pose()
+
+func off_the_sill():
+	var p=over_sill[1] if doing.left<doing.secs*.5 else over_sill[0]
+	over_sill=[]
+	game.walker.hero.p=p
+	house.step(0.,p)
+	game.walker.pose()
+	at=p
+
 func stop():
 	if doing.is_empty() and not resting:return
+	if astride():off_the_sill()
 	if doing.has("job"):works.leave_off()
 	doing={}
 	resting=false
@@ -1397,6 +1445,27 @@ func finish():
 				say("Kapı onarıldı ve kapandı")
 				game.fx.play_sound("wood",.5,1.1)
 			offers=find_offers()
+		"vault":
+			var o=house.state(arg)
+			if o.get("broken",false) and not o.get("clear",false) and dice.randf()<(.2 if body.worn.get("hands")!=null else .45):
+				body.hurt("leg_l" if dice.randf()<.5 else "arm_r","cut" if dice.randf()<.5 else "scratch",.35)
+				tear_at("leg_l",.05)
+				say("Kırık cam seni kesti",5.)
+			sense=0.
+		"smash":
+			house.smash(arg)
+			sound(here(),45.)
+			if fight.arms().is_empty() and dice.randf()<(.08 if body.worn.get("hands")!=null else .4):
+				body.hurt("arm_r","cut",.35)
+				say("Cam elini kesti")
+			offers=find_offers()
+		"shards":
+			house.touch(arg).clear=true
+			game.fx.play_sound("shards",.15,1.4)
+			offers=find_offers()
+		"curtain":house.hang_curtain(arg)
+		"nailup":house.board(arg)
+		"unboard":house.unboard(arg)
 		"break":
 			game.fx.play_sound("wood",.7,.75)
 			game.fx.play_sound("panel",.4,.7)
@@ -1944,14 +2013,17 @@ func step(dt:float,stick:Vector2,quick:bool):
 	if angling.stage!="":haste=goal
 	wade(dt)
 	if stick.length()>.25 and not body.asleep:
-		if home.is_empty():stop()
+		if home.is_empty():
+			if not astride():stop()
 		elif in_lean() and stick.length()>.6 and doing.is_empty():step_out()
 	var free=home.is_empty() and doing.is_empty() and not body.asleep and not resting and m.weight.lie+m.weight.sit<.4
 	var logs=Items.burden(bag)
-	var run=quick and logs<=0. and wet_to<.25 and not hunt.aiming and angling.stage=="" and not body.winded and body.breath>body.SPENT and body.leg()<.55
+	if low and (swimming or body.asleep or resting or not home.is_empty()):low=false
+	var run=quick and not low and logs<=0. and wet_to<.25 and not hunt.aiming and angling.stage=="" and not body.winded and body.breath>body.SPENT and body.leg()<.55
 	var carried=load_share()
 	if home.is_empty():
-		walker.step(dt,game,stick if free and angling.stage=="" else Vector2.ZERO,run,body.able()*(1.-.3*carried)*maxf(.35,1.-.22*logs)*(.5 if hunt.aiming else 1.)*stroke()*fight.freedom()*(body.sprint_left() if run else 1.))
+		walker.step(dt,game,stick if free and angling.stage=="" else Vector2.ZERO,run,body.able()*(1.-.3*carried)*maxf(.35,1.-.22*logs)*(.5 if hunt.aiming else 1.)*(.56+.16*skills.share("sneak") if low else 1.)*stroke()*fight.freedom()*(body.sprint_left() if run else 1.))
+		if astride():over_the_sill()
 		at=walker.hero.p
 	else:walker.going=0.
 	if swimming:struggle(dt)
@@ -2148,6 +2220,7 @@ func show_body(dt:float):
 	m.limp=body.limp()
 	m.sling=smoothstep(.45,.6,body.arm())
 	game.walker.carry=works.in_hand() if not swimming else ""
+	m.low=1. if low or astride() else 0.
 	m.aim=1. if hunt.aiming else 0.
 	if hunt.arm!="":m.arm=hunt.arm
 	m.pull=hunt.pull

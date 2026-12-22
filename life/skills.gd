@@ -12,7 +12,8 @@ const WHAT:={
 	"cook":["Aşçılık","Yemek doyurur ve geç bozulur"],
 	"motor":["Motorculuk","Parça çabuk sökülür, takılır"],
 	"fight":["Dövüş","Vuruş ağırlaşır, nefes yeter"],
-	"care":["İlk yardım","Yara temiz sarılır, çabuk kapanır"]}
+	"care":["İlk yardım","Yara temiz sarılır, çabuk kapanır"],
+	"sneak":["Gizlilik","Zombi ve hayvan seni geç fark eder"]}
 # Hours of practice behind each step.
 const STEPS:=[2.,5.,9.,15.,23.,33.,46.,62.,80.,100.]
 # Which work teaches what.
@@ -20,7 +21,7 @@ const JOB:={"fell":"wood","limb":"wood","strip":"wood","grub":"wood","craft":"cr
 	"mechanic":"motor","skin":"hunt","rack":"cook","till":"farm","sow":"farm","weed":"farm","water":"farm","reap":"farm","manure":"farm","grind":"cook","trough":"build","shear":"farm","milk":"farm","mow":"farm","service":"motor","relay":"motor","sew":"craft","hone":"craft","unmake":"craft"}
 # Quick things, in hours of practice.
 const DEED:={"roast":["cook",.3],"broth":["cook",.4],"tea":["cook",.1],"boil":["cook",.05],"salt":["cook",.3],"stew":["cook",.6],"bake":["cook",.6],
-	"trap":["hunt",.3],"empty":["hunt",.3],"wash":["care",.4],"clean":["care",.5],"wrap":["care",.7],"dressing":["care",.2],"dose":["care",.2],"poultice":["care",.4],"oil":["care",.3],"splint":["care",.6],"fix":["build",.3],"charge":["craft",.3]}
+	"trap":["hunt",.3],"empty":["hunt",.3],"wash":["care",.4],"clean":["care",.5],"wrap":["care",.7],"dressing":["care",.2],"dose":["care",.2],"poultice":["care",.4],"oil":["care",.3],"splint":["care",.6],"fix":["build",.3],"nailup":["build",.15],"charge":["craft",.3]}
 # A book takes this long, and gives as much as this many hours would.
 const PAGES:=4.
 const LESSON:=6.

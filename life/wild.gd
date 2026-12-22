@@ -276,6 +276,7 @@ func loudness()->float:
 	var v=walker.going
 	var out=3.+3.4*v*v if v>.15 else 2.
 	if v>2.9:out=62.
+	elif life.low:out=1.2+1.3*v*v*(1.-.5*life.skills.share("sneak")) if v>.15 else 1.
 	if life.doing.has("job"):out=maxf(out,55. if life.doing.do in ["fell","limb","grub","quarry"] else 22.)
 	if life.driving():out=150. if life.cars.driving.on else 40.
 	out=maxf(out,din)
@@ -297,6 +298,7 @@ func notice(a:Dictionary,p:Vector2)->float:
 	if a.neck<-.3:sight*=.7
 	sight*=.45 if game.walker.going<.15 and not life.driving() else clampf(.6+game.walker.going*.2,.6,1.15)
 	sight*=1.-.35*life.canopy
+	if life.low:sight*=.7-.2*life.skills.share("sneak")
 	if life.hidden() and not life.driving():sight=0.
 	var sound=loudness()*w.hear
 	var scent=0.
