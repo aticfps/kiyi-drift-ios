@@ -21,6 +21,7 @@ Solda yuvarlak bir harita durur; dokununca bütün ekranı kaplar ve oyun bekler
 - Karakter eşyasız başlar. `life/works.gd` uzun el işlerini yürütür: çakmaktaşından bıçak ve balta yontma, ottan ip, ateş çubuğu, meşale, ağaç kesme ve doğrama, dal kırma, eğreti barınak. İş oyun saatiyle ölçülür (20 cm'lik gövde taş baltayla yarım saatten uzun sürer), sürerken zaman hızlanır; yarım kalan kesik gövdede durur. Kesilen ağacın kütüğü kalır, on gün sonra yerinde fidan çıkar, otuz dört günde büyür.
 - **ÇÖMEL** düğmesiyle sessizce yürünür; farkında olmayan zombiye arkadan tek vuruş yeter. Bulunan evlerin pencerelerinden girilir, kapı ve pencerelere tahta çakılır, perde çekilir (`life/indoors.gd`, `life/fittings.gd`).
 - `life/person.gd` kişiyi tutar: meslek, özellikler, görünüş, zorluk; `life/maker.gd` seçim ekranını, `life/lesson.gd` ilk adımları çizer.
+- `life/folk.gd` başka insanları tutar: kamplar, takas, yardım, haydutlar; `life/talk.gd` konuşma ve takas ekranını çizer.
 - `life/mind.gd` ruh hâlini tutar: panik, stres, can sıkıntısı, mutsuzluk; nedenleri ve çareleri VÜCUT panelinde yazar.
 - `life/shelter.gd` barınağı kurar: çatısı kapandıkça yağmur ve rüzgâr kesilir, önündeki ateşin ısısını geri yansıtır, zamanla ve fırtınada seyrelir.
 - `life/cards.gd` YAP ve ÇANTA ekranlarıdır: sayfalar, liste ve seçilenin kartı. Bazı tarifler çalışma masası ister; masa başında yakındaki sandık ve yığınlar da sayılır. Yapıların küçük resimleri `art/builds.png` içindedir, `tests/icons.gd` onları oyunun modellerinden çizer.

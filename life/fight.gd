@@ -68,6 +68,23 @@ func arms()->Array:
 
 # --- Blows ------------------------------------------------------------------------------
 
+# The dead, and whoever else is after him.
+func foes()->Array:
+	return life.undead.list+life.folk.list.filter(func(z):return life.folk.hostile(z) or z.hit)
+
+func of(z:Dictionary):
+	return life.folk if z.has("folk") else life.undead
+
+func before(p:Vector2,aim:Vector2,reach:float,gap:=1.1):
+	var a=life.undead.before(p,aim,reach,gap)
+	var b=life.folk.before(p,aim,reach,gap)
+	if a==null or b==null:return a if b==null else b
+	return a if a.p.distance_to(p)<=b.p.distance_to(p) else b
+
+func met(from:Vector3,to:Vector3)->Array:
+	var a=life.undead.met(from,to)
+	return a if not a.is_empty() else life.folk.met_by(from,to)
+
 func strength()->float:
 	var b=life.body
 	return b.grip()*life.person.k("harm")*lerpf(.45,1.,smoothstep(0.,.35,b.breath/maxf(.2,b.lung_room())))*(1.-.25*b.tired_out())
@@ -79,7 +96,7 @@ func strike():
 	var w=HAND[id]
 	var p=life.here()
 	var way=game.walker.hero.aim
-	var z=life.undead.before(p,way,w.reach+.5,2.2)
+	var z=before(p,way,w.reach+.5,2.2)
 	if z!=null:way=(z.p-p).normalized()
 	else:
 		var a=life.wild.quarry(p,way,w.reach+1.2)
@@ -96,14 +113,18 @@ func strike():
 func land():
 	var w=HAND[blow.id]
 	var p=life.here()
-	var z=life.undead.before(p,blow.way,w.reach,1.15)
+	var z=before(p,blow.way,w.reach,1.15)
+	if z==null:
+		var other=life.folk.before(p,blow.way,w.reach,.7,true)
+		if other!=null and life.folk.threatened(other):z=other
+		elif other!=null:return
 	if z==null:
 		if life.hunt.stab(blow.way,w.reach+.5,w.harm*strength()):life.hunt.dull(blow.id,w.dull)
 		return
 	hit(z,w,1.)
 	life.hunt.dull(blow.id,w.dull)
 	if w.wide<=0.:return
-	for o in life.undead.list.duplicate():
+	for o in foes():
 		if is_same(o,z) or o.floor!=z.floor or o.p.distance_to(p)>w.reach or absf(blow.way.angle_to(o.p-p))>.95:continue
 		hit(o,w,w.wide)
 		return
@@ -119,19 +140,19 @@ func hit(z:Dictionary,w:Dictionary,share:float)->String:
 	game.fx.play_sound(w.sound,.4,.9)
 	life.wild.din=maxf(life.wild.din,3. if quiet else 14.)
 	var was=z.p
-	var how=life.undead.wound(z,harm,(z.p-life.here()).normalized(),w.push*share*strength())
+	var how=of(z).wound(z,harm,(z.p-life.here()).normalized(),w.push*share*strength())
 	life.skills.practise("fight",.12)
 	if quiet:
 		life.skills.practise("sneak",.35)
 		if how=="dead":life.say("Sessizce indirdin",3.)
-	if how=="dead":fallen(was)
+	if how=="dead" and not z.has("folk"):fallen(was)
 	return how
 
 # One within reach that knows nothing of him, for the word on the button.
 func mark()->bool:
 	if not life.low or not HAND.has(life.hunt.arm):return false
 	var p=life.here()
-	var z=life.undead.before(p,game.walker.hero.aim,HAND[life.hunt.arm].reach+.4,1.4)
+	var z=before(p,game.walker.hero.aim,HAND[life.hunt.arm].reach+.4,1.4)
 	return z!=null and life.undead.unaware(z,p)
 
 func fallen(_p:Vector2):
@@ -147,7 +168,7 @@ func close()->String:
 	var p=life.here()
 	var lying=false
 	var floor_=life.house.floor_ if life.house.inside else -1
-	for z in life.undead.list:
+	for z in foes():
 		if z.floor!=floor_:continue
 		var d=z.p.distance_to(p)
 		if d<2.3 and not (z.mood=="down" or z.low):return "push"
@@ -163,7 +184,7 @@ func shove():
 	if what=="stomp":
 		var z=null
 		var least=1.4
-		for o in life.undead.list:
+		for o in foes():
 			if o.p.distance_to(p)<least:
 				least=o.p.distance_to(p)
 				z=o
@@ -174,24 +195,24 @@ func shove():
 		life.body.breath=maxf(0.,life.body.breath-.06)
 		var hard=.36 if Items.DEF.get(life.body.worn.get("feet",{}).get("id",""),{}).get("cut","") in ["boots","rubber"] else .24
 		game.fx.play_sound("hack",.55,.85)
-		if life.undead.wound(z,hard*k*life.dice.randf_range(.8,1.3),(z.p-p).normalized(),0.)=="dead":fallen(z.p)
+		if of(z).wound(z,hard*k*life.dice.randf_range(.8,1.3),(z.p-p).normalized(),0.)=="dead" and not z.has("folk"):fallen(z.p)
 		return
 	rest=.8/lerpf(.6,1.,k)
 	life.body.breath=maxf(0.,life.body.breath-.075)
-	var n=life.undead.nearest(p,2.4)
+	var n=before(p,Vector2.UP,2.4,9.)
 	var way=game.walker.hero.aim if n==null else (n.p-p).normalized()
 	game.walker.face(way)
 	game.walker.motion.act("push",.45)
 	game.fx.play_sound("rustle",.35,1.2)
 	var caught=0
-	for z in life.undead.list.duplicate():
+	for z in foes():
 		if z.floor!=(life.house.floor_ if life.house.inside else -1) or z.mood in ["down","rise"]:continue
 		var to=z.p-p
 		if to.length()>PUSH_REACH or absf(way.angle_to(to))>1.25 and z.mood!="grab":continue
 		caught+=1
 		# The more of them, the less each one feels it.
-		if life.dice.randf()<.42*k/sqrt(caught):life.undead.topple(z,to.normalized())
-		else:life.undead.shove(z,to.normalized(),lerpf(1.6,3.2,k)/sqrt(caught))
+		if life.dice.randf()<.42*k/sqrt(caught):of(z).topple(z,to.normalized())
+		else:of(z).shove(z,to.normalized(),lerpf(1.6,3.2,k)/sqrt(caught))
 	if caught>0:game.fx.play_sound("thud",.5)
 
 # --- Guns -------------------------------------------------------------------------------
@@ -240,7 +261,7 @@ func fire(way:Vector2,steady:float):
 # Along the line until something stops it.
 func trace(p:Vector2,aim:Vector2,g:Dictionary,told:Dictionary):
 	var solids=life.hunt.in_way(p,aim,g.far) if not life.house.inside else []
-	var mark=life.undead.before(p,aim,g.far,.2)
+	var mark=before(p,aim,g.far,.2)
 	var high=L.y(p)+game.walker.lift+1.35
 	var slope=0.
 	if mark!=null:slope=(mark.y+(.25 if mark.mood=="down" or mark.low else 1.35)-high)/maxf(.6,mark.p.distance_to(p))
@@ -250,10 +271,10 @@ func trace(p:Vector2,aim:Vector2,g:Dictionary,told:Dictionary):
 	var from=Vector3(p.x+aim.x*.3,high,p.y+aim.y*.3)
 	for k in ceili(g.far):
 		var to=from+Vector3(aim.x,slope,aim.y)
-		var z=life.undead.met(from,to)
+		var z=met(from,to)
 		if not z.is_empty() and z[0].floor==(life.house.floor_ if life.house.inside else -1):
 			var harm=g.harm*life.dice.randf_range(.8,1.3)*(2.2 if z[2] else 1.)*(1.-.4*k/g.far)
-			if life.undead.wound(z[0],harm,aim,.35)=="dead":fallen(z[0].p)
+			if of(z[0]).wound(z[0],harm,aim,.35)=="dead" and not z[0].has("folk"):fallen(z[0].p)
 			return
 		var hit=life.wild.met(from,to)
 		if not hit.is_empty():

@@ -424,6 +424,7 @@ func act(at:Vector2,text:String,sub:="",icon=null,col:=TEAL,down:=false):
 		icon.call(at+Vector2(0,-17))
 		y+=9.
 	label(at+Vector2(0,y),text,fit(text,17 if icon==null else 15,78),ink,true)
+	if sub.length()>17:sub=sub.substr(0,16).strip_edges()+"…"
 	if sub!="":label(at+Vector2(0,y+15),sub,fit(sub,11,64),INK if down else WHITE,true)
 
 # A small round button with its name under it.

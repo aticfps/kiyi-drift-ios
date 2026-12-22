@@ -61,6 +61,8 @@ var angling=Angling.new()
 var larder=Larder.new()
 var undead=Undead.new()
 var fight=Fight.new()
+# Others who are still alive.
+var folk=preload("res://life/folk.gd").new()
 # Beds, seeds and harvests.
 var farm=Farm.new()
 # Hens and sheep of one's own.
@@ -136,7 +138,7 @@ func setup(to):
 	house.setup(self)
 	add_child(cars)
 	cars.setup(self)
-	for part in [wild,hunt,angling,larder,undead,farm,stock,power,story,stations]:
+	for part in [wild,hunt,angling,larder,undead,folk,farm,stock,power,story,stations]:
 		add_child(part)
 		part.setup(self)
 	fight.setup(self)
@@ -274,7 +276,7 @@ func blank():
 	builds.clear()
 	house.clear()
 	cars.clear()
-	for part in [wild,hunt,angling,larder,undead,fight,skills,lesson,mind,stock,power,story,stations]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,folk,fight,skills,lesson,mind,stock,power,story,stations]:part.clear()
 	upstairs=-1
 
 func leave():
@@ -291,7 +293,7 @@ func leave():
 	builds.clear()
 	house.clear()
 	cars.leave()
-	for part in [wild,hunt,angling,larder,undead,fight,stock,power,story]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,folk,fight,stock,power,story]:part.clear()
 	swimming=false
 	game.walker.reach=.5
 	game.walker.swims=false
@@ -477,7 +479,7 @@ func lasted()->String:
 func pack()->Dictionary:
 	forage.prune()
 	return {"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"home":home,"body":body.pack(),"bag":bag,
-		"fires":fires.list,"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,
+		"fires":fires.list.filter(func(f):return not f.has("camp")),"folk":folk.pack(),"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,"wick":wick,
 		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1}
 
@@ -515,6 +517,7 @@ func unpack(from:Dictionary):
 	skills.unpack(from.get("skills",{}))
 	if from.has("skills") and not from.skills.has("made"):credit()
 	person.unpack(from.get("person",{}))
+	folk.unpack(from.get("folk",{}))
 	known()
 	mind.unpack(from.get("mind",{}))
 	lesson.unpack(from.get("lesson",-1))
@@ -872,6 +875,7 @@ func find_offers()->Array:
 			out.append(offer("drink","İÇ","Pınar","spring"))
 			if vessel() or Items.count(bag,"dirty_water")>0 or room_in_bucket():out.append(offer("fill","DOLDUR","Şişe","spring"))
 		else:out.append(offer("pick","TOPLA",Forage.WHAT[f[0]].name,f))
+	out.append_array(folk.offers(p))
 	out.append_array(story.offers(p))
 	out.append_array(hunt.offers(p))
 	out.append_array(house.offers(p))
@@ -1196,6 +1200,11 @@ func start(what:String,arg=null,text:=""):
 			return
 		"haul":
 			haul(arg)
+			return
+		"yield":
+			stop()
+			folk.yield_all(arg)
+			offers=find_offers()
 			return
 		"letter":
 			story.read_letter(arg)
@@ -2009,6 +2018,9 @@ func sleep():
 	if body.tired<.3:
 		say("Uykun yok")
 		return
+	if folk.hostile_near():
+		say("Haydutlar yakındayken uyuyamazsın")
+		return
 	if undead.awake_near():
 		say("Zombiler çok yakın, uyuyamazsın")
 		return
@@ -2091,6 +2103,8 @@ func step(dt:float,stick:Vector2,quick:bool):
 	power.step(dt)
 	story.tick(dt)
 	undead.step(dt)
+	if over!="":return
+	folk.step(dt)
 	if over!="":return
 	hunt.step(dt)
 	fight.step(dt)
@@ -2186,6 +2200,7 @@ func feel():
 	game.walker.extra.append_array(cars.discs(here()))
 	game.walker.extra.append_array(larder.discs())
 	game.walker.extra.append_array(story.discs(here()))
+	game.walker.extra.append_array(folk.discs(here()))
 	dry=0. if up_high() else (1. if house.inside else builds.cover_at(here()))
 	var walls=builds.room_at(here())
 	indoors=0. if walls.is_empty() or up_high() else walls.closed*walls.roofed
@@ -2209,6 +2224,7 @@ func live(h:float):
 	story.hours(h)
 	wild.night(h)
 	undead.hours(h)
+	folk.hours(h)
 	mind.hours(h)
 	if body.asleep:body.rest(h*mind.slumber(),bed())
 	for e in body.tick(h,around(),watts()):
@@ -2302,6 +2318,7 @@ func draw(dt:float):
 	stations.draw(dt)
 	hunt.draw()
 	undead.draw(dt)
+	folk.draw(dt)
 	angling.draw()
 	var marks=PackedVector4Array()
 	marks.resize(6)
@@ -2328,6 +2345,7 @@ func redraw_heaps():
 		heaps[q.p]=node
 		if q.has("who"):
 			var f=Figure.new()
+			if q.has("look"):Person.colour(f,q.look)
 			f.build(node,q.who)
 			node.rotation.y=q.get("turn",0.)
 			var m=Motion.new(f)
@@ -2345,7 +2363,7 @@ func redraw_heaps():
 
 # Materials of the dead lit like everything else.
 func lit()->Array:
-	var out=house.lit()+cars.materials()+wild.lit()+undead.lit()
+	var out=house.lit()+cars.materials()+wild.lit()+undead.lit()+folk.lit()
 	for h in heaps.values():
 		if h.has_meta("figure"):out.append(h.get_meta("figure").material)
 	return out

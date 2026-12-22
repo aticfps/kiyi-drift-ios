@@ -48,13 +48,13 @@ func swatch(row:int,i:int)->Rect2:
 	return Rect2(LEFT+124+i*58,TOP+4+row*50,50,40)
 
 func rule_box(row:int,i:int,n:int)->Rect2:
-	return Rect2(LEFT+164+i*(356./n),TOP+60+row*41,356./n-6,36)
+	return Rect2(LEFT+164+i*(356./n),TOP+52+row*35,356./n-6,32)
 
 func level_box(i:int)->Rect2:
-	return Rect2(LEFT+i*174,TOP,168,52)
+	return Rect2(LEFT+i*174,TOP-2,168,46)
 
 func teach_box()->Rect2:
-	return Rect2(LEFT,TOP+225,WIDE-18,34)
+	return Rect2(LEFT,TOP+228,WIDE-18,32)
 
 # Good ones cost points, bad ones give some: pairs stand side by side.
 static func traits()->Array:

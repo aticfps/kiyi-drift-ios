@@ -5,11 +5,11 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18 TestFlight’ta aktif.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 972 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 1029 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
-- **Yalnız çalışma dalında, main'de ve TestFlight'ta değil:** Güncelleme 12 (malzeme ve eşya çeşidi), 13 (harita), 14 (seviye kilitleri ve mantık hataları), 15 (gizlilik ve ev güçlendirme), 16 (ruh hâli) ve 17 (karakter oluşturma), aşağıda.
+- **Yalnız çalışma dalında, main'de ve TestFlight'ta değil:** Güncelleme 12 (malzeme ve eşya çeşidi), 13 (harita), 14 (seviye kilitleri ve mantık hataları), 15 (gizlilik ve ev güçlendirme), 16 (ruh hâli), 17 (karakter oluşturma) ve 18 (başka insanlar), aşağıda.
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 17'nin içinde ayrıca:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
@@ -18,7 +18,20 @@
 
 1. **Build 18'in telefonda denenmesi.** Oyuncudan ilk dakikanın "en uzun" değerini (Build 16'da 231 ms) ve sık ormanda, gece zombili şehir merkezinde ve fırtınada kare sürelerini iste. Ayak seslerini, bina diplerini ve yeni HUD'u da sor.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
-3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–17 bitti. Oyuncu ikinci listenin (15–22) hepsini sırayla istedi ("Hepsini sıra sıra yapalım"); sıradaki: 18, başka insanlar.
+3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–18 bitti. Oyuncu ikinci listenin (15–22) hepsini sırayla istedi ("Hepsini sıra sıra yapalım"); sıradaki: 19, olaylar.
+
+### Güncelleme 18 — Başka insanlar
+
+- **`life/folk.gd` (`life.folk`):** kamplar tohumdan gelir (`site`, 300 m'lik hücreler, yaklaşık beşte birinde biri var): yalnız, iki kişi, tüccar, haydut. Hayatın başladığı yerlerin 380 m yakınında haydut olmaz, ilk 2 gün hiç çıkmaz. Arama pahalı olduğu için hücreler `scout` ile teker teker önceden hesaplanır; `site` oyun sırasında doğrudan çağrılmamalı.
+- **Kamp:** çadır, tezgâh, oturaklar, ateş. Ateşin kaydında `camp` vardır; kayda ve haritaya yazılmaz. İnsanlar oturur, dolaşır, zombi gelince dövüşür ya da kaçar; ölen geri gelmez.
+- **Konuşma (`life/talk.gd`, `open=="talk"`):** güven 0–1 artar (yardım, hediye, yara sarma, adil takas). Günde bir haber (haydut, tüccar, kamp, şehir) haritaya işaret koyar. Güvenen kişi mesleğini öğretir (bir oyun saati).
+- **Takas:** para yok, her eşyanın değeri var (`value`: yıpranma ve bozulma düşürür, `WORTH` elle ayarlı). Karşıdaki payını ister, güven payı azaltır. Taşıyamayacağını alamazsın.
+- **Haydutlar:** önce durdurup eşya ister (EŞYANI VER en değerlileri verir, sonra bırakırlar); verilmezse saldırırlar. Ağır yaralanan kaçar. Yakındayken uyunmaz. Zorlukta yeni satır: HAYDUT (Yok/Normal/Çok).
+- **Gelenler:** birkaç günde bir gündüz biri gelir (muhtaç, tüccar, haydut). Açıkta uyuyana gece hırsız gelebilir; vurulursa çaldığını düşürür.
+- **Dövüş:** `fight.of(z)`, `foes`, `before`, `met` zombi ile insanı birlikte ele alır. Dost birine ilk vuruş yalnız korkutur, ikincisi o kampı düşman eder. Zombiler yakındaki insana gider (`z.prey`).
+- **Kayıt:** `folk` (tanışılanlar, güven, malları, haritadaki yerler); eski kayıtta yoksa kimseyle tanışılmamıştır.
+- **Testler (`tests/folk.gd`, `PART=folk`):** 57 kontrol; diğer parçalar insansız koşar (`Folk.share=0`). Dört mevsimde ilk gece atlatılıyor. Masaüstü ölçümünde p95 1,95–2,18 ms, en uzun 3,74 ms; bu ölçüm kampsız sürüştür, bir kampta iki kişinin çizimi ayrıca yaklaşık 0,1 ms.
+- **Denenmedi:** telefon; takas fiyatları ve haydut sıklığı oynanarak ayarlanmadı. İnsanlar evlere girmez, araba kullanmaz, arabayla onlara çarpılmaz; konuşma sesi yok.
 
 ### Güncelleme 17 — Karakter oluşturma, zorluk, öğretici
 

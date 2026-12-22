@@ -17,13 +17,13 @@ const Builds=preload("res://life/builds.gd")
 const JOBS:={"fell":["","chop",460.,1.05],"limb":["","hew",400.,1.15],"strip":["","work",240.,0.],"craft":["kneel","knap",150.,.8],
 	"build":["","work",330.,0.],"mend":["","work",280.,0.],"daub":["","work",260.,0.],"raze":["","work",330.,0.],
 	"grub":["","hew",430.,1.2],"dig":["kneel","",300.,0.],"quarry":["","hew",400.,1.3],
-	"mechanic":["","work",240.,0.],"read":["sit","",95.,0.],"enjoy":["sit","",92.,0.],
+	"mechanic":["","work",240.,0.],"read":["sit","",95.,0.],"enjoy":["sit","",92.,0.],"learn":["","work",150.,0.],
 	"sow":["kneel","",210.,0.],"weed":["kneel","",220.,0.],"reap":["kneel","",260.,0.],"manure":["","work",270.,0.],"clear":["","work",250.,0.],
 	"relay":["","work",300.,0.],"service":["kneel","work",240.,0.],"milk":["kneel","",180.,0.],"shear":["kneel","",240.,0.],"mow":["","work",300.,0.],
 	"skin":["kneel","",240.,0.],"sew":["sit","work",100.,0.],"hone":["kneel","work",150.,0.],"unmake":["","hew",330.,1.2],"worms":["kneel","",260.,0.],"rack":["","work",250.,0.],
 	"camp":["","work",280.,0.],"roof":["","work",230.,0.],"bedding":["kneel","",200.,0.],"strike":["","work",240.,0.],"drill":["kneel","drill",430.,1.7]}
 # Nobody does these with a trunk on the shoulder.
-const TWO_HANDS:=["read","enjoy","relay","service","pull","milk","shear","mow","grab","noose","fodder","slay","sow","weed","reap","manure","clear","water","stew","bake","mechanic","skin","worms","rack","hang","unhang","unrack","trap","basket","empty","salt","boil_salt","broth","sew","hone","unmake","charge","uncharge","rake","splint","cast","fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","rummage","break","couch","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
+const TWO_HANDS:=["read","learn","enjoy","relay","service","pull","milk","shear","mow","grab","noose","fodder","slay","sow","weed","reap","manure","clear","water","stew","bake","mechanic","skin","worms","rack","hang","unhang","unrack","trap","basket","empty","salt","boil_salt","broth","sew","hone","unmake","charge","uncharge","rake","splint","cast","fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","rummage","break","couch","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
 const DRILL_HOURS:=.3
 # What gives light in the hand: [how bright, how far, how much rain and wind take from it].
 const LIGHTS:={"torch":[1.75,8.,1.],"oil_lamp":[.95,5.6,3.],"candle":[.7,4.8,5.]}
@@ -453,6 +453,7 @@ func hours_of(what:String,arg)->float:
 		"mechanic":return life.cars.hours_of(arg)
 		"read":return 1./life.body.grip()/life.person.reads()
 		"enjoy":return life.mind.PASTIME[arg.id][0]*life.body.grip()
+		"learn":return 1.
 		"dig":return .3/maxf(1.,power("spade"))
 		"quarry":return .3
 		"build","mend","daub","raze":return life.builds.hours_of(what,arg)
@@ -496,7 +497,7 @@ func start(what:String,arg,text:String):
 	again=0
 	var job=JOBS[what]
 	var hours=hours_of(what,arg)/life.body.grip()*(life.skills.ease(Skills.skill_of(what,arg)) if Skills.JOB.has(what) else 1.)
-	if not what in ["read","enjoy"]:hours*=life.mind.slack()*life.person.k("work")
+	if not what in ["read","enjoy","learn"]:hours*=life.mind.slack()*life.person.k("work")
 	var secs=2.4+9.5*sqrt(hours)
 	var m=game.walker.motion
 	life.doing={"do":what,"arg":arg,"text":text,"secs":secs,"left":secs,"job":true,"pace":maxf(1.,hours*life.HOUR/secs),"watts":job[2],"beat":0.,"every":job[3]}
@@ -655,6 +656,8 @@ func finish(what:String,arg):
 		"milk","shear","mow":life.stock.finish(what,arg)
 		"mechanic":life.cars.finish(arg)
 		"enjoy":life.mind.enjoy(arg)
+		"learn":
+			if not arg.gone:life.folk.taught(arg)
 		"read":
 			var through=life.skills.leaf(arg.about,1.)
 			life.say("Kitabı bitirdin, artık çabuk öğrenirsin" if through else "%%%d okundu"%roundi(100.*life.skills.read[arg.about]/Skills.PAGES),6.)

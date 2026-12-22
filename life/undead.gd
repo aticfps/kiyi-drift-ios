@@ -358,7 +358,7 @@ func hours(h:float):
 # --- What is in the way -----------------------------------------------------------------
 
 func survey(p:Vector2):
-	var now=[game.scene.version,life.builds.version,life.cars.list.size(),life.house.item if life.house.ready_ else null,life.fires.list.size()]
+	var now=[game.scene.version,life.builds.version,life.cars.list.size(),life.house.item if life.house.ready_ else null,life.fires.list.size(),life.folk.version]
 	if now==stops_for and stops_at.distance_squared_to(p)<49.:return
 	stops_for=now
 	stops_at=p
@@ -367,7 +367,7 @@ func survey(p:Vector2):
 	var entries=game.scene.settlement.entries
 	var own=[]
 	for f in life.fires.list:own.append(Vector3(f.p.x,f.p.y,.38))
-	for o in game.scene.solids_near(p,46.)+own+life.shelters.discs()+life.cars.discs(p)+life.larder.discs()+life.story.discs(p):
+	for o in game.scene.solids_near(p,46.)+own+life.shelters.discs()+life.cars.discs(p)+life.larder.discs()+life.story.discs(p)+life.folk.discs(p):
 		if life.house.replaces(o):continue
 		stop(o)
 		if entries.has(o):walls[Vector2i(floori(o.x),floori(o.y))]=true
@@ -572,6 +572,9 @@ func mind(z:Dictionary,p:Vector2):
 				z.wait=maxf(z.wait,1.5)
 				z.aim=lerp_angle(z.yaw,Vector2.UP.angle_to(p-z.p),.5)
 		else:z.wary=maxf(0.,z.wary-.09)
+	# Somebody else is nearer than he.
+	z.prey=life.folk.prey(z.p,15.) if z.floor<0 and not life.folk.list.is_empty() else null
+	if z.prey!=null and d<z.prey.p.distance_to(z.p)*1.3 and z.sees:z.prey=null
 	if z.sees:
 		z.wary=1.
 		z.goal=p
@@ -738,6 +741,7 @@ func go(z:Dictionary,dt:float,p:Vector2):
 		"bang":
 			beat(z,dt)
 			return
+	if z.get("prey")!=null and maul(z,dt):return
 	var d=z.p.distance_to(p)
 	var same=level(z)
 	if z.heat>0. and same and life.over=="" and d<REACH and (z.sees or d<.7):
@@ -789,6 +793,40 @@ func go(z:Dictionary,dt:float,p:Vector2):
 		if not z.low:play(z,"idle",z.t)
 		z.t=fposmod(z.t+dt*.16,1.)
 	settle_floor(z)
+
+# After somebody else. False when there is nobody any more.
+func maul(z:Dictionary,dt:float)->bool:
+	var v=z.prey
+	if v.gone:
+		z.prey=null
+		return false
+	var k=KIND[z.kind]
+	var to=v.p-z.p
+	var d=to.length()
+	z.aim=Vector2.UP.angle_to(to)
+	z.yaw=lerp_angle(z.yaw,z.aim,1.-exp(-dt*3.2))
+	if d<REACH:
+		z.pace=0.
+		play(z,"grab")
+		z.t=fposmod(z.t+dt/1.25,1.)
+		if z.stay<=0.:
+			z.stay=1.25
+			life.folk.bitten(v)
+		return true
+	z.pace=move_toward(z.pace,k.fast*quick(z) if not z.low else .32,dt*3.)
+	var step_=to/d
+	if z.stuck>0.:
+		z.stuck-=dt
+		step_=step_.rotated(1.25*z.side)
+	var moved=slide(z,step_*z.pace*dt)
+	if moved<z.pace*dt*.3 and z.stuck<=0.:
+		z.stuck=dice.randf_range(.5,1.1)
+		z.side=-z.side
+	var clip="crawl" if z.low else k.hunt
+	if z.clip!=clip:play(z,clip)
+	z.t=fposmod(z.t+moved/Husk.STRIDE[clip]/z.size,1.)
+	settle_floor(z)
+	return true
 
 func level(z:Dictionary)->bool:
 	if life.up_high() or life.hidden() and not life.driving():return false

@@ -50,9 +50,10 @@ const RULES:={
 	"dead":["ZOMBİ",[["Yok",{"dead":0.}],["Az",{"dead":.5}],["Normal",{}],["Çok",{"dead":1.7}]]],
 	"goods":["EŞYA",[["Az",{"goods":.6}],["Normal",{}],["Bol",{"goods":1.6}]]],
 	"needs":["AÇLIK, SUSUZLUK",[["Yavaş",{"food":.75,"water":.75}],["Normal",{}],["Hızlı",{"food":1.25,"water":1.25}]]],
+	"rob":["HAYDUT",[["Yok",{"rob":0.}],["Normal",{}],["Çok",{"rob":1.8}]]],
 	"growth":["ÖĞRENME",[["Yavaş",{"learn":.7}],["Normal",{}],["Hızlı",{"learn":1.6}]]]}
-const MIDDLE:={"dead":2,"goods":1,"needs":1,"growth":1}
-const LEVELS:=[["KOLAY",{"dead":1,"goods":2,"needs":0,"growth":2},"Az zombi, bol eşya. Dünyayı tanımak için"],["NORMAL",MIDDLE,"Oyunun kurulduğu denge"],["ZOR",{"dead":3,"goods":0,"needs":2,"growth":1},"Kalabalık, boş dolaplar, çabuk gelen açlık"]]
+const MIDDLE:={"dead":2,"goods":1,"needs":1,"rob":1,"growth":1}
+const LEVELS:=[["KOLAY",{"dead":1,"goods":2,"needs":0,"rob":0,"growth":2},"Az zombi, bol eşya. Dünyayı tanımak için"],["NORMAL",MIDDLE,"Oyunun kurulduğu denge"],["ZOR",{"dead":3,"goods":0,"needs":2,"rob":2,"growth":1},"Kalabalık, boş dolaplar, çabuk gelen açlık"]]
 
 var life
 var job:="none"
@@ -175,6 +176,9 @@ func portion(things:Array,p:Vector2,salt:int)->Array:
 
 # On the figure of whoever walks.
 func paint(figure):
+	colour(figure,look)
+
+static func colour(figure,look:Dictionary):
 	figure.tone=Color(SKINS[look.skin])
 	figure.long=look.long
 	var h=Color(HAIRS[look.hair])

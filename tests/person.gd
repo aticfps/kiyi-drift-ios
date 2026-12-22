@@ -147,7 +147,7 @@ func page():
 	for tab in all:
 		var boxes=all[tab]+range(4).map(m.tab_box)+[m.back_box(),m.go_box(),m.dice_box()]
 		for i in boxes.size():
-			free=free and screen.encloses(boxes[i]) and boxes[i].size.y>=34.
+			free=free and screen.encloses(boxes[i]) and boxes[i].size.y>=32.
 			for k in i:free=free and not boxes[i].intersects(boxes[k])
 	t.test(free,"its fields lie side by side on the screen")
 	press(m.job_box(1).get_center())

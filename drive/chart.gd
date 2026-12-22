@@ -219,7 +219,8 @@ func marks()->Array:
 			if c.get("mine",false) and not is_same(c,life.cars.driving):out.append(["car",c.p,"Araban"])
 		for q in life.hunt.traps:out.append(["trap",q.p,""])
 		for q in life.fires.list:
-			if q.lit:out.append(["fire",q.p,""])
+			if q.lit and not q.has("camp"):out.append(["fire",q.p,""])
+		for q in life.folk.known:out.append([q[0],q[1],q[2]])
 		if life.fell!=Vector2.INF:out.append(["bag",life.fell,"Çantan"])
 	elif game.walker.active:out.append(["car",game.walker.car_pos,"Araban"])
 	if atlas.pin!=Vector2.INF:out.append(["pin",atlas.pin,""])
@@ -240,6 +241,16 @@ func sign_of(kind:String,c:Vector2,k:=1.):
 		"bag":
 			hud.draw_style_box(hud.plain(Color("e2482f"),3),Rect2(c-Vector2(5.5,5)*k,Vector2(11,11)*k))
 			hud.draw_arc(c+Vector2(0,-5)*k,3.*k,PI,TAU,10,Color("e2482f"),2.*k,true)
+		"danger":
+			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-7,6)*k,c+Vector2(0,-7)*k,c+Vector2(7,6)*k]),Color("e2482f"))
+			hud.draw_line(c+Vector2(0,-3)*k,c+Vector2(0,1.4)*k,hud.WHITE,1.8*k,true)
+			hud.draw_circle(c+Vector2(0,4)*k,1.1*k,hud.WHITE,true,-1,true)
+		"folk","trader":
+			var col=Color("8fc7ff") if kind=="folk" else gold
+			hud.draw_circle(c+Vector2(0,-3)*k,3.2*k,col,true,-1,true)
+			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-5.5,6)*k,c+Vector2(-3.4,1.2)*k,c+Vector2(3.4,1.2)*k,c+Vector2(5.5,6)*k]),col)
+		"town":
+			for q in [Rect2(-6,-2,5,8),Rect2(0,-6,6,12)]:hud.draw_rect(Rect2(c+q.position*k,q.size*k),Color("fff1cf"))
 		"pin":
 			var tip=c
 			c-=Vector2(0,11)*k

@@ -25,11 +25,14 @@ var finger=[]
 var sure:=false
 # The bag and things to make have a larger panel of their own.
 var cards=preload("res://life/cards.gd").new()
+# Somebody to talk to.
+var talk=preload("res://life/talk.gd").new()
 
 func setup(to,with):
 	hud=to
 	life=with
 	cards.setup(self)
+	talk.setup(self)
 
 # Holds at most so many kilos; below 0 nothing can be put in.
 var holds:=-1.
@@ -126,6 +129,7 @@ func sign_at(i:int)->Rect2:
 func torch_button()->Rect2:
 	return Rect2(371 if life.has("flashlight") else 322,22,42,42)
 func panel()->Rect2:
+	if open=="talk":return talk.box()
 	if cards.on():return cards.box()
 	return Rect2(hud.size.x-486,64,428,hud.size.y-64-12)
 func wake_button()->Rect2:
@@ -334,6 +338,7 @@ func touch(id:int,p:Vector2,down:bool,drag:bool)->bool:
 			var way=p-main_button()
 			if way.length()>16.:life.hunt.point(way.rotated(-life.game.walker.YAW))
 		return true
+	if open=="talk" and talk.touch(id,p,down,drag):return true
 	if not finger.is_empty() and finger[0]==id:
 		if not down:
 			var tapped=not finger[3]
@@ -356,7 +361,7 @@ func touch(id:int,p:Vector2,down:bool,drag:bool)->bool:
 			return true
 	if open!="":
 		# A tap beside the panel closes it; the stick still works.
-		if p.x>hud.size.x*(.36 if cards.on() else .48):
+		if p.x>hud.size.x*(.36 if cards.on() or open=="talk" else .48):
 			close()
 			return true
 		return false
@@ -400,6 +405,10 @@ func touch(id:int,p:Vector2,down:bool,drag:bool)->bool:
 func do_offer(i:int):
 	var o=life.offers[i]
 	if o.do=="look":open_list(o.arg,o.name)
+	elif o.do=="talk":
+		life.stop()
+		open="talk"
+		talk.begin(o.arg)
 	else:life.start(o.do,o.arg,o.text)
 
 func tap(p:Vector2):
@@ -462,6 +471,7 @@ func draw():
 		return
 	draw_fear()
 	draw_signs()
+	life.folk.bubbles(hud)
 	draw_notes()
 	life.lesson.draw()
 	if life.flare>0. or life.works.LIGHTS.keys().any(func(id):return life.has(id)):
@@ -659,7 +669,7 @@ func draw_ride():
 
 func draw_notes():
 	var y=hud.size.y-(26 if hud.mode!="drive" else 126)-(life.notes.size()-1)*24
-	var x=hud.size.x*.5-(60. if open=="" else (214. if cards.on() else 143.))
+	var x=hud.size.x*.5-(60. if open=="" else (214. if cards.on() or open=="talk" else 143.))
 	for n in life.notes:
 		var a=minf(1.,n[1]*2.)
 		var w=hud.font.get_string_size(n[0],HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
@@ -1037,6 +1047,10 @@ func thing(i:Dictionary,c:Vector2):
 	else:hud.box(Rect2(c-Vector2(8,7),Vector2(16,14)),Color("8d8a7a"),4)
 
 func draw_panel():
+	if open=="talk":
+		if not talk.alive():close()
+		else:talk.draw()
+		return
 	if cards.on():
 		cards.draw()
 		return

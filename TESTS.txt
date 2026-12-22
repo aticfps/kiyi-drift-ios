@@ -899,7 +899,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 83 ms
+map    PASS a sheet of coast is drawn the same twice, 95 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.016
 map    PASS and roads are on it
@@ -917,8 +917,8 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 70 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 33 squares
-map    PASS far from a tower, less at night: 260, 52, 23 m
+map    PASS a new survivor knows nothing but the place he woke at: 25 squares
+map    PASS far from a tower, less at night: 260, 46, 22 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -970,3 +970,60 @@ person PASS he goes on as who he is
 person PASS the steps can be skipped
 person PASS after death still the same person
 person PASS an old life belongs to an ordinary person
+folk   PASS they own and want things there are
+folk   PASS everything has a price: []
+folk   PASS worn things are worth less, rotten ones nothing
+folk   PASS friends pay less
+folk   PASS camps stand dry and off the road: { "robbers": 10, "loner": 34, "pair": 18, "trader": 9 }
+folk   PASS who is who follows from the place
+folk   PASS two of them at a fire
+folk   PASS the tent stands clear of trees
+folk   PASS they stay about their camp and go through nothing
+folk   PASS and do something there
+folk   PASS beside him one can talk
+folk   PASS he says something: Günaydın. Buralarda konuşacak insan kalmadı.
+folk   PASS six things to do, side by side
+folk   PASS a wound dressed is remembered
+folk   PASS so is a gift
+folk   PASS news: Haydutlar var, yolcuyu soyuyorlar: yukarı, 940 m. O yana gitme. Haritana işaretledim.
+folk   PASS once a day
+folk   PASS closed again
+folk   PASS two bandages asked for, nothing given yet
+folk   PASS for nothing there is nothing
+folk   PASS two bandages for 10 tunas
+folk   PASS nails by the handful
+folk   PASS taken back
+folk   PASS nor for free
+folk   PASS he needs something: Belim tutuldu, eğilemiyorum. Sekiz dal toplar mısın
+folk   PASS not without having it
+folk   PASS help is paid for: Sağ ol, bunu unutmam. Al, bunlar senin: bisküvi, ceviz x2.
+folk   PASS and he is content for a while
+folk   PASS strangers are taught nothing
+folk   PASS a lesson
+folk   PASS an hour with a cook: 2.5
+folk   PASS the first swing only frightens
+folk   PASS the second makes enemies
+folk   PASS a body lies there, and it weighs on him
+folk   PASS the other one strikes back
+folk   PASS the dead do not come back
+folk   PASS no robbers in the first days
+folk   PASS and none for who wants none
+folk   PASS a gang
+folk   PASS they stop him
+folk   PASS he can give in
+folk   PASS they take the best and let him go
+folk   PASS and leave it at that
+folk   PASS who gives nothing is beaten
+folk   PASS a badly hurt one runs
+folk   PASS away from him
+folk   PASS a thief in the night
+folk   PASS struck, he drops it
+folk   PASS a caller comes: needy
+folk   PASS a caller comes: trader
+folk   PASS a caller comes: robbers
+folk   PASS one of the dead and one of the living meet: -0.36 1.05
+folk   PASS what he was told is on the map, their fire is not
+folk   PASS their fire is not his
+folk   PASS what passed between them is kept
+folk   PASS an old life has met nobody
+folk   PASS nobody is left in the menu

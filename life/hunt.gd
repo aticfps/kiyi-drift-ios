@@ -153,7 +153,7 @@ func hold():
 	way=game.walker.hero.aim
 	# Without a finger to say where, at the one before him.
 	var a=life.wild.quarry(life.here(),way,ARMS[arm].far+8.)
-	var z=life.undead.before(life.here(),way,ARMS[arm].far,1.6)
+	var z=life.fight.before(life.here(),way,ARMS[arm].far,1.6)
 	if z!=null and (a==null or z.p.distance_to(life.here())<a.p.distance_to(life.here())):way=(z.p-life.here()).normalized()
 	elif a!=null:way=(a.p-life.here()).normalized()
 
@@ -200,7 +200,7 @@ func loose():
 	var from=L.xyz(p+aim*.5,1.38 if arm=="bow" else 1.6)
 	var to=from+Vector3(aim.x,0,aim.y)*a.far*.55
 	to.y=L.y(Vector2(to.x,to.z))+.4
-	var foe=life.undead.before(p,way,a.far+6.,.16)
+	var foe=life.fight.before(p,way,a.far+6.,.16)
 	if foe!=null and (mark==null or absf(way.angle_to(mark.p-p))>=.16 or foe.p.distance_to(p)<mark.p.distance_to(p)):
 		to=Vector3(foe.p.x,foe.y+(.25 if foe.mood=="down" or foe.low else 1.3)*foe.size,foe.p.y)
 		aim=(foe.p+Vector2.UP.rotated(foe.yaw)*foe.pace*from.distance_to(to)/v-p).normalized().rotated(life.dice.randfn(0.,spread))
@@ -227,7 +227,7 @@ func thrust():
 	game.walker.motion.act("jab",.45)
 	game.fx.play_sound("rustle",.35,1.8)
 	life.body.breath=maxf(0.,life.body.breath-.06)
-	var z=life.undead.before(life.here(),way,2.5,.75)
+	var z=life.fight.before(life.here(),way,2.5,.75)
 	if z!=null:
 		life.fight.hit(z,{"harm":.75*life.find("spear").get("sharp",1.),"push":.2,"sound":"thud"},1.)
 		dull("spear",3)
@@ -308,12 +308,12 @@ func fly(f:Dictionary,dt:float):
 		var from=f.p
 		f.v.y-=9.8*dt/n
 		var to=from+f.v*dt/n
-		var foe=life.undead.met(from,to)
+		var foe=life.fight.met(from,to)
 		if not foe.is_empty():
 			flying.erase(f)
 			game.fx.play_sound("hack",.6)
-			var how=life.undead.wound(foe[0],f.harm*{"arrow":.8,"stone":1.}.get(f.id,.75)*(1.7 if foe[2] else 1.)*life.dice.randf_range(.85,1.2),Vector2(f.v.x,f.v.z).normalized(),.2)
-			if how=="dead":life.fight.fallen(foe[0].p)
+			var how=life.fight.of(foe[0]).wound(foe[0],f.harm*{"arrow":.8,"stone":1.}.get(f.id,.75)*(1.7 if foe[2] else 1.)*life.dice.randf_range(.85,1.2),Vector2(f.v.x,f.v.z).normalized(),.2)
+			if how=="dead" and not foe[0].has("folk"):life.fight.fallen(foe[0].p)
 			if life.dice.randf()<(.5 if f.id=="arrow" else .9):land(f,foe[0].p+Vector2(.3,.2))
 			return
 		var hit=life.wild.met(from,to)

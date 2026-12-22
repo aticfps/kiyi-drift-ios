@@ -273,6 +273,10 @@ func unload_all(keys:Array):
 	obstacles.append_array(keep)
 
 # Standing solids of every chunk within reach. Some reach past their chunk's edge.
+# Whether the ground around a place stands already.
+func ready_at(p:Vector2,reach:float)->bool:
+	return wanted(p,reach).all(func(k):return chunks.has(k))
+
 func solids_near(p:Vector2,reach:float)->Array:
 	var out=[]
 	for k in chunks:

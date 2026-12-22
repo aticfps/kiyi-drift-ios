@@ -30,6 +30,14 @@ func start(p:Vector2,wood:float)->Dictionary:
 	add(f)
 	return f
 
+func remove(f:Dictionary):
+	for k in list.size():
+		if not is_same(list[k],f):continue
+		nodes[k].queue_free()
+		nodes.remove_at(k)
+		list.remove_at(k)
+		return
+
 func add(f:Dictionary):
 	list.append(f)
 	var root=Node3D.new()
