@@ -7,14 +7,14 @@
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
 - **Godot 4.8** ile 727 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
-- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
+- **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17 ile gönderiliyor:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
-- **Build 16'dan sonra main'de, TestFlight'a henüz gönderilmedi:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
+- **Build 17'nin içinde ayrıca:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
 
 ### Yeni oturum için iş sırası
 
-1. **Build 17 (onay gerekir).** Gelince oyuncudan ilk dakikanın "en uzun" değerini tekrar iste. Build 16'da 231 ms idi.
+1. **Build 17.** Oyuncu 22 Aralık 2026'da main'e almayı ve bu gönderimi onayladı. İkinci kez gönderme; önce Actions ve TestFlight durumuna bak, sonraki numara 18. Gelince oyuncudan ilk dakikanın "en uzun" değerini tekrar iste. Build 16'da 231 ms idi.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
 3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–9 bitti; yazılı liste tükendi. Sıradaki iş telefonda denemek, dengeyi oynayarak ayarlamak ve oyuncuyla yeni bir liste çıkarmak.
 
