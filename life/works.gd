@@ -27,6 +27,7 @@ const RECIPES:={
 	"fire_drill":{"text":"Ateş yayı yap","from":[["stick",2],["cord",1]],"need":[],"tool":"knife","hours":.5,"knap":false,"note":"Kibritsiz ateş: yavaş ve yorucu, kuru havada tutar"},
 	"stone_axe":{"text":"Taş balta yap","from":[["flint",1],["stick",1],["cord",2]],"need":["stone"],"tool":"knife","hours":1.,"knap":true,"note":"Ağaç keser; on kadar ağaçta kırılır"},
 	"torch":{"text":"Meşale sar","from":[["stick",1],["cira",1],["grass",2]],"need":[],"tool":"","hours":.1,"knap":false,"extra":{"fuel":1.4},"note":"Çıralı uç bir buçuk saat yanar"},
+	"club":{"head":"SİLAH","text":"Sopa yont","from":[["stick",2]],"need":[],"tool":"knife","hours":.3,"knap":false,"note":"Zombiyi sersemletir, çabuk kırılır"},
 	"spear":{"head":"AV","text":"Mızrak yap","from":[["stick",1],["flint",1],["cord",1]],"need":["stone"],"tool":"knife","hours":.8,"knap":true,"note":"Yakına sapla ya da 13 m'ye kadar fırlat"},
 	"bow":{"head":"AV","text":"Yay yont","from":[["stick",2],["cord",3]],"need":[],"tool":"knife","hours":2.,"knap":false,"note":"30 m'ye kadar; ok gerekir"},
 	"arrow":{"head":"AV","text":"3 ok yont","from":[["stick",1],["flint",1],["cord",1]],"need":["stone"],"tool":"knife","hours":.6,"knap":true,"n":3,"note":"Tüysüz ok yalpalar, yakından at"},

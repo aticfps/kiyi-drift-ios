@@ -74,14 +74,14 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 - Olta, tuzak, ok ve yay. Balık mevsime, saate ve suya göre değişir.
 - Yüzme, pişirme, tuzlama ve kurutma.
 
-### 8. Zombiler  ← sıradaki
+### 8. Zombiler  ✔
 
 - Ses ve ışığa gelirler: motor, far, ateş, balta sesi. Gece daha tehlikeli.
 - Sürüler, kuşatma, kapı ve sur kırma.
 - Yakın dövüş, az sayıda silah, yorgunluk ve yaralanma.
-- Daha önce silinen çatışma kodu `b22cfa8` commit'inde duruyor, fikir olarak bakılabilir.
+- Isırık varsayılanı: kesin ölüm değil, çok kirli bir yara. Yıkanır, kolonya sürülür, gerekirse antibiyotik ister. Oyuncu onaylamadı.
 
-### 9. Derinlik
+### 9. Derinlik  ← sıradaki
 
 - Tarım, hayvancılık, jeneratör, telsiz, beceri seviyeleri ve hikâye.
 

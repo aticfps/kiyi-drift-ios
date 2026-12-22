@@ -68,10 +68,18 @@ func make_button()->Rect2:
 func arm_button()->Rect2:
 	return Rect2(hud.size.x-152,hud.size.y-280,92,38)
 func arms()->Array:
-	return ["bow","spear"].filter(func(id):return life.has(id))
+	return life.fight.arms()
 # The big button is for the weapon or the rod.
 func at_ready()->bool:
 	return life.angling.stage!="" or life.hunt.aiming or life.hunt.ready()
+func arm_name()->String:
+	var id=life.hunt.arm
+	for table in [life.fight.HAND,life.fight.GUN]:
+		if table.has(id):return table[id].word
+	return {"":"SİLAH AL","bow":"YAY","spear":"MIZRAK"}[id]
+# Pushes the dead away, or treads on one that lies there.
+func shove_at()->Vector2:
+	return Vector2(hud.size.x-196,hud.size.y-150)
 # Finger on the big button while aiming: [id, moved].
 var aim_finger=[]
 func sign_at(i:int)->Rect2:
@@ -133,7 +141,7 @@ func lines()->Array:
 	return out
 
 const PLACE={"head":"Baş","chest":"Gövde","arm_l":"Sol kol","arm_r":"Sağ kol","leg_l":"Sol bacak","leg_r":"Sağ bacak"}
-const WOUND={"scratch":"çizik","cut":"kesik","deep":"derin yara","burn":"yanık","bruise":"morluk","sprain":"burkulma"}
+const WOUND={"scratch":"çizik","cut":"kesik","deep":"derin yara","burn":"yanık","bite":"ısırık","bruise":"morluk","sprain":"burkulma"}
 
 # What it is good for, in a few words.
 func worth(i:Dictionary)->String:
@@ -184,7 +192,7 @@ func uses(i:Dictionary)->Array:
 	var d=Items.DEF[i.id]
 	var out=[]
 	if d.has("slot"):out.append(["GİY","wear",i])
-	if i.id in ["bow","spear"]:out.append(["ELDEN BIRAK" if life.hunt.arm==i.id else "ELİNE AL","arm",i.id])
+	if life.fight.HAND.has(i.id) or life.fight.GUN.has(i.id) or i.id in ["bow","spear"]:out.append(["ELDEN BIRAK" if life.hunt.arm==i.id else "ELİNE AL","arm",i.id])
 	if i.has("full"):
 		if i.id!="sea_water":out.append(["İÇ","sip",i])
 	elif d.has("litres") and d.get("kcal",0.)<200:out.append(["İÇ" if i.id=="soda" else "YE","eat",i])
@@ -261,6 +269,9 @@ func touch(id:int,p:Vector2,down:bool,drag:bool)->bool:
 		var k=all.find(life.hunt.arm)
 		if k==all.size()-1:life.start("arm",all[k])
 		else:life.start("arm",all[k+1])
+		return true
+	if p.distance_to(shove_at())<38 and life.fight.close()!="":
+		life.fight.shove()
 		return true
 	if p.distance_to(main_button())<56 and at_ready():
 		aim_finger=[id]
@@ -358,15 +369,18 @@ func draw():
 		elif life.swimming:goal="Yüzüyorsun, su %d°"%roundi(life.water_warmth())
 		elif life.wet_to>.3:goal="Suyun içindesin, su %d°"%roundi(life.water_warmth())
 		elif not walls.is_empty() and walls.roofed>.5:goal="Evindesin, içerisi %d°"%roundi(life.around().air)
+		if life.undead.chasing>0:
+			goal="Peşinde %d zombi var"%life.undead.chasing
+			if life.undead.holding>0:goal="Tutuldun! İT düğmesine bas"
 		if goal!="":
 			var w=hud.font.get_string_size(goal,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x
 			hud.box(Rect2(117,70,w+24,24),Color(.04,.11,.15,.6),10)
-			hud.label(Vector2(129,86),goal,11,Color(hud.GOLD,.95))
+			hud.label(Vector2(129,86),goal,11,RED if life.undead.chasing>0 else Color(hud.GOLD,.95))
 	if open!="":
 		draw_panel()
 		return
 	var labels=[[bag_button(),"ÇANTA"],[make_button(),"YAP"]]
-	if not arms().is_empty():labels.append([arm_button(),{"":"SİLAH AL","bow":"YAY","spear":"MIZRAK"}[life.hunt.arm]])
+	if not arms().is_empty():labels.append([arm_button(),arm_name()])
 	for q in labels:
 		hud.box(q[0],hud.DARK,19)
 		hud.label(q[0].get_center()+Vector2(0,5),q[1],13,hud.WHITE,true)
@@ -384,6 +398,7 @@ func draw():
 		if life.doing.has("job"):hud.label(at+Vector2(0,-19),life.game.climate.clock(),11,hud.WHITE,true)
 		hud.label(at+Vector2(0,15),"BIRAK" if not life.resting else "KALK",13,hud.WHITE,true)
 		return
+	draw_shove()
 	var from=0 if at_ready() else 1
 	if from==0:draw_arms(at)
 	elif not life.offers.is_empty():
@@ -419,13 +434,44 @@ func draw_arms(at:Vector2):
 			y+=22.
 		return
 	var h=life.hunt
+	var f=life.fight
+	if f.HAND.has(h.arm):
+		hud.draw_circle(at,48,hud.GOLD if not f.blow.is_empty() else hud.DARK,true,-1,true)
+		hud.label(at+Vector2(0,6),"VUR",18,hud.INK if not f.blow.is_empty() else hud.GOLD,true)
+		draw_breath(at)
+		return
 	var full=h.pull>=.999
+	if f.GUN.has(h.arm):
+		hud.draw_circle(at,48,hud.GOLD if h.aiming else hud.DARK,true,-1,true)
+		var ink=hud.INK if h.aiming else hud.GOLD
+		hud.label(at+Vector2(0,3),"DOLUYOR" if f.filling>0. else ("BIRAK" if h.aiming else "NİŞAN"),13 if f.filling>0. else 15,ink,true)
+		var left=f.loaded(h.arm)
+		hud.label(at+Vector2(0,20),"%d / %d"%[left,f.rounds(h.arm)],11,ink if h.aiming else (RED if left==0 else hud.WHITE),true)
+		if h.aiming:aim_line(at,h)
+		return
 	hud.draw_circle(at,48,hud.GOLD if h.aiming else hud.DARK,true,-1,true)
 	var n=Items.count(life.bag,"fletched")+Items.count(life.bag,"arrow") if h.arm=="bow" else -1
 	var ink=hud.INK if h.aiming else hud.GOLD
 	hud.label(at+Vector2(0,3),("BIRAK" if h.pull>.3 else "GER") if h.aiming and h.arm=="bow" else ("FIRLAT" if h.aiming and h.pull>.3 else ("NİŞAN" if h.arm=="bow" else "SAPLA")),15,ink,true)
 	hud.label(at+Vector2(0,20),"%d ok"%n if n>=0 else ("basılı tut: fırlat" if not h.aiming else ""),10,ink if h.aiming else (RED if n==0 else hud.WHITE),true)
-	if not h.aiming:return
+	if h.aiming:aim_line(at,h)
+
+# How much breath is left for the next blow.
+func draw_breath(at:Vector2):
+	var k=clampf(life.body.breath,0.,1.)
+	hud.draw_arc(at,53,-PI*.5,-PI*.5+TAU*k,48,RED if k<.3 else hud.TEAL,4.,true)
+
+func draw_shove():
+	var what=life.fight.close()
+	if what=="":return
+	var at=shove_at()
+	var on=life.undead.holding>0
+	hud.draw_circle(at,33,RED if on and fposmod(life.undead.clock,.4)<.2 else hud.DARK,true,-1,true)
+	hud.draw_arc(at,33,0,TAU,40,hud.GOLD,2.,true)
+	hud.label(at+Vector2(0,5),"İT" if what=="push" else "EZ",16,hud.WHITE if on else hud.GOLD,true)
+
+func aim_line(at:Vector2,h):
+	var full=h.pull>=.999
 	hud.draw_arc(at,53,-PI*.5,-PI*.5+TAU*h.pull,48,hud.TEAL if full else hud.WHITE,5.,true)
 	# Dots over the ground where it will go.
 	var c=life.game.camera

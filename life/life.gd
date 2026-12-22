@@ -18,6 +18,8 @@ const Wild=preload("res://life/wild.gd")
 const Hunt=preload("res://life/hunt.gd")
 const Angling=preload("res://life/angling.gd")
 const Larder=preload("res://life/larder.gd")
+const Undead=preload("res://life/undead.gd")
+const Fight=preload("res://life/fight.gd")
 # Real seconds in a game hour.
 const HOUR:=150.
 # Morning of the first day of summer.
@@ -51,6 +53,8 @@ var wild=Wild.new()
 var hunt=Hunt.new()
 var angling=Angling.new()
 var larder=Larder.new()
+var undead=Undead.new()
+var fight=Fight.new()
 # Hours left in the torch in hand, 0 without one, and where its flame is.
 var flare:=0.
 var torch_tip:=Vector3.ZERO
@@ -105,9 +109,10 @@ func setup(to):
 	house.setup(self)
 	add_child(cars)
 	cars.setup(self)
-	for part in [wild,hunt,angling,larder]:
+	for part in [wild,hunt,angling,larder,undead]:
 		add_child(part)
 		part.setup(self)
+	fight.setup(self)
 	dice.randomize()
 	if DisplayServer.get_name()!="headless":file="user://life.save"
 
@@ -122,14 +127,15 @@ func warm(aim:Vector3):
 		m.visible_instance_count=1
 	works.warm(aim)
 	builds.warm(aim)
-	for part in [wild,hunt,angling]:part.warm(aim)
+	for part in [wild,hunt,angling,undead]:part.warm(aim)
 
 func cool():
 	builds.cool()
-	for part in [wild,hunt,angling]:part.cool()
+	for part in [wild,hunt,angling,undead]:part.cool()
 	if on:
 		wild.show()
 		hunt.show()
+		undead.show()
 		return
 	fires.clear()
 	forage.hide()
@@ -199,6 +205,8 @@ func enter(fresh:bool)->Vector2:
 	works.show()
 	wild.show()
 	hunt.show()
+	undead.show()
+	undead.clock=0.
 	swimming=false
 	under=0.
 	game.walker.room=house
@@ -222,7 +230,7 @@ func blank():
 	builds.clear()
 	house.clear()
 	cars.clear()
-	for part in [wild,hunt,angling,larder]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,fight]:part.clear()
 	upstairs=-1
 
 func leave():
@@ -238,7 +246,7 @@ func leave():
 	builds.clear()
 	house.clear()
 	cars.leave()
-	for part in [wild,hunt,angling,larder]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,fight]:part.clear()
 	swimming=false
 	game.walker.reach=.5
 	game.walker.swims=false
@@ -263,6 +271,11 @@ func create():
 	numb=0.
 	flare=0.
 	works.cuts={}
+	fight.clear()
+	undead.list=[]
+	undead.coming=[]
+	undead.siege_day=-1.
+	undead.clock=0.
 	var mean=game.climate.mean_air(time)
 	var wear=["tee","jeans","sneakers"]
 	if mean<5.:wear=["sweater","parka","thermal","boots","beanie","gloves"]
@@ -310,7 +323,7 @@ func pack()->Dictionary:
 	return {"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"home":home,"body":body.pack(),"bag":bag,
 		"fires":fires.list,"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,
-		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"numb":snappedf(numb,.01),"doors":house.doors,"floor":house.floor_ if house.inside else -1}
+		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"undead":undead.pack(),"killed":fight.killed,"numb":snappedf(numb,.01),"doors":house.doors,"floor":house.floor_ if house.inside else -1}
 
 func unpack(from:Dictionary):
 	time=from.time
@@ -338,6 +351,8 @@ func unpack(from:Dictionary):
 	wild.unpack(from.get("wild",{}))
 	hunt.unpack(from.get("hunt",{}))
 	larder.unpack(from.get("larder",{}))
+	undead.unpack(from.get("undead",{}))
+	fight.killed=from.get("killed",0)
 	numb=from.get("numb",0.)
 	upstairs=from.get("floor",-1)
 
@@ -670,6 +685,7 @@ func find_offers()->Array:
 		out=house.offers(p)
 		var heap=pile_at_hand(p)
 		if heap>=0:out.append(offer("look","BAK","Ceset" if piles[heap].has("who") else "Yerdekiler",piles[heap].things))
+		dead_offers(p,out)
 		return out
 	var f=forage.at_hand(p)
 	if not f.is_empty():
@@ -689,6 +705,7 @@ func find_offers()->Array:
 		var things=piles[heap].things
 		if Items.count(things,"log")>0 and Items.count(bag,"log")<2:out.append(offer("haul","OMUZLA","Tomruk",things))
 		if things.size()>1 or things[0].id!="log":out.append(offer("look","BAK","Ceset" if piles[heap].has("who") else "Yerdekiler",things))
+	dead_offers(p,out)
 	out.append_array(cars.offers(p))
 	out.append_array(works.tree_offers(p))
 	var place=place_at_hand(p)
@@ -707,6 +724,18 @@ func find_offers()->Array:
 	var told=wild.read_ground(p)
 	if told!="":out.insert(mini(out.size(),1 if told.begins_with("Kan") else 3),offer("tell","İZE BAK",told.get_slice(",",0).get_slice(":",0),told))
 	return out
+
+# The dead that were put down still have their pockets.
+func dead_offers(p:Vector2,out:Array):
+	var b=undead.body_at(p)
+	if b==null:return
+	if b.has("things"):out.append(offer("look","BAK","Zombi",b.things))
+	else:out.append(offer("frisk","ARA","Zombi",b))
+
+# Something heard far around: animals flee it, the dead come to it.
+func sound(p:Vector2,reach:float):
+	wild.din=maxf(wild.din,minf(300.,reach))
+	undead.hear(p,reach)
 
 func water_offers(p:Vector2)->Array:
 	var out=[]
@@ -845,7 +874,7 @@ func crafts()->Array:
 	return out
 
 # Seconds and pose of each piece of work.
-const WORK:={"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
+const WORK:={"frisk":[2.6,"kneel"],"fix":[7.,""],"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
 	"search":[4.,""],"force":[5.,""],"boil":[10.,"kneel"],"tea":[9.,"kneel"],"roast":[7.,"kneel"],"broth":[9.,"kneel"],"boil_salt":[10.,"kneel"],"salt":[5.,"kneel"],
 	"hang":[4.,""],"unhang":[3.,""],"unrack":[4.,""],"empty":[1.6,"kneel"],"unset":[2.,"kneel"],"pluck":[.6,""],"trap":[4.,"kneel"],"dressing":[8.,"kneel"],
 	"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"wash":[3.,"kneel"],"clean":[2.4,""],"wrap":[3.6,""],"tear":[2.4,""]}
@@ -977,8 +1006,10 @@ func start(what:String,arg=null,text:=""):
 		"eat","dose":m.act("eat",secs)
 		"sip":m.act("drink",secs)
 		"drink":game.fx.play_sound("gulp",.5)
-		"search","rummage","force","break","wear","off","clean","wrap","tear":m.act("work",secs)
-	if what in ["force","break"]:game.fx.play_sound("wood",.35,.8)
+		"search","rummage","frisk","fix","force","break","wear","off","clean","wrap","tear":m.act("work",secs)
+	if what in ["force","break"]:
+		game.fx.play_sound("wood",.35,.8)
+		sound(here(),30.)
 
 func stop():
 	if doing.is_empty() and not resting:return
@@ -1080,11 +1111,24 @@ func finish():
 				offers=find_offers()
 				game.hud.life_screen.open_list(found,title)
 			unsaved=maxf(unsaved,SAVE_EVERY-8.)
+		"frisk":
+			undead.search(arg)
+			if arg.things.is_empty():say("Üstünde bir şey yok")
+			else:
+				offers=find_offers()
+				game.hud.life_screen.open_list(arg.things,"Zombi")
+		"fix":
+			if Items.count(bag,"stick")>=4 and Items.take(bag,"cord"):
+				Items.take(bag,"stick",4)
+				house.break_door(arg,false)
+				say("Kapı onarıldı ve kapandı")
+				game.fx.play_sound("wood",.5,1.1)
+			offers=find_offers()
 		"break":
 			game.fx.play_sound("wood",.7,.75)
 			game.fx.play_sound("panel",.4,.7)
-			body.breath=maxf(0.,body.breath-.35)
-			if dice.randf()<.45:
+			body.breath=maxf(0.,body.breath-(.35 if not has("crowbar") else .12))
+			if dice.randf()<(.45 if not has("crowbar") else .85):
 				house.set_door(arg,true)
 				say("Kilit kırıldı, kapı açıldı")
 			else:
@@ -1512,6 +1556,9 @@ func sleep():
 	if body.tired<.3:
 		say("Uykun yok")
 		return
+	if undead.awake_near():
+		say("Zombiler çok yakın, uyuyamazsın")
+		return
 	stop()
 	if flare>0.:works.torch(false)
 	body.asleep=true
@@ -1574,14 +1621,17 @@ func step(dt:float,stick:Vector2,quick:bool):
 	var run=quick and logs<=0. and wet_to<.25 and not hunt.aiming and angling.stage=="" and not body.winded and body.breath>.02 and body.leg()<.55
 	var carried=load_share()
 	if home.is_empty():
-		walker.step(dt,game,stick if free and angling.stage=="" else Vector2.ZERO,run,body.able()*(1.-.3*carried)*maxf(.35,1.-.22*logs)*(.5 if hunt.aiming else 1.)*stroke())
+		walker.step(dt,game,stick if free and angling.stage=="" else Vector2.ZERO,run,body.able()*(1.-.3*carried)*maxf(.35,1.-.22*logs)*(.5 if hunt.aiming else 1.)*stroke()*fight.freedom())
 		at=walker.hero.p
 	else:walker.going=0.
 	if swimming:struggle(dt)
 	else:body.breathe(dt,walker.going>2.9,walker.going>.3,carried)
 	if over!="":return
 	wild.step(dt)
+	undead.step(dt)
+	if over!="":return
 	hunt.step(dt)
+	fight.step(dt)
 	angling.step(dt)
 	if over!="":return
 	if doing.has("job"):works.step(dt)
@@ -1618,6 +1668,9 @@ func ride(dt:float):
 	body.breathe(dt,false,false,0.)
 	wild.step(dt)
 	wild.run_over()
+	undead.step(dt)
+	undead.run_over()
+	if over!="":return
 	hunt.step(dt)
 	owed+=dt
 	if owed>=.1:
@@ -1679,6 +1732,7 @@ func live(h:float):
 	cars.rest(h)
 	larder.age(h)
 	wild.night(h)
+	undead.hours(h)
 	if body.asleep:body.rest(h,bed())
 	for e in body.tick(h,around(),watts()):
 		match e[0]:
@@ -1733,6 +1787,7 @@ func show_body(dt:float):
 	m.aim=1. if hunt.aiming else 0.
 	if hunt.arm!="":m.arm=hunt.arm
 	m.pull=hunt.pull
+	m.tug_of=minf(1.,undead.holding)
 	m.fishing=1. if angling.stage!="" else 0.
 	m.tug=clampf(angling.strain,0.,1.) if angling.stage=="fight" else 0.
 	m.warming=1. if resting and fires.warmth(here())>3. else 0.
@@ -1747,6 +1802,7 @@ func draw(dt:float):
 	house.draw(dt)
 	wild.draw(dt)
 	hunt.draw()
+	undead.draw(dt)
 	angling.draw()
 	var marks=PackedVector4Array()
 	marks.resize(6)
@@ -1790,7 +1846,7 @@ func redraw_heaps():
 
 # Materials of the dead lit like everything else.
 func lit()->Array:
-	var out=house.lit()+cars.materials()+wild.lit()
+	var out=house.lit()+cars.materials()+wild.lit()+undead.lit()
 	for h in heaps.values():
 		if h.has_meta("figure"):out.append(h.get_meta("figure").material)
 	return out

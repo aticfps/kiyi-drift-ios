@@ -41,6 +41,8 @@ var tug:=0.
 var clock:=0.
 # Where in one stroke of the axe or the stone, 0..1; it lands at HIT.
 var stroke:=0.
+# Held by the dead: he strains against it.
+var tug_of:=0.
 const HIT:=.62
 
 var figure
@@ -254,6 +256,22 @@ func swing(q,w:float):
 	flat(s)
 	blend(q,s,w)
 
+# One hand, from over the shoulder down across.
+func slash(q,w:float):
+	var back=smoothstep(.02,.4,stroke)*(1.-smoothstep(.46,HIT,stroke))
+	var through=smoothstep(.46,HIT,stroke)*(1.-smoothstep(HIT+.06,.98,stroke))
+	q[F.TWIST]=lerpf(q[F.TWIST],-.5*back+.6*through,w)
+	q[F.BEND]=lerpf(q[F.BEND],-.1+.1*back-.34*through,w)
+	q[F.STEP_L]=lerpf(q[F.STEP_L],.4,w)
+	q[F.KNEE_L]=lerpf(q[F.KNEE_L],.35,w)
+	q[F.STEP_R]=lerpf(q[F.STEP_R],-.25,w)
+	q[F.SWING_R]=lerpf(q[F.SWING_R],.9+1.5*back+.2*through,w)
+	q[F.OUT_R]=lerpf(q[F.OUT_R],.15+.45*back,w)
+	q[F.ELBOW_R]=lerpf(q[F.ELBOW_R],.5+1.1*back-.35*through,w)
+	q[F.IN_R]=lerpf(q[F.IN_R],.1+.75*through,w)
+	q[F.SWING_L]=lerpf(q[F.SWING_L],.5,w)
+	q[F.ELBOW_L]=lerpf(q[F.ELBOW_L],1.2,w)
+
 # Side on to the mark: the bow arm out towards it and the string to the cheek, or the
 # spear up behind the shoulder.
 func take_aim(q,w:float):
@@ -268,6 +286,29 @@ func take_aim(q,w:float):
 		s[F.IN_R]=0.
 		s[F.SWING_L]=1.25
 		s[F.ELBOW_L]=.25
+		s[F.IN_L]=.2
+	elif arm=="pistol":
+		s[F.BEND]=-.05
+		s[F.TWIST]=.15
+		s[F.SWING_R]=1.52
+		s[F.ELBOW_R]=.06
+		s[F.OUT_R]=0.
+		s[F.IN_R]=.22
+		s[F.SWING_L]=1.4
+		s[F.ELBOW_L]=.35
+		s[F.OUT_L]=0.
+		s[F.IN_L]=.5
+	elif arm=="shotgun":
+		s[F.BEND]=-.08
+		s[F.TWIST]=-.4
+		s[F.LOOK]=.35
+		s[F.TILT]=-.12
+		s[F.SWING_R]=1.05
+		s[F.OUT_R]=.45
+		s[F.ELBOW_R]=1.35
+		s[F.IN_R]=.1
+		s[F.SWING_L]=1.42
+		s[F.ELBOW_L]=.3
 		s[F.IN_L]=.2
 	else:
 		var turned=.95
@@ -433,6 +474,12 @@ func hands(q):
 		q[F.IN_L]=lerpf(q[F.IN_L],.85,w)
 		q[F.PITCH]+=.1*tug*w
 	if weight.aim>.002 and up:take_aim(q,weight.aim)
+	if tug_of>.01 and up:
+		var pull_=sin(clock*17.)*tug_of
+		q[F.TWIST]+=.22*pull_
+		q[F.BEND]+=.12*tug_of
+		q[F.SWING_L]+=.5*tug_of+.25*pull_
+		q[F.SWING_R]+=.5*tug_of-.25*pull_
 	if sling>.002 and up:
 		q[F.SWING_L]=lerpf(q[F.SWING_L],.3,sling)
 		q[F.ELBOW_L]=lerpf(q[F.ELBOW_L],1.75,sling)
@@ -462,6 +509,28 @@ func hands(q):
 					q[a+2]=lerpf(q[a+2],.42,w)
 					q[a+3]=lerpf(q[a+3],1.02-.14*stir*(1. if side==0 else -1.),w)
 			"chop","hew":swing(q,w)
+			"slash":slash(q,w)
+			"push":
+				var out=smoothstep(.45,.3,left)*smoothstep(0.,.14,left)
+				q[F.BEND]-=.3*out*w
+				q[F.STEP_L]+=.5*out*w
+				q[F.KNEE_L]+=.35*out*w
+				for side in 2:
+					var a=F.SWING_L+side*4
+					q[a]=lerpf(q[a],lerpf(.75,1.5,out),w)
+					q[a+2]=lerpf(q[a+2],.1,w)
+					q[a+3]=lerpf(q[a+3],lerpf(1.9,.12,out),w)
+			"stomp":
+				var up_there=smoothstep(.6,.4,left)*smoothstep(.16,.28,left)
+				q[F.STEP_R]=lerpf(q[F.STEP_R],lerpf(.25,1.35,up_there),w)
+				q[F.KNEE_R]=lerpf(q[F.KNEE_R],lerpf(.1,1.6,up_there),w)
+				q[F.BEND]-=.2*w
+				q[F.NOD]=lerpf(q[F.NOD],-.4,w)
+				q[F.OUT_L]=lerpf(q[F.OUT_L],.6,w)
+				q[F.OUT_R]=lerpf(q[F.OUT_R],.5,w)
+			"shoot":
+				take_aim(q,w)
+				q[F.SWING_R]+=.35*smoothstep(.1,.3,left)*w
 			"jab":
 				var out=smoothstep(.45,.28,left)*smoothstep(0.,.12,left)
 				q[F.TWIST]=lerpf(q[F.TWIST],lerpf(-.5,.45,out),w)

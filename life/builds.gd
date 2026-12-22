@@ -498,6 +498,30 @@ func rammed(p:Vector2,energy:float):
 	if q.hp<=0.:raze(best,.5)
 	else:touch(best)
 
+# Blows of the dead until a sound piece gives way.
+const BLOWS:={"fence":25.,"wattle":110.,"door":130.,"logs":520.,"palisade":720.,"stone":2000.,"tower":260.}
+# So many blows against a piece. True when it is down.
+func pound(k:Vector3i,blows:float)->bool:
+	var q=pieces[k]
+	q.hp-=blows/BLOWS.get(q.kind,80.)
+	if q.hp>0.:
+		# Shown now and then: the mesh is made anew for it.
+		if int((q.hp+blows/BLOWS.get(q.kind,80.))*12.)!=int(q.hp*12.):touch(k)
+		return false
+	raze(k,.4)
+	game.fx.play_sound("crush",.6,.9)
+	life.say("%s yıkıldı!"%KIND[q.kind].name,5.)
+	return true
+
+# The same for the tower he stands on.
+func pound_near(p:Vector2,blows:float)->bool:
+	for k in pieces:
+		if pieces[k].kind=="tower" and middle(k).distance_to(p)<1.6:
+			if not pound(k,blows):return false
+			life.step_out()
+			return true
+	return true
+
 # --- Rooms ------------------------------------------------------------------------------
 
 # How much rain the roof over a point keeps off, 0..1.
@@ -543,10 +567,11 @@ func room_at(p:Vector2)->Dictionary:
 		if cells.size()>ROOMY:
 			for n in cells:rooms[n]={}
 			return {}
-	var r={"cells":cells,"closed":0.,"roofed":0.,"leak":10.,"mass":0.,"key":start,"hearths":[]}
+	var r={"cells":cells,"closed":0.,"roofed":0.,"leak":10.,"mass":0.,"key":start,"hearths":[],"shut":true}
 	for k in walls:
 		var q=pieces[k]
 		var t=tight(k)
+		if t<=0.:r.shut=false
 		r.closed+=t/walls.size()
 		r.leak+=KIND[q.kind].leak*(1.-.12*q.daub)+22.*(1.-t)*(1.-t)
 		r.mass+=(KIND[q.kind].mass+.8*q.daub)/walls.size()

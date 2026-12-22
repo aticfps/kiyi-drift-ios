@@ -230,6 +230,26 @@ func hold(what:String):
 			else:
 				tube([[h+Vector3(.1,0,0),.026,.02,FORE_R,FORE_R,1.],[h+Vector3(.0,0,0),.044,.03,FORE_R,FORE_R,1.],[h+Vector3(-.1,0,0),.052,.007,FORE_R,FORE_R,1.]],Color("4b555d"),GEAR,6,Vector3.UP,Vector3.BACK)
 				for d in [-.035,.0,.035]:box(c+Vector3(0,-.5+d,0),Vector3(.075,.016,.07),Color("c2a868"),GEAR,FORE_R)
+		"club","bat":
+			var bat=what=="bat"
+			tube([[c+Vector3(0,.09,0),.02,.02,FORE_R,FORE_R,1.],[c+Vector3(0,-.12,0),.014,.014,FORE_R,FORE_R,1.],[c+Vector3(0,-.45,0),.032,.032,FORE_R,FORE_R,1.],[c+Vector3(0,-.68,0),.036,.036,FORE_R,FORE_R,1.]],Color("c39a5e") if bat else Color("6b4c33"),GEAR,7)
+			box(c,Vector3(.036,.15,.036),Color("2c2f33") if bat else Color("8a6a40"),GEAR,FORE_R)
+		"shovel":
+			tube([[c+Vector3(0,.32,0),.016,.016,FORE_R,FORE_R,1.],[c+Vector3(0,-.72,0),.017,.017,FORE_R,FORE_R,1.]],Color("a3743f"),GEAR,6)
+			tube([[c+Vector3(0,-.68,0),.03,.012,FORE_R,FORE_R,1.],[c+Vector3(0,-.76,0),.1,.012,FORE_R,FORE_R,1.],[c+Vector3(0,-.92,0),.095,.008,FORE_R,FORE_R,1.],[c+Vector3(0,-1.02,0),.02,.004,FORE_R,FORE_R,1.]],Color("7d878d"),GEAR,6)
+		"crowbar":
+			tube([[c+Vector3(0,.12,0),.012,.012,FORE_R,FORE_R,1.],[c+Vector3(0,-.6,0),.012,.012,FORE_R,FORE_R,1.],[c+Vector3(-.05,-.66,0),.013,.013,FORE_R,FORE_R,1.],[c+Vector3(-.11,-.62,0),.014,.005,FORE_R,FORE_R,1.]],Color("8c3a32"),GEAR,6)
+		"pistol","pistol_up":
+			box(c+Vector3(0,-.02,.0),Vector3(.026,.05,.1),Color("2a2320"),GEAR,FORE_R)
+			box(c+Vector3(0,-.1,-.045),Vector3(.026,.19,.034),Color("3c4247"),GEAR,FORE_R)
+		"shotgun","shotgun_up":
+			var up=what=="shotgun_up"
+			# Raised: past the fist, along where he looks. Lowered: across the thighs.
+			var a=c+(Vector3(0,.3,-.06) if up else Vector3(0,.18,-.2))
+			var b=c+(Vector3(0,-.74,.04) if up else Vector3(-.02,-.62,.32))
+			tube([[a,.022,.05,FORE_R,FORE_R,1.],[a.lerp(b,.28),.02,.03,FORE_R,FORE_R,1.],[a.lerp(b,.36),.02,.026,FORE_R,FORE_R,1.]],Color("6e4527"),GEAR,6)
+			tube([[a.lerp(b,.34),.022,.022,FORE_R,FORE_R,1.],[b,.017,.017,FORE_R,FORE_R,1.]],Color("3c4247"),GEAR,6)
+			box(a.lerp(b,.6),Vector3(.04,.16,.04),Color("6e4527"),GEAR,FORE_R)
 		"stone_knife","knife":
 			box(c+Vector3(0,.0,-.01),Vector3(.026,.1,.03),Color("6b4c33"),GEAR,FORE_R)
 			tube([[c+Vector3(0,-.18,-.01),.003,.004,FORE_R,FORE_R,1.],[c+Vector3(0,-.12,-.01),.006,.02,FORE_R,FORE_R,1.],[c+Vector3(0,-.05,-.01),.007,.022,FORE_R,FORE_R,1.]],Color("4b555d") if what=="stone_knife" else Color("aab4b9"),GEAR,6)

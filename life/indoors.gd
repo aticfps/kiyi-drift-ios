@@ -7,6 +7,7 @@ const L=preload("res://world/land.gd")
 const Plans=preload("res://world/plans.gd")
 const Rooms=preload("res://world/rooms.gd")
 const Loot=preload("res://life/loot.gd")
+const Items=preload("res://life/items.gd")
 const NEAR:=4.5
 const FAR:=7.
 # How likely a front door is locked.
@@ -34,6 +35,8 @@ var cut:=1e6
 # Building -> [doors that stand open, doors whose lock is gone], one bit each.
 var doors={}
 var height:=0.
+# Blows a door has taken: [house, door] -> 0..1.
+var knocks={}
 var scan:=0.
 
 func setup(to):
@@ -132,7 +135,7 @@ func collect(f:int,now:=false):
 	node.transform=Transform3D(Basis(Vector3.UP,-s.yaw),Vector3(s.p.x,s.y,s.p.y))
 	node.visible=false
 	add_child(node)
-	storeys[f]={"plan":box.plan,"node":node,"rects":rects(box.plan),"discs":[]}
+	storeys[f]={"plan":box.plan,"node":node,"rects":rects(box.plan),"discs":[],"walls":box.plan.walls.size()}
 	if f==0 and not ready_:
 		ready_=true
 		skin=(item.paint if item.paint!=null else game.scene.settlement.intact).duplicate()
@@ -175,6 +178,28 @@ func is_locked(k:int)->bool:
 	if (int(bits()[1])>>k)&1==1:return false
 	return Loot.dice(s.p,31+k).randf()<SHUT[ways[k].k]
 
+# Beaten in: it hangs open until it is mended.
+func is_broken(k:int)->bool:
+	var b=bits()
+	return b.size()>2 and (int(b[2])>>k)&1==1
+
+func break_door(k:int,broken:=true):
+	set_door(k,broken)
+	var b=doors[key_of(s)]
+	if b.size()<3:b.append(0)
+	b[2]=(int(b[2])|(1<<k)) if broken else (int(b[2])&~(1<<k))
+	knocks.erase([key_of(s),k])
+
+# A blow against a shut door, share of what it stands. True when it gives way.
+func pound(k:int,share:float)->bool:
+	var key=[key_of(s),k]
+	knocks[key]=knocks.get(key,0.)+share
+	if knocks[key]<1.:return false
+	break_door(k)
+	game.fx.play_sound("crush",.6,1.2)
+	life.say("Kapı kırıldı!",5.)
+	return true
+
 func set_door(k:int,open:bool):
 	var b=bits().duplicate()
 	b[0]=(int(b[0])|(1<<k)) if open else (int(b[0])&~(1<<k))
@@ -210,6 +235,25 @@ func hits(p:Vector2,r:float)->bool:
 			var o=ways[k]
 			var d=Vector2(maxf(absf(q.x-o.x)-o.w*.5,0.),maxf(absf(q.y-o.z+.1)-.12,0.))
 			if d.x*d.x+d.y*d.y<r*r:return true
+	return false
+
+# The same for someone else, on any storey that is there. walls_only: what stops the eye.
+func hits_on(f:int,p:Vector2,r:float,walls_only:=false)->bool:
+	if not ready_:return false
+	var q=to_own(p)
+	if absf(q.x)>s.w*.5+r or absf(q.y)>s.d*.5+r or not storeys.has(f):return false
+	var o=storeys[f].rects
+	for i in (storeys[f].walls if walls_only else o.size()):
+		var b=o[i]
+		var x=maxf(maxf(b.position.x-q.x,q.x-b.end.x),0.)
+		var y=maxf(maxf(b.position.y-q.y,q.y-b.end.y),0.)
+		if x*x+y*y<r*r:return true
+	if f!=0:return false
+	for k in ways.size():
+		if is_open(k):continue
+		var x=maxf(absf(q.x-ways[k].x)-ways[k].w*.5,0.)
+		var y=maxf(absf(q.y-ways[k].z+.1)-.12,0.)
+		if x*x+y*y<r*r:return true
 	return false
 
 # Solids of the world that these walls replace.
@@ -335,7 +379,10 @@ func offers(p:Vector2)->Array:
 			else:out.append(life.offer("rest","DİNLEN",Loot.BEDS[things()[b].k][0]))
 	var d=door_at(p)
 	if d>=0:
-		if is_open(d):out.append(life.offer("door","KAPAT","Kapı",d))
+		if is_broken(d):
+			if Items.count(life.bag,"stick")>=4 and life.has("cord"):out.append(life.offer("fix","ONAR","Kırık kapı",d))
+			else:out.append(life.offer("tell","ONAR","4 dal, 1 ip gerek","Kırık kapıyı onarmak için 4 dal ve 1 ip gerek"))
+		elif is_open(d):out.append(life.offer("door","KAPAT","Kapı",d))
 		elif is_locked(d) and not inside:out.append(life.offer("break","ZORLA","Kapı kilitli",d))
 		else:out.push_front(life.offer("door","AÇ","Kapı",d))
 	return out

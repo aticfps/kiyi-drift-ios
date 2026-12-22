@@ -1,0 +1,1167 @@
+extends Node3D
+# The dead. How many stand where follows from the seed: crowds in the middle of a city, a
+# few in a village, hardly one in the woods. They come to what they hear and see: an axe,
+# an engine, a shot, a light at night. The living are followed, doors and walls beaten
+# down. Who is killed stays dead; the empty place fills up again slowly.
+const L=preload("res://world/land.gd")
+const Husk=preload("res://life/husk.gd")
+const Field=preload("res://life/field.gd")
+const Plans=preload("res://world/plans.gd")
+const Loot=preload("res://life/loot.gd")
+const Items=preload("res://life/items.gd")
+const CELL:=48.
+const WAKE:=92.
+# Nobody appears nearer than this.
+const UNSEEN:=34.
+const LEAVE:=125.
+const MOST:=50
+const SHEET:=36
+const BODIES:=70
+const REACH:=.92
+const AROUND:=22
+enum {WALKER,LIMPER,RUNNER}
+# m/s: wandering and after someone. hp in good blows of an axe.
+const KIND:=[{"slow":.55,"fast":1.28,"hp":1.,"walk":"drag","hunt":"reach"},{"slow":.42,"fast":.95,"hp":.85,"walk":"limp","hunt":"claw"},{"slow":.62,"fast":3.2,"hp":1.1,"walk":"drag","hunt":"run"}]
+# Blows of one of them until it gives way, and how far they would rather walk around it.
+const DOOR_HITS:=95.
+# Blows of one of them on something shut before it loses interest, hearing and seeing nobody.
+const PATIENCE:=26
+
+var life
+var game
+# Share of them that there are; the checks of other things turn it down to nothing.
+static var share:=1.
+var many:=share
+# Who is up and about. See rise() for what one is.
+var list=[]
+# Lying dead: {"p","y","yaw","look","who","clip","day","home","floor"} and "things" once searched.
+var bodies=[]
+# Cell -> [how many more or fewer than there would be, day].
+var shift={}
+# On their way: {"n","from","to","when"}.
+var coming=[]
+# House -> {floor: how many are left in it}
+var housed={}
+var clock:=0.
+var look:=0.
+var called:=0.
+var last_reach:=0.
+var moan:=5.
+var warned:=0.
+var rests:=0.
+# Those who hold him, and those who are after him.
+var holding:=0
+var chasing:=0
+var home_hits:=0.
+var siege_day:=-1.
+var sheets=[]
+var mat=ShaderMaterial.new()
+var dice=RandomNumberGenerator.new()
+# What stands in the way, by squares of 2 m; squares of 1 m nobody sees through.
+var stops={}
+var walls={}
+var stops_at:=Vector2(1e9,1e9)
+var stops_for=[]
+var ask=[]
+# Ways: outside, and one for each floor of the house at hand.
+var outer=null
+var inner={}
+var inner_of=null
+var tasks={}
+var plan_in:=0.
+# Solved at once instead of on a worker: for the checks, which run faster than time.
+var at_once:=false
+
+func setup(to):
+	life=to
+	game=to.game
+	dice.seed=23
+	Husk.make()
+	mat.shader=preload("res://life/husk.gdshader")
+	mat.set_shader_parameter("film",Husk.film)
+	for mesh in Husk.meshes:
+		sheets.append(life.wild.sheet(mesh,mat,true,SHEET))
+		# They belong here, not to the herds.
+		life.wild.get_child(-1).reparent(self,false)
+	hide()
+
+func warm(aim:Vector3):
+	show()
+	for m in sheets:
+		m.set_instance_transform(0,Transform3D(Basis().scaled(Vector3.ONE*.001),aim))
+		m.visible_instance_count=1
+
+func cool():
+	for m in sheets:m.visible_instance_count=0
+	hide()
+
+func clear():
+	finish_tasks()
+	list=[]
+	bodies=[]
+	shift={}
+	coming=[]
+	housed={}
+	outer=null
+	inner={}
+	holding=0
+	chasing=0
+	home_hits=0.
+	siege_day=-1.
+	stops_at=Vector2(1e9,1e9)
+	cool()
+
+func finish_tasks():
+	for k in tasks:WorkerThreadPool.wait_for_task_completion(tasks[k][0])
+	tasks.clear()
+
+func _exit_tree():finish_tasks()
+
+func pack()->Dictionary:
+	var up=[]
+	for z in list:up.append([z.p.snappedf(.01),snappedf(z.yaw,.01),z.look,z.who,z.kind,snappedf(z.hp,.01),snappedf(z.gore,.01),z.home,z.floor,z.low])
+	return {"up":up,"bodies":bodies,"shift":shift,"coming":coming,"housed":housed,"siege":siege_day}
+
+func unpack(from:Dictionary):
+	clear()
+	bodies=from.get("bodies",[])
+	shift=from.get("shift",{})
+	coming=from.get("coming",[])
+	housed=from.get("housed",{})
+	siege_day=from.get("siege",-1.)
+	for q in from.get("up",[]):
+		var z=rise(q[0],q[4],q[3])
+		z.yaw=q[1]
+		z.aim=q[1]
+		z.look=q[2]
+		z.hp=q[5]
+		z.gore=q[6]
+		z.home=q[7]
+		z.floor=q[8]
+		z.low=q[9]
+
+func lit()->Array:
+	return [mat]
+
+# --- How many, and where ----------------------------------------------------------------
+
+static func cell_of(p:Vector2)->Vector2i:
+	return Vector2i((p/CELL).floor())
+
+# As it was when nobody had touched it.
+static func crowd(c:Vector2i)->int:
+	var p=(Vector2(c)+Vector2(.5,.5))*CELL
+	if L.dist(p)<4.:return 0
+	var e=.03
+	var n=L.nearest_node(p)
+	if not n.is_empty():
+		var out=p.distance_to(n.p)/n.radius
+		var most=[0.,.45,1.2,2.3,5.][n.size]
+		if n.size==4:e+=lerpf(most,1.7,smoothstep(.1,.95,out))*(1.-smoothstep(.95,1.15,out))
+		else:e+=most*(1.-smoothstep(.7,1.9,out))
+	if absf(L.road_at(p)[0])<24.:e+=.06
+	# In knots rather than spread evenly.
+	e*=.35+1.3*L.hash2(c.x,c.y,901)
+	return floori(e+L.hash2(c.x,c.y,902))
+
+func count(c:Vector2i)->int:
+	var n=crowd(c)
+	var s=shift.get(c)
+	if s!=null:
+		# The place goes back to what it was, one in three days.
+		var back=int((life.time-s[1])/3.)
+		n+=maxi(0,s[0]-back) if s[0]>0 else mini(0,s[0]+back)
+	return maxi(0,roundi(n*many))
+
+func add(c:Vector2i,n:int):
+	var now=count(c)-crowd(c)+n
+	if now==0:shift.erase(c)
+	else:shift[c]=[now,snappedf(life.time,.01)]
+
+func rise(p:Vector2,kind:int,who:int)->Dictionary:
+	var z={"p":p,"was":p,"yaw":dice.randf()*TAU,"aim":0.,"look":who%Husk.LOOKS.size(),"who":who,"kind":kind,"hp":KIND[kind].hp,"gore":0.,
+		"clip":"idle","t":dice.randf(),"row":0,"from":0.,"fade":1.,"mood":"idle","heat":0.,"goal":p,"think":dice.randf()*.4,"wait":dice.randf()*8.,"pace":0.,
+		"size":dice.randf_range(.93,1.05),"home":Vector2i.ZERO,"floor":-1,"low":false,"y":L.y(p),"y_at":p,"side":1. if dice.randf()<.5 else -1.,"stuck":0.,"turn":0.,"stay":0.,
+		"climb":[],"hits":0,"bored":0.,"sees":false,"held":false,"what":[]}
+	z.aim=z.yaw
+	list.append(z)
+	return z
+
+static func kind_for(r:float)->int:
+	return RUNNER if r<.05 else (LIMPER if r<.38 else WALKER)
+
+# Free ground: nothing solid, no water, not inside a house.
+func good(p:Vector2)->bool:
+	if L.dist(p)<1. or L.slope(p).length()>.7:return false
+	for o in game.scene.solids_near(p,3.5):
+		if p.distance_to(Vector2(o.x,o.y))<o.z+.45:return false
+	var it=life.house.nearest(p,.5)
+	return it==null
+
+func gather(p:Vector2):
+	for z in list.duplicate():
+		if z.p.distance_to(p)<LEAVE:continue
+		list.erase(z)
+		if z.floor<0:add(cell_of(z.p),1)
+	if life.haste>30. or many<=0.:return
+	var r=ceili(WAKE/CELL)
+	var mid=cell_of(p)
+	for x in range(-r,r+1):
+		for y in range(-r,r+1):
+			if list.size()>=MOST:return
+			var c=mid+Vector2i(x,y)
+			var at=(Vector2(c)+Vector2(.5,.5))*CELL
+			if at.distance_to(p)>WAKE:continue
+			var n=count(c)
+			if n<=0:continue
+			for k in mini(n,MOST-list.size()):
+				for tries in 8:
+					var q=at+Vector2(dice.randf()-.5,dice.randf()-.5)*CELL
+					if q.distance_to(p)<(UNSEEN if clock>2. else 15.) or not good(q):continue
+					rise(q,kind_for(dice.randf()),dice.randi()%997)
+					add(c,-1)
+					break
+	arrive(p)
+
+# --- Noise ------------------------------------------------------------------------------
+
+# Something loud: everyone within reach turns to it, and those farther off set out.
+func hear(p:Vector2,reach:float):
+	for z in list:
+		var d=z.p.distance_to(p)
+		if d>reach or z.mood in ["down","rise","grab"] or z.bored>0. and reach<90.:continue
+		if z.heat<9. or not z.sees:
+			z.heat=maxf(z.heat,14.)
+			if not z.sees:z.goal=p+Vector2.from_angle(dice.randf()*TAU)*d*.12
+			z.think=maxf(z.think,dice.randf()*.6)
+	if many<=0. or reach<60. or life.haste>200. or called>0. and reach<last_reach*1.5:return
+	called=9.
+	last_reach=reach
+	ask=[p,reach,[]]
+	var r=ceili(reach/CELL)
+	for x in range(-r,r+1):
+		for y in range(-r,r+1):
+			var c=cell_of(p)+Vector2i(x,y)
+			var d=((Vector2(c)+Vector2(.5,.5))*CELL).distance_to(p)
+			if d>LEAVE*.8 and d<reach:ask[2].append(c)
+
+# A few cells a step, so that a shot is not felt.
+func ask_around():
+	if ask.is_empty():return
+	for k in 6:
+		if ask[2].is_empty():
+			ask=[]
+			return
+		var c=ask[2].pop_back()
+		var n=count(c)
+		if n<=0:continue
+		var at=(Vector2(c)+Vector2(.5,.5))*CELL
+		var d=at.distance_to(ask[0])
+		var go=0
+		for i in n:
+			if dice.randf()<.55*(1.-d/ask[1]):go+=1
+		if go==0:continue
+		add(c,-go)
+		send(go,at,ask[0],d/dice.randf_range(.8,1.1))
+
+func send(n:int,from:Vector2,to:Vector2,seconds:float):
+	coming.append({"n":n,"from":from.snappedf(1.),"to":to.snappedf(1.),"when":snappedf(life.time+seconds/life.HOUR/24.,.0001)})
+	if coming.size()>60:
+		var q=coming.pop_front()
+		add(cell_of(q.to),q.n)
+
+func arrive(p:Vector2):
+	for q in coming.duplicate():
+		if life.time<q.when:continue
+		coming.erase(q)
+		if q.to.distance_to(p)>75.:
+			add(cell_of(q.to),q.n)
+			continue
+		var way=(q.from-p).normalized()
+		var asleep=life.body.asleep
+		var came=0
+		for k in q.n:
+			if list.size()>=MOST+20:
+				add(cell_of(q.to),1)
+				continue
+			for tries in 14:
+				var at=p+way.rotated(dice.randfn(0.,.35))*((21. if asleep else UNSEEN)+dice.randf()*9.+tries)
+				if not good(at):continue
+				var z=rise(at,kind_for(dice.randf()),dice.randi()%997)
+				z.heat=30.
+				z.goal=q.to
+				came+=1
+				break
+		if came>=6 and warned<=0.:
+			warned=60.
+			life.say("%s iniltiler yaklaşıyor: %d kadar"%[life.wild.side(way),came],8.)
+			groan(.8,.9)
+		if came>0 and asleep:rouse()
+
+# One that is up to something within a stone's throw, or any at all in the same room.
+func awake_near()->bool:
+	var p=life.here()
+	var floor_=life.house.floor_ if life.house.inside else -1
+	return list.any(func(z):return z.floor==floor_ and (z.heat>0. and z.p.distance_to(p)<32. or z.p.distance_to(p)<(12. if life.sheltered() or behind_walls() else 20.)))
+
+# --- While he sleeps, and at night ------------------------------------------------------
+
+func rouse():
+	if not life.body.asleep:return
+	life.wake("Dışarıdan iniltiler geliyor" if life.sheltered() or behind_walls() else "İniltilerle uyandın")
+
+func behind_walls()->bool:
+	return life.builds.room_at(life.here()).get("shut",false)
+
+func beacon()->float:
+	# How far his light is seen: fire, torch, lamps.
+	if game.lights.dark<.35:return 0.
+	var out=0.
+	var here=life.here()
+	if life.driving():
+		if game.lights.state!=0 and life.cars.current()>.1:out=95.
+	elif life.flare>0. and not life.hidden():out=42.
+	elif game.lights.torch and game.has_lamp() and not life.hidden():out=38.
+	for f in life.fires.list:
+		if f.lit and f.heat>.15 and f.p.distance_to(here)<30.:out=maxf(out,24.+30.*f.heat*(1. if not life.builds.room_at(f.p).get("shut",false) else (.4 if life.builds.cover_at(f.p)<.5 else .15)))
+	return out*game.lights.dark
+
+# Hours passing: now and then a horde comes by in the dark.
+func hours(h:float):
+	if many<=0. or life.over!="":return
+	warned=maxf(0.,warned-h*life.HOUR)
+	var p=life.here()
+	if life.haste>30.:arrive(p)
+	if life.body.asleep:
+		# One that strays about may stumble over him.
+		var open=not (life.sheltered() or behind_walls())
+		for z in list:
+			if z.floor>=0 or z.p.distance_to(p)>60. or dice.randf()>h*(.12 if open else .012):continue
+			z.heat=20.
+			z.goal=p
+			rouse()
+			break
+	var days=life.time-life.began
+	if days<3. or game.climate.sun>.02 or life.time<siege_day:return
+	var n=L.nearest_node(p)
+	var near=0. if n.is_empty() else 1.-smoothstep(150.,1500.,p.distance_to(n.p)-n.radius)
+	var odds=h*.02*minf(3.,days*.3)*(.25+near)*(1.+beacon()/40.)
+	if dice.randf()>odds:return
+	siege_day=life.time+dice.randf_range(1.2,3.)
+	var size=roundi((3.+minf(16.,days*.8))*dice.randf_range(.6,1.2)*(.55+.6*near))
+	var from=(n.p-p).normalized() if not n.is_empty() and dice.randf()<.7 else Vector2.from_angle(dice.randf()*TAU)
+	send(size,p+from*160.,p,dice.randf_range(20.,70.))
+
+# --- What is in the way -----------------------------------------------------------------
+
+func survey(p:Vector2):
+	var now=[game.scene.version,life.builds.version,life.cars.list.size(),life.house.item if life.house.ready_ else null,life.fires.list.size()]
+	if now==stops_for and stops_at.distance_squared_to(p)<49.:return
+	stops_for=now
+	stops_at=p
+	stops={}
+	walls={}
+	var entries=game.scene.settlement.entries
+	var own=[]
+	for f in life.fires.list:own.append(Vector3(f.p.x,f.p.y,.38))
+	for o in game.scene.solids_near(p,46.)+own+life.shelters.discs()+life.cars.discs(p)+life.larder.discs():
+		if life.house.replaces(o):continue
+		stop(o)
+		if entries.has(o):walls[Vector2i(floori(o.x),floori(o.y))]=true
+	for o in life.builds.discs(p):stop(o)
+	for k in life.builds.pieces:
+		if k.z>1:continue
+		var q=life.builds.pieces[k]
+		if q.kind=="fence" or q.n<3 or q.open:continue
+		var e=life.builds.ends(k)
+		for i in 5:
+			var at=e[0].lerp(e[1],.1+.2*i)
+			for side in [-.1,.1]:walls[Vector2i((at+Vector2(side,side)).floor())]=true
+
+func stop(o:Vector3):
+	var r=o.z+.45
+	for x in range(floori((o.x-r)*.5),floori((o.x+r)*.5)+1):
+		for y in range(floori((o.y-r)*.5),floori((o.y+r)*.5)+1):
+			var c=Vector2i(x,y)
+			if stops.has(c):stops[c].append(o)
+			else:stops[c]=[o]
+
+func blocked(z:Dictionary,p:Vector2)->bool:
+	var house=life.house
+	if z.floor>=0:return house.hits_on(z.floor,p,.2)
+	if house.ready_ and house.hits_on(0,p,.22):return true
+	for o in stops.get(Vector2i((p*.5).floor()),[]):
+		if p.distance_squared_to(Vector2(o.x,o.y))<(o.z+.24)*(o.z+.24):return true
+	return L.drive_dist(p)<-7.
+
+# A clear line between two points outside, or in one storey.
+func clear_between(a:Vector2,b:Vector2,floor_:int)->bool:
+	var d=a.distance_to(b)
+	var way=(b-a)/maxf(d,.01)
+	var k=.5
+	while k<d-.4:
+		var q=a+way*k
+		if floor_>=0:
+			if life.house.hits_on(floor_,q,.02,true):return false
+			k+=.25
+		else:
+			if walls.has(Vector2i(q.floor())):return false
+			if life.house.ready_ and life.house.hits_on(0,q,.02,true):return false
+			k+=.7
+	return true
+
+# --- Ways -------------------------------------------------------------------------------
+
+const RATHER:={"fence":8,"wattle":24,"logs":70,"door":28,"stone":120,"palisade":80}
+
+func ways(dt:float):
+	for k in tasks.keys():
+		if not WorkerThreadPool.is_task_completed(tasks[k][0]):continue
+		WorkerThreadPool.wait_for_task_completion(tasks[k][0])
+		take_way(k,tasks[k][1])
+		tasks.erase(k)
+	plan_in-=dt
+	if plan_in>0. or not tasks.is_empty():return
+	var after=false
+	var floors={}
+	for z in list:
+		if z.heat<=0.:continue
+		if z.floor>=0:floors[z.floor]=true
+		elif z.p.distance_to(life.here())<AROUND*1.35:after=true
+	plan_in=.5 if after or not floors.is_empty() else .25
+	if after:solve("out",outside())
+	if life.house.ready_:
+		for f in floors:
+			if life.house.storeys.has(f):solve(f,within(f))
+
+func solve(key,f):
+	if at_once:
+		f.solve()
+		take_way(key,f)
+	else:tasks[key]=[WorkerThreadPool.add_task(f.solve,false,"ways"),f]
+
+func take_way(key,f):
+	if key is String:outer=f
+	else:inner[key]=f
+
+func outside():
+	var p=life.here()
+	var n=AROUND*2
+	var f=Field.new((p-Vector2(AROUND,AROUND)).floor(),n,n,1.)
+	var far=Rect2(f.from-Vector2(3,3),Vector2(n+6,n+6))
+	var seen={}
+	for c in stops:
+		if not far.has_point(Vector2(c)*2.):continue
+		for o in stops[c]:
+			if seen.has(o) or o.z<=.21:continue
+			seen[o]=true
+			f.disc(Vector2(o.x,o.y),o.z+.3)
+	var house=life.house
+	if house.ready_:
+		# Its walls, as squares it covers.
+		var half=Vector2(house.s.w,house.s.d)*.5
+		var r=half.length()
+		for i in n*n:
+			var m=f.middle(i)
+			if m.distance_squared_to(house.s.p)>r*r+r:continue
+			var q=house.to_own(m).abs()-half
+			if maxf(q.x,q.y)<.25:f.solid[i]=1
+	for k in life.builds.pieces:
+		if k.z>1:continue
+		var q=life.builds.pieces[k]
+		if q.n<(1 if q.kind=="stone" else 2) or q.kind=="door" and q.open:continue
+		var cost=maxi(4,ceili(RATHER.get(q.kind,60)*(.3+.7*q.hp)))
+		var x=roundi(k.x*2.-f.from.x)
+		var y=roundi(k.y*2.-f.from.y)
+		for i in 2:
+			if k.z==0:
+				if x+i>=0 and x+i<n and y>0 and y<=n:f.down[(y-1)*n+x+i]=cost
+			elif y+i>=0 and y+i<n and x>0 and x<=n:f.right[(y+i)*n+x-1]=cost
+	if house.inside:
+		for k in house.ways.size():
+			f.aim(house.to_world(Vector2(house.ways[k].x,house.ways[k].z+.7)),0 if house.is_open(k) else 30)
+	else:f.aim(p)
+	return f
+
+const STEP:=.4
+func within(floor_:int):
+	var house=life.house
+	var s=house.s
+	var o=house.storeys[floor_]
+	var f=Field.new(-Vector2(s.w,s.d)*.5,ceili(s.w/STEP),ceili(s.d/STEP),STEP)
+	if not o.has("solid"):
+		for r in o.rects:f.rect(r.grow(.17))
+		o.solid=f.solid
+	else:f.solid=o.solid.duplicate()
+	var stairs=Plans.flight(s)
+	if house.inside and house.floor_==floor_:f.aim(house.to_own(life.here()))
+	elif house.inside and not stairs.is_empty():f.aim(foot(floor_,house.floor_>floor_))
+	elif floor_>0 and not stairs.is_empty():f.aim(foot(floor_,false))
+	else:
+		for k in house.ways.size():f.aim(Vector2(house.ways[k].x,house.ways[k].z-.45),0 if house.is_open(k) else 30)
+	return f
+
+# Where the stairs begin on a floor, going up or down, in the house's own frame.
+func foot(floor_:int,up:bool)->Vector2:
+	var f=Plans.flight(life.house.s)
+	return Vector2(f.x+Plans.FLIGHT*.5,f.a+.3 if up else f.b-.3)
+
+# --- What they notice -------------------------------------------------------------------
+
+func sees(z:Dictionary,p:Vector2,d:float)->bool:
+	var house=life.house
+	if life.hidden() and not life.driving() or life.swimming:return false
+	if house.inside:
+		if z.floor!=house.floor_:return false
+	elif z.floor>=0:return false
+	var lamp=game.lights.dark>.4 and (life.flare>0. or game.lights.torch and game.has_lamp())
+	var far=22.*lerpf(.3,1.,clampf(1.-game.lights.dark,0.,1.))
+	if lamp or life.driving():far=maxf(far,26.)
+	for f in life.fires.list:
+		if f.lit and f.p.distance_to(p)<5.:far=maxf(far,20.)
+	far*=.62 if game.walker.going<1.1 and not life.driving() else 1.
+	far*=1.-.35*life.canopy
+	# From behind only very near.
+	if absf(angle_difference(z.yaw,Vector2.UP.angle_to(p-z.p)))>1.25:far*=.28
+	if z.heat>0.:far*=1.25
+	if d>maxf(1.4,far):return false
+	return clear_between(z.p,p,z.floor)
+
+func mind(z:Dictionary,p:Vector2):
+	var d=z.p.distance_to(p)
+	var was=z.sees
+	z.sees=life.over=="" and sees(z,p,d)
+	if z.sees:
+		z.goal=p
+		z.heat=16.
+		z.hits=0
+		z.bored=0.
+		if not was:
+			if chasing==0:groan(.55,1.05)
+			# The others look where it looks.
+			for o in list:
+				if o.heat<=0. and o.floor==z.floor and o.p.distance_squared_to(z.p)<80.:
+					o.heat=9.
+					o.goal=p
+		return
+	# It has beaten long enough on what does not give way.
+	if z.bored>0.:
+		z.bored-=.3
+		return
+	var loud=life.wild.loudness()*(1. if z.floor<0==(not life.house.inside) else .45)
+	if life.over=="" and not life.swimming and d<loud*.8:
+		z.heat=maxf(z.heat,10.)
+		z.goal=p if d<6. else p+Vector2.from_angle(dice.randf()*TAU)*d*.12
+		return
+	var light=beacon()
+	if light>d and z.heat<4.:
+		z.heat=6.
+		z.goal=p
+	# Whoever holds him in sight in the mind's eye keeps going to the walls he is behind.
+	if z.heat>0. and z.goal.distance_to(p)<5. and (life.house.inside or behind_walls() or life.hidden()):z.heat=maxf(z.heat,2.)
+
+# --- Every physics step -----------------------------------------------------------------
+
+func step(dt:float):
+	clock+=dt
+	called=maxf(0.,called-dt)
+	rests-=dt
+	var p=life.here()
+	look-=dt
+	if look<=0.:
+		look=.5
+		if called<=0.:
+			var loud=life.wild.loudness()
+			if loud>=60.:hear(p,loud)
+		gather(p)
+		indoors()
+		if not list.is_empty():survey(p)
+		for b in bodies.duplicate():
+			if life.time-b.day>5.:bodies.erase(b)
+	ask_around()
+	if life.haste>30.:return
+	holding=0
+	chasing=0
+	if not list.is_empty():ways(dt)
+	var frame=Engine.get_physics_frames() if not at_once else int(clock*60.)
+	var crowd_={}
+	for i in list.size():
+		var z=list[i]
+		var d=z.p.distance_squared_to(p)
+		var by=dt
+		var every=1 if z.mood=="reel" or z.heat>0. and d<100. else (2 if z.heat>0. and d<1600. else (3 if d<1600. else 5))
+		if every>1:
+			# Farther off fewer steps are enough.
+			if (frame+i)%every!=0:
+				z.was=z.p
+				continue
+			by=dt*every
+		z.think-=by
+		if z.think<=0.:
+			z.think+=.3
+			mind(z,p)
+		z.heat=maxf(0.,z.heat-by)
+		if z.heat>0. and z.sees:chasing+=1
+		go(z,by,p)
+		if d<900. and (d<36. or (frame+i)%4==0):
+			var c=Vector2i(z.p.floor())
+			for other in crowd_.get(c,[]):press(z,other)
+			for near in [Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1)]:
+				for other in crowd_.get(c+near,[]):press(z,other)
+			if crowd_.has(c):crowd_[c].append(z)
+			else:crowd_[c]=[z]
+	list=list.filter(func(z):return z.mood!="dead")
+	# Nobody goes on whittling with one of them in the room.
+	if chasing>0 and rests<=0. and (life.doing.has("job") or life.resting):
+		var close=list.any(func(z):return z.sees and z.p.distance_squared_to(p)<330.)
+		if close:
+			rests=5.
+			life.stop()
+			life.say("Zombi geliyor!",3.)
+	moan-=dt
+	if moan<=0.:
+		moan=dice.randf_range(3.5,9.)
+		var best=26.
+		for z in list:
+			if z.mood!="down":best=minf(best,z.p.distance_to(p))
+		if best<26.:groan(.5*(1.-best/28.),dice.randf_range(.86,1.12))
+
+func groan(gain:float,rate:float):
+	game.fx.play_sound("groan%d"%dice.randi_range(0,2),gain,rate)
+
+# Two that stand in one place move apart.
+func press(a:Dictionary,b:Dictionary):
+	if a.floor!=b.floor or a.mood in ["down","rise"] or b.mood in ["down","rise"]:return
+	var off=a.p-b.p
+	var d=off.length()
+	if d>=.58 or d<.001:return
+	var by=off/d*(.58-d)*.35
+	if not blocked(a,a.p+by):a.p+=by
+	if not blocked(b,b.p-by):b.p-=by
+
+func play(z:Dictionary,clip:String,t:=0.):
+	if z.clip==clip:return
+	z.from=z.row
+	z.fade=0.
+	z.clip=clip
+	z.t=t
+
+func quick(z:Dictionary)->float:
+	# Livelier in the dark, stiff in the frost.
+	return (1.+.14*clampf(game.lights.dark,0.,1.))*lerpf(1.,.55,smoothstep(0.,-12.,game.climate.air_at(game.felt_chill)))*(1. if z.floor<0 else .85)
+
+func go(z:Dictionary,dt:float,p:Vector2):
+	z.was=z.p
+	z.fade=minf(1.,z.fade+dt*5.)
+	z.stay-=dt
+	var k=KIND[z.kind]
+	if not z.climb.is_empty():
+		climb(z,dt)
+		return
+	match z.mood:
+		"reel":
+			z.t=minf(1.,z.t+dt/.7)
+			if z.stay<=0.:z.mood="idle"
+			else:
+				slide(z,Vector2.from_angle(z.turn)*z.pace*dt)
+				z.pace=maxf(0.,z.pace-dt*5.)
+			return
+		"down":
+			z.t=minf(1.,z.t+dt/.75)
+			if z.stay<=0.:
+				z.mood="rise"
+				z.stay=1.5
+				play(z,"rise_back" if z.clip=="back" else "rise")
+			return
+		"rise":
+			z.t=minf(1.,z.t+dt/1.5)
+			if z.stay<=0.:z.mood="idle"
+			return
+		"grab":
+			hold(z,dt,p)
+			return
+		"bang":
+			beat(z,dt)
+			return
+	var d=z.p.distance_to(p)
+	var same=level(z)
+	if z.heat>0. and same and life.over=="" and d<REACH and (z.sees or d<.7):
+		z.mood="grab"
+		z.stay=.55
+		z.held=false
+		z.pace=0.
+		play(z,"grab")
+		return
+	var way=Vector2.ZERO
+	var speed=0.
+	if z.heat>0.:
+		way=course(z,p,d)
+		speed=k.fast*quick(z)*(1. if z.sees or z.kind!=RUNNER else .45)
+		if z.mood=="bang":return
+		if way==Vector2.ZERO:z.heat=minf(z.heat,.6)
+	else:
+		z.wait-=dt
+		if z.wait<=0.:
+			z.wait=dice.randf_range(3.,14.)
+			z.turn=dice.randf()*TAU if dice.randf()<.55 and z.floor<0 else NAN
+		if not is_nan(z.turn):
+			way=Vector2.from_angle(z.turn)
+			speed=k.slow*quick(z)
+	if z.low:speed=minf(speed,.32)
+	if way==Vector2.ZERO:speed=0.
+	z.pace=move_toward(z.pace,speed,dt*(3. if speed>z.pace else 5.))
+	if way!=Vector2.ZERO:
+		if z.stuck>0.:
+			# Along whatever stopped it, to one side for a while.
+			z.stuck-=dt
+			way=way.rotated(1.25*z.side)
+		z.aim=Vector2.UP.angle_to(way)
+	z.yaw=lerp_angle(z.yaw,z.aim,1.-exp(-dt*(5. if z.kind==RUNNER else 3.2)))
+	if z.pace>.03:
+		var moved=slide(z,way*z.pace*dt)
+		if moved<z.pace*dt*.3 and z.stuck<=0.:
+			z.stuck=dice.randf_range(.5,1.1)
+			z.side=-z.side
+			if z.heat<=0.:z.turn=NAN
+		# Nearer than arm's length there is no room for two.
+		var off=z.p-p
+		if same and off.length()<.5 and off.length()>.01:slide(z,off.normalized()*(.5-off.length()))
+		var clip="crawl" if z.low else (k.hunt if z.heat>0. and (z.kind!=RUNNER or z.pace>1.8) else k.walk)
+		if z.kind==RUNNER and clip!="run" and z.heat>0.:clip="reach"
+		if z.clip!=clip:play(z,clip,z.t if z.clip!="idle" else 0.)
+		z.t=fposmod(z.t+moved/Husk.STRIDE[clip]/z.size,1.)
+	else:
+		if not z.low:play(z,"idle",z.t)
+		z.t=fposmod(z.t+dt*.16,1.)
+	settle_floor(z)
+
+func level(z:Dictionary)->bool:
+	if life.up_high() or life.hidden() and not life.driving():return false
+	if life.driving():return false
+	return z.floor==(life.house.floor_ if life.house.inside else -1)
+
+# Moves as far as it can, along a wall if need be. Returns how far.
+func slide(z:Dictionary,by:Vector2)->float:
+	var from=z.p
+	for axis in 2:
+		var q=z.p
+		q[axis]+=by[axis]
+		if not blocked(z,q):z.p=q
+	return from.distance_to(z.p)
+
+# In or out of the house at hand.
+func settle_floor(z:Dictionary):
+	var house=life.house
+	if house.ready_ and z.floor<=0:
+		var q=house.to_own(z.p).abs()
+		var inside=q.x<house.s.w*.5-.1 and q.y<house.s.d*.5-.1
+		if inside and z.floor<0:
+			z.floor=0
+			z.home=house.key_of(house.s)
+			tally(z.home,0,1)
+		elif not inside and z.floor==0:
+			z.floor=-1
+			tally(z.home,0,-1)
+	if z.floor>=0:
+		if house.ready_:z.y=house.s.y+Plans.level(house.s,z.floor)
+	elif z.p.distance_squared_to(z.y_at)>.05:
+		z.y=L.y(z.p)
+		var deep=life.depth_at(z.p)
+		if deep>0.:z.y-=minf(1.1,deep)
+		z.y_at=z.p
+
+func tally(key:Vector2i,f:int,n:int):
+	if not housed.has(key):housed[key]={}
+	housed[key][f]=maxi(0,housed[key].get(f,0)+n)
+
+# Which way now. ZERO when there is none; may turn to beating on what is before it.
+func course(z:Dictionary,p:Vector2,d:float)->Vector2:
+	var house=life.house
+	if z.floor>=0:
+		if not house.ready_ or not inner.has(z.floor):return Vector2.ZERO
+		var q=house.to_own(z.p)
+		if house.inside and house.floor_!=z.floor:
+			var up=house.floor_>z.floor
+			if q.distance_to(foot(z.floor,up))<.55:
+				z.climb=[up,0.]
+				return Vector2.ZERO
+		elif not house.inside:
+			if z.floor>0 and q.distance_to(foot(z.floor,false))<.55:
+				z.climb=[false,0.]
+				return Vector2.ZERO
+			var k=gate(q,-1.)
+			if k>=0:
+				if house.is_open(k):return (house.to_world(Vector2(house.ways[k].x,house.ways[k].z+.9))-z.p).normalized()
+				at_door(z,k)
+				return Vector2.ZERO
+		if z.sees and d<1.6:return (p-z.p).normalized()
+		var f=inner[z.floor]
+		var to=f.next(q)
+		if to.is_empty():return (p-z.p).normalized() if d<2.5 and house.inside else Vector2.ZERO
+		return (f.middle(to[0])-q).rotated(house.s.yaw).normalized()
+	# Someone who shut himself in somewhere: a car, a tent.
+	if life.hidden() and not life.driving() and not house.inside:
+		if d<1.7:
+			z.mood="bang"
+			z.stay=1.25
+			z.what=["home"]
+			z.aim=Vector2.UP.angle_to(p-z.p)
+			play(z,"bang")
+			return Vector2.ZERO
+		return (p-z.p).normalized()
+	if life.driving():
+		if d<2.3 and game.sim.v.length()<3.:
+			z.mood="bang"
+			z.stay=1.25
+			z.what=["car"]
+			z.aim=Vector2.UP.angle_to(p-z.p)
+			play(z,"bang")
+			return Vector2.ZERO
+	if life.up_high() and d<1.6:
+		z.mood="bang"
+		z.stay=1.25
+		z.what=["tower"]
+		play(z,"bang")
+		return Vector2.ZERO
+	if house.inside or house.ready_ and house.off(house.s,z.goal)<0.:
+		var k=gate(house.to_own(z.p),1.)
+		if k>=0:
+			if house.is_open(k):return (house.to_world(Vector2(house.ways[k].x,house.ways[k].z-.9))-z.p).normalized()
+			at_door(z,k)
+			return Vector2.ZERO
+	if z.goal.distance_to(p)<4. and outer!=null and outer.index(z.p)>=0:
+		if d<2.2 and z.sees:return (p-z.p).normalized()
+		var to=outer.next(z.p)
+		if not to.is_empty():
+			var at=outer.middle(to[0])
+			if to[1]>0 and (at-z.p).length()<1.25:
+				var piece=between(z.p,at)
+				if piece!=null:
+					z.mood="bang"
+					z.stay=1.25
+					z.what=["piece",piece]
+					z.aim=Vector2.UP.angle_to(at-z.p)
+					play(z,"bang")
+					return Vector2.ZERO
+			return (at-z.p).normalized()
+	var off=z.goal-z.p
+	return off.normalized() if off.length()>1. else Vector2.ZERO
+
+# The way in or out it stands at: side 1 outside, -1 inside. -1 when at none.
+func gate(q:Vector2,side:float)->int:
+	var house=life.house
+	for k in house.ways.size():
+		var o=house.ways[k]
+		if absf(q.x-o.x)<o.w*.5+.15 and (q.y-o.z)*side>-.3 and (q.y-o.z)*side<1.15:return k
+	return -1
+
+func at_door(z:Dictionary,k:int):
+	z.mood="bang"
+	z.stay=1.25
+	z.what=["door",k,life.house.key_of(life.house.s)]
+	z.aim=Vector2.UP.angle_to((life.house.to_world(Vector2(life.house.ways[k].x,life.house.ways[k].z))-z.p))
+	play(z,"bang")
+
+# The built piece between two points.
+func between(a:Vector2,b:Vector2):
+	var best=null
+	var least=1e9
+	for k in life.builds.pieces:
+		if k.z>1 or life.builds.pieces[k].n==0:continue
+		var e=life.builds.ends(k)
+		if Geometry2D.segment_intersects_segment(a,a+(b-a)*1.6,e[0],e[1])==null:continue
+		var d=life.builds.middle(k).distance_to(a)
+		if d<least:
+			least=d
+			best=k
+	return best
+
+# Up or down the stairs, three seconds long.
+func climb(z:Dictionary,dt:float):
+	var house=life.house
+	if not house.ready_:
+		z.climb=[]
+		return
+	z.climb[1]+=dt/3.
+	var up=z.climb[0]
+	var f=Plans.flight(house.s)
+	var t=minf(1.,z.climb[1])
+	var x=f.x+Plans.FLIGHT*.5
+	z.p=house.to_world(Vector2(x,lerpf(f.a+.3,f.b-.3,t if up else 1.-t)))
+	z.y=house.s.y+lerpf(Plans.level(house.s,z.floor),Plans.level(house.s,z.floor+(1 if up else -1)),t)
+	z.yaw=Vector2.UP.angle_to(Vector2(0,-1 if up else 1).rotated(house.s.yaw))
+	z.aim=z.yaw
+	play(z,KIND[z.kind].walk)
+	z.t=fposmod(z.t+dt*.7,1.)
+	if t>=1.:
+		tally(z.home,z.floor,-1)
+		z.floor+=1 if up else -1
+		tally(z.home,z.floor,1)
+		z.climb=[]
+
+# --- Hands and teeth --------------------------------------------------------------------
+
+func hold(z:Dictionary,dt:float,p:Vector2):
+	z.t=fposmod(z.t+dt/1.25,1.)
+	z.aim=Vector2.UP.angle_to(p-z.p)
+	z.yaw=lerp_angle(z.yaw,z.aim,1.-exp(-dt*7.))
+	var d=z.p.distance_to(p)
+	if not level(z) or life.over!="" or d>1.35:
+		z.mood="idle"
+		return
+	if d<1.1 and z.held:holding+=1
+	if d>.72:slide(z,(p-z.p)/d*dt*.9)
+	if z.stay<=0.:
+		z.stay=1.25
+		if d<1.15 and z.held:life.fight.bitten(z)
+		z.held=d<1.15
+
+# Beats on whatever keeps it out.
+func beat(z:Dictionary,dt:float):
+	z.t=fposmod(z.t+dt/1.25,1.)
+	z.yaw=lerp_angle(z.yaw,z.aim,1.-exp(-dt*7.))
+	if z.stay>0.:return
+	z.stay=1.25
+	z.hits+=1
+	if z.hits>PATIENCE+z.who%20:
+		z.hits=0
+		z.bored=dice.randf_range(60.,140.)
+		z.heat=0.
+		z.wait=0.
+	if z.heat<=0.:
+		z.mood="idle"
+		return
+	var near=z.p.distance_to(life.here())
+	var gain=.55*(1.-smoothstep(4.,40.,near))
+	game.fx.play_sound("pound" if z.what[0]!="car" else "panel",gain,dice.randf_range(.85,1.1))
+	# The others hear it too.
+	if dice.randf()<.2:hear(z.p,22.)
+	var over_=true
+	match z.what[0]:
+		"door":
+			if life.house.ready_ and life.house.key_of(life.house.s)==z.what[2] and not life.house.is_open(z.what[1]):over_=life.house.pound(z.what[1],1./DOOR_HITS)
+		"piece":
+			if life.builds.pieces.has(z.what[1]) and not life.builds.pieces[z.what[1]].open:over_=life.builds.pound(z.what[1],1.)
+		"tower":
+			if life.up_high():over_=life.builds.pound_near(life.here(),1.)
+		"home":
+			if life.hidden() and not life.driving():
+				home_hits+=1.
+				over_=home_hits>{"tent":4.,"car":26.}.get(life.home.get("kind",""),60.)
+				if over_:
+					home_hits=0.
+					life.say("Kapıyı kırdılar!",4.)
+					life.step_out()
+		"car":
+			over_=not life.driving() or near>2.6 or game.sim.v.length()>3.
+			if not over_:life.fight.on_car(z)
+	if over_:z.mood="idle"
+	elif life.body.asleep:life.wake("Kapıya vuruluyor!")
+
+# --- Struck -----------------------------------------------------------------------------
+
+# way: where the blow comes to. push: chance it goes down. Returns "dead", "down" or "hit".
+func wound(z:Dictionary,harm:float,way:Vector2,push:float)->String:
+	z.hp-=harm
+	z.gore=minf(.98,maxf(z.gore,.35)+harm*.35)
+	z.heat=maxf(z.heat,12.)
+	z.bored=0.
+	z.goal=life.here()
+	life.wild.spill(z.p+way*.4,.8)
+	if z.hp<=0.:
+		fell(z,way)
+		return "dead"
+	if dice.randf()<push:
+		topple(z,way)
+		return "down"
+	if not z.mood in ["down","rise"]:shove(z,way,1.2)
+	return "hit"
+
+func shove(z:Dictionary,way:Vector2,speed:float):
+	z.mood="reel"
+	z.stay=.7
+	z.turn=way.angle()
+	z.pace=speed
+	z.climb=[]
+	z.clip=""
+	play(z,"reel")
+
+func topple(z:Dictionary,way:Vector2):
+	z.climb=[]
+	z.mood="down"
+	z.stay=dice.randf_range(2.2,4.2)
+	z.pace=0.
+	play(z,"back" if Vector2.UP.rotated(z.yaw).dot(way)<0. else "front")
+	# Some do not get their legs under them again.
+	if z.hp<.35 and dice.randf()<.3:z.low=true
+
+func fell(z:Dictionary,way:Vector2):
+	z.mood="dead"
+	list.erase(z)
+	var lies=z.clip in ["back","front","crawl"]
+	var clip=z.clip if lies and z.clip!="crawl" else ("front" if z.clip=="crawl" or Vector2.UP.rotated(z.yaw).dot(way)>0. else "back")
+	bodies.append({"p":z.p.snappedf(.01),"y":snappedf(z.y,.01),"yaw":snappedf(z.yaw,.01),"look":z.look,"who":z.who,"clip":clip,"day":snappedf(life.time,.001),"home":z.home if z.floor>=0 else Vector2i.ZERO,"floor":z.floor,"size":z.size,"gore":z.gore,"t":1. if lies else 0.})
+	if bodies.size()>BODIES:bodies.pop_front()
+	if z.floor>=0 and housed.has(z.home):housed[z.home][z.floor]=maxi(0,housed[z.home].get(z.floor,1)-1)
+	life.wild.spill(z.p,1.5)
+
+# The nearest one a blow would reach, seen from p along aim. gap: how far off the line.
+func before(p:Vector2,aim:Vector2,reach:float,gap:=1.1):
+	var best=null
+	var least=1e9
+	var floor_=life.house.floor_ if life.house.inside else -1
+	for z in list:
+		if z.floor!=floor_:continue
+		var to=z.p-p
+		var d=to.length()
+		if d>reach:continue
+		var off=absf(aim.angle_to(to)) if d>.3 else 0.
+		if off>gap:continue
+		if d+off*.6<least:
+			least=d+off*.6
+			best=z
+	return best
+
+func nearest(p:Vector2,reach:float):
+	return before(p,Vector2.UP,reach,9.)
+
+# What flies from one point to another meets: [who, how far off its middle].
+func met(from:Vector3,to:Vector3)->Array:
+	var a=Vector2(from.x,from.z)
+	var b=Vector2(to.x,to.z)
+	for z in list:
+		if z.p.distance_squared_to(b)>6.:continue
+		var q=Geometry2D.get_closest_point_to_segment(z.p,a,b)
+		if q.distance_to(z.p)>.34:continue
+		var t=0. if a.is_equal_approx(b) else a.distance_to(q)/a.distance_to(b)
+		var h=lerpf(from.y,to.y,t)-z.y
+		if h<0. or h>(.5 if z.mood=="down" or z.low else 1.85)*z.size:continue
+		var line=a+(b-a).normalized()*4.
+		var miss=Geometry2D.get_closest_point_to_segment(z.p,a,line).distance_to(z.p)/.34
+		return [z,miss,h>1.45*z.size]
+	return []
+
+# In front of the car, and behind it.
+func run_over():
+	var sim=game.sim
+	var v=sim.v.length()
+	if v<2.:return
+	var way=Vector2.UP.rotated(sim.yaw)
+	for z in list.duplicate():
+		if z.floor>=0 or z.mood=="down" and z.stay<1.8 and v<4.:continue
+		var to=z.p-sim.p
+		if absf(to.dot(way.orthogonal()))>1.12 or absf(to.dot(way))>2.45:continue
+		var away=(sim.v.normalized()+to.normalized()*.4).normalized()
+		game.fx.play_sound("dent" if v>7. else "thud",clampf(v/22.,.25,.75),.9)
+		if v>6.5 or z.mood=="down":
+			z.p+=away*minf(1.6,v*.08)
+			fell(z,away)
+		else:
+			z.hp-=.05*v
+			if z.hp<=0.:fell(z,away)
+			else:topple(z,away)
+		sim.v*=1.-clampf(75./(75.+1050.)*1.35,0.,.5)
+		if v>8.:sim.damage=minf(1.,sim.damage+.0016*v)
+		if v>14.:life.jolted(clampf(v/60.,0.,.34))
+
+# --- In houses --------------------------------------------------------------------------
+
+const TENANTS:={"home":.42,"core":.5,"shop":.45,"market":.8,"public":.75,"side":.35,"mosque":.3}
+# Who is in the house at hand comes to be when its storey does.
+func indoors():
+	var house=life.house
+	for z in list.duplicate():
+		if z.floor>=0 and (not house.ready_ or house.key_of(house.s)!=z.home):
+			# Left behind: still in there.
+			if not housed.has(z.home):housed[z.home]={}
+			list.erase(z)
+			housed[z.home][z.floor]=housed[z.home].get(z.floor,0)
+	if not house.ready_ or many<=0.:return
+	var key=house.key_of(house.s)
+	if key!=inner_of:
+		inner_of=key
+		inner.clear()
+	if not housed.has(key):housed[key]={}
+	var here=housed[key]
+	for f in house.storeys:
+		if not here.has(f):
+			var r=Loot.dice(house.s.p,700+f)
+			var odds=TENANTS.get(house.ways[0].k if not house.ways.is_empty() else "home",.4)*(1. if f==0 else .75)
+			var n=0
+			while n<5 and r.randf()<odds*(1. if n==0 else .5):n+=1
+			here[f]=roundi(n*many)
+		var up=0
+		for z in list:
+			if z.home==key and z.floor==f:up+=1
+		var o=house.storeys[f]
+		for k in here[f]-up:
+			var r=Loot.dice(house.s.p,720+f*8+k+up)
+			for tries in 24:
+				var q=Vector2(r.randf()-.5,r.randf()-.5)*Vector2(house.s.w-1.4,house.s.d-1.4)
+				var p=house.to_world(q)
+				if house.hits_on(f,p,.32) or f==house.floor_ and p.distance_to(life.here())<3.2:continue
+				var z=rise(p,kind_for(r.randf()),r.randi()%997)
+				z.floor=f
+				z.home=key
+				z.y=house.s.y+Plans.level(house.s,f)
+				break
+
+# --- What the dead still have on them ---------------------------------------------------
+
+const POCKETS:={"rag":9,"paper":7,"lighter":5,"matches":5,"cologne":2,"painkiller":3,"bandage":3,"chocolate":2,"biscuits":2,"flashlight":2,"knife":2,"bottle":4,"gloves":3,"scarf":3,"beanie":2,"cap":3,"rounds":2,"shells":1,"pistol":.35}
+func body_at(p:Vector2,reach:=1.3):
+	var best=null
+	var floor_=life.house.floor_ if life.house.inside else -1
+	for b in bodies:
+		if b.floor!=floor_ or b.p.distance_to(p)>reach:continue
+		if b.has("things") and b.things.is_empty():continue
+		reach=b.p.distance_to(p)
+		best=b
+	return best
+
+func search(b:Dictionary):
+	if b.has("things"):return
+	var r=RandomNumberGenerator.new()
+	r.seed=hash([b.who,b.p,b.day])
+	b.things=[]
+	if r.randf()<.5:
+		var table={}
+		for id in POCKETS:table[id]=int(POCKETS[id]*20.)
+		b.things=Loot.draw(r,table,1 if r.randf()<.75 else 2,life.time)
+
+# --- Drawing ----------------------------------------------------------------------------
+
+func draw(dt:float):
+	var n=[]
+	n.resize(sheets.size())
+	n.fill(0)
+	var f=Engine.get_physics_interpolation_fraction()
+	var eye=life.here()
+	var house=life.house
+	mat.set_shader_parameter("snow_on",clampf(game.weather.snowfall*.7,0.,.6))
+	for z in list:
+		if z.p.distance_squared_to(eye)>3600.:continue
+		if z.floor>=0 and not (house.inside and house.floor_==z.floor) and z.climb.is_empty():continue
+		if n[z.look]>=SHEET:continue
+		var at=Husk.frame(z.clip,z.t) if z.clip!="" else Vector3.ZERO
+		z.row=int(at.y if at.z>.5 else at.x)
+		var how=Color(at.x,at.y,at.z,z.who+.98*z.gore)
+		if z.fade<1.:how=Color(z.from,z.row,smoothstep(0.,1.,z.fade),how.a)
+		var p=z.was.lerp(z.p,f)
+		place(z.look,n[z.look],Vector3(p.x,z.y,p.y),z.yaw,z.size,z.who,how)
+		n[z.look]+=1
+	for b in bodies:
+		if b.p.distance_squared_to(eye)>3600. or n[b.look]>=SHEET:continue
+		if b.floor>=0 and not (house.inside and house.floor_==b.floor and house.key_of(house.s)==b.home):continue
+		b.t=minf(1.,b.t+dt/.75)
+		var at=Husk.frame(b.clip,b.t)
+		place(b.look,n[b.look],Vector3(b.p.x,b.y,b.p.y),b.yaw,b.size,b.who,Color(at.x,at.y,at.z,b.who+.98*b.gore))
+		n[b.look]+=1
+	for k in sheets.size():sheets[k].visible_instance_count=n[k]
+
+func place(k:int,i:int,at:Vector3,yaw:float,size:float,who:int,how:Color):
+	var thin=.94+.12*fposmod(who*.317,1.)
+	sheets[k].set_instance_transform(i,Transform3D(Basis(Vector3.UP,-yaw).scaled_local(Vector3(thin,1.,thin)*size),at))
+	var a=.8+.3*fposmod(who*.713,1.)
+	sheets[k].set_instance_color(i,Color(a*(.94+.12*fposmod(who*.219,1.)),a,a*(.92+.16*fposmod(who*.541,1.)),1.))
+	sheets[k].set_instance_custom_data(i,how)

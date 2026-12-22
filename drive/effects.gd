@@ -30,7 +30,13 @@ const BANK={
 	"thud":preload("res://art/thud.ogg"),
 	"splash":preload("res://art/splash.ogg"),
 	"swim":preload("res://art/swim.ogg"),
-	"reel":preload("res://art/reel.ogg")
+	"reel":preload("res://art/reel.ogg"),
+	"groan0":preload("res://art/groan0.ogg"),
+	"groan1":preload("res://art/groan1.ogg"),
+	"groan2":preload("res://art/groan2.ogg"),
+	"snarl":preload("res://art/snarl.ogg"),
+	"hack":preload("res://art/hack.ogg"),
+	"pound":preload("res://art/pound.ogg")
 }
 var voices=[]
 var pending=[]

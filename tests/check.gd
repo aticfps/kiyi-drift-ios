@@ -79,13 +79,15 @@ func start_on(sim,pts:PackedVector2Array,at:=2):
 
 # --- Run ------------------------------------------------------------------------------
 
-# PART=world, game, sky, life or wild runs one part, so all five can run at the same time.
+# PART=world, game, sky, life, wild or undead runs one part, so all six can run at the same time.
 func run():
 	var part=OS.get_environment("PART")
+	# Only tests/undead.gd wants the dead to interfere.
+	load("res://life/undead.gd").share=0.
 	if part in ["","world"]:world_part()
 	if part in ["","game"]:await game_part(true,false)
 	if part in ["","sky"]:await game_part(false,true)
-	for name in ["life","wild"]:
+	for name in ["life","wild","undead"]:
 		if not part in ["",name]:continue
 		# A script that does not load would leave the run hanging.
 		var set=load("res://tests/%s.gd"%name)

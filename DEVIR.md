@@ -5,9 +5,9 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 16 TestFlight’ta aktif.** 22 Aralık 2026 saat 02.28’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #14](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50921564820), `macos-26`, tek deneme. Kaynak `main` dalındaki `d581808`; 1–8. aşamaların hepsi içinde. Build 16'yı tekrar gönderme, sonraki numara 17.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 520 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için beş parçayı aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild` (en uzunu ~40 sn; dört çekirdekte `wild` ile `sky` art arda gitsin, beşi birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 575 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead` (hepsi ~60 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
-- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), `YOL_HARITASI.md`. Hepsi aşağıda.
+- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 16'dan sonra main'de, TestFlight'a henüz gönderilmedi:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
@@ -16,7 +16,27 @@
 
 1. **Build 17 (onay gerekir).** Gelince oyuncudan ilk dakikanın "en uzun" değerini tekrar iste. Build 16'da 231 ms idi.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
-3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–7 bitti, sıradaki Güncelleme 8 (zombiler).
+3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–8 bitti, sıradaki Güncelleme 9 (derinlik).
+
+### Güncelleme 8 — Zombiler
+
+Hepsi yalnız hayatta kalma modunda. Serbest sürüşte zombi yoktur.
+
+- **Çizim (`life/husk.gd`, `husk.gdshader`):** insan iskeletinin aynısı, altı kıyafet. Bütün hareketler önceden tek dokuya yazılır (15 hareket, her an bir satır); her kıyafet tek çizim çağrısıdır. Yeni hareket: `CLIPS` ve `moment()`.
+- **Nüfus (`life/undead.gd`, `crowd`):** 48 m'lik göz başına şehir merkezinde ~5, kenarında ~2, kasabada ~2, kırda 0,02. 92 m içindekiler canlanır, en çok 50. Öldürülen göz üç günde bir kişi geri dolar (`shift`). Evlerin yaklaşık yüzde 40'ında içeride biri vardır (`TENANTS`, `housed`).
+- **Duyular:** gündüz önünü 22 m, karanlıkta ~7 m görür; meşale ve fener ele verir. Ateş, meşale ve far uzaktan çeker (`beacon`). Ses: `life.sound(p, menzil)`; tabanca 420 m, tüfek 560 m, motor 150 m, balta 55 m. Uzaktakiler oyun saatiyle yola çıkar (`coming`) ve sonra gelir.
+- **Yol bulma (`life/field.gd`):** oyuncunun çevresinde 44×44 m, evde 40 cm'lik ızgara; iş parçacığında ~2 ms. Duvar ve kapı pahalı geçittir, sürü en zayıf yeri bulup döver.
+- **Kırma:** `builds.BLOWS` (çit 25, örme 110, kapı 130, kütük 520, kazık sur 720, taş 2000 vuruş), ev kapısı 95. Kimseyi görmeyip duymazsa ~36 vuruşta bıkıp gider (`PATIENCE`). Kırık ev kapısı 4 dal ve 1 iple **ONAR** ile kapanır.
+- **Gece sürüsü (`hours`):** üçüncü günden sonra karanlıkta, yerleşime yakınlık ve ışıkla artan ihtimalle gelir, uyuyanı uyandırır. Yakında zombi varken uyunmaz.
+- **Dövüş (`life/fight.gd`):** balta, taş balta, levye, beyzbol sopası, yontma sopa, kürek, bıçak, taş bıçak (`HAND`); tabanca ve av tüfeği (`GUN`, karakolda, nadiren evde). Balta bir iki, taş bıçak dört vuruş. **VUR** basılı tutulursa sürer, nefes ve alet harcar. Tutulan yavaşlar, **İT** ile kurtulur; yerdekine **EZ**. Ok ve mızrak da işler. Araba çiğner ama yavaşlar ve ezilir; duran arabanın camını kırarlar.
+- **Yara:** çizik, kesik, ısırık (`body` içinde `bite`). Isırık kesin ölüm değil, çok kirli yaradır; var olan iltihap işler. Bu bir varsayılandır, oyuncu onaylamadı. Kalın giysi ısırığın bir kısmını tutar (`COVER`).
+- **Ceset:** beş gün kalır, cebi bir kez aranır.
+- **Kayıt:** `undead`, `killed`; eski kayıtlar açılır. Kapı kaydına üçüncü bit (kırık) eklendi.
+- **Testler (`tests/undead.gd`, `PART=undead`):** 55 kontrol. Diğer parçalar zombisiz koşar (`Undead.share=0`).
+- **Kuşatma denemesi (hiçbir şey yapmayan, uyuyan oyuncu, altı gece):** örme duvar iki gecede de düştü, kazık sur kalan dördünde dayandı (ikisi sabaha varmadan deneme süresi dolunca kesildi).
+- **Ölçüm (masaüstü):** kare p95 2,1–2,6 ms, en uzun 5,4 ms, bellek 85–90 MB, parmak izi 1863876281, değişmedi (bu ölçüm zombisiz sürüştür). Hepsi peşindeyken 60 zombiyle bir adım ortanca 1,6 ms, p99 5,4 ms. **Telefonda denenmedi; ilk bakılacak yer şehir merkezi.**
+- **Bilinen sınırlar:** zombiler hayvanlara ilgisizdir. Yüzen oyuncuyu izlemezler. Ev kapısının yediği vuruş sayısı kaydedilmez. Dövüş elle oynanarak dengelenmedi, testlerle ölçüldü.
+- **Kaynaklar:** ses menzilleri oyuncu ölçümlerinden ([pzfans.com](https://pzfans.com/what-attracts-zombies-to-bases)), sarsak yürüyüş [PMC10442642](https://pmc.ncbi.nlm.nih.gov/articles/PMC10442642/), kapı darbe deneyleri [NIJ](https://www.ojp.gov/pdffiles1/nij/32269.pdf).
 
 ### Güncelleme 7 — Av ve balık
 

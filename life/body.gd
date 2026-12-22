@@ -235,13 +235,13 @@ func ail(h:float,watts:float,events:Array):
 	if tickle>.3 and rng.randf()<h*tickle*(.4 if cures.syrup>0. else 1.):events.append(["cough",maxf(flu,lungs)])
 
 # place: head, chest, arm_l, arm_r, leg_l, leg_r. kind: scratch, cut, deep, burn, bruise, sprain.
-const DEPTH:={"scratch":.2,"cut":.5,"deep":.9,"burn":.55,"bruise":.35,"sprain":.7}
+const DEPTH:={"scratch":.2,"cut":.5,"deep":.9,"burn":.55,"bite":.6,"bruise":.35,"sprain":.7}
 func hurt(place:String,kind:String,dirt:=.4):
-	wounds.append({"at":place,"kind":kind,"depth":DEPTH[kind],"dirt":dirt if kind in ["scratch","cut","deep","burn"] else 0.,"band":0,"pus":0.,"age":0.,"band_age":0.})
-	health=maxf(.02,health-{"scratch":.0,"cut":.03,"deep":.09,"burn":.03,"bruise":.03,"sprain":.02}[kind])
+	wounds.append({"at":place,"kind":kind,"depth":DEPTH[kind],"dirt":dirt if kind in ["scratch","cut","deep","burn","bite"] else 0.,"band":0,"pus":0.,"age":0.,"band_age":0.})
+	health=maxf(.02,health-{"scratch":.0,"cut":.03,"deep":.09,"burn":.03,"bite":.05,"bruise":.03,"sprain":.02}[kind])
 
 static func open(w:Dictionary)->bool:
-	return w.kind in ["scratch","cut","deep","burn"]
+	return w.kind in ["scratch","cut","deep","burn","bite"]
 
 func heal(h:float,events:Array):
 	bleeding=0.
@@ -253,7 +253,7 @@ func heal(h:float,events:Array):
 			if w.band==1 and w.band_age>16.:
 				w.band=2
 				events.append(["note","Sargın kirlendi"])
-		if w.kind in ["cut","deep"] and w.band==0:bleeding+=(.012 if w.kind=="cut" else .055)*(1.-smoothstep(1.,2.5,w.age))
+		if w.kind in ["cut","deep","bite"] and w.band==0:bleeding+=(.055 if w.kind=="deep" else .012)*(1.-smoothstep(1.,2.5,w.age))
 		if open(w):
 			if w.band!=1:w.dirt=minf(1.,w.dirt+h*(.012 if w.band==0 else .02)*w.depth)
 			var was=w.pus
@@ -402,7 +402,7 @@ func needy(what:String)->int:
 		match what:
 			"wash":n=(w.dirt-.12)*(1. if w.band!=1 else 0.)
 			"clean":n=w.dirt+w.pus*2.
-			"wrap":n=w.depth+(1. if w.kind in ["cut","deep"] and w.age<2.5 else 0.) if w.band!=1 and (w.depth>.12 or w.pus>.1) else 0.
+			"wrap":n=w.depth+(1. if w.kind in ["cut","deep","bite"] and w.age<2.5 else 0.) if w.band!=1 and (w.depth>.12 or w.pus>.1) else 0.
 		if n>need+.02:
 			need=n
 			best=k

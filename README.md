@@ -21,6 +21,7 @@ Bir tam gün 60 dakika, bir mevsim 8 gündür. Yazın hiçbir yerde kar olmaz, k
 - `life/builds.gd` inşaatı yürütür: çit, örme ve kütük duvar, kapı, çatı, taş ocak, sedir, taş duvar, kazık sur ve gözcü kulesi. Her yapı adım adım yükselir; malzeme çantadan ve yakındaki yığınlardan harcanır. Duvarla ve çatıyla kapanan yer ev olur: yağmur ve rüzgâr girmez, ocağın ısısını tutar. Yapılar zamanla ve fırtınada yıpranır, bakımsız kalan çöker.
 - `life/cars.gd` ve `drive/mechanic.gd` arabaları yürütür. Çoğu hurdadır ve parça verir; çok azı onarılabilir. Akü, kayış, yağ, su, yakıt, dört lastik ve farlar **KAPUT** panelinden tek tek sökülür ve takılır, her biri ayrı eskir. Soğukta marş zor basar, açık unutulan far aküyü bitirir.
 - `life/wild.gd` ve `life/beasts.gd` geyik, tavşan, yaban domuzu, kurt, keklik ve ördek sürülerini tohumdan üretir. Hayvan görür, duyar ve rüzgârla gelen kokuyu alır; ürkünce kaçar, yaralanınca kan izi bırakır. Domuz yakınına girene saldırır, kurtlar gece cesaretlenir, ateşten çekinir. İzleri yerde görünür ve **İZE BAK** ile okunur.
+- `life/undead.gd` zombileri tohumdan dağıtır: şehir merkezinde kalabalık, köyde birkaç, ormanda yok denecek kadar az. Sese ve ışığa gelirler, evlerin içinde de bulunurlar; kapıyı, çiti ve suru vura vura kırarlar. `life/fight.gd` yakın dövüşü ve ateşli silahları yürütür: **VUR**, **İT**, yerdekine **EZ**. Vuruş nefes harcar ve aleti yıpratır, silah sesi yüzlerce metreden sürü çeker, kalın giysi ısırığın bir kısmını tutar.
 - `life/hunt.gd` yay, mızrak ve tuzağı yürütür. Silahı ele almak için sağ üstteki **YAY** ya da **MIZRAK** düğmesine dokun; büyük düğmeye basılı tutup çekerek nişan al, bırakınca atılır. Vurulan hayvan yüzülür: et, yağ, kemik, deri.
 - `life/angling.gd` balığı yürütür: 11 tür suya, mevsime ve saate göre vurur. Şamandıra batınca düğmeye bas, misina gerilince bırak. Suya girilebilir; derinde yüzülür, soğuk su ve yük yorar, kibrit ile kâğıt ıslanır.
 - `life/larder.gd` yiyeceğin bozulmasını hesaplar: sıcak hızlandırır, don durdurur. Et ve balık közlenir, tuzlanır ya da kurutma sehpasında kurutulur.
@@ -91,6 +92,11 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 - [qubodup – Small Water Splash](https://freesound.org/people/qubodup/sounds/737233/) suya düşme (`splash`)
 - [swordofkings128 – water swimming 3](https://freesound.org/people/swordofkings128/sounds/398042/) yüzme (`swim`)
 - [1bob – Fishing reel winding](https://freesound.org/people/1bob/sounds/831928/) misina sarma (`reel`)
+
+- [mrh4hn – Zombie Moan.wav](https://freesound.org/people/mrh4hn/sounds/426628/) ve [kathol – A Moaning Zombie.wav](https://freesound.org/people/kathol/sounds/58626/) zombi iniltileri (`groan0`, `groan1`, `groan2`)
+- [lolamadeus – Zombie Vocals - Grunts.wav](https://freesound.org/people/lolamadeus/sounds/181068/) saldırı hırıltısı (`snarl`)
+- [magnuswaker – GROSS IMPACT](https://freesound.org/people/magnuswaker/sounds/641040/) isabet eden darbe (`hack`)
+- [LunaFarrowe – Heavy Wall Pounding](https://freesound.org/people/LunaFarrowe/sounds/448374/) kapıya ve sura vurma (`pound`)
 
 ### Darbe ve çatışma kayıtları
 
@@ -173,7 +179,7 @@ Son komut yaklaşık 14 saniyelik otomatik sürüşü açar. Normal açılışta
 - Yağan kar `drive/touch.gd` içinde ekrana düz taneler olarak çizilir. Taneler üç derinlikte düşer, rüzgârla salınır ve kamera kayınca dünyada yerinde kalır. Piksel görünümünde piksel ızgarasına oturur, gece sönükleşir.
 - `world/climate.gd` takvimi, güneşi, sıcaklığı, yağışları ve kar derinliğini tek bir tarihten hesaplar; aynı tarih hep aynı havayı verir. `world/weather.gd` bunun oyuncunun bulunduğu yerdeki etkisini yürütür: yağmur ya da kar, ıslak zemin, sis, rüzgâr, şimşek. Teker izleri dolar, park halindeki arabanın tavanı ve kaputu kar tutar, araba hızlanınca kar savrulur. Kar derinliği tutuşu ve izleri fizikte de değiştirir. `world/windfall.gd` fırtınada ağaç devirir; gövde yolda kalır ve kaydedilir.
 - `drive/cloud.gd` ön ve arka teker izleri ile iki ayrı toz kaynağını yönetir. Bellek kullanımı için eski izler sırayla silinir. Kum yüzeyi kalıcı olarak oyulmaz.
-- `tests/` altındaki dosyalar birlikte 520 kontrol içerir. Yerleri sabit koordinatla değil, üretici sorgularıyla bulur: biyom dağılımı, yol ağı, parça yükleme ve silme, belirlenimcilik, zeminler, yürüyüş, kırılabilir nesneler ve hava. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
+- `tests/` altındaki dosyalar birlikte 575 kontrol içerir. Yerleri sabit koordinatla değil, üretici sorgularıyla bulur: biyom dağılımı, yol ağı, parça yükleme ve silme, belirlenimcilik, zeminler, yürüyüş, kırılabilir nesneler ve hava. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
 
 ## Performans
 

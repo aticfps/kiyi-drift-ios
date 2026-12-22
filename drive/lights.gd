@@ -128,6 +128,10 @@ func near_fires(game,eye:Vector2):
 		var tip=game.life.torch_tip
 		set_glow(from,Vector3(tip.x,L.y(eye)+1.25+game.walker.lift,tip.z),1.75*(.88+.08*sin(clock*13.1)+.05*sin(clock*19.7)),fires.GLOW,8.)
 		from+=1
+	if game.life.fight.flash>0. and from<GLOWS:
+		var muzzle=eye+game.walker.hero.aim*.9
+		set_glow(from,Vector3(muzzle.x,L.y(eye)+1.4+game.walker.lift,muzzle.y),5.*game.life.fight.flash,fires.GLOW,14.)
+		from+=1
 	var order=[]
 	for k in fires.list.size():
 		if fires.bright.size()>k and fires.bright[k]>.02:order.append([fires.list[k].p.distance_squared_to(eye),k])

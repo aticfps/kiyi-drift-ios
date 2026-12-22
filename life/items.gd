@@ -121,6 +121,13 @@ const DEF:={
 	"rod":{"name":"Olta","kg":.5,"uses":120},
 	"snare":{"name":"Tuzak ilmeği","kg":.4},
 	"basket":{"name":"Balık sepeti","kg":1.8},
+	"club":{"name":"Yontma sopa","kg":1.1,"uses":60,"tool":"club"},
+	"bat":{"name":"Beyzbol sopası","kg":1.,"uses":240,"tool":"club"},
+	"crowbar":{"name":"Levye","kg":1.9,"uses":700,"tool":"club"},
+	"pistol":{"name":"Tabanca","kg":1.,"uses":600,"tool":"gun"},
+	"shotgun":{"name":"Av tüfeği","kg":3.2,"uses":400,"tool":"gun"},
+	"rounds":{"name":"Tabanca mermisi","kg":.012},
+	"shells":{"name":"Av fişeği","kg":.045},
 	"hide_coat":{"name":"Deri kaban","kg":2.6,"slot":"coat","cut":"parka","col":"8a6844","clo":1.05,"wind":.9,"rain":.4},
 }
 const SLOTS:=["hat","neck","top","coat","legs","feet","hands","back"]
@@ -145,6 +152,7 @@ static func label(item:Dictionary,today:=0.)->String:
 	if item.n>1:text+=" x%d"%item.n
 	if d.has("tool"):text+="  %%%d"%ceili(100.*item.get("left",0)/d.uses)
 	elif item.has("left"):text+="  %d"%item.left
+	if item.has("load"):text+="  dolu %d"%item.load
 	if item.has("size"):text+="  %.2f kg"%(d.kg*item.size)
 	if item.has("fuel"):text+="  %d dk"%roundi(item.fuel*60.)
 	if item.has("full"):text+="  %.1f L"%item.full

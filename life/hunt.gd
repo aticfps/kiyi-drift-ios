@@ -5,8 +5,9 @@ const L=preload("res://world/land.gd")
 const Items=preload("res://life/items.gd")
 const Beasts=preload("res://life/beasts.gd")
 const Batch=preload("res://world/batch.gd")
+const Fight=preload("res://life/fight.gd")
 # speed: m/s at full draw. draw: seconds to get there. far: metres it is any use.
-const ARMS:={"bow":{"speed":38.,"draw":1.1,"harm":.95,"far":32.},"spear":{"speed":15.,"draw":.7,"harm":1.35,"far":13.}}
+const ARMS:={"bow":{"speed":38.,"draw":1.1,"harm":.95,"far":32.},"spear":{"speed":15.,"draw":.7,"harm":1.35,"far":13.},"pistol":{"draw":.7,"far":30.},"shotgun":{"draw":.8,"far":22.}}
 const AMMO:=["fletched","arrow"]
 const MANY:=40
 const SNARE:=.85
@@ -107,6 +108,7 @@ func take_up(id:String):
 	arm="" if arm==id else id
 	aiming=false
 	pull=0.
+	life.fight.held=false
 
 func ammo()->String:
 	if arm=="spear":return "spear" if life.has("spear") else ""
@@ -116,22 +118,30 @@ func ammo()->String:
 
 # For the figure: the bow with its string so far back, the spear carried or raised.
 func look()->String:
+	if Fight.HAND.has(arm) and life.has(arm):return arm
+	if Fight.GUN.has(arm) and life.has(arm):return arm+("_up" if aiming or life.fight.rest>0. else "")
 	if arm=="bow":return "bow%d"%(roundi(pull*3.) if aiming and ammo()!="" else 0)
 	if arm=="spear" and life.has("spear"):return "spear_up" if aiming and pull>.25 else "spear"
 	return ""
 
 func ready()->bool:
-	return arm!="" and life.has(arm) and life.home.is_empty() and not life.house.inside and life.over=="" and not life.body.asleep and life.doing.is_empty() and life.angling.stage=="" and not life.swimming
+	return arm!="" and life.has(arm) and life.home.is_empty() and (not life.house.inside or not arm in ["bow","spear"]) and life.over=="" and not life.body.asleep and life.doing.is_empty() and life.angling.stage=="" and not life.swimming
 
 func hold():
 	if not ready():return
+	if Fight.HAND.has(arm):
+		life.fight.held=true
+		life.fight.strike()
+		return
 	life.resting=false
 	aiming=true
 	pull=0.
 	way=game.walker.hero.aim
 	# Without a finger to say where, at the one before him.
 	var a=life.wild.quarry(life.here(),way,ARMS[arm].far+8.)
-	if a!=null:way=(a.p-life.here()).normalized()
+	var z=life.undead.before(life.here(),way,ARMS[arm].far,1.6)
+	if z!=null and (a==null or z.p.distance_to(life.here())<a.p.distance_to(life.here())):way=(z.p-life.here()).normalized()
+	elif a!=null:way=(a.p-life.here()).normalized()
 
 func point(dir:Vector2):
 	if dir.length()>.01:way=dir.normalized()
@@ -140,10 +150,15 @@ func drawn()->float:
 	return smoothstep(0.,1.,pull)
 
 func loose():
+	life.fight.held=false
 	if not aiming:return
 	aiming=false
 	var p=life.here()
 	game.walker.face(way)
+	if Fight.GUN.has(arm):
+		life.fight.fire(way,drawn())
+		pull=0.
+		return
 	if arm=="spear" and pull<.3:
 		thrust()
 		return
@@ -171,7 +186,11 @@ func loose():
 	var from=L.xyz(p+aim*.5,1.38 if arm=="bow" else 1.6)
 	var to=from+Vector3(aim.x,0,aim.y)*a.far*.55
 	to.y=L.y(Vector2(to.x,to.z))+.4
-	if mark!=null and absf(way.angle_to(mark.p-p))<.16:
+	var foe=life.undead.before(p,way,a.far+6.,.16)
+	if foe!=null and (mark==null or absf(way.angle_to(mark.p-p))>=.16 or foe.p.distance_to(p)<mark.p.distance_to(p)):
+		to=Vector3(foe.p.x,foe.y+(.25 if foe.mood=="down" or foe.low else 1.3)*foe.size,foe.p.y)
+		aim=(foe.p+Vector2.UP.rotated(foe.yaw)*foe.pace*from.distance_to(to)/v-p).normalized().rotated(life.dice.randfn(0.,spread))
+	elif mark!=null and absf(way.angle_to(mark.p-p))<.16:
 		to=Vector3(mark.p.x,mark.y+mark.air+Beasts.WHAT[mark.kind].high*mark.size,mark.p.y)
 		# He holds in front of one that runs.
 		var t=from.distance_to(to)/v
@@ -193,14 +212,22 @@ func thrust():
 	game.walker.motion.act("jab",.45)
 	game.fx.play_sound("rustle",.35,1.8)
 	life.body.breath=maxf(0.,life.body.breath-.06)
+	var z=life.undead.before(life.here(),way,2.5,.75)
+	if z!=null:
+		life.fight.hit(z,{"harm":.75,"push":.2,"sound":"thud"},1.)
+		dull("spear",3)
+	elif stab(way,2.5,1.05*life.body.grip()):dull("spear",3)
+
+# A blow at an animal before him.
+func stab(to:Vector2,reach:float,harm:float)->bool:
 	var p=life.here()
 	for h in life.wild.herds.values():
 		for a in h.list:
-			if a.p.distance_to(p)<2.5+Beasts.WHAT[a.kind].body.x*.5 and absf(way.angle_to(a.p-p))<.75 and a.air<1.2:
+			if a.p.distance_to(p)<reach+Beasts.WHAT[a.kind].body.x*.5 and absf(to.angle_to(a.p-p))<.75 and a.air<1.2:
 				game.fx.play_sound("thud",.7)
-				life.wild.wound(h,a,1.05*life.body.grip(),life.dice.randf_range(.1,.7))
-				dull("spear",3)
-				return
+				life.wild.wound(h,a,harm,life.dice.randf_range(.1,.7))
+				return true
+	return false
 
 func dull(id:String,by:int):
 	var item=life.find(id)
@@ -246,6 +273,14 @@ func fly(f:Dictionary,dt:float):
 		var from=f.p
 		f.v.y-=9.8*dt/n
 		var to=from+f.v*dt/n
+		var foe=life.undead.met(from,to)
+		if not foe.is_empty():
+			flying.erase(f)
+			game.fx.play_sound("hack",.6)
+			var how=life.undead.wound(foe[0],f.harm*(.8 if f.id=="arrow" else .75)*(1.7 if foe[2] else 1.)*life.dice.randf_range(.85,1.2),Vector2(f.v.x,f.v.z).normalized(),.2)
+			if how=="dead":life.fight.fallen(foe[0].p)
+			if life.dice.randf()<(.5 if f.id=="arrow" else .9):land(f,foe[0].p+Vector2(.3,.2))
+			return
 		var hit=life.wild.met(from,to)
 		if not hit.is_empty():
 			flying.erase(f)
