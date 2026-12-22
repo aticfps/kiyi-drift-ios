@@ -309,6 +309,11 @@ func stops():
 	for i in 200:s.breakage.tick(1./120.)
 	var node=found[1].heaps.get(found[2])
 	t.test(node!=null and node.mesh.get_aabb().size.y<1.6,"it lies there in blocks")
+	var ends=Breakage.plan(part,s.breakage.wrecks[found[0]][found[2]],Breakage.seed_of(found[0],found[2]))
+	var pad=Breakage.STUFF.booth.pad
+	t.test(ends.size()>15 and ends.all(func(o):
+		var on=part.basis.inverse()*(o.end.origin-part.at)
+		return not pad.has_point(Vector2(on.x,on.z)) or on.y>.07),"on its slab, not in it")
 	s.breakage.use({})
 
 func walls():

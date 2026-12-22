@@ -33,7 +33,7 @@ const STUFF:={
 	"frame":{"need":4.2,"mass":90.,"way":"over","bits":1,"sound":"iron"},
 	"shelter":{"need":5.,"mass":240.,"way":"over","bits":1,"sound":"iron"},
 	# Bus stops of the villages, and the sign beside every stop.
-	"booth":{"need":5.2,"mass":900.,"way":"boards","bits":40,"sound":"stone"},
+	"booth":{"need":5.2,"mass":900.,"way":"boards","bits":40,"sound":"stone","pad":Rect2(-2.6,-1.2,5.2,2.8)},
 	"post":{"need":1.6,"mass":28.,"way":"over","bits":1,"sound":"iron"},
 	"shed":{"need":4.4,"mass":230.,"way":"boards","bits":14,"sound":"wood"},
 	"drum":{"need":.8,"mass":34.,"way":"along","bits":1,"sound":"iron"},
@@ -318,6 +318,10 @@ static func plan(part:Dictionary,row:Array,seed_:int)->Array:
 			thick=size.z
 		var tip=Basis(Vector3(dice.randf_range(-1.,1.),0,dice.randf_range(-1.,1.)).normalized(),dice.randf_range(0.,.16)) if absf(size.x)+absf(size.z)>0. else Basis.IDENTITY
 		foot.y=L.y(Vector2(foot.x,foot.z))+rise+thick*.5
+		# What comes down on the slab it stood on lies on that.
+		if kind.has("pad"):
+			var on=part.basis.inverse()*(foot-part.at)
+			if kind.pad.has_point(Vector2(on.x,on.z)):foot.y=maxf(foot.y,part.at.y+.07+thick*.5)
 		# Off a bridge: wood swims, everything else goes to the bottom.
 		if foot.y<part.at.y-1. and L.dist(Vector2(foot.x,foot.z))<-.6:foot.y=thick*.2 if kind.sound=="wood" else -1.5
 		var time=clampf(sqrt(2.*maxf(.1,start.origin.y-foot.y)/9.81)+.05*throw+dice.randf_range(0.,.14),.22,1.2)

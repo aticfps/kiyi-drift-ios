@@ -1551,6 +1551,7 @@ breakage PASS a bus stop is no picket fence
 breakage PASS a bus stop stands at a village
 breakage PASS a car brings it down
 breakage PASS it lies there in blocks
+breakage PASS on its slab, not in it
 breakage PASS a house stands near
 breakage PASS what falls out of a wall lies at its foot
 breakage PASS a second blow on the same spot goes deeper
