@@ -1,5 +1,5 @@
 #!/bin/bash
-# Signs an archived app with a temporary distribution certificate and uploads it.
+# Signs an archived (unsigned) app with a temporary distribution certificate and uploads it.
 #
 # Apple's own export signs with a designated requirement that spells the
 # certificate name in decomposed Unicode. When the team name has letters such
@@ -44,16 +44,17 @@ mkdir "$work/Payload"
 cp -R "$archive"/Products/Applications/*.app "$work/Payload/"
 app=$(ls -d "$work"/Payload/*.app)
 cp "$work/app.mobileprovision" "$app/embedded.mobileprovision"
-codesign -d --entitlements :- "$app" > "$work/dev-entitlements.plist" 2>/dev/null || true
-"$py" - "$work/dev-entitlements.plist" "$work/entitlements.plist" "$work/cert.cer" "$work/requirement.txt" <<'PY'
-import plistlib, sys, unicodedata
+security cms -D -i "$work/app.mobileprovision" > "$work/profile.plist"
+"$py" - "$work/profile.plist" "$work/entitlements.plist" "$work/cert.cer" "$work/requirement.txt" <<'PY'
+import os, plistlib, sys
 from cryptography import x509
 from cryptography.x509.oid import NameOID
 src, dst, cer, req = sys.argv[1:]
-try:
-    ent = plistlib.load(open(src, "rb"))
-except Exception:
-    ent = {}
+# The archive carries no signature, so the app's identity comes from the profile.
+allowed = plistlib.load(open(src, "rb"))["Entitlements"]
+ent = {k: allowed[k] for k in ("application-identifier", "com.apple.developer.team-identifier")}
+if not ent["application-identifier"].endswith("." + os.environ["BUNDLE_ID"]):
+    sys.exit("the profile is for another app: " + ent["application-identifier"])
 ent["get-task-allow"] = False
 ent["beta-reports-active"] = True
 plistlib.dump(ent, open(dst, "wb"))
@@ -62,7 +63,6 @@ cert = x509.load_der_x509_certificate(open(cer, "rb").read())
 cn = cert.subject.get_attributes_for_oid(NameOID.COMMON_NAME)[0].value
 print("certificate:", cn)
 raw = cn.encode("utf-8")
-import os
 bundle = os.environ["BUNDLE_ID"]
 open(req, "w").write(
     f'designated => anchor apple generic and identifier "{bundle}" '
