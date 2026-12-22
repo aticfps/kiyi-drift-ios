@@ -125,7 +125,7 @@ Main birleştirmesi ve TestFlight gönderimi bu onayın içinde değildir.
 22 Aralık 2026. Oyuncunun Build 18 gözlemleri; görsel tarz, atmosfer ve performans korunacak.
 
 - **23 — Işık ve gölge (yapıldı, telefonda henüz denenmedi):** lambaların önündeki insan, zombi ve hayvan kendi silüetini düşürür; alçak nesnelerin gölgesi biter.
-- **24 — Köprüler:** su altında kalan bölümler, yükseklik, ayaklar, yol bağlantısı.
+- **24 — Köprüler (yapıldı, telefonda henüz denenmedi):** hiçbir bölüm su altında değil; ahşap, taş kemer, çelik kafes ve beton köprüler, ayaklar, uçlarda duvar ve yola düzgün bağlantı.
 - **25 — Araç sesleri:** türe göre motor, hızlanma, rölanti, fren, geri vites; hız ve devirle değişir.
 - **26 — Ortam sesleri:** rüzgâr, su, kuş, yaprak ve bölgeye özgü sesler.
 - **27 — Doğa:** ağaç türleri, kaya, dağ, uçurum, nehir, göl, orman; daha dolu bir dünya.

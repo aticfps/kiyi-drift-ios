@@ -1,4 +1,5 @@
 extends RefCounted
+const Bridge=preload("res://world/bridge.gd")
 const Fleet=preload("res://world/fleet.gd")
 const Story=preload("res://world/aftermath.gd")
 # Road furniture built per chunk from the road segments that cross it: bridges where a
@@ -14,7 +15,6 @@ const Street=preload("res://world/street.gd")
 const Props=preload("res://world/props.gd")
 
 const STEP:=3.
-const RAIL:=L.BRIDGE_HALF+.25
 
 # A box from A to B (top centre points), sloping with the road.
 static func beam(b,a:Vector3,c:Vector3,half:float,thick:float,col:Color):
@@ -79,9 +79,7 @@ static func bridges(chunk):
 		for s in segs:
 			lo=minf(lo,s[7])
 			hi=maxf(hi,s[7]+Vector2(s[0],s[1]).distance_to(Vector2(s[2],s[3])))
-		var timber=int(segs[0][6])==L.DIRT
-		var deck=Color("6b5038") if timber else Color("a9a59c")
-		var rail=Color("5a4330") if timber else Color("8a9096")
+		var spans=Bridge.of(id)
 		var far_end=roundi(edge_length(id)/STEP)-128
 		var t=ceilf(lo/STEP)*STEP
 		while t<hi:
@@ -93,60 +91,29 @@ static func bridges(chunk):
 			var q:Vector2=finish[0]
 			if not chunk.inside(p):continue
 			if n==128 or (far_end>145 and n==far_end):Fleet.queue(chunk,p,(q-p).normalized(),id)
-			if not (L.on_bridge(p) or L.on_bridge(q)):continue
-			if p.distance_to(q)<.05:continue
+			var span=null
+			for one in spans:
+				if t>one[0] and t-STEP<one[1]:span=one
+			if span==null or p.distance_to(q)<.05:continue
 			var dir=(q-p).normalized()
 			if n%8==0:Story.jam(chunk,p,dir,id)
-			var side=-dir.orthogonal()
 			var b=chunk.shadow
 			b.chill=chunk.near(p)[2]
-			var hp=L.y(p)+.03
-			var hq=L.y(q)+.03
-			var edge=func(c:Vector2,normal:Vector2,off:float,h:float)->Vector3:
-				var w=c+normal*off
-				return Vector3(w.x,h,w.y)
-			var half=L.BRIDGE_HALF+.4
-			slab(b,edge.call(p,start[1],half,hp),edge.call(p,start[1],-half,hp),edge.call(q,finish[1],half,hq),edge.call(q,finish[1],-half,hq),.45 if timber else .6,deck)
-			if timber:
-				for k in 3:
-					var f=(k+.5)/3.
-					var c=p.lerp(q,f)
-					var h=lerpf(hp,hq,f)+.02
-					var nrm=start[1].lerp(finish[1],f)
-					var w=dir*.12
-					slab(b,edge.call(c-w,nrm,half-.05,h),edge.call(c-w,nrm,-half+.05,h),edge.call(c+w,nrm,half-.05,h),edge.call(c+w,nrm,-half+.05,h),.03,deck*.8)
-			# Kerbs, posts and the hand rail on both sides.
+			var piece=Bridge.new()
+			piece.b=b
+			piece.p=p
+			piece.q=q
+			piece.np=start[1]
+			piece.nq=finish[1]
+			piece.hp=L.y(p)+.03
+			piece.hq=L.y(q)+.03
+			piece.n=n
+			piece.id=id
+			piece.build(span[2],span[3],t-STEP<=span[0],t>=span[1])
 			for sg in [-1.,1.]:
-				var post=edge.call(p,start[1],sg*RAIL,hp)
-				var post_end=edge.call(q,finish[1],sg*RAIL,hq)
-				if not timber:
-					var k0=L.BRIDGE_HALF-.2
-					var k1=L.BRIDGE_HALF+.4
-					slab(b,edge.call(p,start[1],sg*k0,hp+.24),edge.call(p,start[1],sg*k1,hp+.24),edge.call(q,finish[1],sg*k0,hq+.24),edge.call(q,finish[1],sg*k1,hq+.24),.24,deck*.92)
-				b.box(post+Vector3(0,.55,0),Vector3(.14,1.1,.14),rail)
-				for y in [[1.05,.06,.08],[.6,.04,.05]]:
-					var u=Vector3(0,y[0],0)
-					var o=Vector3(side.x,0,side.y)*y[1]
-					slab(b,post+u-o,post+u+o,post_end+u-o,post_end+u+o,y[2],rail)
 				for k in 2:
-					var w=p.lerp(q,k*.5)+start[1].lerp(finish[1],k*.5)*sg*RAIL
-					chunk.low(Vector3(w.x,w.y,.28),1.1)
-			var top=Vector3(p.x,hp,p.y)
-			# Piers down into the water every 12 m.
-			if n%4==0:
-				var low=minf(L.base_height(p),0.)-2.5
-				if timber:
-					for x in [-3.,-1.,1.,3.]:
-						var c=top+Vector3(side.x,0,side.y)*x
-						b.rod(Vector3(c.x,low,c.z),c-Vector3(0,.4,0),.22,Color("4a3826"),6)
-				else:
-					var c=top-Vector3(0,.6,0)
-					var across=Vector3(side.x,0,side.y)
-					for x in [-2.4,2.4]:
-						var foot=c+across*x
-						b.box(Vector3(foot.x,(c.y+low)*.5,foot.z),Vector3(1.,c.y-low,1.),deck*.85)
-					beam(b,c-across*L.BRIDGE_HALF,c+across*L.BRIDGE_HALF,.7,.5,deck*.8)
-
+					var w=p.lerp(q,k*.5)+start[1].lerp(finish[1],k*.5)*sg*Bridge.RAIL
+					chunk.low(Vector3(w.x,w.y,.28),Bridge.HIGH[span[2]])
 	chunk.shadow.tag=Vector2.ZERO
 
 # --- Paint on paved roads --------------------------------------------------------------

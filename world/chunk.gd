@@ -502,7 +502,7 @@ func wild(p:Vector2,s:PackedFloat32Array,road:float,water:float,steep:float,town
 			else:tussock(p,chill)
 			return
 	if water<2.5 or road<5.5:
-		if water>0. and water<14. and roll<.25:tuft(p,rng.randf_range(.5,1.1),chill)
+		if water>0. and water<14. and roll<.25 and (road>5.5 or s[1]>16.):tuft(p,rng.randf_range(.5,1.1),chill)
 		return
 	var thick=thicket(p)
 	var treeline=1.-smoothstep(296.,338.,chill)

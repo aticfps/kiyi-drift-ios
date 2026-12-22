@@ -106,6 +106,7 @@ func run():
 func world_part():
 	var t0=Time.get_ticks_msec()
 	generator_tests()
+	bridge_tests()
 	climate_tests()
 	aftermath_tests()
 	rural_tests()
@@ -117,6 +118,61 @@ func world_part():
 	print("Generator and handling checks ",Time.get_ticks_msec()-t0," ms")
 
 # Loads the game; then driving and the streets, or the weather and the lamps.
+# Every crossing within a few kilometres, walked metre by metre.
+func bridge_tests():
+	var Bridge=preload("res://world/bridge.gd")
+	var kinds={}
+	var looked=0
+	var least=99.
+	var buried=0
+	var grade=0.
+	var unmarked=0
+	var place=null
+	for i in range(-4,5):
+		for j in range(-4,5):
+			for e in L.trunks_of(i,j):
+				var spans=Bridge.of(e.id)
+				for one in spans:kinds[one[2]]=kinds.get(one[2],0)+1
+				var arc=0.
+				for k in e.pts.size()-1:
+					var a:Vector2=e.pts[k]
+					var length=a.distance_to(e.pts[k+1])
+					var dir=(e.pts[k+1]-a)/length
+					for m in 4:
+						var at=arc+length*m/4.
+						var c=a+dir*length*m/4.
+						var inside=spans.any(func(one):return at>one[0]+2. and at<one[1]-2.)
+						if L.shore_distance(c)<0.:
+							looked+=1
+							if not inside:unmarked+=1
+							least=minf(least,L.y(c)-L.base_height(c))
+							grade=maxf(grade,absf(e.hs[k+1]-e.hs[k])/length)
+							if place==null and L.shore_distance(c)<-25.:place=[c,dir]
+						if not inside:continue
+						for w in [-4.,0.,4.]:
+							if L.sample(c+dir.orthogonal()*w)[0]>L.y(c)+.12:buried+=1
+					arc+=length
+	print("Bridges looked at: %d points, lowest %.2f m over the water, steepest %.2f, by kind %s"%[looked,least,grade,kinds])
+	test(looked>200 and unmarked==0 and kinds.size()==4,"every road over water is carried by a bridge, and there are four ways of building one")
+	test(least>2.2,"every deck lies clear of the water")
+	test(buried==0,"no ground or water comes through a deck")
+	test(grade<.23,"and all can be driven over")
+	# The piece that stands there: rails on both sides, piers in the water, nothing on the lanes.
+	var key=Vector2i((place[0]/Chunk.SIZE).floor())
+	var built=Chunk.new().build(key)
+	var side=place[1].orthogonal()
+	var rails=[0,0]
+	var lanes=0
+	for o in built.solids:
+		var road=L.road_at(Vector2(o.x,o.y))
+		if absf(road[0])<4.:lanes+=1
+		elif absf(road[0])<4.8:rails[0 if road[0]<0. else 1]+=1
+	var low=INF
+	for v in built.shadow.verts:low=minf(low,v.y)
+	test(rails[0]>10 and rails[1]>10 and built.tops.size()>20,"rails stand along both sides")
+	test(low<-.5,"its piers go down into the water")
+	test(L.on_bridge(place[0]) and L.drive_dist(place[0])>=2. and Bridge.way_at(place[0])>=0 and Bridge.way_at(place[0]+side*9.)==-1,"the deck is dry, the water beside it is not")
+
 func game_part(streets:bool,sky:bool):
 	var t0=Time.get_ticks_msec()
 	root.size=Vector2i(896,414)

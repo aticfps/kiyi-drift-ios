@@ -196,19 +196,44 @@ static func urban(p:Vector2)->float:
 		if n[5]>0.:return 1.-smoothstep(n[5]*.93,n[5]*1.03,p.distance_to(Vector2(n[0],n[1])))
 	return 0.
 
-static func settlement_pad(p:Vector2,h:float)->float:
+# Level ground for a settlement. Water near by keeps its own level: a pad never lifts a lake.
+static func settlement_pad(p:Vector2,h:float,shore:float)->float:
+	if shore<=0.:return h
 	for n in pads_near(Vector2i(floori(p.x/CELL),floori(p.y/CELL))):
 		var dist=p.distance_to(Vector2(n[0],n[1]))
-		if dist<n[3]:h=lerpf(h,n[2]+(h-n[2])*.12,1.-smoothstep(n[4],n[3],dist))
+		if dist<n[3]:h=lerpf(h,n[2]+(h-n[2])*.12,(1.-smoothstep(n[4],n[3],dist))*smoothstep(0.,36.,shore))
 	return h
 
 # Ground before roads: natural land levelled around settlements.
 static func base_height(p:Vector2)->float:
-	return settlement_pad(p,natural(p)[0])
+	var f=natural(p)
+	return settlement_pad(p,f[0],f[1])
 
 # --- Roads --------------------------------------------------------------------------
 
-const BRIDGE_DECK:=1.9
+# Lowest a deck lies above the water, and how much more in the middle of a wide one.
+const BRIDGE_DECK:=2.5
+const BRIDGE_RISE:=2.1
+# A bridge reaches this far over the bank.
+const BRIDGE_END:=5.5
+const BRIDGE_HALF:=4.3
+
+# Whether a road needs a bridge here: water under or right beside its lanes.
+static func wet_road(c:Vector2,dir:Vector2)->bool:
+	var d=shore_distance(c)
+	if d<BRIDGE_END:return true
+	if d>16.:return false
+	var side=dir.orthogonal()*4.5
+	return minf(shore_distance(c+side),shore_distance(c-side))<BRIDGE_END
+
+static func by_bridge(c:Vector2,dir:Vector2)->bool:
+	return wet_road(c,dir) or wet_road(c+dir*1.6,dir) or wet_road(c-dir*1.6,dir)
+
+# How high a road must lie at this point.
+static func clear_height(q:Vector2)->float:
+	var d=shore_distance(q)
+	if d>=BRIDGE_END+3.:return .7
+	return minf(natural(q)[0],1.)+BRIDGE_DECK+BRIDGE_RISE*smoothstep(0.,70.,-d)
 
 # Polyline of a road with smoothed bed heights and arc length at each point.
 static func road_line(a:Vector2,b:Vector2,ha:float,hb:float,salt:int,wiggle:float)->Array:
@@ -219,10 +244,16 @@ static func road_line(a:Vector2,b:Vector2,ha:float,hb:float,salt:int,wiggle:floa
 	var hs=PackedFloat32Array()
 	for k in n+1:
 		var t=float(k)/n
-		var q=a.lerp(b,t)+side*sin(PI*t)*wiggle*n_wiggle.get_noise_2d(t*length,float(salt%9973))
-		pts.append(q)
-		# Over lakes and the sea the road becomes a bridge, carried above the water.
-		hs.append(maxf(base_height(q),BRIDGE_DECK if shore_distance(q)<4. else .7))
+		pts.append(a.lerp(b,t)+side*sin(PI*t)*wiggle*n_wiggle.get_noise_2d(t*length,float(salt%9973)))
+	keep_dry(pts,side)
+	# Over lakes and the sea the road becomes a bridge, carried above the water.
+	var need=PackedFloat32Array()
+	for k in n+1:
+		var least=clear_height(pts[k])
+		if k>0:least=maxf(least,clear_height((pts[k]+pts[k-1])*.5))
+		if k<n:least=maxf(least,clear_height((pts[k]+pts[k+1])*.5))
+		need.append(least)
+		hs.append(maxf(base_height(pts[k]),least))
 	hs[0]=ha
 	hs[n]=hb
 	for pass_i in 3:
@@ -234,12 +265,49 @@ static func road_line(a:Vector2,b:Vector2,ha:float,hb:float,salt:int,wiggle:floa
 				var kk=clampi(k+o,0,n)
 				sum+=hs[kk]
 				w+=1.
-			out[k]=maxf(sum/w,BRIDGE_DECK if shore_distance(pts[k])<4. else .7)
+			out[k]=maxf(sum/w,need[k])
 		hs=out
 	# Bridge ramps next to a low town end keep the grade drivable.
 	for k in range(1,n):hs[k]=clampf(hs[k],hs[k-1]-.22*pts[k].distance_to(pts[k-1]),hs[k-1]+.22*pts[k].distance_to(pts[k-1]))
 	for k in range(n-1,0,-1):hs[k]=clampf(hs[k],hs[k+1]-.22*pts[k].distance_to(pts[k+1]),hs[k+1]+.22*pts[k].distance_to(pts[k+1]))
 	return [pts,hs]
+
+# A road that only brushes the shore moves inland, instead of running along it in the water.
+static func keep_dry(pts:PackedVector2Array,side:Vector2):
+	var n=pts.size()-1
+	var shore=PackedFloat32Array()
+	var close=false
+	for q in pts:
+		shore.append(shore_distance(q))
+		close=close or shore[-1]<13.
+	if not close:return
+	for turn in 4:
+		var off=PackedFloat32Array()
+		off.resize(n+1)
+		for k in range(1,n):
+			var d=shore[k]
+			if d>13. or d<-14.:continue
+			var q=pts[k]
+			var away=Vector2(shore_distance(q+Vector2(2,0))-shore_distance(q-Vector2(2,0)),shore_distance(q+Vector2(0,2))-shore_distance(q-Vector2(0,2)))*.25
+			var pull=away.dot(side)
+			if absf(pull)<.7*maxf(away.length(),.01):continue
+			off[k]=clampf((13.-d)/pull,-12.,12.)
+		for k in range(1,n):
+			var shift=off[k]*.6+(off[k-1]+off[k+1])*.2
+			if shift!=0.:pts[k]+=side*shift
+		# Over open water it runs as straight as its two ends allow.
+		for i in 5:
+			var out=pts.duplicate()
+			for k in range(1,n):
+				if shore[k]<-6.:out[k]=pts[k]*.4+(pts[k-1]+pts[k+1])*.3
+			for k in range(1,n):pts[k]=out[k]
+		for k in range(1,n):shore[k]=shore_distance(pts[k])
+	# No sharp corner where it comes back to its line.
+	for i in 2:
+		var out=pts.duplicate()
+		for k in range(1,n):
+			if shore[k]<45.:out[k]=pts[k]*.5+(pts[k-1]+pts[k+1])*.25
+		for k in range(1,n):pts[k]=out[k]
 
 # Roads that leave node (i,j): to the east, north and sometimes north-east neighbour.
 static func edges_of(i:int,j:int)->Array:
@@ -686,11 +754,14 @@ static func road_at(p:Vector2)->PackedFloat32Array:
 # dry, road distance (signed), road kind, mountain, pool].
 static func sample(p:Vector2)->PackedFloat32Array:
 	var f=natural(p)
-	var h=settlement_pad(p,f[0])
+	var h=settlement_pad(p,f[0],f[1])
 	var road=road_at(p)
 	var dist=absf(road[0])
-	# Under a bridge the ground stays at the water; the embankment rises at the shore.
-	if dist<20.:h=lerpf(h,road[2],(1.-smoothstep(4.5,17.,dist))*smoothstep(-3.,1.,f[1]))
+	# Under a bridge the ground stays at the water; the embankment rises behind its end.
+	if dist<20.:
+		var bed=road[2]
+		if f[1]<18. and dist<8. and road[6]<=1. and by_bridge(on_axis(p,road),Vector2(road[4],road[5])):bed-=.3
+		h=lerpf(h,bed,(1.-smoothstep(4.5,17.,dist))*bank(f[1]))
 	var d=f[1]
 	var m=f[4]
 	var swamp=f[3]
@@ -711,11 +782,20 @@ static func chill_at(p:Vector2,h:float,d:float)->float:
 
 # Callers that need several answers about one point pass its road_at() along.
 static func y(p:Vector2,road:=PackedFloat32Array())->float:
-	var h=base_height(p)
+	var f=natural(p)
+	var h=settlement_pad(p,f[0],f[1])
 	if road.is_empty():road=road_at(p)
 	var dist=absf(road[0])
-	if dist<20.:h=lerpf(h,road[2],1.-smoothstep(4.5,17.,dist))
+	if dist<20.:h=lerpf(h,road[2],(1.-smoothstep(4.5,17.,dist))*(1. if dist<4.9 else bank(f[1])))
 	return h
+
+# How much of a road's embankment there is, by the distance to the water.
+static func bank(shore:float)->float:
+	return smoothstep(1.4,BRIDGE_END,shore)
+
+# The point of the centre line beside p.
+static func on_axis(p:Vector2,road:PackedFloat32Array)->Vector2:
+	return p-Vector2(-road[5],road[4])*road[0]
 
 static func xyz(p:Vector2,lift:=0.)->Vector3:
 	return Vector3(p.x,y(p)+lift,p.y)
@@ -734,14 +814,12 @@ static func dist(p:Vector2)->float:
 # Water as the car and the walker meet it: a bridge deck is dry.
 static func drive_dist(p:Vector2)->float:
 	var d=dist(p)
-	if d>=2. or shore_distance(p)>=4.:return d
+	if d>=2. or shore_distance(p)>=12.:return d
 	return maxf(d,2.) if on_bridge(p) else d
 
 static func on_bridge(p:Vector2)->bool:
 	var road=road_at(p)
-	return absf(road[0])<BRIDGE_HALF and road[6]<=1. and shore_distance(p)<4.
-
-const BRIDGE_HALF:=4.3
+	return absf(road[0])<BRIDGE_HALF and road[6]<=1. and wet_road(on_axis(p,road),Vector2(road[4],road[5]))
 
 # Direction from water towards land.
 static func shore_normal(p:Vector2)->Vector2:

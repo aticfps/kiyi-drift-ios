@@ -1,6 +1,7 @@
 extends RefCounted
 # What a foot comes down on, and how that sounds. Four recorded steps for each ground
 # (README.md names them), never the same one twice in a row.
+const Bridge=preload("res://world/bridge.gd")
 const L=preload("res://world/land.gd")
 const Rooms=preload("res://world/rooms.gd")
 const Cityplan=preload("res://world/cityplan.gd")
@@ -29,7 +30,7 @@ static func ground(p:Vector2,game,room=null)->String:
 	var c=game.climate
 	if not over and L.dist(p)<0. and game.felt_chill>c.ice and not L.salty(p):return "hard"
 	if L.covered(L.snow_depth(p,c.depth,road))>.45:return "snow"
-	if over:return "wood" if int(road[1])==L.DIRT else "hard"
+	if over:return "wood" if Bridge.way_at(p) in [Bridge.TIMBER,Bridge.TRUSS] else "hard"
 	var gap=absf(road[0])
 	var paved=int(road[1])==L.PAVING
 	if paved and gap<4.2:return "hard"

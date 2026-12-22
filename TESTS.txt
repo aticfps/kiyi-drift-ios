@@ -23,6 +23,13 @@ world  PASS chunks are deterministic
 world  PASS the world goes on 25 km out
 world  PASS towns and their countryside are named
 world  PASS winter snow lies everywhere, deepest on the heights
+world  PASS every road over water is carried by a bridge, and there are four ways of building one
+world  PASS every deck lies clear of the water
+world  PASS no ground or water comes through a deck
+world  PASS and all can be driven over
+world  PASS rails stand along both sides
+world  PASS its piers go down into the water
+world  PASS the deck is dry, the water beside it is not
 world  PASS in summer snow lies on the highest peaks at most
 world  PASS every region gets snow in every winter
 world  PASS summers are warm and winters freeze
@@ -904,7 +911,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 156 ms
+map    PASS a sheet of coast is drawn the same twice, 303 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.016
 map    PASS and roads are on it
@@ -922,8 +929,8 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 70 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 28 squares
-map    PASS far from a tower, less at night: 260, 48, 22 m
+map    PASS a new survivor knows nothing but the place he woke at: 46 squares
+map    PASS far from a tower, less at night: 260, 62, 28 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1201,7 +1208,7 @@ arsenal PASS guns and body are kept in the save
 living PASS there is a bear, the biggest of them
 living PASS a bear is nobody's livestock
 living PASS every kind knows the dead: []
-living PASS bears are rare: 68 of 2763
+living PASS bears are rare: 68 of 2760
 living PASS deer run from one of the dead
 living PASS and get well away from it
 living PASS then they calm down: ["alert", "alert", "alert"]
