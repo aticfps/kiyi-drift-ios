@@ -19,7 +19,7 @@ const LANDMARK={
 # Fate weights; flood needs water close by and is dropped otherwise.
 const FATES={"orderly":20.,"panic":25.,"siege":10.,"fire":10.,"flood":8.,"reclaimed":15.,"unfinished":7.,"silent":5.}
 const SQUARES={"anatolian":30.,"republic":20.,"market":15.,"harbour":10.,"transit":10.}
-const POPULATION=[[20,149],[150,1499],[1500,19999],[20000,79999]]
+const POPULATION=[[0,0],[30,220],[250,1100],[1400,6000],[26000,62000]]
 
 static var routes={}
 static var route_lock=Mutex.new()
@@ -79,7 +79,7 @@ static func route(town,t):
 		if score<=best:continue
 		var c=town.cell.min(dest)
 		var key=Vector3i(c.x,c.y,absi(d.x)+2*absi(d.y))
-		for e in L.edges_of(c.x,c.y):
+		for e in L.trunks_of(c.x,c.y):
 			if e.id!=key:continue
 			best=score
 			choice={"angle":(n.p-town.p).angle(),"edge":key}
@@ -101,7 +101,7 @@ static func wealth(town:Dictionary,i:int,j:int)->float:
 	var base=L.hash2(town.cell.x*37+floori(i/4.),town.cell.y*37+floori(j/4.),207)
 	var p=town.p+Vector2(i,j).rotated(town.angle)*13.
 	base+=.22*(1.-smoothstep(60.,240.,L.shore_distance(p)))
-	if town.size==3:
+	if town.size>=3:
 		var side=-1 if town.style in ["timber","plain"] else 1
 		if (j*side>=4 or i*side>=4) and abs(i)<=7 and abs(j)<=7:base-=.25
 	var ring=p.distance_to(town.p)/town.radius

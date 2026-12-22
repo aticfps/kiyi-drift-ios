@@ -45,7 +45,7 @@ void fragment(){
 		}else if(kind>2.5 && kind<3.5){
 			// Moss on the tops of shaded rocks away from the coast.
 			float moss=smoothstep(.45,.9,up_normal.y)*(1.-line);
-			c=mix(c,vec3(.36,.42,.26)*(lum*2.4),moss*.3);
+			c=mix(c,vec3(.36,.42,.26)*(lum*2.4),moss*.3*(1.-smoothstep(310.,360.,UV2.x)));
 		}
 		if(kind>4.5 && kind<5.5 && UV.y>.45){
 			vec3 cell=floor(pos*9.);

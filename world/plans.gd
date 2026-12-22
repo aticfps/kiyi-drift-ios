@@ -1,0 +1,492 @@
+extends RefCounted
+# Floor plans. A building is a short description (see world/building.gd); its rooms, walls,
+# doors, windows, stairs and furniture follow from it, floor by floor, the same every time.
+# The face of the building takes its windows from here too, so a window seen from the street
+# is the window of a room.
+#
+# Own frame, in metres: x along the front, z towards the street, the middle at 0,0.
+const OUTER:=.24
+const INNER:=.12
+# Stairwell: a straight flight along one side and a passage beside it. Flights lie one above
+# the other, so on every floor the lower end leads up and the upper end leads down.
+const CORE:=2.55
+const FLIGHT:=1.08
+const RUN:=3.6
+const LANDING:=1.15
+const FLOOR:=.2
+const DOOR:=1.
+const HEAD:=2.5
+
+# Along the wall, out from it, height: how much room each piece takes.
+const SIZE:={
+	"sofa":Vector3(2.,.88,.8),"armchair":Vector3(.88,.85,.85),"tv":Vector3(1.4,.45,.55),"books":Vector3(1.05,.36,1.95),"sideboard":Vector3(1.3,.45,.9),
+	"stove":Vector3(.6,.6,.92),"counter":Vector3(1.8,.6,.92),"fridge":Vector3(.66,.66,1.75),"pantry":Vector3(.95,.45,2.),
+	"bed":Vector3(1.6,2.05,.55),"cot":Vector3(.95,2.,.5),"wardrobe":Vector3(1.45,.6,2.05),"night":Vector3(.45,.4,.55),"dresser":Vector3(1.05,.45,.95),
+	"desk":Vector3(1.25,.62,.76),"wc":Vector3(.42,.66,.8),"basin":Vector3(.62,.45,.9),"tub":Vector3(1.6,.74,.56),"shower":Vector3(.86,.86,2.),"washer":Vector3(.6,.6,.86),
+	"shoes":Vector3(.9,.32,.95),"coats":Vector3(.8,.26,1.8),"shelf":Vector3(1.4,.45,2.),"crates":Vector3(.95,.8,1.1),"cabinet":Vector3(.9,.45,1.4),
+	"till":Vector3(1.7,.62,1.02),"cooler":Vector3(1.2,.7,2.),"rack":Vector3(1.9,.5,1.75),"bench":Vector3(1.9,.7,.95),"tyres":Vector3(.72,.72,.95),"drum":Vector3(.6,.6,.9),
+	"machine":Vector3(1.6,1.1,1.5),"hay":Vector3(1.5,1.,1.1),"trough":Vector3(1.7,.6,.6),"drugs":Vector3(1.,.42,1.9),"locker":Vector3(1.2,.5,1.9),"board":Vector3(2.4,.08,2.),
+	"pew":Vector3(1.1,1.15,.76),"minber":Vector3(1.,2.4,2.6),"chair3":Vector3(1.7,.6,.85),"oven":Vector3(1.8,1.2,2.),"barber":Vector3(.75,1.1,1.25),"table":Vector3(1.,1.,.75),"radiator":Vector3(1.,.16,.62)}
+# What stands on the floor without being in the way.
+const SOFT:=["board","radiator"]
+# In the middle of a room, not against a wall.
+const FREE:=["table","rack","pew","machine"]
+
+const KEEP:={
+	"living":["sofa","tv","armchair","books","sideboard","table","radiator"],
+	"salon":["sofa","tv","stove","table","pantry"],
+	"kitchen":["counter","fridge","stove","pantry","table"],
+	"bed":["bed","wardrobe","night","night","dresser"],
+	"bed2":["cot","wardrobe","desk","night"],
+	"study":["desk","books","armchair","cabinet"],
+	"bath":["wc","basin","shower","washer"],
+	"wc":["wc","wc","basin","basin"],
+	"hall":["shoes","coats"],"entry":["shoes","coats"],
+	"store":["shelf","crates","shelf","crates"],
+	"office":["desk","cabinet","shelf","chair3"],"archive":["shelf","shelf","shelf","cabinet"],
+	"BAKKAL":["till","shelf","cooler","shelf","shelf","crates","rack","rack"],"FIRIN":["till","oven","shelf","crates"],"BERBER":["barber","barber","chair3","cabinet"],
+	"KAFE":["till","table","table","table","cooler"],"ECZANE":["till","drugs","drugs","drugs","chair3"],"BANKA":["till","desk","chair3","cabinet","cabinet"],
+	"MARKET":["till","cooler","cooler","shelf","shelf","crates","rack","rack","rack","rack"],"GIYIM":["till","dresser","shelf","shelf","rack","rack","rack"],"HIRDAVAT":["till","shelf","shelf","shelf","bench","crates","rack","rack"],
+	"market":["till","till","cooler","cooler","cooler","shelf","shelf","crates","crates","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack"],
+	"garage":["bench","tyres","shelf","drum","tyres","drum","crates","shelf"],"mill":["machine","machine","bench","shelf","crates","drum","crates"],
+	"barn":["hay","hay","trough","shelf","crates","hay"],"depot":["rack","rack","rack","rack","shelf","shelf","crates","crates","crates","drum"],"shed":["bench","shelf","crates"],
+	"class":["board","pew","pew","pew","pew","pew","pew","desk","cabinet"],"canteen":["counter","cooler","table","table","table"],
+	"exam":["cot","desk","cabinet","basin"],"ward":["cot","cot","cot","night","night","cabinet"],"drugs":["drugs","drugs","drugs","desk"],
+	"cell":["cot","wc"],"lockers":["locker","locker","locker","chair3"],"dorm":["cot","cot","cot","locker"],
+	"prayer":["minber","books","shelf"]}
+
+const PUBLIC:={
+	"school":[["class","class","class","office","class","class"],["canteen","wc","class","class","office","class"]],
+	"health":[["exam","exam","ward","ward","exam","office"],["drugs","wc","ward","exam","store","ward"]],
+	"police":[["office","office","office","lockers"],["cell","wc","cell","store"]],
+	"townhall":[["office","office","office","office"],["archive","wc","office","office"]],
+	"fire":[["garage","garage","lockers","office"],["dorm","wc","kitchen","store"]]}
+
+# Where the floor of a storey is above the ground at the middle of the building.
+static func level(s:Dictionary,f:int)->float:
+	return FLOOR+(0. if f<=0 else s.h0+(f-1)*s.fh)
+
+static func core(s:Dictionary)->float:
+	if s.floors<2 or not s.use in ["flat","house","public"]:return NAN
+	return 0. if s.w>12. or s.use=="public" else (s.w*.5-OUTER-CORE*.5)*s.side
+
+# {"x": left edge, "side", "a": lower end, "b": upper end}, along z.
+static func flight(s:Dictionary)->Dictionary:
+	var c=core(s)
+	if is_nan(c):return {}
+	var fs=-1. if s.w>12. or s.use=="public" else s.side
+	var back=-s.d*.5+OUTER
+	return {"x":c+fs*CORE*.5-(FLIGHT if fs>0. else 0.),"side":fs,"a":back+LANDING+RUN,"b":back+LANDING}
+
+# The ways in: [{"x","z","n": outwards,"w","k","room": number of the part it opens to}].
+static func outs(s:Dictionary)->Array:
+	var out=[]
+	var hd=s.d*.5
+	var hw=s.w*.5
+	var c=core(s)
+	match s.use:
+		"flat":
+			out.append({"x":c,"z":hd,"n":Vector2.DOWN,"w":1.2,"k":"core"})
+			for part in 2:
+				var span=side_of(s,part)
+				if span.y-span.x>2.4 and s.shops[part]!="":out.append({"x":(span.x+span.y)*.5,"z":hd,"n":Vector2.DOWN,"w":1.2,"k":"shop"})
+		"house":
+			if s.floors>1:
+				var f=flight(s)
+				out.append({"x":c-f.side*FLIGHT*.4,"z":hd,"n":Vector2.DOWN,"w":DOOR,"k":"home"})
+			else:out.append({"x":(hw-OUTER-1.1)*s.side,"z":hd,"n":Vector2.DOWN,"w":DOOR,"k":"home"})
+		"hut":out.append({"x":-hw*.38*s.side,"z":hd,"n":Vector2.DOWN,"w":DOOR,"k":"home"})
+		"public":out.append({"x":c if not is_nan(c) else 0.,"z":hd,"n":Vector2.DOWN,"w":1.7,"k":"public"})
+		"mosque":out.append({"x":0.,"z":hd,"n":Vector2.DOWN,"w":1.7,"k":"mosque"})
+		"hall":out.append({"x":0. if s.kind=="market" else -hw*.42,"z":hd,"n":Vector2.DOWN,"w":2. if s.kind=="market" else 1.1,"k":"market" if s.kind=="market" else "side"})
+	return out
+
+# Inner extent along x of the left (0) and right (1) part beside the stairwell.
+static func side_of(s:Dictionary,part:int)->Vector2:
+	var c=core(s)
+	var hw=s.w*.5-OUTER
+	return Vector2(-hw,c-CORE*.5) if part==0 else Vector2(c+CORE*.5,hw)
+
+static func room(p:Dictionary,kind:String,x0:float,z0:float,x1:float,z1:float)->int:
+	p.rooms.append({"k":kind,"r":Rect2(x0,z0,x1-x0,z1-z0)})
+	return p.rooms.size()-1
+
+# at: where along the shared wall, NAN for a place of its own; open: no wall at all.
+static func link(p:Dictionary,a:int,b:int,at:=NAN,open:=false):
+	p.links[Vector2i(mini(a,b),maxi(a,b))]=[at,open]
+
+# The rooms alone, which is all the outside needs.
+static func rooms(s:Dictionary,f:int)->Dictionary:
+	var p={"rooms":[],"links":{},"f":f}
+	var hw=s.w*.5-OUTER
+	var hd=s.d*.5-OUTER
+	match s.use:
+		"flat":
+			var stairs=room(p,"core",core(s)-CORE*.5,-hd,core(s)+CORE*.5,hd)
+			for part in 2:
+				var x=side_of(s,part)
+				if x.y-x.x<2.4:continue
+				if f==0 and s.shops[part]!="":
+					var deep=-hd+minf(3.4,s.d*.3)
+					var shop=room(p,s.shops[part],x.x,deep,x.y,hd)
+					var back=room(p,"store",x.x,-hd,x.y,deep)
+					link(p,shop,back)
+				else:home(p,s,x.x,-hd,x.y,hd,stairs,part,false)
+		"house":
+			if s.floors>1:
+				var part=0 if s.side>0. else 1
+				var stairs=room(p,"core",core(s)-CORE*.5,-hd,core(s)+CORE*.5,hd)
+				var x=side_of(s,part)
+				home(p,s,x.x,-hd,x.y,hd,stairs,part,true)
+			else:
+				var h0=-.55
+				var h1=.65
+				var hall=room(p,"hall",-hw,h0,hw,h1)
+				var split=hw-2.2 if s.side>0. else -hw+2.2
+				var entry=room(p,"entry",split if s.side>0. else -hw,h1,hw if s.side>0. else split,hd)
+				link(p,hall,entry,NAN,true)
+				row(p,[["living",1.]] if s.w<10. else [["bed2",1.],["living",1.55]],-hw if s.side>0. else split,h1,split if s.side>0. else hw,hd,hall)
+				row(p,[["kitchen",1.1],["bath",.78],["bed",1.35]] if s.w<9.7 else [["kitchen",1.1],["bath",.75],["bed",1.25],["bed2",1.]],-hw,-hd,hw,h0,hall)
+		"hut":
+			var x=(-hw+2.*hw*(.6 if s.side>0. else .4))
+			var z=-hd+2.3
+			var living=room(p,"salon",-hw if s.side>0. else x,z,x if s.side>0. else hw,hd)
+			var bed=room(p,"bed",x if s.side>0. else -hw,z,hw if s.side>0. else x,hd)
+			var cook=room(p,"kitchen",-hw if s.side>0. else x,-hd,x if s.side>0. else hw,z)
+			var bath=room(p,"bath",x if s.side>0. else -hw,-hd,hw if s.side>0. else x,z)
+			link(p,living,bed)
+			link(p,living,cook)
+			link(p,cook,bath)
+		"public":
+			var c=0.
+			var lobby=room(p,"core",c-CORE*.5,-hd,c+CORE*.5,hd)
+			var lists=PUBLIC[s.kind]
+			for part in 2:
+				var x=Vector2(-hw,c-CORE*.5) if part==0 else Vector2(c+CORE*.5,hw)
+				var hall=room(p,"hall",x.x,-1.05,x.y,1.05)
+				link(p,lobby,hall,NAN,true)
+				var n=maxi(1,roundi((x.y-x.x)/(4.6 if s.kind=="school" else 3.7)))
+				var front=[]
+				var back=[]
+				for k in n:
+					front.append([lists[0][(k+part*n+f*2)%lists[0].size()],1.])
+					back.append([lists[1][(k+part*n+f*2)%lists[1].size()],1.])
+				row(p,front,x.x,1.05,x.y,hd,hall)
+				row(p,back,x.x,-hd,x.y,-1.05,hall)
+		"mosque":room(p,"prayer",-hw,-hd,hw,hd)
+		_:
+			if s.w>9. and s.d>8.5 and s.kind!="barn":
+				var z=-hd+3.
+				var x=-hw+3.4
+				var main=room(p,s.kind,-hw,z,hw,hd)
+				var office=room(p,"office",-hw,-hd,x,z)
+				var back=room(p,"store",x,-hd,hw,z)
+				link(p,main,office)
+				link(p,main,back,NAN,s.w<13.)
+			else:room(p,s.kind,-hw,-hd,hw,hd)
+	return p
+
+# Rooms side by side between two walls, each with a door to the passage.
+static func row(p:Dictionary,kinds:Array,x0:float,z0:float,x1:float,z1:float,hall:int):
+	var sum=0.
+	for k in kinds:sum+=k[1]
+	var x=x0
+	for k in kinds:
+		var to=x+(x1-x0)*k[1]/sum
+		link(p,hall,room(p,k[0],x,z0,to,z1))
+		x=to
+
+# One dwelling beside a stairwell. Narrow ones run front to back along a strip of passage;
+# wide ones have the passage across the middle.
+static func home(p:Dictionary,s:Dictionary,x0:float,z0:float,x1:float,z1:float,stairs:int,part:int,whole:bool):
+	var w=x1-x0
+	var at=s.d*.026
+	if w<5.9 and s.d>10.4:
+		var front=z1-4.1
+		var back=z0+3.5
+		var hx=Vector2(x1-1.25,x1) if part==0 else Vector2(x0,x0+1.25)
+		var wx=Vector2(x0,x1-1.25) if part==0 else Vector2(x0+1.25,x1)
+		var hall=room(p,"hall",hx.x,back,hx.y,front)
+		link(p,stairs,hall,at)
+		link(p,hall,room(p,"living",x0,front,x1,z1))
+		var z=lerpf(back,front,.45)
+		link(p,hall,room(p,"kitchen",wx.x,z,wx.y,front))
+		link(p,hall,room(p,"bath",wx.x,back,wx.y,z))
+		link(p,hall,room(p,"bed",x0,z0,x1,back))
+		return
+	var hall=room(p,"hall",x0,at-.62,x1,at+.63)
+	link(p,stairs,hall,at)
+	var front=[["living",1.35],["bed2",1.]] if w>6.4 else [["living",1.]]
+	var back=[["kitchen",1.],["bath",.7],["bed",1.25]] if w>6.4 else [["kitchen",1.],["bed",1.2]]
+	if whole:
+		if p.f==0:
+			front=[["living",1.]] if w<7.4 else [["living",1.6],["study",1.]]
+			back=[["kitchen",1.2],["wc",.6]] if w<6.4 else [["kitchen",1.3],["wc",.6],["store",.8]]
+		else:
+			front=[["bed",1.2],["bed2",1.]] if w>5. else [["bed",1.]]
+			back=[["bath",.75],["bed2",1.]]
+	elif w<=6.4:back=[["kitchen",1.],["bath",.7],["bed",1.2]] if w>5.9 else back
+	if part==1:
+		front.reverse()
+		back.reverse()
+	row(p,front,x0,at+.63,x1,z1,hall)
+	row(p,back,x0,z0,x1,at-.62,hall)
+
+# Windows of a floor: [{"side": 0 front, 1 right, 2 back, 3 left, "u": along that side to the
+# right as seen from outside, "w","h","y": sill,"k","room"}].
+const PANE:={"living":[1.9,1.5,.8],"salon":[1.3,1.2,.9],"kitchen":[1.2,1.15,1.],"bed":[1.5,1.4,.85],"bed2":[1.3,1.4,.85],"study":[1.4,1.4,.85],"bath":[.6,.55,1.6],"wc":[.6,.55,1.6],
+	"core":[.9,1.3,.9],"class":[1.9,1.6,.85],"office":[1.5,1.4,.9],"prayer":[1.1,2.2,1.],"store":[.8,.5,1.7],"cell":[.6,.4,1.9],"entry":[.5,.9,1.2]}
+static func windows(s:Dictionary,p:Dictionary)->Array:
+	var out=[]
+	var hw=s.w*.5-OUTER
+	var hd=s.d*.5-OUTER
+	var ways=outs(s) if p.f==0 else []
+	for k in p.rooms.size():
+		var q=p.rooms[k]
+		var r:Rect2=q.r
+		if q.k=="hall":continue
+		var high=s.use=="hall"
+		var pane=PANE.get(q.k,[2.,.7,2.2] if high else [1.5,1.4,.9])
+		for side in 4:
+			if side==1 and s.right or side==3 and s.left:continue
+			var on=[absf(r.end.y-hd),absf(r.end.x-hw),absf(r.position.y+hd),absf(r.position.x+hw)][side]<.01
+			if not on:continue
+			# A room with light from the front or back needs none from the side, except in houses.
+			if side%2==1 and not s.use in ["house","hut","hall","mosque"]:continue
+			if side%2==1 and q.k=="core":continue
+			var from=r.position.x if side%2==0 else r.position.y
+			var size=r.size.x if side%2==0 else r.size.y
+			var shop=p.f==0 and s.use=="flat" and side==0 and q.k in s.shops
+			if shop:continue
+			var every=2.9 if q.k in ["class","prayer","office"] else (3.6 if high else 4.6)
+			var n=maxi(1,int(size/every))
+			if side%2==1:n=1 if s.use!="hall" else n
+			for j in n:
+				var u=from+size*(j+.5)/n
+				var w=minf(pane[0],size/n-.5)
+				if w<.35:continue
+				var blocked=false
+				for o in ways:
+					if side==0 and absf(o.x-u)<(o.w+w)*.5+.15:blocked=true
+				if side==0 and high:blocked=true
+				if q.k=="core" and side==2 and p.f==0:blocked=true
+				if blocked:continue
+				# Seen from outside, right runs along x on the front and against it on the back.
+				var seen=u if side in [0,3] else -u
+				var kind="window"
+				if side==0 and p.f>0 and s.balcony and q.k in ["living","bed"]:kind="balcony"
+				elif side==2 and p.f>0 and s.balcony and q.k=="kitchen" and s.use=="flat":kind="balcony"
+				out.append({"side":side,"u":seen,"w":w,"h":pane[1],"y":pane[2],"k":kind,"room":k})
+	return out
+
+# --- Inside -----------------------------------------------------------------------------
+
+# Everything about a floor: rooms, "walls" [x0,z0,x1,z1,room on one side,room on the other or -1],
+# "doors" [{"x","z","axis": 0 along x,"w","out": number of the way in or -1}], "things"
+# [{"k","p","t": quarter turns,"r": the ground it covers}] and "panes".
+static func plan(s:Dictionary,f:int)->Dictionary:
+	var p=rooms(s,f)
+	p.walls=[]
+	p.doors=[]
+	p.things=[]
+	p.panes=windows(s,p)
+	divide(p,s)
+	furnish(p,s)
+	for k in p.rooms.size():open_up(p,k)
+	return p
+
+static func divide(p:Dictionary,s:Dictionary):
+	var n=p.rooms.size()
+	for a in n:
+		var ra:Rect2=p.rooms[a].r
+		for b in range(a+1,n):
+			var rb:Rect2=p.rooms[b].r
+			for axis in 2:
+				# axis 1: the wall runs along z.
+				var touch=NAN
+				var i=0 if axis==1 else 1
+				if absf(ra.end[i]-rb.position[i])<.01:touch=ra.end[i]
+				elif absf(rb.end[i]-ra.position[i])<.01:touch=rb.end[i]
+				if is_nan(touch):continue
+				var from=maxf(ra.position[1-i],rb.position[1-i])
+				var to=minf(ra.end[1-i],rb.end[1-i])
+				if to-from<.05:continue
+				var way=p.links.get(Vector2i(a,b))
+				if way==null:wall(p,axis,touch,from,to,a,b)
+				elif not way[1]:
+					var width=minf(DOOR,to-from-.12)
+					var at=way[0]
+					# Off the middle, so a wall is left to put something against.
+					if is_nan(at):at=from+width*.5+.12 if (a*7+b*3+int(s.seed))%2==0 else to-width*.5-.12
+					at=clampf(at,from+width*.5+.06,to-width*.5-.06)
+					wall(p,axis,touch,from,at-width*.5,a,b)
+					wall(p,axis,touch,at+width*.5,to,a,b)
+					p.doors.append({"x":touch if axis==1 else at,"z":at if axis==1 else touch,"axis":axis,"w":width,"out":-1})
+	# The outer walls, room by room, with the ways in left open.
+	var ways=outs(s) if p.f==0 else []
+	var hw=s.w*.5
+	var hd=s.d*.5
+	for a in n:
+		var r:Rect2=p.rooms[a].r
+		for side in 4:
+			if [absf(r.end.y-hd+OUTER),absf(r.end.x-hw+OUTER),absf(r.position.y+hd-OUTER),absf(r.position.x+hw-OUTER)][side]>.01:continue
+			var axis=side%2
+			var at=[hd,hw,-hd,-hw][side]
+			at-=signf(at)*OUTER*.5
+			var from=r.position.x if axis==0 else r.position.y
+			var to=from+(r.size.x if axis==0 else r.size.y)
+			# Corners belong to the front and the back.
+			if axis==0:
+				if absf(from+hw-OUTER)<.01:from=-hw
+				if absf(to-hw+OUTER)<.01:to=hw
+			var x=from
+			if side==0:
+				for k in ways.size():
+					var o=ways[k]
+					if o.x<from or o.x>to:continue
+					wall(p,axis,at,x,o.x-o.w*.5,a,-1)
+					x=o.x+o.w*.5
+					p.doors.append({"x":o.x,"z":at,"axis":0,"w":o.w,"out":k})
+			wall(p,axis,at,x,to,a,-1)
+
+static func wall(p:Dictionary,axis:int,at:float,from:float,to:float,a:int,b:int):
+	if to-from<.02:return
+	if axis==1:p.walls.append([at,from,at,to,a,b])
+	else:p.walls.append([from,at,to,at,a,b])
+
+static func furnish(p:Dictionary,s:Dictionary):
+	var rng=RandomNumberGenerator.new()
+	rng.seed=hash(Vector3i(s.seed,p.f,77))
+	var taken=[]
+	for d in p.doors:
+		var half=Vector2(d.w*.5+.08,.78) if d.axis==0 else Vector2(.78,d.w*.5+.08)
+		taken.append(Rect2(Vector2(d.x,d.z)-half,half*2.))
+	var f=flight(s)
+	if not f.is_empty():
+		var c=core(s)
+		taken.append(Rect2(c-CORE*.5,-s.d*.5,CORE,s.d))
+	for k in p.rooms.size():
+		var q=p.rooms[k]
+		for name in KEEP.get(q.k,[]):
+			# Some of it went long ago.
+			if rng.randf()<.1:continue
+			if name in FREE and stand(p,q.r,taken,rng,name,k):continue
+			against(p,q.r,taken,rng,name,k)
+
+# Every door of a room can be walked to from the others: what stands in between goes.
+const GRID:=.2
+static func open_up(p:Dictionary,k:int):
+	var area:Rect2=p.rooms[k].r
+	var entries=[]
+	for d in p.doors:
+		for side in [-.45,.45]:
+			var q=Vector2(d.x,d.z)+(Vector2(0,side) if d.axis==0 else Vector2(side,0))
+			if area.has_point(q):entries.append(Vector2i((q-area.position)/GRID))
+	# Rooms that run into each other without a wall: the end of the gap away from the stairs.
+	for way in p.links:
+		if not p.links[way][1] or (way.x!=k and way.y!=k):continue
+		var o:Rect2=p.rooms[way.y if way.x==k else way.x].r
+		var both=area.grow(.4).intersection(o.grow(.4))
+		if both.size.x>both.size.y:entries.append(Vector2i((Vector2(both.end.x-.95,clampf(both.get_center().y,area.position.y+.35,area.end.y-.35))-area.position)/GRID))
+		else:entries.append(Vector2i((Vector2(clampf(both.get_center().x,area.position.x+.35,area.end.x-.35),both.end.y-.95)-area.position)/GRID))
+	if entries.size()<2:return
+	var nx=int(area.size.x/GRID)+1
+	var ny=int(area.size.y/GRID)+1
+	for attempt in 14:
+		var cells=PackedByteArray()
+		cells.resize(nx*ny)
+		for i in p.things.size():
+			var t=p.things[i]
+			if t.room!=k or t.k in SOFT:continue
+			var a=((t.r.position-area.position-Vector2.ONE*.3)/GRID).ceil()
+			var b=((t.r.end-area.position+Vector2.ONE*.3)/GRID).floor()
+			for y in range(maxi(0,int(a.y)),mini(ny-1,int(b.y))+1):
+				for x in range(maxi(0,int(a.x)),mini(nx-1,int(b.x))+1):cells[y*nx+x]=1
+		var stack=[entries[0]]
+		while not stack.is_empty():
+			var c:Vector2i=stack.pop_back()
+			if c.x<1 or c.y<1 or c.x>=nx-1 or c.y>=ny-1 or cells[c.y*nx+c.x]!=0:continue
+			cells[c.y*nx+c.x]=2
+			stack.append(c+Vector2i.RIGHT)
+			stack.append(c+Vector2i.LEFT)
+			stack.append(c+Vector2i.UP)
+			stack.append(c+Vector2i.DOWN)
+		var shut=entries.filter(func(e):return cells[e.y*nx+e.x]!=2)
+		if shut.is_empty():return
+		# The nearest thing to a door that leads nowhere.
+		var worst=-1
+		var least=INF
+		for i in p.things.size():
+			var t=p.things[i]
+			if t.room!=k or t.k in SOFT:continue
+			for e in [entries[0],shut[0]]:
+				var q=area.position+Vector2(e)*GRID
+				var d=q.distance_to(q.clamp(t.r.position,t.r.end))
+				if d<least:
+					least=d
+					worst=i
+		if worst<0:return
+		p.things.remove_at(worst)
+
+static func against(p:Dictionary,area:Rect2,taken:Array,rng:RandomNumberGenerator,name:String,k:int)->bool:
+	var size:Vector3=SIZE[name]
+	var r=area.grow(-INNER*.5-.02)
+	var first=rng.randi_range(0,3)
+	for turn in 4:
+		var t=(first+turn)%4
+		var along=r.size.x if t%2==0 else r.size.y
+		var deep=r.size.y if t%2==0 else r.size.x
+		var free=along-size.x
+		if free<0. or deep<size.y+(.62 if not name in SOFT else 0.):continue
+		var steps=int(free/.3)+1
+		var flip=rng.randf()<.5
+		for i in steps:
+			var off=minf(free,i*.3)
+			if flip:off=free-off
+			var g:Rect2
+			match t:
+				0:g=Rect2(r.position.x+off,r.position.y,size.x,size.y)
+				1:g=Rect2(r.position.x,r.position.y+off,size.y,size.x)
+				2:g=Rect2(r.position.x+off,r.end.y-size.y,size.x,size.y)
+				3:g=Rect2(r.end.x-size.y,r.position.y+off,size.y,size.x)
+			if clear(g,taken):
+				taken.append(g.grow(.03))
+				# Somebody has to be able to stand in front of it.
+				if not name in SOFT:taken.append(front_of(g,t,.45))
+				p.things.append({"k":name,"p":g.get_center(),"t":t,"r":g,"room":k})
+				return true
+	return false
+
+static func front_of(g:Rect2,t:int,deep:float)->Rect2:
+	match t:
+		0:return Rect2(g.position.x,g.end.y,g.size.x,deep)
+		1:return Rect2(g.end.x,g.position.y,deep,g.size.y)
+		2:return Rect2(g.position.x,g.position.y-deep,g.size.x,deep)
+	return Rect2(g.position.x-deep,g.position.y,deep,g.size.y)
+
+static func stand(p:Dictionary,area:Rect2,taken:Array,rng:RandomNumberGenerator,name:String,k:int)->bool:
+	var size:Vector3=SIZE[name]
+	var r=area.grow(-.95)
+	var t=0 if r.size.x*(1. if name!="rack" else 1.2)>r.size.y else 1
+	if name=="pew":t=0
+	var g=Vector2(size.x,size.y) if t==0 else Vector2(size.y,size.x)
+	if r.size.x<g.x or r.size.y<g.y:return false
+	# In rows from one corner, so shops and classrooms look laid out.
+	var gap=Vector2(.12 if t==0 else .95,.95 if t==0 else .12) if name=="rack" else Vector2(.75,.7)
+	var nx=int((r.size.x-g.x)/(g.x+gap.x))+1
+	var nz=int((r.size.y-g.y)/(g.y+gap.y))+1
+	var spare=r.size-Vector2(nx*(g.x+gap.x)-gap.x,nz*(g.y+gap.y)-gap.y)
+	for j in nz:
+		for i in nx:
+			var c=Rect2(r.position+spare*.5+Vector2(i*(g.x+gap.x),j*(g.y+gap.y)),g)
+			if not clear(c,taken):continue
+			taken.append(c)
+			taken.append(c.grow_individual(0.,.0,0.,.35) if t==0 else c.grow_individual(0.,0.,.35,0.))
+			p.things.append({"k":name,"p":c.get_center(),"t":t,"r":c,"room":k})
+			return true
+	return false
+
+static func clear(g:Rect2,taken:Array)->bool:
+	for o in taken:
+		if g.intersects(o):return false
+	return true

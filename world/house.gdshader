@@ -10,6 +10,10 @@ uniform vec4 mark_at[MAX_MARKS];
 uniform vec4 mark_dir[MAX_MARKS];
 uniform int marks=0;
 uniform sampler2D weathering : repeat_enable, filter_linear_mipmap;
+// Somebody is inside: everything from this height up is left out.
+uniform float cut=1e6;
+// One bit for every door that stands open.
+uniform int ajar=0;
 varying vec3 paint;
 varying vec2 exposure;
 varying float wear;
@@ -49,8 +53,13 @@ float grain(vec2 cell){
 }
 void fragment(){
 	if(!IN_SHADOW_PASS && opened(pos,FRAGCOORD.xy,.9))discard;
+	if(!IN_SHADOW_PASS && pos.y>cut)discard;
 	vec3 col=paint;
 	float finish=UV2.y;
+	if(finish>19.5){
+		if((ajar>>int(finish-19.5))%2==1)discard;
+		finish=0.;
+	}
 	float fade=1.-smoothstep(.105,.34,length(fwidth(UV)));
 	if(finish>.5 && finish<1.5){
 		vec2 block=UV*vec2(1.77,3.45);

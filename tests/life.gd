@@ -11,6 +11,7 @@ const Forage=preload("res://life/forage.gd")
 const Figure=preload("res://life/figure.gd")
 const Motion=preload("res://life/motion.gd")
 const Life=preload("res://life/life.gd")
+const Plans=preload("res://world/plans.gd")
 const FILE:="user://check.save"
 var t
 var dt:=1./60.
@@ -612,7 +613,8 @@ func played(tree:SceneTree):
 	t.test(h.stick.x>.95 and not h.sprint,"the ring walks")
 	play(g,2.)
 	var gone=g.walker.hero.p.distance_to(from)
-	t.drag(h,5,centre+Vector2(74,0))
+	# Back the way he came, which is free.
+	t.drag(h,5,centre-Vector2(74,0))
 	t.test(h.sprint,"beyond the ring runs")
 	var breath=s.body.breath
 	play(g,2.)
@@ -748,52 +750,117 @@ func sleep_tests(g,h):
 	h.stick=Vector2.ZERO
 	t.test(not s.resting and s.haste==1.,"walking ends it")
 
+# Steers towards a point of the house he is at, in its own frame.
+func indoors_to(g,q:Vector2,most:=8.)->bool:
+	var i=0
+	while i<most/dt:
+		var way=g.life.house.to_world(q)-g.walker.hero.p
+		if way.length()<.12:break
+		g.hud.stick=(way.normalized()*clampf(way.length(),.35,1.)).rotated(g.walker.YAW)
+		g._physics_process(dt)
+		i+=1
+	g.hud.stick=Vector2.ZERO
+	play(g,.1)
+	return g.life.house.to_world(q).distance_to(g.walker.hero.p)<.3
+
+# A block of flats in a real town: force the door, climb the stairs, look through a
+# cupboard, lie down, and come back to the same floor from a save.
 func house_tests(g,h):
 	var s=g.life
 	var u=h.life_screen
-	# The nearest settlement, one house of it.
-	var town=L.nearest_node(Vector2(2715,560))
+	var home=s.house
+	var town=L.node(8,-8)
 	g.walker.hero.p=town.p
 	g.view_on_foot(0.,true)
 	g.scene.update(town.p,90.)
 	g.scene.finish()
 	var kinds={}
-	var house=[]
+	var block={}
+	var least=INF
 	for k in g.scene.chunks:
-		for q in g.scene.chunks[k].places:
-			kinds[q[0]]=true
-			if house.is_empty() and q[0] in ["villa","terrace","inn","flats","apartments","BAKKAL"] and Loot.locked(q[0],q[1]):house=q
+		for q in g.scene.chunks[k].places:kinds[q[0]]=true
+		for item in g.scene.chunks[k].items:
+			var b=item.get("build")
+			if b==null:continue
+			kinds[b.use]=true
+			if b.use=="flat" and b.floors>1 and b.p.distance_to(town.p)<least:
+				block=b
+				least=b.p.distance_to(town.p)
 	print("Places to search: ",kinds.keys())
-	t.test(kinds.size()>=6 and kinds.has("car") and not house.is_empty(),"houses, shops and cars can be searched")
-	var side=house[2][0]
-	for d in house[2]:
-		if d.y>side.y:side=d
-	g.walker.hero.p=g.walker.safe(Vector2(side.x,side.y+side.z+.45))
+	t.test(kinds.size()>=5 and kinds.has("car") and not block.is_empty(),"houses, shops and cars can be searched")
+	if block.is_empty():return
+	var outs=Plans.outs(block)
+	var way=0
+	for i in outs.size():
+		if outs[i].k=="core":way=i
+	var door=outs[way]
+	g.walker.hero.p=block.p+Vector2(door.x,door.z+.75).rotated(block.yaw)
 	g.view_on_foot(0.,true)
+	play(g,.4)
+	# Frames pass quicker here than the rooms are built on their thread.
+	home.collect(0,true)
+	home.set_door(way,true)
+	home.set_door(way,false)
+	t.test(not indoors_to(g,Vector2(door.x,door.z-1.),1.5) and not home.inside,"a shut door keeps one out")
+	g.walker.hero.p=home.to_world(Vector2(door.x,door.z+.75))
 	play(g,.3)
-	var force=-1
-	for i in s.offers.size():
-		if s.offers[i].do=="force":force=i
-	t.test(force>=0,"a locked door has to be forced")
-	if force<0:return
-	u.do_offer(force)
-	wait_done(g)
-	var key=Life.key_of(house)
-	t.test(s.searched.has(key),"it gives way")
-	u.close()
-	play(g,.2)
-	for i in s.offers.size():
-		if s.offers[i].do=="in":
-			u.do_offer(i)
-			break
-	t.test(s.hidden() and not g.walker.hero.body.visible,"inside")
+	t.test(take_offer(g,h,"door") and home.is_open(way),"the door opens")
+	t.test(indoors_to(g,Vector2(door.x,door.z-1.),4.) and home.inside and s.sheltered(),"and one walks in under a roof")
 	g.weather.rain=1.
-	var e=s.around()
-	t.test(e.shelter==1. and s.bed()>.8,"a roof and a bed")
+	var draughty=s.around()
+	home.set_door(way,false)
+	t.test(draughty.rain==0. and draughty.shelter<.9 and s.around().shelter==1. and s.around().air<draughty.air+20.,"it does not rain in there, and shutting the door keeps the draught out")
 	g.weather.rain=0.
+	# Up the stairs: into the flight at the bottom, out at the top.
+	var f=Plans.flight(block)
+	var lane=f.x+Plans.FLIGHT*.5
+	var beside=f.x+(Plans.FLIGHT*1.5 if f.side<0. else -Plans.FLIGHT*.5)
+	indoors_to(g,Vector2(beside,f.a+.5))
+	indoors_to(g,Vector2(lane,f.a+.5))
+	indoors_to(g,Vector2(lane,f.b-.5))
+	t.test(home.floor_==1 and home.height>2.5 and absf(g.walker.lift-home.height)<.05,"the stairs lead to the floor above")
+	# Something in a cupboard, and something soft to lie on, on this floor.
+	var stand=func(kinds_wanted:Array):
+		for n in home.things().size():
+			var thing=home.things()[n]
+			if not thing.k in kinds_wanted:continue
+			for side in 16:
+				var q=thing.p+Vector2.from_angle(side*TAU/16.)*(thing.r.size.length()*.5+.35)
+				if home.hits(home.to_world(q),.3) or absf(q.x)>block.w*.5 or absf(q.y)>block.d*.5:continue
+				g.walker.hero.p=home.to_world(q)
+				play(g,.3)
+				for k in ["rummage","couch"]:
+					if find_offer(s,k)>=0:return true
+		return false
+	s.bag=[]
+	t.test(stand.call(["wardrobe","dresser","counter","fridge","pantry","shelf"]) and take_offer(g,h,"rummage"),"a cupboard can be looked through")
+	wait_done(g)
+	t.test(not s.searched.is_empty(),"and stays looked through")
+	u.close()
+	s.body.tired=.9
+	if stand.call(["bed","bunk","sofa"]):
+		take_offer(g,h,"couch")
+		play(g,.5)
+		var lying=g.walker.hero.p
+		s.save()
+		t.test(s.bed()>.6 and s.sheltered() and s.at.distance_to(lying)>.3 and not home.hits(s.at,.27),"a real bed under a roof, saved as standing beside it")
+		press(h,9,u.wake_button().get_center())
+		play(g,.3)
+		t.test(not s.body.asleep and not g.walker.inside(g.walker.hero.p,.27),"and up again beside it")
+	# Saved and loaded upstairs.
+	var where=g.walker.hero.p
+	var kept=s.pack()
+	s.save()
+	press(h,9,Vector2(83,43))
+	press(h,9,h.menu_rect(1).get_center())
+	press(h,9,h.menu_rect(0).get_center())
 	play(g,.2)
-	press(h,9,u.main_button())
-	t.test(not s.hidden() and g.walker.hero.body.visible and not g.walker.inside(g.walker.hero.p,.3),"and out again")
+	t.test(home.inside and home.floor_==1 and g.walker.hero.p.distance_to(where)<.5 and s.pack().doors==kept.doors,"a life goes on upstairs, with the doors as they were")
+	# Down and out again.
+	g.walker.hero.p=block.p+Vector2(door.x,door.z+2.2).rotated(block.yaw)
+	home.set_floor(0)
+	play(g,.4)
+	t.test(not home.inside and not g.walker.inside(g.walker.hero.p,.3),"and out again")
 
 func save_tests(g,h,date:float):
 	var s=g.life

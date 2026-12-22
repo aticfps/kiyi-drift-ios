@@ -16,7 +16,7 @@ const MIDDLE:=225.
 const DEGREE:=26.
 # Snow depth is kept for this many bands of chill, every STEP from FIRST up. Colder
 # ground gets more of its precipitation as snow and loses it later.
-const BANDS:=8
+const BANDS:=13
 const FIRST:=75.
 const STEP:=50.
 # Chance of a front in each quarter of a day, and of a severe storm in each half season.

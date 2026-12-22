@@ -29,6 +29,52 @@ const PLACE:={
 	"estate":["Çiftlik",6.,2,5,.3,SHED]}
 const HOUSE:=["Ev",5.5,1,4,.45,HOME]
 
+# --- Furniture ---
+const KITCHEN:={"beans":10,"tuna":6,"compote":6,"honey":3,"tea_bag":7,"biscuits":7,"apricot":4,"pot":7,"knife":6,"matches":7,"bottle":8,"rag":5}
+const FRIDGE:={"soda":8,"clean_water":7,"bottle":6,"bread":3,"cheese":4,"apple":3,"compote":3}
+const CLOTHES:={"tee":7,"shirt":8,"sweater":7,"jacket":5,"parka":2,"raincoat":3,"jeans":7,"cargo":4,"thermal":3,"beanie":4,"scarf":5,"gloves":4,"cap":3,"fur":1,"vest":2,"blanket":7,"bag":2,"satchel":2}
+const DRAWER:={"paper":9,"lighter":5,"matches":6,"flashlight":4,"cologne":4,"painkiller":4,"knife":2,"rag":4,"cord":4,"scarf":2,"gloves":2}
+const MEDICINE:={"bandage":8,"painkiller":7,"cologne":8,"syrup":5,"antibiotic":2,"charcoal":3,"rag":6}
+const SHOES:={"boots":7,"sneakers":10,"rubber":4}
+const COATS:={"jacket":7,"parka":3,"raincoat":6,"cap":6,"beanie":5,"scarf":6,"gloves":4,"bag":3,"satchel":2}
+const PAPER:={"paper":12,"bag":3,"lighter":1}
+const WATER:={"soda":12,"clean_water":9,"bottle":8}
+const WORKWEAR:={"boots":7,"jacket":6,"gloves":7,"vest":5,"cargo":5,"flashlight":5,"beanie":3,"bandage":4,"bag":3}
+# kind -> [name, seconds, chance there is nothing, most finds, table]; an empty table takes
+# what the room is for.
+const BOX:={
+	"counter":["Tezgâh",3.6,.35,2,KITCHEN],"pantry":["Kiler dolabı",4.2,.28,3,KITCHEN],"fridge":["Buzdolabı",2.8,.4,2,FRIDGE],"stove":["Ocak",2.2,.8,1,{"pot":8,"matches":5,"lighter":3}],
+	"wardrobe":["Gardırop",4.6,.25,2,CLOTHES],"dresser":["Şifonyer",3.6,.4,2,CLOTHES],"night":["Komodin",2.2,.5,1,DRAWER],"desk":["Masa",2.8,.55,1,DRAWER],
+	"tv":["Konsol",2.6,.55,1,DRAWER],"sideboard":["Büfe",3.4,.45,2,DRAWER],"books":["Kitaplık",3.,.6,1,PAPER],"basin":["Banyo dolabı",2.8,.42,2,MEDICINE],
+	"washer":["Çamaşır makinesi",2.4,.65,1,CLOTHES],"shoes":["Ayakkabılık",2.6,.45,1,SHOES],"coats":["Askı",2.2,.55,1,COATS],
+	"shelf":["Raf",3.8,.45,2,{}],"crates":["Koli",3.4,.45,2,{}],"rack":["Reyon",4.2,.5,2,{}],"cooler":["Soğutucu",3.,.45,2,WATER],"till":["Kasa",2.6,.6,1,DRAWER],
+	"cabinet":["Dosya dolabı",3.2,.55,1,PAPER],"bench":["Tezgâh",3.8,.35,2,SHED],"drugs":["İlaç dolabı",3.8,.35,2,DRUGS],"locker":["Soyunma dolabı",3.4,.35,2,WORKWEAR],"barber":["Berber koltuğu",2.4,.5,1,{"cologne":10,"rag":9}]}
+# To lie on: [name, height, how good].
+const BEDS:={"bed":["Yatak",.55,.95],"cot":["Karyola",.5,.84],"sofa":["Kanepe",.52,.7]}
+
+static func stock_of(room:String,building:String)->Dictionary:
+	if PLACE.has(room):return PLACE[room][5]
+	match room:
+		"GIYIM":return CLOTHES
+		"MARKET","canteen":return SHOP
+		"HIRDAVAT","garage","mill","depot","shed","barn":return SHED
+		"class","office","archive","study":return PAPER
+		"kitchen":return KITCHEN
+	if building=="health":return DRUGS
+	if building in ["garage","mill","depot","barn","fire"]:return SHED
+	if building=="market":return SHOP
+	return SHED if building in ["house","hut"] else HOME
+
+# What one piece of furniture still holds. Others were here before: in some homes and shops
+# nearly everything is gone.
+static func box(kind:String,room:String,building:String,p:Vector2,floor:int,today:float)->Array:
+	var b=BOX[kind]
+	var r=dice(p,100+floor)
+	var picked=dice((p/7.).round()*7.,200+floor).randf()<.4
+	var out=[]
+	if r.randf()<minf(.92,b[2]+(.34 if picked else 0.)):return out
+	return draw(r,b[4] if not b[4].is_empty() else stock_of(room,building),r.randi_range(1,b[3]),today)
+
 static func of(kind:String)->Array:
 	return PLACE.get(kind,HOUSE)
 
@@ -44,11 +90,13 @@ static func locked(kind:String,p:Vector2)->bool:
 static func roll(kind:String,p:Vector2,today:float)->Array:
 	var r=dice(p)
 	var k=of(kind)
-	var table=k[5]
+	return draw(r,k[5],r.randi_range(k[2],k[3]),today)
+
+static func draw(r:RandomNumberGenerator,table:Dictionary,n:int,today:float)->Array:
 	var sum=0
 	for id in table:sum+=table[id]
 	var out=[]
-	for i in r.randi_range(k[2],k[3]):
+	for i in n:
 		var at=r.randi_range(0,sum-1)
 		for id in table:
 			at-=table[id]

@@ -77,7 +77,11 @@ void fragment(){
 			pasture=mix(pasture,petal,spring*smoothstep(.47,.6,broad.g)*(1.-forest)*(1.-dry));
 		}
 	}
-	vec3 steppe=vec3(.62,.56,.33)+.18*(broad.r-.5)+.12*(fine.g-.5);
+	vec3 steppe=vec3(.57,.55,.34)+.18*(broad.r-.5)+.12*(fine.g-.5);
+	steppe=mix(steppe,vec3(.47,.52,.27),spring*.6);
+	// Bare, cracked earth between the grass, in long streaks.
+	float bald=smoothstep(.53,.68,texture(grains,p*vec2(.021,.0083)+.31).g+.16*(fine.r-.5));
+	steppe=mix(steppe,vec3(.59,.51,.37)+.1*(fine.b-.5),bald*.6);
 	pasture=mix(pasture,steppe,dry*(1.-fall*.5));
 	if(farm>.02){
 		// Fields: 40-90 m plots with their own crop and furrow direction.
@@ -97,8 +101,18 @@ void fragment(){
 	vec3 litter=mix(vec3(.25,.31,.17),vec3(.42,.29,.15),.35+.4*max(fall,winter))+.2*(broad.g-.5)+.14*(fine.r-.5);
 	pasture=mix(pasture,litter,forest*smoothstep(.3,.6,broad.r+.3*fine.g));
 	vec3 mud=vec3(.29,.27,.17)+.12*(broad.r-.5)+.08*(fine.g-.5);
-	pasture=mix(pasture,mud,swamp*smoothstep(.35,.7,broad.g+.4*fine.r));
-	vec3 stone=vec3(.47,.46,.44)+.16*(broad.r-.5)+.1*(fine.b-.5);
+	// Wet moss and sedge in patches, black mud between them.
+	vec3 moss=mix(vec3(.33,.4,.17),vec3(.41,.37,.21),max(fall,winter))+.2*(broad.b-.5)+.1*(fine.g-.5);
+	pasture=mix(pasture,moss,swamp*.85);
+	pasture=mix(pasture,mud,swamp*smoothstep(.42,.72,broad.g+.4*(fine.r-.5)));
+	vec3 stone=vec3(.44,.45,.465)+.16*(broad.r-.5)+.1*(fine.b-.5);
+	// Short alpine grass above the trees, then scree and bare rock.
+	float high=smoothstep(302.,345.,chill+34.*(broad.g-.5));
+	vec3 alpine=mix(vec3(.42,.47,.27),vec3(.52,.47,.31),max(max(fall,winter),parched*.4))+.17*(broad.b-.5)+.12*(fine.g-.5);
+	pasture=mix(pasture,alpine,high);
+	vec3 rubble=texture(grains,p*.31).rgb;
+	vec3 scree=vec3(.43,.45,.475)+.14*(broad.r-.5)+.2*(rubble.g-.5)+.1*(fine.b-.5);
+	pasture=mix(pasture,scree,smoothstep(365.,455.,chill+150.*(broad.r-.5)+30.*(fine.g-.5)));
 	pasture=mix(pasture,stone,smoothstep(.88,.72,norm.y+.1*(fine.g-.5)));
 	// Swamp pools have muddy banks, not beaches.
 	sand=mix(sand,mud*.85,smoothstep(.15,.5,swamp));

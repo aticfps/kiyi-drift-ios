@@ -26,10 +26,14 @@ var has_car:=true
 var blocks=[]
 # Discs that come and go without the world: camp fires.
 var extra=[]
+# The house he is in or at the door of (life/indoors.gd), or null.
+var room=null
 var tread=0.
 var pace=1.
 # How deep the legs sink, 0..1, for the way they are lifted.
 var sunk=0.
+# How steeply the ground rises the way he walks.
+var climb:=0.
 var foot=0
 var heading:=0.
 var velocity:=Vector2.ZERO
@@ -66,6 +70,7 @@ func inside(p:Vector2,r:float,solids=blocks)->bool:
 	if has_car:
 		var nearest=car_pos+car_axis*clampf((p-car_pos).dot(car_axis),-1.38,1.38)
 		if p.distance_squared_to(nearest)<(r+1.02)*(r+1.02):return true
+	if room!=null and room.hits(p,r):return true
 	for o in extra:
 		if p.distance_squared_to(Vector2(o.x,o.y))<(o.z+r)*(o.z+r):return true
 	for o in solids:
@@ -89,7 +94,7 @@ func gather(around:Vector2,version:=-1):
 	gathered_version=version
 	blocks.clear()
 	for o in (world.solids_near(around,30.) if world!=null else world_solids):
-		if absf(o.x-around.x)<30. and absf(o.y-around.y)<30.:blocks.append(o)
+		if absf(o.x-around.x)<30. and absf(o.y-around.y)<30. and (room==null or not room.replaces(o)):blocks.append(o)
 
 # Beside the car, or at a place of its own when there is none.
 func start(game,at:=Vector2.INF):
@@ -109,7 +114,8 @@ func start(game,at:=Vector2.INF):
 	gather(car_pos if has_car else at,game.scene.version)
 	var side=Vector2.RIGHT.rotated(game.sim.yaw)
 	if side.x<0.:side=-side
-	hero.p=safe(car_pos+side*1.74 if has_car else at)
+	# Someone who was leaning on a wall when the game was saved still is.
+	hero.p=safe(car_pos+side*1.74) if has_car else (at if not inside(at,.27) else safe(at))
 	face(Vector2.DOWN)
 	velocity=Vector2.ZERO
 	lift=0.
@@ -150,16 +156,20 @@ func step(dt,game,stick:Vector2,quick:=true,able:=1.):
 	var walking=stick.length()>.12
 	var walk=stick.limit_length(1.).rotated(-YAW)
 	# Wading through deep snow is slow, and so is walking into a storm.
-	var shove=game.weather.shove
+	var under=room!=null and room.inside
+	var shove=game.weather.shove if not under else Vector2.ZERO
 	if shove!=Vector2.ZERO and (walking or shove.length()>.8) and motion.stance=="":move(shove*dt*(1.5 if walking else .35))
 	var goal=Vector2.ZERO
 	if walking:
 		tread-=dt
 		if tread<=0.:
 			tread=.25
-			var deep=L.snow_depth(hero.p,game.climate.depth)
+			var deep=L.snow_depth(hero.p,game.climate.depth) if not under else 0.
 			pace=1.-.5*smoothstep(8.,55.,deep)
 			sunk=smoothstep(6.,45.,deep)
+			# Uphill is slow and hard work; steep downhill is slow too.
+			climb=L.slope(hero.p).dot(walk.normalized()) if not under else 0.
+			pace*=clampf(exp(-1.5*(absf(climb+.05)-.05)),.34,1.04)
 		goal=walk*(RUN if quick else WALK)*able*pace*(1.-.42*maxf(0.,-walk.normalized().dot(shove)))
 		hero.aim=walk.normalized()
 	velocity=velocity.move_toward(goal,dt*(34. if walking else 26.))
@@ -176,12 +186,13 @@ func step(dt,game,stick:Vector2,quick:=true,able:=1.):
 		foot=1-foot
 		game.fx.play_sound("step"+str(foot),.11+.1*smoothstep(2.,4.6,going),.92 if sunk>.1 else 1.)
 	still=0. if walking else still+dt
+	if room!=null:room.step(dt,hero.p)
 	pose()
 
 # Rain soaks what is worn in a minute or so; snow stays on the shoulders of who stands still.
 func weather(dt:float,game):
 	soak=clampf(soak+dt*(game.weather.rain*.03-(.008 if game.weather.rain<.05 else 0.)),0.,1.)
-	dusted=clampf(dusted+dt*(game.weather.snowfall*.02-going*.012-.004),0.,.85)
+	dusted=clampf(dusted+dt*((0. if room!=null and room.inside else game.weather.snowfall*.02)-going*.012-.004),0.,.85)
 
 # Once per drawn frame: the joints, and what the shader needs to know.
 func draw(dt:float,game):

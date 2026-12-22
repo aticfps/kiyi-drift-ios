@@ -33,7 +33,7 @@ static func sites(town:Dictionary)->Array:
 
 static func find(town:Dictionary)->Array:
 	var id=Identity.of(town)
-	var count=[0,1 if id.population>=500 else 0,1,2][town.size]
+	var count=[0,1 if id.population>=110 else 0,1,2,4][town.size]
 	if count==0:return []
 	# Where through roads leave town, at three distances beyond the last lots.
 	var crossings=[]

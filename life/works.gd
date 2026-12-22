@@ -16,7 +16,7 @@ const JOBS:={"fell":["","chop",460.,1.05],"limb":["","hew",400.,1.15],"strip":["
 	"grub":["","hew",430.,1.2],"dig":["kneel","",300.,0.],"quarry":["","hew",400.,1.3],
 	"camp":["","work",280.,0.],"roof":["","work",230.,0.],"bedding":["kneel","",200.,0.],"strike":["","work",240.,0.],"drill":["kneel","drill",430.,1.7]}
 # Nobody does these with a trunk on the shoulder.
-const TWO_HANDS:=["fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
+const TWO_HANDS:=["fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","rummage","break","couch","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
 const DRILL_HOURS:=.3
 # from: used up. need: only has to be there. tool: worn a little.
 const RECIPES:={

@@ -5,6 +5,7 @@ extends RefCounted
 # Three slow fields decide the land: elevation (sea, plains, hills, mountains),
 # temperature (snow) and moisture (steppe, farmland, forest, swamp). Settlements sit
 # on a jittered 1100 m grid; roads join neighbouring settlements.
+const Cityplan=preload("res://world/cityplan.gd")
 const SEED:=1453
 const CELL:=1100.
 const BUCKET:=32.
@@ -20,12 +21,15 @@ const PAVING:=3
 const GRASS:=4
 const MUD:=5
 
+# How high the crests of the mountains stand above their valleys.
+const WALLS:=210.
+
 static var n_cont:=_noise(1,1./2600.,3)
 static var n_lake:=_noise(2,1./650.,2)
 static var n_lift:=_noise(3,1./1900.,2)
 static var n_hill:=_noise(4,1./240.,3)
 static var n_mtn:=_noise(5,1./2300.,2)
-static var n_ridge:=_noise(6,1./520.,4,true)
+static var n_ridge:=_noise(6,1./1700.,3,false,.35)
 static var n_temp:=_noise(7,1./3400.,2)
 static var n_moist:=_noise(8,1./1500.,3)
 static var n_pool:=_noise(9,1./38.,2)
@@ -39,13 +43,14 @@ static var built:={}
 static var edges_done:={}
 static var edge_cache:={}
 
-static func _noise(k:int,f:float,octaves:int,ridged:=false)->FastNoiseLite:
+static func _noise(k:int,f:float,octaves:int,ridged:=false,gain:=.5)->FastNoiseLite:
 	var n=FastNoiseLite.new()
 	n.seed=SEED*31+k
 	n.noise_type=FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	n.frequency=f
 	n.fractal_type=FastNoiseLite.FRACTAL_RIDGED if ridged else FastNoiseLite.FRACTAL_FBM
 	n.fractal_octaves=octaves
+	n.fractal_gain=gain
 	return n
 
 static func hash2(i:int,j:int,k:int)->float:
@@ -78,8 +83,11 @@ static func natural(p:Vector2)->PackedFloat32Array:
 	var mtn=mountains(p)
 	var lift=(n_lift.get_noise_2dv(p)+1.)*14.
 	var swamp=smoothstep(.18,.42,m)*(1.-mtn)*(1.-smoothstep(12.,20.,lift))*smoothstep(25.,90.,d)
-	var ridge=(n_ridge.get_noise_2dv(p)+1.)*.5
-	ridge=ridge*ridge*95.*mtn
+	# The mountains rise over a wider belt than the one that counts as mountain land.
+	var tall=smoothstep(.03,.72,n_mtn.get_noise_2dv(p))
+	# Rounded crests with valleys between them, so that most sides can still be climbed.
+	var ridge=1.-smoothstep(0.,.5,absf(n_ridge.get_noise_2dv(p)))
+	ridge=(ridge*WALLS+30.)*tall*smoothstep(-40.,520.,d)
 	var inland=smoothstep(0.,160.,d)
 	var h=.075*clampf(d,-.12,11.)+inland*(lift*(1.-.6*swamp)+n_hill.get_noise_2dv(p)*7.*(1.-.85*swamp)+ridge)
 	return PackedFloat32Array([h,d,mtn,swamp,m])
@@ -89,8 +97,46 @@ static func natural(p:Vector2)->PackedFloat32Array:
 const PREFIX=["Kara","Ak","Yeşil","Kızıl","Gök","Sarı","Değirmen","Çam","Kavak","Pınar","Taş","Göl","Demir","Ilıca","Soğuk","Yazı","Ceviz","Elma","Kuş","Ayı","Söğüt","Meşe","Kuru","Yıldız"]
 const SUFFIX=["köy","ova","dere","tepe","pınar","yurt","bel","kaya","alan","bük","yaka","çay","ören","dağ","su","yayla"]
 
+# Cities are rare: at most one in every 7 x 7 grid cells, near the middle of those, where
+# there is room for two kilometres of streets. Empty where the land has none.
+const CITY_GRID:=7
+static var cities:={}
+static func city_of(i:int,j:int)->Dictionary:
+	var m=Vector2i(floori(i/float(CITY_GRID)),floori(j/float(CITY_GRID)))
+	lock.lock()
+	var known=cities.get(m)
+	lock.unlock()
+	if known!=null:return known
+	var found=find_city(m)
+	lock.lock()
+	cities[m]=found
+	lock.unlock()
+	return found
+
+static func find_city(m:Vector2i)->Dictionary:
+	for k in 16:
+		var c=m*CITY_GRID+Vector2i(1+int(hash2(m.x,m.y,700+k)*5.),1+int(hash2(m.x,m.y,720+k)*5.))
+		var p=(Vector2(c)+Vector2(.4+.2*hash2(m.x,m.y,740+k),.4+.2*hash2(m.x,m.y,760+k)))*CELL
+		var f=natural(p)
+		if f[1]<150. or f[2]>.2 or f[3]>.3:continue
+		var wet=0
+		var steep=0
+		var sum=f[0]
+		for a in 8:
+			for r in [.35,.7,1.]:
+				var g=natural(p+Vector2.from_angle(a*TAU/8.+r)*Cityplan.RADIUS*r)
+				sum+=maxf(g[0],0.)
+				if g[1]<20. or g[3]>.6:wet+=1
+				if g[2]>.4:steep+=1
+		if wet>3 or steep>2:continue
+		var h=lerpf(f[0],sum/25.,.7)
+		var style="coast" if f[1]<450. else ("highland" if chill_at(p,h,f[1])>268. else ("timber" if f[4]>.05 else "plain"))
+		var name=PREFIX[int(hash2(c.x,c.y,41)*PREFIX.size())]+["şehir","hisar","kent"][int(hash2(c.x,c.y,42)*3.)]
+		return {"style":style,"angle":(hash2(c.x,c.y,91)-.5)*.7,"layout":0,"p":p,"h":h,"size":4,"name":name,"cell":c,"radius":Cityplan.RADIUS}
+	return {}
+
 # Node of a grid cell: a settlement or a plain junction. Empty when the cell has no dry,
-# gentle ground for one. size: 0 junction, 1 hamlet, 2 village, 3 town.
+# gentle ground for one. size: 0 junction, 1 hamlet, 2 village, 3 town, 4 city.
 static func node(i:int,j:int)->Dictionary:
 	var key=Vector2i(i,j)
 	lock.lock()
@@ -98,12 +144,23 @@ static func node(i:int,j:int)->Dictionary:
 	lock.unlock()
 	if known!=null:return known
 	var found={}
+	var city=city_of(i,j)
+	if not city.is_empty() and city.cell==key:found=city
+	var beside=not city.is_empty() and maxi(absi(city.cell.x-i),absi(city.cell.y-j))==1
 	for k in 8:
+		if not found.is_empty():break
 		var p=Vector2(i+.2+.6*hash2(i,j,k*2+1),j+.2+.6*hash2(i,j,k*2+2))*CELL
+		var draw=hash2(i,j,40)
+		var size=0 if draw<.58 else (1 if draw<.81 else (2 if draw<.94 else 3))
+		if beside:
+			# Room for the city: only hamlets and junctions right outside it.
+			size=mini(size,1)
+			var off=p-city.p
+			var least=city.radius+300.+45.*size
+			if off.length()<least:p=city.p+off.normalized()*least
 		var f=natural(p)
 		if f[1]<60. or f[2]>.45 or f[3]>.55:continue
-		var size=int(hash2(i,j,40)*4.)
-		if f[1]<220. and size<3:size=maxi(size,1)
+		if f[1]<220. and size==0 and hash2(i,j,43)<.25:size=1
 		var name=PREFIX[int(hash2(i,j,41)*PREFIX.size())]+SUFFIX[int(hash2(i,j,42)*SUFFIX.size())]
 		var style="coast" if f[1]<225. else ("highland" if chill_at(p,f[0],f[1])>268. else ("timber" if f[4]>.05 else "plain"))
 		found={"style":style,"angle":hash2(i,j,91)*PI,"layout":int(hash2(i,j,92)*3.),"p":p,"h":f[0],"size":size,"name":name,"cell":key,"radius":50.+45.*size}
@@ -113,15 +170,36 @@ static func node(i:int,j:int)->Dictionary:
 	lock.unlock()
 	return found
 
-static func settlement_pad(p:Vector2,h:float)->float:
-	var c=Vector2i(floori(p.x/CELL),floori(p.y/CELL))
+# The levelled ground around: [centre x, centre y, height, where it ends, where it is even,
+# radius if it is a city].
+static var pads:={}
+static func pads_near(c:Vector2i)->Array:
+	lock.lock()
+	var known=pads.get(c)
+	lock.unlock()
+	if known!=null:return known
+	var out=[]
 	for dx in range(-1,2):
 		for dy in range(-1,2):
 			var n=node(c.x+dx,c.y+dy)
 			if n.is_empty():continue
-			var r=n.radius+30.
-			var dist=p.distance_to(n.p)
-			if dist<r:h=lerpf(h,n.h+(h-n.h)*.12,1.-smoothstep(r*.55,r,dist))
+			var r=n.radius+(30. if n.size<4 else 190.)
+			out.append(PackedFloat32Array([n.p.x,n.p.y,n.h,r,r*(.55 if n.size<4 else .8),n.radius if n.size==4 else 0.]))
+	lock.lock()
+	pads[c]=out
+	lock.unlock()
+	return out
+
+# 1 inside a city, 0 in the country. No fields and no woods between its houses.
+static func urban(p:Vector2)->float:
+	for n in pads_near(Vector2i(floori(p.x/CELL),floori(p.y/CELL))):
+		if n[5]>0.:return 1.-smoothstep(n[5]*.93,n[5]*1.03,p.distance_to(Vector2(n[0],n[1])))
+	return 0.
+
+static func settlement_pad(p:Vector2,h:float)->float:
+	for n in pads_near(Vector2i(floori(p.x/CELL),floori(p.y/CELL))):
+		var dist=p.distance_to(Vector2(n[0],n[1]))
+		if dist<n[3]:h=lerpf(h,n[2]+(h-n[2])*.12,1.-smoothstep(n[4],n[3],dist))
 	return h
 
 # Ground before roads: natural land levelled around settlements.
@@ -200,6 +278,24 @@ static func incoming(i:int,j:int)->Array:
 			if e.id.z==d.x+d.y*2:out.append(e)
 	return out
 
+# Where a road from another place reaches a settlement: its centre, or the end of the
+# avenue that points that way.
+static func gate(n:Dictionary,to:Vector2)->Vector2:
+	if n.size<4:return n.p
+	var way=(to-n.p).rotated(-n.angle).angle()
+	var best=Vector2.INF
+	var least=1.1
+	for g in Cityplan.gates():
+		var turn=absf(angle_difference(g[0].angle(),way))
+		if turn>=least:continue
+		# The avenue behind it has to be there.
+		var dry=true
+		for k in 14:dry=dry and dist(n.p+(g[0]+g[1]*22.*k).rotated(n.angle))>=8.
+		if dry:
+			least=turn
+			best=n.p+g[0].rotated(n.angle)
+	return best
+
 static func make_trunks(i:int,j:int)->Array:
 	var out=[]
 	var a=node(i,j)
@@ -208,9 +304,15 @@ static func make_trunks(i:int,j:int)->Array:
 		if dir==Vector2i(1,1) and hash2(i,j,50)>.3:continue
 		var b=node(i+dir.x,j+dir.y)
 		if b.is_empty():continue
-		if hash2(i,j,51+dir.x+dir.y*2)<.12:continue
+		if hash2(i,j,51+dir.x+dir.y*2)<.12 and a.size<4 and b.size<4:continue
 		var salt=i*7919+j*104729+dir.x*31+dir.y*17
-		var line=road_line(a.p,b.p,a.h,b.h,salt,minf(70.,a.p.distance_to(b.p)*.07))
+		var from=gate(a,b.p)
+		var to=gate(b,a.p)
+		if from==Vector2.INF or to==Vector2.INF:continue
+		# Roads between other places go round a city.
+		var city=city_of(i,j)
+		if not city.is_empty() and a.size<4 and b.size<4 and Geometry2D.get_closest_point_to_segment(city.p,from,to).distance_to(city.p)<city.radius+90.:continue
+		var line=road_line(from,to,a.h if a.size<4 else base_height(from),b.h if b.size<4 else base_height(to),salt,minf(70.,from.distance_to(to)*.07))
 		var hs:PackedFloat32Array=line[1]
 		# Leave out roads that would need deep cuts through mountains.
 		var steep=false
@@ -227,6 +329,9 @@ static func make_edges(i:int,j:int)->Array:
 	if a.is_empty():return out
 	# Local streets share one frame with building lots. Leave intercity edges untouched.
 	if a.size==0:return out
+	if a.size==4:
+		for s in Cityplan.streets(a):lay(out,a,s)
+		return out
 	var reach=[0.,65.,88.,127.][a.size]
 	var kind=PAVING if a.size==3 else DIRT
 	var axes=[Vector2.RIGHT.rotated(a.angle),Vector2.DOWN.rotated(a.angle)]
@@ -452,6 +557,27 @@ static func street(out:Array,town:Dictionary,start:Vector2,end:Vector2,kind:int,
 		heights.append(h)
 	out.append({"id":Vector3i(town.cell.x,town.cell.y,10+out.size()),"pts":points,"hs":heights,"kind":kind,"narrow":narrow})
 
+# A long city street, in as many parts as water and steep ground leave of it.
+static func lay(out:Array,town:Dictionary,s:Array):
+	var length=s[0].distance_to(s[1])
+	var n=ceili(length/22.)
+	var points=PackedVector2Array()
+	var heights=PackedFloat32Array()
+	var arc=0.
+	for k in n+2:
+		var p=town.p+s[0].lerp(s[1],minf(1.,float(k)/n)).rotated(town.angle)
+		var h=base_height(p) if k<=n else 0.
+		var ok=k<=n and dist(p)>=8. and (points.is_empty() or absf(h-heights[-1])<.2*p.distance_to(points[-1]))
+		if not ok:
+			if points.size()>1:out.append({"id":Vector3i(town.cell.x,town.cell.y,10+out.size()),"pts":points,"hs":heights,"kind":s[2],"narrow":s[3],"arc":arc})
+			points=PackedVector2Array()
+			heights=PackedFloat32Array()
+			arc=length*k/n
+			if k>n or dist(p)<8.:continue
+			arc=length*k/n
+		points.append(p)
+		heights.append(h)
+
 static func build_region(r:Vector2i):
 	for dx in range(-1,2):
 		for dy in range(-1,2):
@@ -469,15 +595,15 @@ static func build_region(r:Vector2i):
 static func add_edge(e):
 	var pts:PackedVector2Array=e.pts
 	var hs:PackedFloat32Array=e.hs
-	var arc=0.
-	var urban_start=e.id.z<10 and node(e.id.x,e.id.y).size==3
-	var urban_end=e.id.z<10 and node(e.id.x+(e.id.z&1),e.id.y+(e.id.z>>1)).size==3
+	var arc=e.get("arc",0.)
+	var urban_start=0. if e.id.z>=10 else [0.,0.,0.,120.,300.][node(e.id.x,e.id.y).size]
+	var urban_end=0. if e.id.z>=10 else [0.,0.,0.,120.,300.][node(e.id.x+(e.id.z&1),e.id.y+(e.id.z>>1)).size]
 	for k in pts.size()-1:
 		var a=pts[k]
 		var b=pts[k+1]
 		var kind=e.kind
 		var mid=(a+b)*.5
-		if (urban_start and mid.distance_to(pts[0])<120.) or (urban_end and mid.distance_to(pts[-1])<120.):kind=PAVING
+		if mid.distance_to(pts[0])<urban_start or mid.distance_to(pts[-1])<urban_end:kind=PAVING
 		var seg=PackedFloat32Array([a.x,a.y,b.x,b.y,hs[k],hs[k+1],kind,arc,float(e.id.z>=10),e.id.x,e.id.y,e.id.z,e.get("narrow",1.)])
 		arc+=a.distance_to(b)
 		var lo=(Vector2(minf(a.x,b.x),minf(a.y,b.y))-Vector2(33,33))/BUCKET
@@ -570,9 +696,14 @@ static func sample(p:Vector2)->PackedFloat32Array:
 	var swamp=f[3]
 	var pool=(.22-n_pool.get_noise_2dv(p))*30.+(1.-swamp)*60.
 	var forest=smoothstep(-.12,.14,m)*(1.-.75*swamp)
-	var farm=smoothstep(-.08,-.3,m)*(1.-f[2])*smoothstep(50.,120.,d)
-	var dry=smoothstep(-.38,-.6,m)
+	var dry=smoothstep(-.29,-.43,m)
+	var farm=smoothstep(-.08,-.24,m)*(1.-f[2])*smoothstep(50.,120.,d)*(1.-dry)
 	var chill=chill_at(p,h,d)
+	var town=urban(p)
+	if town>0.:
+		forest*=1.-town*.85
+		farm*=1.-town
+		dry=lerpf(dry,.35+.5*smoothstep(-.3,.3,n_pool.get_noise_2dv(p*.4)),town)
 	return PackedFloat32Array([h,d,chill,forest,swamp,farm,dry,road[0],road[1],f[2],pool])
 
 static func chill_at(p:Vector2,h:float,d:float)->float:
@@ -691,7 +822,8 @@ static func nearest_node(p:Vector2)->Dictionary:
 		for dy in range(-1,2):
 			var n=node(c.x+dx,c.y+dy)
 			if n.is_empty() or n.size==0:continue
-			var dd=p.distance_to(n.p)
+			# From its last houses: one near a city is still closer to its own hamlet.
+			var dd=p.distance_to(n.p)-n.radius
 			if dd<best_d:
 				best_d=dd
 				best=n

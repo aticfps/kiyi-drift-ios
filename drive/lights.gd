@@ -110,10 +110,11 @@ func tick(dt:float,game):
 	set_glow(2,Vector3(back.x,y,back.y),1.4 if backing and maxf(sim.tails[0],sim.tails[1])>.25 else 0.,Vector3(1.,.95,.84),7.5,-ahead)
 	# The walker, or the cabin's own faint light: just enough to find yourself.
 	var self_at=game.walker.hero.p if on_foot else sim.p
-	set_glow(3,L.xyz(self_at,1.1),0. if game.life.hidden() else .62 if on_foot else .12,Vector3(.8,.87,1.),2.9 if on_foot else 3.6)
+	var up=game.walker.lift if on_foot else 0.
+	set_glow(3,L.xyz(self_at,1.1+up),0. if game.life.hidden() else .62 if on_foot else .12,Vector3(.8,.87,1.),2.9 if on_foot else 3.6)
 	var facing=game.walker.hero.aim if on_foot else Vector2.UP
 	var hand=self_at+facing*.42
-	aim_beam(2,hand,L.y(self_at)+1.15,facing,TORCH,1.5 if on_foot and torch and game.has_lamp() and not game.life.hidden() else 0.,0.)
+	aim_beam(2,hand,L.y(self_at)+1.15+up,facing,TORCH,1.5 if on_foot and torch and game.has_lamp() and not game.life.hidden() else 0.,0.)
 	near_fires(game,self_at)
 	if dark>.001:shade(game,on_foot)
 
@@ -124,7 +125,7 @@ func near_fires(game,eye:Vector2):
 	var from=FIRES
 	if game.life.flare>0. and not game.life.hidden():
 		var tip=game.life.torch_tip
-		set_glow(from,Vector3(tip.x,L.y(eye)+1.25,tip.z),1.75*(.88+.08*sin(clock*13.1)+.05*sin(clock*19.7)),fires.GLOW,8.)
+		set_glow(from,Vector3(tip.x,L.y(eye)+1.25+game.walker.lift,tip.z),1.75*(.88+.08*sin(clock*13.1)+.05*sin(clock*19.7)),fires.GLOW,8.)
 		from+=1
 	var order=[]
 	for k in fires.list.size():
@@ -139,10 +140,15 @@ func near_fires(game,eye:Vector2):
 # Marks, for every direction of every lit beam, how far the light gets.
 func shade(game,on_foot:bool):
 	var eye=game.walker.hero.p if on_foot else game.sim.p
-	if gathered.distance_squared_to(eye)>100. or gathered_version!=game.scene.version:
+	# In a house its own walls stand in for the discs along its edge.
+	var walls=game.life.house.discs() if on_foot and game.life.on else []
+	var housed=game.life.house.item if not walls.is_empty() else null
+	if gathered.distance_squared_to(eye)>100. or gathered_version!=game.scene.version or not is_same(housed,in_house):
 		gathered=eye
 		gathered_version=game.scene.version
-		sort_out(game.scene.solids_near(eye,54.) if game.sim.streamed() else [])
+		in_house=housed
+		var near=game.scene.solids_near(eye,54.) if game.sim.streamed() else []
+		sort_out(near if housed==null else near.filter(func(o):return not game.life.house.replaces(o)))
 	stops.fill(99.)
 	var extra=[]
 	if on_foot and not game.life.hidden():
@@ -165,6 +171,7 @@ func shade(game,on_foot:bool):
 		# The hand torch stops at walls that were built.
 		if i==2 and on_foot:
 			for disc in game.life.builds.solid:block(i,disc)
+			for disc in walls:block(i,disc)
 		for e in extra:
 			if i>=e[1] and i<=e[2]:block(i,e[0])
 	for i in range(FIRES,GLOWS):
@@ -175,10 +182,12 @@ func shade(game,on_foot:bool):
 			if square[0].distance_to(c)>reach+6.:continue
 			for disc in square[1]:block_ring(i,disc,reach)
 		for disc in game.walker.extra:block_ring(i,disc,reach)
+		for disc in walls:block_ring(i,disc,reach)
 		if on_foot and not game.life.hidden():block_ring(i,Vector3(eye.x,eye.y,.21),reach)
 	strip.set_data(BINS,ROWS,false,Image.FORMAT_RF,stops.to_byte_array())
 	texture.update(strip)
 
+var in_house=null
 func sort_out(discs:Array):
 	var cells={}
 	for disc in discs:

@@ -369,7 +369,7 @@ static func camp(town,estate,burial,stations):
 static func find_camp(town,estate,burial,stations):
 	var id=Identity.of(town)
 	if id.fate not in ["panic","siege","fire","flood"] or id.edge.z==0:return []
-	for edge in L.edges_of(id.edge.x,id.edge.y):
+	for edge in L.trunks_of(id.edge.x,id.edge.y):
 		if edge.id!=id.edge:continue
 		var pts=edge.pts.duplicate()
 		if pts[0].distance_to(town.p)>pts[-1].distance_to(town.p):pts.reverse()

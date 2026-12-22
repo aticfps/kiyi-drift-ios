@@ -134,6 +134,7 @@ func disconnect_pole(item):
 # The caller adds item.solids to the obstacles.
 func place(spec:Dictionary)->Dictionary:
 	var item=register(spec)
+	item.build=spec.get("build")
 	item.strength=spec.get("strength",1.)
 	item.health=item.strength
 	for s in spec.solids:

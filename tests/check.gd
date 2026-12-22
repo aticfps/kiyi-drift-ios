@@ -100,6 +100,9 @@ func world_part():
 	aftermath_tests()
 	rural_tests()
 	fleet_tests()
+	var town=load("res://tests/town.gd")
+	if town!=null and town.can_instantiate():town.new(self).run()
+	else:test(false,"tests/town.gd loads")
 	handling_tests()
 	print("Generator and handling checks ",Time.get_ticks_msec()-t0," ms")
 
@@ -161,7 +164,7 @@ func generator_tests():
 	test(all,"every biome appears within 6 km")
 	test(water>n*.08 and water<n*.33,"sea and lakes cover a fair share, not most")
 	# Settlements and the road network.
-	var sizes=[0,0,0,0]
+	var sizes=[0,0,0,0,0]
 	for i in range(-5,6):
 		for j in range(-5,6):
 			var nd=L.node(i,j)
@@ -241,14 +244,15 @@ func climate_tests():
 			if c.sun<0.:dark[s]+=1
 			if s==0:
 				warmest=maxf(warmest,c.air)
-				for d in c.depth:summer=maxf(summer,d)
+				for i in c.BANDS:
+					if c.FIRST+i*c.STEP<520.:summer=maxf(summer,c.depth[i])
 			if s==2:
 				coldest=minf(coldest,c.air)
 				for i in c.BANDS:most[i]=maxf(most[i],c.depth[i])
 		lying.append(Array(most).map(func(d):return roundi(d)))
 		for d in most:everywhere=everywhere and d>1.
 	print("Three years: summer snow ",summer," cm, deepest winter snow by cold ",lying,", ",snappedf(coldest,.1)," to ",snappedf(warmest,.1)," degrees, dark hours a day ",dark.map(func(n):return snappedf(n/24.,.1)))
-	test(summer==0.,"no snow lies anywhere in summer")
+	test(summer==0.,"in summer snow lies on the highest peaks at most")
 	test(everywhere,"every region gets snow in every winter")
 	test(warmest>26. and warmest<36. and coldest< -3. and coldest> -16.,"summers are warm and winters freeze")
 	test(dark[2]>dark[0]*1.4 and absf(dark[1]/24.-12.)<1.5,"winter nights are long and summer nights short")
@@ -379,8 +383,8 @@ func tidy_tests():
 	# Dead ends and alleys keep clear of the roads that come in from the next town.
 	var tips=0
 	var clash=0
-	for i in range(-4,5):
-		for j in range(-4,5):
+	for i in range(-6,7):
+		for j in range(-6,7):
 			var passing=L.incoming(i,j)
 			for e in L.edges_of(i,j):
 				if e.id.z<10 or not (e.has("spur") or e.get("narrow",1.)>1.):continue
@@ -388,7 +392,8 @@ func tidy_tests():
 				var tip:Vector2=e.pts[-1]
 				for o in passing:
 					for k in o.pts.size()-1:
-						if tip.distance_to(Geometry2D.get_closest_point_to_segment(tip,o.pts[k],o.pts[k+1]))<13. and e.get("narrow",1.)==1.:clash+=1
+						if tip.distance_to(Geometry2D.get_closest_point_to_segment(tip,o.pts[k],o.pts[k+1]))<13. and e.get("narrow",1.)==1.:
+							clash+=1
 	print("Dead ends and alleys ",tips," clashing ",clash)
 	test(tips>50 and clash==0,"dead ends stay clear of roads from neighbouring towns")
 	# Ordinary streets do not end beside a road between towns, almost parallel to it.
@@ -459,36 +464,17 @@ func tidy_tests():
 	print("Planted pieces ",pieces)
 	test(pieces>=40 and solid,"wide leftover paving is planted with solid beds, trees and benches")
 	test(clear,"planted pieces leave the road and the front doors open")
-	# Coops stand beside the house, not in its shadow.
-	var coops=0
-	var open=0
-	for cell in [Vector2i(1,0),Vector2i(-1,0),Vector2i(2,0)]:
-		var home=Vector2i((L.node(cell.x,cell.y).p/64.).floor())
-		for dx in range(-2,3):
-			for dy in range(-2,3):
-				var chunk=Chunk.new()
-				chunk.origin=Vector2(home+Vector2i(dx,dy))*Chunk.SIZE
-				chunk.sample_grid()
-				chunk.neighbourhood()
-				for spec in chunk.props:
-					if spec.get("yard","")!="coop":continue
-					coops+=1
-					for disc in spec.solids:
-						var d=Vector2(disc.x,disc.y)-spec.p
-						if absf(disc.z-.85)<.001 and absf(d.x)>absf(d.y):open+=1
-	print("Coops ",coops," beside the house ",open)
-	test(coops>4 and open>=coops*.7,"chicken coops stand where the camera sees them")
 
 func neighbourhood_tests():
 	var plans={}
 	var styles={}
 	var layouts={}
 	var positions=[]
+	var outlines=[]
 	var separated=true
 	var clear_road=true
 	var repeated=false
 	var radius=0.
-	var half_extent=0.
 	var neglected=0
 	var preserved=0
 	var stable_wear=false
@@ -518,25 +504,28 @@ func neighbourhood_tests():
 					for k in spec.batch.verts.size():
 						var v=spec.batch.verts[k]
 						var delta=Vector2(v.x,v.z)-spec.p
-						# Avenue rows and public buildings align with the street grid.
-						if spec.plan in ["apartments","workshops","school","health","police","townhall","fire","market"]:
-							var local=delta.rotated(-town.angle).abs()
-							half_extent=maxf(half_extent,maxf(local.x,local.y))
-						else:radius=maxf(radius,delta.length())
+						radius=maxf(radius,delta.length())
 						surfaces[int(spec.batch.uv2s[k].y)]=true
-					for old in positions:
-						if old.distance_to(spec.p)<12.98:separated=false
 					positions.append(spec.p)
+					if spec.has("build"):
+						# The walls themselves: no two buildings share ground, none stands on a road.
+						var b=spec.build
+						var walls=PackedVector2Array()
+						for c in [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]:walls.append(b.p+Vector2(c.x*(b.w*.5-.05),c.y*(b.d*.5-.05)).rotated(b.yaw))
+						for old in outlines:
+							if old[0].distance_to(walls[0])<60. and not Geometry2D.intersect_polygons(old,walls).is_empty():separated=false
+						outlines.append(walls)
+						for c in walls:
+							if absf(L.road_at(c)[0])<5.:clear_road=false
 					for disc in spec.solids:
 						if absf(L.road_at(Vector2(disc.x,disc.y))[0])<4.6+disc.z:clear_road=false
 	print("Districts ",layouts," ",styles," ",plans)
 	test(styles.size()==4 and layouts.size()>=2,"regional architecture and different street layouts")
 	test(plans.size()>=9,"varied building types across settlements")
-	test(separated and clear_road,"neighbouring lots are separate and roads are clear")
-	print("Detached radius ",radius," aligned half extent ",half_extent)
-	test(plans.has("apartments") and plans.has("workshops"),"mixed-use streets and workshop rows are generated")
-	test(half_extent>6.4 and half_extent<6.5,"aligned blocks reach party walls without crossing the lot boundary")
-	test(radius<6.49,"eaves, bay windows and balconies stay inside their lots")
+	test(separated and clear_road,"neighbouring buildings are separate and roads are clear")
+	print("Widest building ",radius,", with rooms ",outlines.size()," of ",positions.size())
+	test(plans.has_all(["flats","villa","school","market","mosque"]),"flats, houses, a school, a market and a mosque are generated")
+	test(outlines.size()>=positions.size()*.9 and radius<13.,"nearly every building can be entered")
 	test(surfaces.has(1) and surfaces.has(2) and surfaces.has(3) and surfaces.has(4),"stone, tiled roofs, glazing and shutters have material data")
 	print("Weathered ",neglected," sheltered ",preserved," total ",positions.size())
 	test(neglected>0 and preserved>0,"both heavily weathered and sheltered buildings occur")
@@ -746,11 +735,11 @@ func yaw_test(pos:Vector2,counter:bool,dir:=Vector2.UP,cm:=0.)->float:
 func teleport(g,p:Vector2,dir:=Vector2.UP):
 	g.place_car([p,dir])
 	g.aim=L.xyz(p)
-	g.camera.position=g.aim+g.camera.basis.z*53.
+	g.camera.position=g.aim+g.camera.basis.z*g.back
 	g.scene.finish()
 
 func street_tests(g):
-	var town=L.node(2,0)
+	var town=L.node(8,-8)
 	var dir=Vector2.from_angle(town.angle)
 	var curb=Vector2(-dir.y,dir.x)
 	var centre=town.p-curb*39.
@@ -862,7 +851,7 @@ func meter_tests():
 # work over frames must neither lose nor repeat anything.
 func budget_tests(g):
 	var s=g.scene
-	var town=L.node(2,0)
+	var town=L.node(8,-8)
 	var dir=Vector2.from_angle(town.angle)
 	teleport(g,town.p,dir)
 	var same=true
@@ -1254,20 +1243,62 @@ func impact_tests(g):
 	f.reset()
 	test(not f.window_broken and f.pending.is_empty(),"reset cancels audio tails")
 
+# The nearest settlement of village size or more, not a city, for which ok(node) holds.
+func seek_town(ok:Callable,rings:=14)->Dictionary:
+	for ring in rings:
+		for i in range(-ring,ring+1):
+			for j in range(-ring,ring+1):
+				if maxi(absi(i),absi(j))!=ring:continue
+				var n=L.node(i,j)
+				if not n.is_empty() and n.size in [2,3] and ok.call(n):return n
+	return {}
+
+# Walks the escape roads until place(chunk, point, outward, edge) leaves wrecks behind:
+# [chunk, point, outward].
+func wreck_site(place:Callable)->Array:
+	var out=[]
+	seek_town(func(n):
+		var id=Chunk.Identity.of(n)
+		if id.edge.z<=0:return false
+		var ground=null
+		for e in L.edges_of(id.edge.x,id.edge.y):
+			if e.id!=id.edge:continue
+			var pts:PackedVector2Array=e.pts
+			for k in pts.size()-1:
+				var dir=(pts[k+1]-pts[k]).normalized()
+				if dir.dot(Vector2.from_angle(id.escape))<0.:dir=-dir
+				var steps=maxi(1,int(pts[k].distance_to(pts[k+1])/2.))
+				for m in steps:
+					var at=pts[k].lerp(pts[k+1],float(m)/steps)
+					if L.nearest_node(at)!=n:continue
+					var origin=(at/64.).floor()*64.
+					if ground==null or ground.origin!=origin:
+						ground=Chunk.new()
+						ground.origin=origin
+						ground.sample_grid()
+					place.call(ground,at,dir,id.edge)
+					if not ground.solids.is_empty():
+						out.append_array([ground,at,dir])
+						return true
+		return false)
+	return out
+
 # Fixed seed 1453 regression sites. Every scene must add both geometry and
 # physical obstacles. Compare the rebuilt batch, independent of the chunk RNG.
 func aftermath_tests():
-	var town=L.node(-5,-3)
+	var twice=[]
+	var town=seek_town(func(n):
+		var unique={}
+		var layout=Chunk.Civic.layout(n)
+		for lot in layout:
+			var entry=layout[lot]
+			if entry[1]!="scene":continue
+			if unique.has(entry[0]):twice.append(entry[0])
+			unique[entry[0]]=true
+		return unique.has_all(["health","school","market"]) and Chunk.Identity.of(n).edge.z>0)
+	test(twice.is_empty() and not town.is_empty(),"one emergency scene per service per town")
+	if town.is_empty():return
 	var id=Chunk.Identity.of(town)
-	var layout=Chunk.Civic.layout(town)
-	var unique={}
-	var valid=true
-	for lot in layout:
-		var entry=layout[lot]
-		if entry[1]!="scene":continue
-		if unique.has(entry[0]):valid=false
-		unique[entry[0]]=true
-	test(valid and unique.has_all(["health","school","market"]),"one emergency scene per service per town")
 	var p=town.p
 	var direction=Chunk.Story.forward(town.angle,id.escape)
 	test(cos(direction-id.escape)>=0. and id.edge.z>0,"evacuation follows a connected road")
@@ -1286,20 +1317,22 @@ func aftermath_tests():
 	var count=chunk.solids.size()
 	Chunk.Story.curb(chunk,panic,{"p":panic.p,"plan":"apartments"},p,0.,.1)
 	test(chunk.solids.size()>count,"abandoned family car and luggage")
-	var fuel=L.nearest_node(Vector2(-2500,-4911))
-	var sites=Chunk.Station.sites(fuel)
-	count=chunk.solids.size()
-	if not sites.is_empty():Chunk.Story.fuel(chunk,fuel,sites[0],0.)
-	test(chunk.solids.size()>count,"queue on the selected fuel forecourt")
-	var bridge=Vector2(-11393.45,-5784.729)
-	var along=Vector2(.365729,.930721).normalized()
-	count=chunk.solids.size()
-	Chunk.Story.jam(chunk,bridge,along,Vector3i(-11,-6,3))
-	var clear=chunk.solids.size()==count+15
-	for disc in chunk.solids.slice(count):
-		if along.cross(Vector2(disc.x,disc.y)-bridge)<=disc.z:clear=false
+	var filled=seek_town(func(n):
+		var sites=Chunk.Station.sites(n)
+		var before=chunk.solids.size()
+		if not sites.is_empty():Chunk.Story.fuel(chunk,n,sites[0],0.)
+		return chunk.solids.size()>before)
+	test(not filled.is_empty(),"queue on the selected fuel forecourt")
+	var jam=wreck_site(func(c,at,dir,edge):Chunk.Story.jam(c,at,dir,edge))
+	var clear=not jam.is_empty() and jam[0].solids.size()==15
+	if clear:
+		for disc in jam[0].solids:
+			if jam[2].cross(Vector2(disc.x,disc.y)-jam[1])<=disc.z:clear=false
 	test(clear,"three outbound wrecks leave opposing lane clear")
-	var camp_town=L.nearest_node(Vector2(-2705.641,6247.953))
+	var camp_town=seek_town(func(n):return not Chunk.Story.camp(n,Chunk.Estate.site(n),Chunk.Cemetery.site(n),Chunk.Station.sites(n)).is_empty())
+	if camp_town.is_empty():
+		test(false,"camp beside the exit road")
+		return
 	var camp=Chunk.Story.camp(camp_town,Chunk.Estate.site(camp_town),Chunk.Cemetery.site(camp_town),Chunk.Station.sites(camp_town))
 	test(not camp.is_empty() and cos(camp[1]-Chunk.Identity.of(camp_town).escape)>.5 and absf(L.road_at(camp[0])[0])>8.,"camp beside the exit road")
 
@@ -1365,16 +1398,15 @@ func fleet_tests():
 			if d.z<=0. or not close:valid=false
 		Chunk.Fleet.new(c,p,.68).build(kind)
 		test(valid and verts==c.shadow.verts.slice(k+verts.size()) and discs==c.solids.slice(n+discs.size()),"stable vehicle geometry and footprint "+kind)
-	var at=Vector2(-2616.634,-5096.271)
-	var dir=Vector2(.818519,.574479).normalized()
-	var edge=Vector3i(-3,-6,2)
-	var jam=Chunk.new()
-	jam.origin=(at/64.).floor()*64.
-	jam.sample_grid()
-	Chunk.Fleet.queue(jam,at,dir,edge)
+	var found=wreck_site(func(k,at,dir,edge):Chunk.Fleet.queue(k,at,dir,edge))
+	test(not found.is_empty(),"a jam on the way out of some town")
+	if found.is_empty():return
+	var jam=found[0]
+	var at=found[1]
+	var dir=found[2]
 	var clear=jam.solids.size()>=20
 	for d in jam.solids:
-		if (-dir).cross(Vector2(d.x,d.y)-at)<=d.z:clear=false
+		if dir.cross(Vector2(d.x,d.y)-at)<=d.z:clear=false
 	test(clear,"exit traffic remains on one side of a real road")
 	var count=jam.solids.size()
 	Chunk.Fleet.queue(jam,at,dir,Vector3i(0,0,0))

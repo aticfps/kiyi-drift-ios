@@ -38,7 +38,7 @@ static func model(tree:Array)->Array:
 	b.chill=tree[6]
 	var dice=RandomNumberGenerator.new()
 	dice.state=tree[4]
-	Flora.tree(b,dice,tree[0],tree[3],tree[5])
+	Flora.tree(b,dice,tree[0],tree[3],tree[5],tree[7])
 	for i in b.verts.size():
 		var v=b.verts[i]-pivot
 		v.y=maxf(v.y,0.)

@@ -1,0 +1,409 @@
+extends Node3D
+# Walking through houses. The building he stands at gets its floor plan as soon as he comes
+# near: its doors open, its walls take the place of the discs cars run into, and once he is
+# inside its roof and the storeys above come away. Everything here is in the building's own
+# frame (world/plans.gd); to_own() and to_world() go between the two.
+const L=preload("res://world/land.gd")
+const Plans=preload("res://world/plans.gd")
+const Rooms=preload("res://world/rooms.gd")
+const Loot=preload("res://life/loot.gd")
+const NEAR:=4.5
+const FAR:=7.
+# How likely a front door is locked.
+const SHUT:={"core":.3,"home":.45,"shop":.5,"market":.35,"public":.4,"side":.35,"mosque":.1}
+
+var life
+var game
+# The structure (world/settlement.gd) at hand, null in the open, and what it was built from.
+var item=null
+var s={}
+var ready_:=false
+var inside:=false
+var floor_:=0
+# On the stairs between this floor and the next one up, -1 when not.
+var flight:=-1
+var climb:=0.
+# floor -> {"plan","node","rects","discs"}
+var storeys={}
+var ways=[]
+var pending={}
+var mat=ShaderMaterial.new()
+var skin:ShaderMaterial=null
+# Height everything above is left out from, going down as he enters.
+var cut:=1e6
+# Building -> [doors that stand open, doors whose lock is gone], one bit each.
+var doors={}
+var height:=0.
+var scan:=0.
+
+func setup(to):
+	life=to
+	game=life.game
+	mat.shader=preload("res://world/rooms.gdshader")
+	mat.set_shader_parameter("weathering",preload("res://art/grains.png"))
+
+func clear():
+	drop()
+	doors={}
+
+static func key_of(build:Dictionary)->Vector2i:
+	return Vector2i(roundi(build.p.x*2.),roundi(build.p.y*2.))
+
+func to_own(p:Vector2)->Vector2:
+	return (p-s.p).rotated(-s.yaw)
+
+func to_world(q:Vector2)->Vector2:
+	return s.p+q.rotated(s.yaw)
+
+# How far outside its walls a point is.
+static func off(build:Dictionary,p:Vector2)->float:
+	var q=((p-build.p).rotated(-build.yaw)).abs()-Vector2(build.w,build.d)*.5
+	return maxf(q.x,q.y)
+
+# --- Coming near, and going -------------------------------------------------------------
+
+func nearest(p:Vector2,reach:float):
+	var best=null
+	for k in game.scene.chunks:
+		if game.scene.distance_to(k,p)>24.:continue
+		for it in game.scene.chunks[k].items:
+			if it.get("build")==null or it.gone:continue
+			var d=off(it.build,p)
+			if d<reach:
+				reach=d
+				best=it
+	return best
+
+func look(p:Vector2):
+	if item!=null and (item.gone or off(s,p)>FAR):drop()
+	if inside:return
+	var it=nearest(p,NEAR)
+	if it==null or is_same(it,item):return
+	if item!=null and off(it.build,p)>off(s,p)-.4:return
+	take(it)
+
+func take(it):
+	drop()
+	item=it
+	s=it.build
+	ways=Plans.outs(s)
+	want(0)
+
+func drop():
+	for f in pending:WorkerThreadPool.wait_for_task_completion(pending[f][0])
+	pending.clear()
+	for f in storeys:storeys[f].node.queue_free()
+	storeys.clear()
+	if item!=null and not item.gone and skin!=null:item.node.material_override=item.paint if item.paint!=null else game.scene.settlement.intact
+	skin=null
+	item=null
+	s={}
+	ways=[]
+	ready_=false
+	inside=false
+	flight=-1
+	floor_=0
+	cut=1e6
+	height=0.
+	if game!=null and game.walker.room==self:game.walker.gathered_version=-2
+
+# Plan and mesh of a storey, made on a worker.
+func want(f:int):
+	if f<0 or f>=s.floors or storeys.has(f) or pending.has(f):return
+	var box={}
+	var build=s
+	pending[f]=[WorkerThreadPool.add_task(func():
+		var p=Plans.plan(build,f)
+		box.plan=p
+		box.arrays=Rooms.build(build,p).arrays()
+		,false,"rooms"),box]
+
+func collect(f:int,now:=false):
+	if not pending.has(f):return
+	if not now and not WorkerThreadPool.is_task_completed(pending[f][0]):return
+	WorkerThreadPool.wait_for_task_completion(pending[f][0])
+	var box=pending[f][1]
+	pending.erase(f)
+	var node=MeshInstance3D.new()
+	node.mesh=ArrayMesh.new()
+	node.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,box.arrays)
+	node.material_override=mat
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.transform=Transform3D(Basis(Vector3.UP,-s.yaw),Vector3(s.p.x,s.y,s.p.y))
+	node.visible=false
+	add_child(node)
+	storeys[f]={"plan":box.plan,"node":node,"rects":rects(box.plan),"discs":[]}
+	if f==0 and not ready_:
+		ready_=true
+		skin=(item.paint if item.paint!=null else game.scene.settlement.intact).duplicate()
+		item.node.material_override=skin
+		show_doors()
+		game.walker.gathered_version=-2
+
+func storey(f:int)->Dictionary:
+	if not storeys.has(f):
+		want(f)
+		collect(f,true)
+	return storeys[f]
+
+# What cannot be walked through, as rectangles.
+func rects(p:Dictionary)->Array:
+	var out=[]
+	for w in p.walls:
+		var half=(Plans.OUTER if w[5]<0 else Plans.INNER)*.5
+		out.append(Rect2(minf(w[0],w[2])-(half if w[0]==w[2] else 0.),minf(w[1],w[3])-(half if w[1]==w[3] else 0.),absf(w[2]-w[0])+(half*2. if w[0]==w[2] else 0.),absf(w[3]-w[1])+(half*2. if w[1]==w[3] else 0.)))
+	for t in p.things:
+		if not t.k in Plans.SOFT:out.append(t.r.grow(-.02))
+	var f=Plans.flight(s)
+	if not f.is_empty():
+		# The rail, and the end that leads nowhere from here.
+		var open=f.x+(Plans.FLIGHT if f.side<0. else 0.)
+		out.append(Rect2(open-.05,f.b,.1,f.a-f.b))
+		if p.f==0:out.append(Rect2(f.x,f.b-.05,Plans.FLIGHT,.1))
+		if p.f==s.floors-1:out.append(Rect2(f.x,f.a-.05,Plans.FLIGHT,.1))
+	return out
+
+# --- Doors ------------------------------------------------------------------------------
+
+func bits()->Array:
+	return doors.get(key_of(s),[0,0])
+
+func is_open(k:int)->bool:
+	return (int(bits()[0])>>k)&1==1
+
+func is_locked(k:int)->bool:
+	if (int(bits()[1])>>k)&1==1:return false
+	return Loot.dice(s.p,31+k).randf()<SHUT[ways[k].k]
+
+func set_door(k:int,open:bool):
+	var b=bits().duplicate()
+	b[0]=(int(b[0])|(1<<k)) if open else (int(b[0])&~(1<<k))
+	b[1]=int(b[1])|(1<<k)
+	doors[key_of(s)]=b
+	show_doors()
+
+func show_doors():
+	if skin!=null:skin.set_shader_parameter("ajar",int(bits()[0]))
+
+# The number of the way in within reach, -1 without one.
+func door_at(p:Vector2,reach:=1.25)->int:
+	if not ready_ or floor_!=0 or flight>=0:return -1
+	var q=to_own(p)
+	for k in ways.size():
+		var d=Vector2(maxf(0.,absf(q.x-ways[k].x)-ways[k].w*.5),q.y-ways[k].z)
+		if d.length()<reach:return k
+	return -1
+
+# --- Walls, floors and stairs -----------------------------------------------------------
+
+# Asked by drive/walker.gd for every step.
+func hits(p:Vector2,r:float)->bool:
+	if not ready_:return false
+	var q=to_own(p)
+	if absf(q.x)>s.w*.5+r or absf(q.y)>s.d*.5+r:return false
+	for o in storeys[floor_].rects:
+		var d=Vector2(maxf(maxf(o.position.x-q.x,q.x-o.end.x),0.),maxf(maxf(o.position.y-q.y,q.y-o.end.y),0.))
+		if d.x*d.x+d.y*d.y<r*r:return true
+	if floor_==0:
+		for k in ways.size():
+			if is_open(k):continue
+			var o=ways[k]
+			var d=Vector2(maxf(absf(q.x-o.x)-o.w*.5,0.),maxf(absf(q.y-o.z+.1)-.12,0.))
+			if d.x*d.x+d.y*d.y<r*r:return true
+	return false
+
+# Solids of the world that these walls replace.
+func replaces(disc)->bool:
+	return ready_ and is_same(game.scene.settlement.entries.get(disc),item)
+
+# After each step: which floor, and how high.
+func step(dt:float,p:Vector2):
+	scan-=dt
+	if scan<=0.:
+		scan=.2
+		look(p)
+	if life.on_bunk:return
+	if item==null:
+		game.walker.lift=0.
+		return
+	for f in pending.keys():collect(f)
+	if not ready_:return
+	var q=to_own(p)
+	var was=inside
+	inside=absf(q.x)<s.w*.5-.12 and absf(q.y)<s.d*.5-.12
+	if inside:walk_stairs(q)
+	elif flight>=0 or floor_>0:
+		flight=-1
+		floor_=0
+	if inside and not was:
+		game.fx.play_sound("wood",.06,1.6)
+		want(1)
+	var goal=0.
+	if inside:goal=s.y+feet()-L.y(p)
+	# The doorstep is short, stairs are followed as they are.
+	height=goal if flight>=0 or absf(goal-height)<.02 or absf(goal-height)>.8 else move_toward(height,goal,dt*1.6)
+	game.walker.lift=height
+
+func feet()->float:
+	return Plans.level(s,floor_) if flight<0 else lerpf(Plans.level(s,flight),Plans.level(s,flight+1),climb)
+
+func walk_stairs(q:Vector2):
+	var f=Plans.flight(s)
+	if f.is_empty():return
+	var on=q.x>f.x and q.x<f.x+Plans.FLIGHT and q.y<f.a and q.y>f.b
+	if not on:
+		if flight>=0:
+			set_floor(flight if q.y>=(f.a+f.b)*.5 else flight+1)
+			flight=-1
+		return
+	var t=clampf((f.a-q.y)/(f.a-f.b),0.,1.)
+	if flight<0:
+		flight=floor_ if t<.5 else floor_-1
+		if flight<0 or flight>=s.floors-1:
+			flight=-1
+			return
+		want(flight+1)
+		want(flight)
+	climb=t
+	var near=flight+(1 if t>.55 else 0)
+	if near!=floor_:set_floor(near)
+
+func set_floor(f:int):
+	if f==floor_:return
+	storey(f)
+	floor_=f
+	want(f+1)
+	want(f-1)
+
+# Put him where a saved game left him. The chunks around are already there.
+func resume(p:Vector2,f:int):
+	var it=nearest(p,.5)
+	if it==null:return
+	take(it)
+	collect(0,true)
+	if f>=s.floors:f=0
+	set_floor(f)
+	inside=true
+	height=s.y+feet()-L.y(p)
+	game.walker.lift=height
+
+# --- What is here -----------------------------------------------------------------------
+
+func things()->Array:
+	return storeys[floor_].plan.things if ready_ and storeys.has(floor_) else []
+
+# The piece of furniture he stands at, which passes test. -1 without one.
+func thing_at(p:Vector2,test:Callable,reach:=.72)->int:
+	var q=to_own(p)
+	var aim=game.walker.hero.aim.rotated(-s.yaw)
+	var best=-1
+	var list=things()
+	for k in list.size():
+		if not test.call(list[k]):continue
+		var r:Rect2=list[k].r
+		var near=q.clamp(r.position,r.end)
+		var d=near.distance_to(q)
+		if d>reach:continue
+		# What he looks at comes first.
+		d-=.3*aim.dot(q.direction_to(r.get_center()))
+		if d<reach-.0 and (best<0 or d<reach):
+			reach=d
+			best=k
+	return best
+
+func box_key(k:int)->Vector4i:
+	var b=key_of(s)
+	return Vector4i(b.x,b.y,floor_,k)
+
+func room_kind(k:int)->String:
+	return storeys[floor_].plan.rooms[things()[k].room].k
+
+func offers(p:Vector2)->Array:
+	var out=[]
+	if not ready_:return out
+	if inside:
+		var k=thing_at(p,func(t):return Loot.BOX.has(t.k))
+		if k>=0:
+			var t=things()[k]
+			var state=life.searched.get(box_key(k))
+			if state==null:out.append(life.offer("rummage","ARA",Loot.BOX[t.k][0],k))
+			elif not state.things.is_empty():out.append(life.offer("look","BAK",Loot.BOX[t.k][0],state.things))
+		var b=thing_at(p,func(t):return Loot.BEDS.has(t.k))
+		if b>=0:
+			if life.body.tired>.3:out.append(life.offer("couch","UYU",Loot.BEDS[things()[b].k][0],b))
+			else:out.append(life.offer("rest","DİNLEN",Loot.BEDS[things()[b].k][0]))
+	var d=door_at(p)
+	if d>=0:
+		if is_open(d):out.append(life.offer("door","KAPAT","Kapı",d))
+		elif is_locked(d) and not inside:out.append(life.offer("break","ZORLA","Kapı kilitli",d))
+		else:out.push_front(life.offer("door","AÇ","Kapı",d))
+	return out
+
+func use_door(k:int):
+	var open=not is_open(k)
+	if not open and hits_leaf(k):
+		life.say("Kapının önünden çekil")
+		return
+	set_door(k,open)
+	game.fx.play_sound("wood",.24,1.2 if open else 1.)
+	life.sense=0.
+
+func hits_leaf(k:int)->bool:
+	var q=to_own(game.walker.hero.p)
+	return absf(q.x-ways[k].x)<ways[k].w*.5+.3 and absf(q.y-ways[k].z+.1)<.48
+
+# Search one piece of furniture.
+func rummage(k:int):
+	var t=things()[k]
+	var found=Loot.box(t.k,room_kind(k),s.kind,to_world(t.p),floor_,life.time)
+	life.searched[box_key(k)]={"things":found,"day":snappedf(life.time,.01)}
+	return found
+
+# Where to lie on a bed: [point, height above the floor, direction of the head].
+func lying(k:int)->Array:
+	var t=things()[k]
+	var head=[Vector2(0,-1),Vector2(-1,0),Vector2(0,1),Vector2(1,0)][t.t]
+	if t.k=="sofa":head=head.orthogonal()
+	return [to_world(t.p+head*(.1 if t.k!="sofa" else 0.)),Loot.BEDS[t.k][1],head.rotated(s.yaw)]
+
+# Is any way in standing open where he is.
+func drafty()->bool:
+	return inside and floor_==0 and int(bits()[0])!=0
+
+# --- For the lamps ----------------------------------------------------------------------
+
+# Walls as discs, once per floor.
+func discs()->Array:
+	if not ready_ or not inside:return []
+	var o=storeys[floor_]
+	if o.discs.is_empty():
+		for w in o.plan.walls:
+			var a=Vector2(w[0],w[1])
+			var c=Vector2(w[2],w[3])
+			var n=maxi(1,ceili(a.distance_to(c)/.34))
+			for k in n:
+				var q=to_world(a.lerp(c,(k+.5)/n))
+				o.discs.append(Vector3(q.x,q.y,.19))
+		for t in o.plan.things:
+			if Plans.SIZE[t.k].z<1.5:continue
+			var q=to_world(t.p)
+			o.discs.append(Vector3(q.x,q.y,minf(t.r.size.x,t.r.size.y)*.5))
+	return o.discs
+
+# --- Drawing ----------------------------------------------------------------------------
+
+func draw(dt:float):
+	for f in storeys:storeys[f].node.visible=inside and f==floor_
+	if skin==null:return
+	var level=s.y+Plans.level(s,floor_)
+	if inside:
+		var top=s.y+Plans.level(s,s.floors)+4.
+		if cut>top:cut=top
+		cut=maxf(level+.03,cut-dt*maxf(9.,(cut-level)*7.)) if cut>level else level+.03
+	else:cut=1e6 if cut>s.y+Plans.level(s,s.floors)+4. else cut+dt*26.
+	skin.set_shader_parameter("cut",cut)
+	mat.set_shader_parameter("ground",level)
+	mat.set_shader_parameter("ceiling",3.3 if flight<0 else 4.)
+
+func lit()->Array:
+	return [mat] if skin==null else [mat,skin]

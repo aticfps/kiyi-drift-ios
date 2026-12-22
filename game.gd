@@ -15,6 +15,12 @@ var car_snow=0.
 var camera=Camera3D.new()
 var light=DirectionalLight3D.new()
 var aim=Vector3.ZERO
+# How far back the camera stands. It makes no picture bigger or smaller; on a slope that
+# rises towards it, it has to stand further off to be above the ground.
+const BACK:=53.
+var back:=BACK
+var back_goal:=BACK
+var look_ahead:=0.
 # Camera positions written by the last two physics steps, and the value last shown.
 var eye_from=Vector3.ZERO
 var eye_to=Vector3.ZERO
@@ -275,6 +281,7 @@ func start_life(fresh:bool):
 	sim.reset(p,0.)
 	scene.update(p,70.)
 	car.hide()
+	life.go_in(p)
 	walker.start(self,p)
 	walker.dusted=0.
 	life.dress()
@@ -313,7 +320,8 @@ func restart(beach=false):
 	dust.clear()
 	scene.coast.set_shader_parameter("track_corner",Vector2(9999.,9999.))
 	aim=L.xyz(sim.p)
-	camera.position=aim+camera.basis.z*53.
+	stand_off(0.,true)
+	camera.position=aim+camera.basis.z*back
 	car.reset_physics_interpolation()
 	jump_camera()
 
@@ -417,7 +425,8 @@ func _physics_process(dt):
 	birds.tick(dt,sim.p)
 	var target=L.xyz(sim.p+sim.v*.11)
 	aim=aim.lerp(target,1.-exp(-dt*8.))
-	camera.position=aim+camera.basis.z*53.
+	stand_off(dt)
+	camera.position=aim+camera.basis.z*back
 	shake=move_toward(shake,0.,dt*.91)
 	camera.position+=Vector3(sin(sim.elapsed*78.),0,cos(sim.elapsed*97.))*shake
 	camera.size=lerpf(camera.size,22.+sim.v.length()*.116,1.-exp(-dt*2.7))
@@ -556,6 +565,24 @@ func feel(where:Vector2):
 	felt_at=where
 	felt_chill=L.cold(where)
 	felt_damp=maxf(smoothstep(-.29,.29,L.n_moist.get_noise_2dv(where)),1.-smoothstep(8.,156.,L.shore_distance(where)))
+
+# Looks along the lower edge of the picture for ground higher than the line of sight.
+func stand_off(dt:float,at_once:=false):
+	look_ahead-=dt
+	if look_ahead<=0. or at_once:
+		look_ahead=.3
+		back_goal=BACK
+		if L.n_mtn.get_noise_2d(aim.x,aim.z)>-.02:
+			var z=camera.basis.z
+			var side=camera.basis.x
+			for edge in [-.8,0.,.8]:
+				var from=aim+side*edge*camera.size-camera.basis.y*camera.size*.5
+				for t in range(24,96,9):
+					var q=from+z*t
+					if L.base_height(Vector2(q.x,q.z))>q.y-1.5:back_goal=maxf(back_goal,t+34.)
+	back=back_goal if at_once else lerpf(back,back_goal,1.-exp(-dt*(6. if back_goal>back else .7)))
+	camera.far=back+71.
+	light.directional_shadow_max_distance=back+23.
 
 # The clock and the weather feed the tyre model, so they advance with physics.
 func advance(dt):
@@ -716,9 +743,17 @@ func paint():
 	if walker.active and not life.hidden():
 		var chest=L.xyz(walker.hero.p,1.+walker.lift)
 		seek=Vector4(chest.x,chest.y,chest.z,1.9)
-	for m in [scene.mat,life.builds.mat,scene.settlement.intact]+scene.settlement.damaged:
+	# Houses hide a whole street, so more of them gives way than of a tree.
+	var houses=[scene.settlement.intact]+scene.settlement.damaged+life.house.lit()
+	for m in [scene.mat,life.builds.mat]+houses:
 		m.set_shader_parameter("seek",seek)
 		m.set_shader_parameter("toward",camera.basis.z)
+	var wide=seek
+	if walker.active:wide.w=5.6
+	elif not home:
+		var roof=L.xyz(sim.p,.8)
+		wide=Vector4(roof.x,roof.y,roof.z,7.)
+	for m in houses:m.set_shader_parameter("seek",wide)
 	# The driver knows where the car is: its body keeps a hint of light of its own.
 	var hint=.42 if paused and not home else .1
 	car.panels.material.set_shader_parameter("daylight",sun.max(Vector3(.86,.93,1.1)*hint))
@@ -730,7 +765,7 @@ func lit():
 func inspect_car():
 	camera.size=8.2
 	# To the right of the menu, below the calendar.
-	camera.position=L.xyz(sim.p,.8)+camera.basis.z*53.-Vector3(2.8,0,.55)
+	camera.position=L.xyz(sim.p,.8)+camera.basis.z*back-Vector3(2.8,0,.55)
 	jump_camera()
 func on_action(what:String):
 	# Switches that must not lift the fingers off the pedals.
@@ -767,7 +802,7 @@ func on_action(what:String):
 			restart(true)
 			car.pose(sim.p,sim.yaw,.42,0.,0.,0.,.01,true)
 			camera.size=7.6
-			camera.position=L.xyz(sim.p,.82)+camera.basis.z*53.-Vector3(2.65,0,.35)
+			camera.position=L.xyz(sim.p,.82)+camera.basis.z*back-Vector3(2.65,0,.35)
 			jump_camera()
 			car.reset_physics_interpolation()
 			prepare_start()
@@ -779,7 +814,7 @@ func on_action(what:String):
 			save_prefs()
 		"play":
 			camera.size=22.+sim.v.length()*.116
-			camera.position=aim+camera.basis.z*53.
+			camera.position=aim+camera.basis.z*back
 			jump_camera()
 			paused=false
 			hud.mode="drive"
@@ -799,7 +834,8 @@ func on_action(what:String):
 			recover()
 			camera.size=22.
 			aim=L.xyz(sim.p)
-			camera.position=aim+camera.basis.z*53.
+			stand_off(0.,true)
+			camera.position=aim+camera.basis.z*back
 			jump_camera()
 		"sound":
 			sound=not sound
@@ -860,11 +896,12 @@ func _exit_tree():
 
 const FOOT_VIEW:=11.6
 func view_on_foot(dt,instant=false):
-	var target=L.xyz(here(),.81+walker.lift*.8)
+	var target=L.xyz(here(),.81+walker.lift*(1. if life.house.inside else .8))
 	aim=target if instant else aim.lerp(target,1.-exp(-dt*8.))
 	camera.rotation=Vector3(deg_to_rad(-44.),walker.YAW,0.)
 	camera.size=FOOT_VIEW if instant else lerpf(camera.size,FOOT_VIEW*life.outlook(),1.-exp(-dt*3.))
-	camera.position=aim+camera.basis.z*53.
+	stand_off(dt,instant)
+	camera.position=aim+camera.basis.z*back
 	if instant:jump_camera()
 
 func step_on_foot(dt):
@@ -893,7 +930,8 @@ func change_seat(boarding):
 		camera.rotation=Vector3(deg_to_rad(-53.),0.,0.)
 		camera.size=22.
 		aim=L.xyz(sim.p)
-		camera.position=aim+camera.basis.z*53.
+		stand_off(0.,true)
+		camera.position=aim+camera.basis.z*back
 		jump_camera()
 		hud.mode="drive"
 	else:

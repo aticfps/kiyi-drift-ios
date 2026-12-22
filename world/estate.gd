@@ -6,6 +6,7 @@ const Fleet=preload("res://world/fleet.gd")
 # an oily apron of wrecks waiting for parts, tyre stacks and drums.
 const L=preload("res://world/land.gd")
 const Avenue=preload("res://world/avenue.gd")
+const Building=preload("res://world/building.gd")
 const Street=preload("res://world/street.gd")
 const Props=preload("res://world/props.gd")
 const Batch=preload("res://world/batch.gd")
@@ -35,7 +36,7 @@ static func site(town:Dictionary)->Array:
 
 static func find(town:Dictionary)->Array:
 	var id=Identity.of(town)
-	if id.population<5000:return []
+	if id.population<2600:return []
 	var avoid=[]
 	for s in Station.sites(town):avoid.append(s[0])
 	var yard=Cemetery.site(town)
@@ -104,7 +105,7 @@ static func build(chunk,rng:RandomNumberGenerator,site:Array,chill:float):
 	# Workshop units, shutters toward the road.
 	for x in [-6.6,6.6]:
 		var q=p+Vector2(x,-4.6).rotated(yaw)
-		chunk.props.append(Avenue.build(rng,q,yaw,chill,"workshops"))
+		chunk.props.append(Building.raise(Building.hall(rng,"garage",12.8,9.),q,yaw,chill))
 	# The apron: wrecks, tyres, drums and a sign at the road.
 	var b=Batch.new()
 	b.chill=chill

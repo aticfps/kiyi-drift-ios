@@ -228,6 +228,7 @@ static func markings(chunk):
 		var side=dir.orthogonal()
 		var arc=s[7]
 		var town=s[8]!=0.
+		var wide=1./s[12]
 		# Dashed centre line, 3 m in every 8; faded dashes drop out with neglect.
 		var t=ceilf(arc/8.)*8.
 		while t<arc+length:
@@ -238,10 +239,15 @@ static func markings(chunk):
 			if L.hash2(n,int(s[9]*31.+s[10]*7.+s[11]),900)<wear*.5:continue
 			var near=false
 			for x in junctions:
-				if x.distance_to(p)<10.:near=true
+				if x.distance_to(p)<(10. if wide<1.1 else 13.):near=true
 			if near:continue
 			b.chill=chunk.near(p)[2]
-			decal(b,p,dir*1.5,side*.07,paint)
+			# Two lanes each way on an avenue, a double line between them.
+			if wide>1.1:
+				for sg in [-1.,1.]:
+					decal(b,p+side*sg*.16,dir*4.,side*.06,paint)
+					decal(b,p+side*sg*3.5,dir*1.5,side*.06,paint*.95)
+			else:decal(b,p,dir*1.5,side*.07,paint)
 			# Edge lines on the paved stretch of a through road.
 			if not town:
 				for sg in [-1.,1.]:decal(b,p+side*sg*3.7,dir*4.,side*.06,paint*.95)
@@ -260,7 +266,7 @@ static func markings(chunk):
 				decal(b,q,dir*.42,side*.42,Color("3c3b38"),.03)
 				decal(b,q,dir*.34,side*.34,Color("0e0d0c") if open else Color("4a4844"),.04)
 			elif roll<.6 and town:
-				var q=p+side*(3.9 if roll<.48 else -3.9)
+				var q=p+side*(3.9 if roll<.48 else -3.9)*wide
 				decal(b,q,dir*.45,side*.18,Color("2a2a28"),.04)
 	# Zebra crossings on every arm of a crossing, 8 m out.
 	var placed=[]
@@ -271,8 +277,11 @@ static func markings(chunk):
 			var dir=ab.normalized()
 			var q=a+ab*clampf((x-a).dot(ab)/maxf(ab.length_squared(),.0001),0.,1.)
 			if q.distance_to(x)>1.:continue
+			var out=8.
+			for o in paved:
+				if o[12]<1. and absf(Vector2(o[2]-o[0],o[3]-o[1]).normalized().dot(dir))<.5 and Geometry2D.get_closest_point_to_segment(x,Vector2(o[0],o[1]),Vector2(o[2],o[3])).distance_to(x)<1.:out=11.6
 			for sg in [-1.,1.]:
-				var c=x+dir*sg*8.
+				var c=x+dir*sg*out
 				if not chunk.inside(c):continue
 				var twice=false
 				for o in placed:
@@ -283,8 +292,9 @@ static func markings(chunk):
 				if absf(road[0])>.8 or absf(Vector2(road[4],road[5]).dot(dir))<.95:continue
 				b.chill=chunk.near(c)[2]
 				var side=dir.orthogonal()
-				for k in 8:
-					var off=-3.5+k
+				var bars=8 if s[12]==1. else 14
+				for k in bars:
+					var off=k-(bars-1)*.5
 					if L.hash2(int(c.x*3.)+k,int(c.y*3.),903)<wear*.35:continue
 					decal(b,c+side*off,dir*1.4,side*.24,paint)
 	b.tag=old
@@ -295,6 +305,7 @@ static func markings(chunk):
 		var v=dirs[n][1]
 		for sg in [-1.,1.]:
 			var spot=x+(u*sg+v*sg).normalized()*7.6
+			if absf(L.road_at(spot)[0])<4.7:spot=x+(u*sg+v*sg).normalized()*12.
 			if not chunk.inside(spot) or absf(L.road_at(spot)[0])<4.7 or chunk.on_forecourt(spot):continue
 			chunk.props.append(traffic_light(spot,-u*sg,-v*sg,wear,chunk.near(spot)[2]))
 
@@ -415,7 +426,7 @@ static func edge_length(id:Vector3i)->float:
 	lock.unlock()
 	if hit!=null:return hit
 	var total=0.
-	for e in L.edges_of(id.x,id.y):
+	for e in L.trunks_of(id.x,id.y):
 		if e.id!=id:continue
 		var pts:PackedVector2Array=e.pts
 		for k in pts.size()-1:total+=pts[k].distance_to(pts[k+1])
