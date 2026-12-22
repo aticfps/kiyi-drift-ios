@@ -5,11 +5,11 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18 TestFlight’ta aktif.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 1125 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 1195 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
-- **Yalnız çalışma dalında, main'de ve TestFlight'ta değil:** Güncelleme 12 (malzeme ve eşya çeşidi), 13 (harita), 14 (seviye kilitleri ve mantık hataları), 15 (gizlilik ve ev güçlendirme), 16 (ruh hâli), 17 (karakter oluşturma), 18 (başka insanlar), 19 (olaylar) ve 20 (araç çeşidi), aşağıda.
+- **Yalnız çalışma dalında, main'de ve TestFlight'ta değil:** Güncelleme 12 (malzeme ve eşya çeşidi), 13 (harita), 14 (seviye kilitleri ve mantık hataları), 15 (gizlilik ve ev güçlendirme), 16 (ruh hâli), 17 (karakter oluşturma), 18 (başka insanlar), 19 (olaylar), 20 (araç çeşidi) ve 21 (beslenme ve silahlar), aşağıda.
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 17'nin içinde ayrıca:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
@@ -18,7 +18,18 @@
 
 1. **Build 18'in telefonda denenmesi.** Oyuncudan ilk dakikanın "en uzun" değerini (Build 16'da 231 ms) ve sık ormanda, gece zombili şehir merkezinde ve fırtınada kare sürelerini iste. Ayak seslerini, bina diplerini ve yeni HUD'u da sor.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
-3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–20 bitti. Oyuncu ikinci listenin (15–22) hepsini sırayla istedi ("Hepsini sıra sıra yapalım"); sıradaki: 21, beslenme ve silahlar.
+3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–21 bitti. Oyuncu ikinci listenin (15–22) hepsini sırayla istedi ("Hepsini sıra sıra yapalım"); sıradaki: 22, yaşayan dünya.
+
+### Güncelleme 21 — Beslenme ve silahlar
+
+- **Besin (`life/items.gd`):** her yiyecekte `prot` (gram protein) ve `vit` (günlük vitaminin yüzdesi). Türlü, içine giren malzemeninkini taşır.
+- **Beden (`life/body.gd`):** `protein` 8 günde, `vitamin` 13 günde biter (0..1). Protein eksikse az vurur, az taşır, yara geç kapanır; vitamin eksikse çabuk üşütür ve yorulur. Günde 50 g protein yeter. Vitamin hapı eczanede.
+- **Kilo:** 75 kg başlar, 46–108 arası; tok gezince artar, aç kalınca düşer. Zayıf güçsüz ve üşüyen, kilolu çabuk tıkanır. Bel çevresi figürde görünür (`figure.girth`). Vücut sayfasında kilo, protein ve vitamin satırı; dört yeni işaret. Eski kayıtlar tok başlar.
+- **Yeni silahlar (`life/fight.gd` GUN):** toplu tabanca (sert, hiç tutukluk yapmaz), mavzer (42 m, bir mermi iki zombiyi geçer, sürgülü), kısa av tüfeği (testereyle kesilir, yakında ezici). Yeni mermi: tüfek mermisi.
+- **Parçalar (FIT):** dürbün (62 m, kamera nişan yönüne kayar), susturucu (ses dörtte bir, 60 atışta dağılır, yalnızca bulunur), namlu daraltıcı, silah feneri, silah kayışı (son ikisi masada yapılır). Elde ve kartta görünür.
+- **Kir ve tutukluk:** her atış kirletir (`dirt`), kirli silah tutukluk yapar (`jam`); bir daha basınca açılır. Bez ve silah yağıyla temizlenir, iç yağı idare eder.
+- **Ganimet:** karakol, çadır, atölye, çekmece, eczane; bulunan silahlar kirli, bazılarının üstünde parça var.
+- **Testler (`tests/arsenal.gd`, `PART=arsenal`):** 70 kontrol. **Denenmedi:** telefon.
 
 ### Güncelleme 20 — Araç çeşidi
 

@@ -266,7 +266,7 @@ func atlas():
 	return life.atlas if life.on else kept_atlas
 
 func has_lamp()->bool:
-	return not life.on or life.has("flashlight")
+	return not life.on or life.has("flashlight") or life.fight.lamp()
 
 # Survival: on foot, without a car, with its own date and its own fallen trees.
 func start_life(fresh:bool):
@@ -995,6 +995,9 @@ func _exit_tree():
 const FOOT_VIEW:=11.6
 func view_on_foot(dt,instant=false):
 	var target=L.xyz(here(),.81+walker.lift*(1. if life.house.inside else .8))
+	if life.on and not instant:
+		var lead=life.fight.look_ahead(dt)
+		target+=Vector3(lead.x,0.,lead.y)
 	aim=target if instant else aim.lerp(target,1.-exp(-dt*8.))
 	camera.rotation=Vector3(deg_to_rad(-44.),walker.YAW,0.)
 	camera.size=FOOT_VIEW if instant else lerpf(camera.size,FOOT_VIEW*life.outlook(),1.-exp(-dt*3.))

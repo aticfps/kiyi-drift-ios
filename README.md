@@ -127,6 +127,8 @@ Aşağıdaki CC0 seslerin bölümleri seçildi, ses seviyeleri düzenlendi ve Og
 
 - [monotraum – car door close.wav](https://freesound.org/people/monotraum/sounds/208695/) her darbedeki tok kaporta sesi (`panel`)
 - [Helikopter kaydı, 71489](https://freesound.org/s/71489/), hesabı silinmiş bir kullanıcı, CC0, döngü olacak biçimde kesildi (`heli`)
+- [Walking.With.Microphones](https://freesound.org/s/802675/) gerçek Mauser 98k atışı (`report_c`) ve [sürgü sesi](https://freesound.org/s/802673/) (`bolt`), CC0
+- [Qvantor – Empty Weapon Dry Fire](https://freesound.org/s/881271/) boş tetik (`click`), CC0; susturuculu atış (`report_soft`) `report_a` kaydından süzülerek yapıldı
 - [craigsmith – S37-14 Two cars crash foley](https://freesound.org/people/craigsmith/sounds/675466/) orta darbede ezilme (`dent`)
 - [PauliusI – Car Crash_EXT.wav](https://freesound.org/people/PauliusI/sounds/346299/) gerçek bir Peugeot 406 ile Ford KA çarpışması, sert darbede (`buckling`)
 - [craigsmith – S36-09](https://freesound.org/people/craigsmith/sounds/675475/) sürtünme (`grind`)

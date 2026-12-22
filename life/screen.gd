@@ -130,7 +130,7 @@ func sign_at(i:int)->Rect2:
 	return Rect2(hud.size.x-60-39*(i+1),22,35,35)
 # Lights the torch or puts it out; right of the flashlight when there is one.
 func torch_button()->Rect2:
-	return Rect2(371 if life.has("flashlight") else 322,22,42,42)
+	return Rect2(371 if life.game.has_lamp() else 322,22,42,42)
 func panel()->Rect2:
 	if open=="talk":return talk.box()
 	if cards.on():return cards.box()
@@ -170,7 +170,7 @@ func lines()->Array:
 			if out.size()<2:out.append({"h":30,"text":"İşe yarar bir şey kalmamış","col":FADED})
 		"page":out=pages
 		"body":
-			out.append({"h":66,"bars":true})
+			out.append({"h":86,"bars":true})
 			var b=life.body
 			var care=[]
 			var tending=[["YARA YIKA","wash",b.needy("wash")>=0 and (life.has("clean_water") or life.at_spring() or life.water_at_hand(life.here())=="fresh")],
@@ -192,7 +192,7 @@ const PLACE={"head":"Baş","chest":"Gövde","arm_l":"Sol kol","arm_r":"Sağ kol"
 const WOUND={"scratch":"çizik","cut":"kesik","deep":"derin yara","burn":"yanık","bite":"ısırık","bruise":"morluk","sprain":"burkulma"}
 
 # What it is good for, in a few words.
-const GOOD:={"bark":"deri sepiler","willow_bark":"kaynatınca ağrı keser","resin":"zift olur","pitch":"yapıştırır, su geçirmez","reed":"şapka, yağmurluk ve çatı olur","nettle":"ip, iplik ve çorba olur","yarrow":"ezince kanı durdurur","wort":"yağı yanığa iyi gelir","thyme":"çayı öksürüğü yumuşatır",
+const GOOD:={"scope":"mavzere takılır: uzağı görür, ince nişan alırsın","silencer":"tabanca ya da mavzere: sesi dörtte bire iner, atışla yıpranır","choke":"av tüfeğine: saçma dar gider, uzağa yeter","gunlamp":"her ateşli silaha: namlunun önünü aydınlatır","strap":"uzun silaha: omza asılır, yarı ağırlık","gun_oil":"bezle birlikte silahı tertemiz eder","vitamins":"meyve sebze bulamayınca","cartridges":"mavzer mermisi","bark":"deri sepiler","willow_bark":"kaynatınca ağrı keser","resin":"zift olur","pitch":"yapıştırır, su geçirmez","reed":"şapka, yağmurluk ve çatı olur","nettle":"ip, iplik ve çorba olur","yarrow":"ezince kanı durdurur","wort":"yağı yanığa iyi gelir","thyme":"çayı öksürüğü yumuşatır",
 	"thread":"dikiş ve yama ister","cloth":"giysi ve çanta dikilir","scraped":"sepi teknesine girer, sırım olur","leather":"ayakkabı, ceket, çanta ve körük olur","lace":"ipten sıkı bağlar","plank":"duvar olur","nail":"tahta çakar","scrap":"demirci ocağında dövülür","can":"beşi bir hurda, üçü alarm olur",
 	"coal":"zift ve demirci ocağı ister","ash":"sabun olur","clay_pot":"su kaynatır, yemek pişirir","clay_jug":"bir litre su taşır","clay_jar":"turşu ve reçel saklar","clay_lamp":"iç yağıyla dolar","brick":"en sağlam duvar olur","flask":"bir litre su taşır","whetstone":"demir aleti biler","snowshoes":"yanındayken kara batmazsın",
 	"sling":"yerdeki taşı atar","molotov":"atıldığı yer yanar","iron_arrow":"derin saplanır","alarm":"zombi çarpınca uyandırır","candle":"kapalı yerde yanar","oil_lamp":"bitince yağla yeniden dolar","poultice":"kanı durdurur, yarayı temizler","wort_oil":"yanık ve yara çabuk iyileşir","splint":"burkulan bacağı sabitler","soap":"yarayı yıkarken kullanılır",
@@ -216,6 +216,17 @@ func worth(i:Dictionary)->String:
 		if d.get("rain",0.)>=.3:parts.append("yağmur %d"%roundi(d.rain*10.))
 	if d.has("room"):parts.append("%d kg taşır"%d.room)
 	if d.has("kcal") and not d.has("full"):parts.append("%d kcal"%roundi(d.kcal*i.get("size",1.)))
+	var part=1. if i.has("prot") else i.get("size",1.)
+	if i.get("prot",d.get("prot",0))*part>=3.:parts.append("%d g protein"%roundi(i.get("prot",d.get("prot",0))*part))
+	if i.get("vit",d.get("vit",0))*part>=10.:parts.append("vitamin %%%d"%roundi(i.get("vit",d.get("vit",0))*part))
+	if life.fight.GUN.has(i.id):
+		var fit=i.get("fit",{})
+		if not fit.is_empty():parts.append("üstünde "+", ".join(fit.keys().map(func(k):return Items.DEF[k].name.to_lower()+(" (%d atış)"%fit[k] if k=="silencer" else ""))))
+		if i.has("jam"):parts.append("tutukluk yaptı")
+		var dirt=i.get("dirt",0.)
+		parts.append("temiz" if dirt<.15 else ("biraz kirli" if dirt<.42 else ("kirli: tutukluk yapabilir" if dirt<.7 else "çok kirli: sık tutukluk yapar")))
+		if dirt>.42 and life.fight.GUN[i.id].has("sure"):parts[-1]="kirli ama tutukluk yapmaz"
+		parts.append("%d m'ye kadar, %d m'den duyulur"%[life.fight.stats(i.id).far,life.fight.stats(i.id).loud])
 	if d.has("kindle"):parts.append("alevi tutuşturur")
 	elif d.has("burn"):parts.append("ateşi besler")
 	if i.id=="log":parts.append("omuzda taşınır, en çok iki")
@@ -301,7 +312,12 @@ func uses(i:Dictionary)->Array:
 		if i.id!="sea_water":out.append(["İÇ","sip",i])
 	elif d.has("litres") and d.get("kcal",0.)<200:out.append(["İÇ" if i.id=="soda" else "YE","eat",i])
 	elif d.has("kcal"):out.append(["YE","eat",i])
-	if i.id in ["antibiotic","painkiller","syrup","charcoal","calmer"]:out.append(["KULLAN","dose",i])
+	if life.fight.GUN.has(i.id):
+		if life.fight.can_clean(i):out.append(["TEMİZLE","scour",i])
+		if i.has("fit"):out.append(["PARÇALARI SÖK","detach",i])
+		if life.fight.can_saw(i):out.append(["NAMLUYU KES","sawoff",i])
+	if life.fight.FIT.has(i.id) and not life.fight.home_of(i.id).is_empty():out.append(["SİLAHA TAK","attach",i])
+	if i.id in ["antibiotic","vitamins","painkiller","syrup","charcoal","calmer"]:out.append(["KULLAN","dose",i])
 	if life.mind.PASTIME.has(i.id) and i.get("name","")!=life.mind.OLD:out.append(["ÇAL" if i.id=="harmonica" else ("OYNA" if i.id=="cards" else "OKU"),"enjoy",i])
 	if i.id=="book" and not life.skills.finished(i.about):out.append(["OKU","read",i])
 	if i.id=="radio":out.append(["DİNLE","tune",i])
@@ -586,7 +602,7 @@ func draw_arms(at:Vector2):
 	if f.GUN.has(h.arm):
 		big(at,hud.GOLD,h.aiming)
 		var ink=hud.INK if h.aiming else hud.GOLD
-		hud.label(at+Vector2(0,3),"DOLUYOR" if f.filling>0. else ("BIRAK" if h.aiming else "NİŞAN"),13 if f.filling>0. else 15,ink,true)
+		hud.label(at+Vector2(0,3),"TUTUK" if life.find(h.arm).has("jam") else "DOLUYOR" if f.filling>0. else ("BIRAK" if h.aiming else "NİŞAN"),13 if f.filling>0. else 15,ink,true)
 		var left=f.loaded(h.arm)
 		hud.label(at+Vector2(0,20),"%d / %d"%[left,f.rounds(h.arm)],11,ink if h.aiming else (RED if left==0 else hud.WHITE),true)
 		if h.aiming:aim_line(at,h)
@@ -650,7 +666,7 @@ func aim_line(at:Vector2,h):
 	# Dots over the ground where it will go.
 	var c=life.game.camera
 	var p=life.here()
-	var far=h.ARMS[h.arm].far*lerpf(.35,1.,h.pull)
+	var far=h.far()*lerpf(.35,1.,h.pull)
 	var k=2.
 	while k<far:
 		var q=p+h.way*k
@@ -743,6 +759,18 @@ func icon(id:String,c:Vector2,col:Color):
 			hud.draw_line(c+Vector2(-8,-3),c+Vector2(-2,-3),col,1.6,true)
 			hud.draw_line(c+Vector2(6,-9),c+Vector2(6,9),col,2.,true)
 			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(6,-9),c+Vector2(9,-4),c+Vector2(8.5,1),c+Vector2(6,1)]),col)
+		"protein":
+			hud.draw_line(c+Vector2(-9,8),c+Vector2(1,-1),col,3.,true)
+			hud.draw_circle(c+Vector2(4,-4),6.5,col,true,-1,true)
+			hud.draw_circle(c+Vector2(-9,8),2.6,col,true,-1,true)
+		"vitamin":
+			hud.draw_circle(c+Vector2(0,3),7.,col,true,-1,true)
+			hud.draw_line(c+Vector2(0,-3),c+Vector2(1,-9),col,1.8,true)
+			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(1,-6),c+Vector2(5,-11),c+Vector2(10,-9),c+Vector2(6,-5)]),col)
+		"thin","stout":
+			var w=3. if id=="thin" else 8.
+			hud.draw_circle(c+Vector2(0,-8),3.4,col,true,-1,true)
+			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-w*.7,-3),c+Vector2(w*.7,-3),c+Vector2(w,4),c+Vector2(w*.6,11),c+Vector2(-w*.6,11),c+Vector2(-w,4)]),col)
 		"tired":
 			for q in [[Vector2(-3,2),6.],[Vector2(6,-6),4.]]:
 				var o=c+q[0]
@@ -815,7 +843,7 @@ func thing(i:Dictionary,c:Vector2):
 	elif d.has("tin"):
 		hud.draw_rect(Rect2(c.x-7,c.y-8,14,17),Color("b9c0c0"))
 		hud.draw_rect(Rect2(c.x-7,c.y-4,14,9),Color("b8483c") if i.id=="beans" else Color("3d7fa8"))
-	elif i.id in ["bandage","antibiotic","painkiller","syrup","charcoal","cologne","calmer"]:
+	elif i.id in ["bandage","vitamins","antibiotic","painkiller","syrup","charcoal","cologne","calmer"]:
 		hud.box(Rect2(c-Vector2(9,8),Vector2(18,16)),Color("eee7d6"),4)
 		hud.draw_rect(Rect2(c.x-1.8,c.y-5,3.6,10),RED)
 		hud.draw_rect(Rect2(c.x-5,c.y-1.8,10,3.6),RED)
@@ -997,12 +1025,17 @@ func thing(i:Dictionary,c:Vector2):
 			hud.draw_line(c+Vector2(0,0),c+Vector2(8,-9),col,7.,true)
 	elif d.get("tool","")=="gun":
 		var steel=Color("8b979c")
-		if i.id=="pistol":
+		if i.id in ["revolver","rifle","sawn"]:Icons.gun(hud,i.id,c)
+		elif i.id=="pistol":
 			hud.draw_line(c+Vector2(-7,-4),c+Vector2(9,-4),steel,5.)
 			hud.draw_line(c+Vector2(-5,-2),c+Vector2(-7,8),Color("4a3527"),5.,true)
 		else:
 			hud.draw_line(c+Vector2(-2,2),c+Vector2(11,-9),steel,2.6,true)
 			hud.draw_line(c+Vector2(-10,9),c+Vector2(-1,1),Color("7d5432"),5.,true)
+	elif i.id=="cartridges":
+		for k in 3:
+			hud.draw_rect(Rect2(c.x-9+k*7,c.y-3,4.6,12),Color("c9a04a"))
+			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-9+k*7,-3),c+Vector2(-6.7+k*7,-11),c+Vector2(-4.4+k*7,-3)]),Color("b9764a"))
 	elif i.id in ["rounds","shells"]:
 		var col=Color("d9a63a") if i.id=="rounds" else Color("b5392c")
 		for k in 3:
@@ -1160,6 +1193,14 @@ func draw_bars(p:Vector2,w:float):
 		hud.draw_rect(Rect2(x,p.y+21,step-12,6),Color(1.,1.,1.,.14))
 		hud.draw_rect(Rect2(x,p.y+21,(step-12)*v,6),all[i][2] if v>.3 else RED)
 	hud.label(Vector2(p.x,p.y+50),"Beden %.1f°   Hava %d°   Giysi ısısı %d   Islaklık %%%d"%[b.core,life.game.temperature(),roundi(b.warmth()*20.),roundi(b.wetness()*100.)],12)
+	var state=func(v:float,marks:Array)->Array:
+		return ["iyi",hud.TEAL] if v>marks[0] else (["azalıyor",AMBER] if v>marks[1] else ["eksik",RED])
+	var x=p.x
+	var pr=state.call(b.protein,[.5,.32])
+	var vi=state.call(b.vitamin,[.48,.3])
+	for t in [["Kilo %d"%roundi(b.kilo),RED if b.kilo<60. else (AMBER if b.kilo<64.5 or b.kilo>91. else hud.WHITE)],["Protein "+pr[0],pr[1]],["Vitamin "+vi[0],vi[1]]]:
+		hud.label(Vector2(x,p.y+69),t[0],12,t[1])
+		x+=hud.font.get_string_size(t[0],HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+22
 
 func draw_sleep():
 	hud.draw_rect(Rect2(Vector2.ZERO,hud.size),Color(.01,.02,.04,.45))

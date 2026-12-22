@@ -293,7 +293,7 @@ func notice(a:Dictionary,p:Vector2)->float:
 	var to=p-a.p
 	var d=to.length()
 	var sight=w.see*lerpf(.3 if a.kind!=Beasts.WOLF else .7,1.,light_on())
-	if life.has("flashlight") and game.lights.torch and game.lights.dark>.4 or life.flare>0. and game.lights.dark>.4:sight=maxf(sight,30.)
+	if game.has_lamp() and game.lights.torch and game.lights.dark>.4 or life.flare>0. and game.lights.dark>.4:sight=maxf(sight,30.)
 	# Behind it is blind; grazing it sees less; who stands still is seen late.
 	if absf(angle_difference(a.yaw+PI,to.angle()+PI*.5+PI))>2.5:sight*=.3
 	if a.neck<-.3:sight*=.7

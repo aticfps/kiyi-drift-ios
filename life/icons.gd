@@ -38,9 +38,45 @@ static func plant(hud,c:Vector2,stem:Color,tip:Color,size:float):
 		line(hud,c,v(0,10).lerp(top,.5),v(0,10).lerp(top,.5)+v(5 if k%2 else -5,-3),stem,2.4)
 		dot(hud,c,top,size,tip)
 
+static func gun(hud,id:String,c:Vector2):
+	match id:
+		"revolver":
+			line(hud,c,v(-3,-4),v(10,-4),STEEL,3.4)
+			hud.draw_rect(Rect2(c.x-4,c.y-7,6,7),STEEL.darkened(.25))
+			line(hud,c,v(-5,-2),v(-8,8),WOOD.darkened(.25),5.)
+		"sawn":
+			line(hud,c,v(-1,1),v(8,-7),STEEL,4.4)
+			line(hud,c,v(-8,8),v(-1,1),Color("7d5432"),5.)
+		"rifle":
+			line(hud,c,v(-1,1),v(12,-11),STEEL,2.)
+			line(hud,c,v(-11,10),v(5,-5),Color("7d5432"),4.4)
+			line(hud,c,v(-2,1),v(2,4),STEEL,2.)
+
 # True when it knew the thing.
 static func draw(hud,i:Dictionary,c:Vector2)->bool:
 	match i.id:
+		"scope":
+			line(hud,c,v(-9,6),v(8,-6),STEEL.darkened(.45),6.)
+			dot(hud,c,v(9,-7),4.6,STEEL.darkened(.3))
+			dot(hud,c,v(9,-7),2.8,Color("7fc4d8"))
+			dot(hud,c,v(-9,6),3.8,STEEL.darkened(.55))
+		"silencer":
+			line(hud,c,v(-8,6),v(8,-6),STEEL.darkened(.5),8.)
+			dot(hud,c,v(8,-6),1.8,Color("15191c"))
+		"choke":
+			vase(hud,c,[[6,-7],[6,-1],[4.4,7]],STEEL.darkened(.15))
+			for k in 3:line(hud,c,v(-5,-4+k*3),v(5,-4+k*3),STEEL.darkened(.45),1.2)
+		"gunlamp":
+			line(hud,c,v(-8,3),v(3,3),STEEL.darkened(.4),6.)
+			poly(hud,c,[v(3,-1),v(8,-4),v(8,10),v(3,7)],STEEL.darkened(.25))
+			line(hud,c,v(9,-3),v(9,9),Color("fff0b8"),2.4)
+			line(hud,c,v(-6,-5),v(4,-5),HIDE,3.)
+		"strap":
+			hud.draw_arc(c+v(0,-4),9.,.1,PI-.1,18,HIDE,4.,true)
+			for s in [-1.,1.]:dot(hud,c,v(9*s,-4),2.6,STEEL)
+		"gun_oil":
+			vase(hud,c,[[2,-9],[2,-5],[6,-2],[6,9]],Color("3f5d3a"))
+			hud.draw_rect(Rect2(c.x-5,c.y+1,10,4),Color("d9b52c"))
 		"bark","willow_bark":
 			var col=Color("6b4c33") if i.id=="bark" else Color("8f8a5c")
 			for k in 3:

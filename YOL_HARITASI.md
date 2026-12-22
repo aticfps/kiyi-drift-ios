@@ -115,7 +115,7 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 - **18 — Başka insanlar (yapıldı, telefonda henüz denenmedi):** hayatta kalanlar; takas, yardım, düşmanlık.
 - **19 — Olaylar (yapıldı, telefonda henüz denenmedi):** helikopter, uzaktan gelen büyük sürü, yayılan yangın.
 - **20 — Araç çeşidi (yapıldı, telefonda henüz denenmedi):** kamyonet, minibüs, araç çekme.
-- **21 — Beslenme ve silahlar:** protein, vitamin, kilo; yeni ateşli silahlar ve ekler.
+- **21 — Beslenme ve silahlar (yapıldı, telefonda henüz denenmedi):** protein, vitamin, kilo; yeni ateşli silahlar ve ekler.
 - **22 — Yaşayan dünya:** zombi ile hayvan birbirini fark eder, zombi suda da peşinden gelir, hayvan evlere girer ve kapı zorlar.
 
 Main birleştirmesi ve TestFlight gönderimi bu onayın içinde değildir.

@@ -21,7 +21,7 @@ const TOP:=52.
 const LIST:=198.
 const ROW:=42.
 # Where things come from, for whoever lacks them.
-const FOUND:={"cologne":"Evlerde banyo ve dolaplarda ara","stick":"Yerden topla ya da ağaçtan kır","grass":"Açık çayırdan topla","flint":"Yerde koyu renkli taş","stone":"Yerden topla",
+const FOUND:={"flashlight":"Evlerde, karakolda, atölyede ara","cologne":"Evlerde banyo ve dolaplarda ara","stick":"Yerden topla ya da ağaçtan kır","grass":"Açık çayırdan topla","flint":"Yerde koyu renkli taş","stone":"Yerden topla",
 	"cira":"Çamdan kopar, kökten ya da kuru ağaçtan çıkar","log":"Baltayla ağaç devir","bough":"Yapraklı ağaçtan ya da çamdan kır","thatch":"Ağaçtan yapraklı dal kır ya da ot topla",
 	"withy":"Ağaçtan dal kır","clay":"Su kıyısında kürekle kaz","hide":"Geyik, domuz ve kurttan yüzülür","pelt":"Tavşandan yüzülür","feather":"Kuş avla","wool":"Koyun kırkılır",
 	"wheat":"Tarlada yetişir","bone":"Avdan çıkar","meat":"Avlan ya da balık tut","potato":"Tarladan, evlerden","salt":"Mutfaklarda; deniz suyundan da kaynar","tea_bag":"Mutfaklarda ara","linden":"Mutfaklarda ve bakkalda ara",
@@ -137,10 +137,10 @@ func lock_sign(c:Vector2,k:float,col:Color):
 static func pouch(i:Dictionary)->String:
 	var d=Items.DEF[i.id]
 	if d.has("slot") or i.id=="blanket":return "GİYSİ"
-	if i.id in ["bandage","rag","cologne","antibiotic","painkiller","syrup","charcoal","poultice","wort_oil","splint","soap","calmer","yarrow","wort","thyme","willow_bark"] or d.has("cure"):return "SAĞLIK"
+	if i.id in ["bandage","rag","cologne","antibiotic","vitamins","painkiller","syrup","charcoal","poultice","wort_oil","splint","soap","calmer","yarrow","wort","thyme","willow_bark"] or d.has("cure"):return "SAĞLIK"
 	if i.id in ["raw_jug"]:return "MALZEME"
 	if d.has("kcal") or d.has("litres") or d.has("holds") or d.has("empties") or i.id in ["tea_bag","linden","salt","flour","wheat","drybean"]:return "YİYECEK"
-	if d.has("tool") or i.id in ["bow","arrow","fletched","spear","rod","snare","basket","rounds","shells","torch","flashlight","lighter","matches","radio","pot","bucket","book","novel","harmonica","cards","letter","jack","pump","patch","sling","iron_arrow","alarm","candle","oil_lamp","whetstone","snowshoes","clay_pot"]:return "ALET"
+	if d.has("tool") or i.id in ["bow","arrow","fletched","spear","rod","snare","basket","rounds","shells","cartridges","gun_oil","scope","silencer","choke","gunlamp","strap","torch","flashlight","lighter","matches","radio","pot","bucket","book","novel","harmonica","cards","letter","jack","pump","patch","sling","iron_arrow","alarm","candle","oil_lamp","whetstone","snowshoes","clay_pot"]:return "ALET"
 	return "MALZEME"
 
 func same(a,r:Dictionary)->bool:

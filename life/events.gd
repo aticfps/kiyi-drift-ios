@@ -177,7 +177,7 @@ func drop():
 
 static func inside(r:RandomNumberGenerator)->Array:
 	var out=[Items.make("bandage",r.randi_range(3,5)),Items.make("biscuits",3),Items.make("beans",r.randi_range(3,5)),Items.make("clean_water",2),Items.make("matches"),Items.make("chocolate",r.randi_range(1,3))]
-	for q in [["antibiotic",1,.7],["painkiller",1,.6],["rounds",12,.6],["shells",8,.45],["radio",1,.25],["blanket",1,.5],["flashlight",1,.4],["pistol",1,.18]]:
+	for q in [["antibiotic",1,.7],["painkiller",1,.6],["rounds",12,.6],["shells",8,.45],["radio",1,.25],["blanket",1,.5],["flashlight",1,.4],["pistol",1,.18],["vitamins",1,.5],["cartridges",8,.35],["gun_oil",1,.3],["scope",1,.12]]:
 		if Items.DEF.has(q[0]) and r.randf()<q[2]:out.append(Items.make(q[0],q[1]))
 	return out
 

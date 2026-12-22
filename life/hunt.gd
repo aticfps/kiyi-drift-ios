@@ -7,7 +7,7 @@ const Beasts=preload("res://life/beasts.gd")
 const Batch=preload("res://world/batch.gd")
 const Fight=preload("res://life/fight.gd")
 # speed: m/s at full draw. draw: seconds to get there. far: metres it is any use.
-const ARMS:={"bow":{"speed":38.,"draw":1.1,"harm":.95,"far":32.},"spear":{"speed":15.,"draw":.7,"harm":1.35,"far":13.},"sling":{"speed":30.,"draw":.8,"harm":.42,"far":24.},"molotov":{"speed":12.,"draw":.6,"harm":.2,"far":13.},"pistol":{"draw":.7,"far":30.},"shotgun":{"draw":.8,"far":22.}}
+const ARMS:={"bow":{"speed":38.,"draw":1.1,"harm":.95,"far":32.},"spear":{"speed":15.,"draw":.7,"harm":1.35,"far":13.},"sling":{"speed":30.,"draw":.8,"harm":.42,"far":24.},"molotov":{"speed":12.,"draw":.6,"harm":.2,"far":13.},"pistol":{"draw":.7,"far":30.},"shotgun":{"draw":.8,"far":22.},"revolver":{"draw":.8,"far":26.},"sawn":{"draw":.6,"far":11.},"rifle":{"draw":1.15,"far":42.}}
 const AMMO:=["iron_arrow","fletched","arrow"]
 # What flies from each.
 const SHOT:={"bow":"arrow","spear":"spear","sling":"stone","molotov":"molotov"}
@@ -137,7 +137,7 @@ func ammo()->String:
 # For the figure: the bow with its string so far back, the spear carried or raised.
 func look()->String:
 	if Fight.HAND.has(arm) and life.has(arm):return arm
-	if Fight.GUN.has(arm) and life.has(arm):return arm+("_up" if aiming or life.fight.rest>0. else "")
+	if Fight.GUN.has(arm) and life.has(arm):return arm+("_up" if aiming or life.fight.rest>0. else "")+"".join(life.find(arm).get("fit",{}).keys().map(func(k):return "+"+k))
 	if arm=="molotov" and life.has(arm):return arm+("_up" if aiming and pull>.2 else "")
 	if arm=="sling" and life.has("sling"):return "sling_up" if aiming and pull>.2 else "sling"
 	if arm=="bow":return "bow%d"%(roundi(pull*3.) if aiming and ammo()!="" else 0)
@@ -158,13 +158,16 @@ func hold():
 	pull=0.
 	way=game.walker.hero.aim
 	# Without a finger to say where, at the one before him.
-	var a=life.wild.quarry(life.here(),way,ARMS[arm].far+8.)
-	var z=life.fight.before(life.here(),way,ARMS[arm].far,1.6)
+	var a=life.wild.quarry(life.here(),way,far()+8.)
+	var z=life.fight.before(life.here(),way,far(),1.6)
 	if z!=null and (a==null or z.p.distance_to(life.here())<a.p.distance_to(life.here())):way=(z.p-life.here()).normalized()
 	elif a!=null:way=(a.p-life.here()).normalized()
 
 func point(dir:Vector2):
 	if dir.length()>.01:way=dir.normalized()
+
+func far()->float:
+	return life.fight.far(arm) if Fight.GUN.has(arm) else ARMS[arm].far
 
 func drawn()->float:
 	return smoothstep(0.,1.,pull)
@@ -268,7 +271,7 @@ func step(dt:float):
 	if aiming:
 		if not ready():aiming=false
 		else:
-			pull=minf(1.,pull+dt/ARMS[arm].draw*life.body.grip())
+			pull=minf(1.,pull+dt/ARMS[arm].draw/life.fight.slow(arm)*life.body.grip())
 			# An arm that holds too long begins to shake.
 			game.walker.face(way)
 	for f in flying.duplicate():fly(f,dt)

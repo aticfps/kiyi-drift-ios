@@ -801,7 +801,7 @@ farm   PASS the mood is saved
 farm   PASS an older life starts in good spirits
 farm   PASS a fall leaves him shaken
 farm   PASS all four have their words
-craft  PASS 68 of 94 recipes from the wild alone, the rest wants iron, tins or salt: []
+craft  PASS 69 of 96 recipes from the wild alone, the rest wants iron, tins or salt: []
 craft  PASS pot, leather, charcoal, saw, needle and hammer among them
 craft  PASS nothing in the tables is unknown or too long: []
 craft  PASS yarrow stops the blood and cleans
@@ -812,7 +812,7 @@ craft  PASS clothes full of holes warm half as well: 0.34 of 0.79
 craft  PASS a pot dries in half a day
 craft  PASS wet clay bursts in the kiln, dry clay seldom does
 craft  PASS a jug holds water like a bottle
-craft  PASS all 94 recipes give what they say and use what they ask: []
+craft  PASS all 96 recipes give what they say and use what they ask: []
 craft  PASS an axe of iron wants a practised hand
 craft  PASS a cold forge is no fire
 craft  PASS and iron does not get hot without one
@@ -899,7 +899,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 256 ms
+map    PASS a sheet of coast is drawn the same twice, 120 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.016
 map    PASS and roads are on it
@@ -917,8 +917,8 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 70 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 33 squares
-map    PASS far from a tower, less at night: 260, 52, 23 m
+map    PASS a new survivor knows nothing but the place he woke at: 48 squares
+map    PASS far from a tower, less at night: 260, 62, 28 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1123,3 +1123,73 @@ garage PASS a worn rope tears
 garage PASS rope and kinds are kept
 garage PASS cars of old lives are still what they were
 garage PASS the free drive has its own car back
+arsenal PASS biscuits alone lack both
+arsenal PASS meat alone lacks the vitamins
+arsenal PASS a little of each is enough
+arsenal PASS three days of biscuits do no harm
+arsenal PASS both are told, with what helps
+arsenal PASS a few rosehips make up for it
+arsenal PASS so do pills
+arsenal PASS without protein he is weaker
+arsenal PASS a sprain takes 5.2 days instead of 2.0
+arsenal PASS without vitamins he catches cold after 5.0 hours, not 5.8
+arsenal PASS eating what he needs he keeps his weight
+arsenal PASS hungry weeks make him thin and weak
+arsenal PASS always full he grows stout
+arsenal PASS and is out of breath sooner
+arsenal PASS but he feels the cold less
+arsenal PASS it shows on him
+arsenal PASS around the waist, not at the shoulders
+arsenal PASS an old save starts well fed
+arsenal PASS 51 foods hold protein or vitamins
+arsenal PASS five guns and what fits them: []
+arsenal PASS police stations hold them: rifle 33, revolver 37, silencer 11 in 600
+arsenal PASS guns that lay about are dirty, 40 had something on
+arsenal PASS a strap and a lamp are made by hand, a silencer is not
+arsenal PASS the revolver is loaded
+arsenal PASS the sawn is loaded
+arsenal PASS the rifle is loaded
+arsenal PASS the short shotgun is for close by
+arsenal PASS the rifle for far off
+arsenal PASS a revolver hits harder than a pistol
+arsenal PASS a rifle bullet goes through the first: 12 of 12
+arsenal PASS the bolt is worked before the next shot
+arsenal PASS then it shoots again
+arsenal PASS scope, silencer, lamp and strap go on a rifle, a choke does not
+arsenal PASS farther, finer, quieter, slower to aim
+arsenal PASS the lamp on it lights the way
+arsenal PASS on a strap it weighs less
+arsenal PASS the silencer wears, and few hear it
+arsenal PASS until it falls apart
+arsenal PASS off again, and in the bag
+arsenal PASS a choke tells at 20 m: 2.4 shots, not 3.6
+arsenal PASS he sees farther the way he aims
+arsenal PASS and back
+arsenal PASS forty shots leave dirt: 0.44
+arsenal PASS only a dirty one jams
+arsenal PASS a revolver never does
+arsenal PASS it jams
+arsenal PASS clearing it costs time, not a round
+arsenal PASS nothing to clean it with
+arsenal PASS tallow does it halfway
+arsenal PASS oil does it well
+arsenal PASS not without a saw
+arsenal PASS sawing takes a while
+arsenal PASS the barrel is short, what does not fit is in the bag
+arsenal PASS every gun is seen in hand, with what is on it
+arsenal PASS the figure knows it
+arsenal PASS held like a long gun
+arsenal PASS a stout man looks it
+arsenal PASS and slim again
+arsenal PASS cleaning, fitting and pills have their buttons
+arsenal PASS the card says what is on it and how dirty it is
+arsenal PASS food says what is in it
+arsenal PASS by its size
+arsenal PASS at most six buttons on a gun
+arsenal PASS the signs come up
+arsenal PASS and stand on the body page
+arsenal PASS a stew keeps what went into it: 49 g, %34 a bowl
+arsenal PASS and gives it back
+arsenal PASS milk counts too
+arsenal PASS after a fall he is who he was, a little fed
+arsenal PASS guns and body are kept in the save

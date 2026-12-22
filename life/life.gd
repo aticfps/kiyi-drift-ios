@@ -181,7 +181,7 @@ func cool():
 
 # Something to see by at night: a fire at hand, a torch, the flashlight.
 func lamplit()->bool:
-	return flare>0. or has("flashlight") and game.lights.torch or fires.nearest(here(),3.2,true)>=0 or power.lamp_near(here(),7.)
+	return flare>0. or game.has_lamp() and game.lights.torch or fires.nearest(here(),3.2,true)>=0 or power.lamp_near(here(),7.)
 
 # How loud the nearest fire is, 0..1.
 func fire_near()->float:
@@ -381,6 +381,9 @@ func revive():
 		if body.worn[slot]!=null and body.worn[slot].has("wet"):body.worn[slot].wet=0.
 	body.health=.6
 	body.food=900.
+	body.protein=maxf(.45,old.protein)
+	body.vitamin=maxf(.45,old.vitamin)
+	body.kilo=old.kilo
 	body.water=.8
 	body.tired=.25
 	mind.shaken()
@@ -671,7 +674,7 @@ func known():
 
 func room()->float:
 	var back=body.worn.get("back")
-	return (Items.POCKETS+(Items.DEF[back.id].room if back!=null else 0.))*person.k("carry")
+	return (Items.POCKETS+(Items.DEF[back.id].room if back!=null else 0.))*person.k("carry")*body.power()
 
 # 0 when light, 1 at what can just be carried.
 func load_share()->float:
@@ -1161,7 +1164,7 @@ func list_crafts()->Array:
 const WORK:={"hitch":[4.,"kneel"],"unhitch":[2.4,"kneel"],"vault":[1.5,""],"smash":[1.1,""],"shards":[2.6,""],"curtain":[2.6,""],"nailup":[3.6,""],"unboard":[3.,""],"frisk":[2.6,"kneel"],"fix":[7.,""],"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
 	"search":[4.,""],"force":[5.,""],"boil":[10.,"kneel"],"tea":[9.,"kneel"],"roast":[7.,"kneel"],"broth":[9.,"kneel"],"boil_salt":[10.,"kneel"],"stew":[11.,"kneel"],"bake":[8.,"kneel"],"water":[2.4,""],"pour":[1.8,""],"quench":[1.3,""],"smother":[2.,""],"stamp":[2.8,""],"alight":[1.6,"kneel"],"unpack":[3.,"kneel"],"grab":[.9,"kneel"],"noose":[1.4,""],"slay":[2.4,"kneel"],"fodder":[2.,""],"pull":[1.5,""],"refuel":[2.6,"kneel"],"cell":[2.4,"kneel"],"eggs":[1.8,"kneel"],"muck":[3.,""],"salt":[5.,"kneel"],
 	"hang":[4.,""],"unhang":[3.,""],"unrack":[4.,""],"empty":[1.6,"kneel"],"unset":[2.,"kneel"],"pluck":[.6,""],"trap":[4.,"kneel"],"dressing":[8.,"kneel"],
-	"tune":[2.6,""],"call":[3.,""],"aboard":[1.6,""],"stay":[1.2,""],"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"wash":[3.,"kneel"],"clean":[2.4,""],"poultice":[3.2,""],"oil":[2.6,""],"splint":[5.,"kneel"],"charge":[5.,"kneel"],"uncharge":[3.4,"kneel"],"rake":[2.6,"kneel"],"wrap":[3.6,""],"tear":[2.4,""]}
+	"tune":[2.6,""],"call":[3.,""],"aboard":[1.6,""],"stay":[1.2,""],"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"wash":[3.,"kneel"],"clean":[2.4,""],"poultice":[3.2,""],"oil":[2.6,""],"splint":[5.,"kneel"],"charge":[5.,"kneel"],"uncharge":[3.4,"kneel"],"rake":[2.6,"kneel"],"wrap":[3.6,""],"tear":[2.4,""],"attach":[2.6,""],"detach":[2.2,""],"scour":[7.,"kneel"],"sawoff":[8.,"kneel"]}
 
 # Starts something. Quick things happen at once.
 func start(what:String,arg=null,text:=""):
@@ -1345,7 +1348,7 @@ func start(what:String,arg=null,text:=""):
 		"eat","dose":m.act("eat",secs)
 		"sip":m.act("drink",secs)
 		"drink":game.fx.play_sound("gulp",.5)
-		"search","rummage","frisk","fix","force","break","wear","off","clean","wrap","poultice","oil","splint","tear","shards","curtain","unboard":m.act("work",secs)
+		"search","rummage","frisk","fix","force","break","wear","off","clean","wrap","poultice","oil","splint","tear","attach","detach","scour","sawoff","shards","curtain","unboard":m.act("work",secs)
 		"smash":m.act("push",.45)
 		"nailup":m.act("hew",secs)
 	if what in ["force","break"]:
@@ -1633,6 +1636,10 @@ func finish():
 					# A practised hand cleans as it binds.
 					body.wounds[k].dirt*=1.-.6*skills.share("care")
 					say("Yarayı sardın" if clean else "Kirli bezle sardın, değiştirmen gerek")
+		"attach":fight.attach(arg)
+		"detach":fight.detach(arg)
+		"scour":fight.clean(arg)
+		"sawoff":fight.saw_off(arg)
 		"tear":
 			remove(arg)
 			Items.put(bag,Items.make("rag",3))
@@ -1680,6 +1687,7 @@ func sip(item:Dictionary):
 	mind.sipped(item,litres)
 	body.water-=litres
 	body.food-=d.get("kcal",0.)*litres
+	body.nourish(item,litres)
 	if d.has("cure"):body.cures[d.cure[0]]=maxf(body.cures[d.cure[0]],d.cure[1]*clampf(litres/.35,.3,1.))
 	if d.has("hot") and time-item.get("born",-9.)<.09:
 		body.cures.hot=3.5
@@ -1717,6 +1725,7 @@ func take_off(slot:String):
 
 func dress():
 	person.paint(game.walker.figure)
+	game.walker.figure.girth=body.girth()
 	game.walker.worn={}
 	game.walker.wear(Items.outfit(body.worn))
 
@@ -1903,7 +1912,7 @@ func up_high()->bool:
 
 # How much more of the land is in view.
 func outlook()->float:
-	return 1.9 if on and up_high() else 1.
+	return 1.9 if on and (up_high() or fight.ahead>3.) else 1.
 
 func swing_door(k:Vector3i):
 	var q=builds.pieces[k]
@@ -2255,6 +2264,7 @@ func live(h:float):
 	events.hours(h)
 	mind.hours(h)
 	if body.asleep:body.rest(h*mind.slumber(),bed())
+	if not is_equal_approx(game.walker.figure.girth,body.girth()):dress()
 	for e in body.tick(h,around(),watts()):
 		match e[0]:
 			"die":
@@ -2326,7 +2336,7 @@ func show_body(dt:float):
 	game.walker.carry=works.in_hand() if not swimming else ""
 	m.low=1. if low or astride() else 0.
 	m.aim=1. if hunt.aiming else 0.
-	if hunt.arm!="":m.arm=hunt.arm
+	if hunt.arm!="":m.arm={"revolver":"pistol","rifle":"shotgun","sawn":"shotgun"}.get(hunt.arm,hunt.arm)
 	m.pull=hunt.pull
 	m.tug_of=minf(1.,undead.holding)
 	m.fishing=1. if angling.stage!="" else 0.

@@ -188,5 +188,6 @@ static func colour(figure,look:Dictionary):
 static func plain(figure):
 	figure.tone=Color(SKINS[1])
 	figure.long=false
+	figure.girth=0.
 	figure.material.set_shader_parameter("hair",Vector3(.12,.085,.07))
 	figure.material.set_shader_parameter("beard",.5)

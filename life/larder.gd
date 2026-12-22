@@ -184,6 +184,8 @@ func roast()->int:
 
 # What goes into the pot: vegetables, meat, beans. Up to a kilo and a half, the oldest first.
 const POT:={"potato":150.,"carrot":41.,"cabbage":300.,"onion":48.,"tomato":27.,"pumpkin":830.,"drybean":820.,"wheat":1300.,"mushroom":70.,"meat":1300.,"small_meat":480.,"fish":850.,"salted_meat":1200.,"salted_fish":850.,"jerky":950.,"dried_fish":740.,"egg":78.}
+# Grams of protein in what is only eaten cooked.
+const PULSE:={"drybean":54.,"wheat":48.}
 func pot_full()->float:
 	return Items.weight(life.bag.filter(func(i):return POT.has(i.id) and Items.rot(i,life.time)<2))
 
@@ -192,6 +194,8 @@ func stew()->int:
 	things.sort_custom(func(a,b):return a.get("born",0.)<b.get("born",0.))
 	var kg=0.
 	var kcal=0.
+	var prot=0.
+	var vit=0.
 	var kinds={}
 	# One of each in turn, so that it is not potatoes alone.
 	while kg<1.5 and not things.is_empty():
@@ -201,6 +205,8 @@ func stew()->int:
 			var part=minf(most,1.55-kg)
 			kg+=part
 			kcal+=POT[i.id]*i.get("size",1.)*part/most
+			prot+=Items.DEF[i.id].get("prot",PULSE.get(i.id,0.))*i.get("size",1.)*part/most
+			vit+=Items.DEF[i.id].get("vit",4.)*i.get("size",1.)*part/most
 			kinds[i.id]=true
 			if part>=most-.001 or i.n>1:
 				if part<most-.001:
@@ -220,7 +226,7 @@ func stew()->int:
 	# Cooked it feeds better, and better still with several things in it.
 	kcal*=1.05+.05*mini(4,kinds.size())+.15*life.skills.share("cook")
 	var n=maxi(1,roundi(kg/.42))
-	Items.put(life.bag,Items.make("stew",n,{"born":fresh("stew"),"size":snappedf(kcal/n/Items.DEF.stew.kcal,.01)}))
+	Items.put(life.bag,Items.make("stew",n,{"born":fresh("stew"),"size":snappedf(kcal/n/Items.DEF.stew.kcal,.01),"prot":roundi(prot/n),"vit":roundi(vit*.8/n)}))
 	return n
 
 func bake()->int:

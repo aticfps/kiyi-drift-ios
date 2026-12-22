@@ -25,6 +25,11 @@ var skin:=0.
 var water:=.1
 var food:=200.
 var reserve:=1.
+# What a week of meals adds up to, 1 full: protein mends and makes strong, vitamins keep
+# illness away. kilo: what he weighs; it follows how well he eats, slowly.
+var protein:=.85
+var vitamin:=.85
+var kilo:=75.
 # Hours of sleep owed, 1 after a long day.
 var tired:=.05
 var breath:=1.
@@ -73,7 +78,7 @@ func _init(seed:=1):
 
 # --- Saving -----------------------------------------------------------------------------
 
-const KEPT:=["core","skin","water","food","reserve","tired","breath","winded","health","flu","lungs","poison","chilled","limit","spent","gut","wounds","worn","cures","hours","dead","cold","hot","shiver","sweat","fever","bleeding"]
+const KEPT:=["core","skin","water","food","reserve","protein","vitamin","kilo","tired","breath","winded","health","flu","lungs","poison","chilled","limit","spent","gut","wounds","worn","cures","hours","dead","cold","hot","shiver","sweat","fever","bleeding"]
 func pack()->Dictionary:
 	var out={"rng":rng.state,"seed":rng.seed}
 	for k in KEPT:
@@ -108,7 +113,7 @@ func clothes(slot_value:String)->float:
 # Warmth of what is worn, less when wet and when the wind goes through it.
 func warmth(wind:=0.)->float:
 	var clo=0.
-	clo+=hardy
+	clo+=hardy+.1*stout()-.14*thin()
 	for slot in worn:clo+=Items.DEF[worn[slot].id].get("clo",0.)*(1.-.65*worn[slot].get("wet",0.))*(1.-.55*worn[slot].get("hole",0.))
 	return clo*(1.-.42*minf(1.,wind)*(1.-clothes("wind")))
 
@@ -191,8 +196,46 @@ func spend(h:float,watts:float):
 		reserve=maxf(0.,reserve-(food-EMPTY)/STORE)
 		food=EMPTY
 	elif food<500.:reserve=minf(1.,reserve+.012*h)
+	# Two pounds a day at the most, either way.
+	if food<350.:kilo=minf(MOST,kilo+h*.026*(1.-maxf(0.,food)/350.))
+	elif food>900.:kilo=maxf(LEAST,kilo-h*.044*(food-900.)/(EMPTY-900.))
+	protein=maxf(0.,protein-h/24./KEEP_P*(1.+.35*clampf((watts-STAND)/300.,0.,1.5)))
+	vitamin=maxf(0.,vitamin-h/24./KEEP_V)
 	water+=h*(.045 if asleep else .068)*(1.+.4*fever)*thirst
-	if not asleep:tired=minf(2.,tired+h/17.*drowse*(1.+.3*clampf((watts-STAND)/300.,0.,1.5)))
+	if not asleep:tired=minf(2.,tired+h/17.*drowse*(1.+.18*pale()+.12*stout())*(1.+.3*clampf((watts-STAND)/300.,0.,1.5)))
+
+# Days the body keeps of each; grams and per cent a day's meals should hold.
+const KEEP_P:=8.
+const KEEP_V:=13.
+const PROTEIN:=50.
+const LEAST:=46.
+const MOST:=108.
+
+func nourish(item:Dictionary,share:=1.):
+	var d=Items.DEF[item.id]
+	protein=minf(1.,protein+item.get("prot",d.get("prot",0.))*share/PROTEIN/KEEP_P)
+	vitamin=minf(1.,vitamin+item.get("vit",d.get("vit",0.))*share/100./KEEP_V)
+
+# How far each lack is felt, 0..1.
+func weak()->float:
+	return smoothstep(.4,.04,protein)
+
+func pale()->float:
+	return smoothstep(.36,.04,vitamin)
+
+func thin()->float:
+	return smoothstep(66.,51.,kilo)
+
+func stout()->float:
+	return smoothstep(87.,104.,kilo)
+
+# What is left of his strength: for blows and for the load on his back.
+func power()->float:
+	return (1.-.24*weak())*(1.-.24*thin())
+
+# Metres around the waist more or less, for the figure; in steps, it is built anew for each.
+func girth()->float:
+	return snappedf(clampf((kilo-75.)/30.,-1.,1.),.2)*(.045 if kilo>75. else .016)
 
 # How well a night does: poorly when cold, hungry, hurt or ill.
 func rest(h:float,bed:float):
@@ -205,8 +248,8 @@ func ail(h:float,watts:float,events:Array):
 	var warm=cold<.25 and core>36.1
 	var idle=watts<=REST+4.
 	# Being chilled through, not cold air as such, opens the door to a cold.
-	if core<36.1:chilled+=h*(.35+.8*(36.1-core))
-	elif cold>.6:chilled+=h*(.22+.3*wetness())
+	if core<36.1:chilled+=h*(.35+.8*(36.1-core))*(1.+.9*pale())
+	elif cold>.6:chilled+=h*(.22+.3*wetness())*(1.+.9*pale())
 	else:chilled=maxf(0.,chilled-h*.07)
 	if chilled>limit and flu<=0.:
 		flu=.24
@@ -215,7 +258,7 @@ func ail(h:float,watts:float,events:Array):
 		events.append(["ill","flu"])
 	if flu>0.:
 		if not warm:flu+=h*(.03+.05*cold)
-		else:flu-=h*.013*(1.+(.9 if idle else 0.)+(.8 if cures.hot>0. else 0.)+(.7 if cures.syrup>0. else 0.))*(1. if food<1300. and water<1.2 else .55)
+		else:flu-=h*.013*(1.+(.9 if idle else 0.)+(.8 if cures.hot>0. else 0.)+(.7 if cures.syrup>0. else 0.))*(1. if food<1300. and water<1.2 else .55)*(1.-.4*pale())
 		if flu>=.9 and lungs<=0.:
 			lungs=.22
 			events.append(["ill","lungs"])
@@ -273,7 +316,7 @@ func heal(h:float,events:Array):
 			if cures.antibiotic>0.:w.pus-=h*.07
 			w.pus=clampf(w.pus,0.,1.)
 			if was<.3 and w.pus>=.3:events.append(["ill","pus"])
-		if w.pus<.3:w.depth-=h*.011*mend*(1. if food<1500. else .5)*(1.6 if asleep else 1.)*(1.3 if w.band==1 or not open(w) else .8)*(2. if w.get("splint",false) else 1.)*(1.7 if w.get("oil",0.)>0. else 1.)
+		if w.pus<.3:w.depth-=h*.011*mend*(1.-.5*weak())*(1.-.25*pale())*(1. if food<1500. else .5)*(1.6 if asleep else 1.)*(1.3 if w.band==1 or not open(w) else .8)*(2. if w.get("splint",false) else 1.)*(1.7 if w.get("oil",0.)>0. else 1.)
 		if w.get("oil",0.)>0.:w.oil=maxf(0.,w.oil-h)
 		if w.depth<=.03:wounds.remove_at(k)
 
@@ -305,7 +348,7 @@ func suffer(h:float,events:Array):
 			top=drains[k]
 			worst=k
 	if sum>0.:health-=h*sum
-	elif water<2.2 and food<EMPTY-200.:health=minf(1.,health+h*mend*(.024 if asleep else .01))
+	elif water<2.2 and food<EMPTY-200.:health=minf(1.,health+h*mend*(1.-.4*weak())*(.024 if asleep else .01))
 	if health<=0.:
 		health=0.
 		dead=worst if worst!="" else "Yaralar"
@@ -318,7 +361,7 @@ const SPENT:=.02
 # load: weight carried over what is comfortable, 0..1.
 func breathe(dt:float,running:bool,walking:bool,load:=0.):
 	var most=lung_room()
-	if running:breath-=dt/34.*(1.+1.3*load)*(1.+.8*tired_out())/maxf(.25,most)/wind
+	if running:breath-=dt/34.*(1.+1.3*load)*(1.+.8*tired_out())/maxf(.25,most)/wind/(1.-.3*stout())
 	else:breath+=dt/(24. if walking else 13.)*nerve*maxf(.25,most)
 	breath=clampf(breath,0.,most)
 	# One border only: with a second, higher one for running he would hang between the two
@@ -381,6 +424,7 @@ func eat(item:Dictionary,today:float,cooked:=false)->Array:
 	var d=Items.DEF[item.id]
 	var events=[]
 	food=maxf(-150.,food-d.get("kcal",0.)*item.get("size",1.))
+	nourish(item,item.get("size",1.) if not item.has("prot") else 1.)
 	water=maxf(-.4,water-d.get("litres",0.)*item.get("size",1.))
 	var risk=d.get("risk",0.)
 	var bad=d.get("bad",.5)
@@ -405,6 +449,7 @@ func dose(id:String)->bool:
 		"painkiller":cures.painkiller=6.
 		"syrup":cures.syrup=9.
 		"calmer":cures.calm=8.
+		"vitamins":vitamin=minf(1.,vitamin+.14)
 		"charcoal":
 			gut.clear()
 			poison=maxf(0.,poison-.3)
@@ -479,6 +524,14 @@ func troubles()->Array:
 	add.call("thirst",t,["","Susadın","Çok susadın","Susuz kaldın","Susuzluktan ölüyorsun"][t],"Su içmedin ya da çok terledin","Gücün ve nefesin azalır","Su iç")
 	var f=step.call(food,[600.,1300.,2300.]) if reserve>.35 else 4
 	add.call("hunger",f,["","Acıktın","Çok açsın","Açlıktan güçsüzsün","Açlıktan ölüyorsun"][f],"Yemek yemedin","Yavaşlar, daha çok üşürsün","Yemek ye")
+	var g=step.call(1.-protein,[.68,.82,.95])
+	add.call("protein",g,["","Etsiz kaldın","Protein eksikliği","Kasların eriyor"][g],"Günlerdir et, balık, yumurta, bakliyat yok","Az vurur, az taşırsın; yara geç kapanır","Et, balık, yumurta, fasulye, süt")
+	var e=step.call(1.-vitamin,[.7,.84,.95])
+	add.call("vitamin",e,["","Solgunsun","Vitamin eksikliği","İskorbüt"][e],"Günlerdir meyve, sebze, ot yok","Çabuk hastalanır, çabuk yorulursun","Kuşburnu, böğürtlen, lahana, ısırgan, hap")
+	var n2=step.call(75.-kilo,[11.,17.,23.])
+	add.call("thin",n2,["","Zayıfladın","Çok zayıfsın","Bir deri bir kemiksin"][n2],"Uzun süre az yedin","Az taşır, az vurur, çabuk üşürsün","Her gün doyana kadar ye")
+	var n3=step.call(kilo-75.,[16.,25.])
+	add.call("stout",n3,["","Kilo aldın","Çok kilolusun"][n3],"Uzun süre çok yedin, az çalıştın","Koşunca çabuk tıkanırsın","Az ye, çok yürü")
 	var s=step.call(tired,[.72,1.,1.4,1.8])
 	add.call("tired",s,["","Uykun geldi","Yorgunsun","Ayakta uyuyorsun","Bayılmak üzeresin"][s],"Uyumadın","Nefesin çabuk biter","Güvenli, ılık bir yerde uyu")
 	if flu>0.:

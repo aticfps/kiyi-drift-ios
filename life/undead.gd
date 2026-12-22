@@ -1257,7 +1257,7 @@ func indoors():
 
 # --- What the dead still have on them ---------------------------------------------------
 
-const POCKETS:={"thread":2,"candle":1,"rag":9,"paper":7,"lighter":5,"matches":5,"cologne":2,"painkiller":3,"bandage":3,"chocolate":2,"biscuits":2,"flashlight":2,"knife":2,"bottle":4,"gloves":3,"scarf":3,"beanie":2,"cap":3,"rounds":2,"shells":1,"pistol":.35,"letter":1.5}
+const POCKETS:={"thread":2,"candle":1,"rag":9,"paper":7,"lighter":5,"matches":5,"cologne":2,"painkiller":3,"bandage":3,"chocolate":2,"biscuits":2,"flashlight":2,"knife":2,"bottle":4,"gloves":3,"scarf":3,"beanie":2,"cap":3,"rounds":2,"shells":1,"cartridges":.6,"pistol":.35,"revolver":.15,"letter":1.5}
 func body_at(p:Vector2,reach:=1.3):
 	var best=null
 	var floor_=life.house.floor_ if life.house.inside else -1
