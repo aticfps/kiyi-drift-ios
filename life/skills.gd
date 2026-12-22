@@ -34,6 +34,8 @@ const HOW:={"craft":"Farklı şeyler yap, kitap oku","build":"Barınak, masa, oc
 const Recipes=preload("res://life/recipes.gd")
 
 var life
+# How quickly this one learns; life/person.gd.
+var eager:=1.
 # id -> hours
 var hours={}
 # Books that were read to the end, and how far the others are.
@@ -93,7 +95,7 @@ func ease(id:String)->float:
 func practise(id:String,h:float):
 	if h<=0.:return
 	var before=level(id)
-	hours[id]=hours.get(id,0.)+h*(TAUGHT if read.get(id,0.)>=PAGES else 1.)
+	hours[id]=hours.get(id,0.)+h*(TAUGHT if read.get(id,0.)>=PAGES else 1.)*eager
 	if level(id)>before:life.learned(id,level(id))
 
 func worth(recipe:String)->float:

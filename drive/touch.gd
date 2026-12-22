@@ -13,6 +13,7 @@ var stick_id=-1
 var sprint=false
 var game
 var life_screen=preload("res://life/screen.gd").new()
+var maker=preload("res://life/maker.gd").new()
 var chart=preload("res://drive/chart.gd").new()
 # When the saved survivor is, for the menu; empty without one.
 var waiting:=""
@@ -37,6 +38,7 @@ func _ready():
 	font.base_font=ThemeDB.fallback_font
 	font.variation_embolden=.6
 	life_screen.setup(self,game.life)
+	maker.setup(self)
 	add_child(chart)
 	chart.setup(self)
 
@@ -109,7 +111,7 @@ func at(p):
 		if Rect2(size.x-298,16,130,50).has_point(p):return "pixel"
 		if Rect2(size.x-164,16,112,50).has_point(p):return "sound"
 		if mode=="home" and waiting!="" and anew_rect().has_point(p):
-			if sure:return "life_new"
+			if sure:return "maker"
 			sure=true
 			return ""
 		sure=false
@@ -117,7 +119,7 @@ func at(p):
 			for i in SKIPS.size():
 				if skip_rect(i).has_point(p):return SKIPS[i][0]
 		for i in options().size():
-			if menu_rect(i).has_point(p):return options()[i][0]
+			if menu_rect(i).has_point(p):return "maker" if mode=="home" and options()[i][0]=="life" and waiting=="" else options()[i][0]
 	return ""
 
 func _input(e):
@@ -152,6 +154,9 @@ func _input(e):
 	else:return
 	if mode=="map":
 		chart.touch(id,e.position,down,drag)
+		return
+	if mode=="maker":
+		if down and not drag:maker.touch(e.position)
 		return
 	if mode=="foot":
 		foot_input(id,e.position,down,drag)
@@ -419,7 +424,7 @@ func act(at:Vector2,text:String,sub:="",icon=null,col:=TEAL,down:=false):
 		icon.call(at+Vector2(0,-17))
 		y+=9.
 	label(at+Vector2(0,y),text,fit(text,17 if icon==null else 15,78),ink,true)
-	if sub!="":label(at+Vector2(0,y+15),sub,fit(sub,11,72),INK if down else WHITE,true)
+	if sub!="":label(at+Vector2(0,y+15),sub,fit(sub,11,64),INK if down else WHITE,true)
 
 # A small round button with its name under it.
 func small(c:Vector2,text:String,icon:Callable,rim:=RIM):
@@ -451,23 +456,32 @@ func _draw():
 	face()
 	if chart.visible!=chart.wanted:chart.visible=chart.wanted
 
+# Dark behind the words on the left, clear on the right. Strips share their edges and blend
+# between them: overlapping bars showed as lines.
+const WIDTH:=470.
+func backdrop(full:float):
+	for i in ceili((full+366.)/30.):
+		var from=Color(.026,.088,.123,.93*(1.-smoothstep(full,full+(366. if full<300. else 170.),i*30.)))
+		var to=Color(from,.93*(1.-smoothstep(full,full+(366. if full<300. else 170.),i*30.+30.)))
+		draw_polygon(PackedVector2Array([Vector2(i*30,0),Vector2(i*30+30,0),Vector2(i*30+30,size.y),Vector2(i*30,size.y)]),PackedColorArray([from,to,to,from]))
+
 func face():
 	if mode=="map":
 		chart.full()
 		return
 	draw_rain()
 	draw_snow()
+	if mode=="maker":
+		backdrop(WIDTH)
+		maker.draw()
+		return
 	if mode=="foot":
 		foot_draw()
 		return
 	var h=size.y*.5
 	var x=size.x*.5
 	if mode!="drive":
-		# Strips share their edges and blend between them: overlapping bars showed as lines.
-		for i in 18:
-			var from=Color(.026,.088,.123,.93*(1.-smoothstep(168.,534.,i*30.)))
-			var to=Color(from,.93*(1.-smoothstep(168.,534.,i*30.+30.)))
-			draw_polygon(PackedVector2Array([Vector2(i*30,0),Vector2(i*30+30,0),Vector2(i*30+30,size.y),Vector2(i*30,size.y)]),PackedColorArray([from,to,to,from]))
+		backdrop(168.)
 		for q in [[Rect2(size.x-294,22,125,38),"PİKSEL",game.pixel_style],[Rect2(size.x-161,22,112,38),"SES",music]]:
 			var r:Rect2=q[0]
 			glass(r,19)

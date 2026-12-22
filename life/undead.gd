@@ -171,7 +171,7 @@ func count(c:Vector2i)->int:
 		# The place goes back to what it was, one in three days.
 		var back=int((life.time-s[1])/3.)
 		n+=maxi(0,s[0]-back) if s[0]>0 else mini(0,s[0]+back)
-	return maxi(0,roundi(n*many))
+	return maxi(0,roundi(n*many*life.person.k("dead")))
 
 func add(c:Vector2i,n:int):
 	var now=count(c)-crowd(c)+n
@@ -234,7 +234,7 @@ func hear(p:Vector2,reach:float):
 			z.heat=maxf(z.heat,14.)
 			if not z.sees:z.goal=p+Vector2.from_angle(dice.randf()*TAU)*d*.12
 			z.think=maxf(z.think,dice.randf()*.6)
-	if many<=0. or reach<60. or life.haste>200. or called>0. and reach<last_reach*1.5:return
+	if many<=0. or life.person.k("dead")<=0. or reach<60. or life.haste>200. or called>0. and reach<last_reach*1.5:return
 	called=9.
 	last_reach=reach
 	ask=[p,reach,[]]
@@ -331,7 +331,7 @@ func beacon()->float:
 
 # Hours passing: now and then a horde comes by in the dark.
 func hours(h:float):
-	if many<=0. or life.over!="":return
+	if many<=0. or life.person.k("dead")<=0. or life.over!="":return
 	warned=maxf(0.,warned-h*life.HOUR)
 	var p=life.here()
 	if life.haste>30.:arrive(p)
@@ -1195,7 +1195,7 @@ func indoors():
 			var odds=TENANTS.get(house.ways[0].k if not house.ways.is_empty() else "home",.4)*(1. if f==0 else .75)
 			var n=0
 			while n<5 and r.randf()<odds*(1. if n==0 else .5):n+=1
-			here[f]=roundi(n*many)
+			here[f]=roundi(n*many*life.person.k("dead"))
 		var up=0
 		for z in list:
 			if z.home==key and z.floor==f:up+=1

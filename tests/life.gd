@@ -678,6 +678,9 @@ func played(tree:SceneTree):
 	t.test(h.options()[0]==["life","HAYATTA KAL"] and h.waiting=="" and h.options().size()==3,"menu: survive, free, snow")
 	var date=g.kept_time
 	press(h,9,h.menu_rect(0).get_center())
+	t.test(h.mode=="maker" and not s.on,"who he is comes first")
+	h.maker.teach=false
+	press(h,9,h.maker.go_box().get_center())
 	t.test(s.on and h.mode=="foot" and not g.paused and g.walker.active and not g.car.visible and not g.walker.has_car,"a life begins on foot without a car")
 	t.test(s.at in Life.SPOTS and absf(g.climate.time-Life.START)<.01 and L.sample(s.at)[3]>.5,"in the woods on a summer morning")
 	play(g,.5)
@@ -1006,6 +1009,8 @@ func save_tests(g,h,date:float):
 	press(h,9,h.anew_rect().get_center())
 	t.test(h.mode=="home" and h.sure,"starting over asks first")
 	press(h,9,h.anew_rect().get_center())
+	t.test(h.mode=="maker" and not s.on,"and lets one choose anew")
+	press(h,9,h.maker.go_box().get_center())
 	t.test(s.on and s.lives==2 and s.piles.any(func(q):return q.has("who")) and s.skills.level("wood")==0,"and then does it, with someone who knows nothing yet")
 	# Winter clothes for who begins in winter.
 	s.time=19.5

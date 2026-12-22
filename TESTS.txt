@@ -297,6 +297,7 @@ life   PASS a hard blow bursts a tyre
 life   PASS no engine no drive, a missing wheel drags
 life   PASS checks do not touch the player's survivor
 life   PASS menu: survive, free, snow
+life   PASS who he is comes first
 life   PASS a life begins on foot without a car
 life   PASS in the woods on a summer morning
 life   PASS things lie about
@@ -454,6 +455,7 @@ life   PASS once picked up it is no longer told
 life   PASS falling again with nothing does not make him forget them
 life   PASS with a bed of his own he wakes there
 life   PASS starting over asks first
+life   PASS and lets one choose anew
 life   PASS and then does it, with someone who knows nothing yet
 life   PASS who wakes in winter is dressed for it
 wild   PASS every recipe, dish and find is a known thing: []
@@ -897,7 +899,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 135 ms
+map    PASS a sheet of coast is drawn the same twice, 83 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.016
 map    PASS and roads are on it
@@ -915,8 +917,8 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 70 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 36 squares
-map    PASS far from a tower, less at night: 260, 56, 25 m
+map    PASS a new survivor knows nothing but the place he woke at: 33 squares
+map    PASS far from a tower, less at night: 260, 52, 23 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -929,3 +931,42 @@ map    PASS he keeps it when he comes round
 map    PASS another one starts with an empty map
 map    PASS and the free drive's own stays as it was
 map    PASS no map in his sleep
+person PASS twelve trades teach known skills and wear known clothes
+person PASS every good trait has its bad one: 22
+person PASS without a choice an ordinary person in an ordinary world
+person PASS traits cost points and exclude their opposite
+person PASS what gave points stays while they are spent
+person PASS a dearer trade lets the traits bought last go: ["timid"]
+person PASS kept and read again
+person PASS unknown words are left out
+person PASS hunger 759 881 1032 kcal, tiredness 0.52 0.64 0.79
+person PASS in a hard world thirst comes sooner
+person PASS used to the cold, or feeling it
+person PASS cupboards hold 58, 101, 142 things
+person PASS the page shows the person in the place of the car
+person PASS its fields lie side by side on the screen
+person PASS a lumberjack in a red shirt
+person PASS traits by touch
+person PASS skin and hair show at once
+person PASS an easy world
+person PASS without the dead
+person PASS the first steps can be switched off
+person PASS the dice make possible people
+person PASS and back to the menu
+person PASS a life begins with empty hands
+person PASS what the trade taught is there
+person PASS dressed as he was
+person PASS strong, timid, and quick to learn in an easy world
+person PASS no dead anywhere, as he wished
+person PASS an hour counts for more
+person PASS the first step is shown
+person PASS each fits into its two lines
+person PASS it waits until it was done
+person PASS walked
+person PASS ran and picked something up
+person PASS opened the bag and the list of things to make
+person PASS the menu forgets him, the file does not
+person PASS he goes on as who he is
+person PASS the steps can be skipped
+person PASS after death still the same person
+person PASS an old life belongs to an ordinary person

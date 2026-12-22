@@ -279,6 +279,7 @@ func loudness()->float:
 	elif life.low:out=1.2+1.3*v*v*(1.-.5*life.skills.share("sneak")) if v>.15 else 1.
 	if life.doing.has("job"):out=maxf(out,55. if life.doing.do in ["fell","limb","grub","quarry"] else 22.)
 	if life.driving():out=150. if life.cars.driving.on else 40.
+	if not life.doing.has("job") and not life.driving():out*=life.person.k("noise")
 	out=maxf(out,din)
 	# Rain and wind cover it.
 	return out*(1.-.45*game.weather.rain)*(1.-.3*minf(1.,game.weather.gust))

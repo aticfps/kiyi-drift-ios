@@ -104,7 +104,7 @@ func look_out():
 				now[key]=fresh[key]
 				continue
 			var c=Mechanic.find(dice(q[1],61),q[1],q[3])
-			c.trunk=Loot.draw(dice(q[1],62),Loot.CAR,dice(q[1],63).randi_range(0,2),life.time)
+			c.trunk=life.person.portion(Loot.draw(dice(q[1],62),Loot.CAR,dice(q[1],63).randi_range(0,2),life.time),q[1],64)
 			c.seen=life.time
 			now[key]=c
 	fresh=now

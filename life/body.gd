@@ -47,6 +47,13 @@ var cures={"antibiotic":0.,"painkiller":0.,"syrup":0.,"hot":0.,"calm":0.}
 var hours:=0.
 # Below 1 when fear or stress shake him; life/mind.gd sets it.
 var nerve:=1.
+# What kind of body it is; life/person.gd sets these, 1 (hardy: 0) for an ordinary one.
+var appetite:=1.
+var thirst:=1.
+var drowse:=1.
+var mend:=1.
+var wind:=1.
+var hardy:=0.
 var asleep:=false
 var dead:=""
 var rng=RandomNumberGenerator.new()
@@ -101,6 +108,7 @@ func clothes(slot_value:String)->float:
 # Warmth of what is worn, less when wet and when the wind goes through it.
 func warmth(wind:=0.)->float:
 	var clo=0.
+	clo+=hardy
 	for slot in worn:clo+=Items.DEF[worn[slot].id].get("clo",0.)*(1.-.65*worn[slot].get("wet",0.))*(1.-.55*worn[slot].get("hole",0.))
 	return clo*(1.-.42*minf(1.,wind)*(1.-clothes("wind")))
 
@@ -178,13 +186,13 @@ func heat(h:float,around:Dictionary,watts:float):
 	core=clampf(core,24.,43.)
 
 func spend(h:float,watts:float):
-	food+=h*(watts+shiver*SHIVER)*FUEL
+	food+=h*(watts+shiver*SHIVER)*FUEL*appetite
 	if food>EMPTY:
 		reserve=maxf(0.,reserve-(food-EMPTY)/STORE)
 		food=EMPTY
 	elif food<500.:reserve=minf(1.,reserve+.012*h)
-	water+=h*(.045 if asleep else .068)*(1.+.4*fever)
-	if not asleep:tired=minf(2.,tired+h/17.*(1.+.3*clampf((watts-STAND)/300.,0.,1.5)))
+	water+=h*(.045 if asleep else .068)*(1.+.4*fever)*thirst
+	if not asleep:tired=minf(2.,tired+h/17.*drowse*(1.+.3*clampf((watts-STAND)/300.,0.,1.5)))
 
 # How well a night does: poorly when cold, hungry, hurt or ill.
 func rest(h:float,bed:float):
@@ -265,7 +273,7 @@ func heal(h:float,events:Array):
 			if cures.antibiotic>0.:w.pus-=h*.07
 			w.pus=clampf(w.pus,0.,1.)
 			if was<.3 and w.pus>=.3:events.append(["ill","pus"])
-		if w.pus<.3:w.depth-=h*.011*(1. if food<1500. else .5)*(1.6 if asleep else 1.)*(1.3 if w.band==1 or not open(w) else .8)*(2. if w.get("splint",false) else 1.)*(1.7 if w.get("oil",0.)>0. else 1.)
+		if w.pus<.3:w.depth-=h*.011*mend*(1. if food<1500. else .5)*(1.6 if asleep else 1.)*(1.3 if w.band==1 or not open(w) else .8)*(2. if w.get("splint",false) else 1.)*(1.7 if w.get("oil",0.)>0. else 1.)
 		if w.get("oil",0.)>0.:w.oil=maxf(0.,w.oil-h)
 		if w.depth<=.03:wounds.remove_at(k)
 
@@ -297,7 +305,7 @@ func suffer(h:float,events:Array):
 			top=drains[k]
 			worst=k
 	if sum>0.:health-=h*sum
-	elif water<2.2 and food<EMPTY-200.:health=minf(1.,health+h*(.024 if asleep else .01))
+	elif water<2.2 and food<EMPTY-200.:health=minf(1.,health+h*mend*(.024 if asleep else .01))
 	if health<=0.:
 		health=0.
 		dead=worst if worst!="" else "Yaralar"
@@ -310,7 +318,7 @@ const SPENT:=.02
 # load: weight carried over what is comfortable, 0..1.
 func breathe(dt:float,running:bool,walking:bool,load:=0.):
 	var most=lung_room()
-	if running:breath-=dt/34.*(1.+1.3*load)*(1.+.8*tired_out())/maxf(.25,most)
+	if running:breath-=dt/34.*(1.+1.3*load)*(1.+.8*tired_out())/maxf(.25,most)/wind
 	else:breath+=dt/(24. if walking else 13.)*nerve*maxf(.25,most)
 	breath=clampf(breath,0.,most)
 	# One border only: with a second, higher one for running he would hang between the two

@@ -249,8 +249,8 @@ func warm_up():
 	walker.hero.body.scale=Vector3.ONE
 	if not walker.active:walker.hide()
 	life.cool()
-	if hud.mode=="home":veil.hide()
-	pixel.visible=pixel_style and hud.mode!="home"
+	if hud.mode in ["home","maker"]:veil.hide()
+	pixel.visible=pixel_style and not hud.mode in ["home","maker"]
 	fit_resolution()
 
 func place_car(spot:Array):
@@ -373,7 +373,7 @@ func controls():
 
 func _physics_process(dt):
 	if paused:
-		if hud and hud.mode=="home":birds.tick(dt,sim.p)
+		if hud and hud.mode in ["home","maker"]:birds.tick(dt,sim.p)
 		return
 	advance(dt)
 	look_wait-=dt
@@ -710,7 +710,7 @@ func paint():
 	var black=pitch()
 	var sun=Vector3(.22,.31,.53).lerp(NIGHT,black).lerp(Vector3(.95,.97,1.01).lerp(Vector3.ONE,smoothstep(.35,.75,high)),bright)
 	sun+=Vector3(.26,.055,-.075)*(1.-smoothstep(.0,.24,absf(high-.02)))*(1.-.7*climate.cloud)
-	var home=hud!=null and hud.mode=="home"
+	var home=hud!=null and hud.mode in ["home","maker"]
 	var front=0. if home else maxf(weather.storm,climate.cloud*.6)
 	sun*=Vector3.ONE.lerp(Vector3(.6,.665,.745),front)
 	if not home:
@@ -809,6 +809,35 @@ func around_him()->Array:
 func lit():
 	return [scene.mat,life.builds.mat,scene.coast,car.panels.material,scene.settlement.intact,scene.settlement.shelter]+cutaway.lit()+[walker.figure.material]+scene.settlement.damaged+life.lit()
 
+# Outside survival it is always the same man in the orange jacket.
+func dress_driver():
+	life.Person.plain(walker.figure)
+	walker.worn={}
+	walker.wear(walker.DRIVER)
+
+# On the page before a new life: the person himself in the place of the car.
+func show_person():
+	car.hide()
+	# Season and trade decide what he wears.
+	var worn=life.first_clothes()
+	life.person.paint(walker.figure)
+	walker.worn={}
+	walker.wear(life.Items.outfit(worn))
+	var p=sim.p
+	walker.hero.p=p
+	walker.heading=PI*1.06
+	walker.lift=0.
+	walker.show()
+	walker.hero.body.show()
+	walker.motion.stance=""
+	walker.pose()
+	walker.motion.snap()
+	walker.motion.tick(0.)
+	walker.hero.body.reset_physics_interpolation()
+	camera.size=3.3
+	camera.position=L.xyz(p,.86)+camera.basis.z*back-camera.basis.x*2.12
+	jump_camera()
+
 func inspect_car():
 	camera.size=8.2
 	# To the right of the menu, below the calendar.
@@ -837,11 +866,18 @@ func on_action(what:String):
 			if can_walk():change_seat(false)
 		"board":
 			if walker.active and walker.can_board():change_seat(true)
-		"life","life_new":
+		"maker":
+			life.person.clear()
+			paused=true
+			hud.mode="maker"
+			hud.sure=false
+			hud.maker.open()
+		"life","life_new","life_made":
 			snow_start=false
 			paused=false
 			hud.mode="foot"
-			start_life(what=="life_new")
+			start_life(what!="life")
+			if what=="life_made" and hud.maker.teach:life.lesson.begin()
 			scene.drop_stock.call_deferred()
 		"home":
 			life.leave()
@@ -851,6 +887,7 @@ func on_action(what:String):
 			paused=true
 			hud.mode="home"
 			restart(true)
+			dress_driver()
 			car.pose(sim.p,sim.yaw,.42,0.,0.,0.,.01,true)
 			camera.size=7.6
 			camera.position=L.xyz(sim.p,.82)+camera.basis.z*back-Vector3(2.65,0,.35)
@@ -866,6 +903,7 @@ func on_action(what:String):
 		"map":
 			paused=true
 			hud.mode="map"
+			life.lesson.looked=true
 			atlas().look(self)
 			hud.chart.open()
 			# The app may be put away while he reads.
@@ -900,7 +938,7 @@ func on_action(what:String):
 			sound=not sound
 			hud.music=sound
 			save_prefs()
-	pixel.visible=pixel_style and hud.mode!="home"
+	pixel.visible=pixel_style and not hud.mode in ["home","maker"]
 	pixel.material.set_shader_parameter("lines",300. if walker.active else 307.)
 	fit_resolution()
 	pixel.material.set_shader_parameter("hurt",0.)

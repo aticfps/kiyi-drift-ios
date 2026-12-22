@@ -79,7 +79,7 @@ func start_on(sim,pts:PackedVector2Array,at:=2):
 
 # --- Run ------------------------------------------------------------------------------
 
-# PART=world, game, sky, life, wild, undead, farm, craft or map runs one part, so that they can run at the same time.
+# PART=world, game, sky, life, wild, undead, farm, craft, map or person runs one part, so that they can run at the same time.
 func run():
 	var part=OS.get_environment("PART")
 	# Only tests/undead.gd wants the dead to interfere.
@@ -87,7 +87,7 @@ func run():
 	if part in ["","world"]:world_part()
 	if part in ["","game"]:await game_part(true,false)
 	if part in ["","sky"]:await game_part(false,true)
-	for name in ["life","wild","undead","farm","craft","map"]:
+	for name in ["life","wild","undead","farm","craft","map","person"]:
 		if not part in ["",name]:continue
 		# A script that does not load would leave the run hanging.
 		var set=load("res://tests/%s.gd"%name)
@@ -1161,7 +1161,7 @@ func weather_tests(g):
 	g.on_action("home")
 
 func view_tests(g,h):
-	touch(h,9,h.menu_rect(0).get_center(),true)
+	g.on_action("life")
 	g.set_date(15.9999)
 	g.sky(1.)
 	test(g.climate.season()==2 and h.status()[0].begins_with("Kış 1. gün   00:00"),"winter follows autumn")

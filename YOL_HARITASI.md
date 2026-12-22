@@ -111,7 +111,7 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 
 - **15 — Gizlilik ve ev güçlendirme (yapıldı, telefonda henüz denenmedi):** çömelme, fark edilme göstergesi, arkadan sessiz vuruş; bulunan evin kapı ve penceresine tahta çakma, perde, pencereden girip çıkma (zombi de girer).
 - **16 — Ruh hâli (yapıldı, telefonda henüz denenmedi):** panik, stres, can sıkıntısı, mutsuzluk; nişana, uykuya ve dövüşe etkisi, çareleri.
-- **17 — Karakter oluşturma:** meslek, iyi ve kötü özellikler; zorluk ayarı (zombi sayısı, eşya bolluğu) ve öğretici.
+- **17 — Karakter oluşturma (yapıldı, telefonda henüz denenmedi):** meslek, iyi ve kötü özellikler; zorluk ayarı (zombi sayısı, eşya bolluğu) ve öğretici.
 - **18 — Başka insanlar:** hayatta kalanlar; takas, yardım, düşmanlık.
 - **19 — Olaylar:** helikopter, uzaktan gelen büyük sürü, yayılan yangın.
 - **20 — Araç çeşidi:** kamyonet, minibüs, araç çekme.

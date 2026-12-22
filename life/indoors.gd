@@ -663,7 +663,7 @@ func hits_leaf(k:int)->bool:
 # Search one piece of furniture.
 func rummage(k:int):
 	var t=things()[k]
-	var found=Loot.box(t.k,room_kind(k),s.kind,to_world(t.p),floor_,life.time)
+	var found=life.person.portion(Loot.box(t.k,room_kind(k),s.kind,to_world(t.p),floor_,life.time),to_world(t.p),floor_)
 	life.searched[box_key(k)]={"things":found,"day":snappedf(life.time,.01)}
 	return found
 

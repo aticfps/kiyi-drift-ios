@@ -65,7 +65,7 @@ func shaken():
 
 # Whoever has fought much and felled many keeps his head.
 func nerve()->float:
-	return lerpf(1.,.5,life.skills.share("fight"))*lerpf(1.,.72,smoothstep(0.,60.,life.fight.killed))*(.6 if life.body.cures.get("calm",0.)>0. else 1.)
+	return life.person.steady()*lerpf(1.,.5,life.skills.share("fight"))*lerpf(1.,.72,smoothstep(0.,60.,life.fight.killed))*(.6 if life.body.cures.get("calm",0.)>0. else 1.)
 
 func danger()->float:
 	var p=life.here()

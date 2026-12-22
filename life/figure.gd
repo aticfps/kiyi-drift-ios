@@ -104,6 +104,8 @@ const GEAR:=.8
 const SKIN:=.6
 const FACE:=.4
 var tone:=Color("c98f68")
+# Hair to the shoulders.
+var long:=false
 
 var verts:PackedVector3Array
 var normals:PackedVector3Array
@@ -175,6 +177,7 @@ func begin():
 func dress(outfit:Dictionary):
 	begin()
 	head(outfit.get("hat"),outfit.get("coat"))
+	if long:locks()
 	torso(outfit)
 	arms(outfit)
 	legs(outfit)
@@ -314,6 +317,11 @@ func hold(what:String):
 				tube([[Vector3(x,y,-.95),.105,.105,CHEST,CHEST,1.],[Vector3(x,y,.95),.118,.118,CHEST,CHEST,1.]],Color("4d3322"),GEAR,8,Vector3.UP,Vector3.RIGHT,0)
 				for z in [-.95,.95]:tube([[Vector3(x,y,z-.004),.1,.1,CHEST,CHEST,1.],[Vector3(x,y,z+.004),.1,.1,CHEST,CHEST,1.]],Color("c79a63"),GEAR,8,Vector3.UP,Vector3.RIGHT)
 	tool.mesh=finish()
+
+func locks():
+	var c=Color(1,1,1)
+	tube([[Vector3(0,1.4,.085),.062,.022,CHEST,HEAD,.35],[Vector3(0,1.5,.082),.082,.034,HEAD,HEAD,1.],[Vector3(0,1.62,.062),.088,.05,HEAD,HEAD,1.],[Vector3(0,1.74,.05),.08,.07,HEAD,HEAD,1.],[Vector3(0,1.79,.03),.04,.05,HEAD,HEAD,1.]],c,.2,8)
+	for s in [-1.,1.]:tube([[Vector3(.07*s,1.46,.0),.012,.022,HEAD,HEAD,1.],[Vector3(.082*s,1.58,.01),.016,.036,HEAD,HEAD,1.],[Vector3(.074*s,1.73,.01),.018,.05,HEAD,HEAD,1.]],c,.2,6)
 
 func head(hat,coat):
 	tube([[Vector3(0,1.44,.012),.064,.062,CHEST,HEAD,1.],[Vector3(0,1.51,.008),.057,.06,CHEST,HEAD,.45],[Vector3(0,1.59,-.004),.055,.062,HEAD,HEAD,1.]],tone.darkened(.12),SKIN,8,Vector3.RIGHT,Vector3.FORWARD,0)

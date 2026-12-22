@@ -70,7 +70,7 @@ func arms()->Array:
 
 func strength()->float:
 	var b=life.body
-	return b.grip()*lerpf(.45,1.,smoothstep(0.,.35,b.breath/maxf(.2,b.lung_room())))*(1.-.25*b.tired_out())
+	return b.grip()*life.person.k("harm")*lerpf(.45,1.,smoothstep(0.,.35,b.breath/maxf(.2,b.lung_room())))*(1.-.25*b.tired_out())
 
 func strike():
 	if not blow.is_empty() or rest>0.:return
@@ -229,7 +229,7 @@ func fire(way:Vector2,steady:float):
 	life.sound(p,g.loud)
 	game.fx.play_sound(g.sound,.95)
 	game.walker.motion.act("shoot",.3)
-	var spread=g.spread+.07*(1.-steady)+.05*(1.-life.body.grip())+.05*life.body.shiver+.06*life.mind.panic+(.05 if game.walker.going>.5 else 0.)
+	var spread=life.person.k("aim")*(g.spread+.07*(1.-steady)+.05*(1.-life.body.grip())+.05*life.body.shiver+.06*life.mind.panic+(.05 if game.walker.going>.5 else 0.))
 	var base=life.dice.randfn(0.,spread*(1. if g.shots==1 else .5))
 	var kinds={}
 	for k in g.shots:

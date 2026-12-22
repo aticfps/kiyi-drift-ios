@@ -322,6 +322,7 @@ func touch(id:int,p:Vector2,down:bool,drag:bool)->bool:
 	if life.body.asleep:
 		if down and not drag and wake_button().grow(8).has_point(p) and not life.fainted:life.wake()
 		return down and not drag and p.distance_to(Vector2(83,43))>=30
+	if down and not drag and life.lesson.touch(p):return true
 	# A finger that was lifted while the game was paused.
 	if down and not drag and not aim_finger.is_empty() and aim_finger[0]==id:aim_finger=[]
 	if not aim_finger.is_empty() and aim_finger[0]==id:
@@ -462,6 +463,7 @@ func draw():
 	draw_fear()
 	draw_signs()
 	draw_notes()
+	life.lesson.draw()
 	if life.flare>0. or life.works.LIGHTS.keys().any(func(id):return life.has(id)):
 		var on=life.flare>0.
 		var c=torch_button().get_center()

@@ -50,6 +50,7 @@ void fragment(){
 			c=mix(c,hair,brow);
 		}
 		c=mix(c,hair*(.85+.3*fract(sin(dot(floor(rest*140.),vec3(12.99,78.23,37.71)))*43758.55)),grown);
+		if(kind<.3){c=hair*(.8+.4*fract(sin(dot(floor(rest*vec3(150.,40.,150.)),vec3(12.99,78.23,37.71)))*43758.55));grown=1.;}
 		c*=mix(1.,.7,soak*grown);
 	}
 	if(cloth>.5){

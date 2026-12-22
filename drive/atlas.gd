@@ -93,6 +93,7 @@ static func sight(game)->float:
 	# From a tower he looks over the trees.
 	var tower=life.on and life.home.get("kind","")=="tower"
 	if tower:r=260.
+	if life.on:r*=life.person.k("sight")
 	r*=1.-.45*maxf(game.climate.severe,game.weather.snowfall)
 	if life.on and game.walker.active and not tower:r*=1.-.4*life.canopy
 	# At night the lamps show the road and little else.

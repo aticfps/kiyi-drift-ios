@@ -73,6 +73,9 @@ var stations=Stations.new()
 var story=Story.new()
 # What the hands have learned.
 var skills=Skills.new()
+const Person=preload("res://life/person.gd")
+var person=Person.new()
+var lesson=preload("res://life/lesson.gd").new()
 var mind=preload("res://life/mind.gd").new()
 # Hours left in the torch in hand, 0 without one, what it is, and where its flame is.
 var flare:=0.
@@ -138,6 +141,8 @@ func setup(to):
 		part.setup(self)
 	fight.setup(self)
 	skills.setup(self)
+	person.setup(self)
+	lesson.setup(self)
 	mind.setup(self)
 	dice.randomize()
 	if DisplayServer.get_name()!="headless":file="user://life.save"
@@ -216,6 +221,8 @@ func say(text:String,seconds:=4.):
 # fresh: someone new, in the same world. Returns where they stand.
 func enter(fresh:bool)->Vector2:
 	var saved={}
+	# Chosen just now; loading the old life would forget it.
+	var who=person.pack()
 	doing={}
 	resting=false
 	fainted=false
@@ -228,7 +235,9 @@ func enter(fresh:bool)->Vector2:
 		saved=read()
 	on=true
 	if not saved.is_empty():unpack(saved)
-	if fresh or lives==0 or over==Story.GONE:create()
+	if fresh or lives==0 or over==Story.GONE:
+		person.unpack(who)
+		create()
 	elif over!="":revive()
 	since=0.
 	owed=0.
@@ -265,13 +274,14 @@ func blank():
 	builds.clear()
 	house.clear()
 	cars.clear()
-	for part in [wild,hunt,angling,larder,undead,fight,skills,mind,stock,power,story,stations]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,fight,skills,lesson,mind,stock,power,story,stations]:part.clear()
 	upstairs=-1
 
 func leave():
 	if not on:return
 	save()
 	on=false
+	person.clear()
 	haste=1.
 	home={}
 	fires.clear()
@@ -309,25 +319,43 @@ func create():
 	works.cuts={}
 	fight.clear()
 	skills.clear()
+	mind.clear()
+	lesson.clear()
+	person.begin(body,skills)
+	known()
 	story.fresh()
 	undead.list=[]
 	undead.coming=[]
 	undead.siege_day=-1.
 	undead.clock=0.
 	dressed()
+	person.tint(body.worn)
 	fell=Vector2.INF
 	at=SPOTS[dice.randi()%SPOTS.size()]
 	say("Ormanda uyandın. Üstündekilerden başka hiçbir şeyin yok.",8.)
 
 # Clothes for the season wherever he wears none.
 func dressed():
-	var mean=game.climate.mean_air(time)
-	var wear=["tee","jeans","sneakers"]
-	if mean<5.:wear=["sweater","parka","thermal","boots","beanie","gloves"]
-	elif mean<14.:wear=["shirt","jacket","jeans","boots"]
-	for id in wear:
+	for id in season_wear(time):
 		var slot=Items.DEF[id].slot
 		if body.worn.get(slot)==null:body.worn[slot]=Items.make(id)
+
+func season_wear(day:float)->Array:
+	var mean=game.climate.mean_air(day)
+	if mean<5.:return ["sweater","parka","thermal","boots","beanie","gloves"]
+	if mean<14.:return ["shirt","jacket","jeans","boots"]
+	return ["tee","jeans","sneakers"]
+
+# What the one on the page before a new life has on.
+func first_clothes()->Dictionary:
+	var out={}
+	var trade=person.JOBS[person.job][3]
+	for slot in trade:out[slot]=Items.make(trade[slot][0],1,{"tint":trade[slot][1]} if trade[slot][1]!="" else {})
+	for id in ["tee","jeans","sneakers"]:
+		var slot=Items.DEF[id].slot
+		if out.get(slot)==null:out[slot]=Items.make(id)
+	person.tint(out)
+	return out
 
 # Death is not the end of him: the same person comes round the next morning, weak, with
 # everything he has learned and what he wears. His bag lies where he fell.
@@ -340,6 +368,7 @@ func revive():
 	var old=body
 	body=Body.new(dice.randi())
 	body.limit=old.limit
+	known()
 	body.worn=old.worn
 	for slot in body.worn:
 		if body.worn[slot]!=null and body.worn[slot].has("wet"):body.worn[slot].wet=0.
@@ -450,7 +479,7 @@ func pack()->Dictionary:
 	return {"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"home":home,"body":body.pack(),"bag":bag,
 		"fires":fires.list,"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,"wick":wick,
-		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"story":story.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1}
+		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1}
 
 func unpack(from:Dictionary):
 	time=from.time
@@ -485,7 +514,10 @@ func unpack(from:Dictionary):
 	fight.killed=from.get("killed",0)
 	skills.unpack(from.get("skills",{}))
 	if from.has("skills") and not from.skills.has("made"):credit()
+	person.unpack(from.get("person",{}))
+	known()
 	mind.unpack(from.get("mind",{}))
+	lesson.unpack(from.get("lesson",-1))
 	story.unpack(from.get("story",{}))
 	fell=from.get("fell",Vector2.INF)
 	atlas.unpack(from.get("map",{}))
@@ -622,9 +654,14 @@ func watts()->float:
 	var effort=lerpf(Body.STAND,290.,minf(1.,v/2.3)) if v<2.9 else 820.*minf(1.1,v/5.2)
 	return effort*(1.+1.4*clampf(game.walker.climb,0.,.8)+.5*game.walker.sunk+.35*load_share()+.3*Items.burden(bag))
 
+# Body and hands follow from who he is.
+func known():
+	person.shape(body)
+	skills.eager=person.k("learn")
+
 func room()->float:
 	var back=body.worn.get("back")
-	return Items.POCKETS+(Items.DEF[back.id].room if back!=null else 0.)
+	return (Items.POCKETS+(Items.DEF[back.id].room if back!=null else 0.))*person.k("carry")
 
 # 0 when light, 1 at what can just be carried.
 func load_share()->float:
@@ -1454,7 +1491,7 @@ func finish():
 			offers=find_offers()
 		"vault":
 			var o=house.state(arg)
-			if o.get("broken",false) and not o.get("clear",false) and dice.randf()<(.2 if body.worn.get("hands")!=null else .45):
+			if o.get("broken",false) and not o.get("clear",false) and dice.randf()<(.2 if body.worn.get("hands")!=null else .45)*person.k("glass"):
 				body.hurt("leg_l" if dice.randf()<.5 else "arm_r","cut" if dice.randf()<.5 else "scratch",.35)
 				tear_at("leg_l",.05)
 				say("Kırık cam seni kesti",5.)
@@ -1652,6 +1689,8 @@ func take_off(slot:String):
 	dress()
 
 func dress():
+	person.paint(game.walker.figure)
+	game.walker.worn={}
 	game.walker.wear(Items.outfit(body.worn))
 
 func drop(item:Dictionary):
@@ -1776,7 +1815,7 @@ func leave_or_gain(item:Dictionary):
 		leave_at(here()+Vector2(.35,.4),[item])
 
 func open_place(place:Array):
-	var things=Loot.roll(place[0],place[1],time)
+	var things=person.portion(Loot.roll(place[0],place[1],time),place[1],3)
 	searched[key_of(place)]={"things":things,"day":snappedf(time,.01)}
 	if things.is_empty():say("Boş")
 	else:
@@ -2056,6 +2095,7 @@ func step(dt:float,stick:Vector2,quick:bool):
 	hunt.step(dt)
 	fight.step(dt)
 	mind.feel(dt)
+	lesson.step(dt)
 	angling.step(dt)
 	if over!="":return
 	if doing.has("job"):works.step(dt)

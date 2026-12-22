@@ -451,7 +451,7 @@ func hours_of(what:String,arg)->float:
 		"drill":return DRILL_HOURS
 		"grub":return (.35+.5*fell_hours(arg[2]))/sqrt(maxf(1.,power("axe")))
 		"mechanic":return life.cars.hours_of(arg)
-		"read":return 1./life.body.grip()
+		"read":return 1./life.body.grip()/life.person.reads()
 		"enjoy":return life.mind.PASTIME[arg.id][0]*life.body.grip()
 		"dig":return .3/maxf(1.,power("spade"))
 		"quarry":return .3
@@ -496,7 +496,7 @@ func start(what:String,arg,text:String):
 	again=0
 	var job=JOBS[what]
 	var hours=hours_of(what,arg)/life.body.grip()*(life.skills.ease(Skills.skill_of(what,arg)) if Skills.JOB.has(what) else 1.)
-	if not what in ["read","enjoy"]:hours*=life.mind.slack()
+	if not what in ["read","enjoy"]:hours*=life.mind.slack()*life.person.k("work")
 	var secs=2.4+9.5*sqrt(hours)
 	var m=game.walker.motion
 	life.doing={"do":what,"arg":arg,"text":text,"secs":secs,"left":secs,"job":true,"pace":maxf(1.,hours*life.HOUR/secs),"watts":job[2],"beat":0.,"every":job[3]}
