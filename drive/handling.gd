@@ -21,6 +21,12 @@ var corners:=[0.,0.,0.,0.]
 # True while a damaged engine misfires this step; read by sound and smoke.
 var misfire:=false
 var energy:=0.
+# Life left in each headlight and tail light, left then right, how far a knocked
+# headlight points off (radians), and the lamps that broke in this step.
+var lamps:=[1.,1.]
+var tails:=[1.,1.]
+var lamp_bend:=[0.,0.]
+var smashed:=[]
 var struck:=Vector3.ZERO
 var winter:=0.
 # Storm snow lying on top, 0..1 (world/weather.gd).
@@ -122,6 +128,20 @@ func close_solids()->Array:
 	return around
 
 
+# Lamps sit in the corners: glass near the point of impact cracks first, a hard hit
+# reaches across the whole front. A cracked headlight is also knocked out of line.
+func knock_lamps():
+	var force=2.1*sqrt(energy)
+	var spread=1.05+1.1*energy
+	for i in 2:
+		var side=-1. if i==0 else 1.
+		for set in [[lamps,Vector2(.62*side,-2.35)],[tails,Vector2(.64*side,2.32)]]:
+			var harm=force*(1.-smoothstep(.2,spread,point.distance_to(set[1])))
+			if harm<=.02 or set[0][i]<=.25:continue
+			set[0][i]=maxf(0.,set[0][i]-harm)
+			if set[0][i]<=.25:smashed.append(set[1])
+			elif set[0]==lamps:lamp_bend[i]=clampf(lamp_bend[i]+side*harm*.34,-.3,.3)
+
 func reset(start:Vector2,angle:float):
 	pack.clear()
 	powder=0.
@@ -131,6 +151,10 @@ func reset(start:Vector2,angle:float):
 	side_acc=0.
 	p=start
 	damage=0.
+	lamps=[1.,1.]
+	tails=[1.,1.]
+	lamp_bend=[0.,0.]
+	smashed=[]
 	engine=0.
 	pull=0.
 	corners=[0.,0.,0.,0.]
@@ -342,6 +366,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		p+=n*(-2.44-depth)
 		v-=n*minf(0.,v.dot(n))*1.08
 	struck=Vector3.ZERO
+	smashed=[]
 	for obj in close_solids():
 		var reach=obj.z+BODY.y+CORNER
 		if abs(obj.x-p.x)>reach or abs(obj.y-p.y)>reach:continue
@@ -382,6 +407,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		pull=clampf(pull+energy*point.x*.21,-.18,.18)
 		var corner=(0 if point.y<0. else 2)+(1 if point.x>0. else 0)
 		corners[corner]=minf(1.,corners[corner]+energy*.9)
+		knock_lamps()
 	if landed>7.:
 		# Hard landings bend the suspension a little everywhere.
 		var jolt=minf(.25,(landed-7.)*.04)

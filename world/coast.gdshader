@@ -14,8 +14,7 @@ uniform vec2 track_corner=vec2(9999.);
 varying vec3 pos;
 varying vec3 norm;
 uniform vec3 daylight=vec3(1.);
-uniform vec3 lamp=vec3(0.);
-uniform vec2 heading=vec2(0.,-1.);
+#include "res://world/beams.gdshaderinc"
 uniform vec4 flash=vec4(0.);
 uniform float winter=0.;
 uniform float fresh=0.;
@@ -152,11 +151,14 @@ void fragment(){
 				float ring=abs(length(fract(cell)-.5)-age*.45);
 				sheen+=vec3(.35)*(1.-smoothstep(.018,.054,ring))*(1.-age)*rain;
 			}
-			vec2 delta=p-lamp.xz;
-			float along=dot(delta,heading);
-			float lateral=abs(dot(delta,vec2(-heading.y,heading.x)));
-			float reflection=(1.-smoothstep(.1,1.3,abs(lateral-.72)))*smoothstep(1.8,3.,along)*(1.-smoothstep(4.,12.,along));
-			sheen+=vec3(1.,.81,.51)*reflection*(1.-daylight.r);
+			// Each working headlight leaves its own streak on standing water.
+			for(int i=0;i<2;i++){
+				vec2 delta=p-beam_at[i].xz;
+				float along=dot(delta,beam_to[i].xy);
+				float lateral=abs(dot(delta,vec2(-beam_to[i].y,beam_to[i].x)));
+				float streak=(1.-smoothstep(.1,.8,lateral))*smoothstep(.2,1.4,along)*(1.-smoothstep(3.,12.,along));
+				sheen+=vec3(1.,.81,.51)*streak*min(beam_at[i].w,1.)*.8*dark;
+			}
 			land=mix(land,sheen,.72*pool);
 		}
 	}
@@ -219,15 +221,12 @@ void fragment(){
 	ALBEDO=col;
 }
 void light(){
-	vec2 rel=pos.xz-lamp.xz;
-	float ahead=dot(heading,rel);
-	float width=abs(dot(vec2(-heading.y,heading.x),rel));
-	float beam=(1.-smoothstep(7.,20.,ahead))*smoothstep(.2,2.,ahead)*(1.-smoothstep(.95+.18*ahead,2.+.38*ahead,width));
-	vec3 lighting=daylight+vec3(1.,.87,.62)*(beam+.23*(1.-smoothstep(1.,6.,length(rel))))*(1.-daylight.r);
+	vec3 lighting=daylight;
 	if(flash.w>0.)lighting+=vec3(1.45,.69,.22)*flash.w*(1.-smoothstep(.28,3.1,distance(pos,flash.xyz)));
 	float ndl=dot(NORMAL,LIGHT);
 	float br=clamp(.987+(ndl-.692)*.77,.46,1.18);
 	vec3 shade=mix(vec3(.252,.258,.336),vec3(.37,.485,.68),smoothstep(264.,322.,chill+winter*117.+fresh*75.));
 	vec3 shadow=mix(shade,vec3(1.025,1.,.955),ATTENUATION);
 	DIFFUSE_LIGHT+=br*shadow*lighting;
+	if(dark>.001)DIFFUSE_LIGHT+=beams(pos,norm,1.);
 }

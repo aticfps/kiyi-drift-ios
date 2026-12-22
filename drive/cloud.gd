@@ -256,8 +256,10 @@ func draw_puffs():
 	shadow.visible_instance_count=shade
 	smoke.visible_instance_count=i
 
-func set_light(sun:Vector3):
+func set_light(sun:Vector3,lights):
 	if smoke.mesh:
+		lights.feed(smoke.mesh.material)
+		lights.feed(ruts)
 		smoke.mesh.material.set_shader_parameter("daylight",sun)
 		ruts.set_shader_parameter("daylight",sun)
 

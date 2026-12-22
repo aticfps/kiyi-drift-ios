@@ -114,6 +114,7 @@ func game_part():
 	weather_tests(g)
 	atmosphere_tests(g)
 	view_tests(g,h)
+	lamp_tests(g,h)
 	dust_tests(g)
 	g.hud=null
 	g.queue_free()
@@ -194,6 +195,93 @@ func generator_tests():
 	var high=spot(func(q):return L.snow(q,0.)>.9,Vector2.ZERO,40.,120)
 	var valley=spot(func(q):return L.snow(q,0.)<.01 and L.snow(q,1.)>.9 and L.dist(q)>5.,Vector2.ZERO,40.,120)
 	test(high!=Vector2.INF and valley!=Vector2.INF,"snow on the heights, winter brings it down")
+
+# --- Night and lamps ------------------------------------------------------------------
+
+# Drives the car into one obstacle and returns the handling model after the crash.
+# side: where the obstacle meets the car, -1 left .. 1 right; gas -1 backs into it.
+func crash_into(side:float,speed:float,gas:=1.):
+	var sim=Handling.new()
+	var start=kind_spot(L.GRASS)
+	sim.reset(start,0.)
+	var ahead=Vector2.UP*signf(gas)
+	sim.v=ahead*speed
+	sim.surfaces=[Vector3(start.x+side*.75,start.y+ahead.y*3.6,.35)]
+	sim.indexed=-1
+	for i in 90:
+		sim.step(1./120.,0.,0.,false)
+		if sim.energy>0.:break
+	return sim
+
+func lamp_tests(g,h):
+	var Lights=preload("res://drive/lights.gd")
+	var left=crash_into(-1.,9.)
+	test(left.lamps[0]<=.25 and left.lamps[1]>.75 and left.smashed.size()==1,"a hit on the left corner breaks the left headlight only")
+	var right=crash_into(1.,9.)
+	test(right.lamps[1]<=.25 and right.lamps[0]>.75,"a hit on the right corner breaks the right headlight only")
+	var hard=crash_into(0.,19.)
+	test(hard.lamps[0]<=.25 and hard.lamps[1]<=.25 and hard.tails==[1.,1.],"a hard frontal crash breaks both headlights, not the tail lights")
+	var tap=crash_into(0.,4.)
+	print("Lamps left ",left.lamps," hard ",hard.lamps," tap ",tap.lamps," ",tap.lamp_bend)
+	test(tap.lamps[0]>.25 and tap.lamps[1]>.25,"a light tap leaves both headlights working")
+	var back=crash_into(-1.,8.,-1.)
+	test(back.tails[0]<=.25 and back.lamps==[1.,1.],"backing into something breaks a tail light")
+	hard.reset(hard.p,0.)
+	test(hard.lamps==[1.,1.] and hard.lamp_bend==[0.,0.],"mending the car mends its lamps")
+	var dips=0
+	for i in 600:
+		if Lights.output(.4,i/60.,0.)<.1:dips+=1
+	test(Lights.output(.2,3.,0.)==0. and Lights.output(1.,3.,0.)==1. and dips>5 and dips<300,"a cracked headlight flickers, a broken one is dark")
+	# The view: pitch dark at midnight, one lamp gone, the switch, the torch.
+	var kept=[g.cycle,g.sim.lamps.duplicate(),g.lights.state,g.sim.yaw,h.mode]
+	h.mode="drive"
+	h.size=Vector2(896,414)
+	g.cycle=.75
+	g.weather.lightning=0.
+	g.sim.lamps=[0.,1.]
+	g.lights.state=1
+	g.paint()
+	var day=g.scene.coast.get_shader_parameter("daylight")
+	test(day.x<.05 and day.y<.05 and g.lights.dark>.9,"the middle of the night is pitch dark")
+	test(g.lights.at[0].w==0. and g.lights.at[1].w>.5 and g.lights.lens.x==-1. and g.lights.lens.y>.5,"only the working headlight shines")
+	var ahead=Vector2.UP.rotated(g.sim.yaw)
+	g.lights.stops.fill(99.)
+	var post=g.sim.p+ahead*12.+ahead.orthogonal()*-.62
+	g.lights.block(1,Vector3(post.x,post.y,.5))
+	var shaded=0
+	for k in range(96,192):
+		if g.lights.stops[k]<12.:shaded+=1
+	test(shaded>2 and shaded<30,"an obstacle shades only its own part of a beam")
+	var same=true
+	for turn in 8:
+		g.sim.yaw=turn*TAU/8.
+		g.sim.lamps=[1.,1.]
+		g.lights.gathered=Vector2(1e9,1e9)
+		g.lights.tick(0.,g)
+		var quick=g.lights.stops.duplicate()
+		g.lights.stops.fill(99.)
+		for i in 2:
+			for disc in g.scene.solids_near(g.sim.p,54.):g.lights.block(i,disc)
+		if quick!=g.lights.stops:same=false
+	test(same,"skipping squares outside the beams changes no shadow")
+	g.sim.lamps=[0.,1.]
+	touch(h,3,h.positions().gas,true)
+	touch(h,4,h.lights_rect().get_center(),true)
+	touch(h,4,h.lights_rect().get_center(),false)
+	test(g.lights.state==2 and h.throttle==1.,"the light switch changes the beam without lifting the throttle")
+	touch(h,3,h.positions().gas,false)
+	g.lights.cycle()
+	g.paint()
+	test(g.lights.state==0 and g.lights.at[1].w==0.,"headlights can be switched off")
+	g.cycle=.25
+	g.paint()
+	test(g.lights.dark<.05,"no lamp work by day")
+	g.cycle=kept[0]
+	g.sim.lamps=kept[1]
+	g.lights.state=kept[2]
+	g.sim.yaw=kept[3]
+	h.mode=kept[4]
+	g.paint()
 
 # --- Handling -------------------------------------------------------------------------
 

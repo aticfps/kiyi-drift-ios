@@ -1,0 +1,200 @@
+extends RefCounted
+# Headlights, tail lights and the walker's torch at night. The shaders light the ground
+# and objects (world/beams.gdshaderinc); this script says where each lamp is, how healthy
+# it is, and what stands in its way. Obstacles are the same discs the car collides with,
+# so a house or a trunk throws a shadow without another shadow pass.
+const L=preload("res://world/land.gd")
+const BINS:=96
+# Lens positions in the car's frame, left and right.
+# Each lamp looks slightly to its own side, so two pools show near the car.
+const SPLAY:=.075
+const FRONT=[Vector2(-.62,-2.37),Vector2(.62,-2.37)]
+const REAR=[Vector2(-.64,2.36),Vector2(.64,2.36)]
+const LENS_HEIGHT:=.78
+# Reach, half width per metre, rise per metre, height lit above the axis.
+const LOW=[27.,.46,.0,.25]
+const HIGH=[42.,.34,.03,.8]
+const TORCH=[14.,.5,.0,.8]
+const HALOGEN=Vector3(1.,.83,.56)
+const HAND=Vector3(.86,.94,1.)
+const RED=Vector3(1.,.1,.06)
+enum {OFF,LOW_BEAM,HIGH_BEAM}
+
+var state:=LOW_BEAM
+var torch:=true
+var dark:=0.
+var at=PackedVector4Array()
+var to=PackedVector4Array()
+var lift=PackedVector4Array()
+var tint=PackedVector3Array()
+var glow_at=PackedVector4Array()
+var glow_tint=PackedVector4Array()
+var glow_to=PackedVector4Array()
+# What each lens shows on the car itself: front left, front right, tail left, tail right.
+var lens:=Vector4.ZERO
+var stops=PackedFloat32Array()
+var strip:Image
+var texture:ImageTexture
+var clock:=0.
+var gathered:=Vector2(1e9,1e9)
+var gathered_version:=-1
+# Obstacles near the lamps in 8 m squares: [middle, discs]. A square outside a beam is
+# passed over whole; a town centre has over a thousand discs in range.
+const SQUARE:=8.
+var squares:Array=[]
+
+func _init():
+	for list in [at,to,lift]:list.resize(3)
+	tint=PackedVector3Array([HALOGEN,HALOGEN,HAND])
+	for list in [glow_at,glow_tint,glow_to]:list.resize(4)
+	stops.resize(BINS*3)
+	stops.fill(99.)
+	strip=Image.create_from_data(BINS,3,false,Image.FORMAT_RF,stops.to_byte_array())
+	texture=ImageTexture.create_from_image(strip)
+
+func cycle():
+	state={LOW_BEAM:HIGH_BEAM,HIGH_BEAM:OFF,OFF:LOW_BEAM}[state]
+
+# Brightness of a headlight with this much life left. A cracked one is weak and its
+# loose bulb cuts out now and then; below a quarter it is gone.
+static func output(health:float,time:float,seed:float)->float:
+	if health<=.25:return 0.
+	if health>=.75:return lerpf(.86,1.,(health-.75)*4.)
+	var weak=lerpf(.34,.72,(health-.25)*2.)
+	var shiver=sin(time*23.+seed*9.)*sin(time*7.3+seed*4.)+.55*sin(time*1.7+seed)
+	return weak*(.08 if shiver>1.02-.35*(1.-health) else 1.)
+
+# Feeds one beam. Returns whether it is lit at all.
+func aim_beam(i:int,p:Vector2,y:float,dir:Vector2,shape:Array,power:float,slope:float):
+	at[i]=Vector4(p.x,y,p.y,power)
+	to[i]=Vector4(dir.x,dir.y,shape[0],shape[1])
+	lift[i]=Vector4(slope+shape[2],shape[3],0.,0.)
+
+func set_glow(i:int,p:Vector3,power:float,col:Vector3,radius:float,dir:=Vector2.ZERO):
+	glow_at[i]=Vector4(p.x,p.y,p.z,power)
+	glow_tint[i]=Vector4(col.x,col.y,col.z,radius)
+	glow_to[i]=Vector4(dir.x,dir.y,0. if dir==Vector2.ZERO else 1.,0.)
+
+func tick(dt:float,game):
+	clock+=dt
+	var sim=game.sim
+	var on_foot=game.walker.active
+	var ahead=Vector2.UP.rotated(sim.yaw)
+	var slope=tan(game.car.tilt)
+	var y=game.car.position.y+LENS_HEIGHT
+	var shape=HIGH if state==HIGH_BEAM else LOW
+	var on=0. if state==OFF else 1.
+	for i in 2:
+		var power=on*output(sim.lamps[i],clock,float(i)*3.1)
+		lens[i]=power if sim.lamps[i]>.25 else -1.
+		var p=sim.p+FRONT[i].rotated(sim.yaw)
+		# A knocked lamp points off to its own side and at the ground.
+		var bent=sim.lamp_bend[i]
+		var bent_shape=shape if bent==0. else [shape[0]*(1.-.45*absf(bent)),shape[1],shape[2]-.05*absf(bent),shape[3]]
+		aim_beam(i,p,y+slope*2.37,ahead.rotated(bent+(SPLAY if i==1 else -SPLAY)),bent_shape,power*(1.7 if state==HIGH_BEAM else 1.45),slope)
+	# Brake and reverse only light with someone at the wheel.
+	var pressed=not on_foot and (game.braking or (game.gas<0. and sim.forward_speed>.5))
+	var backing=not on_foot and game.gas<0. and sim.forward_speed<=.5
+	for i in 2:
+		var alive=sim.tails[i]>.25
+		var power=(1. if pressed else .36*on) if alive else 0.
+		lens[i+2]=power if alive else -1.
+		var p=sim.p+(REAR[i]+Vector2(0,.12)).rotated(sim.yaw)
+		set_glow(i,Vector3(p.x,y-slope*2.36,p.y),power*2.6,RED,6.5 if pressed else 5.,-ahead)
+	var back=sim.p+Vector2(0,2.5).rotated(sim.yaw)
+	set_glow(2,Vector3(back.x,y,back.y),1.4 if backing and maxf(sim.tails[0],sim.tails[1])>.25 else 0.,Vector3(1.,.95,.84),7.5,-ahead)
+	# The walker, or the cabin's own faint light: just enough to find yourself.
+	var self_at=game.walker.hero.p if on_foot else sim.p
+	set_glow(3,L.xyz(self_at,1.1),.62 if on_foot else .12,Vector3(.8,.87,1.),2.9 if on_foot else 3.6)
+	var facing=game.walker.hero.aim if on_foot else Vector2.UP
+	var hand=self_at+facing*.42
+	aim_beam(2,hand,L.y(self_at)+1.02,facing,TORCH,1.5 if on_foot and torch else 0.,0.)
+	if dark>.001:shade(game,on_foot)
+
+# Marks, for every direction of every lit beam, how far the light gets.
+func shade(game,on_foot:bool):
+	var eye=game.walker.hero.p if on_foot else game.sim.p
+	if gathered.distance_squared_to(eye)>100. or gathered_version!=game.scene.version:
+		gathered=eye
+		gathered_version=game.scene.version
+		sort_out(game.scene.solids_near(eye,54.) if game.sim.streamed() else [])
+	stops.fill(99.)
+	var extra=[]
+	if on_foot:
+		var axis=Vector2.UP.rotated(game.sim.yaw)
+		var hero=game.walker.hero.p
+		extra=[[Vector3(hero.x,hero.y,.27),0,1]]
+		for k in [-1.4,0.,1.4]:
+			var q=game.sim.p+axis*k
+			extra.append([Vector3(q.x,q.y,.9),2,2])
+	for i in 3:
+		if at[i].w<=.001:continue
+		var dir=to[i]
+		for square in squares:
+			var dx=square[0].x-at[i].x
+			var dz=square[0].y-at[i].z
+			var ahead=dx*dir.x+dz*dir.y
+			if ahead<-6.7 or ahead>dir.z+6.7:continue
+			if absf(-dx*dir.y+dz*dir.x)>maxf(ahead,0.)*dir.w+8.:continue
+			for disc in square[1]:block(i,disc)
+		for e in extra:
+			if i>=e[1] and i<=e[2]:block(i,e[0])
+	strip.set_data(BINS,3,false,Image.FORMAT_RF,stops.to_byte_array())
+	texture.update(strip)
+
+func sort_out(discs:Array):
+	var cells={}
+	for disc in discs:
+		var cell=Vector2i(floori(disc.x/SQUARE),floori(disc.y/SQUARE))
+		var list=cells.get(cell)
+		if list==null:
+			list=[]
+			cells[cell]=list
+		list.append(disc)
+	squares.clear()
+	for cell in cells:squares.append([(Vector2(cell)+Vector2(.5,.5))*SQUARE,cells[cell]])
+
+func block(i:int,disc:Vector3):
+	var dx=disc.x-at[i].x
+	var dz=disc.y-at[i].z
+	var dir=to[i]
+	var ahead=dx*dir.x+dz*dir.y
+	if ahead<=.1 or ahead>dir.z:return
+	var across=-dx*dir.y+dz*dir.x
+	var width=ahead*dir.w+.12
+	if absf(across)-disc.z>width:return
+	var a=clampi(roundi((((across-disc.z)/width)*.5+.5)*BINS),0,BINS)
+	var b=clampi(roundi((((across+disc.z)/width)*.5+.5)*BINS),0,BINS)
+	if a==b:
+		if disc.z<.1:return
+		b=mini(a+1,BINS)
+	var row=i*BINS
+	for k in range(row+a,row+b):
+		if stops[k]>ahead:stops[k]=ahead
+
+# Whether a point is in a lit beam, for rain and snow drawn over the view. 0..1.
+func lit(x:float,z:float)->float:
+	var best=0.
+	for i in 3:
+		var power=at[i].w
+		if power<=.001:continue
+		var dir=to[i]
+		var dx=x-at[i].x
+		var dz=z-at[i].z
+		var ahead=dx*dir.x+dz*dir.y
+		if ahead<.2 or ahead>dir.z:continue
+		var t=absf(-dx*dir.y+dz*dir.x)/(ahead*dir.w+.12)
+		if t<1.:best=maxf(best,power*(1.-t)*(1.-ahead/dir.z)*1.6)
+	return minf(best,1.)
+
+func feed(material:ShaderMaterial):
+	material.set_shader_parameter("dark",dark)
+	if dark<=.001:return
+	material.set_shader_parameter("beam_at",at)
+	material.set_shader_parameter("beam_to",to)
+	material.set_shader_parameter("beam_lift",lift)
+	material.set_shader_parameter("beam_tint",tint)
+	material.set_shader_parameter("beam_stop",texture)
+	material.set_shader_parameter("glow_at",glow_at)
+	material.set_shader_parameter("glow_tint",glow_tint)
+	material.set_shader_parameter("glow_to",glow_to)

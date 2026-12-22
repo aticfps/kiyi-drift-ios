@@ -12,6 +12,9 @@ uniform float snow_on=0.;
 varying vec3 paint;
 varying float facing;
 varying vec3 rest;
+// Lamp glass: 1 and 2 front left and right, 3 and 4 at the back; 0 is bodywork.
+varying float glass;
+uniform vec4 lens=vec4(0.);
 
 vec4 dent(vec3 p){
 	vec3 shift=vec3(0.);
@@ -37,6 +40,9 @@ vec4 dent(vec3 p){
 
 void vertex(){
 	paint=COLOR.rgb;
+	glass=0.;
+	if(distance(paint,vec3(1.,.961,.808))<.03)glass=VERTEX.x<0.?1.:2.;
+	else if(distance(paint,vec3(.863,.212,.137))<.03 && VERTEX.z>2.)glass=VERTEX.x<0.?3.:4.;
 	if(dents>0){
 		vec4 a=dent(CUSTOM0.xyz);
 		vec4 b=dent(CUSTOM1.xyz);
@@ -58,6 +64,18 @@ void fragment(){
 		float drift=.5+.5*sin(rest.x*3.1+rest.z*2.3);
 		float cover=smoothstep(.48,.78,facing+.25*snow_on+.15*drift)*smoothstep(grain*.85,grain*.85+.15,snow_on*1.25);
 		c=mix(c,vec3(.88,.92,.98)*(.94+.06*grain),cover);
+	}
+	if(glass>.5){
+		int which=int(glass+.5)-1;
+		float on=lens[which];
+		// Broken glass is a dark socket with a few bright splinters.
+		if(on<-.5){
+			vec3 chip=floor(rest*26.);
+			c=vec3(.085,.08,.085)+vec3(.42)*step(.86,fract(sin(dot(chip,vec3(12.99,78.23,37.71)))*43758.55));
+		}else{
+			c*=which<2?1.:.72;
+			EMISSION=(which<2?vec3(1.,.9,.68):vec3(1.,.09,.05))*max(on,0.)*(.35+.65*dark);
+		}
 	}
 	ALBEDO=c;
 }

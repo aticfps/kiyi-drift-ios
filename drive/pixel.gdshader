@@ -3,6 +3,8 @@ render_mode unshaded;
 uniform sampler2D frame : hint_screen_texture, filter_linear, repeat_disable;
 uniform float lines=286.;
 uniform float hurt=0.;
+// Lift of the shadows toward blue; let go of on a pitch dark night.
+uniform float lift=1.;
 uniform vec3 haze=vec3(.8,.84,.9);
 // Fixed 80-colour palette as a 32x32x32 lookup (blue slices side by side, green down).
 uniform sampler2D palette:filter_nearest,repeat_disable;
@@ -27,7 +29,7 @@ void fragment(){
 	}
 	float l=dot(col,vec3(.24,.66,.1));
 	col=mix(vec3(l),col,1.09);
-	col=col*vec3(1.05,1.,.96)+vec3(.024,.034,.081)*(1.-smoothstep(.04,.53,l));
+	col=col*vec3(1.05,1.,.96)+vec3(.024,.034,.081)*lift*(1.-smoothstep(.04,.53,l));
 	// Far edge of the view fades into a thin haze for depth.
 	col=mix(col,haze,.16*smoothstep(-.15,-1.,p.y));
 	col*=1.-.162*dot(p,p);

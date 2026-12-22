@@ -53,9 +53,25 @@ func positions():
 func exit_rect():
 	return Rect2(size.x-131,74,70,40)
 
+# Light switch beside the speed panel: low beam, high beam, off.
+func lights_rect():
+	return Rect2(263,22,66,43)
+
+func torch_rect():
+	return Rect2(325,22,66,42)
+
+# A lamp with its rays, seen from the side; dead rays are left out.
+func lamp_icon(p:Vector2,col:Color,rays:int,rise:=0.):
+	draw_arc(p,6.5,-PI*.5,PI*.5,12,col,2.2,true)
+	draw_line(p+Vector2(0,-6.5),p+Vector2(0,6.5),col,2.2)
+	for i in rays:
+		var y=(i-(rays-1)*.5)*4.6
+		draw_line(p+Vector2(9.5,y),p+Vector2(16,y+rise),col,1.8,true)
+
 func at(p):
 	if mode=="drive":
 		if p.distance_to(Vector2(83,43))<=27:return "pause"
+		if lights_rect().grow(4).has_point(p):return "lights"
 		if game.can_walk() and exit_rect().has_point(p):return "leave"
 		for k in positions():
 			var d=p-positions()[k]
@@ -73,6 +89,7 @@ func _input(e):
 			if e.keycode==KEY_ESCAPE and mode in ["drive","foot","pause"]:action.emit("play" if mode=="pause" else "pause")
 			if mode=="foot" and e.keycode in [KEY_E,KEY_ENTER] and game.walker.can_board():action.emit("board")
 			if mode=="drive" and e.keycode==KEY_E and game.can_walk():action.emit("leave")
+			if e.keycode==KEY_F and mode in ["drive","foot"]:action.emit("lights" if mode=="drive" else "torch")
 		elif e.keycode==KEY_ENTER and mode not in ["drive","foot"]:action.emit(options()[0][0])
 		return
 	var id=1000
@@ -133,6 +150,18 @@ func snow_flakes()->int:
 
 # Falling snow is drawn flat over the view. Flakes stay put in the world as the camera
 # moves, sway in the wind and fall at three depths. In pixel view they snap to the grid.
+# Screen to ground for the orthographic view: origin and the step per pixel in x and y.
+func ground_map()->Array:
+	var c=game.camera
+	var floor_y=game.aim.y+.6
+	var spot=func(p:Vector2)->Vector2:
+		var from=c.project_ray_origin(p)
+		var dir=c.project_ray_normal(p)
+		var q=from+dir*((floor_y-from.y)/dir.y)
+		return Vector2(q.x,q.z)
+	var o=spot.call(Vector2.ZERO)
+	return [o,(spot.call(Vector2(100,0))-o)*.01,(spot.call(Vector2(0,100))-o)*.01]
+
 func draw_snow():
 	var count=snow_flakes()
 	if count==0:return
@@ -141,7 +170,9 @@ func draw_snow():
 	var eye=game.weather.travel*size.y
 	var texel=0.
 	if game.pixel.visible:texel=size.y/game.pixel.material.get_shader_parameter("lines")
-	var glow=.55+.45*(1.-game.night())
+	var night_blind=game.pitch()
+	var glow=(.55+.45*(1.-game.night()))*(1.-.8*night_blind)
+	var ground=ground_map() if night_blind>.02 else []
 	var drift=game.weather.drift*70.*scale_px
 	for i in count:
 		var layer=FLAKE_LAYERS[i%3]
@@ -151,6 +182,10 @@ func draw_snow():
 		var x0=fposmod(i*149.81+drift*layer[3]+sway-eye.x*layer[0],size.x+24.)-12.
 		var y0=fposmod(i*57.17+t*fall-eye.y*layer[0],size.y+24.)-12.
 		var col=Color(1.,1.,1.,layer[2]*(.75+.25*seed))*Color(glow,glow,glow*1.04,1.)
+		if not ground.is_empty():
+			var q=ground[0]+ground[1]*x0+ground[2]*y0
+			var hit=game.lights.lit(q.x,q.y)*night_blind
+			if hit>.02:col=col.lerp(Color(1.,.95,.84,col.a),hit)
 		if texel>0.:
 			var side=texel*[1.,2.,2. if seed<.6 else 3.][i%3]
 			draw_rect(Rect2(Vector2(floorf(x0/texel),floorf(y0/texel))*texel,Vector2(side,side)),col)
@@ -174,7 +209,10 @@ func draw_rain():
 	var scale_px=size.y/720.
 	var eye=w.travel*size.y
 	var texel=size.y/game.pixel.material.get_shader_parameter("lines") if game.pixel.visible else 1.
-	var light=.54+.46*(1.-game.night())
+	var night_blind=game.pitch()
+	var light=(.54+.46*(1.-game.night()))*(1.-.86*night_blind)
+	var ground=ground_map() if night_blind>.02 else []
+	var bright=PackedVector2Array()
 	for layer in 3:
 		var lines=PackedVector2Array()
 		lines.resize(count*2)
@@ -189,7 +227,11 @@ func draw_rain():
 			var end=a+Vector2(.32*w.wind.x*(1.+w.gust),1.)*length_px
 			lines[i*2]=(a/texel).floor()*texel
 			lines[i*2+1]=(end/texel).floor()*texel
+			if not ground.is_empty():
+				var q=ground[0]+ground[1]*x+ground[2]*y
+				if game.lights.lit(q.x,q.y)*night_blind>.12:bright.append_array([lines[i*2],lines[i*2+1]])
 		draw_multiline(lines,Color(.76*light,.87*light,light,.28+.095*layer),maxf(1.,scale_px*(.86+layer*.29)))
+	if not bright.is_empty():draw_multiline(bright,Color(1.,.93,.78,.5),maxf(1.,scale_px*1.2))
 
 func _draw():
 	if not game:return
@@ -244,6 +286,15 @@ func _draw():
 	var rev=clampf((sim.rpm-sim.IDLE)/(sim.REDLINE-sim.IDLE),0.,1.)
 	draw_rect(Rect2(130,60,113,2),Color("55646b"))
 	draw_rect(Rect2(130,60,113*rev,2),GOLD if rev>.86 else WHITE)
+	var lamps=lights_rect()
+	var state=game.lights.state
+	box(lamps,DARK)
+	lamp_icon(lamps.position+Vector2(20,16),WHITE if state==1 else (TEAL if state==2 else Color("55646b")),0 if state==0 else 3,2.4 if state==1 else 0.)
+	label(lamps.position+Vector2(27,37),["KAPALI","KISA","UZUN"][state],10,GOLD if state>0 else Color("8b979c"),true)
+	# One dot per headlight: whole, cracked, gone.
+	for i in 2:
+		var life=game.sim.lamps[i]
+		draw_circle(lamps.position+Vector2(56,14+i*13),3.6,TEAL if life>=.75 else (GOLD if life>.25 else Color("e2482f")),true,-1,true)
 	box(Rect2(size.x-261,22,200,43),DARK)
 	label(Vector2(size.x-161,40),game.L.region(game.sim.p)+"  /  "+game.seasons[game.season],12,WHITE,true)
 	label(Vector2(size.x-161,56),"Serbest sürüş",12,GOLD,true)
@@ -279,6 +330,9 @@ func foot_input(id,p,down,dragged):
 		if p.distance_to(Vector2(83,43))<30:
 			action.emit("pause")
 			return
+		if torch_rect().grow(4).has_point(p):
+			action.emit("torch")
+			return
 		if p.x<size.x*.48 and stick_id<0:
 			stick_id=id
 			stick_center=p if p.distance_to(Vector2(136,size.y-91))>75 else Vector2(136,size.y-91)
@@ -296,6 +350,10 @@ func foot_draw():
 	box(Rect2(117,22,200,42),DARK)
 	label(Vector2(129,40),game.L.region(a.hero.p),12)
 	label(Vector2(129,56),"YAYA",11,GOLD)
+	var hand=torch_rect()
+	box(hand,DARK)
+	lamp_icon(hand.position+Vector2(25,15),WHITE if game.lights.torch else Color("55646b"),3 if game.lights.torch else 0)
+	label(hand.position+Vector2(33,37),"FENER",10,GOLD if game.lights.torch else Color("8b979c"),true)
 	var head=c.unproject_position(game.L.xyz(a.hero.p,2.07))
 	draw_colored_polygon(PackedVector2Array([head+Vector2(-5,-6),head+Vector2(5,-6),head]),TEAL)
 	var point=c.unproject_position(game.L.xyz(a.car_pos,1.4))

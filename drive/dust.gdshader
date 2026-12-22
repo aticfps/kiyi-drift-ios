@@ -2,9 +2,14 @@ shader_type spatial;
 render_mode cull_disabled, unshaded, depth_draw_never;
 uniform sampler2D tex : filter_linear_mipmap;
 uniform vec3 daylight=vec3(1.);
+#include "res://world/beams.gdshaderinc"
 varying vec4 data;
+varying vec3 lit;
 void vertex(){
 	data=COLOR;
+	// Bright enough to read by day and dusk, black at night except in the lamps.
+	lit=mix(daylight,vec3(1.),.3*smoothstep(.02,.3,daylight.g));
+	if(dark>.001)lit+=beams(MODEL_MATRIX[3].xyz,vec3(0.,1.,0.),1.)*.8;
 	MODELVIEW_MATRIX=VIEW_MATRIX*mat4(INV_VIEW_MATRIX[0]*length(MODEL_MATRIX[0].xyz),INV_VIEW_MATRIX[1]*length(MODEL_MATRIX[1].xyz),INV_VIEW_MATRIX[2],MODEL_MATRIX[3]);
 }
 void fragment(){
@@ -16,6 +21,6 @@ void fragment(){
 	vec3 powder=mix(vec3(.53,.647,.78),vec3(1.03,1.065,1.14),puff.r);
 	vec3 smoke=mix(vec3(.16,.155,.16),vec3(.47,.45,.44),puff.r);
 	// 0..0.5 blends sand and spray, 0.62 is engine smoke, 1 encodes powder, all in one draw call.
-	ALBEDO=data.g>.75 ? powder*(.25+.75*daylight) : (data.g>.55 ? smoke*(.35+.65*daylight) : mix(sand,spray,data.g*2.)*daylight);
+	ALBEDO=data.g>.75 ? powder*lit : (data.g>.55 ? smoke*lit : mix(sand,spray,data.g*2.)*lit);
 	ALPHA=clamp((puff.g+.21*puff.b)*data.a*1.28,0.,1.);
 }

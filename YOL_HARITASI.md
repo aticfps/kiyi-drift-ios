@@ -1,0 +1,106 @@
+# Kıyı Drift · Yol haritası
+
+22 Aralık 2026. Oyuncunun hedefi: Project Zomboid tarzında, mobilde oynanan, daha kapsamlı bir hayatta kalma oyunu. Sıfırdan başlanır; araba ve şehir bulmak zordur.
+
+Bu dosya **ne yapacağız ve hangi sırayla** sorusunun cevabıdır. O anki teknik durum `DEVIR.md` içindedir. Sırayı ve açık kararları oyuncu değiştirebilir.
+
+## Kurallar
+
+- Bir seferde tek güncelleme. Bitmeden sonrakine geçilmez, araya giren fikirler doğru güncellemeye yazılır.
+- Her güncelleme tek başına oynanabilir olur ve ayrı bir TestFlight sürümüyle telefonda denenir. Main ve TestFlight için her seferinde oyuncunun onayı alınır.
+- Çevrimdışı ve tek oyunculu. Dünya sonsuz ve aynı tohumdan hep aynı çıkar.
+- Serbest sürüş menüde kalır. Hayatta kalma ayrı bir seçenek olur.
+- Telefonda akıcılık her güncellemede yeniden ölçülür.
+- "Dünya aşamalarındaki zombi, silah, açlık, envanter yok" kuralı kalktı. Bunlar kendi güncellemesinde gelir, daha önce değil.
+
+## Hazır olanlar
+
+Sonsuz dünya, kasabalar, yollar, köprüler, kırsal; sürüş fiziği ve hasar; yağmur, kar, sis, gök gürültüsü; yürüme; zifiri gece, ayrı ayrı kırılan farlar ve el feneri.
+
+## Sıra
+
+### 1. Zaman, mevsim ve hava  ← öneri: buradan başla
+
+Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırada.
+
+- Uzun gün. Bugün bir gün 5 dakika ve her gün mevsim değişiyor. Öneri: bir gün 60 dakika, bir mevsim 8 gün.
+- Gece uzunluğu mevsime göre değişir: yazın kısa, kışın uzun.
+- Gerçek sıcaklık (°C): mevsim, saat, yükseklik, rüzgâr ve yağış birlikte belirler.
+- Kar biyoma göre değil mevsime göre yağar. Yazın hiçbir yerde kar olmaz. Kışın her yere yağabilir, dağda daha çok birikir. İlkbahar ve sonbahar yağmurlu geçer.
+- Şiddetli fırtına: önce belirtisi görülür, sonra vurur. Görüş kapanır, araba ve yaya savrulur, ağaç ve direk devrilir, yol kapanabilir.
+- Biten iş: bir yıl hızlandırılmış oynatıldığında yazın kar sıfır, kışın her bölgede kar görülür. Saat ve mevsim kaydedilir.
+
+### 2. Karakter ve beden
+
+- Gerçekçi oranlı insan modeli; yürüme, koşma, yorulma, üşüme ve yaralı duruşu.
+- Beden ısısı, ıslaklık ve kıyafet. Üşüyen karakter yavaşlar, elleri titrer; aşırı sıcakta su kaybeder.
+- Açlık, susuzluk, yorgunluk, uyku.
+- Hastalık: soğuk algınlığı, zatürre, bozuk yemekten zehirlenme, yara iltihabı. Her birinin nedeni, belirtisi ve çaresi olur.
+- Kayıt sistemi: karakter, eşyalar ve dünyada değişen her şey.
+- Biten iş: kışın gece dışarıda kıyafetsiz kalan karakter hastalanır, ateş ve kuru kıyafetle toparlanır.
+
+### 3. İlk gün
+
+- Arabasız ve eşyasız, ormanda başlanır.
+- Ağaç kesme, taş ve dal toplama, çanta, ağırlık.
+- Taş balta, bıçak, meşale; ateş yakma ve basit barınak.
+- Kesilen ağaç kesik kalır, zamanla yenisi büyür.
+- Biten iş: hiç eşyası olmayan oyuncu ilk geceyi kendi ateşinin başında atlatabilir.
+
+### 4. İnşaat
+
+- Çit, duvar, kapı, çatı, ev; en sonunda sur ve kule.
+- Zor ve yavaş: çok malzeme, doğru alet ve zaman ister. Fırtına ve hasar yapıyı yıpratır, onarım gerekir.
+- Biten iş: oyuncu malzemesini kendi topladığı kapalı bir evde uyuyabilir, ev ısıyı tutar.
+
+### 5. Gerçekçi dünya
+
+- Şehirler az, birbirinden uzak ve çok daha büyük. Bugün en büyüğü yaklaşık 370 m ve en yakın yerleşim ortalama 860 m ötede.
+- Bitişik binalar, yoğun merkez, seyrek kenar mahalle, gerçek oranlar.
+- İçine girilen ve aranan binalar: oda, mobilya, eşya.
+- Bina modelleri ve biyomlar baştan elden geçer: sık orman, bataklık, bozkır, yüksek dağ.
+- Biten iş: bir şehir yürüyerek en az 15 dakikada geçilir, her sokakta girilebilen bina vardır.
+
+### 6. Araba
+
+- Çoğu araç hurda. Çalışır araç nadir.
+- Akü, yakıt, yağ, su, lastik, kayış; her parça ayrı bozulur ve ayrı onarılır.
+- Motor çalıştırma, soğukta marş almama, farın aküyü bitirmesi.
+- Biten iş: sıfırdan bir arabayı parçalarını bulup çalıştırmak saatler süren bir hedeftir.
+
+### 7. Av ve balık
+
+- Geyik, tavşan, domuz, kurt, kuş; iz sürme ve kaçma davranışı.
+- Olta, tuzak, ok ve yay. Balık mevsime, saate ve suya göre değişir.
+- Yüzme, pişirme, tuzlama ve kurutma.
+
+### 8. Zombiler
+
+- Ses ve ışığa gelirler: motor, far, ateş, balta sesi. Gece daha tehlikeli.
+- Sürüler, kuşatma, kapı ve sur kırma.
+- Yakın dövüş, az sayıda silah, yorgunluk ve yaralanma.
+- Daha önce silinen çatışma kodu `b22cfa8` commit'inde duruyor, fikir olarak bakılabilir.
+
+### 9. Derinlik
+
+- Tarım, hayvancılık, jeneratör, telsiz, beceri seviyeleri ve hikâye.
+
+## İstek nereye gitti
+
+| İstek | Güncelleme |
+|---|---|
+| Zifiri gece, farlar | Yapıldı |
+| Uzun gün, mevsim, kar, fırtına | 1 |
+| Sıcak ve soğuk zorluğu, hastalık, karakter modeli | 2 |
+| Sıfırdan başlama, ağaç kesme | 3 |
+| Ev, çit, sur | 4 |
+| Gerçekçi şehir, bina ve biyom | 5 |
+| Araba bulma ve çalıştırma zorluğu | 6 |
+| Av, balık | 7 |
+| Zombiler | 8 |
+
+## Açık kararlar
+
+- Gün ve mevsim uzunluğu. Öneri: 60 dakika ve 8 gün.
+- Ölünce ne olur. Öneri: Zomboid gibi karakter gider, dünya ve yaptıkların kalır.
+- "Gerçekçi" görünüm. Öneri: piksel tarz kalır; oranlar, ayrıntı ve hareket gerçekçi olur. Tarz tümden değişirse önceki çizimlerin çoğu yeniden yapılır.

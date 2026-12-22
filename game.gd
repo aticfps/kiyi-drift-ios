@@ -49,6 +49,7 @@ var call_timer=.8
 var fx=preload("res://drive/effects.gd").new()
 var shake=0.
 var parts=[]
+var lights=preload("res://drive/lights.gd").new()
 var meter=preload("res://drive/meter.gd").new()
 
 func player(sample,vol):
@@ -324,13 +325,10 @@ func _physics_process(dt):
 		shake=.26*sqrt(sim.energy)
 		if sim.hit>6.:
 			var impact=L.xyz(sim.p+sim.point.rotated(sim.yaw),.83)
-			for i in mini(20,int(sim.hit*1.15)):
-				var part=parts[i]
-				part[0].position=impact
-				part[0].show()
-				part[0].reset_physics_interpolation()
-				part[1]=Vector3(randf_range(-4,4),randf_range(1.,5.),randf_range(-4,4))+Vector3(sim.v.x,0,sim.v.y)*.3
-				part[2]=randf_range(.65,1.45)
+			scatter_parts(impact,mini(20,int(sim.hit*1.15)))
+		for lamp in sim.smashed:
+			scatter_parts(L.xyz(sim.p+lamp.rotated(sim.yaw),.8),7)
+			fx.play_sound("shards",.2,1.35)
 	for part in parts:
 		if part[2]<=0.:continue
 		part[2]-=dt
@@ -373,6 +371,17 @@ func _physics_process(dt):
 	if preview and "trace" in args and Engine.get_physics_frames()%60==0:
 		print("%.2f | %6.2f,%6.2f | %.2f speed %.1f angle %.2f slip %.2f" % [sim.elapsed,sim.p.x,sim.p.y,L.dist(sim.p),sim.v.length(),sim.yaw,sim.slip])
 	
+
+var next_part:=0
+func scatter_parts(from:Vector3,count:int):
+	for i in count:
+		var part=parts[next_part]
+		next_part=(next_part+1)%parts.size()
+		part[0].position=from
+		part[0].show()
+		part[0].reset_physics_interpolation()
+		part[1]=Vector3(randf_range(-4,4),randf_range(1.,5.),randf_range(-4,4))+Vector3(sim.v.x,0,sim.v.y)*.3
+		part[2]=randf_range(.65,1.45)
 
 func _process(dt):
 	if paused:meter.pause()
@@ -451,6 +460,10 @@ func snowfall()->float:
 func night()->float:
 	return 1.-smoothstep(-.3,.05,sin(cycle*TAU))
 
+# 0 until dusk has gone, 1 in the middle of the night when nothing can be made out.
+func pitch()->float:
+	return 1.-smoothstep(-.56,-.2,sin(cycle*TAU))
+
 func jump_camera():
 	eye_from=camera.position
 	eye_to=camera.position
@@ -490,16 +503,23 @@ func place_camera(fraction:=-1.):
 	eye_shown=eye
 
 # Shader inputs only change what is drawn, so they are sent once per rendered frame.
+const NIGHT:=Vector3(.012,.017,.03)
 func paint():
 	var noon=sin(cycle*TAU)
 	var bright=smoothstep(-.38,.34,noon)
-	var sun=Vector3(.22,.31,.53).lerp(Vector3(1.,1.,1.),bright)
+	# Dusk is blue; after it only shapes against the sky are left.
+	var black=pitch()
+	var sun=Vector3(.22,.31,.53).lerp(NIGHT,black).lerp(Vector3(1.,1.,1.),bright)
 	sun+=Vector3(.26,.055,-.075)*(1.-smoothstep(.0,.4,absf(noon)))
 	var home=hud!=null and hud.mode=="home"
 	var front=0. if home else weather.storm
 	sun*=Vector3.ONE.lerp(Vector3(.57,.67,.8),front)
 	sun+=Vector3(.62,.71,.87)*weather.lightning
-	if home:sun=Vector3.ONE
+	if home:
+		sun=Vector3.ONE
+		black=0.
+	lights.dark=clampf(1.-maxf(sun.x,sun.y),0.,1.)
+	lights.tick(0. if paused else get_process_delta_time(),self)
 	veil.visible=not home and weather.mist>.018
 	if veil.visible:
 		veil.material.set_shader_parameter("anchor",Vector2(aim.x,aim.z))
@@ -507,20 +527,24 @@ func paint():
 		veil.material.set_shader_parameter("span",Vector2(screen.x/maxf(1.,screen.y),1.25)*camera.size)
 		veil.material.set_shader_parameter("density",weather.mist)
 		veil.material.set_shader_parameter("drift",weather.drift)
-		veil.material.set_shader_parameter("tint",Vector3(.79,.86,.91)*sun+Vector3(.035,.047,.055))
+		veil.material.set_shader_parameter("tint",Vector3(.79,.86,.91)*sun+Vector3(.035,.047,.055)*(1.-.85*black))
 	scene.mat.set_shader_parameter("breeze",Vector2(weather.clock,weather.wind.x*(.18+weather.gust)))
 	scene.coast.set_shader_parameter("rain",weather.rain)
 	scene.coast.set_shader_parameter("wetness",weather.wetness)
 	car.panels.material.set_shader_parameter("snow_on",car_snow)
-	dust.set_light(sun)
+	dust.set_light(sun,lights)
+	pixel.material.set_shader_parameter("lift",1.-.8*black)
 	pixel.material.set_shader_parameter("haze",Vector3(.78,.83,.92)*sun)
 	for m in lit():
 		m.set_shader_parameter("daylight",sun)
-		m.set_shader_parameter("lamp",L.xyz(sim.p))
-		m.set_shader_parameter("heading",Vector2.UP.rotated(sim.yaw))
+		lights.feed(m)
 		m.set_shader_parameter("winter",sim.winter)
 		m.set_shader_parameter("fresh",weather.fresh)
 		m.set_shader_parameter("fall",leaves)
+	# The driver knows where the car is: its body keeps a hint of light of its own.
+	var hint=.42 if paused and not home else .1
+	car.panels.material.set_shader_parameter("daylight",sun.max(Vector3(.86,.93,1.1)*hint))
+	car.panels.material.set_shader_parameter("lens",lights.lens)
 
 func lit():
 	return [scene.mat,scene.coast,car.panels.material,scene.settlement.intact]+scene.settlement.damaged
@@ -530,6 +554,13 @@ func inspect_car():
 	camera.position=L.xyz(sim.p,.8)+camera.basis.z*53.-Vector3(2.8,0,0)
 	jump_camera()
 func on_action(what:String):
+	# Switches that must not lift the fingers off the pedals.
+	if what=="lights" or what=="torch":
+		if what=="lights":lights.cycle()
+		else:lights.torch=not lights.torch
+		fx.play_sound("panel",.05,2.6)
+		hud.queue_redraw()
+		return
 	hud.reset_input()
 	if what=="restart" and walker.active:what="board"
 	match what:

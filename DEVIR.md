@@ -2,10 +2,12 @@
 
 ## ŞU ANKİ DURUM (en güncel; önce bunu oku)
 
+- **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 16 TestFlight’ta aktif.** 22 Aralık 2026 saat 02.28’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #14](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50921564820), `macos-26`, tek deneme. Kaynak `main` dalındaki `d581808`; 1–8. aşamaların hepsi içinde. Build 16'yı tekrar gönderme, sonraki numara 17.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 199 kontrol geçti (Build 16'da 189), `FAILURES=0`.
+- **Godot 4.8** ile 213 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için iki yarıyı aynı anda çalıştır: `PART=world` ve `PART=game`.
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
+- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi (aşağıda), `YOL_HARITASI.md`.
 - **Build 16'dan sonra main'de, TestFlight'a henüz gönderilmedi:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
 
@@ -13,7 +15,17 @@
 
 1. **Build 17 (onay gerekir).** Gelince oyuncudan ilk dakikanın "en uzun" değerini tekrar iste. Build 16'da 231 ms idi.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
-3. **Sonra.** Yeni bölge seçimi yapılmadı, oyuncuya sor.
+3. **Sonra.** `YOL_HARITASI.md` sırası. Öneri 1. güncellemeden (zaman, mevsim, hava) başlamak; oyuncunun onayını ve dosyanın sonundaki açık kararların cevabını bekle.
+
+### Zifiri gece ve farlar
+
+- **Gece:** `game.pitch()` alacakaranlıktan sonra 0'dan 1'e çıkar, `NIGHT` neredeyse siyah. `pixel.gdshader` içindeki `lift` gece karanlık tonları yükseltmeyi bırakır. Kar, yağmur, duman ve toz da kararır, yalnız ışığın içinde parlar. Gün hâlâ 5 dakika (uzatma 1. güncellemede).
+- **`drive/lights.gd` (`game.lights`):** sol far, sağ far ve yayanın feneri üç ayrı huzme. Her huzme 96 yöne bölünür, her yönde ilk engele uzaklık `beam_stop` dokusuna yazılır. Engeller arabanın çarptığı disklerin aynısı, bu yüzden evler ve ağaçlar gölge yapar. Disklerin yüksekliği yok: alçak bir engel de arkasını karartır.
+- **`world/beams.gdshaderinc`:** bütün ışıklı gölgelendiriciler bunu kullanır. Yeni bir ışıklı malzeme eklersen `lights.feed(malzeme)` çağır. Gündüz `dark` 0 olur, hiçbiri çalışmaz; gündüz görüntüsü eski sürümle piksel piksel aynı (merkez ve dağ).
+- **Lambalar:** `sim.lamps`, `sim.tails` (1 sağlam, 0,75 altı çatlak ve titrek, 0,25 altı kırık), `sim.lamp_bend` çarpık far. `knock_lamps` çarpma noktasına yakın lambayı kırar. Sert önden çarpma ikisini birden kırar. Onarım hepsini düzeltir. Park, fren ve geri vites lambaları var.
+- **Arayüz:** hız kutusunun yanında KISA, UZUN, KAPALI düğmesi (F tuşu) ve iki far için birer nokta: yeşil sağlam, sarı çatlak, kırmızı kırık. Düğme gaza basan parmağı bırakmaz. Yayada FENER düğmesi.
+- **Maliyet:** gece kare başına işlemcide ~0,17 ms (orman) ile ~0,28 ms (yoğun merkez), masaüstünde ölçüldü. Telefonun GPU'sundaki yükü ölçülmedi, Build 17'de gece yoğun merkezde "KARE SÜRESİ" değerlerine bak.
+- Akü, yakıt ve motor çalıştırma yok (6. güncelleme).
 
 ### Küçük kusurlar (8. aşamadan sonra)
 
@@ -76,7 +88,7 @@
 - `Civic` kamu yapılarından sonra parselleri ayırıyor. Aynı türden en fazla bir okul, pazar ve sağlık bahçesi tahliye sahnesi alıyor. Konutların önündeki aile sahnesi sokak mobilyasıyla aynı yeri paylaşmıyor.
 - Kader ağırlıkları korundu. Düzenli tahliyede daha az araç, panikte açık bagajlar, kuşatmada barikat ve kalaslar, yangın odağında is, alçak sel bölgelerinde çamur izleri, doğanın geri aldığı yerlerde sarmaşık, yarım inşaatta beton iskelet ve vinç, gizemli kasabalarda az yıpranma ve sessiz sokaklar var. Kurak bölgelerde sel eleniyor.
 - 1453 tohumu için örnek dünya koordinatları (x, z). Benzin (-2501, -4911), düğün (-4955, -790), okul (-4656, -2865), aile (5191, 2430), köprü (-11393, -5785), sağlık (-4774, -2950), pazar (-4762, -3027), piknik (-4775, -2858), tren (-4862, -2977), kamp (-2706, 6248). Tohum değişirse `tests/check.gd` içindeki sabit örnekleri yenile.
-- Her aşamada kurallar: araştır, doğrudan kodla, gerçek motor görüntüsü al (öncesi/sonrası), test et, bu notu güncelle. Zombi/düşman/silah/görev/açlık/envanter yok. Yeni nesnelerin çarpışması olsun. Oyuncuyla kısa Türkçe konuş.
+- Her aşamada kurallar: araştır, doğrudan kodla, gerçek motor görüntüsü al (öncesi/sonrası), test et, bu notu güncelle. Yeni nesnelerin çarpışması olsun. Oyuncuyla kısa Türkçe konuş.
 
 ### Bilinen kusurlar ve düzeltilmesi gerekenler
 
@@ -105,7 +117,7 @@
 
 ## Oyuncunun yönü ve sonraki adım
 
-Çevrimdışı, tek oyunculu, yatay iOS oyunu. Hedef açık dünya sandbox hayatta kalma. Şu anda yalnızca sonsuz dünyanın bölgeleri ve atmosferi geliştiriliyor. Süre baskısı istenmiyor. Oyuncu zombi kıyametini ileride düşünüyor. Şimdilik zombi, çatışma, görev veya hikâye ekleme. Araçtan inme ve serbest yürüyüş korunacak.
+Çevrimdışı, tek oyunculu, yatay iOS oyunu. Hedef açık dünya sandbox hayatta kalma. Şu anda yalnızca sonsuz dünyanın bölgeleri ve atmosferi geliştiriliyor. Süre baskısı istenmiyor. Yeni hedef ve sıra `YOL_HARITASI.md` içinde. Araçtan inme ve serbest yürüyüş korunacak.
 
 8. aşamada mevcut sürüş ve dünya davranışını koru. Özellikle iPhone XS Max’te yoğun merkezlerde ve yeni parçalar yüklenirken kare süresi, takılma ve bellek kullanımını kontrol et. Araç ve yaya geçişlerini, kar altında çatıları ve mahalleye dönüldüğünde aynı yıpranmanın oluştuğunu karşılaştır. Sonraki bölge için henüz karar verilmedi. Rize yamaçları, Kars taş köyleri ve Muğla marinaları yalnızca fikir.
 
