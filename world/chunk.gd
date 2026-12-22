@@ -423,29 +423,53 @@ func clear(q:Vector2,min_road:float)->bool:
 static func thicket(p:Vector2)->float:
 	return smoothstep(-.3,.22,L.n_pool.get_noise_2dv(p*.55+Vector2(913.,-271.)))
 
-# Which tree likes this place: [kind, sort, share of the full height].
-func species(s:PackedFloat32Array)->Array:
+# Which tree likes this place: [kind, sort, share of the full height]. Every wood has kinds
+# that are at home in it: the shares drift over a few hundred metres.
+func species(p:Vector2,s:PackedFloat32Array)->Array:
 	var chill=s[2]
+	var F=Flora
+	var many=[]
+	var water=minf(s[1],s[10])
+	if s[4]>.3:many=[[.26,F.DEAD,0,.7],[.3,F.BROAD,F.WILLOW,.72],[.32,F.BROAD,F.ALDER,.8],[.16,F.BROAD,F.BIRCH,.8]]
+	elif s[6]>.5:
+		many=[[.34,F.PINE,F.JUNIPER,.55],[.16,F.BROAD,F.OAK,.55],[.2,F.BROAD,F.FRUIT,.5],[.14,F.BROAD,0,.48],[.12,F.PINE,F.RED_PINE,.7],[.05,F.DEAD,0,.6]]
+		if chill<215.:many.append([.3,F.BROAD,F.OLIVE,.55])
+	else:
+		var cold=smoothstep(238.,282.,chill)
+		var warm=1.-smoothstep(196.,232.,chill)
+		var mild=maxf(0.,1.-cold-warm)
+		var damp=smoothstep(.55,.95,s[3])
+		var sea=1.-smoothstep(120.,320.,s[1])
+		many=[
+			[cold*.46+mild*.1,F.PINE,0,1.05],[cold*.26+mild*.05,F.PINE,F.FIR,1.15],
+			[cold*.1+mild*.07,F.BROAD,F.BIRCH,.88],[cold*.08+mild*.02,F.BROAD,F.ROWAN,.6],
+			[(1.-absf(chill-262.)/26.)*(.3+.5*s[9])*.6,F.PINE,F.CEDAR,1.],
+			[warm*.36+mild*.03,F.PINE,F.RED_PINE,1.],[warm*(.05+.2*sea),F.PINE,F.STONE_PINE,.95],
+			[warm*.14*(1.-damp*.7),F.BROAD,F.OLIVE,.55],[warm*.09,F.PINE,F.CYPRESS,1.05],
+			[warm*.1+mild*(.2+.1*(1.-damp)),F.BROAD,F.OAK,1.],[mild*.36*damp,F.BROAD,F.BEECH,1.15],
+			[mild*.15,F.BROAD,F.MAPLE,.88],[mild*.15+warm*.07,F.BROAD,0,.86],[(mild+warm)*.05*(1.-damp*.6),F.BROAD,F.FRUIT,.5],
+			[.018,F.DEAD,0,.85]]
+		# Along lakes and pools, and in rows by the fields.
+		if water<60. and chill<275.:many.append_array([[.16,F.BROAD,F.WILLOW,.95],[.12,F.BROAD,F.POPLAR,.95],[.2,F.BROAD,F.ALDER,.8],[.13*(1.-cold),F.BROAD,F.PLANE,1.1]])
+		if s[5]>.4:many.append_array([[.8,F.BROAD,F.POPLAR,1.1],[.3,F.BROAD,F.FRUIT,.5],[.25,F.BROAD,F.OAK,.95]])
+	var sum=0.
+	for row in many:
+		if row[0]<=0.:continue
+		var home=L.n_pool.get_noise_2dv(p*.13+Vector2(row[2]*371.,row[1]*-211.+77.))
+		row[0]*=lerpf(.18,2.3,smoothstep(-.3,.42,home))
+		sum+=row[0]
+	var roll=rng.randf()*sum
+	for row in many:
+		if row[0]<=0.:continue
+		roll-=row[0]
+		if roll<=0.:return row.slice(1)
+	return many[0].slice(1)
+
+# For streets, squares and gardens.
+func garden_tree(chill:float)->Array:
 	var roll=rng.randf()
-	if s[4]>.3:
-		if roll<.34:return [Flora.DEAD,0,.7]
-		if roll<.7:return [Flora.BROAD,Flora.WILLOW,.72]
-		return [Flora.BROAD,Flora.BIRCH,.8]
-	if s[6]>.5:return [Flora.BROAD,0,.48] if roll<.7 else [Flora.PINE,Flora.RED_PINE,.7]
-	# Along lakes and pools, and in rows by the fields.
-	if s[1]<60. and s[1]>14. and roll<.4 and chill<275.:return [Flora.BROAD,Flora.WILLOW if roll<.2 else Flora.POPLAR,.95]
-	if s[5]>.4 and roll<.6:return [Flora.BROAD,Flora.POPLAR,1.1]
-	roll=rng.randf()
-	var cold=smoothstep(238.,282.,chill)
-	var warm=1.-smoothstep(196.,232.,chill)
-	if roll<cold*.92:return [Flora.PINE,0,1.] if rng.randf()<.8 else [Flora.BROAD,Flora.BIRCH,.85]
-	if rng.randf()<warm*.8:return [Flora.PINE,Flora.RED_PINE,1.] if rng.randf()<.82 else [Flora.BROAD,0,.75]
-	# The mixed woods between: beech where it is damp.
-	roll=rng.randf()
-	if roll<.3:return [Flora.PINE,0,1.]
-	if roll<.3+.42*smoothstep(.55,.95,s[3]):return [Flora.BROAD,Flora.BEECH,1.15]
-	if roll<.86:return [Flora.BROAD,0,.85]
-	return [Flora.BROAD,Flora.BIRCH,.85] if chill>225. else [Flora.PINE,Flora.RED_PINE,.95]
+	if chill<222.:return [Flora.BROAD,[Flora.PLANE,Flora.OLIVE,Flora.FRUIT,Flora.USUAL,Flora.MAPLE][int(roll*5.)]] if roll<.82 else [Flora.PINE,Flora.CYPRESS]
+	return [Flora.BROAD,[Flora.USUAL,Flora.MAPLE,Flora.USUAL,Flora.FRUIT,Flora.POPLAR,Flora.BIRCH][int(roll*6.)]]
 
 func scatter():
 	var cell=4.
@@ -476,10 +500,10 @@ func scatter():
 				if water<2.5 or road<5.5:continue
 				if town.size==3 and s[8]==L.PAVING:
 					# Only plant in gaps between the lots. Leave kerbs and lamps clear.
-					if road>7.1 and roll<.37 and absf(L.road_at(p)[0])>7.1:plant(p,rng.randf_range(3.9,6.8),Flora.BROAD,chill,Flora.USUAL)
+					if road>7.1 and roll<.37 and absf(L.road_at(p)[0])>7.1:street_tree(p,rng.randf_range(3.9,6.8),chill)
 					continue
 				if roll<.015+s[3]*.07:
-					if not hides_view(p):plant(p,rng.randf_range(3.6,7.),Flora.BROAD,chill,Flora.USUAL if rng.randf()<.7 else Flora.POPLAR)
+					if not hides_view(p):street_tree(p,rng.randf_range(3.6,7.),chill)
 				elif roll<.5:tuft(p,rng.randf_range(.45,1.1),chill,s[6])
 				continue
 			var steep=Vector2(near(p+Vector2(2,0))[0]-near(p-Vector2(2,0))[0],near(p+Vector2(0,2))[0]-near(p-Vector2(0,2))[0]).length()/4.
@@ -513,16 +537,25 @@ func wild(p:Vector2,s:PackedFloat32Array,road:float,water:float,steep:float,town
 	if steep>1.1:tree*=.25
 	if roll<tree:
 		if hides_view(p):return
-		var pick=species(s)
+		var pick=species(p,s)
 		# Young trees crowd the thickets; a few old ones stand over them.
 		var age=rng.randf()
-		var height=rng.randf_range(2.4,4.4) if age<.3*thick*woods else (rng.randf_range(4.6,8.8) if age<.82 else rng.randf_range(8.8,11.6))
+		var height=rng.randf_range(2.4,4.4) if age<.3*thick*woods else (rng.randf_range(4.6,8.8) if age<.82 else rng.randf_range(8.8,12.4))
 		plant(p,maxf(2.2,height*pick[2]*(1.-.45*smoothstep(288.,338.,chill))),pick[0],chill,pick[1])
 		return
 	roll=rng.randf()
 	# Boulders lie in fields, with open slopes between them.
 	var strewn=smoothstep(-.05,.5,L.n_pool.get_noise_2dv(p*.4+Vector2(-377.,641.)))
-	var rock=(.008+(.02+.2*strewn)*s[9]+.1*smoothstep(.75,1.2,steep))*(1.-.8*open)
+	var rock=(.012+(.02+.2*strewn)*s[9]+.1*smoothstep(.75,1.2,steep)+.05*smoothstep(.1,.45,strewn)*woods)*(1.-.55*s[6])*(1.-.95*s[5])
+	# On mountain sides the rock comes through in bands that follow the slope.
+	if s[9]>.35 and steep>.34 and road>13.:
+		var band=fposmod(s[0]/17.+L.n_pool.get_noise_2dv(p*.35)*.8,1.)
+		if band<.2 and L.n_pool.get_noise_2dv(p*.6+Vector2(55.,-831.))>-.12:
+			ledge(p,s,chill)
+			return
+		if band<.42 and roll<.5:
+			pebbles(p,chill,true)
+			return
 	if roll<rock:
 		boulder(p,s,steep,chill)
 		return
@@ -538,39 +571,76 @@ func wild(p:Vector2,s:PackedFloat32Array,road:float,water:float,steep:float,town
 		if roll<.66:
 			for k in 2:tussock(p+Vector2(rng.randf_range(-1.4,1.4),rng.randf_range(-1.4,1.4))*k,chill)
 		elif roll<.76:reeds(p,chill)
-		elif roll<.83:shrub(p,.9,0,chill)
+		elif roll<.83:shrub(p,.9,Flora.HAZEL,chill)
 		elif roll<.85:log_at(p,road,chill)
 		return
 	if chill>318.:
 		# Above the trees: juniper, short grass, then only stone.
 		var alive=1.-smoothstep(352.,470.,chill)
-		if roll<.09*alive:shrub(p,rng.randf_range(.35,.7),2,chill)
-		elif roll<.4*alive:tuft(p,rng.randf_range(.35,.6),chill,.4)
-		elif roll<.4*alive+.1:pebbles(p,chill)
+		if roll<.09*alive:shrub(p,rng.randf_range(.35,.75),Flora.LOW_JUNIPER,chill)
+		elif roll<.17*alive:shrub(p,rng.randf_range(.3,.5),Flora.HEATHER,chill)
+		elif roll<.6*alive:sward(p,rng.randf_range(.3,.5),chill,.4,3)
+		elif roll<.7*alive:flowers(p,chill,4)
+		elif roll<.7*alive+.16:pebbles(p,chill)
 		return
 	if s[6]>.3:
 		var dry=s[6]
 		if roll<.8*dry:
-			for k in 5:plume(p+Vector2(rng.randf_range(-1.6,1.6),rng.randf_range(-1.6,1.6)),chill)
+			for k in 6:plume(p+Vector2(rng.randf_range(-1.6,1.6),rng.randf_range(-1.6,1.6)),chill)
 		elif roll<.88*dry:cushion(p,chill)
-		elif roll<.92*dry:shrub(p,rng.randf_range(.5,.9),3,chill)
-		elif roll<.97:tuft(p,rng.randf_range(.5,1.),chill,dry)
+		elif roll<.93*dry:shrub(p,rng.randf_range(.5,.95),Flora.THORN if rng.randf()<.7 else Flora.BROOM,chill)
+		elif roll<.96:tuft(p,rng.randf_range(.5,1.),chill,dry)
+		else:pebbles(p,chill)
 		return
-	if chill<232. and s[1]<150. and s[1]>13. and roll<.12:
-		shrub(p,rng.randf_range(.6,1.1),1,chill)
+	if chill<232. and s[1]<150. and s[1]>13. and roll<.13:
+		shrub(p,rng.randf_range(.6,1.2),Flora.MAQUIS if roll<.1 else Flora.BROOM,chill)
 		return
-	if woods>.35 and roll<.15*woods*(1.25-thick*.6):
-		shrub(p,rng.randf_range(.6,1.25),0,chill)
+	if woods>.35 and roll<.17*woods*(1.25-thick*.6):
+		# Rosebay in the damp mountain woods, hazel everywhere else.
+		shrub(p,rng.randf_range(.6,1.35),Flora.ROSEBAY if woods>.8 and L.n_pool.get_noise_2dv(p*.3+Vector2(77.,19.))>.12 else Flora.HAZEL,chill)
+		return
+	if road>8. and water>4. and open<.3 and roll>.985:
+		shrub(p,rng.randf_range(.6,1.),Flora.BROOM if chill<235. else Flora.HAZEL,chill)
 		return
 	roll=rng.randf()
 	if woods>.5 and roll<.016:
 		log_at(p,road,chill)
 		return
-	if roll<(1.-woods)*.55+woods*.42:
-		if woods>.5:
+	if woods>.4 and roll>.975:
+		var r=rng.randf_range(.16,.3)
+		shadow.chill=chill
+		Flora.stump(shadow,dice(p),p,r)
+		low(Vector3(p.x,p.y,r+.03),.55)
+		return
+	if woods>.5:
+		# Under the trees: ferns in the damp, twigs and seedlings elsewhere, moss on stones.
+		if roll<.3+.25*thick:
 			fern(p,chill)
-			if roll<.2:fern(p+Vector2(rng.randf_range(-1.2,1.2),rng.randf_range(-1.2,1.2)),chill)
-		else:tuft(p,rng.randf_range(.45,1.1),chill,s[6])
+			if roll<.24:fern(p+Vector2(rng.randf_range(-1.2,1.2),rng.randf_range(-1.2,1.2)),chill)
+		elif roll<.68:sward(p,rng.randf_range(.3,.55),chill,.15,2)
+		elif roll<.76:twigs(p,chill)
+		elif roll<.8:seedling(p,chill)
+		elif roll<.83:pebbles(p,chill)
+		return
+	# Open ground: long grass in broad patches, flowers through it, bare turf between.
+	var lush=smoothstep(-.25,.3,L.n_pool.get_noise_2dv(p*.32+Vector2(-93.,402.)))*(1.-.75*s[5])
+	if roll<.2+.75*lush:
+		sward(p,rng.randf_range(.5,.85)*(.7+.5*lush),chill,.1+s[6],4 if lush<.5 else 7)
+		if roll<.1*lush:flowers(p,chill,5)
+	elif roll<.8-.3*s[5]:
+		if rng.randf()<.45:tuft(p,rng.randf_range(.45,1.1),chill,s[6])
+		elif rng.randf()<.35:flowers(p,chill,9)
+	elif roll<.82-.2*s[5] and road>8.:pebbles(p,chill)
+
+# Dice of one plant alone: changing how it looks moves nothing else in the world.
+func dice(p:Vector2)->RandomNumberGenerator:
+	var own=RandomNumberGenerator.new()
+	own.seed=hash(Vector2i((p*50.).round()))^L.SEED
+	return own
+
+func street_tree(p:Vector2,height:float,chill:float):
+	var pick=garden_tree(chill)
+	plant(p,height*(.8 if pick[1] in [Flora.OLIVE,Flora.FRUIT] else 1.),pick[0],chill,pick[1])
 
 func low(disc:Vector3,high:float):
 	solids.append(disc)
@@ -582,25 +652,41 @@ func plant(p:Vector2,height:float,kind:int,chill:float,sort:int):
 
 # A stone; on the mountains bigger, on steep ground a crag of several.
 func boulder(p:Vector2,s:PackedFloat32Array,steep:float,chill:float):
-	var grey=Color("686e76").lerp(Color("7b7772"),rng.randf())*rng.randf_range(.82,1.1)
+	var sort=Flora.stone_at(p,s[6],chill)
 	var crag=s[9]>.4 and rng.randf()<.1+.25*smoothstep(.5,1.,steep)
-	for k in (rng.randi_range(2,4) if crag else 1):
+	var few=rng.randi_range(2,4) if crag else (1 if rng.randf()<.55 else rng.randi_range(2,3))
+	var first=0.
+	for k in few:
 		var r=rng.randf_range(.35,1.4)+(rng.randf_range(0.,2.4) if s[9]>.4 else 0.)
 		if crag:r=rng.randf_range(1.6,3.6)
-		var q=p if k==0 else p+Vector2.from_angle(k*2.2+rng.randf())*rng.randf_range(1.8,3.4)
-		if absf(near(q)[7])<5.5+r:continue
-		var b=shadow if r>.5 else flat
-		b.chill=chill
-		var tone=grey*rng.randf_range(.94,1.06)
-		var squash=rng.randf_range(.7,1.15) if crag else rng.randf_range(.5,.85)
-		Flora.rock(b,rng,q,r,tone,1 if r>.5 else 0,squash)
-		if r>.6:
-			low(Vector3(q.x,q.y,r*.88),r*squash*1.25)
-			rocks.append([q,r])
+		elif k>0:r=first*rng.randf_range(.25,.55)
+		if k==0:first=r
+		var q=p if k==0 else p+Vector2.from_angle(k*2.2+rng.randf())*(rng.randf_range(1.8,3.4) if crag else first*1.1+r*.7)
+		stone(q,r,rng.randf_range(.7,1.15) if crag else rng.randf_range(.5,.85),sort,chill)
+
+func stone(q:Vector2,r:float,squash:float,sort:int,chill:float,lift:=0.):
+	if absf(near(q)[7])<5.5+r:return
+	var own=dice(q)
+	var tone=Flora.STONES[sort][0].lerp(Flora.STONES[sort][1],own.randf())*own.randf_range(.86,1.1)
+	var b=shadow if r>.5 else flat
+	b.chill=chill
+	Flora.rock(b,own,q,r,tone,1 if r>.45 else 0,squash,sort,lift)
+	if r>.6:
+		low(Vector3(q.x,q.y,r*.88),r*squash*1.25)
+		rocks.append([q,r])
+
+# A step of living rock along the slope: blocks side by side, half in the hillside.
+func ledge(p:Vector2,s:PackedFloat32Array,chill:float):
+	var up=Vector2(near(p+Vector2(2,0))[0]-near(p-Vector2(2,0))[0],near(p+Vector2(0,2))[0]-near(p-Vector2(0,2))[0]).normalized()
+	var along=up.orthogonal()
+	var sort=Flora.stone_at(p,s[6],chill)
+	for k in 2:
+		var q=p+along*(k*2.6-1.3+rng.randf_range(-.4,.4))+up*rng.randf_range(-.5,.5)
+		stone(q,rng.randf_range(1.5,2.7),rng.randf_range(.75,1.25),sort,chill,-.35)
 
 func shrub(p:Vector2,size:float,sort:int,chill:float):
 	shadow.chill=chill
-	Flora.bush(shadow,rng,p,size,sort)
+	Flora.bush(shadow,dice(p),p,size,sort)
 
 # A trunk that came down by itself long ago. It is in the way like any other.
 func log_at(p:Vector2,road:float,chill:float):
@@ -612,7 +698,7 @@ func log_at(p:Vector2,road:float,chill:float):
 		var q=Vector2(o.x,o.y)
 		if q.distance_to(Geometry2D.get_closest_point_to_segment(q,p,p+dir*length))<o.z+.45:return
 	shadow.chill=chill
-	Flora.fallen(shadow,rng,p,dir,length,r)
+	Flora.fallen(shadow,dice(p),p,dir,length,r)
 	for k in int(length/.5)+1:
 		var q=p+dir*k*.5
 		low(Vector3(q.x,q.y,r+.04),r*2.)
@@ -626,14 +712,15 @@ func weeds(p:Vector2,s:PackedFloat32Array,road:float,water:float):
 		if roll<.05:tuft(p,rng.randf_range(.3,.6),s[2],.5)
 	elif roll<.02:
 		if not City.covered(self,p,1.):
-			plant(p,rng.randf_range(2.6,5.),Flora.BROAD,s[2],Flora.USUAL if rng.randf()<.6 else Flora.POPLAR)
+			street_tree(p,rng.randf_range(2.6,5.),s[2])
 	elif roll<.34:tuft(p,rng.randf_range(.45,1.1),s[2],s[6])
 
 func grow(p:Vector2,height:float,kind:int,chill:float,sort:=Flora.USUAL):
 	shadow.chill=chill
 	var from=shadow.verts.size()
-	var state=rng.state
-	Flora.tree(shadow,rng,p,height,kind,sort)
+	var own=dice(p)
+	var state=own.state
+	Flora.tree(shadow,own,p,height,kind,sort)
 	trees.append([p,from,shadow.verts.size()-from,height,state,kind,chill,sort])
 
 func tuft(p:Vector2,size:float,chill:float,dry:=0.):
@@ -671,6 +758,76 @@ func fern(p:Vector2,chill:float):
 		var tip=base+dir*size+Vector3.UP*.18*size
 		b.tri(base-side,base+side,mid,green*.8)
 		b.quad(mid-side*1.4,mid+side*1.4,tip,tip,green)
+	b.tag=Vector2.ZERO
+
+# Long grass: several loose bunches of single blades, light at the tips.
+func sward(p:Vector2,size:float,chill:float,dry:float,bunches:int):
+	var b=flat
+	b.chill=chill
+	b.tag=Vector2(Flora.GRASS,rng.randf())
+	var from=b.normals.size()
+	var green=Color("6f8f45").lerp(Color("8ba04e"),rng.randf()).lerp(Color("bfa960"),clampf(dry,0.,1.)*.75)
+	for k in bunches:
+		var base=L.xyz(p+(Vector2.from_angle(k*2.4+rng.randf())*rng.randf_range(.7,2.1) if k>0 else Vector2.ZERO),-.05)
+		var h=size*rng.randf_range(.75,1.25)
+		var tone=green*rng.randf_range(.86,1.1)
+		for i in 7:
+			var a=i*2.4+rng.randf_range(-.4,.4)
+			var out=Vector3(cos(a),0,sin(a))
+			var side=Vector3(-out.z,0,out.x)*.085*(.5+size)
+			var root=base+out*rng.randf_range(.02,.3)*size
+			b.tri(root-side,root+side,root+(out*rng.randf_range(.1,.55)+Vector3(.12,1.,.05))*h,tone*rng.randf_range(.76,1.16))
+	upright(from)
+	b.tag=Vector2.ZERO
+
+# Flowers of one kind in a loose drift; which one changes from meadow to meadow.
+const BLOOMS:=[Color("d4402f"),Color("efe9dc"),Color("e8c53a"),Color("6f7fd0"),Color("a77cc4"),Color("e58fb0")]
+func flowers(p:Vector2,chill:float,n:int):
+	var b=flat
+	b.chill=chill
+	var sort=clampi(int((L.n_pool.get_noise_2dv(p*.17+Vector2(611.,-47.))+.55)*5.6+rng.randf_range(-.4,.4)),0,5)
+	var col=BLOOMS[sort]
+	b.tag=Vector2(Flora.GRASS,rng.randf())
+	var from=b.normals.size()
+	for i in n:
+		var root=L.xyz(p+Vector2(rng.randf_range(-1.7,1.7),rng.randf_range(-1.7,1.7)),-.03)
+		var h=rng.randf_range(.22,.5)
+		var top=root+Vector3(rng.randf_range(-.06,.1),h,rng.randf_range(-.06,.06))
+		b.tri(root-Vector3.RIGHT*.035,root+Vector3.RIGHT*.035,top,Color("5f8038"))
+		var r=rng.randf_range(.075,.125)
+		var tone=col*rng.randf_range(.88,1.08)
+		if sort>2 and sort<5:
+			# Spikes of small bells.
+			b.tri(top+Vector3(-r*.7,-.1,0),top+Vector3(r*.7,-.1,0),top+Vector3(0,.2,0),tone)
+			b.tri(top+Vector3(0,-.1,-r*.7),top+Vector3(0,-.1,r*.7),top+Vector3(0,.16,0),tone*.86)
+		else:
+			b.tri(top+Vector3(-r,.02,-r*.6),top+Vector3(0,.02,r),top+Vector3(r,.02,-r*.6),tone)
+			b.tri(top+Vector3(-r,.03,r*.6),top+Vector3(r,.03,r*.6),top+Vector3(0,.03,-r),tone*.92)
+	upright(from)
+	b.tag=Vector2.ZERO
+
+# Broken twigs and a branch on the forest floor.
+func twigs(p:Vector2,chill:float):
+	var b=flat
+	b.chill=chill
+	b.tag=Vector2(0.,rng.randf())
+	for i in rng.randi_range(3,5):
+		var a=rng.randf()*TAU
+		var q=p+Vector2(rng.randf_range(-1.,1.),rng.randf_range(-1.,1.))
+		var d=Vector2.from_angle(a)*rng.randf_range(.25,.8)
+		b.rod(L.xyz(q,.03),L.xyz(q+d,.05),.028,Color("5e4c38").lerp(Color("85715a"),rng.randf()),3,.012,false)
+	b.tag=Vector2.ZERO
+
+# Next generation: knee-high, of a few sprays.
+func seedling(p:Vector2,chill:float):
+	var b=flat
+	b.chill=chill
+	var needles=chill>250. or rng.randf()<.35
+	b.tag=Vector2(Flora.NEEDLES if needles else Flora.LEAVES,rng.randf())
+	var h=rng.randf_range(.5,1.2)
+	var own=dice(p)
+	if needles:Flora.whorls(b,own,L.xyz(p,-.05),Vector3.UP,h,.08,4,6,h*.38,.2,func(k):return lerpf(1.,.2,k),Color("3f6a48"))
+	else:Flora.crown(b,own,L.xyz(p,h*.6),Vector3(.34,.5,.34)*h,Color("6b8a40"),9,.3,1.2)
 	b.tag=Vector2.ZERO
 
 # Thin blades are lit like the ground they grow from, not each by its own side.
@@ -745,12 +902,11 @@ func cushion(p:Vector2,chill:float):
 	Flora.clump(b,rng,L.xyz(p,r*.12),r,.62,Color("87906a").lerp(Color("a3966c"),rng.randf()),0)
 	b.tag=Vector2.ZERO
 
-# Broken stone of the heights.
-func pebbles(p:Vector2,chill:float):
-	var b=flat
-	b.chill=chill
-	for k in rng.randi_range(2,5):
-		Flora.rock(b,rng,p+Vector2(rng.randf_range(-1.6,1.6),rng.randf_range(-1.6,1.6)),rng.randf_range(.12,.34),Color("6f757c")*rng.randf_range(.8,1.1),0,rng.randf_range(.5,.8))
+# Broken stone: on the heights, in fields and woods; below a ledge a whole apron of it.
+func pebbles(p:Vector2,chill:float,scree:=false):
+	var sort=Flora.stone_at(p,near(p)[6],chill)
+	for k in (rng.randi_range(5,8) if scree else rng.randi_range(2,5)):
+		stone(p+Vector2(rng.randf_range(-1.9,1.9),rng.randf_range(-1.9,1.9)),rng.randf_range(.12,.34) if k>0 or not scree else rng.randf_range(.35,.55),rng.randf_range(.5,.8),sort,chill)
 
 func reeds(p:Vector2,chill:float):
 	var b=flat

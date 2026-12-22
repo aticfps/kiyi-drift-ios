@@ -55,7 +55,7 @@ static func list(chunk)->Array:
 		var roll=dice.randf()
 		var away=Vector2.from_angle(dice.randf()*TAU)
 		if roll<.2:add.call(STICK,t[0]+away*dice.randf_range(.8,2.3),dice.randf_range(.85,1.2))
-		elif t[5]==Flora.BROAD and t[7] in [Flora.USUAL,Flora.BEECH] and roll<.3:add.call(NUTS,t[0]+away*dice.randf_range(.7,1.5),1.)
+		elif t[5]==Flora.BROAD and t[7] in [Flora.USUAL,Flora.BEECH,Flora.PLANE,Flora.MAPLE] and roll<.3:add.call(NUTS,t[0]+away*dice.randf_range(.7,1.5),1.)
 	# Dry branches lie around a trunk that came down.
 	for o in chunk.logs:
 		for k in 2:add.call(STICK,o[0]+o[1]*o[2]*dice.randf()+Vector2(-o[1].y,o[1].x)*(.75 if k==0 else -.75)*dice.randf_range(.9,1.5),dice.randf_range(.9,1.25))
