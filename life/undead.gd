@@ -324,6 +324,8 @@ func beacon()->float:
 	elif game.lights.torch and game.has_lamp() and not life.hidden():out=38.
 	for f in life.fires.list:
 		if f.lit and f.heat>.15 and f.p.distance_to(here)<30.:out=maxf(out,24.+30.*f.heat*(1. if not life.builds.room_at(f.p).get("shut",false) else (.4 if life.builds.cover_at(f.p)<.5 else .15)))
+	for l in life.power.lit:
+		if l[0].distance_to(here)<40.:out=maxf(out,46. if life.builds.cover_at(l[0])<.5 else 18.)
 	return out*game.lights.dark
 
 # Hours passing: now and then a horde comes by in the dark.
@@ -519,6 +521,7 @@ func sees(z:Dictionary,p:Vector2,d:float)->bool:
 	if lamp or life.driving():far=maxf(far,26.)
 	for f in life.fires.list:
 		if f.lit and f.p.distance_to(p)<5.:far=maxf(far,20.)
+	if life.power.lamp_near(p,7.):far=maxf(far,22.)
 	far*=.62 if game.walker.going<1.1 and not life.driving() else 1.
 	far*=1.-.35*life.canopy
 	# From behind only very near.

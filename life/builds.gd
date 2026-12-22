@@ -38,9 +38,17 @@ const KIND:={
 	"chest":{"name":"Sandık","on":"cell","steps":[[["log",1]],[["log",1],["cord",1]]],"hours":.5,"tall":.6,"tight":0.,"leak":0.,"mass":0.,"wear":.001,"torn":0.,"tool":"axe","sound":"wood","note":"120 kilo eşya alır"},
 	"scarecrow":{"name":"Korkuluk","on":"cell","steps":[[["stick",3],["cord",1],["grass",4]]],"hours":.3,"tall":1.8,"tight":0.,"leak":0.,"mass":0.,"wear":.01,"torn":.06,"tool":"","sound":"rustle","note":"Dokuz metre içindeki tarladan hayvanı uzak tutar"},
 	"coop":{"name":"Kümes","on":"cell","steps":[[["log",1]],[["log",2],["cord",1]],[["stick",6],["cord",1]]],"hours":.8,"tall":1.2,"tight":0.,"leak":0.,"mass":0.,"wear":.002,"torn":.01,"tool":"axe","sound":"chop","note":"Sekiz tavuk geceler; yumurta burada birikir"},
-	"feeder":{"name":"Yemlik","on":"cell","steps":[[["stick",5],["cord",1]],[["stick",6],["cord",1]]],"hours":.4,"tall":.95,"tight":0.,"leak":0.,"mass":0.,"wear":.003,"torn":.01,"tool":"","sound":"wood","note":"30 kilo yem alır, kışın hayvanı besler"}}
+	"feeder":{"name":"Yemlik","on":"cell","steps":[[["stick",5],["cord",1]],[["stick",6],["cord",1]]],"hours":.4,"tall":.95,"tight":0.,"leak":0.,"mass":0.,"wear":.003,"torn":.01,"tool":"","sound":"wood","note":"30 kilo yem alır, kışın hayvanı besler"},
+	"generator":{"name":"Jeneratör","on":"cell","steps":[[["generator",1]]],"hours":.15,"tall":.6,"tight":0.,"leak":0.,"mass":0.,"wear":0.,"torn":0.,"tool":"","sound":"wood","note":"16 metre içindeki aletlere elektrik; gürültülü, benzin yakar"},
+	"lamp":{"name":"Lamba direği","on":"cell","steps":[[["log",1]],[["bulb",1],["wire",1]]],"hours":.35,"tall":2.6,"tight":0.,"leak":0.,"mass":0.,"wear":.001,"torn":.004,"tool":"","sound":"wood","note":"Geceyi aydınlatır, zombiler de görür"},
+	"fridge":{"name":"Buzdolabı","on":"cell","steps":[[["coolbox",1],["wire",1]]],"hours":.2,"tall":1.,"tight":0.,"leak":0.,"mass":0.,"wear":0.,"torn":.002,"tool":"","sound":"wood","note":"Elektrik varken yiyecek sekiz kat uzun dayanır"},
+	"heater":{"name":"Elektrikli soba","on":"cell","steps":[[["heater",1],["wire",1]]],"hours":.15,"tall":.5,"tight":0.,"leak":0.,"mass":0.,"wear":0.,"torn":.002,"tool":"","sound":"wood","note":"Kapalı evi dumansız ısıtır, çok yakıt yedirir"}}
 const YARD:=["bed","trough","chest","scarecrow","coop","feeder"]
 const Stock=preload("res://life/stock.gd")
+const Power=preload("res://life/power.gd")
+# What hangs on a generator, and all that stands on open ground.
+const ELECTRIC:=["generator","lamp","fridge","heater"]
+const GROUND:=["bed","trough","chest","scarecrow","coop","feeder","generator","lamp","fridge","heater"]
 const Farm=preload("res://life/farm.gd")
 const ORDER:=["fence","wattle","logs","door","roof","hearth","bunk","stone","palisade","tower"]
 # Clay pressed into a wall, twice, and what it does.
@@ -174,7 +182,7 @@ func whole(k:Vector3i)->bool:
 static func seat(p:Dictionary)->Vector2:
 	var c=middle(p.at)
 	var way=Vector2(NEXT[p.get("turn",0)])
-	return c if p.kind in YARD else c+way*(.42 if p.kind=="hearth" else .5)
+	return c if p.kind in GROUND else c+way*(.42 if p.kind=="hearth" else .5)
 
 # The level pieces side by side share, so that a house stands straight on a slope.
 func level_at(k:Vector3i)->float:
@@ -232,7 +240,7 @@ func why_not(k:Vector3i,kind:String)->String:
 		var e=ends(k)
 		for i in 5:points.append([e[0].lerp(e[1],i*.25),.2])
 	elif kind=="tower":points=[[middle(k),.95]]
-	elif kind in YARD:
+	elif kind in GROUND:
 		for x in [-.8,0.,.8]:
 			for z in [-.8,0.,.8]:points.append([middle(k)+Vector2(x,z)*(1. if kind=="bed" else .5),.1])
 		if kind=="bed" and life.builds.cover_at(middle(k))>.3:return "Çatı altında ürün yetişmez"
@@ -330,7 +338,7 @@ func gap(k:Vector3i,p:Vector2)->float:
 	if k.z<=ACROSS:
 		var e=ends(k)
 		return p.distance_to(Geometry2D.get_closest_point_to_segment(p,e[0],e[1]))
-	if k.z==STAND:return p.distance_to(seat(pieces[k])) if not pieces[k].kind in YARD else maxf(0.,p.distance_to(middle(k))-(.9 if pieces[k].kind=="bed" else .4))
+	if k.z==STAND:return p.distance_to(seat(pieces[k])) if not pieces[k].kind in GROUND else maxf(0.,p.distance_to(middle(k))-(.9 if pieces[k].kind=="bed" else .4))
 	return maxf(0.,p.distance_to(middle(k))-.9)
 
 # The piece someone here means: near, and in front of him rather than behind.
@@ -367,7 +375,7 @@ func offers(p:Vector2)->Array:
 		var q=pieces[found[0]]
 		var miss=wanting(q)
 		out.append(life.offer("build","YAP" if miss=="" else "MALZEME","%s %d/%d"%[KIND[q.kind].name,q.n,steps(q.kind)] if miss=="" else miss,found[0]))
-	found=at_hand(p,func(q):return q.n>=steps(q.kind) and q.hp<.8)
+	found=at_hand(p,func(q):return q.n>=steps(q.kind) and q.hp<.8 and not q.kind in ELECTRIC)
 	if not found.is_empty():
 		var q=pieces[found[0]]
 		var miss=lacks([KIND[q.kind].steps[-1][0]],p)
@@ -407,6 +415,7 @@ func finish(what:String,k):
 	match what:
 		"build":
 			if wanting(q)!="":return
+			if q.kind in ELECTRIC:q.merge(life.power.claim(q.kind,p),true)
 			for f in kind.steps[q.n]:spend(f[0],f[1],p)
 			q.n+=1
 			q.fit=maxf(q.get("fit",0.),life.skills.share("build"))
@@ -454,6 +463,9 @@ func raze(k:Vector3i,share:float):
 	pieces.erase(k)
 	touch(k)
 	var things=q.get("store",[])
+	if q.kind in ELECTRIC and q.n>=steps(q.kind):
+		things.append_array(Power.thing_of(q))
+		for i in things:back.erase(i.id)
 	for id in back:
 		if roundi(back[id])>0:things.append(Items.make(id,roundi(back[id])))
 	if not things.is_empty():life.leave_at(middle(k)+Vector2(.35,.45),things)
@@ -659,6 +671,10 @@ func tick(h:float,here:Vector2):
 		if not room.is_empty() and (f.lit or f.heat>.05) and not active.any(func(o):return is_same(o,room)):active.append(room)
 	for room in active:
 		if not heat.has(room.key):heat[room.key]=[0.,snappedf(life.time,.001)]
+	for k in life.power.fed:
+		if pieces.has(k) and pieces[k].kind=="heater":
+			var room=room_at(middle(k))
+			if not room.is_empty() and not heat.has(room.key):heat[room.key]=[0.,snappedf(life.time,.001)]
 	for key in heat.keys():
 		var room=room_at((Vector2(key)+Vector2(.5,.5))*CELL)
 		if room.is_empty() or room.key!=key:
@@ -667,6 +683,7 @@ func tick(h:float,here:Vector2):
 		var watts=90. if not r.is_empty() and r.key==key else 0.
 		for f in life.fires.list:
 			if cell_of(f.p) in room.cells:watts+=2300.*f.heat
+		watts+=life.power.warmth_in(room.cells)
 		var goal=minf(26.,watts/room.leak)*(.15+.85*room.closed*room.roofed)
 		var slow=.35+(.5+room.mass)*room.closed*room.roofed*(1. if goal<heat[key][0] else .4)
 		heat[key][0]=lerpf(heat[key][0],goal,1.-exp(-h/slow))
@@ -707,8 +724,9 @@ func discs(p:Vector2)->Array:
 		elif s==STAND and q.n>0:
 			var at=seat(q)
 			if q.kind=="bed":continue
-			if q.kind=="scarecrow":out.append(Vector3(at.x,at.y,.12))
+			if q.kind in ["scarecrow","lamp"]:out.append(Vector3(at.x,at.y,.12))
 			elif q.kind=="hearth":out.append(Vector3(at.x,at.y,.46))
+			elif q.kind in ELECTRIC:out.append(Vector3(at.x,at.y,.36))
 			else:
 				var along=Vector2(NEXT[q.turn]).orthogonal()
 				for t in ([-.6,0.,.6] if q.kind!="chest" else [-.3,.3]):out.append(Vector3((at+along*t).x,(at+along*t).y,.34))
@@ -852,7 +870,7 @@ func model(b,q:Dictionary,from:Vector3,flat:=false):
 		return
 	match q.kind:
 		"tower":tower(b,dice,base,q.n)
-		"bed","trough","chest","scarecrow","coop","feeder":
+		"bed","trough","chest","scarecrow","coop","feeder","generator","lamp","fridge","heater":
 			var way=NEXT[q.turn]
 			var out=Vector3(way.x,0,way.y)
 			var c=middle(q.at)
@@ -865,6 +883,7 @@ func model(b,q:Dictionary,from:Vector3,flat:=false):
 				"coop":Stock.coop(b,base,out,q)
 				"feeder":Stock.feeder(b,base,out,q)
 				"scarecrow":Farm.scarecrow(b,base,out)
+				"generator","lamp","fridge","heater":Power.model(b,base,out,q)
 		"hearth","bunk":
 			var way=NEXT[q.turn]
 			var out=Vector3(way.x,0,way.y)

@@ -97,6 +97,8 @@ func played(tree:SceneTree):
 	strays()
 	livestock()
 	dangers()
+	electricity()
+	exhaust()
 	print("Played farming ",Time.get_ticks_msec()-t0," ms")
 	g.hud=null
 	g.queue_free()
@@ -573,3 +575,115 @@ func dangers():
 	s.time=2.3
 	by.play(g,1.)
 	t.test(not hen.hidden,"and comes out in the morning")
+
+# --- Electricity ------------------------------------------------------------------------
+
+func electricity():
+	on_grid(1.45)
+	s.stock.clear()
+	s.dice.seed=2
+	var c=Builds.cell_of(s.here())
+	s.bag=[Items.make("generator",1,{"petrol":1.,"wear":.8}),Items.make("canister",1,{"petrol":8.}),Items.make("wrench")]
+	t.test(Items.burden(s.bag)>2.,"a generator is a load for the shoulder")
+	by.press(h,9,h.life_screen.make_button().get_center())
+	by.tap_line(h,"Jeneratör")
+	by.press(h,9,h.life_screen.main_button())
+	s.start("placed")
+	t.test(by.take_offer(g,h,"build") and not s.has("generator"),"set down like a building")
+	var k=s.builds.pieces.keys()[0]
+	var q=s.builds.pieces[k]
+	t.test(q.petrol==1. and q.motor==.8 and not q.on,"with what is in its tank")
+	g.walker.hero.p=Builds.middle(k)+Vector2(0,1.1)
+	by.play(g,.2)
+	t.test(by.take_offer(g,h,"refuel") and q.petrol>8.9 and s.find("canister").petrol<.1,"filled from the canister")
+	for i in 6:
+		if not q.on:by.take_offer(g,h,"pull")
+	t.test(q.on,"a pull or two and it runs")
+	var lamp=put(Vector3i(c.x+3,c.y,3),"lamp")
+	var far=put(Vector3i(c.x+14,c.y,3),"lamp")
+	var cold=put(Vector3i(c.x+2,c.y+2,3),"fridge",{"store":[Items.make("meat",2,{"born":s.time})]})
+	var box=put(Vector3i(c.x+3,c.y+2,3),"chest",{"store":[Items.make("meat",2,{"born":s.time})]})
+	s.power.gather()
+	t.test(s.power.current(lamp.at) and not s.power.current(far.at) and s.power.lit.size()==1,"what is within sixteen metres has current")
+	# Light, for him and for the dead.
+	g.climate.jump(1.97)
+	s.time=1.97
+	g.walker.hero.p=Builds.middle(lamp.at)+Vector2(.3,1.2)
+	by.play(g,.6)
+	t.test(g.lights.glow_at[4].w>1. and s.lamplit() and s.undead.beacon()>30.,"at night it lights the ground, and is seen from afar")
+	t.test(by.take_offer(g,h,"flick") and s.power.lit.is_empty() and s.undead.beacon()<1.,"switched off it is dark")
+	s.power.flick(lamp.at)
+	# Hours: fuel, noise and the cold.
+	var petrol=q.petrol
+	var watts=s.power.load_of(k)
+	for i in 20:
+		g.climate.advance(.5*s.HOUR)
+		s.time=g.climate.time
+		s.larder.age(.5)
+		s.power.hours(.5)
+	t.test(absf(petrol-q.petrol-10.*lerpf(.42,1.25,watts/2200.))<.2,"ten hours with %d W take %.1f litres"%[watts,petrol-q.petrol])
+	t.test(s.wild.din>60.,"and everybody hears it")
+	t.test(cold.store[0].born>box.store[0].born+.2,"meat keeps in the fridge")
+	q.petrol=.2
+	s.power.hours(1.)
+	t.test(not q.on and s.power.lit.size()>=0,"out of petrol it stops")
+	s.power.gather()
+	t.test(not s.power.current(cold.at),"and the fridge with it")
+	# A battery on charge.
+	q.petrol=5.
+	s.bag=[Items.make("battery",1,{"health":.9,"charge":.2}),Items.make("wrench")]
+	g.walker.hero.p=Builds.middle(k)+Vector2(0,1.1)
+	by.play(g,.2)
+	t.test(by.take_offer(g,h,"cell") and q.has("cell") and not s.has("battery"),"a battery is hung on it")
+	q.on=true
+	s.power.gather()
+	for i in 12:s.power.hours(.5)
+	s.power.cell(k)
+	t.test(s.has("battery") and s.find("battery").charge>.98,"full after five hours")
+	# Too much on it.
+	for i in 2:put(Vector3i(c.x-2+i,c.y-2,3),"heater")
+	q.on=true
+	s.power.gather()
+	s.power.hours(.2)
+	t.test(not q.on,"two heaters are more than it can give")
+	q.motor=.4
+	t.test(by.take_offer(g,h,"service") and q.motor>.65,"looked after with a wrench")
+	var data=bytes_to_var(var_to_bytes(s.pack()))
+	s.unpack(data)
+	t.test(s.builds.pieces[k].motor==q.motor and s.builds.pieces[k].petrol==q.petrol and q.petrol>1.,"saved with the rest")
+	s.bag=[]
+	s.builds.raze(k,.6)
+	t.test(s.piles.any(func(p):return p.things.any(func(i):return i.id=="generator" and i.petrol==q.petrol)),"taken down it is a thing again")
+
+func exhaust():
+	on_grid(17.2)
+	var c=Builds.cell_of(s.here())
+	for i in range(-1,2):
+		for e in [-1,2]:
+			put(Vector3i(c.x+i,c.y+e,0),"logs" if i!=0 or e!=2 else "door",{"daub":2})
+			put(Vector3i(c.x+e,c.y+i,1),"logs",{"daub":2})
+		for j in range(-1,2):put(Vector3i(c.x+i,c.y+j,2),"roof")
+	put(Vector3i(c.x-1,c.y-1,3),"heater")
+	var q=put(Vector3i(c.x+1,c.y-1,3),"generator",{"petrol":12.,"motor":1.,"on":true})
+	s.power.gather()
+	t.test(s.power.closed(q.at)>.7,"a generator in a closed house")
+	for i in 8:s.power.hours(.1)
+	var dizzy=s.power.fumes
+	t.test(dizzy>.5 and s.notes.any(func(n):return "egzoz" in n[0]),"the air goes bad within the hour")
+	for i in 20:
+		if s.over=="":s.power.hours(.1)
+	t.test(s.over=="Egzoz zehirlenmesi","who stays dies of it")
+	# Outside it only gives heat.
+	on_grid(17.2)
+	for i in range(-1,2):
+		for e in [-1,2]:
+			put(Vector3i(c.x+i,c.y+e,0),"logs" if i!=0 or e!=2 else "door",{"daub":2})
+			put(Vector3i(c.x+e,c.y+i,1),"logs",{"daub":2})
+		for j in range(-1,2):put(Vector3i(c.x+i,c.y+j,2),"roof")
+	put(Vector3i(c.x-1,c.y-1,3),"heater")
+	put(Vector3i(c.x+4,c.y,3),"generator",{"petrol":12.,"motor":1.,"on":true})
+	s.power.gather()
+	for i in 24:
+		s.builds.tick(.25,s.here())
+		s.power.hours(.25)
+	t.test(s.builds.warmth(s.here())>8. and s.over=="" and s.power.fumes==0.,"outside it warms the house by %.0f degrees"%s.builds.warmth(s.here()))

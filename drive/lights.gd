@@ -135,9 +135,14 @@ func near_fires(game,eye:Vector2):
 	var order=[]
 	for k in fires.list.size():
 		if fires.bright.size()>k and fires.bright[k]>.02:order.append([fires.list[k].p.distance_squared_to(eye),k])
+	# Lamps of one's own share the slots with the fires.
+	for l in game.life.power.lit:order.append([l[0].distance_squared_to(eye),l])
 	order.sort_custom(func(a,b):return a[0]<b[0])
 	for i in mini(order.size(),GLOWS-from):
 		if order[i][0]>1600.:break
+		if order[i][1] is Array:
+			set_glow(from+i,L.xyz(order[i][1][0],2.1),1.25,game.life.power.LIGHT,13.)
+			continue
 		var f=fires.list[order[i][1]]
 		var power=fires.bright[order[i][1]]
 		set_glow(from+i,L.xyz(f.p,.55),power*2.3,fires.GLOW,5.5+5.5*minf(1.,f.heat))

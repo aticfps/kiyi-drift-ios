@@ -23,6 +23,7 @@ const Fight=preload("res://life/fight.gd")
 const Skills=preload("res://life/skills.gd")
 const Farm=preload("res://life/farm.gd")
 const Stock=preload("res://life/stock.gd")
+const Power=preload("res://life/power.gd")
 # Real seconds in a game hour.
 const HOUR:=150.
 # Morning of the first day of summer.
@@ -62,6 +63,8 @@ var fight=Fight.new()
 var farm=Farm.new()
 # Hens and sheep of one's own.
 var stock=Stock.new()
+# A generator and what hangs on it.
+var power=Power.new()
 # What the hands have learned.
 var skills=Skills.new()
 # Hours left in the torch in hand, 0 without one, and where its flame is.
@@ -118,7 +121,7 @@ func setup(to):
 	house.setup(self)
 	add_child(cars)
 	cars.setup(self)
-	for part in [wild,hunt,angling,larder,undead,farm,stock]:
+	for part in [wild,hunt,angling,larder,undead,farm,stock,power]:
 		add_child(part)
 		part.setup(self)
 	fight.setup(self)
@@ -137,11 +140,11 @@ func warm(aim:Vector3):
 		m.visible_instance_count=1
 	works.warm(aim)
 	builds.warm(aim)
-	for part in [wild,hunt,angling,undead]:part.warm(aim)
+	for part in [wild,hunt,angling,undead,power]:part.warm(aim)
 
 func cool():
 	builds.cool()
-	for part in [wild,hunt,angling,undead]:part.cool()
+	for part in [wild,hunt,angling,undead,power]:part.cool()
 	if on:
 		wild.show()
 		hunt.show()
@@ -153,7 +156,7 @@ func cool():
 
 # Something to see by at night: a fire at hand, a torch, the flashlight.
 func lamplit()->bool:
-	return flare>0. or has("flashlight") and game.lights.torch or fires.nearest(here(),3.2,true)>=0
+	return flare>0. or has("flashlight") and game.lights.torch or fires.nearest(here(),3.2,true)>=0 or power.lamp_near(here(),7.)
 
 # How loud the nearest fire is, 0..1.
 func fire_near()->float:
@@ -244,7 +247,7 @@ func blank():
 	builds.clear()
 	house.clear()
 	cars.clear()
-	for part in [wild,hunt,angling,larder,undead,fight,skills,stock]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,fight,skills,stock,power]:part.clear()
 	upstairs=-1
 
 func leave():
@@ -260,7 +263,7 @@ func leave():
 	builds.clear()
 	house.clear()
 	cars.leave()
-	for part in [wild,hunt,angling,larder,undead,fight,stock]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,fight,stock,power]:part.clear()
 	swimming=false
 	game.walker.reach=.5
 	game.walker.swims=false
@@ -715,6 +718,7 @@ func find_offers()->Array:
 	var hearth=fires.nearest(p,1.9)
 	if hearth>=0:out.append_array(fire_offers(hearth))
 	out.append_array(larder.offers(p))
+	out.append_array(power.offers(p))
 	out.append_array(stock.offers(p))
 	out.append_array(farm.offers(p))
 	out.append_array(builds.offers(p))
@@ -880,6 +884,8 @@ func crafts()->Array:
 		if Works.RECIPES[id].get("head","")=="ÇİFTLİK":add.call("craft",Works.RECIPES[id].text,works.needs(id),Works.RECIPES[id].note,id)
 	for id in Builds.YARD:add.call("plan",Builds.KIND[id].name,[[Builds.bill(id) if id!="bed" else "Kürek ya da çapa",id!="bed" or works.power("spade")>0.]],Builds.KIND[id].note,id)
 	add.call("mow","Ot biç",[["Bıçak",works.power("knife")>0.],[stock.no_grass(here()) if stock.no_grass(here())!="" else "Otluk yer",stock.no_grass(here())==""]],"Bir demet kuru ot: hayvana yem, çatıya örtü")
+	out.append({"head":"ELEKTRİK"})
+	for id in Builds.ELECTRIC:add.call("plan",Builds.KIND[id].name,[[Builds.bill(id),true]],Builds.KIND[id].note,id)
 	out.append({"head":"BARINAK VE UYKU"})
 	add.call("camp","Eğreti barınak kur",[["%d dal"%Shelter.STICKS,Items.count(bag,"stick")>=Shelter.STICKS],["1 ot ipi",has("cord")],["Açık yer",home.is_empty()]],"Çatısını yapraklı dalla örtersin, ağzı ateşe bakar")
 	if home.is_empty() and shelters.nearest(here())>=0:add.call("strike","Barınağı sök",[],"Dalların bir kısmını geri alırsın")
@@ -904,7 +910,7 @@ func crafts()->Array:
 
 # Seconds and pose of each piece of work.
 const WORK:={"frisk":[2.6,"kneel"],"fix":[7.,""],"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
-	"search":[4.,""],"force":[5.,""],"boil":[10.,"kneel"],"tea":[9.,"kneel"],"roast":[7.,"kneel"],"broth":[9.,"kneel"],"boil_salt":[10.,"kneel"],"stew":[11.,"kneel"],"bake":[8.,"kneel"],"water":[2.4,""],"pour":[1.8,""],"grab":[.9,"kneel"],"noose":[1.4,""],"slay":[2.4,"kneel"],"fodder":[2.,""],"eggs":[1.8,"kneel"],"muck":[3.,""],"salt":[5.,"kneel"],
+	"search":[4.,""],"force":[5.,""],"boil":[10.,"kneel"],"tea":[9.,"kneel"],"roast":[7.,"kneel"],"broth":[9.,"kneel"],"boil_salt":[10.,"kneel"],"stew":[11.,"kneel"],"bake":[8.,"kneel"],"water":[2.4,""],"pour":[1.8,""],"grab":[.9,"kneel"],"noose":[1.4,""],"slay":[2.4,"kneel"],"fodder":[2.,""],"pull":[1.5,""],"refuel":[2.6,"kneel"],"cell":[2.4,"kneel"],"eggs":[1.8,"kneel"],"muck":[3.,""],"salt":[5.,"kneel"],
 	"hang":[4.,""],"unhang":[3.,""],"unrack":[4.,""],"empty":[1.6,"kneel"],"unset":[2.,"kneel"],"pluck":[.6,""],"trap":[4.,"kneel"],"dressing":[8.,"kneel"],
 	"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"wash":[3.,"kneel"],"clean":[2.4,""],"wrap":[3.6,""],"tear":[2.4,""]}
 
@@ -947,13 +953,19 @@ func start(what:String,arg=null,text:=""):
 			return
 		"store":
 			stop()
-			game.hud.life_screen.open_store(farm.store(arg),"Sandık",CHEST)
+			var cold=builds.pieces[arg].kind=="fridge"
+			game.hud.life_screen.open_store(farm.store(arg),"Buzdolabı" if cold else "Sandık",40. if cold else CHEST)
 			return
 		"stow":
 			stow(arg)
 			return
 		"haul":
 			haul(arg)
+			return
+		"switch","flick":
+			stop()
+			power.call(what,arg)
+			offers=find_offers()
 			return
 		"release","untie","lure","leash":
 			stop()
@@ -1134,6 +1146,7 @@ func finish():
 		"bake":say("%d bazlama"%larder.bake(),6.)
 		"water":farm.water(arg)
 		"pour":farm.pour(arg)
+		"pull","refuel","cell":power.call(what,arg)
 		"grab","noose","slay","fodder","eggs","muck":stock.call(what,arg)
 		"broth":
 			Items.take(bag,"bone")
@@ -1717,6 +1730,7 @@ func step(dt:float,stick:Vector2,quick:bool):
 	if over!="":return
 	wild.step(dt)
 	stock.step(dt)
+	power.step(dt)
 	undead.step(dt)
 	if over!="":return
 	hunt.step(dt)
@@ -1757,6 +1771,7 @@ func ride(dt:float):
 	body.breathe(dt,false,false,0.)
 	wild.step(dt)
 	stock.step(dt)
+	power.step(dt)
 	wild.run_over()
 	undead.step(dt)
 	undead.run_over()
@@ -1823,6 +1838,8 @@ func live(h:float):
 	larder.age(h)
 	farm.hours(h)
 	stock.hours(h)
+	power.hours(h)
+	if over!="":return
 	wild.night(h)
 	undead.hours(h)
 	if body.asleep:body.rest(h,bed())
@@ -1893,6 +1910,7 @@ func draw(dt:float):
 	builds.draw(here())
 	house.draw(dt)
 	wild.draw(dt)
+	power.draw()
 	hunt.draw()
 	undead.draw(dt)
 	angling.draw()

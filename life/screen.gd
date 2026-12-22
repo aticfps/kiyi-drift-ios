@@ -194,6 +194,8 @@ func worth(i:Dictionary)->String:
 		"seeds":parts.append("şimdi ekilir" if life.farm.in_season(i.about,life.time) else "mevsimi değil")
 		"potato":parts.append("közle, pişir ya da dördünü ek")
 		"wheat":parts.append("un öğüt ya da ek")
+		"generator":parts.append("YAP menüsünden kurulur, benzin yakar")
+		"coolbox","heater","bulb","wire":parts.append("jeneratörle çalışır")
 		"hen":parts.append("çitli bir yerde sal")
 		"egg":parts.append("közle ya da pişir")
 		"wool":parts.append("kazak, atkı ve battaniye örülür")
@@ -749,6 +751,21 @@ func thing(i:Dictionary,c:Vector2):
 		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-8,-6),c+Vector2(8,-6),c+Vector2(6,9),c+Vector2(-6,9)]),Color("8a6238"))
 		hud.draw_arc(c+Vector2(0,-6),7.5,PI,TAU,12,ink,1.6,true)
 		if i.get("water",0.)>.2:hud.draw_rect(Rect2(c.x-7,c.y-6,14,3),Color("6fb7c9"))
+	elif i.id=="generator":
+		hud.box(Rect2(c-Vector2(10,2),Vector2(20,11)),Color("5d646b"),2)
+		hud.box(Rect2(c-Vector2(9,8),Vector2(18,7)),Color("b5392c"),2)
+		hud.draw_rect(Rect2(c.x-11,c.y-10,22,20),ink,false,1.6)
+	elif i.id=="coolbox":
+		hud.box(Rect2(c-Vector2(7,10),Vector2(14,20)),Color("d8dad2"),2)
+		hud.draw_line(c+Vector2(4,-6),c+Vector2(4,0),Color("7f878c"),2.)
+	elif i.id=="heater":
+		hud.box(Rect2(c-Vector2(10,6),Vector2(20,13)),Color("c9c3b2"),2)
+		for k in 3:hud.draw_line(c+Vector2(-7,-3+k*4),c+Vector2(7,-3+k*4),Color("e8662a"),1.8)
+	elif i.id=="bulb":
+		hud.draw_circle(c+Vector2(0,-3),6.,Color("f2e3a2"),true,-1,true)
+		hud.draw_rect(Rect2(c.x-3,c.y+3,6,6),Color("8a9096"))
+	elif i.id=="wire":
+		for k in 3:hud.draw_arc(c,4.+k*2.4,0,TAU,20,Color("d0682e"),1.8,true)
 	elif i.id=="hen":
 		hud.draw_circle(c+Vector2(1,3),7.,Color("a5683c"),true,-1,true)
 		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(5,0),c+Vector2(11,-7),c+Vector2(8,4)]),Color("6d4026"))

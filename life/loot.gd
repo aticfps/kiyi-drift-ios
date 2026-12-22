@@ -8,13 +8,13 @@ const SEED:=preload("res://world/land.gd").SEED
 # kind -> [name on screen, seconds to search, least and most finds, chance it is locked, table]
 const HOME:={"salt":6,"beans":9,"tuna":5,"compote":5,"biscuits":7,"honey":3,"apricot":4,"bread":3,"cheese":2,"tea_bag":5,"bottle":8,"clean_water":3,"soda":4,
 	"bandage":5,"painkiller":4,"syrup":3,"cologne":8,"antibiotic":1,"matches":7,"lighter":4,"paper":7,"rag":8,"blanket":5,"pot":6,"flashlight":3,
-	"tee":4,"shirt":5,"sweater":5,"jacket":3,"parka":2,"raincoat":2,"knife":5,"axe":2,"shovel":2,"jeans":4,"cargo":3,"thermal":2,"boots":3,"sneakers":3,"beanie":4,"cap":2,"fur":1,"gloves":3,"scarf":4,"bag":2,"satchel":2,"vest":2,"bat":3,"pistol":1,"rounds":1}
+	"tee":4,"shirt":5,"sweater":5,"jacket":3,"parka":2,"raincoat":2,"knife":5,"axe":2,"shovel":2,"jeans":4,"cargo":3,"thermal":2,"boots":3,"sneakers":3,"beanie":4,"cap":2,"fur":1,"gloves":3,"scarf":4,"bag":2,"satchel":2,"vest":2,"bat":3,"pistol":1,"rounds":1,"bulb":4,"heater":2,"wire":1,"coolbox":1}
 const SHOP:={"salt":7,"beans":14,"tuna":12,"compote":9,"biscuits":14,"chocolate":9,"soda":12,"clean_water":9,"apricot":6,"honey":4,"matches":8,"lighter":5,"paper":6,"cologne":6,"tea_bag":7,"bread":5}
 const DRUGS:={"antibiotic":8,"painkiller":12,"syrup":10,"charcoal":8,"bandage":16,"cologne":9}
-const SHED:={"rag":12,"axe":8,"shovel":9,"knife":4,"cord":8,"lighter":5,"matches":6,"boots":6,"rubber":6,"gloves":9,"cargo":5,"jacket":4,"raincoat":5,"bottle":8,"flashlight":5,"blanket":3,"paper":4,"vest":4,"satchel":3,"painkiller":2,"crowbar":5,"shells":3,"shotgun":1,"wrench":5,"hose":4,"canister":4,"pump":3,"seeds":9,"hoe":6,"bucket":8}
+const SHED:={"rag":12,"axe":8,"shovel":9,"knife":4,"cord":8,"lighter":5,"matches":6,"boots":6,"rubber":6,"gloves":9,"cargo":5,"jacket":4,"raincoat":5,"bottle":8,"flashlight":5,"blanket":3,"paper":4,"vest":4,"satchel":3,"painkiller":2,"crowbar":5,"shells":3,"shotgun":1,"wrench":5,"hose":4,"canister":4,"pump":3,"seeds":9,"hoe":6,"bucket":8,"wire":6,"bulb":4,"heater":2,"generator":2}
 const CAR:={"rag":8,"knife":2,"cord":2,"bottle":7,"clean_water":3,"paper":6,"lighter":5,"blanket":4,"jacket":3,"cap":3,"soda":3,"biscuits":4,"bandage":4,"flashlight":4,"painkiller":2,"cologne":4,"gloves":2,"raincoat":2,"chocolate":2,"wrench":2,"crowbar":2,"bat":1,"jack":5,"patch":3,"oil":2,"canister":2}
 # What a workshop for cars has on its shelves.
-const AUTO:={"crowbar":5,"wrench":9,"jack":6,"hose":7,"canister":8,"pump":6,"patch":8,"oil":10,"antifreeze":6,"battery":5,"belt":6,"tyre":4,"lamp":5,"rag":6,"gloves":5}
+const AUTO:={"crowbar":5,"wrench":9,"jack":6,"hose":7,"canister":8,"pump":6,"patch":8,"oil":10,"antifreeze":6,"battery":5,"belt":6,"tyre":4,"lamp":5,"rag":6,"gloves":5,"wire":6,"bulb":3,"generator":3}
 const PLACE:={
 	"car":["Araba",3.2,0,2,0.,CAR],
 	"bin":["Çöp",2.2,0,2,0.,{"paper":10,"bottle":9,"rag":8,"tee":2,"apple":3,"bread":3}],
@@ -25,9 +25,9 @@ const PLACE:={
 	"ECZANE":["Eczane",5.,2,5,.55,DRUGS],"BANKA":["Banka",5.,0,2,.7,{"paper":14,"shirt":4,"soda":3}],
 	"market":["Market",7.,4,7,.35,SHOP],"health":["Sağlık ocağı",7.,3,6,.4,DRUGS],
 	"garage":["Tamirhane",6.,2,5,.4,AUTO],"mill":["Atölye",6.,1,4,.4,SHED],"barn":["Ahır",5.,1,3,.1,SHED],"workshops":["İşlik",6.,1,4,.4,AUTO],
-	"station":["Akaryakıt istasyonu",6.,2,5,.3,{"soda":11,"chocolate":9,"biscuits":8,"lighter":9,"raincoat":6,"paper":6,"clean_water":8,"cap":5,"gloves":5,"oil":8,"antifreeze":6,"canister":6,"patch":4,"battery":2}],
+	"station":["Akaryakıt istasyonu",6.,2,5,.3,{"soda":11,"chocolate":9,"biscuits":8,"lighter":9,"raincoat":6,"paper":6,"clean_water":8,"cap":5,"gloves":5,"coolbox":3,"bulb":3,"oil":8,"antifreeze":6,"canister":6,"patch":4,"battery":2}],
 	"police":["Karakol",6.,1,4,.6,{"flashlight":9,"boots":8,"jacket":8,"bandage":8,"painkiller":4,"vest":6,"pistol":5,"rounds":10,"shells":4,"shotgun":2}],
-	"fire":["İtfaiye",6.,1,4,.5,{"boots":9,"axe":9,"parka":6,"blanket":9,"bandage":9,"flashlight":7,"gloves":8}],
+	"fire":["İtfaiye",6.,1,4,.5,{"boots":9,"axe":9,"parka":6,"blanket":9,"bandage":9,"flashlight":7,"gloves":8,"generator":4,"wire":4}],
 	"school":["Okul",6.,1,4,.4,{"paper":12,"bag":9,"sweater":6,"biscuits":6,"cap":4,"bottle":7}],
 	"townhall":["Belediye",6.,1,3,.5,{"paper":12,"tea_bag":8,"lighter":6,"shirt":5,"cologne":5}],
 	"estate":["Çiftlik",6.,2,5,.3,SHED]}
@@ -114,6 +114,9 @@ static func draw(r:RandomNumberGenerator,table:Dictionary,n:int,today:float)->Ar
 			if d.has("days"):item.born=today-d.days*r.randf_range(.9,3.)
 			if d.has("slot") and d.slot!="back":item.tint=Color(d.col).lerp(Color.from_hsv(r.randf(),.45,.5),.45).to_html(false)
 			match id:
+				"generator":
+					item.wear=snappedf(r.randf_range(.25,.9),.01)
+					item.petrol=snappedf(r.randf_range(0.,2.5),.1)
 				"book":item=Skills.book(r)
 				"seeds":item=Farm.packet(r)
 				"potato","onion":item.n=r.randi_range(2,7)

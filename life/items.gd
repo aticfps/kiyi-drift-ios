@@ -117,6 +117,11 @@ const DEF:={
 	"canister":{"name":"Bidon","kg":1.,"own":1},
 	"hose":{"name":"Hortum","kg":.4},
 	"wrench":{"name":"Anahtar takımı","kg":1.8,"uses":240,"tool":"wrench","power":1.},
+	"generator":{"name":"Jeneratör","kg":36.,"bulky":1,"own":1},
+	"coolbox":{"name":"Mini buzdolabı","kg":17.,"bulky":1,"own":1},
+	"heater":{"name":"Elektrikli soba","kg":3.4,"own":1},
+	"bulb":{"name":"Ampul","kg":.05},
+	"wire":{"name":"Elektrik kablosu","kg":.6},
 	"jack":{"name":"Kriko","kg":3.4},
 	"pump":{"name":"Ayak pompası","kg":1.3},
 	"patch":{"name":"Lastik yama","kg":.05,"uses":4},
@@ -184,6 +189,7 @@ static func label(item:Dictionary,today:=0.)->String:
 	if item.has("charge"):text+="  %%%d"%roundi(item.charge*100.)
 	if item.id=="bucket":text+="  boş" if item.get("water",0.)<.2 else "  %.0f L"%item.water
 	if item.has("wear"):text+="  %%%d"%roundi(item.wear*100.)
+	if item.id=="generator" and item.get("petrol",0.)>.05:text+="  %.1f L"%item.petrol
 	if item.id=="canister":text+="  boş" if item.get("petrol",0.)<.05 else "  %.1f L yakıt"%item.petrol
 	return text
 

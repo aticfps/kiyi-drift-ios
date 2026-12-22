@@ -75,7 +75,7 @@ func age(h:float):
 	for q in life.piles:keep(q.things,hours/24.,pace(air))
 	for k in life.builds.pieces:
 		var q=life.builds.pieces[k]
-		if q.has("store"):keep(q.store,hours/24.,pace(lerpf(air,game.climate.mean_air(life.time),.5))*.85)
+		if q.has("store"):keep(q.store,hours/24.,.12 if q.kind=="fridge" and life.power.current(k) else pace(lerpf(air,game.climate.mean_air(life.time),.5))*.85)
 	for c in life.cars.list:keep(c.trunk,hours/24.,pace(air))
 	for c in life.wild.dead:c.day+=hours/24.*(1.-pace(air))
 	for t in life.hunt.traps:
