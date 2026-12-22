@@ -224,7 +224,8 @@ func step(dt:float,p:Vector2):
 		look(p)
 	if life.on_bunk:return
 	if item==null:
-		game.walker.lift=0.
+		# In water he stands lower; life sets that.
+		if life.wet_to<=0.:game.walker.lift=0.
 		return
 	for f in pending.keys():collect(f)
 	if not ready_:return

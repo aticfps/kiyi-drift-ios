@@ -101,9 +101,10 @@ func warmth(wind:=0.)->float:
 	for slot in worn:clo+=Items.DEF[worn[slot].id].get("clo",0.)*(1.-.65*worn[slot].get("wet",0.))
 	return clo*(1.-.42*minf(1.,wind)*(1.-clothes("wind")))
 
-# around: air, wind, rain, snow, fire (degrees it adds), sun, shelter, cover (a blanket's clo).
+# around: air, wind, rain, snow, fire (degrees it adds), sun, shelter, cover (a blanket's clo),
+# deep (how much of the body is in water, 0..1) and sea, the warmth of that water.
 static func calm()->Dictionary:
-	return {"air":20.,"wind":0.,"rain":0.,"snow":0.,"fire":0.,"sun":0.,"shelter":0.,"cover":0.}
+	return {"air":20.,"wind":0.,"rain":0.,"snow":0.,"fire":0.,"sun":0.,"shelter":0.,"cover":0.,"deep":0.,"sea":20.}
 
 # --- Time -------------------------------------------------------------------------------
 
@@ -148,7 +149,8 @@ func heat(h:float,around:Dictionary,watts:float):
 	var clo=warmth(wind)+around.cover
 	var place=around.air+around.fire+4.*around.sun+3.*around.shelter
 	var layer=.155*(.7*(1.-.5*minf(1.,wind))+clo)
-	var damp=wetness()*(40.+75.*wind)
+	# Water draws heat many times faster than air, clothes or not.
+	var damp=wetness()*(40.+75.*wind)*(1.-around.deep)+around.deep*34.*maxf(0.,35.-around.sea)
 	var tight=AREA*(26.5-place)/(layer+.034)+damp
 	var easy=AREA*(32.2-place)/(layer+.012)+damp
 	var loose=AREA*(35.2-place)/layer+damp
@@ -359,8 +361,8 @@ func grip()->float:
 func eat(item:Dictionary,today:float,cooked:=false)->Array:
 	var d=Items.DEF[item.id]
 	var events=[]
-	food=maxf(-150.,food-d.get("kcal",0.))
-	water=maxf(-.4,water-d.get("litres",0.))
+	food=maxf(-150.,food-d.get("kcal",0.)*item.get("size",1.))
+	water=maxf(-.4,water-d.get("litres",0.)*item.get("size",1.))
 	var risk=d.get("risk",0.)
 	var bad=d.get("bad",.5)
 	match Items.rot(item,today):

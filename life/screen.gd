@@ -64,6 +64,16 @@ func bag_button()->Rect2:
 	return Rect2(hud.size.x-152,hud.size.y-188,92,38)
 func make_button()->Rect2:
 	return Rect2(hud.size.x-152,hud.size.y-234,92,38)
+# Takes bow or spear in hand, the next one, or puts it away.
+func arm_button()->Rect2:
+	return Rect2(hud.size.x-152,hud.size.y-280,92,38)
+func arms()->Array:
+	return ["bow","spear"].filter(func(id):return life.has(id))
+# The big button is for the weapon or the rod.
+func at_ready()->bool:
+	return life.angling.stage!="" or life.hunt.aiming or life.hunt.ready()
+# Finger on the big button while aiming: [id, moved].
+var aim_finger=[]
 func sign_at(i:int)->Rect2:
 	return Rect2(hud.size.x-60-39*(i+1),22,35,35)
 # Lights the torch or puts it out; right of the flashlight when there is one.
@@ -133,7 +143,7 @@ func worth(i:Dictionary)->String:
 		parts.append("sıcaklık %d"%roundi(d.clo*20.))
 		if d.get("rain",0.)>=.3:parts.append("yağmur %d"%roundi(d.rain*10.))
 	if d.has("room"):parts.append("%d kg taşır"%d.room)
-	if d.has("kcal") and not d.has("full"):parts.append("%d kcal"%d.kcal)
+	if d.has("kcal") and not d.has("full"):parts.append("%d kcal"%roundi(d.kcal*i.get("size",1.)))
 	if d.has("kindle"):parts.append("alevi tutuşturur")
 	elif d.has("burn"):parts.append("ateşi besler")
 	if i.id=="log":parts.append("omuzda taşınır, en çok iki")
@@ -151,13 +161,32 @@ func worth(i:Dictionary)->String:
 	if d.get("tool","")=="axe":parts.append("ağaç keser" if d.power<2. else "taş baltadan dört kat hızlı")
 	if i.id=="dirty_water":parts.append("kaynatmadan içme")
 	if i.id=="mushroom":parts.append("zehirli olabilir, közle")
+	if d.has("raw"):parts.append("çiğ yeme, közle")
+	if i.id in ["jerky","dried_fish"]:parts.append("haftalarca bozulmaz")
+	if d.has("days") and i.has("born") and Items.rot(i,life.time)<2:
+		var left=(i.born+d.days-life.time)*24.
+		parts.append("%d gün dayanır"%roundi(left/24.) if left>=36. else "%d saat dayanır"%maxi(1,roundi(left)))
+	match i.id:
+		"salt":parts.append("et ve balık saklar")
+		"bone":parts.append("tencerede çorba olur")
+		"hide","pelt":parts.append("giysi dikilir")
+		"feather":parts.append("oku düz uçurur")
+		"worm":parts.append("olta yemi")
+		"arrow":parts.append("yalpalar, tüy bağla")
+		"sea_water":parts.append("içilmez, kaynatınca tuz kalır")
+		"snare","basket":parts.append("YAP menüsünden kurulur")
+		"rod":parts.append("su kıyısında kullanılır")
+		"bow":parts.append("ok ister")
+		"spear":parts.append("sapla ya da fırlat")
 	return "   ".join(parts)
 
 func uses(i:Dictionary)->Array:
 	var d=Items.DEF[i.id]
 	var out=[]
 	if d.has("slot"):out.append(["GİY","wear",i])
-	if i.has("full"):out.append(["İÇ","sip",i])
+	if i.id in ["bow","spear"]:out.append(["ELDEN BIRAK" if life.hunt.arm==i.id else "ELİNE AL","arm",i.id])
+	if i.has("full"):
+		if i.id!="sea_water":out.append(["İÇ","sip",i])
 	elif d.has("litres") and d.get("kcal",0.)<200:out.append(["İÇ" if i.id=="soda" else "YE","eat",i])
 	elif d.has("kcal"):out.append(["YE","eat",i])
 	if i.id in ["antibiotic","painkiller","syrup","charcoal"]:out.append(["KULLAN","dose",i])
@@ -181,6 +210,17 @@ func touch(id:int,p:Vector2,down:bool,drag:bool)->bool:
 	if life.body.asleep:
 		if down and not drag and wake_button().grow(8).has_point(p) and not life.fainted:life.wake()
 		return down and not drag and p.distance_to(Vector2(83,43))>=30
+	# A finger that was lifted while the game was paused.
+	if down and not drag and not aim_finger.is_empty() and aim_finger[0]==id:aim_finger=[]
+	if not aim_finger.is_empty() and aim_finger[0]==id:
+		if not down:
+			aim_finger=[]
+			if life.angling.stage!="":life.angling.release()
+			else:life.hunt.loose()
+		elif drag and life.hunt.aiming:
+			var way=p-main_button()
+			if way.length()>16.:life.hunt.point(way.rotated(-life.game.walker.YAW))
+		return true
 	if not finger.is_empty() and finger[0]==id:
 		if not down:
 			var tapped=not finger[3]
@@ -216,13 +256,25 @@ func touch(id:int,p:Vector2,down:bool,drag:bool)->bool:
 	if make_button().grow(4).has_point(p):
 		show("make")
 		return true
+	if not arms().is_empty() and arm_button().grow(4).has_point(p) and life.angling.stage=="":
+		var all=arms()
+		var k=all.find(life.hunt.arm)
+		if k==all.size()-1:life.start("arm",all[k])
+		else:life.start("arm",all[k+1])
+		return true
+	if p.distance_to(main_button())<56 and at_ready():
+		aim_finger=[id]
+		if life.angling.stage!="":life.angling.press()
+		else:life.hunt.hold()
+		return true
 	if p.distance_to(main_button())<56:
 		if not life.doing.is_empty() or life.resting:life.stop()
 		elif not life.offers.is_empty():do_offer(0)
 		return true
-	for i in mini(3,life.offers.size()-1):
+	var from=0 if at_ready() else 1
+	for i in mini(3,life.offers.size()-from):
 		if side_button(i).grow(4).has_point(p):
-			do_offer(i+1)
+			do_offer(i+from)
 			return true
 	return false
 
@@ -303,6 +355,8 @@ func draw():
 		var walls=life.builds.room_at(life.here())
 		if life.builds.placing!="":goal=life.builds.why_not(life.builds.spot,life.builds.placing)
 		if life.builds.placing!="" and goal=="":goal="Yürü ve dön: yapı önünde belirir"
+		elif life.swimming:goal="Yüzüyorsun, su %d°"%roundi(life.water_warmth())
+		elif life.wet_to>.3:goal="Suyun içindesin, su %d°"%roundi(life.water_warmth())
 		elif not walls.is_empty() and walls.roofed>.5:goal="Evindesin, içerisi %d°"%roundi(life.around().air)
 		if goal!="":
 			var w=hud.font.get_string_size(goal,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x
@@ -311,7 +365,9 @@ func draw():
 	if open!="":
 		draw_panel()
 		return
-	for q in [[bag_button(),"ÇANTA"],[make_button(),"YAP"]]:
+	var labels=[[bag_button(),"ÇANTA"],[make_button(),"YAP"]]
+	if not arms().is_empty():labels.append([arm_button(),{"":"SİLAH AL","bow":"YAY","spear":"MIZRAK"}[life.hunt.arm]])
+	for q in labels:
 		hud.box(q[0],hud.DARK,19)
 		hud.label(q[0].get_center()+Vector2(0,5),q[1],13,hud.WHITE,true)
 	# A thin line under the bag shows how full it is.
@@ -328,17 +384,58 @@ func draw():
 		if life.doing.has("job"):hud.label(at+Vector2(0,-19),life.game.climate.clock(),11,hud.WHITE,true)
 		hud.label(at+Vector2(0,15),"BIRAK" if not life.resting else "KALK",13,hud.WHITE,true)
 		return
-	if life.offers.is_empty():return
-	var o=life.offers[0]
-	hud.draw_circle(at,48,hud.TEAL,true,-1,true)
-	hud.label(at+Vector2(0,2 if o.name!="" else 6),o.text,16 if o.text.length()<7 else 13,hud.INK,true)
-	if o.name!="":hud.label(at+Vector2(0,19),o.name,10,hud.INK,true)
-	for i in mini(3,life.offers.size()-1):
+	var from=0 if at_ready() else 1
+	if from==0:draw_arms(at)
+	elif not life.offers.is_empty():
+		var o=life.offers[0]
+		hud.draw_circle(at,48,hud.TEAL,true,-1,true)
+		hud.label(at+Vector2(0,2 if o.name!="" else 6),o.text,16 if o.text.length()<7 else 13,hud.INK,true)
+		if o.name!="":hud.label(at+Vector2(0,19),o.name,10,hud.INK,true)
+	for i in mini(3,life.offers.size()-from):
 		var r=side_button(i)
-		var s=life.offers[i+1]
+		var s=life.offers[i+from]
 		hud.box(r,hud.DARK,19)
 		hud.label(r.get_center()+Vector2(0,-2),s.text,12,hud.TEAL,true)
 		hud.label(r.get_center()+Vector2(0,12),s.name,9,hud.WHITE,true)
+
+# The big button with a weapon or the rod in hand, and what goes with it.
+func draw_arms(at:Vector2):
+	var a=life.angling
+	if a.stage!="":
+		var hot=a.stage=="bite"
+		hud.draw_circle(at,48,RED if hot and fposmod(a.clock,.3)<.15 else (hud.GOLD if hot or a.stage=="fight" else hud.DARK),true,-1,true)
+		var text={"cast":"...","wait":"TOPLA","bite":"ÇEK!","fight":"SAR"}[a.stage]
+		hud.label(at+Vector2(0,4),text,17,hud.INK if a.stage in ["bite","fight"] else hud.WHITE,true)
+		if a.stage=="wait":hud.label(at+Vector2(0,21),life.game.climate.clock(),10,hud.TEAL,true)
+		if a.stage!="fight":return
+		hud.label(at+Vector2(0,21),"basılı tut",10,hud.INK,true)
+		var x=hud.size.x*.5-120
+		var y=hud.size.y-112.
+		hud.box(Rect2(x-12,y-20,264,58),hud.DARK,12)
+		for q in [["MİSİNA",clampf(a.strain,0.,1.),RED if a.strain>.78 else (hud.GOLD if a.strain>.55 else hud.TEAL)],["UZAKLIK",clampf(a.out/1.24,0.,1.),Color("6fb7c9")]]:
+			hud.label(Vector2(x,y),q[0],10,FADED)
+			hud.draw_rect(Rect2(x+62,y-9,178,9),Color(1.,1.,1.,.14))
+			hud.draw_rect(Rect2(x+62,y-9,178*q[1],9),q[2])
+			y+=22.
+		return
+	var h=life.hunt
+	var full=h.pull>=.999
+	hud.draw_circle(at,48,hud.GOLD if h.aiming else hud.DARK,true,-1,true)
+	var n=Items.count(life.bag,"fletched")+Items.count(life.bag,"arrow") if h.arm=="bow" else -1
+	var ink=hud.INK if h.aiming else hud.GOLD
+	hud.label(at+Vector2(0,3),("BIRAK" if h.pull>.3 else "GER") if h.aiming and h.arm=="bow" else ("FIRLAT" if h.aiming and h.pull>.3 else ("NİŞAN" if h.arm=="bow" else "SAPLA")),15,ink,true)
+	hud.label(at+Vector2(0,20),"%d ok"%n if n>=0 else ("basılı tut: fırlat" if not h.aiming else ""),10,ink if h.aiming else (RED if n==0 else hud.WHITE),true)
+	if not h.aiming:return
+	hud.draw_arc(at,53,-PI*.5,-PI*.5+TAU*h.pull,48,hud.TEAL if full else hud.WHITE,5.,true)
+	# Dots over the ground where it will go.
+	var c=life.game.camera
+	var p=life.here()
+	var far=h.ARMS[h.arm].far*lerpf(.35,1.,h.pull)
+	var k=2.
+	while k<far:
+		var q=p+h.way*k
+		hud.draw_circle(c.unproject_position(life.L.xyz(q,.5)),2.6 if full else 2.,Color(hud.TEAL if full else hud.WHITE,.85*(1.-.6*k/far)),true,-1,true)
+		k+=1.5
 
 # At the wheel: how the body does, what happens, and the instruments.
 func draw_ride():
@@ -464,7 +561,7 @@ func thing(i:Dictionary,c:Vector2):
 	if d.has("holds") or i.has("full") or d.has("empties"):
 		var full=i.get("full",0.)
 		var col=Color("6fb7c9") if i.id!="dirty_water" else Color("8f8a55")
-		if i.id=="tea":col=Color("a4552a")
+		if i.id in ["tea","broth"]:col=Color("a4552a") if i.id=="tea" else Color("c99a4e")
 		hud.draw_rect(Rect2(c.x-2,c.y-11,4,4),ink)
 		hud.draw_rect(Rect2(c.x-5,c.y-7,10,17),Color(1.,1.,1.,.25))
 		hud.draw_rect(Rect2(c.x-5,c.y+10-17*full,10,17*full),col)
@@ -537,6 +634,47 @@ func thing(i:Dictionary,c:Vector2):
 					var o=c+Vector2(-6,9).lerp(Vector2(4,-9),.25+.25*k)
 					hud.draw_line(o,o+Vector2(-7,-4),leaf,2.2,true)
 					hud.draw_line(o,o+Vector2(6,-1),leaf,2.2,true)
+	elif i.id in ["meat","small_meat","salted_meat","cooked_meat","jerky"]:
+		var col=Color({"meat":"b8433d","small_meat":"c06a5c","salted_meat":"b9736a","cooked_meat":"7d4a2c","jerky":"5a2f27"}[i.id])
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-9,-1),c+Vector2(-4,-8),c+Vector2(5,-7),c+Vector2(9,0),c+Vector2(5,7),c+Vector2(-6,7)]),col)
+		hud.draw_circle(c+Vector2(3,-1),2.8,Color("e9dcc6"),true,-1,true)
+	elif i.id in ["fish","cooked_fish","salted_fish","dried_fish"]:
+		var col=Color({"fish":"8fa9b3","cooked_fish":"a0713f","salted_fish":"c4c6c0","dried_fish":"8a7350"}[i.id])
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-10,0),c+Vector2(-4,-5),c+Vector2(3,-4),c+Vector2(6,0),c+Vector2(3,4),c+Vector2(-4,5)]),col)
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(5,0),c+Vector2(11,-5),c+Vector2(11,5)]),col)
+		hud.draw_circle(c+Vector2(-6,-1),1.3,hud.INK,true,-1,true)
+	elif i.id in ["bow","rod"]:
+		if i.id=="bow":
+			hud.draw_arc(c+Vector2(-7,0),12,-1.05,1.05,14,Color("8a6238"),2.8,true)
+			hud.draw_line(c+Vector2(-1,-10.4),c+Vector2(-1,10.4),Color("d8d2bf"),1.2,true)
+		else:
+			hud.draw_line(c+Vector2(-9,9),c+Vector2(7,-10),Color("8a6238"),2.4,true)
+			hud.draw_line(c+Vector2(7,-10),c+Vector2(8,6),Color("d8d2bf"),1.,true)
+	elif i.id in ["arrow","fletched","spear"]:
+		hud.draw_line(c+Vector2(-9,9),c+Vector2(6,-6),Color("a98a5a"),3. if i.id=="spear" else 1.8,true)
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(4,-7),c+Vector2(10,-10),c+Vector2(7,-4)]),Color("52606b"))
+		if i.id=="fletched":
+			for k in 2:hud.draw_line(c+Vector2(-9+k*3,9-k*3),c+Vector2(-10+k*3,3-k*3),Color("e6ddca"),2.2,true)
+	elif i.id in ["hide","pelt"]:
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-9,-8),c+Vector2(-3,-5),c+Vector2(3,-5),c+Vector2(9,-8),c+Vector2(6,0),c+Vector2(9,8),c+Vector2(0,5),c+Vector2(-9,8),c+Vector2(-6,0)]),Color("8d5f3c") if i.id=="hide" else Color("a89070"))
+	elif i.id=="bone":
+		hud.draw_line(c+Vector2(-6,5),c+Vector2(6,-5),Color("e3dcc8"),3.6,true)
+		for q in [Vector2(-8,3),Vector2(-5,7),Vector2(8,-3),Vector2(5,-7)]:hud.draw_circle(c+q,2.8,Color("e3dcc8"),true,-1,true)
+	elif i.id=="feather":
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-7,8),c+Vector2(-5,-2),c+Vector2(7,-10),c+Vector2(4,2)]),Color("cfc4ae"))
+		hud.draw_line(c+Vector2(-9,10),c+Vector2(6,-9),Color("8a7a68"),1.4,true)
+	elif i.id=="worm":
+		hud.draw_polyline(PackedVector2Array([c+Vector2(-9,3),c+Vector2(-5,-3),c+Vector2(-1,2),c+Vector2(3,-3),c+Vector2(8,2)]),Color("c4837a"),3.,true)
+	elif i.id=="fat":hud.box(Rect2(c-Vector2(8,6),Vector2(16,12)),Color("ece0bd"),4)
+	elif i.id=="salt":
+		hud.box(Rect2(c-Vector2(6,8),Vector2(12,17)),Color("e8ecec"),3)
+		hud.draw_rect(Rect2(c.x-6,c.y-2,12,5),Color("3d7fa8"))
+	elif i.id=="snare":
+		hud.draw_arc(c+Vector2(0,2),6.5,0,TAU,20,Color("cdb877"),1.8,true)
+		hud.draw_line(c+Vector2(0,-4),c+Vector2(6,-11),Color("8a6238"),2.4,true)
+	elif i.id=="basket":
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-9,-7),c+Vector2(-9,7),c+Vector2(9,3),c+Vector2(9,-3)]),Color("9a7a4c"))
+		for x in [-5,0,5]:hud.draw_line(c+Vector2(x,-6),c+Vector2(x,6),Color("5d4a31"),1.4,true)
 	elif i.id=="stick":
 		hud.draw_line(c+Vector2(-9,6),c+Vector2(9,-6),Color("8a6238"),4.,true)
 		hud.draw_line(c+Vector2(1,-1),c+Vector2(3,-8),Color("8a6238"),2.6,true)

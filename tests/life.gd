@@ -382,6 +382,8 @@ func find_offer(s,what:String,kind:=-1)->int:
 func take_offer(g,h,what:String)->bool:
 	var k=find_offer(g.life,what)
 	if k<0:return false
+	# With a weapon in hand the big button aims, and all else moves up one.
+	if h.life_screen.at_ready():k+=1
 	press(h,9,h.life_screen.main_button() if k==0 else h.life_screen.side_button(k-1).get_center())
 	if g.life.doing.is_empty() and what in ["fell","limb","strip","roof","bedding"]:return false
 	wait_done(g)

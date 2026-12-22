@@ -15,9 +15,10 @@ const JOBS:={"fell":["","chop",460.,1.05],"limb":["","hew",400.,1.15],"strip":["
 	"build":["","work",330.,0.],"mend":["","work",280.,0.],"daub":["","work",260.,0.],"raze":["","work",330.,0.],
 	"grub":["","hew",430.,1.2],"dig":["kneel","",300.,0.],"quarry":["","hew",400.,1.3],
 	"mechanic":["","work",240.,0.],
+	"skin":["kneel","",240.,0.],"worms":["kneel","",260.,0.],"rack":["","work",250.,0.],
 	"camp":["","work",280.,0.],"roof":["","work",230.,0.],"bedding":["kneel","",200.,0.],"strike":["","work",240.,0.],"drill":["kneel","drill",430.,1.7]}
 # Nobody does these with a trunk on the shoulder.
-const TWO_HANDS:=["mechanic","fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","rummage","break","couch","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
+const TWO_HANDS:=["mechanic","skin","worms","rack","hang","unhang","unrack","trap","basket","empty","salt","boil_salt","broth","cast","fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","rummage","break","couch","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
 const DRILL_HOURS:=.3
 # from: used up. need: only has to be there. tool: worn a little.
 const RECIPES:={
@@ -25,7 +26,17 @@ const RECIPES:={
 	"stone_knife":{"text":"Taş bıçak yont","from":[["flint",1]],"need":["stone"],"tool":"","hours":.3,"knap":true,"note":"Dal yontar, ağaçtan çıra çıkarır"},
 	"fire_drill":{"text":"Ateş yayı yap","from":[["stick",2],["cord",1]],"need":[],"tool":"knife","hours":.5,"knap":false,"note":"Kibritsiz ateş: yavaş ve yorucu, kuru havada tutar"},
 	"stone_axe":{"text":"Taş balta yap","from":[["flint",1],["stick",1],["cord",2]],"need":["stone"],"tool":"knife","hours":1.,"knap":true,"note":"Ağaç keser; on kadar ağaçta kırılır"},
-	"torch":{"text":"Meşale sar","from":[["stick",1],["cira",1],["grass",2]],"need":[],"tool":"","hours":.1,"knap":false,"extra":{"fuel":1.4},"note":"Çıralı uç bir buçuk saat yanar"}}
+	"torch":{"text":"Meşale sar","from":[["stick",1],["cira",1],["grass",2]],"need":[],"tool":"","hours":.1,"knap":false,"extra":{"fuel":1.4},"note":"Çıralı uç bir buçuk saat yanar"},
+	"spear":{"head":"AV","text":"Mızrak yap","from":[["stick",1],["flint",1],["cord",1]],"need":["stone"],"tool":"knife","hours":.8,"knap":true,"note":"Yakına sapla ya da 13 m'ye kadar fırlat"},
+	"bow":{"head":"AV","text":"Yay yont","from":[["stick",2],["cord",3]],"need":[],"tool":"knife","hours":2.,"knap":false,"note":"30 m'ye kadar; ok gerekir"},
+	"arrow":{"head":"AV","text":"3 ok yont","from":[["stick",1],["flint",1],["cord",1]],"need":["stone"],"tool":"knife","hours":.6,"knap":true,"n":3,"note":"Tüysüz ok yalpalar, yakından at"},
+	"fletched":{"head":"AV","text":"3 oka tüy bağla","from":[["arrow",3],["feather",3]],"need":[],"tool":"knife","hours":.3,"knap":false,"n":3,"note":"Tüylü ok düz uçar"},
+	"snare":{"head":"AV","text":"Tuzak ilmeği bağla","from":[["stick",2],["cord",1]],"need":[],"tool":"","hours":.25,"knap":false,"note":"Tavşan izinin üstüne kur, sen yokken tutar"},
+	"rod":{"head":"AV","text":"Olta yap","from":[["stick",2],["cord",2]],"need":[],"tool":"knife","hours":.6,"knap":false,"note":"Ucunda yontulmuş kanca. Yem: solucan, et, meyve"},
+	"basket":{"head":"AV","text":"Balık sepeti ör","from":[["stick",6],["cord",2]],"need":[],"tool":"knife","hours":1.4,"knap":false,"note":"Kıyıya bırak, balık kendi girer"},
+	"hide_coat":{"head":"AV","text":"Deri kaban dik","from":[["hide",3],["cord",4]],"need":[],"tool":"knife","hours":4.,"knap":false,"note":"En sıcak giysilerden, rüzgâr geçirmez"},
+	"fur":{"head":"AV","text":"Kalpak dik","from":[["pelt",2],["cord",1]],"need":[],"tool":"knife","hours":.8,"knap":false,"note":"Başı sıcak tutar"},
+	"gloves":{"head":"AV","text":"Eldiven dik","from":[["pelt",1],["cord",1]],"need":[],"tool":"knife","hours":.6,"knap":false,"note":"Eli ayazdan ve dikenden korur"}}
 const TREE:=["Çam","Yapraklı ağaç","Kuru ağaç"]
 # Times boughs can be broken off one tree, and days until it has them again.
 const STRIPS:=3
@@ -260,6 +271,9 @@ func hours_of(what:String,arg)->float:
 		"roof":return .07*mini(Items.count(life.bag,"bough"),missing(arg))
 		"bedding":return .15
 		"strike":return .25
+		"skin":return life.hunt.skin_hours(arg,power("knife"))
+		"worms":return .25/sqrt(maxf(1.,power("spade")))
+		"rack":return .6
 		"drill":return DRILL_HOURS
 		"grub":return (.35+.5*fell_hours(arg[2]))/sqrt(maxf(1.,power("axe")))
 		"mechanic":return life.cars.hours_of(arg)
@@ -276,6 +290,11 @@ func start(what:String,arg,text:String):
 		arg=find_ground()
 		if arg.is_empty():
 			life.say("Burada yer yok, daha açık ve düz bir yer bul")
+			return
+	if what=="rack":
+		arg=find_spot()
+		if arg.is_empty():
+			life.say("Sehpa için düz ve açık bir yer bul")
 			return
 	var job=JOBS[what]
 	var hours=hours_of(what,arg)/life.body.grip()
@@ -307,7 +326,7 @@ func target(what:String,arg)->Vector2:
 			var f=game.scene.chunks[arg[0]].down[arg[1]]
 			return Geometry2D.get_closest_point_to_segment(game.walker.hero.p,f.from,f.to)
 		"roof","bedding":return life.shelters.list[arg].p
-		"camp":return arg.p
+		"camp","rack","skin":return arg.p
 		"mechanic":return arg.car.p if arg.has("car") else Vector2.INF
 	return Vector2.INF
 
@@ -320,7 +339,7 @@ func step(dt:float):
 		d.beat+=dt
 		game.walker.motion.stroke=fposmod(d.beat/d.every,1.)
 		if floorf(d.beat/d.every-Motion.HIT)!=floorf(before):strike(d)
-	elif d.do in ["strip","camp","roof","bedding","strike","craft","build","mend","daub","raze","dig","mechanic"]:
+	elif d.do in ["strip","camp","roof","bedding","strike","craft","build","mend","daub","raze","dig","mechanic","skin","worms","rack"]:
 		var before=d.beat
 		d.beat+=dt
 		if floorf(d.beat/2.2)!=floorf(before/2.2):game.fx.play_sound(noise(d),.26,.9)
@@ -330,7 +349,7 @@ func noise(d:Dictionary)->String:
 	if d.has("sound"):return d.sound
 	if d.do in ["mend","raze"]:return "wood"
 	if d.do=="mechanic":return "knap" if int(d.beat/2.2)%3 else "panel"
-	return "snap" if d.do=="camp" and int(d.beat/2.2)%2==0 else "rustle"
+	return "snap" if d.do in ["camp","rack"] and int(d.beat/2.2)%2==0 else "rustle"
 
 # The blade or the stone lands.
 func strike(d:Dictionary):
@@ -398,6 +417,18 @@ func finish(what:String,arg):
 			life.leave_at(p,back)
 		"build","mend","daub","raze":life.builds.finish(what,arg)
 		"mechanic":life.cars.finish(arg)
+		"skin":life.hunt.cut_up(arg)
+		"rack":
+			if not Items.take(life.bag,"stick",6):return
+			Items.take(life.bag,"cord",2)
+			life.larder.add(arg.p,arg.turn)
+			life.sense=0.
+			life.say("Sehpa hazır. Et ya da balık as",6.)
+		"worms":
+			wear_out("spade",1)
+			var n=life.dice.randi_range(2,4)+(1 if game.weather.wetness>.4 else 0)
+			life.gain(Items.make("worm",n))
+			life.say("%d solucan"%n)
 		"grub":
 			game.scene.windfall.grub(arg[0],arg[1])
 			life.gain(Items.make("stick",2))
@@ -504,7 +535,7 @@ func craft(what:String):
 		return
 	for f in r.from:Items.take(life.bag,f[0],f[1])
 	if r.tool!="":wear_out(r.tool,3)
-	var made=Items.make(what,1,r.get("extra",{}).duplicate())
+	var made=Items.make(what,r.get("n",1),r.get("extra",{}).duplicate())
 	if not life.gain(made):life.leave_at(life.here(),[made])
 	life.say("%s hazır"%Items.DEF[what].name)
 	if r.knap and life.body.worn.get("hands")==null and life.dice.randf()<.07:
@@ -534,6 +565,25 @@ func find_ground()->Dictionary:
 		var turn=PI*.5-front.angle()
 		if Shelter.clear_ground(at,turn,game.walker):return {"p":at,"turn":turn}
 	return {}
+
+# Flat, open ground for the drying rack: {"p","turn"}, or empty.
+func find_spot()->Dictionary:
+	var p=game.walker.hero.p
+	for k in 16:
+		var way=game.walker.hero.aim.rotated((k+1)/2*(.4 if k%2 else -.4))
+		var at=p+way*1.35
+		var turn=way.orthogonal().angle()
+		var clear=true
+		for x in [-1.,-.5,0.,.5,1.]:
+			var q=at+Vector2.from_angle(turn)*x
+			if L.dist(q)<1. or game.walker.inside(q,.3) or absf(L.y(q)-L.y(p))>.4 or absf(L.road_at(q)[0])<5.:clear=false
+		if clear and builds_clear(at):return {"p":at,"turn":turn}
+	return {}
+
+func builds_clear(p:Vector2)->bool:
+	for f in life.fires.list:
+		if f.p.distance_to(p)<1.1:return false
+	return true
 
 func settle_walker():
 	life.game.walker.extra.append_array(life.shelters.discs())
@@ -577,7 +627,8 @@ func in_hand()->String:
 	match life.doing.get("do",""):
 		"fell","limb","grub":return tool("axe").get("id","")
 		"quarry":return "stone"
-		"dig":return tool("spade").get("id","")
+		"dig","worms":return tool("spade").get("id","")
+		"skin":return tool("knife").get("id","")
 		"build":return tool("axe").get("id","") if life.doing.get("sound","")=="chop" else ""
 		"strip","strike":return tool("knife").get("id","")
 		"craft":
@@ -587,7 +638,9 @@ func in_hand()->String:
 	if logs>0:return "log" if logs==1 else "logs"
 	for id in ["battery","tyre"]:
 		if life.has(id):return id
-	return "torch" if life.flare>0. and life.doing.is_empty() else ""
+	if life.angling.stage!="":return "rod"
+	if life.flare>0. and life.doing.is_empty():return "torch"
+	return life.hunt.look() if life.doing.is_empty() else ""
 
 # --- Drawing ----------------------------------------------------------------------------
 

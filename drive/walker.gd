@@ -47,6 +47,9 @@ var carry:=""
 var soak:=0.
 var dusted:=0.
 var still:=0.
+# How far out into water he goes, metres from the shore; swimming there.
+var reach:=.5
+var swims:=false
 
 func setup(game):
 	var root=Node3D.new()
@@ -66,7 +69,7 @@ func exit():
 	hide()
 
 func inside(p:Vector2,r:float,solids=blocks)->bool:
-	if L.drive_dist(p)<-.5:return true
+	if L.drive_dist(p)<-reach:return true
 	if has_car:
 		var nearest=car_pos+car_axis*clampf((p-car_pos).dot(car_axis),-1.38,1.38)
 		if p.distance_squared_to(nearest)<(r+1.02)*(r+1.02):return true
@@ -77,13 +80,28 @@ func inside(p:Vector2,r:float,solids=blocks)->bool:
 		if p.distance_squared_to(Vector2(o.x,o.y))<(o.z+r)*(o.z+r):return true
 	return false
 
+# On dry land, whatever he can wade through.
 func safe(origin:Vector2)->Vector2:
-	if not inside(origin,.34):return origin
+	var far=reach
+	reach=.5
+	var out=origin
+	if inside(origin,.34):out=around(origin)
+	reach=far
+	return out
+
+func around(origin:Vector2)->Vector2:
 	for i in range(1,17):
 		for k in 20:
 			var p=origin+Vector2.RIGHT.rotated(k*TAU/20.)*i*.47
 			if not inside(p,.34):return p
 	return origin
+
+# Nobody climbs from the water onto a bridge, or steps off it into the water.
+func ledge(from:Vector2,to:Vector2)->bool:
+	var a=L.drive_dist(from)
+	var b=L.drive_dist(to)
+	if a<-.5==(b<-.5):return false
+	return L.dist(from if a>=-.5 else to)<-.9
 
 # Only solids near the walker are tested. The list is refreshed after every 12 m
 # walked, or when the world streams chunks in or out.
@@ -143,7 +161,7 @@ func move(by:Vector2):
 	for axis in 2:
 		var step=p
 		step[axis]+=by[axis]
-		if not inside(step,.32):p=step
+		if not inside(step,.32) and (reach<=.5 or not ledge(p,step)):p=step
 	hero.p=p
 
 func can_board()->bool:
@@ -184,7 +202,9 @@ func step(dt,game,stick:Vector2,quick:=true,able:=1.):
 	# A heel comes down twice a stride.
 	if floorf(was*2.)!=floorf(motion.stride*2.):
 		foot=1-foot
-		game.fx.play_sound("step"+str(foot),.11+.1*smoothstep(2.,4.6,going),.92 if sunk>.1 else 1.)
+		if swims or lift<-.12:
+			if foot==0 or not swims:game.fx.play_sound("swim" if swims else "splash",.22,1. if swims else 1.25)
+		else:game.fx.play_sound("step"+str(foot),.11+.1*smoothstep(2.,4.6,going),.92 if sunk>.1 else 1.)
 	still=0. if walking else still+dt
 	if room!=null:room.step(dt,hero.p)
 	pose()

@@ -1,0 +1,203 @@
+extends RefCounted
+# The animals: what each kind is like, where and when it lives, and its low-poly body.
+# life/wild.gd keeps herds of them, life/hunt.gd takes them.
+const Batch=preload("res://world/batch.gd")
+const DEER:=0
+const RABBIT:=1
+const BOAR:=2
+const WOLF:=3
+const PARTRIDGE:=4
+const DUCK:=5
+# herd: how many together. walk, run: m/s. see, hear: how far a person is noticed in the
+# open by day, and how much of the noise. active: hours it is on its legs, the rest it lies.
+# hp: arrows it takes. body: half length and half width to hit. high: middle of the trunk.
+# meat, bone, hide, fat, feather: what it gives. hours: to skin with a stone knife.
+const WHAT:=[
+	{"name":"Geyik","track":"Çatal tırnak izi","herd":[2,5],"walk":1.1,"run":12.5,"see":46.,"hear":1.15,"nose":1.,"active":[[4.5,9.5],[16.,22.]],"hp":1.,"body":Vector2(.72,.24),"high":1.05,"kg":95.,"meat":22,"bone":4,"hide":2,"fat":2,"feather":0,"hours":1.7,"print":.2,"col":"8d5f3c"},
+	{"name":"Tavşan","track":"Dörtlü küçük iz","herd":[1,3],"walk":.8,"run":10.5,"see":26.,"hear":1.2,"nose":.5,"active":[[3.5,9.],[17.,23.5]],"hp":.16,"body":Vector2(.2,.1),"high":.16,"kg":3.2,"meat":1,"bone":1,"hide":1,"fat":0,"feather":0,"hours":.25,"print":.13,"col":"94785a"},
+	{"name":"Yaban domuzu","track":"Yayvan tırnak izi","herd":[1,4],"walk":1.,"run":8.6,"see":24.,"hear":1.1,"nose":1.3,"active":[[18.,24.],[0.,7.]],"hp":1.5,"body":Vector2(.6,.25),"high":.58,"kg":80.,"meat":20,"bone":4,"hide":2,"fat":6,"feather":0,"hours":1.8,"print":.22,"col":"4a3d35"},
+	{"name":"Kurt","track":"Pençeli iz","herd":[3,5],"walk":1.5,"run":10.8,"see":60.,"hear":1.3,"nose":1.4,"active":[[19.,24.],[0.,7.5]],"hp":.8,"body":Vector2(.55,.17),"high":.62,"kg":38.,"meat":8,"bone":3,"hide":2,"fat":0,"feather":0,"hours":1.1,"print":.19,"col":"7b7468"},
+	{"name":"Keklik","track":"Üç parmaklı iz","herd":[3,7],"walk":.7,"run":11.,"see":15.,"hear":1.,"nose":0.,"active":[[5.,20.]],"hp":.12,"body":Vector2(.17,.1),"high":.18,"kg":.5,"meat":0,"bone":0,"hide":0,"fat":0,"feather":5,"hours":.12,"print":.1,"col":"8a7a68"},
+	{"name":"Yaban ördeği","track":"Perdeli iz","herd":[2,7],"walk":.5,"run":14.,"see":30.,"hear":1.,"nose":0.,"active":[[4.,21.]],"hp":.14,"body":Vector2(.22,.11),"high":.2,"kg":1.1,"meat":1,"bone":0,"hide":0,"fat":0,"feather":6,"hours":.18,"print":.11,"col":"7a6a55"}]
+
+static func flies(kind:int)->bool:
+	return kind>=PARTRIDGE
+
+static func awake(kind:int,hour:float)->bool:
+	return WHAT[kind].active.any(func(a):return hour>=a[0] and hour<a[1])
+
+# How likely each kind is at a place: [forest, dry, mountain, swamp, metres to open water].
+static func odds(forest:float,dry:float,mountain:float,swamp:float,shore:float)->Array:
+	var open=1.-forest
+	return [.15*forest*(1.-.6*swamp),.08+.15*open,.08*forest+.09*swamp,.022*forest+.035*mountain,.03+.13*open*(1.-swamp),.4*(1.-smoothstep(18.,70.,shore))+.2*swamp]
+
+# --- Bodies -----------------------------------------------------------------------------
+
+# Rings along the body: [height, along, half width, half height]. shade: colour from belly
+# to back.
+static func hull(b,rings:Array,belly:Color,back:Color,n:=8):
+	for i in rings.size()-1:
+		var p=rings[i]
+		var q=rings[i+1]
+		for k in n:
+			var a=TAU*(k+.5)/n
+			var c=TAU*(k+1.5)/n
+			var u=.5+.5*sin((a+c)*.5)
+			var col=belly.lerp(back,smoothstep(.18,.55,u))
+			b.quad(Vector3(cos(a)*p[2],p[0]+sin(a)*p[3],p[1]),Vector3(cos(c)*p[2],p[0]+sin(c)*p[3],p[1]),Vector3(cos(c)*q[2],q[0]+sin(c)*q[3],q[1]),Vector3(cos(a)*q[2],q[0]+sin(a)*q[3],q[1]),col)
+	for e in [0,rings.size()-1]:
+		var p=rings[e]
+		for k in n:
+			var a=TAU*(k+.5)/n
+			var c=TAU*(k+1.5)/n
+			b.tri(Vector3(0,p[0],p[1]),Vector3(cos(c)*p[2],p[0]+sin(c)*p[3],p[1]),Vector3(cos(a)*p[2],p[0]+sin(a)*p[3],p[1]),belly.lerp(back,.6))
+
+# Four legs: x half track, hip and knee heights, thickness at hip, knee and foot.
+static func legs(b,x:float,front:float,hind:float,hip:float,knee:float,r:Array,col:Color,hoof:Color):
+	for k in 4:
+		var s=-1. if k%2==0 else 1.
+		var z=front if k<2 else hind
+		b.tag=Vector2(2.+k,0.)
+		b.rod(Vector3(s*x,hip,z),Vector3(s*x,knee,z),r[0]*(1.35 if k>1 else 1.),col,6,r[1])
+		b.tag=Vector2(2.+k,1.)
+		b.rod(Vector3(s*x,knee,z),Vector3(s*x,r[2]*1.6,z),r[1],col.darkened(.12),6,r[2])
+		b.rod(Vector3(s*x,r[2]*1.7,z),Vector3(s*x,0,z-.02),r[2]*1.1,hoof,6,r[2]*1.35)
+
+static func eyes(b,x:float,y:float,z:float,r:float):
+	b.tag=Vector2(1.,2.)
+	for s in [-1.,1.]:b.box(Vector3(s*x,y,z),Vector3.ONE*r,Color("15110f"))
+	b.tag=Vector2(1.,0.)
+
+static func ear(b,x:float,y:float,z:float,out:Vector3,wide:float,col:Color):
+	for s in [-1.,1.]:
+		var c=Vector3(s*x,y,z)
+		var tip=c+Vector3(s*out.x,out.y,out.z)
+		b.tri(c+Vector3(-wide*s,0,0),c+Vector3(wide*s,0,.01),tip,col)
+		b.tri(c+Vector3(-wide*s,0,-.012),c+Vector3(wide*s,0,-.012),tip,col.darkened(.3))
+
+# The mesh and what the shader needs to know: {"mesh","high","along","graze","reach"}.
+static func body(kind:int,male:=false)->Dictionary:
+	var b=Batch.new()
+	var coat=Color(WHAT[kind].col)
+	match kind:
+		DEER:
+			var pale=Color("b99a72")
+			hull(b,[[1.12,.74,.05,.07],[1.1,.64,.165,.19],[1.05,.34,.195,.225],[1.03,-.06,.205,.24],[1.06,-.36,.185,.25],[1.12,-.56,.11,.17]],pale,coat)
+			b.tag=Vector2(8.,0.)
+			b.rod(Vector3(0,1.16,.72),Vector3(0,.98,.8),.045,Color("e3d3b4"),5,.03)
+			b.tag=Vector2(1.,0.)
+			# Neck and head, held up.
+			hull(b,[[1.1,-.44,.115,.17],[1.32,-.62,.075,.12],[1.52,-.72,.062,.1],[1.6,-.78,.06,.075]],pale.lerp(coat,.5),coat.darkened(.08 if male else 0.),7)
+			hull(b,[[1.63,-.7,.05,.06],[1.62,-.82,.068,.075],[1.57,-.95,.048,.055],[1.52,-1.07,.034,.038],[1.51,-1.1,.02,.022]],pale,coat,7)
+			b.box(Vector3(0,1.525,-1.1),Vector3(.045,.035,.03),Color("231b18"))
+			eyes(b,.064,1.645,-.87,.03)
+			ear(b,.055,1.68,-.72,Vector3(.15,.09,.03),.035,coat)
+			if male:
+				# Antlers: a beam that sweeps back and up, with tines.
+				var horn=Color("a58a62")
+				for s in [-1.,1.]:
+					var pts=[Vector3(.035,1.69,-.76),Vector3(.14,1.9,-.66),Vector3(.25,2.1,-.68),Vector3(.24,2.3,-.8)]
+					for i in 3:b.rod(pts[i]*Vector3(s,1,1),pts[i+1]*Vector3(s,1,1),.024-.005*i,horn,5,.019-.005*i)
+					b.rod(Vector3(s*.06,1.75,-.75),Vector3(s*.1,1.82,-.96),.014,horn,4,.005)
+					b.rod(Vector3(s*.16,1.94,-.66),Vector3(s*.2,1.99,-.88),.013,horn,4,.005)
+					b.rod(Vector3(s*.25,2.1,-.68),Vector3(s*.34,2.24,-.56),.012,horn,4,.004)
+			legs(b,.115,-.36,.5,.98,.52,[.07,.036,.022],coat.darkened(.06),Color("241d1a"))
+			return {"mesh":b.mesh(),"high":Vector3(.98,.52,1.12),"along":Vector3(-.36,.5,-.46),"graze":1.62,"reach":.46}
+		RABBIT:
+			var pale=Color("cbb594")
+			hull(b,[[.13,.2,.03,.04],[.15,.13,.08,.095],[.15,.02,.082,.095],[.14,-.09,.06,.07],[.145,-.14,.035,.045]],pale,coat,7)
+			b.tag=Vector2(8.,0.)
+			b.box(Vector3(0,.16,.21),Vector3(.05,.05,.045),Color("f0e8da"))
+			b.tag=Vector2(1.,0.)
+			hull(b,[[.18,-.09,.035,.04],[.2,-.15,.046,.05],[.19,-.21,.034,.036],[.185,-.24,.015,.018]],pale,coat,7)
+			eyes(b,.043,.21,-.17,.018)
+			ear(b,.02,.235,-.13,Vector3(.03,.15,.05),.018,coat)
+			legs(b,.045,-.08,.1,.11,.06,[.03,.02,.014],coat,coat.darkened(.2))
+			return {"mesh":b.mesh(),"high":Vector3(.11,.06,.17),"along":Vector3(-.08,.1,-.1),"graze":.7,"reach":.8}
+		BOAR:
+			var pale=Color("5e5147")
+			hull(b,[[.6,.62,.05,.07],[.6,.52,.17,.19],[.6,.2,.215,.235],[.63,-.12,.235,.27],[.65,-.36,.2,.26],[.62,-.5,.15,.2]],pale,coat)
+			# Bristles along the ridge.
+			for i in 9:
+				var z=-.44+.1*i
+				b.tri(Vector3(-.02,.86-.012*i,z),Vector3(.02,.86-.012*i,z+.05),Vector3(0,.95-.016*i,z+.05),coat.darkened(.35))
+			b.tag=Vector2(8.,0.)
+			b.rod(Vector3(0,.68,.62),Vector3(.02,.45,.68),.012,coat,4,.008)
+			b.tag=Vector2(1.,0.)
+			hull(b,[[.62,-.42,.17,.22],[.6,-.58,.135,.165],[.54,-.72,.09,.11],[.48,-.88,.055,.062],[.46,-.93,.05,.055]],pale,coat)
+			b.box(Vector3(0,.46,-.935),Vector3(.085,.08,.02),Color("8a6d62"))
+			eyes(b,.108,.63,-.65,.028)
+			ear(b,.1,.72,-.52,Vector3(.05,.14,.0),.05,coat.darkened(.15))
+			if male:
+				for s in [-1.,1.]:b.rod(Vector3(s*.055,.45,-.84),Vector3(s*.085,.54,-.87),.014,Color("e8dfc6"),4,.004)
+			legs(b,.125,-.32,.42,.5,.27,[.075,.042,.028],coat.darkened(.12),Color("1c1614"))
+			return {"mesh":b.mesh(),"high":Vector3(.5,.27,.64),"along":Vector3(-.32,.42,-.42),"graze":.52,"reach":.5}
+		WOLF:
+			var pale=Color("b3a48c")
+			hull(b,[[.68,.52,.05,.06],[.67,.44,.115,.12],[.64,.16,.12,.135],[.62,-.14,.145,.18],[.65,-.34,.13,.175],[.7,-.46,.09,.12]],pale,coat)
+			b.tag=Vector2(8.,0.)
+			hull(b,[[.68,.5,.035,.04],[.55,.62,.06,.06],[.4,.7,.05,.05],[.3,.74,.015,.015]],pale,coat.darkened(.2),6)
+			b.tag=Vector2(1.,0.)
+			hull(b,[[.68,-.36,.115,.15],[.78,-.5,.088,.11],[.84,-.58,.075,.085]],pale,coat.darkened(.1),7)
+			hull(b,[[.86,-.52,.07,.065],[.86,-.62,.085,.08],[.82,-.71,.05,.052],[.8,-.84,.032,.034],[.8,-.86,.02,.02]],pale,coat,7)
+			b.box(Vector3(0,.815,-.865),Vector3(.034,.028,.02),Color("17120f"))
+			eyes(b,.06,.885,-.675,.02)
+			ear(b,.055,.92,-.58,Vector3(.012,.115,.0),.036,coat.darkened(.15))
+			legs(b,.09,-.3,.38,.6,.33,[.05,.03,.02],coat.lerp(pale,.35),Color("3a322b"))
+			return {"mesh":b.mesh(),"high":Vector3(.6,.33,.7),"along":Vector3(-.3,.38,-.38),"graze":1.05,"reach":.62}
+		_:
+			var drake=kind==DUCK
+			var pale=Color("c9b89c") if not drake else Color("b5a78f")
+			var y=.17
+			hull(b,[[y+.02,.2 if drake else .17,.02,.012],[y+.01,.1,.075,.06],[y,-.01,.092,.08],[y+.01,-.1,.06,.06],[y+.03,-.14,.035,.04]],pale,coat,7)
+			b.tag=Vector2(1.,0.)
+			var head=Color("2f5a42") if drake and male else (coat.lightened(.05) if drake else Color("a89a88"))
+			hull(b,[[y+.02,-.11,.032,.04],[y+.1,-.15,.024,.028],[y+.15,-.17,.036,.036],[y+.145,-.21,.026,.026]],head,head,6)
+			if drake:b.box(Vector3(0,y+.135,-.245),Vector3(.036,.014,.06),Color("c9a23a"))
+			else:b.box(Vector3(0,y+.135,-.23),Vector3(.018,.018,.035),Color("b5402f"))
+			eyes(b,.033,y+.16,-.19,.012)
+			for s in 2:
+				b.tag=Vector2(6.+s,0.)
+				var d=-1. if s==0 else 1.
+				var w=.36 if drake else .27
+				b.quad(Vector3(d*.05,y+.05,-.1),Vector3(d*w*.6,y+.06,-.12),Vector3(d*w*.6,y+.06,.05),Vector3(d*.05,y+.05,.1),coat.darkened(.12))
+				b.tri(Vector3(d*w*.6,y+.06,-.12),Vector3(d*w,y+.05,.02),Vector3(d*w*.6,y+.06,.05),coat.darkened(.35))
+			for k in 2:
+				var x=-.035 if k==0 else .035
+				b.tag=Vector2(2.+k,0.)
+				b.rod(Vector3(x,.12,0),Vector3(x,.06,0),.014,Color("c0603a"),4,.008)
+				b.tag=Vector2(2.+k,1.)
+				b.rod(Vector3(x,.06,0),Vector3(x,.0,-.01),.008,Color("c0603a"),4,.007)
+				b.box(Vector3(x,.006,-.03),Vector3(.035,.01,.05),Color("c0603a"))
+			return {"mesh":b.mesh(),"high":Vector3(.12,.06,y+.06),"along":Vector3(0.,.1,-.12),"graze":1.5,"reach":.6}
+	return {}
+
+# One footprint of each kind, flat on the ground, in metres.
+static func track(kind:int):
+	var b=Batch.new()
+	b.chill=-1.
+	var ink=Color(.2,.16,.13)
+	var y=.0
+	var dot=func(x:float,z:float,w:float,l:float):
+		var c=Vector3(x,y,z)
+		b.quad(c+Vector3(-w,0,l*.4),c+Vector3(w,0,l*.4),c+Vector3(w*.7,0,-l),c+Vector3(-w*.7,0,-l),ink)
+	match kind:
+		DEER,BOAR:
+			var w=.018 if kind==DEER else .024
+			for s in [-1.,1.]:dot.call(s*(w+.006),0.,w,.05)
+			if kind==BOAR:
+				for s in [-1.,1.]:dot.call(s*.055,.05,.01,.014)
+		RABBIT:
+			for s in [-1.,1.]:dot.call(s*.035,-.05,.014,.045)
+			dot.call(.0,.05,.011,.02)
+			dot.call(.012,.12,.011,.02)
+		WOLF:
+			dot.call(0.,.02,.028,.022)
+			for q in [[-.034,-.02],[-.013,-.045],[.013,-.045],[.034,-.02]]:dot.call(q[0],q[1],.011,.018)
+		_:
+			for a in [-.6,0.,.6]:
+				var d=Vector3(sin(a),0,-cos(a))*(.05 if kind==PARTRIDGE else .06)
+				var side=Vector3(cos(a),0,sin(a))*.006
+				b.quad(Vector3(0,y,0)-side,Vector3(0,y,0)+side,d+side*.6,d-side*.6,ink)
+			if kind==DUCK:b.tri(Vector3(0,y,0),Vector3(sin(.6)*.05,y,-cos(.6)*.05),Vector3(-sin(.6)*.05,y,-cos(.6)*.05),ink.lightened(.08))
+	return b

@@ -235,6 +235,30 @@ func hold(what:String):
 			tube([[c+Vector3(0,-.18,-.01),.003,.004,FORE_R,FORE_R,1.],[c+Vector3(0,-.12,-.01),.006,.02,FORE_R,FORE_R,1.],[c+Vector3(0,-.05,-.01),.007,.022,FORE_R,FORE_R,1.]],Color("4b555d") if what=="stone_knife" else Color("aab4b9"),GEAR,6)
 		"stone":
 			tube([[c+Vector3(0,-.075,-.015),.03,.035,FORE_R,FORE_R,1.],[c+Vector3(0,-.02,-.015),.05,.055,FORE_R,FORE_R,1.],[c+Vector3(0,.035,-.015),.03,.035,FORE_R,FORE_R,1.]],Color("8f8d84"),GEAR,7)
+		"bow0","bow1","bow2","bow3":
+			# In the left fist, limbs along the third axis, the string towards the archer.
+			var g=Vector3(-.222,.775,-.03)
+			var d=int(what[3])
+			var bend=.17+.05*d
+			var pts=[]
+			for i in 7:
+				var u=(i-3)/3.
+				pts.append(g+Vector3(0,bend*u*u,-.68*(1.-.03*d)*u))
+			for i in 6:tube([[pts[i],.013,.013,FORE_L,FORE_L,1.],[pts[i+1],.013 if i<4 else .009,.013 if i<4 else .009,FORE_L,FORE_L,1.]],Color("8a6238"),GEAR,5,Vector3.RIGHT,Vector3.UP)
+			box(g,Vector3(.034,.034,.12),Color("4a3527"),GEAR,FORE_L)
+			var nock=g+Vector3(.012,bend+[0.,.17,.32,.47][d],0)
+			for e in [pts[0],pts[6]]:tube([[e,.004,.004,FORE_L,FORE_L,1.],[nock,.004,.004,FORE_L,FORE_L,1.]],Color("d8d2bf"),GEAR,3,Vector3.RIGHT,Vector3.BACK)
+			if d>0:
+				tube([[nock,.008,.008,FORE_L,FORE_L,1.],[nock-Vector3(0,.76,0),.007,.007,FORE_L,FORE_L,1.],[nock-Vector3(0,.84,0),.002,.002,FORE_L,FORE_L,1.]],Color("c0a270"),GEAR,4)
+				tube([[nock-Vector3(0,.02,0),.024,.004,FORE_L,FORE_L,1.],[nock-Vector3(0,.15,0),.012,.004,FORE_L,FORE_L,1.]],Color("e6ddca"),GEAR,4)
+		"spear","spear_up":
+			var s=-1. if what=="spear" else 1.
+			tube([[c+Vector3(0,0,-.85*s),.015,.015,FORE_R,FORE_R,1.],[c+Vector3(0,0,.85*s),.019,.019,FORE_R,FORE_R,1.]],Color("7d5c39"),GEAR,6,Vector3.RIGHT,Vector3.UP)
+			tube([[c+Vector3(0,0,.84*s),.028,.014,FORE_R,FORE_R,1.],[c+Vector3(0,0,.95*s),.034,.01,FORE_R,FORE_R,1.],[c+Vector3(0,0,1.1*s),.003,.003,FORE_R,FORE_R,1.]],Color("4b555d"),GEAR,6,Vector3.RIGHT,Vector3.UP)
+			box(c+Vector3(0,0,.82*s),Vector3(.042,.042,.09),Color("c2a868"),GEAR,FORE_R)
+		"rod":
+			tube([[c+Vector3(0,0,.2),.016,.016,FORE_R,FORE_R,1.],[c+Vector3(0,0,-.9),.012,.012,FORE_R,FORE_R,1.],[c+Vector3(0,0,-1.92),.004,.004,FORE_R,FORE_R,1.]],Color("8a6a40"),GEAR,5,Vector3.RIGHT,Vector3.UP)
+			box(c+Vector3(0,.02,-.12),Vector3(.05,.05,.07),Color("c2a868"),GEAR,FORE_R)
 		"battery":
 			# In both arms before the belly.
 			var q=Vector3(0,1.02,-.36)

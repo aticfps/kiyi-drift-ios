@@ -7,6 +7,8 @@ extends RefCounted
 # kcal, litres: eaten or drunk. days: until it spoils at 15 degrees. risk: chance of illness.
 # burn: game hours a fire lives on it. kindle: catches from a spark.
 # tool, power: what work it does and how well. bulky: carried on the shoulder, so many at most.
+# piece: the most of one that is eaten at a time. as: how a named fish is called now. An
+# item may carry "size" (times the weight of one, for fish and small game) and "name".
 const DEF:={
 	"tee":{"name":"Tişört","kg":.2,"slot":"top","cut":"tee","col":"b8483c","clo":.14},
 	"shirt":{"name":"Gömlek","kg":.3,"slot":"top","cut":"shirt","col":"8a6a4a","clo":.24},
@@ -94,6 +96,32 @@ const DEF:={
 	"jack":{"name":"Kriko","kg":3.4},
 	"pump":{"name":"Ayak pompası","kg":1.3},
 	"patch":{"name":"Lastik yama","kg":.05,"uses":4},
+	"meat":{"name":"Çiğ et","kg":1.,"kcal":1100,"days":2.4,"risk":.45,"bad":.6,"piece":.4,"raw":1},
+	"small_meat":{"name":"Kuş eti","kg":.35,"kcal":420,"days":2.,"risk":.5,"bad":.6,"raw":1},
+	"cooked_meat":{"name":"Közlenmiş et","kg":.75,"kcal":1450,"days":3.,"risk":.01,"bad":.5,"piece":.4},
+	"salted_meat":{"name":"Tuzlu et","kg":.9,"kcal":1050,"litres":-.5,"days":16.,"risk":.12,"bad":.5,"piece":.35,"raw":1},
+	"jerky":{"name":"Kuru et","kg":.26,"kcal":950,"litres":-.12,"days":60.,"risk":.02,"bad":.4,"piece":.5},
+	"fish":{"name":"Balık","kg":1.,"kcal":820,"days":1.3,"risk":.35,"bad":.55,"piece":.45,"raw":1},
+	"cooked_fish":{"name":"Közlenmiş balık","as":"Közlenmiş %s","kg":.78,"kcal":900,"days":1.8,"risk":.01,"bad":.5,"piece":.5},
+	"salted_fish":{"name":"Tuzlu balık","as":"Tuzlu %s","kg":.88,"kcal":790,"litres":-.5,"days":14.,"risk":.1,"bad":.5,"piece":.4,"raw":1},
+	"dried_fish":{"name":"Kuru balık","as":"Kuru %s","kg":.24,"kcal":740,"litres":-.12,"days":55.,"risk":.02,"bad":.4,"piece":.5},
+	"fat":{"name":"İç yağı","kg":.3,"kcal":1900,"days":12.,"burn":.9},
+	"broth":{"name":"Kemik suyu","kg":1.05,"litres":1.,"kcal":260,"hot":1,"empties":"bottle"},
+	"sea_water":{"name":"Deniz suyu","kg":1.05,"empties":"bottle"},
+	"salt":{"name":"Tuz","kg":.3,"uses":12},
+	"bone":{"name":"Kemik","kg":.4},
+	"hide":{"name":"Ham deri","kg":2.2},
+	"pelt":{"name":"Kürk parçası","kg":.15},
+	"feather":{"name":"Tüy","kg":.01},
+	"worm":{"name":"Solucan","kg":.01},
+	"bow":{"name":"Yay","kg":.8,"uses":140},
+	"arrow":{"name":"Tüysüz ok","kg":.05},
+	"fletched":{"name":"Ok","kg":.05},
+	"spear":{"name":"Mızrak","kg":1.4,"uses":60},
+	"rod":{"name":"Olta","kg":.5,"uses":120},
+	"snare":{"name":"Tuzak ilmeği","kg":.4},
+	"basket":{"name":"Balık sepeti","kg":1.8},
+	"hide_coat":{"name":"Deri kaban","kg":2.6,"slot":"coat","cut":"parka","col":"8a6844","clo":1.05,"wind":.9,"rain":.4},
 }
 const SLOTS:=["hat","neck","top","coat","legs","feet","hands","back"]
 # Pockets, without any bag.
@@ -108,6 +136,7 @@ static func make(id:String,n:=1,extra:={})->Dictionary:
 static func label(item:Dictionary,today:=0.)->String:
 	var d=DEF[item.id]
 	var text=d.name
+	if item.has("name"):text=d.as%item.name.to_lower() if d.has("as") else item.name
 	match rot(item,today):
 		1:text+=" (bayat)"
 		2:text+=" (bozuk)"
@@ -116,6 +145,7 @@ static func label(item:Dictionary,today:=0.)->String:
 	if item.n>1:text+=" x%d"%item.n
 	if d.has("tool"):text+="  %%%d"%ceili(100.*item.get("left",0)/d.uses)
 	elif item.has("left"):text+="  %d"%item.left
+	if item.has("size"):text+="  %.2f kg"%(d.kg*item.size)
 	if item.has("fuel"):text+="  %d dk"%roundi(item.fuel*60.)
 	if item.has("full"):text+="  %.1f L"%item.full
 	if item.has("vol"):text+="  %.1f L"%item.vol
@@ -133,7 +163,7 @@ static func rot(item:Dictionary,today:float)->int:
 
 static func weight(bag:Array)->float:
 	var kg=0.
-	for i in bag:kg+=(.05+i.full) if i.has("full") else DEF[i.id].kg*i.n+.75*i.get("petrol",0.)+.9*i.get("vol",0.)
+	for i in bag:kg+=(.05+i.full) if i.has("full") else DEF[i.id].kg*i.n*i.get("size",1.)+.75*i.get("petrol",0.)+.9*i.get("vol",0.)
 	return kg
 
 # What is carried on the shoulder and in the arms, in trunks of 14 kg.
@@ -154,7 +184,7 @@ static func count(bag:Array,id:String)->int:
 static func put(bag:Array,item:Dictionary):
 	for i in bag:
 		if i.id!=item.id or i.has("left") or i.has("full") or i.has("fuel") or DEF[i.id].has("slot") or DEF[i.id].has("own"):continue
-		if absf(i.get("born",0.)-item.get("born",0.))>.5:continue
+		if absf(i.get("born",0.)-item.get("born",0.))>.5 or i.get("size",1.)!=item.get("size",1.) or i.get("name","")!=item.get("name",""):continue
 		i.n+=item.n
 		return
 	bag.append(item)

@@ -68,13 +68,13 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 - Motor çalıştırma, soğukta marş almama, farın aküyü bitirmesi.
 - Biten iş: sıfırdan bir arabayı parçalarını bulup çalıştırmak saatler süren bir hedeftir.
 
-### 7. Av ve balık  ← sıradaki
+### 7. Av ve balık  ✔ bitti (22 Aralık 2026, telefonda henüz denenmedi)
 
 - Geyik, tavşan, domuz, kurt, kuş; iz sürme ve kaçma davranışı.
 - Olta, tuzak, ok ve yay. Balık mevsime, saate ve suya göre değişir.
 - Yüzme, pişirme, tuzlama ve kurutma.
 
-### 8. Zombiler
+### 8. Zombiler  ← sıradaki
 
 - Ses ve ışığa gelirler: motor, far, ateş, balta sesi. Gece daha tehlikeli.
 - Sürüler, kuşatma, kapı ve sur kırma.

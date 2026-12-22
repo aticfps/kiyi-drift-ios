@@ -31,6 +31,13 @@ var load:=0.
 # the seconds it has left.
 var gesture:=""
 var left:=0.
+# Taking aim, with "bow" or "spear", and how far it is drawn; a fishing rod held out.
+var aim:=0.
+var arm:=""
+var pull:=0.
+var fishing:=0.
+# How hard a fish pulls.
+var tug:=0.
 var clock:=0.
 # Where in one stroke of the axe or the stone, 0..1; it lands at HIT.
 var stroke:=0.
@@ -38,7 +45,7 @@ const HIT:=.62
 
 var figure
 # How far each stance and gesture has taken over.
-var weight={"kneel":0.,"sit":0.,"lie":0.,"fall":0.,"winded":0.,"hold":0.,"hug":0.,"act":0.,"warm":0.,"load":0.}
+var weight={"kneel":0.,"sit":0.,"lie":0.,"fall":0.,"winded":0.,"hold":0.,"hug":0.,"act":0.,"warm":0.,"load":0.,"swim":0.,"aim":0.,"fish":0.}
 var last_gesture:=""
 
 func _init(to):
@@ -68,12 +75,14 @@ func snap():
 
 func target(k:String)->float:
 	match k:
-		"kneel","sit","lie","fall":return 1. if stance==k else 0.
+		"kneel","sit","lie","fall","swim":return 1. if stance==k else 0.
 		"winded":return winded if stance=="" and speed<.1 else 0.
 		"hold":return holding if stance in ["","kneel","sit"] else 0.
 		"hug":return cold if stance in ["","sit"] else 0.
 		"act":return 1. if left>0. else 0.
 		"load":return load if stance=="" else 0.
+		"aim":return aim if stance=="" else 0.
+		"fish":return fishing if stance=="" else 0.
 		"warm":return warming if stance=="sit" else 0.
 	return 0.
 
@@ -83,7 +92,7 @@ func tick(dt:float):
 	if gesture!="":last_gesture=gesture
 	if left<=0.:gesture=""
 	for k in weight:
-		weight[k]=lerpf(weight[k],target(k),1.-exp(-dt*(9. if k=="act" else (3.2 if k in ["lie","sit"] else 6.))))
+		weight[k]=lerpf(weight[k],target(k),1.-exp(-dt*(9. if k in ["act","aim"] else (3.2 if k in ["lie","sit"] else 6.))))
 	var q=F.stand()
 	var floor_lift=-1.
 	if speed>.05:
@@ -92,7 +101,7 @@ func tick(dt:float):
 		if run>0.:floor_lift=lerpf(-1.,-.062-.042*cos(TAU*2.*(stride-.15)),run)
 	else:idle(q)
 	bear(q)
-	for k in ["kneel","sit","lie","fall"]:
+	for k in ["kneel","sit","lie","fall","swim"]:
 		if weight[k]>.002:blend(q,call(k),weight[k])
 	hands(q)
 	figure.settle(q,floor_lift)
@@ -245,6 +254,42 @@ func swing(q,w:float):
 	flat(s)
 	blend(q,s,w)
 
+# Side on to the mark: the bow arm out towards it and the string to the cheek, or the
+# spear up behind the shoulder.
+func take_aim(q,w:float):
+	var s=q.duplicate()
+	if arm=="spear":
+		var back=smoothstep(.2,1.,pull)
+		s[F.TWIST]=-.35-.45*back
+		s[F.LOOK]=.35+.45*back
+		s[F.OUT_R]=.5
+		s[F.SWING_R]=1.5+.7*back
+		s[F.ELBOW_R]=1.75+.3*back
+		s[F.IN_R]=0.
+		s[F.SWING_L]=1.25
+		s[F.ELBOW_L]=.25
+		s[F.IN_L]=.2
+	else:
+		var turned=.95
+		s[F.TWIST]=-turned
+		s[F.LOOK]=turned-.05
+		s[F.BEND]=0.
+		s[F.OUT_L]=PI*.5
+		s[F.SWING_L]=PI*.5-turned
+		s[F.IN_L]=-PI*.5
+		s[F.ELBOW_L]=.04
+		s[F.OUT_R]=1.42
+		s[F.SWING_R]=lerpf(.9,.12,pull)
+		s[F.IN_R]=0.
+		s[F.ELBOW_R]=lerpf(1.5,2.42,pull)
+	if speed<.05:
+		s[F.WIDE_L]=.16
+		s[F.WIDE_R]=.16
+		s[F.STEP_L]=.24
+		s[F.STEP_R]=-.2
+		flat(s)
+	blend(q,s,w)
+
 func kneel()->PackedFloat32Array:
 	var q=F.stand()
 	var work=sin(clock*5.2)
@@ -315,6 +360,28 @@ func lie()->PackedFloat32Array:
 	q[F.IN_R]=.35
 	return q
 
+# Breaststroke: arms sweep out and in, then the legs kick while they reach forward.
+func swim()->PackedFloat32Array:
+	var q=F.stand()
+	var x=fposmod(stride if speed>.05 else clock*.55,1.)
+	var sweep=smoothstep(0.,.38,x)*(1.-smoothstep(.5,.78,x))
+	var tuck=smoothstep(.3,.55,x)*(1.-smoothstep(.6,.78,x))
+	var flat_out=smoothstep(0.,.3,speed)
+	q[F.PITCH]=lerpf(-.55,-1.32,flat_out)
+	q[F.BEND]=.22+.12*sweep
+	q[F.NOD]=lerpf(.3,.85,flat_out)
+	for side in 2:
+		var a=F.SWING_L+side*4
+		q[a]=lerpf(2.95,1.75,sweep)
+		q[a+1]=lerpf(.12,1.15,sweep)
+		q[a+3]=lerpf(.12,1.05,sweep)
+		var k=F.STEP_L+side*4
+		q[k]=lerpf(-.08,.95,tuck)
+		q[k+1]=lerpf(.08,.62,tuck)
+		q[k+2]=lerpf(.12,1.9,tuck)
+		q[k+3]=lerpf(-.7,.3,tuck)
+	return q
+
 # Face down where it dropped.
 func fall()->PackedFloat32Array:
 	var q=F.stand()
@@ -355,6 +422,17 @@ func hands(q):
 		q[F.TILT]+=-.16*w
 		q[F.LEAN]+=.07*w
 		q[F.BEND]-=.12*w
+	if weight.fish>.002 and up:
+		var w=weight.fish
+		var jerk=tug*.12*sin(clock*21.)
+		q[F.SWING_R]=lerpf(q[F.SWING_R],.42+.35*tug+jerk,w)
+		q[F.ELBOW_R]=lerpf(q[F.ELBOW_R],.55+.35*tug,w)
+		q[F.IN_R]=lerpf(q[F.IN_R],.2,w)
+		q[F.SWING_L]=lerpf(q[F.SWING_L],.5+.3*tug+jerk,w)
+		q[F.ELBOW_L]=lerpf(q[F.ELBOW_L],1.05,w)
+		q[F.IN_L]=lerpf(q[F.IN_L],.85,w)
+		q[F.PITCH]+=.1*tug*w
+	if weight.aim>.002 and up:take_aim(q,weight.aim)
 	if sling>.002 and up:
 		q[F.SWING_L]=lerpf(q[F.SWING_L],.3,sling)
 		q[F.ELBOW_L]=lerpf(q[F.ELBOW_L],1.75,sling)
@@ -384,6 +462,22 @@ func hands(q):
 					q[a+2]=lerpf(q[a+2],.42,w)
 					q[a+3]=lerpf(q[a+3],1.02-.14*stir*(1. if side==0 else -1.),w)
 			"chop","hew":swing(q,w)
+			"jab":
+				var out=smoothstep(.45,.28,left)*smoothstep(0.,.12,left)
+				q[F.TWIST]=lerpf(q[F.TWIST],lerpf(-.5,.45,out),w)
+				q[F.BEND]-=.2*out*w
+				q[F.SWING_R]=lerpf(q[F.SWING_R],lerpf(-.55,.95,out),w)
+				q[F.ELBOW_R]=lerpf(q[F.ELBOW_R],lerpf(1.1,.08,out),w)
+				q[F.STEP_L]+=.4*out*w
+			"loose":
+				if arm=="spear":
+					q[F.TWIST]=lerpf(q[F.TWIST],.5,w)
+					q[F.BEND]-=.3*w
+					q[F.SWING_R]=lerpf(q[F.SWING_R],1.2,w)
+					q[F.ELBOW_R]=lerpf(q[F.ELBOW_R],.2,w)
+				else:
+					take_aim(q,w)
+					q[F.ELBOW_R]=lerpf(q[F.ELBOW_R],2.55,w)
 			"drill":
 				var saw=sin(t*13.)
 				q[F.SWING_R]=lerpf(q[F.SWING_R],.92+.3*saw,w)

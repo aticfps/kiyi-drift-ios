@@ -5,9 +5,9 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 16 TestFlight’ta aktif.** 22 Aralık 2026 saat 02.28’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #14](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50921564820), `macos-26`, tek deneme. Kaynak `main` dalındaki `d581808`; 1–8. aşamaların hepsi içinde. Build 16'yı tekrar gönderme, sonraki numara 17.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 442 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için dört parçayı aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life` (en uzunu ~25 sn). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 520 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için beş parçayı aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild` (en uzunu ~40 sn; dört çekirdekte `wild` ile `sky` art arda gitsin, beşi birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
-- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), `YOL_HARITASI.md`. Hepsi aşağıda.
+- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 16'dan sonra main'de, TestFlight'a henüz gönderilmedi:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
@@ -16,7 +16,24 @@
 
 1. **Build 17 (onay gerekir).** Gelince oyuncudan ilk dakikanın "en uzun" değerini tekrar iste. Build 16'da 231 ms idi.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
-3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–6 bitti, sıradaki Güncelleme 7 (av ve balık).
+3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–7 bitti, sıradaki Güncelleme 8 (zombiler).
+
+### Güncelleme 7 — Av ve balık
+
+Hepsi yalnız hayatta kalma modunda. Serbest sürüşte su yine sınırdır (`walker.reach` .5, hayatta kalmada 1e6).
+
+- **Hayvanlar (`life/beasts.gd`, `life/wild.gd`, `beast.gdshader`):** geyik, tavşan, yaban domuzu, kurt, keklik, ördek. 190 m'lik her hücrenin sürüsü tohumdan çıkar (`draw_up`); hücrelerin yaklaşık %30'unda hayvan var, kurt yaklaşık yüzde birinde. Sürü gün boyu altı nokta arasında dolaşır (`route`), izler bu yolun üstündedir. Hücreler adımda bir tane hesaplanır (`look_ahead`, ~0,4 ms). Vurulan sürü azalır (`thinned`), ürküp kaçan bir süre dönmez (`shy`).
+- **Duyular:** görme, duyma ve rüzgârla koku (`notice`). 30 m'deki geyik duran insanı 21, yavaş yürüyeni 35, yürüyeni 49, koşanı 71 m'den fark eder; rüzgâr altından 62 m. Domuz yakına girene saldırır. Kurt sürüsü karanlıkta çevrede döner, cesareti artınca ısırır; ateş uzak tutar, birini vurmak sürüyü kaçırır. Açıkta uyuyanı bulabilirler (`night`).
+- **Silahlar (`life/hunt.gd`):** yay (30 m) ve mızrak. Sağ üstteki düğme ele aldırır; büyük düğme basılı tut, çek, bırak. Mızrakta kısa basış saplar, uzun basış fırlatır. Ok ve mızrak yere saplanır, geri alınır. Silah eldeyken diğer işler büyük düğmeden yan düğmelere kayar. Yaralı hayvan kanar, kaçar ve düşer.
+- **Tuzak ve yüzme:** ilmek tavşan izinin yanına kurulur, iyi yerde yaklaşık yarım günde bir tavşan tutar; balık sepeti suya bırakılır. Deri yüzmek bıçak ister, geyik 1,7 oyun saati sürer ve yaklaşık 22 kg et verir.
+- **Balık (`life/angling.gd`):** deniz, göl ve bataklık için 11 tür; mevsim, saat ve soğuk belirler (`odds`). Atma, bekleme (zaman 9 kat hızlanır), vuruş, misina çekişmesi.
+- **Su (`life.wade`, `struggle`):** her metrede 17 cm derinleşir, 1,3 m'den sonra yüzülür. Kibrit, kâğıt ve kuru ot bozulur. Yazın yüksüz yaklaşık 145 sn, 15 kg yükle 60 sn, ilkbahar başında 80 sn yüzülür; sonrası boğulmadır. Donmuş gölde yürünür. Köprüden suya, sudan köprüye geçilmez (`walker.ledge`).
+- **Yiyecek (`life/larder.gd`):** bozulma hızı sıcaklığa bağlı (−10°'de neredeyse durur, 30°'de iki buçuk kat). Közleme, kemik suyu, tuzlama, deniz suyundan tuz, kurutma sehpası (20°'de bir gün, dumanlı ateşin yanında 14 saat, yağmurda çürür). Dört kilo etten bir kilo kuru et çıkar. Öğün büyüklüğü açlığa göredir (`bite_of`), kalan çantada durur.
+- **Kayıt:** `wild`, `hunt`, `larder`, `numb` anahtarları; eski kayıtlar da açılır.
+- **Testler (`tests/wild.gd`, `PART=wild`):** 78 kontrol.
+- **Ölçüm (masaüstü):** kare p95 2,1–2,5 ms, en uzun 8,7 ms; 19 hayvanla bir adım ortanca 0,13 ms, en uzun 1,4 ms; parmak izi 1863876281, değişmedi. **Telefonda denenmedi.**
+- **Bilinen sınırlar:** hayvanlar evlerin içine girmez, kapı kırmaz. Kurt saldırısı ve kış avı baştan sona oynanarak dengelenmedi, yalnız testlerle ölçüldü.
+- **Kaynaklar:** kaçma mesafesi [wildlifeonline.me.uk](https://www.wildlifeonline.me.uk), kurutma [Penn State Extension](https://extension.psu.edu/drying-jerky), soğuk su [Minnesota Sea Grant](https://seagrant.umn.edu).
 
 ### Güncelleme 6 — Araba
 

@@ -1,0 +1,826 @@
+extends Node3D
+# Herds. Where they live and which way they wander follows from the seed and the hour, so
+# their tracks lie where they really went. Close by they come alive: graze, look up, smell
+# the wind, run, bleed; boars charge and hungry wolves follow at night.
+const L=preload("res://world/land.gd")
+const Beasts=preload("res://life/beasts.gd")
+const Batch=preload("res://world/batch.gd")
+const CELL:=190.
+# A herd comes alive this near, never in plain sight, and is let go beyond the last.
+const WAKE:=100.
+const UNSEEN:=40.
+const LEAVE:=165.
+const MANY:=24
+const PRINTS:=420
+const DROPS:=160
+# Days until a place that was emptied has young ones again, and until a scared herd is back.
+const REGROWN:=14.
+const SHY:=.45
+# Which of them can be taken for a stag or a drake.
+const SEXED:=[0,2,5]
+
+var life
+var game
+# Cells looked at: Vector2i -> {} or {"kind","n","points","seed"}. Follows from the place.
+var plans={}
+# Vector2i -> [how many are gone, day of the last].
+var thinned={}
+# Vector2i -> day it was last scared off.
+var shy={}
+# Herds alive now: Vector2i -> {"kind","cell","list","mood","bold","version","solids"}.
+var herds={}
+# Dead ones on the ground: {"kind","male","p","yaw","day","size","snare"}.
+var dead=[]
+# Blood on the ground: [point, day, size].
+var blood=[]
+var clock:=0.
+var look:=0.
+var sheets=[]
+var prints=[]
+var drops:MultiMesh
+var mat=ShaderMaterial.new()
+var mats=[]
+var dice=RandomNumberGenerator.new()
+# What there was to hear lately, metres: an axe, a shot, a branch.
+var din:=0.
+var printed:=Vector2(1e9,1e9)
+var printed_day:=-9.
+var howl:=60.
+
+func setup(to):
+	life=to
+	game=to.game
+	dice.seed=11
+	var shader=preload("res://life/beast.gdshader")
+	for kind in Beasts.WHAT.size():
+		for male in 2:
+			var m=ShaderMaterial.new()
+			m.shader=shader
+			if male==1 and not kind in SEXED:
+				sheets.append(null)
+				mats.append(null)
+				continue
+			var body=Beasts.body(kind,male==1)
+			for k in ["high","along","graze","reach"]:m.set_shader_parameter(k,body[k])
+			sheets.append(sheet(body.mesh,m,true,MANY))
+			mats.append(m)
+	for kind in Beasts.WHAT.size():prints.append(sheet(Beasts.track(kind).mesh(),game.scene.mat,false,PRINTS))
+	var b=Batch.new()
+	b.chill=-1.
+	b.box(Vector3(0,.004,0),Vector3(.09,.006,.07),Color("5a0f0c"))
+	b.box(Vector3(.06,.004,.05),Vector3(.04,.006,.04),Color("4a0c0a"))
+	drops=sheet(b.mesh(),game.scene.mat,false,DROPS)
+	hide()
+
+func sheet(mesh:Mesh,material,shadow:bool,many:int)->MultiMesh:
+	var m=MultiMesh.new()
+	m.transform_format=MultiMesh.TRANSFORM_3D
+	m.use_colors=true
+	m.use_custom_data=true
+	m.mesh=mesh
+	m.instance_count=many
+	m.visible_instance_count=0
+	for i in many:m.set_instance_color(i,Color.WHITE)
+	var node=MultiMeshInstance3D.new()
+	node.multimesh=m
+	node.material_override=material
+	node.custom_aabb=AABB(Vector3(-1e5,-1e3,-1e5),Vector3(2e5,2e3,2e5))
+	if not shadow:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	return m
+
+func warm(aim:Vector3):
+	show()
+	for m in sheets+prints+[drops]:
+		if m==null:continue
+		m.set_instance_transform(0,Transform3D(Basis().scaled(Vector3.ONE*.001),aim))
+		m.visible_instance_count=1
+
+func cool():
+	for m in sheets+prints+[drops]:
+		if m!=null:m.visible_instance_count=0
+	hide()
+
+func clear():
+	thinned={}
+	shy={}
+	herds={}
+	dead=[]
+	blood=[]
+	din=0.
+	printed=Vector2(1e9,1e9)
+	cool()
+
+func pack()->Dictionary:
+	for k in thinned.keys():
+		if life.time-thinned[k][1]>REGROWN:thinned.erase(k)
+	for k in shy.keys():
+		if life.time-shy[k]>SHY:shy.erase(k)
+	return {"thinned":thinned,"shy":shy,"dead":dead,"blood":blood}
+
+func unpack(from:Dictionary):
+	clear()
+	thinned=from.get("thinned",{})
+	shy=from.get("shy",{})
+	dead=from.get("dead",[])
+	blood=from.get("blood",[])
+
+func lit()->Array:
+	return mats.filter(func(m):return m!=null)
+
+# --- Where they live --------------------------------------------------------------------
+
+static func good(p:Vector2)->bool:
+	return L.dist(p)>3. and L.slope(p).length()<.55 and absf(L.road_at(p)[0])>14.
+
+func plan(cell:Vector2i)->Dictionary:
+	if plans.has(cell):return plans[cell]
+	if plans.size()>400:plans.clear()
+	var out=draw_up(cell)
+	plans[cell]=out
+	return out
+
+static func draw_up(cell:Vector2i)->Dictionary:
+	var r=RandomNumberGenerator.new()
+	r.seed=hash(Vector3i(cell.x,cell.y,L.SEED+7717))
+	var home=(Vector2(cell)+Vector2(.5,.5))*CELL+Vector2(r.randf_range(-40.,40.),r.randf_range(-40.,40.))
+	var s=L.sample(home)
+	if s[1]<-20.:return {}
+	var odds=Beasts.odds(s[3],s[6],s[9],s[4],minf(s[1],s[10]))
+	var roll=r.randf()
+	var kind=-1
+	for k in odds.size():
+		roll-=odds[k]
+		if roll<0.:
+			kind=k
+			break
+	if kind<0:return {}
+	var town=L.nearest_node(home)
+	var room=.0 if town.is_empty() else home.distance_to(town.p)-town.radius
+	if not town.is_empty() and room<(60. if kind in [Beasts.RABBIT,Beasts.PARTRIDGE,Beasts.DUCK] else 220.):return {}
+	var points=[]
+	for k in 60:
+		if points.size()==6:break
+		var p=home+Vector2.from_angle(r.randf()*TAU)*sqrt(r.randf())*(80. if kind!=Beasts.RABBIT else 30.)
+		if not good(p):continue
+		if kind==Beasts.DUCK and minf(L.shore_distance(p),L.dist(p))>16.:continue
+		points.append(p)
+	if points.size()<3:return {}
+	while points.size()<6:points.append(points[r.randi_range(0,2)])
+	var w=Beasts.WHAT[kind]
+	return {"kind":kind,"n":r.randi_range(w.herd[0],w.herd[1]),"points":points,"seed":r.randi()}
+
+# Where the herd is at a time: it moves on for a while every four hours, then stays.
+static func route(plan_:Dictionary,t:float)->Vector2:
+	var k=floori(t*6.)
+	var x=t*6.-k
+	var from=plan_.points[pick(plan_,k-1)]
+	var to=plan_.points[pick(plan_,k)]
+	return from.lerp(to,smoothstep(0.,.4,x))
+
+static func pick(plan_:Dictionary,k:int)->int:
+	return posmod(hash(Vector2i(k,plan_.seed)),6)
+
+func left(cell:Vector2i,plan_:Dictionary)->int:
+	var t=thinned.get(cell)
+	return plan_.n if t==null or life.time-t[1]>REGROWN else maxi(0,plan_.n-t[0])
+
+func is_shy(cell:Vector2i)->bool:
+	return shy.has(cell) and life.time-shy[cell]<SHY and life.time>=shy[cell]
+
+# How many rabbits run about here, 0..1: for the snares.
+func rabbits(p:Vector2)->float:
+	var most=0.
+	for c in cells(p,CELL):
+		var q=plan(c)
+		if q.is_empty() or q.kind!=Beasts.RABBIT or left(c,q)<=0:continue
+		for k in 6:most=maxf(most,1.-smoothstep(8.,60.,Geometry2D.get_closest_point_to_segment(p,q.points[k],q.points[(k+1)%6]).distance_to(p)))
+	return most
+
+static func cells(p:Vector2,reach:float)->Array:
+	var out=[]
+	for x in range(floori((p.x-reach)/CELL),floori((p.x+reach)/CELL)+1):
+		for y in range(floori((p.y-reach)/CELL),floori((p.y+reach)/CELL)+1):out.append(Vector2i(x,y))
+	return out
+
+# --- Coming and going -------------------------------------------------------------------
+
+# Cells ahead of him are worked out one a step, so that none of them is felt.
+func look_ahead(p:Vector2):
+	for c in cells(p,WAKE+90.):
+		if not plans.has(c):
+			plan(c)
+			return
+
+func gather(p:Vector2):
+	for c in herds.keys():
+		var h=herds[c]
+		var near=1e9
+		for a in h.list:near=minf(near,a.p.distance_to(p))
+		if h.list.is_empty() or near>(LEAVE if not h.list.any(func(a):return a.bleed>0.) else 260.):
+			if h.scared:shy[c]=snappedf(life.time,.01)
+			# A bleeding one that got away dies somewhere out there.
+			for a in h.list:
+				if a.bleed>.02:thin(c)
+			herds.erase(c)
+	if life.haste>30.:return
+	for c in cells(p,WAKE+80.):
+		if herds.has(c) or is_shy(c) or not plans.has(c):continue
+		var q=plan(c)
+		if q.is_empty():continue
+		var n=left(c,q)
+		if n<=0:continue
+		var at=route(q,life.time)
+		var d=at.distance_to(p)
+		if d>WAKE:continue
+		if d<UNSEEN+8.:
+			# Not out of thin air: it had moved on before he came.
+			var away=(at-p).normalized() if d>1. else Vector2.from_angle(dice.randf()*TAU)
+			at=p+away*(UNSEEN+14.)
+			if not good(at):continue
+		raise(c,q,n,at)
+
+func raise(cell:Vector2i,q:Dictionary,n:int,at:Vector2)->Dictionary:
+	var h={"kind":q.kind,"cell":cell,"plan":q,"list":[],"bold":0.,"scared":false,"solids":[],"seen":Vector2(1e9,1e9),"version":-1,"goal":at}
+	for i in n:
+		var p=at+Vector2.from_angle(i*2.4)*(1.6*sqrt(i)*(.5 if q.kind!=Beasts.DEER and q.kind!=Beasts.WOLF else 1.))
+		if L.dist(p)<.5 and q.kind!=Beasts.DUCK:p=at
+		h.list.append(beast(q.kind,p,hash(Vector2i(q.seed,i))))
+	herds[cell]=h
+	return h
+
+func beast(kind:int,p:Vector2,seed:int)->Dictionary:
+	var r=RandomNumberGenerator.new()
+	r.seed=seed
+	var young=r.randf()<.22
+	return {"kind":kind,"p":p,"was":p,"yaw":r.randf()*TAU,"aim":r.randf()*TAU,"speed":0.,"phase":r.randf(),"gait":0.,"neck":0.,"lie":0.,"fear":0.,"mood":"calm",
+		"wait":r.randf()*4.,"goal":p,"hp":Beasts.WHAT[kind].hp*(.6 if young else 1.),"bleed":0.,"lost":0.,"size":r.randf_range(.62,.76) if young else r.randf_range(.93,1.08),
+		"male":not young and r.randf()<.4,"tone":r.randf_range(.88,1.1),"y":L.y(p),"y_at":p,"air":0.,"gore":0.,"think":r.randf()*.2,"zig":0.,"bite":0.}
+
+func thin(cell:Vector2i):
+	var t=thinned.get(cell,[0,0.])
+	if life.time-t[1]>REGROWN:t=[0,0.]
+	thinned[cell]=[t[0]+1,snappedf(life.time,.01)]
+
+# --- What they notice -------------------------------------------------------------------
+
+# How far a person can be heard: a careful step carries ten metres, running sixty.
+func loudness()->float:
+	var walker=game.walker
+	var v=walker.going
+	var out=3.+3.4*v*v if v>.15 else 2.
+	if v>2.9:out=62.
+	if life.doing.has("job"):out=maxf(out,55. if life.doing.do in ["fell","limb","grub","quarry"] else 22.)
+	if life.driving():out=150. if life.cars.driving.on else 40.
+	out=maxf(out,din)
+	# Rain and wind cover it.
+	return out*(1.-.45*game.weather.rain)*(1.-.3*minf(1.,game.weather.gust))
+
+func light_on()->float:
+	return clampf(1.-game.lights.dark,0.,1.)
+
+# How close the person has to be for this one to notice, by eye, ear and nose.
+func notice(a:Dictionary,p:Vector2)->float:
+	var w=Beasts.WHAT[a.kind]
+	var to=p-a.p
+	var d=to.length()
+	var sight=w.see*lerpf(.3 if a.kind!=Beasts.WOLF else .7,1.,light_on())
+	if life.has("flashlight") and game.lights.torch and game.lights.dark>.4 or life.flare>0. and game.lights.dark>.4:sight=maxf(sight,30.)
+	# Behind it is blind; grazing it sees less; who stands still is seen late.
+	if absf(angle_difference(a.yaw+PI,to.angle()+PI*.5+PI))>2.5:sight*=.3
+	if a.neck<-.3:sight*=.7
+	sight*=.45 if game.walker.going<.15 and not life.driving() else clampf(.6+game.walker.going*.2,.6,1.15)
+	sight*=1.-.35*life.canopy
+	if life.hidden() and not life.driving():sight=0.
+	var sound=loudness()*w.hear
+	var scent=0.
+	var wind=game.weather.wind
+	if w.nose>0. and wind.length()>.05:
+		# The wind blows from him to it.
+		var along=(-to).normalized().dot(wind.normalized()) if d>.1 else 1.
+		scent=w.nose*62.*smoothstep(.72,.97,along)*smoothstep(.05,.5,wind.length())*(1.-.5*game.weather.rain)
+	return maxf(sight,maxf(sound,scent))
+
+# --- Every physics step -----------------------------------------------------------------
+
+func step(dt:float):
+	clock+=dt
+	din=maxf(0.,din-dt*60.)
+	look-=dt
+	var p=life.here()
+	if look<=0.:
+		look=.5
+		gather(p)
+		tracks(p)
+	look_ahead(p)
+	howl-=dt
+	if life.haste>30.:return
+	for c in herds.keys():
+		var h=herds[c]
+		if h.version!=game.scene.version or h.seen.distance_to(h.list[0].p if not h.list.is_empty() else h.seen)>14.:
+			h.seen=h.list[0].p if not h.list.is_empty() else p
+			h.version=game.scene.version
+			h.solids=game.scene.solids_near(h.seen,30.)
+		pack_mind(h,p,dt)
+		for a in h.list.duplicate():
+			a.think-=dt
+			if a.think<=0.:
+				a.think+=.2
+				mind(h,a,p)
+			go(h,a,dt)
+			if a.bleed>0.:bleed(h,a,dt)
+
+func mind(h:Dictionary,a:Dictionary,p:Vector2):
+	var kind=a.kind
+	var d=a.p.distance_to(p)
+	a.wait-=.2
+	if a.mood in ["charge","bite"]:return
+	if kind==Beasts.WOLF and h.bold>0.:return
+	var range=notice(a,p)
+	var near=range/maxf(d,.5)
+	if near>1.:a.fear=minf(1.5,a.fear+.2*(.5+1.6*(near-1.))*(1. if kind!=Beasts.PARTRIDGE else 1.6))
+	else:a.fear=maxf(0.,a.fear-.2*.09)
+	if a.mood=="flee":
+		if d>85. and a.bleed<=0.:
+			a.fear=minf(a.fear,.6)
+			if a.wait<=0.:a.mood="alert"
+		a.goal=a.p+(a.p-p).normalized()*30.
+		return
+	# A boar that is cornered or hurt comes at him.
+	if kind==Beasts.BOAR and d<6.5 and a.fear>.5 and a.size>.8 and not life.hidden() and dice.randf()<.35:
+		a.mood="charge"
+		a.wait=3.
+		game.fx.play_sound("rustle",.6,.6)
+		return
+	if a.fear>=1.:
+		alarm(h,a,p)
+		return
+	if a.fear>.32:
+		a.mood="alert"
+		a.wait=2.
+		a.aim=Vector2.UP.angle_to(p-a.p)
+		return
+	if a.mood=="alert" and a.wait<=0.:a.mood="calm"
+	if a.mood!="calm" or a.wait>0.:return
+	# Grazing about, with the rest of them.
+	var home=route(h.plan,life.time)
+	a.wait=dice.randf_range(2.,7.)
+	if a.p.distance_to(home)>9.:a.goal=home+Vector2.from_angle(dice.randf()*TAU)*dice.randf()*6.
+	elif dice.randf()<.45:a.goal=a.p+Vector2.from_angle(dice.randf()*TAU)*dice.randf_range(1.,4.)
+	if L.dist(a.goal)<(-6. if kind==Beasts.DUCK else 1.):a.goal=a.p
+
+# One bolts and the others with it.
+func alarm(h:Dictionary,from:Dictionary,p:Vector2):
+	h.scared=true
+	for a in h.list:
+		if a.mood=="flee":continue
+		a.mood="flee"
+		a.wait=6.
+		a.fear=1.5
+		a.zig=dice.randf()*TAU
+		a.think=dice.randf()*.35 if a!=from else 0.
+		if Beasts.flies(a.kind):a.air=maxf(a.air,.01)
+	if from.p.distance_to(p)<40.:game.fx.play_sound("rustle",.5 if not Beasts.flies(from.kind) else .8,1.4 if Beasts.flies(from.kind) else 1.)
+
+# Wolves think together: they follow at a distance and grow bolder in the dark, when it is
+# cold, when he bleeds or runs; fire keeps them off.
+func pack_mind(h:Dictionary,p:Vector2,dt:float):
+	if h.kind!=Beasts.WOLF or h.list.is_empty():return
+	var close=1e9
+	for a in h.list:close=minf(close,a.p.distance_to(p))
+	var dark=game.lights.dark>.55
+	var safe=life.hidden() or life.house.inside or life.up_high() or life.over!=""
+	var hungry=1.+1.2*smoothstep(6.,-6.,game.climate.air)
+	if h.scared:return
+	if safe or not dark and life.body.bleeding<=0. and h.bold<=0.:
+		h.bold=maxf(0.,h.bold-dt*.05)
+		return
+	if h.bold<=0.:
+		if close<75. and dark and dice.randf()<dt*.09*hungry:
+			h.bold=.05
+			life.say("Yakında kurtlar uluyor",6.)
+			game.fx.play_sound("howl",.55)
+			if life.body.asleep:life.wake("Kurt ulumasıyla uyandın")
+		return
+	var guard=ward(p)
+	h.bold+=dt*(.008*hungry+.03*smoothstep(0.,.3,life.body.bleeding)+(.03 if game.walker.going>3. else 0.)+(.02 if life.body.asleep else 0.)-(.05 if guard>0. else 0.))
+	h.bold=clampf(h.bold,.02,1.4)
+	if howl<=0. and h.bold<.8:
+		howl=dice.randf_range(18.,40.)
+		game.fx.play_sound("howl",.35,dice.randf_range(.92,1.08))
+	if not dark and h.bold<.5:
+		for a in h.list:a.mood="flee"
+		h.bold=0.
+		h.scared=true
+		return
+	var circle=maxf(lerpf(26.,9.,minf(1.,h.bold)),guard)
+	var charging=h.list.any(func(a):return a.mood=="charge")
+	for i in h.list.size():
+		var a=h.list[i]
+		if a.mood in ["charge","bite","flee"]:continue
+		a.mood="stalk"
+		var turn=clock*.13*(1. if h.plan.seed%2 else -1.)+i*TAU/h.list.size()
+		a.goal=p+Vector2.from_angle(turn)*circle
+		if h.bold>=1. and not charging and guard<=0. and a.bite<=0. and a.p.distance_to(p)<circle+5.:
+			a.mood="charge"
+			a.wait=5.
+			charging=true
+			game.fx.play_sound("growl",.6)
+		a.bite=maxf(0.,a.bite-dt)
+
+# How far fire keeps wolves away here.
+func ward(p:Vector2)->float:
+	var out=0.
+	if life.flare>0.:out=7.5
+	for f in life.fires.list:
+		if f.lit and f.heat>.2 and f.p.distance_to(p)<6.:out=maxf(out,12.)
+	return out
+
+func go(h:Dictionary,a:Dictionary,dt:float):
+	var w=Beasts.WHAT[a.kind]
+	a.was=a.p
+	var p=life.here()
+	var hurt=1.-.72*clampf(a.lost*1.5,0.,1.)
+	var pace=0.
+	var to=a.goal-a.p
+	match a.mood:
+		"calm":
+			var asleep=not Beasts.awake(a.kind,fposmod(life.time,1.)*24.) and a.p.distance_to(a.goal)<2.
+			a.lie=move_toward(a.lie,1. if asleep and not Beasts.flies(a.kind) else 0.,dt*.5)
+			if to.length()>.6 and a.lie<.05:
+				a.aim=Vector2.UP.angle_to(to)
+				pace=w.walk*(1. if to.length()<14. else 1.8)
+			a.neck=move_toward(a.neck,-.92 if pace<.1 and a.lie<.1 and fposmod(clock*.13+a.phase*9.,1.)<.72 else .1,dt*1.6)
+		"alert":
+			a.lie=move_toward(a.lie,0.,dt*2.)
+			a.neck=move_toward(a.neck,1.,dt*4.)
+		"flee":
+			a.lie=move_toward(a.lie,0.,dt*4.)
+			a.neck=move_toward(a.neck,.3,dt*3.)
+			var away=a.p-p
+			var course=Vector2.UP.angle_to(away)
+			if a.kind==Beasts.RABBIT:course+=.9*sin(clock*3.1+a.zig)
+			elif a.kind!=Beasts.DEER:course+=.35*sin(clock*1.1+a.zig)
+			else:course+=.3*sin(a.zig)
+			a.aim=course
+			pace=w.run*hurt*(1. if a.size>.8 else .9)
+			if a.p.distance_to(p)>120.:pace*=.4
+		"stalk":
+			a.lie=0.
+			a.neck=move_toward(a.neck,-.3,dt*2.)
+			if to.length()>1.2:
+				a.aim=Vector2.UP.angle_to(to)
+				pace=clampf(to.length()*.6,1.4,7.)
+			else:a.aim=Vector2.UP.angle_to(p-a.p)
+		"charge":
+			a.lie=0.
+			a.neck=move_toward(a.neck,-.25,dt*3.)
+			a.aim=Vector2.UP.angle_to(p-a.p)
+			pace=w.run*hurt
+			a.wait-=dt
+			if a.p.distance_to(p)<1.15+w.body.x*.4:
+				strike(h,a)
+				pace=0.
+			elif a.wait<=0. or life.hidden() or life.up_high() or a.kind==Beasts.WOLF and ward(p)>0.:
+				a.mood="flee" if a.kind==Beasts.BOAR else "stalk"
+				a.wait=3.
+				h.bold=minf(h.bold,.6)
+		"bite":
+			# Jumps back after it.
+			a.bite-=dt
+			a.aim=Vector2.UP.angle_to(a.p-p)
+			pace=w.run*.7
+			if a.bite<=0.:
+				a.mood="stalk" if a.kind==Beasts.WOLF else "flee"
+				a.bite=dice.randf_range(3.,6.)
+				a.wait=5.
+	a.yaw=lerp_angle(a.yaw,a.aim,1.-exp(-dt*(3. if a.mood=="calm" else 9.)))
+	a.speed=move_toward(a.speed,pace,dt*(5. if a.mood=="calm" else 26.))
+	if Beasts.flies(a.kind):
+		var up=a.air>0. and a.mood=="flee"
+		a.air=clampf(a.air+dt*(4.6 if up else -3.),0.,9.) if a.air>0. else 0.
+	if a.speed>.02:
+		var way=Vector2.UP.rotated(a.yaw)
+		var next=a.p+way*a.speed*dt
+		if a.air<=.6:
+			var r=w.body.y*a.size+.05
+			for o in h.solids:
+				var q=Vector2(o.x,o.y)
+				var off=next-q
+				var reach=o.z+r
+				if off.length_squared()<reach*reach:next=q+(off.normalized() if off.length()>.001 else way.orthogonal())*reach
+			if a.kind!=Beasts.DUCK and a.think<dt and L.drive_dist(next+way)<.6:
+				a.aim=Vector2.UP.angle_to(L.shore_normal(next)+way*.3)
+				a.yaw=a.aim
+				next=a.p
+		a.p=next
+	var cover=a.p.distance_to(a.was)
+	# A stride grows with the pace.
+	var long=w.body.x*a.size*lerpf(1.7,4.4,smoothstep(w.walk*1.5,w.run*.7,a.speed))
+	if Beasts.flies(a.kind) and a.air>.05:
+		a.phase=fposmod(a.phase+dt*(9. if a.kind==Beasts.DUCK else 12.),1.)
+		a.gait=move_toward(a.gait,2.,dt*9.)
+	else:
+		a.phase=fposmod(a.phase+cover/long,1.)
+		a.gait=clampf(a.speed/w.walk,0.,1.) if a.speed<w.walk*1.6 else lerpf(1.,2.,smoothstep(w.walk*1.6,w.run*.6,a.speed))
+	if a.p.distance_squared_to(a.y_at)>.6:
+		a.y=L.y(a.p)
+		a.y_at=a.p
+
+# Tusks or teeth.
+func strike(h:Dictionary,a:Dictionary):
+	a.mood="bite"
+	a.bite=.9
+	if life.over!="":return
+	var body=life.body
+	if a.kind==Beasts.BOAR:
+		body.hurt("leg_l" if dice.randf()<.5 else "leg_r","deep" if dice.randf()<.45 else "bruise",.55)
+		body.health-=.07
+		life.say("Domuz bacağına daldı",5.)
+	else:
+		var place=["leg_l","leg_r","arm_l","arm_r"][dice.randi_range(0,3)]
+		# A thick coat takes some of it.
+		body.hurt(place,"deep" if dice.randf()<(.35 if body.worn.get("coat")!=null else .6) else "cut",.7)
+		body.health-=.05
+		h.bold=.72
+		life.say("Kurt ısırdı! Ateş uzak tutar",5.)
+	if body.asleep:life.wake()
+	life.stop()
+	game.fx.play_sound("growl" if a.kind==Beasts.WOLF else "crush",.7)
+
+func bleed(h:Dictionary,a:Dictionary,dt:float):
+	var before=a.lost
+	a.lost+=a.bleed*dt
+	a.gore=minf(1.,maxf(a.gore,a.lost*.8+.25))
+	# A drop every couple of metres on the run.
+	if floorf(before*26.)!=floorf(a.lost*26.) or a.speed>1. and dice.randf()<dt*a.speed*.34:
+		spill(a.p,.6+.7*a.bleed*8.)
+	if a.lost>=1.:fell(h,a)
+
+func spill(p:Vector2,size:float):
+	blood.append([(p+Vector2.from_angle(dice.randf()*TAU)*.12).snappedf(.01),snappedf(life.time,.001),snappedf(clampf(size,.5,1.8),.1)])
+	if blood.size()>DROPS:blood.pop_front()
+	printed_day=-9.
+
+func fell(h:Dictionary,a:Dictionary):
+	h.list.erase(a)
+	thin(h.cell)
+	lay(a.kind,a.male,a.p,a.yaw,a.size)
+	spill(a.p,1.8)
+
+func lay(kind:int,male:bool,p:Vector2,yaw:float,size:float,snare:=false)->Dictionary:
+	var c={"kind":kind,"male":male,"p":p.snappedf(.01),"yaw":snappedf(yaw,.01),"day":snappedf(life.time,.001),"size":snappedf(size,.01)}
+	if snare:c.snare=true
+	dead.append(c)
+	return c
+
+# An arrow or a spear. power: 0..1.5, off: how far beside the middle, 0..1. Returns how it went.
+func wound(h:Dictionary,a:Dictionary,power:float,off:float)->String:
+	var w=Beasts.WHAT[a.kind]
+	# Heart and lungs lie in the middle.
+	var harm=power*lerpf(1.35,.4,off)*dice.randf_range(.85,1.15)
+	a.hp-=harm
+	a.gore=maxf(a.gore,.5)
+	spill(a.p,1.4)
+	if a.kind==Beasts.WOLF:h.bold=0.
+	if a.hp<=0.:
+		if a.kind in [Beasts.DEER,Beasts.BOAR,Beasts.WOLF] and a.hp>-.35:
+			# Hit well, it still runs a little.
+			a.bleed=maxf(a.bleed,.3)
+			alarm(h,a,life.here())
+			return "deadly"
+		fell(h,a)
+		alarm_rest(h)
+		return "dead"
+	a.bleed=maxf(a.bleed,(.014+.085*harm/w.hp)*(1.2-off))
+	if a.kind==Beasts.WOLF:
+		alarm(h,a,life.here())
+	elif a.kind==Beasts.BOAR and dice.randf()<.55 and a.p.distance_to(life.here())<22.:
+		a.mood="charge"
+		a.wait=4.
+	else:alarm(h,a,life.here())
+	return "hit"
+
+func alarm_rest(h:Dictionary):
+	if not h.list.is_empty():alarm(h,h.list[0],life.here())
+	if h.kind==Beasts.WOLF:h.bold=0.
+
+# The animal a flying point meets between two steps: [herd, animal, how far off its middle].
+func met(from:Vector3,to:Vector3)->Array:
+	var a2=Vector2(from.x,from.z)
+	var b2=Vector2(to.x,to.z)
+	for h in herds.values():
+		for a in h.list:
+			var w=Beasts.WHAT[a.kind]
+			if a.p.distance_squared_to(b2)>9.:continue
+			var way=Vector2.UP.rotated(a.yaw)
+			var pair=Geometry2D.get_closest_points_between_segments(a2,b2,a.p-way*w.body.x*a.size*.8,a.p+way*w.body.x*a.size*.8)
+			var gap=pair[0].distance_to(pair[1])
+			# Small ones are allowed a hand's breadth more: nobody sees that much on a phone.
+			if gap>w.body.y*a.size+.09:continue
+			var t=0. if a2.is_equal_approx(b2) else a2.distance_to(pair[0])/a2.distance_to(b2)
+			var y=lerpf(from.y,to.y,t)-a.y-a.air-w.high*a.size*(1.-.6*a.lie)
+			if absf(y)>w.body.y*a.size*1.35+.22:continue
+			# How well it sits is told by where it would pass, not by where it first touches.
+			var on=b2+(b2-a2).normalized()*(w.body.x+.6)
+			pair=Geometry2D.get_closest_points_between_segments(a2,on,a.p-way*w.body.x*a.size*.8,a.p+way*w.body.x*a.size*.8)
+			gap=pair[0].distance_to(pair[1])
+			var along=pair[1].distance_to(a.p)/(w.body.x*a.size)
+			return [h,a,clampf(.55*gap/w.body.y+.6*along+.35*clampf(absf(y)/(w.body.y*a.size)-.4,0.,1.),0.,1.)]
+	return []
+
+# The one he is most likely after: nearest to the line he looks along.
+func quarry(p:Vector2,aim:Vector2,far:float):
+	var best=null
+	var least=.35
+	for h in herds.values():
+		for a in h.list:
+			var to=a.p-p
+			var d=to.length()
+			if d>far or d<.1:continue
+			var off=absf(aim.angle_to(to))
+			if off<least:
+				least=off
+				best=a
+	return best
+
+# While he sleeps in the open the hours fly, and the pack finds him.
+func night(h:float):
+	if not life.body.asleep or life.sheltered() or game.climate.sun>.02:return
+	var p=life.here()
+	if ward(p)>0. or life.builds.room_at(p).get("closed",0.)>.8:return
+	for c in cells(p,320.):
+		var q=plan(c)
+		if q.is_empty() or q.kind!=Beasts.WOLF or is_shy(c) or left(c,q)<=0:continue
+		if dice.randf()>h*.09*(1.+1.2*smoothstep(6.,-6.,game.climate.air)):continue
+		for k in 12:
+			var at=p+Vector2.from_angle(dice.randf()*TAU)*UNSEEN
+			if not good(at):continue
+			herds.erase(c)
+			raise(c,q,left(c,q),at).bold=.35
+			life.wake("Kurt ulumasıyla uyandın. Ateş yak")
+			game.fx.play_sound("howl",.6)
+			return
+
+# One in front of the car.
+func run_over():
+	var sim=game.sim
+	var v=sim.v.length()
+	if v<4.:return
+	var way=Vector2.UP.rotated(sim.yaw)
+	for h in herds.values():
+		for a in h.list.duplicate():
+			var to=a.p-sim.p
+			if a.air>1.2 or absf(to.dot(way.orthogonal()))>1.05+Beasts.WHAT[a.kind].body.y or absf(to.dot(way))>2.5:continue
+			var kg=Beasts.WHAT[a.kind].kg*a.size
+			game.fx.play_sound("dent" if kg>20. else "thud",.6)
+			fell(h,a)
+			alarm_rest(h)
+			sim.v*=1.-.55*kg/(kg+400.)
+			if kg>20.:
+				life.jolted(clampf(v/45.,0.,.5))
+				sim.damage=minf(1.,sim.damage+.0004*kg*v/12.)
+			life.say("%s çarptın"%{Beasts.DEER:"Geyiğe",Beasts.RABBIT:"Tavşana",Beasts.BOAR:"Domuza",Beasts.WOLF:"Kurda",Beasts.PARTRIDGE:"Kekliğe",Beasts.DUCK:"Ördeğe"}[a.kind],5.)
+
+# --- Reading the ground -----------------------------------------------------------------
+
+# Prints of the last hours near here: [kind, point, way, hours old].
+func prints_near(p:Vector2,reach:float)->Array:
+	var out=[]
+	for c in cells(p,reach+80.):
+		var q=plans.get(c,{})
+		if q.is_empty() or left(c,q)<=0:continue
+		var w=Beasts.WHAT[q.kind]
+		var t=life.time
+		var k0=floori(t*6.)
+		for k in 3:
+			# The last three moves, up to twelve hours back.
+			var k1=k0-k
+			var from=q.points[pick(q,k1-1)]
+			var to=q.points[pick(q,k1)]
+			var far=from.distance_to(to)
+			if far<2. or Geometry2D.get_closest_point_to_segment(p,from,to).distance_to(p)>reach+3.:continue
+			var way=(to-from)/far
+			var step=.62*w.body.x*1.6+.12
+			var s0=clampf((p-from).dot(way),0.,far)
+			var done=smoothstep(0.,.4,t*6.-k1)
+			for n in mini(3,q.n):
+				var lane=(n-1.)*.8+.3*sin(n*7.)
+				for i in range(maxi(0,int((s0-reach)/step)),mini(int(far/step),int((s0+reach)/step))+1):
+					var s=i*step
+					if s/far>done:break
+					# Not every step leaves a mark.
+					if hash(Vector3i(q.seed,k1*8+n,i))%10<4:continue
+					var side=way.orthogonal()*(lane+.6*sin(s*.11+n*2.)+(w.body.y*.5 if i%2 else -w.body.y*.5))
+					var at=from+way*s+side
+					if at.distance_to(p)>reach:continue
+					# When it stepped here.
+					var x=inverse_smooth(s/far)*.4
+					out.append([q.kind,at,way.rotated(.066*cos(s*.11+n*2.)),(t-(k1+x)/6.)*24.,q])
+	return out
+
+static func inverse_smooth(y:float)->float:
+	return .5-sin(asin(1.-2.*clampf(y,0.,1.))/3.)
+
+var near_prints=[]
+func tracks(p:Vector2):
+	if printed.distance_to(p)<5. and absf(printed_day-life.time)<.01:return
+	printed=p
+	printed_day=life.time
+	near_prints=prints_near(p,24.)
+	var counts=[]
+	counts.resize(prints.size())
+	counts.fill(0)
+	var wet=game.weather.wetness
+	var snow=game.climate.snow_over(game.felt_chill)
+	for q in near_prints:
+		# Rain washes them out, snow keeps them well.
+		if q[3]>lerpf(12.,3.,wet) or counts[q[0]]>=PRINTS:continue
+		var fade=1.-clampf(q[3]/12.,0.,.6)
+		var size=1.25+.25*smoothstep(1.,8.,snow)
+		var at=Transform3D(Basis(Vector3.UP,-Vector2.UP.angle_to(q[2])).scaled(Vector3.ONE*size),L.xyz(q[1],.018))
+		prints[q[0]].set_instance_transform(counts[q[0]],at)
+		prints[q[0]].set_instance_custom_data(counts[q[0]],Color(0,0,0,0))
+		prints[q[0]].set_instance_color(counts[q[0]],Color(1.4,1.35,1.3).lerp(Color.WHITE,fade) if snow<2. else Color(1.9,2.1,2.5))
+		counts[q[0]]+=1
+	for k in prints.size():prints[k].visible_instance_count=counts[k]
+	var n=0
+	for d in blood:
+		if d[0].distance_to(p)>45. or life.time-d[1]>1.2 or n>=DROPS:continue
+		drops.set_instance_transform(n,Transform3D(Basis(Vector3.UP,d[0].x*3.).scaled(Vector3.ONE*d[2]),L.xyz(d[0],.015)))
+		drops.set_instance_custom_data(n,Color(0,0,0,0))
+		n+=1
+	drops.visible_instance_count=n
+
+const SIDES:=["sağa","sağ üste","yukarı","sol üste","sola","sol alta","aşağı","sağ alta"]
+# Which way on the screen.
+func side(way:Vector2)->String:
+	var b=game.camera.global_transform.basis
+	var right=Vector2(b.x.x,b.x.z).normalized()
+	var up=-Vector2(b.z.x,b.z.z).normalized()
+	return SIDES[posmod(roundi(Vector2(way.dot(right),way.dot(up)).angle()/(PI*.25)),8)]
+
+# What the tracks at his feet tell: "" without any.
+func read_ground(p:Vector2)->String:
+	var drop=null
+	for d in blood:
+		if d[0].distance_to(p)<1.6 and life.time-d[1]<1.:drop=d
+	if drop!=null:
+		# The next drop is the way it went.
+		for d in blood:
+			if d[1]>drop[1] and d[0].distance_to(drop[0])>1.2:return "Kan izi, taze: %s gidiyor"%side(d[0]-drop[0])
+		return "Kan izi burada bitiyor"
+	var best=null
+	for q in near_prints:
+		if q[1].distance_to(p)<1.5 and q[3]<=lerpf(12.,3.,game.weather.wetness) and (best==null or q[3]<best[3]):best=q
+	if best==null:return ""
+	var age="taze" if best[3]<1.5 else ("birkaç saatlik" if best[3]<5. else "eski")
+	return "%s izi, %s: %s gitmiş"%[Beasts.WHAT[best[0]].name,age,side(best[2])]
+
+# --- The dead ---------------------------------------------------------------------------
+
+func carcass_at(p:Vector2,reach:=1.5):
+	var best=null
+	for c in dead:
+		var d=c.p.distance_to(p)-Beasts.WHAT[c.kind].body.x*.5
+		if d<reach:
+			reach=d
+			best=c
+	return best
+
+# --- Drawing ----------------------------------------------------------------------------
+
+func draw(_dt:float):
+	var counts=[]
+	counts.resize(sheets.size())
+	counts.fill(0)
+	var f=Engine.get_physics_interpolation_fraction()
+	var eye=life.here()
+	for h in herds.values():
+		for a in h.list:
+			if a.p.distance_squared_to(eye)>4900.:continue
+			var k=a.kind*2+(1 if a.male and a.kind in SEXED else 0)
+			if counts[k]>=MANY:continue
+			var p=a.was.lerp(a.p,f)
+			var y=a.y+a.air
+			if a.kind==Beasts.DUCK and a.air<=0. and L.dist(p)<-.3:y-=.07
+			var basis=Basis(Vector3.UP,-a.yaw)
+			var tone=Color(a.tone,a.tone,a.tone,a.gore)
+			put(k,counts[k],Transform3D(basis.scaled(Vector3.ONE*a.size),Vector3(p.x,y,p.y)),tone,Color(a.phase,a.gait,a.neck,a.lie))
+			counts[k]+=1
+	for c in dead:
+		if c.p.distance_squared_to(eye)>4900.:continue
+		var k=c.kind*2+(1 if c.male and c.kind in SEXED else 0)
+		if counts[k]>=MANY:continue
+		var w=Beasts.WHAT[c.kind]
+		# On its side.
+		var basis=Basis(Vector3.UP,-c.yaw)*Basis(Vector3.BACK,PI*.5)
+		put(k,counts[k],Transform3D(basis.scaled(Vector3.ONE*c.size),L.xyz(c.p,w.body.y*c.size*.8)-basis*Vector3(0,w.high*c.size,0)*Vector3(1,1,1)),Color(1,1,1,.7),Color(0,0,.1,-1))
+		counts[k]+=1
+	for k in sheets.size():
+		if sheets[k]!=null:sheets[k].visible_instance_count=counts[k]
+
+func put(k:int,i:int,at:Transform3D,tone:Color,how:Color):
+	sheets[k].set_instance_transform(i,at)
+	sheets[k].set_instance_color(i,tone)
+	sheets[k].set_instance_custom_data(i,how)

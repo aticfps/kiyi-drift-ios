@@ -20,6 +20,10 @@ Bir tam gün 60 dakika, bir mevsim 8 gündür. Yazın hiçbir yerde kar olmaz, k
 - `life/shelter.gd` barınağı kurar: çatısı kapandıkça yağmur ve rüzgâr kesilir, önündeki ateşin ısısını geri yansıtır, zamanla ve fırtınada seyrelir.
 - `life/builds.gd` inşaatı yürütür: çit, örme ve kütük duvar, kapı, çatı, taş ocak, sedir, taş duvar, kazık sur ve gözcü kulesi. Her yapı adım adım yükselir; malzeme çantadan ve yakındaki yığınlardan harcanır. Duvarla ve çatıyla kapanan yer ev olur: yağmur ve rüzgâr girmez, ocağın ısısını tutar. Yapılar zamanla ve fırtınada yıpranır, bakımsız kalan çöker.
 - `life/cars.gd` ve `drive/mechanic.gd` arabaları yürütür. Çoğu hurdadır ve parça verir; çok azı onarılabilir. Akü, kayış, yağ, su, yakıt, dört lastik ve farlar **KAPUT** panelinden tek tek sökülür ve takılır, her biri ayrı eskir. Soğukta marş zor basar, açık unutulan far aküyü bitirir.
+- `life/wild.gd` ve `life/beasts.gd` geyik, tavşan, yaban domuzu, kurt, keklik ve ördek sürülerini tohumdan üretir. Hayvan görür, duyar ve rüzgârla gelen kokuyu alır; ürkünce kaçar, yaralanınca kan izi bırakır. Domuz yakınına girene saldırır, kurtlar gece cesaretlenir, ateşten çekinir. İzleri yerde görünür ve **İZE BAK** ile okunur.
+- `life/hunt.gd` yay, mızrak ve tuzağı yürütür. Silahı ele almak için sağ üstteki **YAY** ya da **MIZRAK** düğmesine dokun; büyük düğmeye basılı tutup çekerek nişan al, bırakınca atılır. Vurulan hayvan yüzülür: et, yağ, kemik, deri.
+- `life/angling.gd` balığı yürütür: 11 tür suya, mevsime ve saate göre vurur. Şamandıra batınca düğmeye bas, misina gerilince bırak. Suya girilebilir; derinde yüzülür, soğuk su ve yük yorar, kibrit ile kâğıt ıslanır.
+- `life/larder.gd` yiyeceğin bozulmasını hesaplar: sıcak hızlandırır, don durdurur. Et ve balık közlenir, tuzlanır ya da kurutma sehpasında kurutulur.
 - `life/forage.gd` yerdeki dalları, taşları, çakmaktaşını, kuru otu, böğürtleni, kuşburnuyu, mantarı, fındığı ve su gözlerini tohumdan üretir; meyveler mevsimine göre çıkar, toplanan bir süre sonra yeniden biter. `life/loot.gd` evlerin, dükkânların, arabaların ve çöplerin içini belirler.
 - `life/fires.gd` ateşi yakar: odun yer, yağmurda söner, yakınını ısıtır ve kurutur, gece ağaçların gölgesini yere düşürür.
 - `life/figure.gd` ve `life/motion.gd` 13 eklemli insan modelini ve hareketlerini kurar: yürüme, koşma, nefes nefese kalma, titreme, topallama, oturma, yatma, düşme. Kıyafet modelde görünür.
@@ -80,6 +84,14 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 - [Za-Games – Flint Strike](https://freesound.org/people/Za-Games/sounds/539973/) taş yontma (`knap`)
 - [dvandevorst – rubbed wood on wood.wav](https://freesound.org/people/dvandevorst/sounds/568914/) ateş yayı (`rub`)
 
+- [NaturesTemper – Wolf howl](https://freesound.org/people/NaturesTemper/sounds/398430/) kurt uluması (`howl`)
+- [sofial1224 – 32-Perro gruñido-consolidated-02.wav](https://freesound.org/people/sofial1224/sounds/446928/) hırlama (`growl`)
+- [checholio – 40 Soltar Flecha.wav](https://freesound.org/people/checholio/sounds/443819/) bırakılan ok (`bow`)
+- [EminYILDIRIM – Bow Impact](https://freesound.org/people/EminYILDIRIM/sounds/536066/) saplanan ok (`thud`)
+- [qubodup – Small Water Splash](https://freesound.org/people/qubodup/sounds/737233/) suya düşme (`splash`)
+- [swordofkings128 – water swimming 3](https://freesound.org/people/swordofkings128/sounds/398042/) yüzme (`swim`)
+- [1bob – Fishing reel winding](https://freesound.org/people/1bob/sounds/831928/) misina sarma (`reel`)
+
 ### Darbe ve çatışma kayıtları
 
 Aşağıdaki CC0 seslerin bölümleri seçildi, ses seviyeleri düzenlendi ve Ogg Vorbis olarak paketlendi. Araç sesi için darbe açısına, şiddetine ve malzemeye göre farklı kayıtlar çalınır. Cam kırılması onarıma kadar yalnızca bir defa tetiklenir.
@@ -105,6 +117,7 @@ Aşağıdaki CC0 seslerin bölümleri seçildi, ses seviyeleri düzenlendi ve Og
 | Yürü | Sol yarıda sürükle | WASD veya oklar |
 | Koş (yayayken) | Parmağı halkanın dışına çek | Shift |
 | Arabaya bin | BİN | E veya Enter |
+| Nişan al ve at | Büyük düğmeye basılı tut, çek, bırak | Fare ile aynısı |
 | Hayatta kalmada işlem | Sağdaki yuvarlak düğme, ÇANTA, YAP, durum simgeleri | E, fare |
 | Duraklat | Sol üstteki simge | Esc |
 
@@ -160,7 +173,7 @@ Son komut yaklaşık 14 saniyelik otomatik sürüşü açar. Normal açılışta
 - Yağan kar `drive/touch.gd` içinde ekrana düz taneler olarak çizilir. Taneler üç derinlikte düşer, rüzgârla salınır ve kamera kayınca dünyada yerinde kalır. Piksel görünümünde piksel ızgarasına oturur, gece sönükleşir.
 - `world/climate.gd` takvimi, güneşi, sıcaklığı, yağışları ve kar derinliğini tek bir tarihten hesaplar; aynı tarih hep aynı havayı verir. `world/weather.gd` bunun oyuncunun bulunduğu yerdeki etkisini yürütür: yağmur ya da kar, ıslak zemin, sis, rüzgâr, şimşek. Teker izleri dolar, park halindeki arabanın tavanı ve kaputu kar tutar, araba hızlanınca kar savrulur. Kar derinliği tutuşu ve izleri fizikte de değiştirir. `world/windfall.gd` fırtınada ağaç devirir; gövde yolda kalır ve kaydedilir.
 - `drive/cloud.gd` ön ve arka teker izleri ile iki ayrı toz kaynağını yönetir. Bellek kullanımı için eski izler sırayla silinir. Kum yüzeyi kalıcı olarak oyulmaz.
-- `tests/check.gd` ve `tests/life.gd` birlikte 326 kontrol içerir. Yerleri sabit koordinatla değil, üretici sorgularıyla bulur: biyom dağılımı, yol ağı, parça yükleme ve silme, belirlenimcilik, zeminler, yürüyüş, kırılabilir nesneler ve hava. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
+- `tests/` altındaki dosyalar birlikte 520 kontrol içerir. Yerleri sabit koordinatla değil, üretici sorgularıyla bulur: biyom dağılımı, yol ağı, parça yükleme ve silme, belirlenimcilik, zeminler, yürüyüş, kırılabilir nesneler ve hava. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
 
 ## Performans
 

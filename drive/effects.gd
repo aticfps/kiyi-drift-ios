@@ -23,7 +23,14 @@ const BANK={
 	"snap":preload("res://art/snap.ogg"),
 	"knap":preload("res://art/knap.ogg"),
 	"rub":preload("res://art/rub.ogg"),
-	"tree_fall":preload("res://art/tree_fall.ogg")
+	"tree_fall":preload("res://art/tree_fall.ogg"),
+	"howl":preload("res://art/howl.ogg"),
+	"growl":preload("res://art/growl.ogg"),
+	"bow":preload("res://art/bow.ogg"),
+	"thud":preload("res://art/thud.ogg"),
+	"splash":preload("res://art/splash.ogg"),
+	"swim":preload("res://art/swim.ogg"),
+	"reel":preload("res://art/reel.ogg")
 }
 var voices=[]
 var pending=[]
