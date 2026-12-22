@@ -16,7 +16,13 @@ const BANK={
 	"gulp":preload("res://art/gulp.ogg"),
 	"match":preload("res://art/match.ogg"),
 	"bite":preload("res://art/bite.ogg"),
-	"rustle":preload("res://art/rustle.ogg")
+	"rustle":preload("res://art/rustle.ogg"),
+	"chop0":preload("res://art/chop0.ogg"),
+	"chop1":preload("res://art/chop1.ogg"),
+	"snap":preload("res://art/snap.ogg"),
+	"knap":preload("res://art/knap.ogg"),
+	"rub":preload("res://art/rub.ogg"),
+	"tree_fall":preload("res://art/tree_fall.ogg")
 }
 var voices=[]
 var pending=[]

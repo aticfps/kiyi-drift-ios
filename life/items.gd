@@ -6,6 +6,7 @@ extends RefCounted
 # slot/cut/col: worn, and how life/figure.gd draws it. clo: warmth. wind, rain: 0..1 kept out.
 # kcal, litres: eaten or drunk. days: until it spoils at 15 degrees. risk: chance of illness.
 # burn: game hours a fire lives on it. kindle: catches from a spark.
+# tool, power: what work it does and how well. bulky: carried on the shoulder, so many at most.
 const DEF:={
 	"tee":{"name":"Tişört","kg":.2,"slot":"top","cut":"tee","col":"b8483c","clo":.14},
 	"shirt":{"name":"Gömlek","kg":.3,"slot":"top","cut":"shirt","col":"8a6a4a","clo":.24},
@@ -64,6 +65,18 @@ const DEF:={
 	"paper":{"name":"Gazete","kg":.15,"kindle":1,"burn":.2},
 	"grass":{"name":"Kuru ot","kg":.05,"kindle":1,"burn":.1},
 	"stick":{"name":"Dal","kg":.45,"burn":.55},
+	"stone":{"name":"Taş","kg":.7},
+	"flint":{"name":"Çakmaktaşı","kg":.4},
+	"cord":{"name":"Ot ipi","kg":.04},
+	"bough":{"name":"Yapraklı dal","kg":.5,"burn":.12},
+	"cira":{"name":"Çıra","kg":.12,"kindle":1,"burn":.4},
+	"log":{"name":"Tomruk","kg":14.,"burn":5.,"bulky":2},
+	"stone_axe":{"name":"Taş balta","kg":1.2,"uses":120,"tool":"axe","power":1.},
+	"axe":{"name":"Balta","kg":1.6,"uses":900,"tool":"axe","power":4.},
+	"stone_knife":{"name":"Taş bıçak","kg":.2,"uses":60,"tool":"knife","power":1.},
+	"knife":{"name":"Bıçak","kg":.15,"uses":400,"tool":"knife","power":2.},
+	"fire_drill":{"name":"Ateş yayı","kg":.4,"uses":14,"tool":"drill"},
+	"torch":{"name":"Meşale","kg":.55},
 	"pot":{"name":"Tencere","kg":.9},
 	"blanket":{"name":"Battaniye","kg":1.4,"clo":1.1},
 	"flashlight":{"name":"El feneri","kg":.25},
@@ -87,7 +100,9 @@ static func label(item:Dictionary,today:=0.)->String:
 	if item.get("wet",0.)>.6:text+=" (sırılsıklam)"
 	elif item.get("wet",0.)>.2:text+=" (ıslak)"
 	if item.n>1:text+=" x%d"%item.n
-	if item.has("left"):text+="  %d"%item.left
+	if d.has("tool"):text+="  %%%d"%ceili(100.*item.get("left",0)/d.uses)
+	elif item.has("left"):text+="  %d"%item.left
+	if item.has("fuel"):text+="  %d dk"%roundi(item.fuel*60.)
 	if item.has("full"):text+="  %.1f L"%item.full
 	return text
 
@@ -103,6 +118,10 @@ static func weight(bag:Array)->float:
 	for i in bag:kg+=(.05+i.full) if i.has("full") else DEF[i.id].kg*i.n
 	return kg
 
+# What fills the bag: a trunk on the shoulder does not.
+static func stowed(bag:Array)->float:
+	return weight(bag.filter(func(i):return not DEF[i.id].has("bulky")))
+
 static func count(bag:Array,id:String)->int:
 	var n=0
 	for i in bag:
@@ -112,7 +131,7 @@ static func count(bag:Array,id:String)->int:
 # Things of one kind lie together unless their state differs.
 static func put(bag:Array,item:Dictionary):
 	for i in bag:
-		if i.id!=item.id or i.has("left") or i.has("full") or DEF[i.id].has("slot"):continue
+		if i.id!=item.id or i.has("left") or i.has("full") or i.has("fuel") or DEF[i.id].has("slot"):continue
 		if absf(i.get("born",0.)-item.get("born",0.))>.5:continue
 		i.n+=item.n
 		return

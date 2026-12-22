@@ -39,7 +39,7 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 - Kayıt sistemi: karakter, eşyalar ve dünyada değişen her şey.
 - Biten iş: kışın gece dışarıda kıyafetsiz kalan karakter hastalanır, ateş ve kuru kıyafetle toparlanır.
 
-### 3. İlk gün  ← sıradaki
+### 3. İlk gün  ✔ bitti (22 Aralık 2026, telefonda henüz denenmedi)
 
 - Arabasız ve eşyasız, ormanda başlanır.
 - Ağaç kesme, taş ve dal toplama, çanta, ağırlık.
@@ -47,7 +47,7 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 - Kesilen ağaç kesik kalır, zamanla yenisi büyür.
 - Biten iş: hiç eşyası olmayan oyuncu ilk geceyi kendi ateşinin başında atlatabilir.
 
-### 4. İnşaat
+### 4. İnşaat  ← sıradaki
 
 - Çit, duvar, kapı, çatı, ev; en sonunda sur ve kule.
 - Zor ve yavaş: çok malzeme, doğru alet ve zaman ister. Fırtına ve hasar yapıyı yıpratır, onarım gerekir.

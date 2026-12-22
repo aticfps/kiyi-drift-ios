@@ -278,7 +278,8 @@ func start_life(fresh:bool):
 	walker.start(self,p)
 	walker.dusted=0.
 	life.dress()
-	walker.hero.body.visible=life.home.is_empty()
+	walker.hero.body.visible=not life.hidden()
+	life.settle_in()
 	if life.body.asleep:life.body.asleep=false
 	view_on_foot(0.,true)
 	life.save()

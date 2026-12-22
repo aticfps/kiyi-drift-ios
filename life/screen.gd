@@ -56,6 +56,9 @@ func make_button()->Rect2:
 	return Rect2(hud.size.x-152,hud.size.y-234,92,38)
 func sign_at(i:int)->Rect2:
 	return Rect2(hud.size.x-60-39*(i+1),22,35,35)
+# Lights the torch or puts it out; right of the flashlight when there is one.
+func torch_button()->Rect2:
+	return Rect2(397 if life.has("flashlight") else 325,22,66,42)
 func panel()->Rect2:
 	return Rect2(hud.size.x-486,64,428,hud.size.y-64-12)
 func wake_button()->Rect2:
@@ -82,7 +85,10 @@ func lines()->Array:
 			for i in list:out.append({"h":38,"item":i,"text":Items.label(i,life.time),"sub":worth(i),"tap":["take",i]})
 		"make":
 			for c in life.crafts():
-				out.append({"h":56,"text":c.text,"sub":c.note,"col":hud.WHITE if c.ok else FADED,"needs":c.needs,"tap":["make",c.do] if c.ok else null})
+				if c.has("head"):
+					out.append({"h":26,"head":c.head})
+					continue
+				out.append({"h":56,"text":c.text,"sub":c.note,"col":hud.WHITE if c.ok else FADED,"needs":c.needs,"tap":["make",c.do,c.arg] if c.ok else null})
 		"body":
 			out.append({"h":66,"bars":true})
 			var b=life.body
@@ -113,6 +119,9 @@ func worth(i:Dictionary)->String:
 	if d.has("kcal") and not d.has("full"):parts.append("%d kcal"%d.kcal)
 	if d.has("kindle"):parts.append("alevi tutuşturur")
 	elif d.has("burn"):parts.append("ateşi besler")
+	if i.id=="log":parts.append("omuzda taşınır, en çok iki")
+	if i.id=="flint":parts.append("keskin taş olur")
+	if d.get("tool","")=="axe":parts.append("ağaç keser" if d.power<2. else "taş baltadan dört kat hızlı")
 	if i.id=="dirty_water":parts.append("kaynatmadan içme")
 	if i.id=="mushroom":parts.append("zehirli olabilir, közle")
 	return "   ".join(parts)
@@ -125,6 +134,7 @@ func uses(i:Dictionary)->Array:
 	elif d.has("litres") and d.get("kcal",0.)<200:out.append(["İÇ" if i.id=="soda" else "YE","eat",i])
 	elif d.has("kcal"):out.append(["YE","eat",i])
 	if i.id in ["antibiotic","painkiller","syrup","charcoal"]:out.append(["KULLAN","dose",i])
+	if i.id=="torch" and life.flare<=0.:out.append(["YAK","kindle",null])
 	if i.id=="cologne" and life.body.needy("clean")>=0:out.append(["YARAYA SÜR","clean",null])
 	if i.id in ["bandage","rag"] and life.body.needy("wrap")>=0:out.append(["YARAYI SAR","wrap",null])
 	if i.id in ["tee","shirt","shorts"]:out.append(["YIRT","tear",i])
@@ -169,6 +179,9 @@ func touch(id:int,p:Vector2,down:bool,drag:bool)->bool:
 			close()
 			return true
 		return false
+	if (life.flare>0. or life.has("torch")) and torch_button().grow(4).has_point(p):
+		life.start("douse" if life.flare>0. else "kindle")
+		return true
 	if bag_button().grow(4).has_point(p):
 		show("bag")
 		return true
@@ -231,7 +244,7 @@ func tap(p:Vector2):
 				if list.is_empty():close()
 			else:
 				close()
-				life.start(l.tap[1],null,l.text)
+				life.start(l.tap[1],l.tap[2],l.text)
 			return
 		y+=l.h
 
@@ -246,9 +259,23 @@ func draw():
 		return
 	draw_signs()
 	draw_notes()
+	if life.flare>0. or life.has("torch"):
+		var r=torch_button()
+		var on=life.flare>0.
+		hud.box(r,hud.DARK)
+		var c=r.position+Vector2(33,16)
+		hud.draw_line(c+Vector2(0,8),c+Vector2(0,0),Color("8a6238"),3.)
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-5,0),c+Vector2(0,-11),c+Vector2(5,0),c+Vector2(0,4)]),hud.GOLD if on else Color("55646b"))
+		hud.label(r.position+Vector2(33,37),"%d DK"%ceili(life.flare*60.) if on else "MEŞALE",10,hud.GOLD if on else Color("8b979c"),true)
 	if not life.home.is_empty():
 		hud.box(Rect2(117,70,200,24),hud.DARK,10)
-		hud.label(Vector2(129,86),{"house":"İçeridesin, rüzgâr girmiyor","car":"Arabadasın, rüzgâr girmiyor","tent":"Çadırdasın"}[life.home.kind],11,hud.TEAL)
+		hud.label(Vector2(129,86),{"house":"İçeridesin, rüzgâr girmiyor","car":"Arabadasın, rüzgâr girmiyor","tent":"Çadırdasın","lean":"Barınaktasın, çatının %%%d'i kapalı"%roundi(life.roof().get("cover",0.)*100.)}[life.home.kind],11,hud.TEAL)
+	else:
+		var goal=life.goal()
+		if goal!="":
+			var w=hud.font.get_string_size(goal,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x
+			hud.box(Rect2(117,70,w+24,24),Color(.04,.11,.15,.6),10)
+			hud.label(Vector2(129,86),goal,11,Color(hud.GOLD,.95))
 	if open!="":
 		draw_panel()
 		return
@@ -256,7 +283,7 @@ func draw():
 		hud.box(q[0],hud.DARK,19)
 		hud.label(q[0].get_center()+Vector2(0,5),q[1],13,hud.WHITE,true)
 	# A thin line under the bag shows how full it is.
-	var share=clampf(Items.weight(life.bag)/life.room(),0.,1.2)/1.2
+	var share=clampf(Items.stowed(life.bag)/life.room(),0.,1.2)/1.2
 	var b=bag_button()
 	hud.draw_rect(Rect2(b.position.x+16,b.end.y-7,(b.size.x-32)*share,2),RED if share>.83 else hud.TEAL)
 	var at=main_button()
@@ -266,6 +293,7 @@ func draw():
 		else:
 			hud.draw_arc(at,46,-PI*.5,-PI*.5+TAU*(1.-life.doing.left/life.doing.secs),48,hud.GOLD,5.,true)
 			hud.label(at+Vector2(0,-3),life.doing.text,11,hud.GOLD,true)
+		if life.doing.has("job"):hud.label(at+Vector2(0,-19),life.game.climate.clock(),11,hud.WHITE,true)
 		hud.label(at+Vector2(0,15),"BIRAK" if not life.resting else "KALK",13,hud.WHITE,true)
 		return
 	if life.offers.is_empty():return
@@ -395,6 +423,38 @@ func thing(i:Dictionary,c:Vector2):
 		hud.box(Rect2(c-Vector2(9,8),Vector2(18,16)),Color("eee7d6"),4)
 		hud.draw_rect(Rect2(c.x-1.8,c.y-5,3.6,10),RED)
 		hud.draw_rect(Rect2(c.x-5,c.y-1.8,10,3.6),RED)
+	elif i.id=="log":
+		hud.draw_line(c+Vector2(-9,4),c+Vector2(7,-4),Color("6b4c33"),10.,true)
+		hud.draw_circle(c+Vector2(7,-4),5.,Color("c79a63"),true,-1,true)
+	elif i.id in ["stone","flint"]:
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-9,4),c+Vector2(-6,-5),c+Vector2(2,-8),c+Vector2(9,-1),c+Vector2(6,7),c+Vector2(-4,8)]),Color("9a988e") if i.id=="stone" else Color("52606b"))
+		hud.draw_line(c+Vector2(-6,-5),c+Vector2(1,1),Color(1.,1.,1.,.3),1.6,true)
+	elif d.get("tool","")=="axe":
+		hud.draw_line(c+Vector2(-7,9),c+Vector2(4,-8),Color("8a6238"),3.,true)
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(0,-9),c+Vector2(9,-7),c+Vector2(10,1),c+Vector2(3,-2)]),Color("6d7a85") if i.id=="stone_axe" else Color("c3ccd0"))
+	elif d.get("tool","")=="knife":
+		hud.draw_line(c+Vector2(-8,8),c+Vector2(-2,2),Color("8a6238"),4.,true)
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-4,1),c+Vector2(7,-10),c+Vector2(8,-6),c+Vector2(0,4)]),Color("6d7a85") if i.id=="stone_knife" else Color("c3ccd0"))
+	elif i.id=="fire_drill":
+		hud.draw_arc(c+Vector2(-3,0),10,-1.1,1.1,12,Color("8a6238"),2.6,true)
+		hud.draw_line(c+Vector2(1.5,-9),c+Vector2(1.5,9),Color("cdb877"),1.4,true)
+		hud.draw_line(c+Vector2(-9,1),c+Vector2(6,-1),Color("6b4c33"),3.,true)
+	elif i.id=="torch":
+		hud.draw_line(c+Vector2(-6,10),c+Vector2(2,-2),Color("8a6238"),3.,true)
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-3,-1),c+Vector2(4,-12),c+Vector2(8,-2),c+Vector2(3,3)]),hud.GOLD)
+	elif i.id in ["bough","grass","cord","cira"]:
+		match i.id:
+			"cord":
+				for k in 3:hud.draw_arc(c+Vector2(0,k*3-3),7,0,TAU,18,Color("cdb877"),1.8,true)
+			"cira":
+				for k in 3:hud.draw_line(c+Vector2(-7+k*4,8),c+Vector2(-3+k*4,-8),Color("d08a3e"),2.6,true)
+			_:
+				var leaf=Color("4f8061") if i.id=="bough" else Color("d3c07c")
+				hud.draw_line(c+Vector2(-6,9),c+Vector2(4,-9),leaf.darkened(.3),2.,true)
+				for k in 3:
+					var o=c+Vector2(-6,9).lerp(Vector2(4,-9),.25+.25*k)
+					hud.draw_line(o,o+Vector2(-7,-4),leaf,2.2,true)
+					hud.draw_line(o,o+Vector2(6,-1),leaf,2.2,true)
 	elif i.id=="stick":
 		hud.draw_line(c+Vector2(-9,6),c+Vector2(9,-6),Color("8a6238"),4.,true)
 		hud.draw_line(c+Vector2(1,-1),c+Vector2(3,-8),Color("8a6238"),2.6,true)
@@ -415,7 +475,7 @@ func draw_panel():
 	hud.box(r,Color(.03,.085,.115,.95),14)
 	hud.label(r.position+Vector2(16,27),{"bag":"ÇANTA","body":"VÜCUT","make":"YAP","list":life.L.upper(title)}[open],15,hud.GOLD)
 	if open=="bag":
-		var kg=Items.weight(life.bag)
+		var kg=Items.stowed(life.bag)
 		hud.label(r.position+Vector2(110,27),"%.1f / %d kg"%[kg,life.room()],12,RED if kg>life.room() else hud.WHITE)
 	if open=="list" and not list.is_empty():
 		var all=Rect2(r.end.x-196,r.position.y+6,140,29)

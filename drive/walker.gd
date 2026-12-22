@@ -35,6 +35,8 @@ var heading:=0.
 var velocity:=Vector2.ZERO
 # Real speed over the ground, a little behind, for the legs.
 var going:=0.
+# What a survivor has in hand or on the shoulder: a name figure.hold() knows.
+var carry:=""
 # Wet clothes and snow on the shoulders, seen only; the body's own state is in life/.
 var soak:=0.
 var dusted:=0.
@@ -184,7 +186,11 @@ func draw(dt:float,game):
 	motion.wade=sunk if going>.2 else 0.
 	var lamp=game.lights.torch and game.has_lamp() and game.lights.dark>.25
 	motion.holding=1. if lamp else 0.
-	figure.hold("lamp" if motion.weight.hold>.3 and lamp else "")
+	if carry!="":
+		motion.holding=1. if carry=="torch" else 0.
+		figure.hold(carry)
+	else:figure.hold("lamp" if motion.weight.hold>.3 and lamp else "")
+	motion.load=1. if carry in ["log","logs"] else 0.
 	motion.tick(dt)
 	figure.material.set_shader_parameter("soak",soak)
 	figure.material.set_shader_parameter("snow_on",dusted)

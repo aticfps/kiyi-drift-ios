@@ -117,19 +117,24 @@ func tick(dt:float,game):
 	near_fires(game,self_at)
 	if dark>.001:shade(game,on_foot)
 
-# The two nearest fires that burn.
+# A torch in the hand, and the nearest fires that burn.
 func near_fires(game,eye:Vector2):
 	for i in range(FIRES,GLOWS):glow_at[i].w=0.
 	var fires=game.life.fires
+	var from=FIRES
+	if game.life.flare>0. and not game.life.hidden():
+		var tip=game.life.torch_tip
+		set_glow(from,Vector3(tip.x,L.y(eye)+1.25,tip.z),1.75*(.88+.08*sin(clock*13.1)+.05*sin(clock*19.7)),fires.GLOW,8.)
+		from+=1
 	var order=[]
 	for k in fires.list.size():
 		if fires.bright.size()>k and fires.bright[k]>.02:order.append([fires.list[k].p.distance_squared_to(eye),k])
 	order.sort_custom(func(a,b):return a[0]<b[0])
-	for i in mini(order.size(),GLOWS-FIRES):
+	for i in mini(order.size(),GLOWS-from):
 		if order[i][0]>1600.:break
 		var f=fires.list[order[i][1]]
 		var power=fires.bright[order[i][1]]
-		set_glow(FIRES+i,L.xyz(f.p,.55),power*2.3,fires.GLOW,5.5+5.5*minf(1.,f.heat))
+		set_glow(from+i,L.xyz(f.p,.55),power*2.3,fires.GLOW,5.5+5.5*minf(1.,f.heat))
 
 # Marks, for every direction of every lit beam, how far the light gets.
 func shade(game,on_foot:bool):
@@ -166,6 +171,7 @@ func shade(game,on_foot:bool):
 		for square in squares:
 			if square[0].distance_to(c)>reach+6.:continue
 			for disc in square[1]:block_ring(i,disc,reach)
+		for disc in game.walker.extra:block_ring(i,disc,reach)
 		if on_foot and not game.life.hidden():block_ring(i,Vector3(eye.x,eye.y,.21),reach)
 	strip.set_data(BINS,ROWS,false,Image.FORMAT_RF,stops.to_byte_array())
 	texture.update(strip)

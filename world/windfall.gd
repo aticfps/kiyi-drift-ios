@@ -1,5 +1,5 @@
 extends RefCounted
-# Trees and poles brought down by a severe storm. A tree is taken out of its chunk's
+# Trees and poles brought down by a severe storm, and trees a survivor felled. A tree is taken out of its chunk's
 # merged mesh and comes back as its own node, snapped above a stump; the trunk then lies
 # in the way. `felled` remembers them, so they are still down when the chunk returns.
 const L=preload("res://world/land.gd")
@@ -7,14 +7,20 @@ const Batch=preload("res://world/batch.gd")
 const Flora=preload("res://world/flora.gd")
 # Days until another tree stands in the gap (seen when the chunk is next built).
 const REGROW:=8.
+# What an axe took is a stump for so long, then a young tree that is full grown in the end.
+const STUMP:=10.
+const GROWN:=34.
+enum {BLOWN,CUT,CLEARED}
 const LIMIT:=200
+# Felled by hand: these are kept far longer than what a storm did.
+const OWN_LIMIT:=1500
 const BREAK:=.42
 # Share of a tree's height that lies on the ground as a trunk.
 const SPAN:=.74
 const WOOD:=Color("c79a63")
 
 var world
-# chunk -> {number in chunk.trees: [direction it fell, day]}
+# chunk -> {number in chunk.trees: [direction it fell, day, BLOWN, CUT or CLEARED]}
 var felled={}
 var today:=0.
 var falling=[]
@@ -48,9 +54,17 @@ static func model(tree:Array)->Array:
 	return [b,s]
 
 # Builds the broken tree as nodes of the chunk; upright, or already on the ground.
-func lay(key:Vector2i,entry:Dictionary,tree:Array,dir:Vector2,down:bool)->Dictionary:
+# Of a cleared one only the stump is left. entry.down remembers what lies or is cut here.
+func lay(key:Vector2i,entry:Dictionary,tree:Array,dir:Vector2,down:bool,index:=-1,state:=BLOWN)->Dictionary:
 	var parts=model(tree)
 	var pivot=L.xyz(tree[0],BREAK)
+	if state==CLEARED:
+		var left=parts[1].put(world.root,world.mat)
+		left.position=pivot
+		left.reset_physics_interpolation()
+		entry.nodes.append(left)
+		entry.down[index]={"node":null,"solids":[],"from":tree[0],"to":tree[0]}
+		return entry.down[index]
 	var span=tree[3]*SPAN
 	var end=tree[0]+dir*span
 	var target=acos(clampf((L.y(end)+.32-pivot.y)/span,-.5,.5))
@@ -68,7 +82,9 @@ func lay(key:Vector2i,entry:Dictionary,tree:Array,dir:Vector2,down:bool)->Dictio
 		reach+=.7
 	if down:node.basis=Basis(axis,target)
 	for n in [node,stump]:n.reset_physics_interpolation()
-	return {"key":key,"entry":entry,"node":node,"axis":axis,"angle":0.,"speed":.1,"target":target,"solids":solids,"from":tree[0],"to":end,"height":tree[3]}
+	# No reference back to the entry: the two would keep each other alive.
+	entry.down[index]={"key":key,"index":index,"node":node,"axis":axis,"angle":0.,"speed":.1,"target":target,"solids":solids,"from":tree[0],"to":end,"height":tree[3]}
+	return entry.down[index]
 
 # Called on a finished chunk before it is uploaded: takes the fallen trees out of its mesh
 # and lists them in data.fallen, to be laid down one at a time.
@@ -77,11 +93,15 @@ func patch(data:Dictionary,slice:int):
 	var gone=felled.get(data.key)
 	if gone==null:return
 	for i in gone.keys():
-		if today-gone[i][1]>REGROW or i>=data.trees.size():
+		var state=gone[i][2] if gone[i].size()>2 else BLOWN
+		var age=today-gone[i][1]
+		if age>(REGROW if state==BLOWN else GROWN) or i>=data.trees.size():
 			gone.erase(i)
 			continue
 		var tree=data.trees[i]
 		var root=L.xyz(tree[0])
+		# How much of the full size stands here: nothing, or a young tree.
+		var size=0. if state==BLOWN or age<STUMP else lerpf(.28,1.,(age-STUMP)/(GROWN-STUMP))
 		var j=0
 		for piece in data.pieces:
 			if not piece[1]:continue
@@ -90,9 +110,12 @@ func patch(data:Dictionary,slice:int):
 			j+=1
 			if a>=b:continue
 			var verts=piece[0][Mesh.ARRAY_VERTEX]
-			for k in range(a,b):verts[k]=root
+			for k in range(a,b):verts[k]=root if size==0. else root+(verts[k]-root)*size
 			piece[0][Mesh.ARRAY_VERTEX]=verts
-		data.fallen.append([tree,Vector2.from_angle(gone[i][0])])
+		if size>0.:
+			data.trees[i]=tree.duplicate()
+			data.trees[i][3]=tree[3]*size
+		else:data.fallen.append([tree,Vector2.from_angle(gone[i][0]),i,state])
 	if gone.is_empty():felled.erase(data.key)
 
 # Another set of fallen trees: the snow mode has its own. Changed chunks are built again.
@@ -107,24 +130,48 @@ func use(other:Dictionary):
 	world.unload_all(redo)
 	world.scanned=Vector2.INF
 
-func bring_down(key:Vector2i,index:int,dir:Vector2):
+func bring_down(key:Vector2i,index:int,dir:Vector2,state:=BLOWN):
 	var entry=world.chunks[key]
 	var tree=entry.trees[index]
 	world.collapse(entry,tree[1],tree[2],L.xyz(tree[0]))
 	if not felled.has(key):felled[key]={}
 	# Rounded, so the save file is short and reads back the same.
-	felled[key][index]=[snappedf(dir.angle(),.001),snappedf(today,.001)]
-	falling.append(lay(key,entry,tree,dir,false))
+	felled[key][index]=[snappedf(dir.angle(),.001),snappedf(today,.001),state]
+	falling.append(lay(key,entry,tree,dir,false,index))
 	trim()
+
+# The trunk on the ground is gone, cut up; the stump stays.
+func clear_trunk(key:Vector2i,index:int):
+	var entry=world.chunks[key]
+	var lying=entry.down[index]
+	if lying.node!=null:
+		entry.nodes.erase(lying.node)
+		lying.node.queue_free()
+		lying.node=null
+	var standing=lying.solids.filter(func(s):return entry.solids.has(s))
+	if not standing.is_empty():world.break_solids(standing)
+	falling=falling.filter(func(f):return not is_same(f,lying))
+	lying.solids=[]
+	var row=felled[key][index]
+	felled[key][index]=[row[0],row[1],CLEARED]
 
 func trim():
 	var count=0
-	for k in felled:count+=felled[k].size()
+	var own=0
+	for k in felled:
+		for i in felled[k]:
+			if felled[k][i].size()>2 and felled[k][i][2]!=BLOWN:own+=1
+			else:count+=1
 	for k in felled.keys():
-		if count<=LIMIT:return
+		if count<=LIMIT and own<=OWN_LIMIT:return
 		if world.chunks.has(k):continue
-		count-=felled[k].size()
-		felled.erase(k)
+		for i in felled[k].keys():
+			var by_hand=felled[k][i].size()>2 and felled[k][i][2]!=BLOWN
+			if by_hand and own>OWN_LIMIT:own-=1
+			elif not by_hand and count>LIMIT:count-=1
+			else:continue
+			felled[k].erase(i)
+		if felled[k].is_empty():felled.erase(k)
 
 static func gap(p:Vector2,a:Vector2,b:Vector2)->float:
 	return p.distance_to(Geometry2D.get_closest_point_to_segment(p,a,b))
@@ -146,7 +193,7 @@ func pick(eye:Vector2,dir:Vector2,keep:Array)->Array:
 		var entry=world.chunks[k]
 		var i=rng.randi()%entry.trees.size()
 		var tree=entry.trees[i]
-		if eye.distance_to(tree[0])>56. or (felled.has(k) and felled[k].has(i)):continue
+		if eye.distance_to(tree[0])>56. or entry.down.has(i):continue
 		var way=dir
 		if across:
 			var road=L.road_at(tree[0])
@@ -176,7 +223,8 @@ func tick(dt:float,climate,shove:Vector2,eye:Vector2,keep:Array)->Array:
 	var events=[]
 	for i in range(falling.size()-1,-1,-1):
 		var f=falling[i]
-		if world.chunks.get(f.key)!=f.entry:
+		var entry=world.chunks.get(f.key)
+		if entry==null or not is_same(entry.down.get(f.index),f):
 			falling.remove_at(i)
 			continue
 		if f.angle<f.target:
@@ -190,7 +238,7 @@ func tick(dt:float,climate,shove:Vector2,eye:Vector2,keep:Array)->Array:
 		for p in keep:
 			if gap(p,f.from,f.to)<2.7:free=false
 		if free:
-			world.add_solids(f.entry,f.solids)
+			world.add_solids(entry,f.solids)
 			falling.remove_at(i)
 	if climate.severe<.5:return events
 	wait-=dt*shove.length()

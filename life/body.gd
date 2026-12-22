@@ -276,7 +276,7 @@ func suffer(h:float,events:Array):
 	var drains={
 		"Donma":.1*maxf(0.,32.4-core)+(.5 if core<28.5 else 0.),
 		"Sıcak çarpması":.16*maxf(0.,core-40.4),
-		"Susuzluk":(.03+.05*(water-4.4)) if water>4.4 else 0.,
+		"Susuzluk":(.03+.05*(water-5.)) if water>5. else 0.,
 		"Açlık":.028 if reserve<=0. else 0.,
 		"Zatürre":.075*maxf(0.,lungs-.5),
 		"Zehirlenme":.13*maxf(0.,poison-.55),
@@ -436,7 +436,7 @@ func troubles()->Array:
 	add.call("hot",h,["","Sıcakladın","Çok sıcak","Sıcak çarpması","Bayılmak üzeresin"][h],"Güneş, koşmak, kalın kıyafet","Terler, su kaybedersin","Gölge, su, kalın kıyafeti çıkar")
 	var w=step.call(wetness(),[.15,.4,.7])
 	add.call("wet",w,["","Nemlisin","Islaksın","Sırılsıklamsın"][mini(w,3)],"Yağmur, kar, ter","Kıyafet seni tutmaz, çabuk üşürsün","Ateş başında kuru, kuru kıyafet giy")
-	var t=step.call(water,[.45,1.2,2.4,4.4])
+	var t=step.call(water,[.45,1.2,2.5,4.8])
 	add.call("thirst",t,["","Susadın","Çok susadın","Susuz kaldın","Susuzluktan ölüyorsun"][t],"Su içmedin ya da çok terledin","Gücün ve nefesin azalır","Su iç")
 	var f=step.call(food,[600.,1300.,2300.]) if reserve>.35 else 4
 	add.call("hunger",f,["","Acıktın","Çok açsın","Açlıktan güçsüzsün","Açlıktan ölüyorsun"][f],"Yemek yemedin","Yavaşlar, daha çok üşürsün","Yemek ye")

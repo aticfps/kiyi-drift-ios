@@ -9,6 +9,8 @@ const Forage=preload("res://life/forage.gd")
 const Figure=preload("res://life/figure.gd")
 const Motion=preload("res://life/motion.gd")
 const Batch=preload("res://world/batch.gd")
+const Shelter=preload("res://life/shelter.gd")
+const Works=preload("res://life/works.gd")
 # Real seconds in a game hour.
 const HOUR:=150.
 # Morning of the first day of summer.
@@ -29,6 +31,12 @@ var on:=false
 var file:=""
 var fires=preload("res://life/fires.gd").new()
 var forage=Forage.new()
+var shelters=Shelter.new()
+# Trees, hand tools and what is made of them.
+var works=Works.new()
+# Hours left in the torch in hand, 0 without one, and where its flame is.
+var flare:=0.
+var torch_tip:=Vector3.ZERO
 var body=Body.new()
 var bag=[]
 var time:=START
@@ -70,6 +78,10 @@ func setup(to):
 	fires.setup(game)
 	add_child(forage)
 	forage.setup(game)
+	add_child(shelters)
+	shelters.setup(game)
+	add_child(works)
+	works.setup(self)
 	dice.randomize()
 	if DisplayServer.get_name()!="headless":file="user://life.save"
 
@@ -82,11 +94,13 @@ func warm(aim:Vector3):
 		if m==null:continue
 		m.set_instance_transform(0,Transform3D(Basis().scaled(Vector3.ONE*.001),aim))
 		m.visible_instance_count=1
+	works.warm(aim)
 
 func cool():
 	if on:return
 	fires.clear()
 	forage.hide()
+	works.cool()
 
 # How loud the nearest fire is, 0..1.
 func fire_near()->float:
@@ -94,8 +108,18 @@ func fire_near()->float:
 	var k=fires.nearest(here(),16.,true)
 	return 0. if k<0 else clampf(fires.list[k].heat,.2,1.)*(1.-smoothstep(1.5,16.,fires.list[k].p.distance_to(here())))
 
+# Behind walls, out of sight. A lean-to is open: who lies in it is seen.
 func hidden()->bool:
-	return on and not home.is_empty()
+	return on and not home.is_empty() and home.kind!="lean"
+
+func in_lean()->bool:
+	return home.get("kind","")=="lean"
+
+# The lean-to one is in: its row, or empty.
+func roof()->Dictionary:
+	if not in_lean():return {}
+	var k=shelters.nearest(home.p,1.)
+	return {} if k<0 else shelters.list[k]
 
 func has(id:String)->bool:
 	return Items.count(bag,id)>0
@@ -130,6 +154,7 @@ func enter(fresh:bool)->Vector2:
 	forage.show()
 	forage.seen=Vector2(1e9,1e9)
 	redraw_heaps()
+	works.show()
 	return at
 
 # A world nobody has been in yet.
@@ -143,6 +168,9 @@ func blank():
 	piles=[]
 	felled={}
 	home={}
+	flare=0.
+	shelters.clear()
+	works.clear()
 
 func leave():
 	if not on:return
@@ -151,7 +179,10 @@ func leave():
 	haste=1.
 	home={}
 	fires.clear()
+	shelters.clear()
 	forage.hide()
+	works.clear()
+	works.hide()
 	for h in heaps.values():h.queue_free()
 	heaps.clear()
 
@@ -163,17 +194,19 @@ func create():
 	lives+=1
 	over=""
 	home={}
-	began=time
+	began=snappedf(time,.0001)
 	body=Body.new(dice.randi())
-	bag=[Items.make("matches")]
+	# Nothing at all but what is worn.
+	bag=[]
+	flare=0.
+	works.cuts={}
 	var mean=game.climate.mean_air(time)
 	var wear=["tee","jeans","sneakers"]
 	if mean<5.:wear=["sweater","parka","thermal","boots","beanie","gloves"]
 	elif mean<14.:wear=["shirt","jacket","jeans","boots"]
 	for id in wear:body.worn[Items.DEF[id].slot]=Items.make(id)
 	at=SPOTS[dice.randi()%SPOTS.size()]
-	say("Ormanda uyandın. Çevrende yol yok, ev yok.",7.)
-	say("Dal ve kuru ot topla, akşam olmadan ateşini yak.",10.)
+	say("Ormanda uyandın. Üstündekilerden başka hiçbir şeyin yok.",8.)
 
 # What a person leaves behind: the body and all it had.
 func bury():
@@ -186,9 +219,9 @@ func die(cause:String):
 	if over!="":return
 	over=cause
 	since=0.
-	doing={}
-	resting=false
+	stop()
 	haste=1.
+	flare=0.
 	if not home.is_empty():step_out()
 	at=game.walker.hero.p
 	game.walker.motion.stance="fall"
@@ -205,7 +238,8 @@ func lasted()->String:
 func pack()->Dictionary:
 	forage.prune()
 	return {"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"home":home,"body":body.pack(),"bag":bag,
-		"fires":fires.list,"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled}
+		"fires":fires.list,"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,
+		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare}
 
 func unpack(from:Dictionary):
 	time=from.time
@@ -222,6 +256,10 @@ func unpack(from:Dictionary):
 	searched=from.searched
 	piles=from.piles
 	felled=from.felled
+	shelters.load_from(from.get("shelters",[]))
+	works.cuts=from.get("cuts",{})
+	works.stripped=from.get("stripped",{})
+	flare=from.get("flare",0.)
 
 # Written beside the old file first, so a crash leaves one of them whole.
 func save():
@@ -279,7 +317,15 @@ func around()->Dictionary:
 	e.fire=fires.warmth(here())
 	# Nobody sits closer than is pleasant, unless there are clothes to dry.
 	if body.asleep or resting:e.fire=minf(e.fire,maxf(0.,28.-7.*body.warmth()-e.air)+12.*body.wetness())
-	if not home.is_empty():
+	# Bare ground draws the warmth out of a sleeper.
+	if body.asleep and not hidden():e.air-=2.5*(1.-roof().get("bed",0.))*(.4 if has("blanket") else 1.)
+	if in_lean():
+		var over_it=roof()
+		e.shelter=.86*over_it.get("cover",0.)
+		# It throws the fire's heat back.
+		e.fire*=1.+.35*over_it.get("cover",0.)
+		e.sun*=.4
+	elif not home.is_empty():
 		var room=ROOM.get(home.kind,ROOM.house)
 		e.shelter=room[0]
 		e.air=lerpf(e.air,c.mean_air(c.time)-(game.felt_chill-c.MIDDLE)/c.DEGREE+3.,room[1])
@@ -291,17 +337,18 @@ func around()->Dictionary:
 const ROOM:={"house":[1.,.75,.9],"car":[.92,.2,.4],"tent":[.8,.15,.5]}
 
 func bed()->float:
+	if in_lean():return minf(.9,.14+.46*roof().get("bed",0.)+(.25 if has("blanket") else 0.)+(.12 if fires.warmth(here())>4. else 0.))
 	if not home.is_empty():return ROOM.get(home.kind,ROOM.house)[2]
 	return (.3 if has("blanket") else 0.)+(.15 if fires.warmth(here())>4. else 0.)
 
 func watts()->float:
 	if body.asleep:return Body.ASLEEP
-	if not doing.is_empty():return 170. if doing.do in ["eat","drink","wear","off","wrap","clean","wash","dose"] else 230.
+	if not doing.is_empty():return doing.watts if doing.has("watts") else 170. if doing.do in ["eat","drink","wear","off","wrap","clean","wash","dose"] else 230.
 	if resting:return Body.REST
 	var v=game.walker.going
 	if v<.2:return Body.STAND
 	var effort=lerpf(Body.STAND,290.,minf(1.,v/2.3)) if v<2.9 else 820.*minf(1.1,v/5.2)
-	return effort*(1.+.5*game.walker.sunk+.35*load_share())
+	return effort*(1.+.5*game.walker.sunk+.35*load_share()+.3*Items.count(bag,"log"))
 
 func room()->float:
 	var back=body.worn.get("back")
@@ -309,10 +356,12 @@ func room()->float:
 
 # 0 when light, 1 at what can just be carried.
 func load_share()->float:
-	return clampf((Items.weight(bag)/room()-.55)/.6,0.,1.)
+	return clampf((Items.stowed(bag)/room()-.55)/.6,0.,1.)
 
 func fits(item:Dictionary)->bool:
-	return Items.weight(bag)+Items.weight([item])<=room()*1.2
+	var most=Items.DEF[item.id].get("bulky",0)
+	if most>0:return Items.count(bag,item.id)+item.n<=most
+	return Items.stowed(bag)+Items.weight([item])<=room()*1.2
 
 func gain(item:Dictionary)->bool:
 	if not fits(item):
@@ -332,9 +381,10 @@ func look_around():
 		for dy in range(-1,2):
 			var entry=game.scene.chunks.get(k+Vector2i(dx,dy))
 			if entry==null or game.scene.distance_to(k+Vector2i(dx,dy),p)>6.:continue
-			for t in entry.trees:
+			for i in entry.trees.size():
+				var t=entry.trees[i]
 				var d=t[0].distance_squared_to(p)
-				if d>16.:continue
+				if d>16. or entry.down.has(i):continue
 				var cover=(1. if t[5]==0 else (1.-.85*c.bare if t[5]==1 else .05))*(1.-smoothstep(1.5,4.,sqrt(d)))
 				canopy=maxf(canopy,cover)
 			for q in entry.places:
@@ -382,6 +432,13 @@ func offer(what:String,text:String,name:="",arg=null)->Dictionary:
 func find_offers()->Array:
 	var out=[]
 	if over!="" or body.asleep:return out
+	if in_lean():
+		var near_fire=fires.nearest(here(),2.9)
+		if near_fire>=0:out.append_array(fire_offers(near_fire))
+		if body.tired>.3:out.push_front(offer("sleep","UYU","Barınak"))
+		out.append(offer("rest","DİNLEN","Barınak"))
+		out.append(offer("out","ÇIK","Barınak"))
+		return out
 	if not home.is_empty():
 		out.append(offer("out","ÇIK",Loot.of(home.kind_of)[0]))
 		var kept=searched.get(home.key)
@@ -395,13 +452,14 @@ func find_offers()->Array:
 			if has("bottle") or Items.count(bag,"dirty_water")>0:out.append(offer("fill","DOLDUR","Şişe","spring"))
 		else:out.append(offer("pick","TOPLA",Forage.WHAT[f[0]].name,f))
 	var hearth=fires.nearest(p,1.9)
-	if hearth>=0:
-		var fire=fires.list[hearth]
-		if has("stick"):out.append(offer("feed","ODUN AT","%d dal"%Items.count(bag,"stick"),hearth))
-		if not fire.lit and fire.wood>.05 and has_spark():out.append(offer("relight","YAK","Sönmüş ateş",hearth))
-		if fire.lit:out.append(offer("rest","ISIN","Ateş başı"))
+	if hearth>=0:out.append_array(fire_offers(hearth))
+	out.append_array(works.shelter_offers(p))
 	var heap=pile_at_hand(p)
-	if heap>=0:out.append(offer("look","BAK","Ceset" if piles[heap].has("who") else "Yerdekiler",piles[heap].things))
+	if heap>=0:
+		var things=piles[heap].things
+		if Items.count(things,"log")>0 and Items.count(bag,"log")<2:out.append(offer("haul","OMUZLA","Tomruk",things))
+		if things.size()>1 or things[0].id!="log":out.append(offer("look","BAK","Ceset" if piles[heap].has("who") else "Yerdekiler",things))
+	out.append_array(works.tree_offers(p))
 	var place=place_at_hand(p)
 	if not place.is_empty():
 		var kind=Loot.of(place[0])
@@ -419,11 +477,78 @@ func find_offers()->Array:
 		"ice":out.append(offer("drink","BUZU KIR","Donmuş su","ice"))
 	return out
 
+func fire_offers(k:int)->Array:
+	var out=[]
+	var fire=fires.list[k]
+	if fire.wood<8.6:
+		if has("log") and fire.lit and fire.heat>.45:out.append(offer("feed","TOMRUK AT","Uzun yanar",[k,"log"]))
+		if has("stick"):out.append(offer("feed","ODUN AT","%d dal"%Items.count(bag,"stick"),[k,"stick"]))
+	if not fire.lit and fire.wood>.05 and (has_spark() or fire.heat>.1):out.append(offer("relight","YAK","Köz var" if fire.heat>.1 else "Sönmüş ateş",k))
+	if fire.lit and home.is_empty():out.append(offer("rest","ISIN","Ateş başı"))
+	return out
+
+# What there is to make a flame with, the surest first.
+func spark()->String:
+	if flare>0.:return "torch"
+	for id in ["lighter","matches","fire_drill"]:
+		if has(id):return id
+	return ""
+
+# What to do next, for the first days of a life. "" when there is nothing to tell.
+func goal()->String:
+	if time-began>3. or over!="":return ""
+	var knife=works.power("knife")>0.
+	var burning=fires.list.any(func(f):return f.lit and f.p.distance_to(here())<60.)
+	if body.water>1. and not Items.DEF.keys().any(func(id):return Items.DEF[id].get("litres",0.)>0. and has(id)):
+		var from=trickle()
+		return "Susadın. Düz yerlerde kaynak suyu ara" if from=="" else "Susadın. Su şırıltısı geliyor: %s"%from
+	if not knife and not has("flint"):return "Yerde koyu renkli çakmaktaşı ara"
+	if not knife and not has("stone"):return "Çakmaktaşını yontmak için bir taş bul"
+	if not knife:return "YAP: taş bıçak yont"
+	if not has_spark():
+		if not has("cord"):return "Kuru ot topla, YAP: ot ipi bük"
+		if Items.count(bag,"stick")<2:return "Ateş yayı için 2 dal topla"
+		return "YAP: ateş yayı"
+	if not burning:
+		if Items.count(bag,"stick")<3 or kindling()=="":return "Ateş için 3 dal ve kuru ot topla"
+		if spark()=="fire_drill" and chance("fire_drill",kindling())<.2:return "Hava ıslak: çıra bul ya da yağmurun dinmesini bekle"
+		return "YAP: ateş yak. Karanlık %s'da basar"%dusk()
+	if works.power("axe")<=0.:
+		if not has("flint"):return "Balta için bir çakmaktaşı daha bul"
+		return "YAP: taş balta (2 ot ipi, 1 dal, taş)"
+	if shelters.list.is_empty():return "YAP: eğreti barınak (%d dal, 1 ot ipi)"%Shelter.STICKS
+	if shelters.list[-1].cover<.9:return "Ağaçlardan yapraklı dal kır, çatıyı ört"
+	return ""
+
+# Which way on the screen a spring is heard, within some thirty metres.
+func trickle()->String:
+	var p=here()
+	var best=30.
+	var way=Vector2.ZERO
+	for f in forage.near:
+		if f[0]!=Forage.SPRING or f[1].distance_to(p)>best:continue
+		best=f[1].distance_to(p)
+		way=f[1]-p
+	if best>=30.:return ""
+	if best<3.:return "yanında"
+	var b=game.camera.global_transform.basis
+	var right=Vector2(b.x.x,b.x.z).normalized()
+	var up=-Vector2(b.z.x,b.z.z).normalized()
+	return ["sağdan","sağ üstten","üstten","sol üstten","soldan","sol alttan","alttan","sağ alttan"][posmod(roundi(Vector2(way.dot(right),way.dot(up)).angle()/(PI*.25)),8)]
+
+# Clock time at which it gets dark today.
+func dusk()->String:
+	var c=game.climate
+	var a=.4091*cos(TAU*(c.time-3.)/c.YEAR)
+	var half=acos(clampf(-tan(c.LATITUDE)*tan(a),-1.,1.))/TAU*24.
+	return "%02d:00"%roundi(12.+half+.4)
+
 func has_spark()->bool:
-	return has("lighter") or has("matches")
+	return spark()!=""
 
 func kindling()->String:
-	for id in ["grass","paper","rag"]:
+	var wet=game.weather.rain>.15 or game.weather.wetness>.5
+	for id in (["cira","grass","paper","rag"] if wet else ["grass","paper","cira","rag"]):
 		if has(id):return id
 	return ""
 
@@ -432,16 +557,25 @@ func water_to_boil()->bool:
 
 # Everything that can be made, with what it needs: [name, have it].
 func crafts()->Array:
-	var by_fire=fires.nearest(here(),2.2,true)>=0 and home.is_empty()
+	var by_fire=fires.nearest(here(),2.9 if in_lean() else 2.2,true)>=0 and not hidden()
 	var pot=has("pot")
 	var out=[]
-	var add=func(what,text,needs,note):
+	var add=func(what,text,needs,note,arg=null):
 		var ok=true
 		for n in needs:ok=ok and n[1]
-		out.append({"do":what,"text":text,"needs":needs,"note":note,"ok":ok})
-	add.call("fire","Ateş yak",[["Kibrit ya da çakmak",has_spark()],["Kuru ot, kâğıt ya da bez",kindling()!=""],["3 dal",Items.count(bag,"stick")>=3],["Açık yer",home.is_empty()]],"Isıtır, kurutur, geceyi aydınlatır")
+		out.append({"do":what,"text":text,"needs":needs,"note":note,"ok":ok,"arg":arg})
+	out.append({"head":"ATEŞ"})
+	add.call("fire","Ateş yak",[["Kibrit, çakmak ya da ateş yayı",has_spark()],["Kuru ot ya da çıra",kindling()!=""],["3 dal",Items.count(bag,"stick")>=3],["Açık yer",home.is_empty()]],
+		"Ateş yayıyla %d dk sürer, yağmurda zor tutuşur"%roundi(Works.DRILL_HOURS*60.) if spark()=="fire_drill" else "Isıtır, kurutur, geceyi aydınlatır")
+	if has("torch"):add.call("kindle","Meşale yak",[["Yanan ateş, kibrit ya da çakmak",by_fire or spark() in ["lighter","matches"]]],"Elinde taşırsın, yağmurda çabuk biter")
+	out.append({"head":"ALET"})
+	for id in Works.RECIPES:add.call("craft",Works.RECIPES[id].text,works.needs(id),Works.RECIPES[id].note,id)
+	out.append({"head":"BARINAK VE UYKU"})
+	add.call("camp","Eğreti barınak kur",[["%d dal"%Shelter.STICKS,Items.count(bag,"stick")>=Shelter.STICKS],["1 ot ipi",has("cord")],["Açık yer",home.is_empty()]],"Çatısını yapraklı dalla örtersin, ağzı ateşe bakar")
+	if home.is_empty() and shelters.nearest(here())>=0:add.call("strike","Barınağı sök",[],"Dalların bir kısmını geri alırsın")
 	add.call("rest","Dinlen",[],"Zaman hızlı akar, ateş başında kurursun")
 	add.call("sleep","Uyu",[["Uykun gelmiş olmalı",body.tired>.3]],"Üşüyen iyi uyuyamaz")
+	out.append({"head":"OCAK"})
 	add.call("boil","Su kaynat",[["Yanan ateş",by_fire],["Tencere",pot],["Şişede dere suyu ya da kar",water_to_boil()]],"Kaynamış su hasta etmez")
 	add.call("tea","Çay demle",[["Yanan ateş",by_fire],["Tencere",pot],["Çay",has("tea_bag")],["Şişede su",has("dirty_water") or has("clean_water")]],"İçini ısıtır, soğuk algınlığına iyi gelir")
 	add.call("roast","Közle",[["Yanan ateş",by_fire],["Mantar ya da kestane",has("mushroom") or has("chestnut")]],"Pişmiş mantar çok daha güvenli")
@@ -456,12 +590,20 @@ const WORK:={"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed
 # Starts something. Quick things happen at once.
 func start(what:String,arg=null,text:=""):
 	if over!="" or body.asleep:return
+	if Items.count(bag,"log")>0 and what in works.TWO_HANDS:put_down_logs()
 	match what:
+		"haul":
+			haul(arg)
+			return
+		"kindle","douse":
+			works.torch(what=="kindle")
+			return
 		"out":
 			step_out()
 			return
 		"in":
-			step_in(arg)
+			if arg[0] is String and arg[0]=="lean":crawl_in(arg[1])
+			else:step_in(arg)
 			return
 		"rest":
 			rest()
@@ -473,6 +615,12 @@ func start(what:String,arg=null,text:=""):
 			drop(arg)
 			return
 	stop()
+	if what in works.JOBS:
+		works.start(what,arg,text)
+		return
+	if what in ["fire","relight"] and spark()=="fire_drill" and not (what=="relight" and fires.list[arg].heat>.1):
+		works.start("drill",[what,arg],text)
+		return
 	var how=WORK[what]
 	var secs=how[0]
 	if what=="pick":secs=Forage.WHAT[arg[0]].secs
@@ -492,10 +640,14 @@ func start(what:String,arg=null,text:=""):
 
 func stop():
 	if doing.is_empty() and not resting:return
+	if doing.has("job"):works.leave_off()
 	doing={}
 	resting=false
-	game.walker.motion.stance=""
+	game.walker.motion.stance=idle_stance()
 	game.walker.motion.left=0.
+
+func idle_stance()->String:
+	return "sit" if in_lean() else ""
 
 func remove(item:Dictionary):
 	for k in bag.size():
@@ -507,7 +659,11 @@ func remove(item:Dictionary):
 func finish():
 	var what=doing.do
 	var arg=doing.arg
+	if doing.has("job"):doing.left=0.
 	stop()
+	if what in works.JOBS:
+		works.finish(what,arg)
+		return
 	match what:
 		"pick":
 			var w=Forage.WHAT[arg[0]]
@@ -537,8 +693,8 @@ func finish():
 					full+=1
 			if full>0:say("%d şişe doldu"%full)
 		"feed":
-			if arg<fires.list.size() and Items.take(bag,"stick"):
-				fires.list[arg].wood=minf(9.,fires.list[arg].wood+Items.DEF.stick.burn)
+			if arg[0]<fires.list.size() and Items.take(bag,arg[1]):
+				fires.list[arg[0]].wood=minf(9.,fires.list[arg[0]].wood+Items.DEF[arg[1]].burn)
 				game.fx.play_sound("wood",.1,1.7)
 		"relight":light_fire(arg)
 		"fire":make_fire()
@@ -693,12 +849,19 @@ func drop(item:Dictionary):
 # One thing, or as much of it as can be carried, out of a list into the bag.
 func take_from(list:Array,item:Dictionary)->bool:
 	var one=Items.DEF[item.id].kg
-	var spare=room()*1.2-Items.weight(bag)
+	var spare=room()*1.2-Items.stowed(bag)
+	if Items.DEF[item.id].has("bulky"):
+		one=1.
+		spare=Items.DEF[item.id].bulky-Items.count(bag,item.id)
+		if spare<1.:
+			say("Omzunda yer yok")
+			return false
 	var n=item.n
-	if item.n==1 or item.has("full"):
+	if item.n==1 or item.has("full") or item.has("left"):
 		if not fits(item):
 			say("Çantan dolu")
 			return false
+		n=1
 	else:n=mini(item.n,floori(spare/maxf(.001,one)))
 	if n<=0:
 		say("Çantan dolu")
@@ -712,10 +875,34 @@ func take_from(list:Array,item:Dictionary)->bool:
 			list.remove_at(k)
 			break
 	Items.put(bag,item)
+	tidy_piles()
+	return true
+
+func haul(things:Array):
+	for i in things:
+		if i.id=="log":
+			var one=Items.make("log")
+			i.n-=1
+			if i.n<=0:things.erase(i)
+			bag.append(one)
+			break
+	tidy_piles()
+	game.fx.play_sound("wood",.12,.8)
+
+func tidy_piles():
 	for k in range(piles.size()-1,-1,-1):
 		if piles[k].things.is_empty() and not piles[k].has("who"):piles.remove_at(k)
 	redraw_heaps()
-	return true
+
+func put_down_logs():
+	for i in bag.duplicate():
+		if i.id=="log":drop(i)
+	game.fx.play_sound("wood",.2,.6)
+
+# Several things at once onto the ground.
+func leave_at(p:Vector2,things:Array):
+	piles.append({"p":p.snappedf(.01),"things":things,"day":snappedf(time,.01)})
+	redraw_heaps()
 
 func open_place(place:Array):
 	var things=Loot.roll(place[0],place[1],time)
@@ -734,9 +921,34 @@ func step_in(place:Array):
 	game.walker.velocity=Vector2.ZERO
 	game.fx.play_sound("panel",.12,.8)
 
+# Down on the bed of a lean-to, looking out.
+func crawl_in(k:int):
+	stop()
+	var s=shelters.list[k]
+	home={"kind":"lean","kind_of":"lean","p":Shelter.place(s,Shelter.LYING),"at":game.walker.hero.p,"key":Vector2i.ZERO}
+	settle_in()
+	game.fx.play_sound("rustle",.3,.7)
+
+# The figure where a lean-to holds it. Also after loading.
+func settle_in():
+	if not in_lean():return
+	var walker=game.walker
+	walker.hero.p=home.p
+	walker.velocity=Vector2.ZERO
+	walker.going=0.
+	var s=roof()
+	if not s.is_empty():walker.face(Shelter.front(s))
+	walker.pose()
+	walker.motion.stance="sit"
+	walker.hero.body.reset_physics_interpolation()
+
 func step_out():
 	if home.is_empty():return
-	stop()
+	doing={}
+	resting=false
+	game.walker.motion.left=0.
+	game.walker.motion.stance=""
+
 	game.walker.hero.p=game.walker.safe(home.at)
 	home={}
 	game.walker.hero.body.show()
@@ -746,24 +958,32 @@ func step_out():
 
 # --- Fire -------------------------------------------------------------------------------
 
-func strike()->bool:
-	for id in ["lighter","matches"]:
-		if Items.use(bag,id):
-			game.fx.play_sound("match",.5)
-			return true
-	return false
+# Uses the spark once. Returns what it was, "" without any.
+func strike()->String:
+	var with=spark()
+	if with=="torch":return with
+	if with!="" and Items.use(bag,with):
+		if with!="fire_drill":game.fx.play_sound("match",.5)
+		elif not has(with):say("Ateş yayın kırıldı")
+		return with
+	return ""
 
-# How likely it is to catch in this weather.
-func chance()->float:
+# How likely it is to catch in this weather. An ember from the drill needs it dry and still.
+func chance(with:="matches",tinder:="grass")->float:
 	var w=game.weather
-	return clampf(.97-.75*w.rain*(1.-.4*canopy)-.22*w.snowfall-.35*minf(1.,w.gust)*(1.-.5*lee)-.25*w.wetness,.05,.97)
+	var bad=.75*w.rain*(1.-.4*canopy)+.22*w.snowfall+.35*minf(1.,w.gust)*(1.-.5*lee)+.25*w.wetness
+	if tinder=="cira":bad*=.55
+	if with=="fire_drill":return clampf(.62+(.1 if tinder=="cira" else 0.)-1.5*bad,.03,.72)
+	return clampf((1.1 if with=="torch" else .97)-bad,.05,.97)
 
 func make_fire():
 	var fuel=kindling()
-	if fuel=="" or Items.count(bag,"stick")<3 or not strike():return
-	if dice.randf()>chance():
+	if fuel=="" or Items.count(bag,"stick")<3:return
+	var with=strike()
+	if with=="":return
+	if dice.randf()>chance(with,fuel):
 		if dice.randf()<.4:Items.take(bag,fuel)
-		say("Rüzgâr ve ıslaklık alevi söndürdü" if game.weather.rain+game.weather.snowfall+game.weather.gust>.3 else "Tutuşmadı, yeniden dene")
+		say("Rüzgâr ve ıslaklık alevi söndürdü" if game.weather.rain+game.weather.snowfall+game.weather.gust>.3 else ("Duman çıktı ama köz tutmadı" if with=="fire_drill" else "Tutuşmadı, yeniden dene"))
 		return
 	var p=game.walker.hero.p+game.walker.hero.aim*.95
 	if L.dist(p)<.8 or fires.nearest(p,1.4)>=0 or game.walker.inside(p,.3):
@@ -775,8 +995,10 @@ func make_fire():
 	unsaved=SAVE_EVERY
 
 func light_fire(k:int):
-	if k>=fires.list.size() or not strike():return
-	if dice.randf()>chance()*(1.-.5*fires.list[k].damp):
+	if k>=fires.list.size():return
+	var with="torch" if fires.list[k].heat>.1 else strike()
+	if with=="":return
+	if dice.randf()>chance(with)*(1.-.5*fires.list[k].damp):
 		say("Tutuşmadı, yeniden dene")
 		return
 	fires.list[k].lit=true
@@ -787,6 +1009,7 @@ func light_fire(k:int):
 func rest():
 	stop()
 	resting=true
+	if in_lean():game.walker.motion.stance="sit"
 	if home.is_empty():
 		game.walker.motion.stance="sit"
 		var k=fires.nearest(here(),2.6)
@@ -797,23 +1020,24 @@ func sleep():
 		say("Uykun yok")
 		return
 	stop()
+	if flare>0.:works.torch(false)
 	body.asleep=true
 	fainted=false
-	if home.is_empty():game.walker.motion.stance="lie"
+	if not hidden():game.walker.motion.stance="lie"
 	unsaved=SAVE_EVERY
 
 func faint(why:String):
 	stop()
 	body.asleep=true
 	fainted=true
-	game.walker.motion.stance="fall"
+	game.walker.motion.stance="lie" if in_lean() else "fall"
 	say("Bayıldın" if why=="cold" else "Ayakta uyuyup yere yığıldın",7.)
 
 func wake(text:=""):
 	body.asleep=false
 	fainted=false
 	haste=1.
-	game.walker.motion.stance=""
+	game.walker.motion.stance=idle_stance()
 	say(text if text!="" else "Uyandın. Saat %s"%game.climate.clock(),6.)
 	unsaved=SAVE_EVERY
 
@@ -823,7 +1047,7 @@ func check_sleep():
 		return
 	if body.tired<=.02:wake()
 	elif body.core<35. and body.cold>.5:wake("Üşüyerek uyandın")
-	elif game.climate.severe>.3 and home.is_empty():wake("Fırtına seni uyandırdı")
+	elif game.climate.severe>.3 and not hidden() and roof().get("cover",0.)<.5:wake("Fırtına seni uyandırdı")
 	elif body.water>3.:wake("Susuzluktan uyandın")
 
 # --- Time -------------------------------------------------------------------------------
@@ -842,17 +1066,22 @@ func step(dt:float,stick:Vector2,quick:bool):
 	var goal=1.
 	if body.asleep:goal=SLEEP_PACE
 	elif resting:goal=REST_PACE
+	elif doing.has("job"):goal=doing.pace
 	haste=move_toward(haste,goal,dt*45.) if goal>haste else goal
-	if stick.length()>.25 and not body.asleep and home.is_empty():stop()
+	if stick.length()>.25 and not body.asleep:
+		if home.is_empty():stop()
+		elif in_lean() and stick.length()>.6 and doing.is_empty():step_out()
 	var free=home.is_empty() and doing.is_empty() and not body.asleep and not resting and m.weight.lie+m.weight.sit<.4
-	var run=quick and not body.winded and body.breath>.02 and body.leg()<.55
+	var logs=Items.count(bag,"log")
+	var run=quick and logs==0 and not body.winded and body.breath>.02 and body.leg()<.55
 	var carried=load_share()
 	if home.is_empty():
-		walker.step(dt,game,stick if free else Vector2.ZERO,run,body.able()*(1.-.3*carried))
+		walker.step(dt,game,stick if free else Vector2.ZERO,run,body.able()*(1.-.3*carried)*(1.-.22*logs))
 		at=walker.hero.p
 	else:walker.going=0.
 	body.breathe(dt,walker.going>2.9,walker.going>.3,carried)
-	if not doing.is_empty():
+	if doing.has("job"):works.step(dt)
+	elif not doing.is_empty():
 		doing.left-=dt
 		if doing.left<=0.:finish()
 	owed+=dt*haste
@@ -872,6 +1101,7 @@ func step(dt:float,stick:Vector2,quick:bool):
 		offers=find_offers()
 		walker.extra.clear()
 		for f in fires.list:walker.extra.append(Vector3(f.p.x,f.p.y,.38))
+		walker.extra.append_array(shelters.discs())
 	unsaved+=dt
 	if unsaved>=SAVE_EVERY:save()
 	show_body(dt)
@@ -879,6 +1109,8 @@ func step(dt:float,stick:Vector2,quick:bool):
 func live(h:float):
 	var c=game.climate
 	fires.burn(h,game.weather.rain+.35*game.weather.snowfall,minf(1.,game.weather.gust))
+	shelters.age(h/24.,h*maxf(0.,game.climate.severe-.2))
+	works.burn(h)
 	if body.asleep:body.rest(h,bed())
 	for e in body.tick(h,around(),watts()):
 		match e[0]:
@@ -899,7 +1131,7 @@ func live(h:float):
 				game.fx.play_sound("cough",.4,.72)
 				say("Kustun")
 	if body.asleep:check_sleep()
-	if c.severe>.3 and not body.asleep and home.is_empty():say("Fırtına: açıkta kalma",2.)
+	if c.severe>.3 and not body.asleep and not hidden():say("Fırtına: açıkta kalma",2.)
 
 const ILL:={"flu":"Burnun akıyor, boğazın ağrıyor: üşüttün","lungs":"Her nefes batıyor: zatürre oldun","poison":"Miden bulanıyor: yediğin ya da içtiğin dokundu","pus":"Yaran kızardı ve zonkluyor: iltihaplandı"}
 const WELL:={"flu":"Soğuk algınlığın geçti","lungs":"Zatürreyi atlattın","poison":"Miden düzeldi"}
@@ -923,6 +1155,7 @@ func show_body(dt:float):
 	m.weary=maxf(body.tired_out(),.8*smoothstep(1300.,2300.,body.food))
 	m.limp=body.limp()
 	m.sling=smoothstep(.45,.6,body.arm())
+	game.walker.carry=works.in_hand()
 	m.warming=1. if resting and fires.warmth(here())>3. else 0.
 	game.walker.soak=body.wetness()
 
@@ -930,6 +1163,7 @@ func show_body(dt:float):
 func draw(dt:float):
 	if not on:return
 	fires.draw(dt,game)
+	works.draw(dt)
 	var marks=PackedVector4Array()
 	marks.resize(6)
 	for k in mini(6,body.wounds.size()):
@@ -943,7 +1177,7 @@ func draw(dt:float):
 func redraw_heaps():
 	for k in heaps.keys():
 		var there=false
-		for q in piles:there=there or q.p==k
+		for q in piles:there=there or (q.p==k and heaps[k].get_meta("look","")==(works.heap_look(q.things) if not q.has("who") else ""))
 		if there:continue
 		heaps[k].queue_free()
 		heaps.erase(k)
@@ -966,9 +1200,8 @@ func redraw_heaps():
 		var b=Batch.new()
 		b.chill=L.cold(q.p)
 		b.tag=Vector2(5.,.2)
-		b.rod(Vector3(0,-.03,0),Vector3(0,.24,0),.3,Color("7a6242"),8,.17)
-		b.rod(Vector3(0,.22,0),Vector3(.02,.33,0),.07,Color("5d4a31"),6,.11)
-		b.box(Vector3(.33,.07,.12),Vector3(.24,.14,.18),Color("5a6350"),Basis(Vector3.UP,.5))
+		works.heap(b,q.things)
+		node.set_meta("look",works.heap_look(q.things))
 		b.put(node,game.scene.mat)
 
 # Materials of the dead lit like everything else.

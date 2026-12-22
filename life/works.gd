@@ -1,0 +1,571 @@
+extends Node3D
+# Longer work with the hands: felling and cutting up trees, breaking boughs, making tools,
+# drilling a fire, the torch, and building a lean-to. A job takes game hours and shows them
+# in seconds: time runs faster while it goes on, and the body pays for all of it.
+const L=preload("res://world/land.gd")
+const Items=preload("res://life/items.gd")
+const Batch=preload("res://world/batch.gd")
+const Flora=preload("res://world/flora.gd")
+const Shelter=preload("res://life/shelter.gd")
+const Fires=preload("res://life/fires.gd")
+const Motion=preload("res://life/motion.gd")
+const Windfall=preload("res://world/windfall.gd")
+# pose, gesture, watts, seconds of one stroke (0: none).
+const JOBS:={"fell":["","chop",460.,1.05],"limb":["","hew",400.,1.15],"strip":["","work",240.,0.],"craft":["kneel","knap",150.,.8],
+	"camp":["","work",280.,0.],"roof":["","work",230.,0.],"bedding":["kneel","",200.,0.],"strike":["","work",240.,0.],"drill":["kneel","drill",430.,1.7]}
+# Nobody does these with a trunk on the shoulder.
+const TWO_HANDS:=["fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","boil","tea","roast","dressing","wear","off","in","crawl"]
+const DRILL_HOURS:=.3
+# from: used up. need: only has to be there. tool: worn a little.
+const RECIPES:={
+	"cord":{"text":"Ot ipi bük","from":[["grass",3]],"need":[],"tool":"","hours":.2,"knap":false,"note":"Bağlamak için: balta, ateş yayı, barınak"},
+	"stone_knife":{"text":"Taş bıçak yont","from":[["flint",1]],"need":["stone"],"tool":"","hours":.3,"knap":true,"note":"Dal yontar, ağaçtan çıra çıkarır"},
+	"fire_drill":{"text":"Ateş yayı yap","from":[["stick",2],["cord",1]],"need":[],"tool":"knife","hours":.5,"knap":false,"note":"Kibritsiz ateş: yavaş ve yorucu, kuru havada tutar"},
+	"stone_axe":{"text":"Taş balta yap","from":[["flint",1],["stick",1],["cord",2]],"need":["stone"],"tool":"knife","hours":1.,"knap":true,"note":"Ağaç keser; beş altı ağaçta kırılır"},
+	"torch":{"text":"Meşale sar","from":[["stick",1],["cira",1],["grass",2]],"need":[],"tool":"","hours":.1,"knap":false,"extra":{"fuel":1.4},"note":"Çıralı uç bir buçuk saat yanar"}}
+const TREE:=["Çam","Yapraklı ağaç","Kuru ağaç"]
+# Times boughs can be broken off one tree, and days until it has them again.
+const STRIPS:=3
+const REGROWN:=12.
+const CHIPS:=48
+
+var life
+var game
+# How far a trunk is cut: Vector3i(chunk, number) -> 0..1.
+var cuts={}
+# chunk -> {number: [times, day]}
+var stripped={}
+var brand:Node3D
+var stake:MeshInstance3D
+var flame:MeshInstance3D
+var stuck:=Vector2.INF
+var chips:MultiMesh
+var flying=[]
+var next:=0
+var blow:=0
+
+func setup(to):
+	life=to
+	game=to.game
+	brand=Node3D.new()
+	add_child(brand)
+	flame=Fires.flame()
+	flame.scale=Vector3.ONE*.36
+	brand.add_child(flame)
+	var b=Batch.new()
+	b.rod(Vector3(0,-1.,0),Vector3(.02,-.06,0),.022,Color("6b4c33"),5,.018)
+	b.rod(Vector3(.02,-.1,0),Vector3(.02,.08,0),.045,Color("3a2c22"),6,.036)
+	stake=b.put(brand,game.scene.mat)
+	brand.hide()
+	b=Batch.new()
+	b.box(Vector3.ZERO,Vector3(.09,.022,.045),Color.WHITE)
+	chips=MultiMesh.new()
+	chips.transform_format=MultiMesh.TRANSFORM_3D
+	chips.use_colors=true
+	chips.mesh=b.mesh()
+	chips.instance_count=CHIPS
+	chips.visible_instance_count=0
+	var node=MultiMeshInstance3D.new()
+	node.multimesh=chips
+	node.material_override=game.scene.mat
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.custom_aabb=AABB(Vector3(-1e5,-1e3,-1e5),Vector3(2e5,2e3,2e5))
+	add_child(node)
+	for i in CHIPS:flying.append([Vector3.ZERO,Vector3.ZERO,0.,Color.WHITE])
+	hide()
+
+func warm(aim:Vector3):
+	show()
+	brand.show()
+	brand.position=aim
+	brand.scale=Vector3.ONE*.001
+	chips.set_instance_transform(0,Transform3D(Basis().scaled(Vector3.ONE*.001),aim))
+	chips.visible_instance_count=1
+
+func cool():
+	brand.scale=Vector3.ONE
+	brand.hide()
+	chips.visible_instance_count=0
+	hide()
+
+func clear():
+	cuts={}
+	stripped={}
+	brand.hide()
+	chips.visible_instance_count=0
+	for f in flying:f[2]=0.
+
+# --- Trees ------------------------------------------------------------------------------
+
+# The nearest standing tree within reach: [chunk, number, row], or empty.
+func tree_at(p:Vector2,reach:=1.3)->Array:
+	var best=[]
+	for k in game.scene.chunks:
+		if game.scene.distance_to(k,p)>2.:continue
+		var entry=game.scene.chunks[k]
+		for i in entry.trees.size():
+			var t=entry.trees[i]
+			if absf(t[0].x-p.x)>reach or absf(t[0].y-p.y)>reach or entry.down.has(i):continue
+			var d=t[0].distance_to(p)
+			if d<reach:
+				reach=d
+				best=[k,i,t]
+	return best
+
+# The nearest trunk on the ground within reach.
+func trunk_at(p:Vector2,reach:=1.25)->Array:
+	var best=[]
+	for k in game.scene.chunks:
+		if game.scene.distance_to(k,p)>14.:continue
+		var entry=game.scene.chunks[k]
+		for i in entry.down:
+			var f=entry.down[i]
+			if f.node==null or f.angle<f.target:continue
+			var d=Windfall.gap(p,f.from,f.to)
+			if d<reach:
+				reach=d
+				best=[k,i,entry.trees[i]]
+	return best
+
+static func id(tree:Array)->Vector3i:
+	return Vector3i(tree[0].x,tree[0].y,tree[1])
+
+# Hours with a stone axe. Half an hour to an hour and a half for a trunk of 20 cm, by the
+# experiments with stone-age tools; the harder the wood the longer.
+static func fell_hours(row:Array)->float:
+	var cm=row[3]*[2.5,3.1,2.2][row[5]]
+	return clampf([.7,1.15,.55][row[5]]*pow(cm/20.,2.),.12,2.6)
+
+static func limb_hours(row:Array)->float:
+	return .12+.8*fell_hours(row)
+
+static func words(hours:float)->String:
+	var m=maxi(1,roundi(hours*60.))
+	return "%d dk"%m if m<60 else ("%d sa"%(m/60) if m%60<8 else "%d sa %d dk"%[m/60,m%60])
+
+func tool(kind:String)->Dictionary:
+	var best={}
+	for i in life.bag:
+		var d=Items.DEF[i.id]
+		if d.get("tool","")==kind and (best.is_empty() or d.power>Items.DEF[best.id].power):best=i
+	return best
+
+func power(kind:String)->float:
+	var t=tool(kind)
+	return 0. if t.is_empty() else Items.DEF[t.id].get("power",1.)
+
+func wear_out(kind:String,uses:int):
+	var t=tool(kind)
+	if t.is_empty():return
+	t.left-=uses
+	if t.left>0:return
+	life.remove(t)
+	life.say("%s kırıldı"%Items.DEF[t.id].name,6.)
+	game.fx.play_sound("snap",.6)
+
+func leafy(row:Array)->bool:
+	return row[5]==Flora.PINE or (row[5]==Flora.BROAD and game.climate.bare<.5)
+
+func strips_left(tree:Array)->int:
+	var row=stripped.get(tree[0],{}).get(tree[1])
+	return STRIPS if row==null or life.time-row[1]>REGROWN else STRIPS-row[0]
+
+func tree_offers(p:Vector2)->Array:
+	var out=[]
+	var axe=power("axe")
+	var lying=trunk_at(p)
+	if not lying.is_empty() and axe>0.:
+		out.append(life.offer("limb","DOĞRA",words(limb_hours(lying[2])/axe),lying))
+	var tree=tree_at(p)
+	if tree.is_empty():return out
+	var row=tree[2]
+	if axe>0.:
+		var left=1.-cuts.get(id(tree),0.)
+		out.append(life.offer("fell","KES","%s, %s"%[TREE[row[5]],words(fell_hours(row)*left/axe)],tree))
+	if strips_left(tree)>0 and (leafy(row) or row[5]==Flora.DEAD):out.append(life.offer("strip","DAL KIR",TREE[row[5]],tree))
+	return out
+
+func shelter_offers(p:Vector2)->Array:
+	var out=[]
+	var k=life.shelters.nearest(p)
+	if k<0:return out
+	var s=life.shelters.list[k]
+	var boughs=Items.count(life.bag,"bough")
+	if boughs>0 and s.cover<.995:out.append(life.offer("roof","ÇATI ÖRT","%%%d kapalı"%roundi(s.cover*100.),k))
+	if s.bed<.95 and (boughs>0 or life.has("grass")):out.append(life.offer("bedding","YATAK SER","Yaprak ve ot",k))
+	out.append(life.offer("in","GİR","Barınak",["lean",k]))
+	return out
+
+# --- Making -----------------------------------------------------------------------------
+
+func needs(what:String)->Array:
+	var r=RECIPES[what]
+	var out=[]
+	for f in r.from:
+		var n=Items.count(life.bag,f[0])
+		out.append(["%d %s"%[f[1],Items.DEF[f[0]].name.to_lower()],n>=f[1]])
+	for f in r.need:out.append([Items.DEF[f].name,life.has(f)])
+	if r.tool!="":out.append(["Bıçak",power(r.tool)>0.])
+	return out
+
+# --- Jobs -------------------------------------------------------------------------------
+
+func hours_of(what:String,arg)->float:
+	match what:
+		"fell":return fell_hours(arg[2])*(1.-cuts.get(id(arg),0.))/maxf(.1,power("axe"))
+		"limb":return limb_hours(arg[2])/maxf(.1,power("axe"))
+		"strip":return .1 if power("knife")+power("axe")>0. else .16
+		"craft":return RECIPES[arg].hours/(1.3 if power("knife")>1.5 else 1.)
+		"camp":return .8
+		"roof":return .07*mini(Items.count(life.bag,"bough"),missing(arg))
+		"bedding":return .15
+		"strike":return .25
+		"drill":return DRILL_HOURS
+	return .1
+
+func missing(k:int)->int:
+	return ceili((1.-life.shelters.list[k].cover)*Shelter.ROOF-.01)
+
+func start(what:String,arg,text:String):
+	if what=="camp":
+		arg=find_ground()
+		if arg.is_empty():
+			life.say("Burada yer yok, daha açık ve düz bir yer bul")
+			return
+	var job=JOBS[what]
+	var hours=hours_of(what,arg)/life.body.grip()
+	var secs=2.4+9.5*sqrt(hours)
+	var m=game.walker.motion
+	life.doing={"do":what,"arg":arg,"text":text,"secs":secs,"left":secs,"job":true,"pace":maxf(1.,hours*life.HOUR/secs),"watts":job[2],"beat":0.,"every":job[3]}
+	if what=="craft" and not RECIPES[arg].knap:life.doing.every=0.
+	if life.home.is_empty():
+		m.stance=job[0]
+		var to=target(what,arg)
+		if to!=Vector2.INF:game.walker.face((to-game.walker.hero.p).normalized())
+	m.act("work" if what=="craft" and not RECIPES[arg].knap else job[1],99.)
+	m.stroke=0.
+	match what:
+		"strip","roof","bedding","camp":game.fx.play_sound("rustle",.35,.85)
+
+func target(what:String,arg)->Vector2:
+	match what:
+		"fell","strip":return arg[2][0]
+		"limb":
+			var f=game.scene.chunks[arg[0]].down[arg[1]]
+			return Geometry2D.get_closest_point_to_segment(game.walker.hero.p,f.from,f.to)
+		"roof","bedding":return life.shelters.list[arg].p
+		"camp":return arg.p
+	return Vector2.INF
+
+# Every physics step while something is being done.
+func step(dt:float):
+	var d=life.doing
+	d.left-=dt*life.haste/d.pace
+	if d.every>0.:
+		var before=d.beat/d.every-Motion.HIT
+		d.beat+=dt
+		game.walker.motion.stroke=fposmod(d.beat/d.every,1.)
+		if floorf(d.beat/d.every-Motion.HIT)!=floorf(before):strike(d)
+	elif d.do in ["strip","camp","roof","bedding","strike","craft"]:
+		var before=d.beat
+		d.beat+=dt
+		if floorf(d.beat/2.2)!=floorf(before/2.2):game.fx.play_sound("rustle" if d.do!="camp" or int(d.beat/2.2)%2 else "snap",.26,.9)
+	if d.left<=0.:life.finish()
+
+# The blade or the stone lands.
+func strike(d:Dictionary):
+	blow+=1
+	var walker=game.walker
+	var ahead=walker.hero.aim
+	match d.do:
+		"fell","limb":
+			game.fx.play_sound("chop%d"%(blow%2),.62,1.12 if d.do=="limb" else .98)
+			var to=target(d.do,d.arg)
+			var y=.85 if d.do=="fell" else .35
+			var at=L.xyz(walker.hero.p.lerp(to,.72),y)
+			for i in 4:throw(at,Vector3(-ahead.x,1.2,-ahead.y)*1.3,Color("c79a63") if i%3 else Color("5a4331"))
+		"craft":
+			game.fx.play_sound("knap",.34,.9+.05*(blow%4))
+			for i in 2:throw(L.xyz(walker.hero.p+ahead*.4,.45),Vector3(ahead.x,1.4,ahead.y),Color("5b646b"))
+		"drill":game.fx.play_sound("rub",.4)
+
+func throw(from:Vector3,way:Vector3,col:Color):
+	flying[next]=[from,way+Vector3(randf_range(-1.1,1.1),randf_range(0.,1.6),randf_range(-1.1,1.1)),randf_range(.5,1.),col]
+	next=(next+1)%CHIPS
+
+# Put down before it was finished: a cut stays in the trunk.
+func leave_off():
+	var d=life.doing
+	if d.do=="fell" and d.left>0.:
+		var before=cuts.get(id(d.arg),0.)
+		cuts[id(d.arg)]=snappedf(before+(1.-before)*(1.-d.left/d.secs),.001)
+
+func finish(what:String,arg):
+	match what:
+		"fell":fell(arg)
+		"limb":limb(arg)
+		"strip":strip(arg)
+		"craft":craft(arg)
+		"camp":
+			if not Items.take(life.bag,"stick",Shelter.STICKS) or not Items.take(life.bag,"cord"):return
+			life.shelters.add({"p":arg.p.snappedf(.01),"turn":snappedf(arg.turn,.001),"cover":0.,"bed":0.,"day":snappedf(life.time,.01)})
+			settle_walker()
+			life.say("İskelet hazır. Şimdi yapraklı dalla ört",7.)
+		"roof":
+			var s=life.shelters.list[arg]
+			var n=mini(Items.count(life.bag,"bough"),missing(arg))
+			Items.take(life.bag,"bough",n)
+			s.cover=minf(1.,s.cover+float(n)/Shelter.ROOF)
+			life.shelters.show_stage(arg)
+			life.say("Çatı tamam" if s.cover>.995 else "Çatının %%%d'i kapalı"%roundi(s.cover*100.))
+		"bedding":
+			var s=life.shelters.list[arg]
+			for i in Shelter.BED:
+				if s.bed>.99 or not (Items.take(life.bag,"grass") or Items.take(life.bag,"bough")):break
+				s.bed=minf(1.,s.bed+1./Shelter.BED)
+			life.shelters.show_stage(arg)
+		"strike":
+			var k=life.shelters.nearest(life.here())
+			if k<0:return
+			var s=life.shelters.list[k]
+			var back=[Items.make("stick",6)]
+			if s.cover>.1:back.append(Items.make("bough",maxi(1,int(s.cover*Shelter.ROOF*.5))))
+			var p=s.p
+			life.shelters.remove(k)
+			life.leave_at(p,back)
+		"drill":
+			if arg[0]=="fire":life.make_fire()
+			else:life.light_fire(arg[1])
+	life.unsaved=maxf(life.unsaved,life.SAVE_EVERY-3.)
+
+func fell(tree:Array):
+	var entry=game.scene.chunks.get(tree[0])
+	if entry==null or entry.down.has(tree[1]):return
+	var row=tree[2]
+	var p=game.walker.hero.p
+	var away=(row[0]-p).normalized()
+	var way=away
+	# Away from the axe, and past walls, fires and the lean-to if it can.
+	for a in [0.,.35,-.35,.7,-.7,1.05,-1.05,1.4,-1.4]:
+		var dir=away.rotated(a)
+		var end=row[0]+dir*row[3]
+		var free=game.scene.windfall.fits(row,dir,[])
+		for q in game.walker.extra:
+			if Windfall.gap(Vector2(q.x,q.y),row[0],end)<q.z+.5:free=false
+		if free:
+			way=dir
+			break
+	game.scene.windfall.today=life.time
+	game.scene.windfall.bring_down(tree[0],tree[1],way,Windfall.CUT)
+	cuts.erase(id(tree))
+	wear_out("axe",maxi(4,roundi(fell_hours(row)*13.)))
+	game.fx.play_sound("tree_fall",.75)
+	life.say("Devriliyor!",2.)
+
+# What a trunk gives: [thing, how many] in two heaps along it.
+static func timber(row:Array)->Array:
+	var h=row[3]
+	var logs=clampi(roundi(h*(.36 if row[5]==Flora.PINE else .3)),1,4)
+	var out=[[Items.make("log",logs)],[Items.make("stick",maxi(2,roundi(h*.9)))]]
+	if row[5]!=Flora.DEAD:out[1].append(Items.make("bough",maxi(3,roundi(h*1.5))))
+	if row[5]!=Flora.BROAD:out[1].append(Items.make("cira",1 if h<6. and row[5]==Flora.PINE else 2))
+	return out
+
+func limb(tree:Array):
+	var entry=game.scene.chunks.get(tree[0])
+	if entry==null or not entry.down.has(tree[1]) or entry.down[tree[1]].node==null:return
+	var row=tree[2]
+	var f=entry.down[tree[1]]
+	var from=f.from
+	var way=(f.to-f.from)
+	var got=timber(row)
+	if row[5]==Flora.BROAD and game.climate.bare>.5:got[1]=got[1].filter(func(i):return i.id!="bough")
+	game.scene.windfall.clear_trunk(tree[0],tree[1])
+	life.leave_at(from+way*.38,got[0])
+	life.leave_at(from+way*.74,got[1])
+	wear_out("axe",maxi(3,roundi(limb_hours(row)*9.)))
+	life.say("%d tomruk çıktı"%got[0][0].n)
+
+func strip(tree:Array):
+	var row=tree[2]
+	if not stripped.has(tree[0]):stripped[tree[0]]={}
+	var before=stripped[tree[0]].get(tree[1],[0,0.])
+	stripped[tree[0]][tree[1]]=[STRIPS-strips_left(tree)+1,snappedf(life.time,.01)]
+	var edge=power("knife")+power("axe")>0.
+	game.fx.play_sound("snap",.4)
+	if row[5]==Flora.DEAD:
+		life.gain(Items.make("stick",2))
+		if edge and before[0]==0:
+			life.gain(Items.make("cira"))
+			life.say("Reçineli odun: çıra")
+	else:
+		life.gain(Items.make("bough",4 if edge else 3))
+		if row[5]==Flora.PINE and edge and before[0]==0 and life.dice.randf()<.35:
+			life.gain(Items.make("cira"))
+			life.say("Gövdeden çıra kopardın")
+
+func craft(what:String):
+	var r=RECIPES[what]
+	for n in needs(what):
+		if not n[1]:return
+	# A bad blow splits the flint.
+	if what=="stone_knife" and life.dice.randf()<.12:
+		Items.take(life.bag,"flint")
+		life.say("Çakmaktaşı yanlış kırıldı, bir daha dene")
+		return
+	for f in r.from:Items.take(life.bag,f[0],f[1])
+	if r.tool!="":wear_out(r.tool,3)
+	var made=Items.make(what,1,r.get("extra",{}).duplicate())
+	if not life.gain(made):life.leave_at(life.here(),[made])
+	life.say("%s hazır"%Items.DEF[what].name)
+	if r.knap and life.body.worn.get("hands")==null and life.dice.randf()<.07:
+		life.body.hurt("arm_l","scratch",.25)
+		life.say("Yonga elini çizdi")
+
+# --- A place for the lean-to ------------------------------------------------------------
+
+# Its mouth towards a fire close by, otherwise towards the eye: {"p","turn"}, or empty.
+func find_ground()->Dictionary:
+	var p=game.walker.hero.p
+	var fire=life.fires.nearest(p,4.5)
+	var eye=Vector2(game.camera.global_transform.basis.z.x,game.camera.global_transform.basis.z.z).normalized()
+	# Without a fire a little aslant, so that the roof shows from the side.
+	if fire<0:eye=eye.rotated(.75)
+	for k in 12:
+		var a=(k+1)/2*(.52 if k%2 else -.52)
+		var front:Vector2
+		var at:Vector2
+		if fire>=0:
+			var f=life.fires.list[fire].p
+			front=(f-p).normalized().rotated(a) if p.distance_to(f)>.1 else eye.rotated(a)
+			at=f-front*2.05
+		else:
+			front=eye.rotated(a)
+			at=p-front*1.75
+		var turn=PI*.5-front.angle()
+		if Shelter.clear_ground(at,turn,game.walker):return {"p":at,"turn":turn}
+	return {}
+
+func settle_walker():
+	life.game.walker.extra.append_array(life.shelters.discs())
+	var walker=game.walker
+	if walker.inside(walker.hero.p,.3):
+		walker.hero.p=walker.safe(walker.hero.p)
+		walker.pose()
+
+# --- The torch --------------------------------------------------------------------------
+
+func torch(light:bool):
+	if not light:
+		if life.flare>.08:Items.put(life.bag,{"id":"torch","n":1,"fuel":snappedf(life.flare,.01)})
+		life.flare=0.
+		return
+	var item=life.find("torch")
+	if item.is_empty() or life.flare>0.:return
+	if life.fires.nearest(life.here(),2.9,true)<0:
+		if not life.spark() in ["lighter","matches"]:
+			life.say("Yanan ateş, kibrit ya da çakmak gerek")
+			return
+		if life.dice.randf()>life.chance(life.strike(),"cira"):
+			life.say("Tutuşmadı, yeniden dene")
+			return
+	life.remove(item)
+	life.flare=item.get("fuel",1.)
+	game.fx.play_sound("match",.3,.8)
+
+func burn(hours:float):
+	if life.flare<=0.:return
+	var w=game.weather
+	life.flare-=hours*(1.+1.6*w.rain*(1.-.5*life.canopy)+.5*minf(1.,w.gust))
+	if life.flare>0. and not (game.climate.severe>.45 and not life.hidden()):return
+	life.flare=0.
+	life.say("Meşalen söndü",6.)
+
+# What the figure holds: a tool at work, a trunk, the torch.
+func in_hand()->String:
+	if life.hidden() or life.body.asleep or life.over!="":return ""
+	match life.doing.get("do",""):
+		"fell","limb":return tool("axe").get("id","")
+		"strip","strike":return tool("knife").get("id","")
+		"craft":
+			if RECIPES[life.doing.arg].knap:return "stone"
+			return tool("knife").get("id","") if RECIPES[life.doing.arg].tool!="" else ""
+	var logs=Items.count(life.bag,"log")
+	if logs>0:return "log" if logs==1 else "logs"
+	return "torch" if life.flare>0. and life.doing.is_empty() else ""
+
+# --- Drawing ----------------------------------------------------------------------------
+
+func draw(dt:float):
+	draw_torch()
+	var n=0
+	for f in flying:
+		if f[2]<=0.:continue
+		f[2]-=dt
+		f[1].y-=9.*dt
+		f[0]+=f[1]*dt
+		var floor_y=L.y(Vector2(f[0].x,f[0].z))+.02
+		if f[0].y<floor_y:
+			f[0].y=floor_y
+			f[1]=Vector3.ZERO
+		chips.set_instance_transform(n,Transform3D(Basis(Vector3(.4,1.,.2).normalized(),f[2]*9.*signf(f[1].x)).scaled(Vector3.ONE*minf(1.,f[2]*5.)),f[0]))
+		chips.set_instance_color(n,f[3])
+		n+=1
+	chips.visible_instance_count=n
+
+func draw_torch():
+	brand.visible=life.flare>0. and not life.hidden()
+	if not brand.visible:
+		stuck=Vector2.INF
+		return
+	brand.scale=Vector3.ONE
+	var walker=game.walker
+	var held=walker.figure.held=="torch"
+	stake.visible=not held
+	if held:
+		var f=walker.figure
+		brand.position=walker.hero.body.transform*f.place(f.FORE_R,Vector3(.222,.775,-.56))
+		stuck=Vector2.INF
+	else:
+		# Both hands busy: it stands in the ground beside.
+		if stuck==Vector2.INF or stuck.distance_to(walker.hero.p)>2.:stuck=walker.hero.p+walker.hero.aim.orthogonal()*.75-walker.hero.aim*.2
+		brand.position=L.xyz(stuck,.95)
+	life.torch_tip=brand.position
+	life.fires.show_flame(flame,.95*minf(1.,.4+life.flare*3.),.35,Vector3.ONE*(1.-game.lights.dark),game)
+
+# --- Heaps on the ground ----------------------------------------------------------------
+
+# Changes when the heap has to be drawn anew.
+func heap_look(things:Array)->String:
+	var rest=things.any(func(i):return not i.id in ["log","stick","bough"])
+	return "%d %d %d %s"%[mini(6,Items.count(things,"log")),mini(3,ceili(Items.count(things,"stick")/3.)),mini(3,ceili(Items.count(things,"bough")/4.)),rest]
+
+func heap(b,things:Array):
+	var dice=RandomNumberGenerator.new()
+	dice.seed=7
+	var logs=mini(6,Items.count(things,"log"))
+	var turn=.5
+	b.tag=Vector2(0.,.3)
+	for i in logs:
+		var row=0 if i<3 else (1 if i<5 else 2)
+		var x=(i-1.)*.27 if row==0 else ((i-3.5)*.27 if row==1 else 0.)
+		var side=Vector3(cos(turn),0,sin(turn))
+		var along=Vector3(-sin(turn),0,cos(turn))
+		var c=side*x+Vector3.UP*(.11+.225*row)
+		b.rod(c-along*.95,c+along*.95,.125,Color("4d3322")*dice.randf_range(.9,1.15),7,.11)
+		for e in [-1.,1.]:b.rod(c+along*e*.945,c+along*e*.96,.1,Color("c79a63"),7,.1)
+	var off=Vector3(.75,0,.2) if logs>0 else Vector3.ZERO
+	for i in 4*mini(3,ceili(Items.count(things,"stick")/3.)):
+		var c=off+Vector3(dice.randf_range(-.16,.16),.03+.03*(i/3),dice.randf_range(-.1,.1))
+		var way=Vector3(cos(.3+dice.randf_range(-.3,.3)),0,sin(.3+dice.randf_range(-.3,.3)))*.55
+		b.rod(c-way,c+way,.025,Color("6b4c33")*dice.randf_range(.85,1.15),5,.016)
+	for i in 6*mini(3,ceili(Items.count(things,"bough")/4.)):
+		var a=dice.randf_range(-.5,.5)
+		var way=Vector3(cos(a),0.,sin(a))
+		Shelter.bough(b,dice,off+Vector3(-.3,.1+.03*i,.35)+Vector3(dice.randf_range(-.12,.12),0,dice.randf_range(-.18,.18))-way*.1,way,way.cross(Vector3.UP),Vector3.UP,.7)
+	if not things.any(func(i):return not i.id in ["log","stick","bough"]):return
+	off=Vector3(-.75,0,.1) if logs+Items.count(things,"stick")+Items.count(things,"bough")>0 else Vector3.ZERO
+	b.tag=Vector2(5.,.2)
+	b.rod(off+Vector3(0,-.03,0),off+Vector3(0,.24,0),.3,Color("7a6242"),8,.17)
+	b.rod(off+Vector3(0,.22,0),off+Vector3(.02,.33,0),.07,Color("5d4a31"),6,.11)
+	b.box(off+Vector3(.33,.07,.12),Vector3(.24,.14,.18),Color("5a6350"),Basis(Vector3.UP,.5))

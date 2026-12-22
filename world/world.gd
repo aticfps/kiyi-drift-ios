@@ -196,7 +196,7 @@ func apply(data:Dictionary):
 
 func start(data:Dictionary)->Array:
 	# meshes: the shadow batch's slices, so a tree in them can be taken out later.
-	var entry={"nodes":[],"solids":[],"items":[],"trees":data.trees,"meshes":[],"places":data.places,"finds":data.finds,"done":false}
+	var entry={"nodes":[],"solids":[],"items":[],"trees":data.trees,"meshes":[],"places":data.places,"finds":data.finds,"down":{},"done":false}
 	chunks[data.key]=entry
 	windfall.patch(data,SLICE)
 	var job=[data,0,entry]
@@ -239,7 +239,7 @@ func advance(job:Array)->bool:
 		entry.items.append(settlement.place(data.props[step-1-data.pieces.size()]))
 	else:
 		var fallen=data.fallen[step-1-data.pieces.size()-data.props.size()]
-		data.solids.append_array(windfall.lay(data.key,entry,fallen[0],fallen[1],true).solids)
+		data.solids.append_array(windfall.lay(data.key,entry,fallen[0],fallen[1],true,fallen[2],fallen[3]).solids)
 	if step<data.pieces.size()+data.props.size()+data.fallen.size():return false
 	entry.solids.append_array(data.solids)
 	for item in entry.items:entry.solids.append_array(item.solids)

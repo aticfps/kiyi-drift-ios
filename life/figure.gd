@@ -215,6 +215,32 @@ func hold(what:String):
 			box(c,Vector3(.038,.17,.038),Color("23282c"),GEAR,FORE_R)
 			tube([[c+Vector3(0,-.125,0),.034,.034,FORE_R,FORE_R,1.],[c+Vector3(0,-.075,0),.024,.024,FORE_R,FORE_R,1.]],Color("3a4147"),GEAR,8)
 			tube([[c+Vector3(0,-.131,0),.028,.028,FORE_R,FORE_R,1.],[c+Vector3(0,-.124,0),.03,.03,FORE_R,FORE_R,1.]],Color("fff3cf"),GEAR,8)
+		"torch":
+			# Across the fist, so it stands up when the forearm is held forward.
+			tube([[c+Vector3(0,0,.12),.014,.014,FORE_R,FORE_R,1.],[c+Vector3(0,0,-.42),.019,.019,FORE_R,FORE_R,1.]],Color("6b4c33"),GEAR,6,Vector3.RIGHT,Vector3.UP)
+			tube([[c+Vector3(0,0,-.38),.034,.034,FORE_R,FORE_R,1.],[c+Vector3(0,0,-.46),.047,.047,FORE_R,FORE_R,1.],[c+Vector3(0,0,-.56),.036,.036,FORE_R,FORE_R,1.]],Color("3a2c22"),GEAR,7,Vector3.RIGHT,Vector3.UP)
+		"stone_axe","axe":
+			# The handle goes on down the arm, the edge looks inward: the way it swings.
+			var wood=Color("8a6238") if what=="stone_axe" else Color("a3743f")
+			tube([[c+Vector3(0,-.56,0),.017,.02,FORE_R,FORE_R,1.],[c+Vector3(0,.1,0),.014,.017,FORE_R,FORE_R,1.]],wood,GEAR,6)
+			var h=c+Vector3(-.03,-.5,0)
+			if what=="axe":
+				box(h+Vector3(.03,0,0),Vector3(.07,.075,.042),Color("59636b"),GEAR,FORE_R)
+				tube([[h+Vector3(.0,0,0),.036,.02,FORE_R,FORE_R,1.],[h+Vector3(-.12,0,0),.075,.004,FORE_R,FORE_R,1.]],Color("9aa4aa"),GEAR,6,Vector3.UP,Vector3.BACK)
+			else:
+				tube([[h+Vector3(.1,0,0),.026,.02,FORE_R,FORE_R,1.],[h+Vector3(.0,0,0),.044,.03,FORE_R,FORE_R,1.],[h+Vector3(-.1,0,0),.052,.007,FORE_R,FORE_R,1.]],Color("4b555d"),GEAR,6,Vector3.UP,Vector3.BACK)
+				for d in [-.035,.0,.035]:box(c+Vector3(0,-.5+d,0),Vector3(.075,.016,.07),Color("c2a868"),GEAR,FORE_R)
+		"stone_knife","knife":
+			box(c+Vector3(0,.0,-.01),Vector3(.026,.1,.03),Color("6b4c33"),GEAR,FORE_R)
+			tube([[c+Vector3(0,-.18,-.01),.003,.004,FORE_R,FORE_R,1.],[c+Vector3(0,-.12,-.01),.006,.02,FORE_R,FORE_R,1.],[c+Vector3(0,-.05,-.01),.007,.022,FORE_R,FORE_R,1.]],Color("4b555d") if what=="stone_knife" else Color("aab4b9"),GEAR,6)
+		"stone":
+			tube([[c+Vector3(0,-.075,-.015),.03,.035,FORE_R,FORE_R,1.],[c+Vector3(0,-.02,-.015),.05,.055,FORE_R,FORE_R,1.],[c+Vector3(0,.035,-.015),.03,.035,FORE_R,FORE_R,1.]],Color("8f8d84"),GEAR,7)
+		"log","logs":
+			for k in (2 if what=="logs" else 1):
+				var y=1.58+.2*k
+				var x=.2+.03*k
+				tube([[Vector3(x,y,-.95),.105,.105,CHEST,CHEST,1.],[Vector3(x,y,.95),.118,.118,CHEST,CHEST,1.]],Color("4d3322"),GEAR,8,Vector3.UP,Vector3.RIGHT,0)
+				for z in [-.95,.95]:tube([[Vector3(x,y,z-.004),.1,.1,CHEST,CHEST,1.],[Vector3(x,y,z+.004),.1,.1,CHEST,CHEST,1.]],Color("c79a63"),GEAR,8,Vector3.UP,Vector3.RIGHT)
 	tool.mesh=finish()
 
 func head(hat,coat):

@@ -54,6 +54,14 @@ func add(f:Dictionary):
 		var out=Vector3(cos(a),0,sin(a))
 		b.rod(out*.4+Vector3.UP*.04,out*-.06+Vector3.UP*(.3+.05*(i%3)),.045,Color("4a3425") if i%2 else Color("2a201b"),5,.035)
 	var wood=b.put(root,mat)
+	var fire=flame()
+	root.add_child(fire)
+	root.set_meta("wood",wood)
+	root.set_meta("flame",fire)
+	nodes.append(root)
+
+# Flames, sparks and smoke as cards that face the camera.
+static func flame()->MeshInstance3D:
 	var mesh=ArrayMesh.new()
 	var v=PackedVector3Array()
 	var c=PackedColorArray()
@@ -74,16 +82,12 @@ func add(f:Dictionary):
 	arrays[Mesh.ARRAY_TEX_UV]=uv
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	mesh.custom_aabb=AABB(Vector3(-2.5,-.2,-2.5),Vector3(5,5.6,5))
-	var flame=MeshInstance3D.new()
-	flame.name="flame"
-	flame.mesh=mesh
-	flame.material_override=ShaderMaterial.new()
-	flame.material_override.shader=preload("res://life/flame.gdshader")
-	flame.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(flame)
-	root.set_meta("wood",wood)
-	root.set_meta("flame",flame)
-	nodes.append(root)
+	var node=MeshInstance3D.new()
+	node.mesh=mesh
+	node.material_override=ShaderMaterial.new()
+	node.material_override.shader=preload("res://life/flame.gdshader")
+	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
 
 # Burns for this many game hours. rain 0..1, wind 0..1.
 func burn(hours:float,rain:float,wind:float):
@@ -143,9 +147,12 @@ func draw(dt:float,game):
 		var flame=root.get_meta("flame")
 		flame.visible=f.lit or f.heat>.08
 		if not flame.visible:continue
-		var m=flame.material_override
-		m.set_shader_parameter("clock",clock)
-		m.set_shader_parameter("heat",f.heat if f.lit else 0.)
-		m.set_shader_parameter("lean",clampf(game.weather.wind.x*(.12+game.weather.gust*.6),-1.1,1.1))
-		m.set_shader_parameter("smoke_amount",clampf(.35+.7*f.damp+.5*(1.-f.heat),0.,1.)*(1. if f.lit else .6))
-		m.set_shader_parameter("daylight",sun)
+		show_flame(flame,f.heat if f.lit else 0.,clampf(.35+.7*f.damp+.5*(1.-f.heat),0.,1.)*(1. if f.lit else .6),sun,game)
+
+func show_flame(node:MeshInstance3D,heat:float,smoke:float,daylight:Vector3,game):
+	var m=node.material_override
+	m.set_shader_parameter("clock",clock)
+	m.set_shader_parameter("heat",heat)
+	m.set_shader_parameter("lean",clampf(game.weather.wind.x*(.12+game.weather.gust*.6),-1.1,1.1))
+	m.set_shader_parameter("smoke_amount",smoke)
+	m.set_shader_parameter("daylight",daylight)

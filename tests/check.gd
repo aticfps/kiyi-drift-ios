@@ -85,7 +85,11 @@ func run():
 	if part in ["","world"]:world_part()
 	if part in ["","game"]:await game_part(true,false)
 	if part in ["","sky"]:await game_part(false,true)
-	if part in ["","life"]:await load("res://tests/life.gd").new(self).run(self)
+	if part in ["","life"]:
+		# A script that does not load would leave the run hanging.
+		var life=load("res://tests/life.gd")
+		if life!=null and life.can_instantiate():await life.new(self).run(self)
+		else:test(false,"tests/life.gd loads")
 	print("FAILURES=",faults)
 	quit(1 if faults>0 else 0)
 

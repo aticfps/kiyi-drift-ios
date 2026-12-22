@@ -1,11 +1,11 @@
 extends Node3D
 # What grows and lies about outdoors: sticks, brambles, rosehips, mushrooms, nuts, dry grass
-# and springs. list() decides it with the chunk, from the seed alone; this node draws what
+# springs, stones and flint. list() decides it with the chunk, from the seed alone; this node draws what
 # is near the walker and remembers what was taken.
 const L=preload("res://world/land.gd")
 const Batch=preload("res://world/batch.gd")
 const Flora=preload("res://world/flora.gd")
-enum {STICK,BRAMBLE,HIPS,MUSHROOM,NUTS,GRASS,SPRING}
+enum {STICK,BRAMBLE,HIPS,MUSHROOM,NUTS,GRASS,SPRING,STONE,FLINT}
 # item, how many, seconds to pick, days until it is back, days of the year it can be had.
 const WHAT:=[
 	{"name":"Dal","item":"stick","n":1,"secs":.8,"back":10.,"from":0.,"to":32.},
@@ -14,7 +14,9 @@ const WHAT:=[
 	{"name":"Mantar","item":"mushroom","n":2,"secs":1.,"back":4.,"from":8.5,"to":16.,"from2":25.5,"to2":31.},
 	{"name":"Ceviz","item":"walnut","n":2,"secs":1.8,"back":6.,"from":10.,"to":18.},
 	{"name":"Kuru ot","item":"grass","n":2,"secs":1.,"back":5.,"from":0.,"to":32.},
-	{"name":"Pınar","item":"","n":0,"secs":2.,"back":0.,"from":0.,"to":32.}]
+	{"name":"Pınar","item":"","n":0,"secs":2.,"back":0.,"from":0.,"to":32.},
+	{"name":"Taş","item":"stone","n":1,"secs":.8,"back":32.,"from":0.,"to":32.},
+	{"name":"Çakmaktaşı","item":"flint","n":1,"secs":1.,"back":32.,"from":0.,"to":32.}]
 const REACH:=27.
 const MANY:=150
 
@@ -71,6 +73,24 @@ static func list(chunk)->Array:
 			if woods>.45 and s[2]<300.:
 				for k in dice.randi_range(1,3):add.call(MUSHROOM,p+Vector2.from_angle(k*2.1)*dice.randf_range(.4,1.6),size)
 		elif s[4]<.4 and s[2]<310.:add.call(GRASS,p,size)
+	# Stones lie anywhere; flint is rarer and likes slopes, where the ground has slipped.
+	for i in 9:
+		var p=chunk.origin+Vector2(dice.randf(),dice.randf())*chunk.SIZE
+		var flint=i>5
+		var chance=dice.randf()
+		var size=dice.randf_range(.85,1.2)
+		var s=chunk.near(p)
+		if minf(s[1],s[10])<3. or absf(s[7])<5. or chunk.on_forecourt(p):continue
+		if flint and chance>.2+.9*L.slope(p).length():continue
+		if not flint and chance>.72:continue
+		var town=L.nearest_node(p)
+		if not town.is_empty() and p.distance_to(town.p)<town.radius:continue
+		var blocked=false
+		for o in chunk.solids:
+			if absf(o.x-p.x)<o.z+.5 and absf(o.y-p.y)<o.z+.5:
+				blocked=true
+				break
+		if not blocked:add.call(FLINT if flint else STONE,p,size)
 	return out
 
 static func ripe(kind:int,day:float)->bool:
@@ -82,6 +102,7 @@ static func ripe(kind:int,day:float)->bool:
 static func buried(kind:int,number:int,snow:float)->bool:
 	if kind in [BRAMBLE,HIPS,SPRING]:return false
 	if kind==STICK:return snow>12. and number%3!=0
+	if kind in [STONE,FLINT]:return snow>7. and number%4!=0
 	return snow>4.
 
 func gone(chunk:Vector2i,number:int,kind:int,day:float)->bool:
@@ -168,6 +189,13 @@ static func plant(kind:int):
 				var foot=out*.1*sqrt(i/4.)
 				var tip=foot+out*dice.randf_range(.1,.34)+Vector3.UP*dice.randf_range(.45,.78)
 				b.tri(foot-side,foot+side,tip,Color("cdb877")*dice.randf_range(.82,1.08))
+		STONE:
+			lump(b,dice,Vector3(.0,.07,.0),.17,Color("8f8d84"))
+			lump(b,dice,Vector3(.2,.03,.1),.08,Color("83817a"))
+		FLINT:
+			# Dark glassy pieces with a chalky rind.
+			for q in [[-.02,.06,0.,.13,"3d4650"],[.17,.04,.08,.09,"4b545c"],[-.15,.03,.12,.07,"d8d2bf"]]:
+				lump(b,dice,Vector3(q[0],q[1],q[2]),q[3],Color(q[4]))
 		SPRING:
 			for i in 9:
 				var a=i*TAU/9.
@@ -269,5 +297,5 @@ func take(f:Array):
 func prune():
 	for k in taken.keys():
 		for n in taken[k].keys():
-			if climate.time-taken[k][n]>12.:taken[k].erase(n)
+			if climate.time-taken[k][n]>33.:taken[k].erase(n)
 		if taken[k].is_empty():taken.erase(k)

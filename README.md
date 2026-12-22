@@ -16,7 +16,9 @@ Bir tam gün 60 dakika, bir mevsim 8 gündür. Yazın hiçbir yerde kar olmaz, k
 
 - Karakter kendi tarihinde, kendi kaydıyla yaşar (`user://life.save`); serbest sürüşün tarihine ve ağaçlarına karışmaz. Oyun dakikada bir, uyanınca, arka plana geçince ve çıkarken kaydeder. Ölünce karakter gider, cesedi ve eşyaları dünyada kalır, ertesi sabah başka bir ormanda yeni biri uyanır.
 - `life/body.gd` bedeni hesaplar: iç sıcaklık, üşüme ve terleme, giysi ıslaklığı, su, kalori, uykusuzluk, nefes, yaralar, soğuk algınlığı, zatürre, zehirlenme ve yara iltihabı. Her derdin nedeni ve çaresi VÜCUT panelinde yazar.
-- `life/forage.gd` yerdeki dalları, kuru otu, böğürtleni, kuşburnuyu, mantarı, fındığı ve su gözlerini tohumdan üretir; meyveler mevsimine göre çıkar, toplanan bir süre sonra yeniden biter. `life/loot.gd` evlerin, dükkânların, arabaların ve çöplerin içini belirler.
+- Karakter eşyasız başlar. `life/works.gd` uzun el işlerini yürütür: çakmaktaşından bıçak ve balta yontma, ottan ip, ateş yayı, meşale, ağaç kesme ve doğrama, dal kırma, eğreti barınak. İş oyun saatiyle ölçülür (20 cm'lik gövde taş baltayla yarım saatten uzun sürer), sürerken zaman hızlanır; yarım kalan kesik gövdede durur. Kesilen ağacın kütüğü kalır, on gün sonra yerinde fidan çıkar, otuz dört günde büyür.
+- `life/shelter.gd` barınağı kurar: çatısı kapandıkça yağmur ve rüzgâr kesilir, önündeki ateşin ısısını geri yansıtır, zamanla ve fırtınada seyrelir.
+- `life/forage.gd` yerdeki dalları, taşları, çakmaktaşını, kuru otu, böğürtleni, kuşburnuyu, mantarı, fındığı ve su gözlerini tohumdan üretir; meyveler mevsimine göre çıkar, toplanan bir süre sonra yeniden biter. `life/loot.gd` evlerin, dükkânların, arabaların ve çöplerin içini belirler.
 - `life/fires.gd` ateşi yakar: odun yer, yağmurda söner, yakınını ısıtır ve kurutur, gece ağaçların gölgesini yere düşürür.
 - `life/figure.gd` ve `life/motion.gd` 13 eklemli insan modelini ve hareketlerini kurar: yürüme, koşma, nefes nefese kalma, titreme, topallama, oturma, yatma, düşme. Kıyafet modelde görünür.
 
@@ -67,6 +69,11 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 - [miekyj – Lighting A Match OWI.wav](https://freesound.org/people/miekyj/sounds/326463/) kibrit (`match`)
 - [Rookster – Apple Crunching](https://freesound.org/people/Rookster/sounds/723609/) yeme (`bite`)
 - [DDT197 – Rustling foliage.WAV](https://freesound.org/people/DDT197/sounds/445788/) toplama ve arama (`rustle`)
+- [JesterWhoo – Chopping a tree trunk with an Axe. OWI.wav](https://freesound.org/people/JesterWhoo/sounds/706978/) balta (`chop0`, `chop1`)
+- [Kinoton – Big Tree Fall in Forest](https://freesound.org/people/Kinoton/sounds/494071/) devrilen ağaç (`tree_fall`)
+- [kyles – branch break snap crunch nice.wav](https://freesound.org/people/kyles/sounds/452109/) kırılan dal (`snap`)
+- [Za-Games – Flint Strike](https://freesound.org/people/Za-Games/sounds/539973/) taş yontma (`knap`)
+- [dvandevorst – rubbed wood on wood.wav](https://freesound.org/people/dvandevorst/sounds/568914/) ateş yayı (`rub`)
 
 ### Darbe ve çatışma kayıtları
 

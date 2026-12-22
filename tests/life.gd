@@ -290,7 +290,9 @@ func place_tests():
 	# Around one of them there is enough for a fire, and water not too far.
 	var at=Life.SPOTS[0]
 	var key=Vector2i(floori(at.x/64.),floori(at.y/64.))
-	var counts=[0,0,0,0,0,0,0]
+	var counts=[]
+	counts.resize(Forage.WHAT.size())
+	counts.fill(0)
 	var free=true
 	var same=true
 	var most=0
@@ -305,7 +307,7 @@ func place_tests():
 				if absf(f[5]-L.y(f[1]))>.01 or L.dist(f[1])<0.:free=false
 	print("Within 100 m of it: ",counts)
 	t.test(same and free,"finds follow from the seed and lie on dry ground")
-	t.test(counts[Forage.STICK]>=20 and counts[Forage.GRASS]>=6 and most<=90,"sticks and dry grass for a fire are near")
+	t.test(counts[Forage.STICK]>=20 and counts[Forage.GRASS]>=6 and counts[Forage.STONE]>=6 and counts[Forage.FLINT]>=2 and most<=100,"sticks, dry grass, stones and flint are near")
 	var springs=0
 	for p in Life.SPOTS.slice(0,5):
 		var wet=L.shore_distance(p)<330.
@@ -327,6 +329,229 @@ func play(g,seconds:float):
 	for i in int(seconds/dt):
 		g._physics_process(dt)
 		if i%2==0:g._process(dt*2.)
+
+# Walks there: the clock and the body pay for the way, the trees in between do not matter.
+var walked:=0.
+func walk_to(g,p:Vector2):
+	var s=g.life
+	var far=g.walker.hero.p.distance_to(p)
+	walked+=far
+	var secs=far/1.9
+	while secs>0.:
+		var part=minf(secs,1.)
+		g.climate.advance(part)
+		s.time=g.climate.time
+		g.walker.going=2.1
+		s.live(part/s.HOUR)
+		secs-=part
+	g.walker.hero.p=g.walker.safe(p)
+	g.view_on_foot(0.,true)
+	g.scene.update(g.walker.hero.p,70.)
+	play(g,.2)
+
+# Finds and picks things of one kind until so many are in the bag.
+func fetch(g,h,kind:int,n:int)->bool:
+	var s=g.life
+	var id=Forage.WHAT[kind].item
+	var way=Vector2(23,9)
+	for tries in 120:
+		if Items.count(s.bag,id)>=n:return true
+		var best=null
+		for f in s.forage.near:
+			if f[0]==kind and (best==null or f[1].distance_to(g.walker.hero.p)<best[1].distance_to(g.walker.hero.p)):best=f
+		if best==null:
+			# None in sight: walk on, in a widening curve.
+			walk_to(g,g.walker.hero.p+way)
+			way=way.rotated(.35)
+			continue
+		walk_to(g,best[1]+Vector2(.4,.2))
+		var k=find_offer(s,"pick",kind)
+		if k<0:continue
+		press(h,9,h.life_screen.main_button() if k==0 else h.life_screen.side_button(k-1).get_center())
+		wait_done(g)
+	return false
+
+func find_offer(s,what:String,kind:=-1)->int:
+	s.offers=s.find_offers()
+	for i in mini(4,s.offers.size()):
+		if s.offers[i].do==what and (kind<0 or s.offers[i].arg[0]==kind):return i
+	return -1
+
+func take_offer(g,h,what:String)->bool:
+	var k=find_offer(g.life,what)
+	if k<0:return false
+	press(h,9,h.life_screen.main_button() if k==0 else h.life_screen.side_button(k-1).get_center())
+	if g.life.doing.is_empty() and what in ["fell","limb","strip","roof","bedding"]:return false
+	wait_done(g)
+	play(g,.1)
+	return true
+
+func make(g,h,text:String)->bool:
+	if h.life_screen.open=="":press(h,9,h.life_screen.make_button().get_center())
+	if not tap_line(h,text):return false
+	if h.life_screen.open!="":
+		h.life_screen.close()
+		return false
+	wait_done(g)
+	play(g,.1)
+	return true
+
+# Out of nothing: knife, string, fire drill, fire, axe, a tree, a lean-to, and the night.
+func first_day(g,h):
+	var s=g.life
+	t.test(s.bag.is_empty() and not s.has_spark(),"it begins with nothing but clothes")
+	t.test(s.goal()!="","and with a hint what to look for")
+	var began=s.time
+	var ok=fetch(g,h,Forage.FLINT,1) and fetch(g,h,Forage.STONE,1)
+	for tries in 6:
+		if s.works.power("knife")>0.:break
+		if not s.has("flint"):ok=ok and fetch(g,h,Forage.FLINT,1)
+		make(g,h,"Taş bıçak")
+	t.test(ok and s.works.power("knife")==1.,"a stone knife from flint")
+	print("Knife at ",g.climate.clock(),", ",roundi(walked)," m walked")
+	ok=fetch(g,h,Forage.GRASS,8)
+	make(g,h,"Ot ipi")
+	ok=ok and s.has("cord") and fetch(g,h,Forage.STICK,5) and make(g,h,"Ateş yayı")
+	t.test(ok and s.spark()=="fire_drill" and Items.count(s.bag,"stick")==3,"a fire drill from sticks and string")
+	var picked=s.forage.taken.keys()[0]
+	var number=s.forage.taken[picked].keys()[0]
+	t.test(not s.forage.near.any(func(f):return f[5]==picked and f[6]==number),"what was picked is gone")
+	var tries=0
+	while s.fires.list.is_empty() and tries<14:
+		tries+=1
+		if s.spark()=="":
+			ok=fetch(g,h,Forage.GRASS,3) and make(g,h,"Ot ipi") and fetch(g,h,Forage.STICK,5) and make(g,h,"Ateş yayı")
+		if Items.count(s.bag,"stick")<3 or s.kindling()=="":
+			fetch(g,h,Forage.STICK,3)
+			fetch(g,h,Forage.GRASS,2)
+		make(g,h,"Ateş yak")
+	print("Fire at ",g.climate.clock()," after ",tries," tries")
+	t.test(s.fires.list.size()==1 and s.fires.list[0].lit and g.climate.sun>0.,"a fire without matches before dark")
+	felling_tests(g,h)
+
+func felling_tests(g,h):
+	var s=g.life
+	var w=s.works
+	var fire=s.fires.list[0].p
+	s.bag=[Items.make("stone_knife"),Items.make("fire_drill"),Items.make("stone"),Items.make("flint"),Items.make("stick",1),Items.make("cord",2)]
+	make(g,h,"Taş balta")
+	t.test(w.power("axe")==1. and not s.has("flint") and s.has("stone"),"a stone axe from flint, wood and string")
+	# The nearest pine a person can stand beside.
+	var tree=[]
+	var least=60.
+	for k in g.scene.chunks:
+		var entry=g.scene.chunks[k]
+		for i in entry.trees.size():
+			var d=entry.trees[i][0].distance_to(fire)
+			if entry.trees[i][5]==0 and d>7. and d<least:
+				least=d
+				tree=[k,i,entry.trees[i]]
+	walk_to(g,tree[2][0]+Vector2(.6,.5))
+	play(g,.2)
+	var at=w.tree_at(g.walker.hero.p)
+	t.test(not at.is_empty() and find_offer(s,"fell")>=0,"a tree at hand can be felled")
+	tree=at
+	take_offer(g,h,"strip")
+	t.test(Items.count(s.bag,"bough")>=3 and w.strips_left(tree)==2,"boughs broken off by hand")
+	var entry=g.scene.chunks[tree[0]]
+	# Half the cut stays in the trunk when one walks away.
+	var hours=w.hours_of("fell",tree)
+	press(h,9,h.life_screen.main_button())
+	var when=g.climate.time
+	while s.doing.left>s.doing.secs*.5:g._physics_process(dt)
+	t.test(g.walker.motion.gesture=="chop" and w.in_hand()=="stone_axe" and s.haste>2.,"swinging the axe, time runs on")
+	s.stop()
+	t.test(absf(w.cuts[w.id(tree)]-.5)<.03 and absf(w.hours_of("fell",tree)/hours-.5)<.03,"a cut stays in the trunk")
+	take_offer(g,h,"fell")
+	var spent=(g.climate.time-when)*24.
+	print("Felling ",snappedf(tree[2][3],.1)," m of pine: ",snappedf(spent,.01)," h, reckoned ",snappedf(hours,.01))
+	t.test(entry.down.has(tree[1]) and absf(spent-hours)<hours*.2+.03 and s.felled[tree[0]][tree[1]][2]==1,"it falls after the time it was said to take")
+	play(g,4.)
+	var lying=entry.down[tree[1]]
+	t.test(lying.angle==lying.target and Geometry2D.get_closest_point_to_segment(g.walker.hero.p,lying.from,lying.to).distance_to(g.walker.hero.p)>.3 and s.body.wounds.is_empty(),"away from the axe")
+	walk_to(g,lying.from.lerp(lying.to,.5)+Vector2(.5,.4))
+	t.test(take_offer(g,h,"limb") and lying.node==null and s.felled[tree[0]][tree[1]][2]==2,"cutting it up leaves a stump")
+	var logs=0
+	var boughs=0
+	for q in s.piles:
+		logs+=Items.count(q.things,"log")
+		boughs+=Items.count(q.things,"bough")
+	t.test(logs>=1 and boughs>=5 and s.heaps.size()==s.piles.size(),"logs, sticks and boughs lie there")
+	for q in s.piles:
+		if Items.count(q.things,"log")>0:walk_to(g,q.p+Vector2(.5,.3))
+	var light=s.load_share()
+	t.test(take_offer(g,h,"haul") and Items.count(s.bag,"log")==1 and w.in_hand()=="log" and s.load_share()==light,"a trunk goes on the shoulder")
+	var from=g.walker.hero.p
+	h.stick=Vector2(.9,.3)
+	h.sprint=true
+	play(g,1.)
+	h.stick=Vector2.ZERO
+	h.sprint=false
+	t.test(g.walker.hero.p.distance_to(from)<2.2,"nobody runs with it")
+	walk_to(g,fire+Vector2(1.2,.6))
+	s.fires.list[0].merge({"lit":true,"heat":.8,"wood":1.,"damp":0.},true)
+	t.test(take_offer(g,h,"feed") and s.fires.list[0].wood>5.5 and not s.has("log"),"and into the fire")
+	# The chunk comes back with its stump, and after a year with a tree.
+	var full=tree[2][3]
+	var solid=[]
+	for days in [0.,14.,40.]:
+		g.scene.windfall.today=s.time+days
+		g.scene.unload(tree[0])
+		g.scene.apply(g.scene.generate(tree[0]))
+		var again=g.scene.chunks[tree[0]]
+		solid.append([again.down.has(tree[1]),again.trees[tree[1]][3]/full])
+	t.test(solid[0][0] and not solid[1][0] and solid[1][1]<.5 and solid[1][1]>.2 and not solid[2][0] and is_equal_approx(solid[2][1],1.),"a young tree grows in its place")
+	g.scene.windfall.today=s.time
+	shelter_tests(g,h,fire)
+
+func shelter_tests(g,h,fire:Vector2):
+	var s=g.life
+	var w=s.works
+	walk_to(g,fire+Vector2(1.6,1.))
+	s.bag.append(Items.make("stick",9))
+	s.bag.append(Items.make("cord"))
+	make(g,h,"Eğreti barınak")
+	t.test(s.shelters.list.size()==1 and not s.has("cord") and Items.count(s.bag,"stick")<3,"a frame for a lean-to")
+	if s.shelters.list.is_empty():return
+	var lean=s.shelters.list[0]
+	var front=s.Shelter.front(lean)
+	t.test(front.dot((fire-lean.p).normalized())>.8 and g.walker.inside(s.Shelter.place(lean,Vector2(0,-.8)),.3) and not g.walker.inside(g.walker.hero.p,.3),"its mouth is towards the fire, its back is solid")
+	Items.put(s.bag,Items.make("bough",24))
+	g.walker.hero.p=g.walker.safe(s.Shelter.place(lean,Vector2(1.7,.9)))
+	play(g,.3)
+	take_offer(g,h,"roof")
+	take_offer(g,h,"bedding")
+	t.test(lean.cover>.99 and lean.bed>.99,"boughs for a roof and a bed")
+	g.weather.rain=1.
+	var open=s.around()
+	var k=find_offer(s,"in")
+	h.life_screen.do_offer(k)
+	play(g,.5)
+	var under=s.around()
+	t.test(s.in_lean() and not s.hidden() and g.walker.hero.body.visible and g.walker.motion.stance=="sit" and under.shelter>.8,"in out of the rain, still to be seen")
+	t.test(s.bed()>.55 and under.fire>1.,"a soft bed with the fire's warmth")
+	g.weather.rain=0.
+	s.shelters.age(1.,3.)
+	t.test(lean.cover<.75 and lean.cover>.2,"a storm thins the roof")
+	lean.cover=1.
+	h.stick=Vector2(.9,.2)
+	play(g,.3)
+	h.stick=Vector2.ZERO
+	t.test(s.home.is_empty() and g.walker.motion.stance=="" and not g.walker.inside(g.walker.hero.p,.3),"walking off leaves it")
+	# The torch.
+	s.bag=[Items.make("torch",1,{"fuel":1.4}),Items.make("matches")]
+	press(h,9,h.life_screen.torch_button().get_center())
+	play(g,.2)
+	var night=g.climate.time
+	g.climate.jump(floorf(night)+1.02)
+	g.paint()
+	t.test(s.flare>1.3 and not s.has("torch") and w.in_hand()=="torch" and g.lights.glow_at[g.lights.FIRES].w>1.,"a torch in the hand lights the way")
+	g.climate.jump(night)
+	s.time=night
+	s.live(.3)
+	press(h,9,h.life_screen.torch_button().get_center())
+	t.test(s.flare==0. and absf(s.find("torch").fuel-1.08)<.06,"put out, the rest of it is kept")
+	s.body.wounds.clear()
 
 func press(h,id:int,p:Vector2):
 	t.touch(h,id,p,true)
@@ -386,54 +611,17 @@ func played(tree:SceneTree):
 	t.drag(h,5,centre+Vector2(46,0))
 	t.test(h.stick.x>.95 and not h.sprint,"the ring walks")
 	play(g,2.)
-	var walked=g.walker.hero.p.distance_to(from)
+	var gone=g.walker.hero.p.distance_to(from)
 	t.drag(h,5,centre+Vector2(74,0))
 	t.test(h.sprint,"beyond the ring runs")
 	var breath=s.body.breath
 	play(g,2.)
 	t.touch(h,5,Vector2.ZERO,false)
-	t.test(walked>1.5 and walked<5.4 and s.body.breath<breath-.03,"walking is slow, running costs breath")
+	t.test(gone>1.5 and gone<5.4 and s.body.breath<breath-.03,"walking is slow, running costs breath")
 	play(g,.5)
-	# Gather enough for a fire, one tap each.
-	var taps=0
-	while taps<30 and (Items.count(s.bag,"stick")<5 or s.kindling()==""):
-		taps+=1
-		var want=Forage.GRASS if s.kindling()=="" and Items.count(s.bag,"stick")>=5 else Forage.STICK
-		var best=null
-		for f in s.forage.near:
-			if f[0]==want and (best==null or f[1].distance_to(g.walker.hero.p)<best[1].distance_to(g.walker.hero.p)):best=f
-		if best==null:
-			# None in sight: walk on.
-			g.walker.hero.p=g.walker.safe(g.walker.hero.p+Vector2(22,9))
-			g.view_on_foot(0.,true)
-			g.scene.update(g.walker.hero.p,70.)
-			play(g,.3)
-			continue
-		g.walker.hero.p=g.walker.safe(best[1]+Vector2(.4,.2))
-		play(g,.2)
-		var k=-1
-		for i in s.offers.size():
-			if s.offers[i].do=="pick" and s.offers[i].arg[0]==want:k=i
-		if k<0:continue
-		press(h,9,h.life_screen.main_button() if k==0 else h.life_screen.side_button(k-1).get_center())
-		wait_done(g)
-		play(g,.15)
-	print("Gathered in ",taps," taps: ",s.bag)
-	t.test(Items.count(s.bag,"stick")>=5 and s.kindling()!="" and not s.forage.taken.is_empty(),"gathering sticks and kindling")
-	var picked=s.forage.taken.keys()[0]
-	var number=s.forage.taken[picked].keys()[0]
-	t.test(not s.forage.near.any(func(f):return f[5]==picked and f[6]==number),"what was picked is gone")
-	# The fire, from the panel of things to make.
-	press(h,9,h.life_screen.make_button().get_center())
-	t.test(h.life_screen.open=="make","the panel opens")
-	for tries in 12:
-		if h.life_screen.open=="":press(h,9,h.life_screen.make_button().get_center())
-		tap_line(h,"Ateş yak")
-		if g.walker.motion.stance!="kneel" and s.fires.list.is_empty():continue
-		wait_done(g)
-		play(g,.1)
-		if not s.fires.list.is_empty():break
-	t.test(s.fires.list.size()==1 and s.fires.list[0].lit,"a fire is lit")
+	first_day(g,h)
+	g.walker.hero.p=g.walker.safe(s.fires.list[0].p+Vector2(.5,.9))
+	s.fires.list[0].wood=4.
 	play(g,30.)
 	var hot=s.fires.warmth(s.here())
 	t.test(hot>4. and s.fires.warmth(s.here()+Vector2(12,0))==0.,"it warms close by only")
@@ -473,6 +661,8 @@ func played(tree:SceneTree):
 
 func bag_tests(g,h):
 	var s=g.life
+	s.piles=[]
+	s.redraw_heaps()
 	var u=h.life_screen
 	s.bag=[Items.make("matches"),Items.make("sweater"),Items.make("beans",2),{"id":"dirty_water","n":1,"full":1.},Items.make("rag",2),Items.make("cologne")]
 	press(h,9,u.bag_button().get_center())

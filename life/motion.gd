@@ -25,14 +25,20 @@ var warming:=0.
 # A bad leg: -1 the left one, 1 the right one; and a bad arm.
 var limp:=0.
 var sling:=0.
-# "eat", "drink", "cough", "sick", "work": a gesture and the seconds it has left.
+# A load on the right shoulder.
+var load:=0.
+# "eat", "drink", "cough", "sick", "work", "chop", "hew", "drill", "knap": a gesture and
+# the seconds it has left.
 var gesture:=""
 var left:=0.
 var clock:=0.
+# Where in one stroke of the axe or the stone, 0..1; it lands at HIT.
+var stroke:=0.
+const HIT:=.62
 
 var figure
 # How far each stance and gesture has taken over.
-var weight={"kneel":0.,"sit":0.,"lie":0.,"fall":0.,"winded":0.,"hold":0.,"hug":0.,"act":0.,"warm":0.}
+var weight={"kneel":0.,"sit":0.,"lie":0.,"fall":0.,"winded":0.,"hold":0.,"hug":0.,"act":0.,"warm":0.,"load":0.}
 var last_gesture:=""
 
 func _init(to):
@@ -67,6 +73,7 @@ func target(k:String)->float:
 		"hold":return holding if stance in ["","kneel","sit"] else 0.
 		"hug":return cold if stance in ["","sit"] else 0.
 		"act":return 1. if left>0. else 0.
+		"load":return load if stance=="" else 0.
 		"warm":return warming if stance=="sit" else 0.
 	return 0.
 
@@ -203,6 +210,41 @@ func bear(q):
 		q[k+2]=lerpf(q[k+2],1.12 if side==0 else 1.02,c)
 		q[k+3]=lerpf(q[k+3],1.72 if side==0 else 1.9,c)
 
+# Both hands on an axe: across at a standing trunk, or down on a lying one.
+func swing(q,w:float):
+	var back=smoothstep(.02,.4,stroke)*(1.-smoothstep(.46,HIT,stroke))
+	var through=smoothstep(.46,HIT,stroke)*(1.-smoothstep(HIT+.06,.98,stroke))
+	var s=F.stand()
+	for side in 2:
+		s[F.WIDE_L+side*4]=.2
+		s[F.KNEE_L+side*4]=.3+.12*through
+	s[F.STEP_L]=.42
+	s[F.STEP_R]=-.08
+	if last_gesture=="chop":
+		s[F.YAW]=-.2-.25*back+.2*through
+		s[F.TWIST]=-.15-.75*back+.5*through
+		s[F.BEND]=-.24
+		s[F.LEAN]=-.08*back
+		s[F.LOOK]=.25+.8*back-.5*through
+		for side in 2:
+			var a=F.SWING_L+side*4
+			s[a]=1.02+.2*back
+			s[a+2]=.35+.45*back
+		s[F.IN_L]=.62+.25*back
+		s[F.IN_R]=.45-.1*back
+		s[F.OUT_R]=.12+.35*back
+	else:
+		s[F.PITCH]=-.08-.12*through
+		s[F.BEND]=-.18+.22*back-.62*through
+		s[F.NOD]=-.1-.12*through
+		for side in 2:
+			var a=F.SWING_L+side*4
+			s[a]=1.+1.55*back-.12*through
+			s[a+2]=.35+.75*back-.15*through
+			s[a+3]=.5
+	flat(s)
+	blend(q,s,w)
+
 func kneel()->PackedFloat32Array:
 	var q=F.stand()
 	var work=sin(clock*5.2)
@@ -304,6 +346,15 @@ func hands(q):
 		q[F.ELBOW_R]=lerpf(q[F.ELBOW_R],1.12,w)
 		q[F.IN_R]=lerpf(q[F.IN_R],.16,w)
 		q[F.OUT_R]=lerpf(q[F.OUT_R],.1,w)
+	if weight.load>.002 and up:
+		var w=weight.load
+		q[F.SWING_R]=lerpf(q[F.SWING_R],1.75,w)
+		q[F.ELBOW_R]=lerpf(q[F.ELBOW_R],2.15,w)
+		q[F.OUT_R]=lerpf(q[F.OUT_R],.5,w)
+		q[F.IN_R]=lerpf(q[F.IN_R],-.25,w)
+		q[F.TILT]+=-.16*w
+		q[F.LEAN]+=.07*w
+		q[F.BEND]-=.12*w
 	if sling>.002 and up:
 		q[F.SWING_L]=lerpf(q[F.SWING_L],.3,sling)
 		q[F.ELBOW_L]=lerpf(q[F.ELBOW_L],1.75,sling)
@@ -332,6 +383,26 @@ func hands(q):
 					q[a]=lerpf(q[a],.92+.13*stir*(1. if side==0 else -1.),w)
 					q[a+2]=lerpf(q[a+2],.42,w)
 					q[a+3]=lerpf(q[a+3],1.02-.14*stir*(1. if side==0 else -1.),w)
+			"chop","hew":swing(q,w)
+			"drill":
+				var saw=sin(t*13.)
+				q[F.SWING_R]=lerpf(q[F.SWING_R],.92+.3*saw,w)
+				q[F.ELBOW_R]=lerpf(q[F.ELBOW_R],.95-.42*saw,w)
+				q[F.IN_R]=lerpf(q[F.IN_R],.2,w)
+				q[F.SWING_L]=lerpf(q[F.SWING_L],1.3,w)
+				q[F.ELBOW_L]=lerpf(q[F.ELBOW_L],.35,w)
+				q[F.IN_L]=lerpf(q[F.IN_L],.55,w)
+				q[F.BEND]-=.12*w
+				q[F.NOD]=lerpf(q[F.NOD],-.2,w)
+			"knap":
+				var up_there=smoothstep(.0,.45,stroke)*(1.-smoothstep(HIT-.12,HIT,stroke))
+				q[F.SWING_L]=lerpf(q[F.SWING_L],.85,w)
+				q[F.ELBOW_L]=lerpf(q[F.ELBOW_L],1.05,w)
+				q[F.IN_L]=lerpf(q[F.IN_L],.75,w)
+				q[F.SWING_R]=lerpf(q[F.SWING_R],.8+.45*up_there,w)
+				q[F.ELBOW_R]=lerpf(q[F.ELBOW_R],1.05+.75*up_there,w)
+				q[F.IN_R]=lerpf(q[F.IN_R],.6,w)
+				q[F.NOD]=lerpf(q[F.NOD],-.28,w)
 			"cough":
 				var burst=maxf(0.,sin(t*13.))
 				q[F.BEND]-=(.26+.12*burst)*w

@@ -5,9 +5,9 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 16 TestFlight’ta aktif.** 22 Aralık 2026 saat 02.28’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #14](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50921564820), `macos-26`, tek deneme. Kaynak `main` dalındaki `d581808`; 1–8. aşamaların hepsi içinde. Build 16'yı tekrar gönderme, sonraki numara 17.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 326 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için dört parçayı aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life` (en uzunu ~25 sn). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 350 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için dört parçayı aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life` (en uzunu ~25 sn). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
-- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), `YOL_HARITASI.md`. Hepsi aşağıda.
+- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 16'dan sonra main'de, TestFlight'a henüz gönderilmedi:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
@@ -16,7 +16,22 @@
 
 1. **Build 17 (onay gerekir).** Gelince oyuncudan ilk dakikanın "en uzun" değerini tekrar iste. Build 16'da 231 ms idi.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
-3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1 ve 2 bitti, sıradaki Güncelleme 3 (ilk gün).
+3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1, 2 ve 3 bitti, sıradaki Güncelleme 4 (inşaat).
+
+### Güncelleme 3 — İlk gün
+
+Karakter artık hiçbir şeysiz uyanır (yalnız mevsimlik giysi). Sıra: çakmaktaşı ve taş → taş bıçak → ot ipi → ateş yayı → ateş → taş balta → ağaç → barınak. Bölge kutusunun altındaki satır (`life.goal()`) ilk üç gün ne yapılacağını, susayınca su sesinin geldiği yönü söyler.
+
+- **`life/works.gd` (`life.works`):** uzun el işleri. `JOBS` hareketi ve harcanan gücü, `RECIPES` YAP listesindeki aletleri tutar. İş oyun saatiyle ölçülür; `start()` süreyi 2,4 + 9,5·√saat gerçek saniyeye sığdırır ve o sırada `haste` artar, beden bütün saati öder. Bırakılan kesik `cuts` içinde kalır. Yeni iş eklemek için: `JOBS`, `hours_of`, `finish` ve bir teklif ya da YAP satırı.
+- **Ağaç:** `world/windfall.gd` artık elle kesileni de tutar: satır `[yön, gün, durum]`, durum 0 fırtına, 1 kesilmiş, 2 doğranmış. `entry.down[i]` varsa ağaç ayakta değildir. Doğrayınca gövde kalkar, kütük kalır; `STUMP` 10. günde fidan, `GROWN` 34. günde tam ağaç. Bir gövde 1–4 tomruk, dal, yapraklı dal ve çıra verir.
+- **Tomruk** 14 kg, omuzda en çok iki, çantaya sayılmaz; yavaşlatır, koşturmaz, başka işe başlayınca yere bırakılır. Ateşe atılınca uzun yanar.
+- **Ateş yayı:** 18 dakika sürer, kuru havada %62 tutar; yağmur ve ıslaklık şansı hızla düşürür, çıra yardım eder. Kibrit ve çakmak yalnız evlerde ve arabalarda bulunur.
+- **Meşale:** 1,4 saat yanar, ışığı `lights` içindeki ilk ateş yuvasını kullanır (`life.flare`, `life.torch_tip`). Eller doluyken yere saplanır.
+- **`life/shelter.gd`:** 9 dal ve 1 iple iskelet, 18 yapraklı dalla çatı, 6 ot ya da dalla yatak. Ağzı 4,5 m içindeki ateşe döner. `home.kind == "lean"` iken karakter görünür (`hidden()` false). Günde %3,5, fırtınada saatte %16 seyrelir.
+- **Balta** başka kaynaktan: gerçek balta ve bıçak evlerde, kulübelerde, arabalarda çıkabilir ve dört kat hızlıdır.
+- **`tests/night.gd`:** denge denemesi (kontrollerin parçası değil). Eşyasız biri basit bir planla ilk 28 saati oynar. Dört mevsimin 3. gününde de sağ çıktı; en düşük iç sıcaklık 35,0. Yağmurlu ilkbahar gününde ateş akşama kadar tutmadı, yine de yaşadı.
+- **Denge değişikliği:** susuzluktan ölüm 4,4 yerine 5 litre eksikten sonra başlar. Yazın bütün gün ağaç kesip hiç içmeyen biri önceden 20 saatte ölüyordu; şimdi hareketsiz ve susuz 77 saat.
+- **Ölçüm (masaüstü):** `bench.gd` kare p95 1,9 ms; hayatta kalma karesi ortanca 0,23–0,44, p95 en çok 0,88 ms. Telefonda ölçülmedi.
 
 ### Güncelleme 2 — Karakter, beden ve hayatta kalma modu
 
@@ -35,7 +50,7 @@ Menüde **HAYATTA KAL** (kayıt varsa **DEVAM** ve yanında **YENİ**, ikinci do
 - **Koşma:** parmak halkanın dışına çıkınca (Shift). Nefes ~40 saniyede biter.
 - **Ölçüm (masaüstü):** `bench.gd` parmak izi aynı, kare p95 1,9 ms. Hayatta kalma karesinin işlemci süresi ortanca 0,23–0,43 ms, p95 en çok 1,03 ms. Telefonda ölçülmedi.
 - Derleme betiği `ci/export-ios.sh` artık `life` klasörünü de kopyalıyor. Kökte yeni klasör açılırsa oraya da eklenmeli.
-- Seçilen varsayılanlar (oyuncu değiştirebilir): ölünce karakter gider, dünya kalır; yeni karakter mevsimlik giysi ve bir kutu kibritle uyanır.
+- Seçilen varsayılanlar (oyuncu değiştirebilir): ölünce karakter gider, dünya kalır; yeni karakter mevsimlik giysiyle uyanır (Güncelleme 3'ten beri kibritsiz).
 
 ### Güncelleme 1 — Zaman, mevsim ve hava
 
