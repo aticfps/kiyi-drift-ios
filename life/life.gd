@@ -73,6 +73,7 @@ var stations=Stations.new()
 var story=Story.new()
 # What the hands have learned.
 var skills=Skills.new()
+var mind=preload("res://life/mind.gd").new()
 # Hours left in the torch in hand, 0 without one, what it is, and where its flame is.
 var flare:=0.
 var wick:="torch"
@@ -137,6 +138,7 @@ func setup(to):
 		part.setup(self)
 	fight.setup(self)
 	skills.setup(self)
+	mind.setup(self)
 	dice.randomize()
 	if DisplayServer.get_name()!="headless":file="user://life.save"
 
@@ -263,7 +265,7 @@ func blank():
 	builds.clear()
 	house.clear()
 	cars.clear()
-	for part in [wild,hunt,angling,larder,undead,fight,skills,stock,power,story,stations]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,fight,skills,mind,stock,power,story,stations]:part.clear()
 	upstairs=-1
 
 func leave():
@@ -345,6 +347,7 @@ func revive():
 	body.food=900.
 	body.water=.8
 	body.tired=.25
+	mind.shaken()
 	dressed()
 	var killed=fight.killed
 	fight.clear()
@@ -447,7 +450,7 @@ func pack()->Dictionary:
 	return {"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"home":home,"body":body.pack(),"bag":bag,
 		"fires":fires.list,"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,"wick":wick,
-		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"story":story.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1}
+		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"story":story.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1}
 
 func unpack(from:Dictionary):
 	time=from.time
@@ -482,6 +485,7 @@ func unpack(from:Dictionary):
 	fight.killed=from.get("killed",0)
 	skills.unpack(from.get("skills",{}))
 	if from.has("skills") and not from.skills.has("made"):credit()
+	mind.unpack(from.get("mind",{}))
 	story.unpack(from.get("story",{}))
 	fell=from.get("fell",Vector2.INF)
 	atlas.unpack(from.get("map",{}))
@@ -1241,6 +1245,9 @@ func start(what:String,arg=null,text:=""):
 	if house.inside and what in ["fire","camp","dig","quarry"]:
 		say("Burada ateş yakılmaz, ev tutuşur" if what=="fire" else "Bunu dışarıda yapman gerek")
 		return
+	if what=="enjoy" and arg.id!="harmonica" and game.lights.dark>.45 and not lamplit():
+		say("Bunun için ışık gerek")
+		return
 	if what=="read":
 		if skills.finished(arg.about):
 			say("Bunu okudun, yeni bir şey öğretmez")
@@ -1509,6 +1516,7 @@ func finish():
 		"eat":
 			var piece=bite_of(arg)
 			body.eat(piece,time)
+			mind.ate(piece)
 			# The tin or the jar is left over once it is empty.
 			if Items.DEF[piece.id].has("leaves") and not bag.any(func(i):return is_same(i,arg) or i.id==piece.id and i.has("size") and i.get("born",0.)==piece.get("born",0.)):leave_or_gain(Items.make(Items.DEF[piece.id].leaves))
 			game.fx.play_sound("bite",.3)
@@ -1590,6 +1598,12 @@ func use_up(item:Dictionary):
 	item.left=item.get("left",1)-1
 	if item.left<=0:remove(item)
 
+# Everything that is wrong with him, the worst first.
+func troubles()->Array:
+	var out=body.troubles()+mind.troubles()
+	out.sort_custom(func(a,b):return a.level>b.level)
+	return out
+
 func at_spring()->bool:
 	var f=forage.at_hand(here())
 	return not f.is_empty() and f[0]==Forage.SPRING
@@ -1599,6 +1613,7 @@ func sip(item:Dictionary):
 	var litres=minf(full,maxf(.1,body.water+.3))
 	var d=Items.DEF[item.id]
 	if d.get("risk",0.)>0. and dice.randf()<d.risk*litres or Items.rot(item,time)==2 and dice.randf()<.6*litres:body.gut.append([dice.randf_range(1.5,4.),dice.randf_range(.3,.5)])
+	mind.sipped(item,litres)
 	body.water-=litres
 	body.food-=d.get("kcal",0.)*litres
 	if d.has("cure"):body.cures[d.cure[0]]=maxf(body.cures[d.cure[0]],d.cure[1]*clampf(litres/.35,.3,1.))
@@ -1958,6 +1973,9 @@ func sleep():
 	if undead.awake_near():
 		say("Zombiler çok yakın, uyuyamazsın")
 		return
+	if mind.awake()!="":
+		say(mind.awake(),6.)
+		return
 	stop()
 	if flare>0.:works.torch(false)
 	body.asleep=true
@@ -2037,6 +2055,7 @@ func step(dt:float,stick:Vector2,quick:bool):
 	if over!="":return
 	hunt.step(dt)
 	fight.step(dt)
+	mind.feel(dt)
 	angling.step(dt)
 	if over!="":return
 	if doing.has("job"):works.step(dt)
@@ -2150,7 +2169,8 @@ func live(h:float):
 	story.hours(h)
 	wild.night(h)
 	undead.hours(h)
-	if body.asleep:body.rest(h,bed())
+	mind.hours(h)
+	if body.asleep:body.rest(h*mind.slumber(),bed())
 	for e in body.tick(h,around(),watts()):
 		match e[0]:
 			"die":
@@ -2214,7 +2234,7 @@ const MARK:={"head":Vector3(.05,1.62,-.09),"chest":Vector3(.06,1.24,-.13),"arm_l
 func show_body(dt:float):
 	var m=game.walker.motion
 	m.cold=smoothstep(.35,.8,maxf(body.cold,smoothstep(36.2,34.6,body.core)))
-	m.shiver=body.shiver
+	m.shiver=maxf(body.shiver,.3*smoothstep(.5,1.,mind.panic))
 	m.winded=smoothstep(.45,.08,body.breath/maxf(.2,body.lung_room()))
 	m.weary=maxf(body.tired_out(),.8*smoothstep(1300.,2300.,body.food))
 	m.limp=body.limp()

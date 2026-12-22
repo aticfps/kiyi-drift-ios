@@ -101,6 +101,7 @@ func played(tree:SceneTree):
 	electricity()
 	exhaust()
 	radio()
+	feelings()
 	print("Played farming ",Time.get_ticks_msec()-t0," ms")
 	g.hud=null
 	g.queue_free()
@@ -118,6 +119,133 @@ func on_grid(day:float):
 	g.walker.heading=PI
 	s.at=g.walker.hero.p
 	by.play(g,.2)
+
+# The mood: what brings it down, what it does to him and what helps.
+func feelings():
+	on_grid(3.45)
+	var m=s.mind
+	var U=s.undead
+	U.many=0.
+	U.list=[]
+	m.clear()
+	s.body=Body.new(4)
+	m.hurts=0
+	# Fear comes in seconds and goes in half a minute.
+	var z=U.rise(field+Vector2(5,0),0,44)
+	z.heat=16.
+	var before=s.body.grip()
+	for i in 300:
+		z.heat=16.
+		z.p=s.here()+Vector2(3,0)
+		m.feel(1./60.)
+	var fear=m.panic
+	t.test(fear>.35 and s.body.grip()<before and s.troubles().any(func(q):return q.id=="panic"),"one of them after him frightens him: %.2f"%fear)
+	s.skills.hours.fight=100.
+	s.fight.killed=80
+	t.test(m.danger()*m.nerve()<fear*.6,"an old fighter keeps his head")
+	s.skills.clear()
+	s.fight.killed=0
+	s.body.tired=.9
+	U.list=[]
+	s.sleep()
+	t.test(not s.body.asleep,"nobody sleeps with his heart in his throat")
+	for i in 1800:m.feel(1./60.)
+	t.test(m.panic<.06 and s.body.nerve==1.,"and it passes in half a minute")
+	# An afternoon of it leaves its mark, an evening by the fire takes it away.
+	m.stress=.1
+	for i in 40:
+		m.panic=.8
+		m.hours(.01)
+	var tense=m.stress
+	m.panic=0.
+	m.stress=.9
+	s.body.tired=.9
+	t.test(tense>.3 and m.awake()!="" and m.slumber()<.75,"fear leaves stress behind, %.2f, and stress takes his sleep"%tense)
+	s.bag=[Items.make("linden_tea",1,{"full":1.,"born":s.time})]
+	s.sip(s.bag[0])
+	t.test(s.body.cures.calm>1. and m.stress<.9 and m.awake()=="","linden tea lets him sleep")
+	# Nightmares.
+	var bad=0
+	for k in 40:
+		m.stress=.9
+		m.dreamt=-9.
+		s.body.tired=.4
+		s.body.asleep=true
+		for i in 60:
+			if s.body.asleep:m.dream(.1)
+		if not s.body.asleep:bad+=1
+		m.panic=0.
+	s.body.asleep=false
+	s.get_up()
+	t.test(bad>8 and bad<36,"bad dreams wake him in %d of 40 such nights"%bad)
+	# Sitting about in one place bores him, and boredom makes him sad.
+	m.clear()
+	s.fires.clear()
+	s.body.cures.calm=0.
+	for i in 200:m.hours(.1)
+	var dull=m.bored
+	var at=s.here()
+	for i in 12:m.visit(at+Vector2(70.*(i+1),0))
+	t.test(dull>.3 and m.bored<dull-.3,"a day in one place bores him, %.2f, new places do not"%dull)
+	m.bored=1.
+	m.sad=.1
+	for i in 100:
+		m.bored=1.
+		m.hours(.1)
+	t.test(m.sad>.35,"and a dull life makes him sad: %.2f"%m.sad)
+	# What to do about it.
+	var used={}
+	for id in m.PASTIME:
+		m.bored=.8
+		m.stress=.5
+		m.sad=.5
+		s.bag=[Items.make(id)]
+		s.start("enjoy",s.bag[0],"")
+		by.wait_done(g)
+		used[id]=snappedf(.8-m.bored,.01)
+	t.test(used.values().all(func(v):return v>.15),"every pastime helps: %s"%[used])
+	t.test(s.bag.size()==1 and s.has("cards"),"cards are kept")
+	m.bored=.8
+	m.enjoy(s.bag[0])
+	t.test(.8-m.bored<used.cards*.6,"but not all day long")
+	s.bag=[Items.make("paper",2)]
+	s.start("enjoy",s.bag[0],"")
+	by.wait_done(g)
+	t.test(Items.count(s.bag,"paper")==2 and s.bag.any(func(i):return i.get("name","")==m.OLD),"a paper is read once")
+	# Food.
+	m.clear()
+	m.sad=.5
+	m.ate(Items.make("stew"))
+	var fine=m.sad
+	for i in 6:m.ate(Items.make("beans"))
+	t.test(fine<.42 and m.sad>fine+.08,"a stew cheers him up, tins every day do not: %.2f, %.2f"%[fine,m.sad])
+	# Sad people work slowly.
+	m.sad=0.
+	s.bag=[Items.make("grass",9)]
+	s.start("craft","cord")
+	var quick=s.doing.pace*s.doing.secs
+	s.stop()
+	m.sad=1.
+	s.start("craft","cord")
+	t.test(s.doing.pace*s.doing.secs>quick*1.25,"whoever sees no sense in it works slowly")
+	s.stop()
+	var kept=bytes_to_var(var_to_bytes(m.pack()))
+	m.clear()
+	m.unpack(kept)
+	t.test(m.sad==1. and m.meals.size()==7,"the mood is saved")
+	m.unpack({})
+	t.test(s.troubles().filter(func(q):return q.id in ["panic","stress","bored","sad"]).is_empty(),"an older life starts in good spirits")
+	m.shaken()
+	t.test(m.stress>=.3 and m.stress<.75,"a fall leaves him shaken")
+	var words=0
+	for v in [.4,.6,.8,.95]:
+		m.panic=v
+		m.stress=v
+		m.bored=v
+		m.sad=v
+		words=maxi(words,m.troubles().size())
+	t.test(words==4,"all four have their words")
+	m.clear()
 
 func practice():
 	on_grid(3.4)

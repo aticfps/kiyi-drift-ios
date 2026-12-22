@@ -20,6 +20,7 @@ Solda yuvarlak bir harita durur; dokununca bütün ekranı kaplar ve oyun bekler
 - `life/body.gd` bedeni hesaplar: iç sıcaklık, üşüme ve terleme, giysi ıslaklığı, su, kalori, uykusuzluk, nefes, yaralar, soğuk algınlığı, zatürre, zehirlenme ve yara iltihabı. Her derdin nedeni ve çaresi VÜCUT panelinde yazar.
 - Karakter eşyasız başlar. `life/works.gd` uzun el işlerini yürütür: çakmaktaşından bıçak ve balta yontma, ottan ip, ateş çubuğu, meşale, ağaç kesme ve doğrama, dal kırma, eğreti barınak. İş oyun saatiyle ölçülür (20 cm'lik gövde taş baltayla yarım saatten uzun sürer), sürerken zaman hızlanır; yarım kalan kesik gövdede durur. Kesilen ağacın kütüğü kalır, on gün sonra yerinde fidan çıkar, otuz dört günde büyür.
 - **ÇÖMEL** düğmesiyle sessizce yürünür; farkında olmayan zombiye arkadan tek vuruş yeter. Bulunan evlerin pencerelerinden girilir, kapı ve pencerelere tahta çakılır, perde çekilir (`life/indoors.gd`, `life/fittings.gd`).
+- `life/mind.gd` ruh hâlini tutar: panik, stres, can sıkıntısı, mutsuzluk; nedenleri ve çareleri VÜCUT panelinde yazar.
 - `life/shelter.gd` barınağı kurar: çatısı kapandıkça yağmur ve rüzgâr kesilir, önündeki ateşin ısısını geri yansıtır, zamanla ve fırtınada seyrelir.
 - `life/cards.gd` YAP ve ÇANTA ekranlarıdır: sayfalar, liste ve seçilenin kartı. Bazı tarifler çalışma masası ister; masa başında yakındaki sandık ve yığınlar da sayılır. Yapıların küçük resimleri `art/builds.png` içindedir, `tests/icons.gd` onları oyunun modellerinden çizer.
 - `life/recipes.gd` bütün tarifleri, `life/stations.gd` kendi başına süren işleri (sepi teknesi, kömür çukuru, çömlek fırını) ve demirci ocağını tutar. `life/salvage.gd` mobilyadan ne çıkacağını yazar. Giysi yırtılır ve yamanır, demir aletler bilenir; şifalı otlardan lapa, çay ve yağ yapılır.
@@ -95,6 +96,8 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 - [Za-Games – Flint Strike](https://freesound.org/people/Za-Games/sounds/539973/) taş yontma (`knap`)
 - [dvandevorst – rubbed wood on wood.wav](https://freesound.org/people/dvandevorst/sounds/568914/) ateş çubuğu (`rub`)
 
+- [Cloud-10 – Heartbeat 97 BPM](https://freesound.org/people/Cloud-10/sounds/688735/) kalp atışı (`heart`), CC0
+- [treesound1951 – harmonica, organ, melody](https://freesound.org/people/treesound1951/sounds/786105/) mızıka (`harmonica`), CC0
 - [NaturesTemper – Wolf howl](https://freesound.org/people/NaturesTemper/sounds/398430/) kurt uluması (`howl`)
 - [sofial1224 – 32-Perro gruñido-consolidated-02.wav](https://freesound.org/people/sofial1224/sounds/446928/) hırlama (`growl`)
 - [checholio – 40 Soltar Flecha.wav](https://freesound.org/people/checholio/sounds/443819/) bırakılan ok (`bow`)

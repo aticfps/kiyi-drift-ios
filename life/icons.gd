@@ -63,6 +63,27 @@ static func draw(hud,i:Dictionary,c:Vector2)->bool:
 		"yarrow":plant(hud,c,LEAF,Color("eeead8"),4.)
 		"wort":plant(hud,c,LEAF,Color("f0c62e"),3.6)
 		"thyme":plant(hud,c,Color("6c8a5c"),Color("b98ac4"),2.8)
+		"linden":
+			for q in [v(-4,-4),v(4,-6),v(0,3)]:
+				poly(hud,c+q,[v(0,-5),v(5,0),v(0,6),v(-5,0)],Color("a8b070"))
+				line(hud,c+q,v(0,-4),v(0,5),Color("7d8450"),1.2)
+			for q in [v(-6,7),v(6,6),v(1,-10)]:dot(hud,c,q,2.2,Color("ecd98a"))
+		"novel":
+			hud.box(Rect2(c-v(8,9),v(16,18)),Color("4a5f7a"),3)
+			hud.draw_rect(Rect2(c+v(5,-7),v(2,14)),Color("eee7d6"))
+			dot(hud,c,v(-1,-1),3.4,Color("e8c45a"))
+			line(hud,c,v(-5,5),v(3,5),Color("eee7d6"),1.6)
+		"harmonica":
+			hud.box(Rect2(c-v(11,5),v(22,10)),STEEL,3)
+			hud.draw_rect(Rect2(c+v(-9,-1),v(18,3)),Color("3a4650"))
+			for k in 5:line(hud,c,v(-7+k*3.5,-1),v(-7+k*3.5,2),STEEL,1.2)
+		"cards":
+			for k in 2:
+				var turn=-.25+.4*k
+				var at=v(-3+k*5,0)
+				var turned=func(pts):return pts.map(func(q):return at+q.rotated(turn))
+				poly(hud,c,turned.call([v(-5.5,-8.5),v(5.5,-8.5),v(5.5,8.5),v(-5.5,8.5)]),Color("eee7d6").darkened(.16*(1-k)))
+				poly(hud,c,turned.call([v(0,-4),v(3,0),v(0,4),v(-3,0)]),Color("c9443c"))
 		"thread":
 			for y in [-8,8]:line(hud,c,v(-6,y),v(6,y),WOOD,3.)
 			hud.draw_rect(Rect2(c+v(-4,-7),v(8,14)),Color("e6ddca"))

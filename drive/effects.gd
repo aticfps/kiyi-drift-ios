@@ -39,6 +39,8 @@ const BANK={
 	"bleat":preload("res://art/bleat.ogg"),
 	"cluck":preload("res://art/cluck.ogg"),
 	"crow":preload("res://art/crow.ogg"),
+	"heart":preload("res://art/heart.ogg"),
+	"harmonica":preload("res://art/harmonica.ogg"),
 	"radio":preload("res://art/radio.ogg"),
 	"plane":preload("res://art/plane.ogg")
 }

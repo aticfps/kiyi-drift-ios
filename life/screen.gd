@@ -172,7 +172,7 @@ func lines()->Array:
 			for t in tending:
 				if t[2]:care.append([t[0],t[1],null])
 			for k in range(0,care.size(),3):out.append({"h":44,"care":care.slice(k,k+3)})
-			var all=b.troubles()
+			var all=life.troubles()
 			if all.is_empty():out.append({"h":30,"text":"Bir şeyin yok","col":hud.TEAL})
 			for t in all:out.append({"h":76,"sign":t})
 			for w in b.wounds:
@@ -189,6 +189,7 @@ const GOOD:={"bark":"deri sepiler","willow_bark":"kaynatınca ağrı keser","res
 	"thread":"dikiş ve yama ister","cloth":"giysi ve çanta dikilir","scraped":"sepi teknesine girer, sırım olur","leather":"ayakkabı, ceket, çanta ve körük olur","lace":"ipten sıkı bağlar","plank":"duvar olur","nail":"tahta çakar","scrap":"demirci ocağında dövülür","can":"beşi bir hurda, üçü alarm olur",
 	"coal":"zift ve demirci ocağı ister","ash":"sabun olur","clay_pot":"su kaynatır, yemek pişirir","clay_jug":"bir litre su taşır","clay_jar":"turşu ve reçel saklar","clay_lamp":"iç yağıyla dolar","brick":"en sağlam duvar olur","flask":"bir litre su taşır","whetstone":"demir aleti biler","snowshoes":"yanındayken kara batmazsın",
 	"sling":"yerdeki taşı atar","iron_arrow":"derin saplanır","alarm":"zombi çarpınca uyandırır","candle":"kapalı yerde yanar","oil_lamp":"bitince yağla yeniden dolar","poultice":"kanı durdurur, yarayı temizler","wort_oil":"yanık ve yara çabuk iyileşir","splint":"burkulan bacağı sabitler","soap":"yarayı yıkarken kullanılır",
+	"novel":"sıkıntıyı ve stresi alır","harmonica":"için hafifler, biraz duyulur","cards":"vakit geçirir","linden":"kaynatınca sakinleştirir","linden_tea":"sakinleştirir, uyutur","calmer":"paniği ve stresi yatıştırır",
 	"willow_tea":"ağrıyı hafifletir","thyme_tea":"soğuk algınlığını yumuşatır","rosehip_tea":"içini ısıtır","hammer":"çivi çakar, demir döver","stone_hammer":"çivi çakar, demir döver","saw":"tahta biçer","flint_saw":"tahta biçer","needle":"giysi diker, yamar","bone_needle":"giysi diker, yamar","sickle":"hasadı ve ot biçmeyi hızlandırır","fat":"mum, sabun ve kandil yağı olur"}
 # Patching and sharpening, when there is something to do.
 func mending(i:Dictionary)->Array:
@@ -292,7 +293,8 @@ func uses(i:Dictionary)->Array:
 		if i.id!="sea_water":out.append(["İÇ","sip",i])
 	elif d.has("litres") and d.get("kcal",0.)<200:out.append(["İÇ" if i.id=="soda" else "YE","eat",i])
 	elif d.has("kcal"):out.append(["YE","eat",i])
-	if i.id in ["antibiotic","painkiller","syrup","charcoal"]:out.append(["KULLAN","dose",i])
+	if i.id in ["antibiotic","painkiller","syrup","charcoal","calmer"]:out.append(["KULLAN","dose",i])
+	if life.mind.PASTIME.has(i.id) and i.get("name","")!=life.mind.OLD:out.append(["ÇAL" if i.id=="harmonica" else ("OYNA" if i.id=="cards" else "OKU"),"enjoy",i])
 	if i.id=="book" and not life.skills.finished(i.about):out.append(["OKU","read",i])
 	if i.id=="radio":out.append(["DİNLE","tune",i])
 	if i.id=="letter":out.append(["OKU","letter",i])
@@ -346,7 +348,7 @@ func touch(id:int,p:Vector2,down:bool,drag:bool)->bool:
 	if open!="" and panel().has_point(p):
 		finger=[id,p,scroll,false]
 		return true
-	var signs=life.body.troubles()
+	var signs=life.troubles()
 	for i in mini(7,signs.size()):
 		if sign_at(i).grow(3).has_point(p):
 			show("body")
@@ -457,6 +459,7 @@ func draw():
 	if life.body.asleep:
 		draw_sleep()
 		return
+	draw_fear()
 	draw_signs()
 	draw_notes()
 	if life.flare>0. or life.works.LIGHTS.keys().any(func(id):return life.has(id)):
@@ -638,7 +641,7 @@ func aim_line(at:Vector2,h):
 
 # At the wheel: how the body does, what happens, and the instruments.
 func draw_ride():
-	var all=life.body.troubles()
+	var all=life.troubles()
 	for i in mini(6,all.size()):draw_sign(all[i],Rect2(113+40*i,72,35,35))
 	draw_notes()
 	var c=life.cars.driving
@@ -665,8 +668,22 @@ func draw_notes():
 func level_colour(level:int)->Color:
 	return [hud.TEAL,Color("d9c06a"),AMBER,Color("e8743a"),RED][level]
 
+# The edges close in with the beat of his heart.
+func draw_fear():
+	var k=life.mind.panic
+	if k<.4:return
+	var pulse=.75+.25*cos(TAU*clampf(life.mind.beat*(84.+66.*k)/60.,0.,1.))
+	var dark=Color(.16,.02,.03,.62*smoothstep(.4,1.,k)*pulse)
+	var none=Color(dark,0.)
+	var w=hud.size.x
+	var h=hud.size.y
+	var d=Vector2(w*.2,h*.26)*(.7+.5*k)
+	var o=[Vector2.ZERO,Vector2(w,0),Vector2(w,h),Vector2(0,h)]
+	var i=[d,Vector2(w-d.x,d.y),Vector2(w-d.x,h-d.y),Vector2(d.x,h-d.y)]
+	for n in 4:hud.draw_polygon(PackedVector2Array([o[n],o[(n+1)%4],i[(n+1)%4],i[n]]),PackedColorArray([dark,dark,none,none]))
+
 func draw_signs():
-	var all=life.body.troubles()
+	var all=life.troubles()
 	for i in mini(7,all.size()):draw_sign(all[i],sign_at(i))
 
 # The ring around it closes as the trouble grows; a bad one throbs.
@@ -731,6 +748,20 @@ func icon(id:String,c:Vector2,col:Color):
 			hud.draw_rect(Rect2(-3.5,-4.5,7,9),hud.INK)
 			hud.draw_set_transform(Vector2.ZERO)
 			if id=="pus":hud.draw_circle(c+Vector2(7,-7),3,RED,true,-1,true)
+		"panic":
+			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-3,-10),c+Vector2(3,-10),c+Vector2(1.6,3),c+Vector2(-1.6,3)]),col)
+			hud.draw_circle(c+Vector2(0,8),2.6,col,true,-1,true)
+			for s in [-1.,1.]:hud.draw_line(c+Vector2(7*s,-6),c+Vector2(9*s,2),col,1.8,true)
+		"stress":
+			hud.draw_polyline(PackedVector2Array([c+Vector2(-11,1),c+Vector2(-7,1),c+Vector2(-4,-8),c+Vector2(0,8),c+Vector2(3,-5),c+Vector2(5,1),c+Vector2(11,1)]),col,2.,true)
+		"bored":
+			hud.draw_arc(c,9,0,TAU,28,col,2.,true)
+			hud.draw_line(c,c+Vector2(0,-6),col,2.,true)
+			hud.draw_line(c,c+Vector2(4.5,2),col,2.,true)
+		"sad":
+			hud.draw_arc(c,9,0,TAU,28,col,2.,true)
+			for s in [-1.,1.]:hud.draw_circle(c+Vector2(3.4*s,-2),1.5,col,true,-1,true)
+			hud.draw_arc(c+Vector2(0,7),4.4,PI*1.15,PI*1.85,12,col,1.8,true)
 		"health":
 			for s in [-1.,1.]:hud.draw_circle(c+Vector2(4*s,-3),4.6,col,true,-1,true)
 			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-8.4,-1),c+Vector2(8.4,-1),c+Vector2(0,9)]),col)
@@ -759,14 +790,14 @@ func thing(i:Dictionary,c:Vector2):
 	if d.has("holds") or i.has("full") or d.has("empties"):
 		var full=i.get("full",0.)
 		var col=Color("6fb7c9") if i.id!="dirty_water" else Color("8f8a55")
-		col=Color({"tea":"a4552a","broth":"c99a4e","milk":"efe8d8","yogurt":"f4f0e6","rosehip_tea":"b8432c","willow_tea":"9a7a3c","thyme_tea":"8a9a4a"}.get(i.id,col))
+		col=Color({"tea":"a4552a","broth":"c99a4e","milk":"efe8d8","yogurt":"f4f0e6","rosehip_tea":"b8432c","willow_tea":"9a7a3c","thyme_tea":"8a9a4a","linden_tea":"d9b45a"}.get(i.id,col))
 		hud.draw_rect(Rect2(c.x-2,c.y-11,4,4),ink)
 		hud.draw_rect(Rect2(c.x-5,c.y-7,10,17),Color(1.,1.,1.,.25))
 		hud.draw_rect(Rect2(c.x-5,c.y+10-17*full,10,17*full),col)
 	elif d.has("tin"):
 		hud.draw_rect(Rect2(c.x-7,c.y-8,14,17),Color("b9c0c0"))
 		hud.draw_rect(Rect2(c.x-7,c.y-4,14,9),Color("b8483c") if i.id=="beans" else Color("3d7fa8"))
-	elif i.id in ["bandage","antibiotic","painkiller","syrup","charcoal","cologne"]:
+	elif i.id in ["bandage","antibiotic","painkiller","syrup","charcoal","cologne","calmer"]:
 		hud.box(Rect2(c-Vector2(9,8),Vector2(18,16)),Color("eee7d6"),4)
 		hud.draw_rect(Rect2(c.x-1.8,c.y-5,3.6,10),RED)
 		hud.draw_rect(Rect2(c.x-5,c.y-1.8,10,3.6),RED)

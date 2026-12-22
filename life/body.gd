@@ -43,8 +43,10 @@ var gut=[]
 var wounds=[]
 var worn={}
 # Hours a medicine still works.
-var cures={"antibiotic":0.,"painkiller":0.,"syrup":0.,"hot":0.}
+var cures={"antibiotic":0.,"painkiller":0.,"syrup":0.,"hot":0.,"calm":0.}
 var hours:=0.
+# Below 1 when fear or stress shake him; life/mind.gd sets it.
+var nerve:=1.
 var asleep:=false
 var dead:=""
 var rng=RandomNumberGenerator.new()
@@ -75,6 +77,7 @@ func pack()->Dictionary:
 func unpack(from:Dictionary):
 	for k in KEPT:
 		if from.has(k):set(k,from[k])
+	if not cures.has("calm"):cures.calm=0.
 	rng.seed=from.get("seed",1)
 	rng.state=from.get("rng",rng.state)
 
@@ -308,7 +311,7 @@ const SPENT:=.02
 func breathe(dt:float,running:bool,walking:bool,load:=0.):
 	var most=lung_room()
 	if running:breath-=dt/34.*(1.+1.3*load)*(1.+.8*tired_out())/maxf(.25,most)
-	else:breath+=dt/(24. if walking else 13.)*maxf(.25,most)
+	else:breath+=dt/(24. if walking else 13.)*nerve*maxf(.25,most)
 	breath=clampf(breath,0.,most)
 	# One border only: with a second, higher one for running he would hang between the two
 	# and change from a run to a walk several times a second.
@@ -362,7 +365,7 @@ func able()->float:
 func grip()->float:
 	var warm=.35 if worn.get("hands")!=null else 0.
 	var k=1.-.6*(1.-warm)*maxf(smoothstep(36.2,33.6,core),.55*cold)
-	return clampf(k*(1.-.35*arm())*(1.-.2*poison)*(1.-.2*tired_out()),.2,1.)
+	return clampf(k*(1.-.35*arm())*(1.-.2*poison)*(1.-.2*tired_out())*nerve,.2,1.)
 
 # --- Eating, drinking, medicine ---------------------------------------------------------
 
@@ -393,6 +396,7 @@ func dose(id:String)->bool:
 		"antibiotic":cures.antibiotic=minf(24.,cures.antibiotic+9.)
 		"painkiller":cures.painkiller=6.
 		"syrup":cures.syrup=9.
+		"calmer":cures.calm=8.
 		"charcoal":
 			gut.clear()
 			poison=maxf(0.,poison-.3)

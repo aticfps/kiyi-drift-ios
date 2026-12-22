@@ -192,7 +192,7 @@ func loose():
 	life.remove(item)
 	var power=drawn()
 	# Unfletched ones tumble; a tired, shaking or hurt arm misses.
-	var spread=(.06 if id=="arrow" else .027)+.05*(1.-power)+.06*(1.-life.body.grip())+.05*life.body.shiver+(.03 if game.walker.going>.5 else 0.)
+	var spread=(.06 if id=="arrow" else .027)+.05*(1.-power)+.06*(1.-life.body.grip())+.05*life.body.shiver+.05*life.mind.panic+(.03 if game.walker.going>.5 else 0.)
 	if arm!="bow":spread+=.02
 	var aim=way.rotated(life.dice.randfn(0.,spread))
 	var v=a.speed*lerpf(.45,1.,power)

@@ -84,6 +84,7 @@ const ALL:={
 	"cheese_made":{"head":"OCAK","text":"Peynir yap","gives":"cheese","n":2,"from":[["milk",2],["salt",2]],"need":["kettle"],"fire":true,"hours":.8,"note":"İki litre sütten yarım kilo"},
 	"pickles":{"head":"OCAK","text":"Turşu kur","from":[["cabbage",1],["salt",3],["water",1],["clay_jar",1]],"hours":.4,"note":"Kışın sebzesi: iki yıl bozulmaz, küpü geri kalır"},
 	"jam":{"head":"OCAK","text":"Reçel kaynat","from":[["berries",5],["honey",1],["clay_jar",1]],"need":["kettle"],"fire":true,"hours":.8,"note":"Böğürtlen iki günde çürür, reçeli yıl boyu durur"},
+	"linden_tea":{"head":"OCAK","text":"Ihlamur demle","turns":["dirty_water","clean_water"],"from":[["linden",1]],"need":["kettle"],"fire":true,"hours":.15,"note":"Sakinleştirir, gergin geceyi yumuşatır"},
 	"rosehip_tea":{"head":"OCAK","text":"Kuşburnu çayı demle","turns":["dirty_water","clean_water"],"from":[["rosehip",2]],"need":["kettle"],"fire":true,"hours":.15,"note":"İçini ısıtır, soğuk algınlığını yumuşatır"},
 	# --- Medicine ---
 	"poultice":{"head":"İLAÇ","text":"Civanperçemi lapası ez","n":2,"from":[["yarrow",2]],"need":["stone"],"hours":.1,"note":"Kanı durdurur, yarayı temizler"},

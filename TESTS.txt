@@ -548,15 +548,15 @@ undead PASS a noise turns it around
 undead PASS a shot brings 1 of 8 from 200 m off
 undead PASS they arrive when the time has passed
 undead PASS it walks up to him in 9.6 s
-undead PASS it takes hold and bites: 37 wounds in 5 x 10 s
-undead PASS thick clothes keep some teeth out: 17 against 37
+undead PASS it takes hold and bites: 33 wounds in 5 x 10 s
+undead PASS thick clothes keep some teeth out: 18 against 33
 undead PASS he outwalks the slow one, not the quick one: 9.6 and 1.8 m
 undead PASS he does not go on resting while one comes
 undead PASS nobody falls asleep with one near
 undead PASS held, he hardly gets away
 undead PASS the button pushes it off
 undead PASS he is free
-undead PASS now and then one goes down: 16 of 40
+undead PASS now and then one goes down: 14 of 40
 undead PASS one that lies can be trodden on
 undead PASS after 3 kicks it is over
 undead PASS an axe takes one or two blows, a stone knife four or so
@@ -566,12 +566,12 @@ undead PASS holding the button goes on striking till it falls
 undead PASS the body can be searched
 undead PASS and is, once
 undead PASS a club is whittled
-undead PASS arrows bring one down: 2
+undead PASS arrows bring one down: 3
 undead PASS the pistol is loaded, shoots and kills
 undead PASS the shotgun is loaded, shoots and kills
 undead PASS aim, let go, and everyone hears it
 undead PASS they beat on what keeps them out
-undead PASS the weakest wall gives way, after 60 s
+undead PASS the weakest wall gives way, after 53 s
 undead PASS and they come through the gap
 undead PASS a house in the test town
 undead PASS who is in the house follows from the place: 1
@@ -605,7 +605,7 @@ undead PASS bent low he is slow, 1.3 against 2.3 m/s, and quiet, 3 against 20 m
 undead PASS upright he is seen at once, low after a while: 0.1 and 8.1 s
 undead PASS one that wonders turns away again: 0.83, then 0.00
 undead PASS the button says it will be silent
-undead PASS from behind one stab is enough, and hardly heard: 1.0 against 2.6
+undead PASS from behind one stab is enough, and hardly heard: 1.0 against 2.5
 undead PASS creeping past them teaches it
 undead PASS resting ends it
 undead PASS a car runs one down and feels it: 11.0 to 10.0 m/s
@@ -780,7 +780,26 @@ farm   PASS who leaves is saved, no body stays behind
 farm   PASS for the next one it begins anew
 farm   PASS a mended mast stays mended
 farm   PASS pages of others
-craft  PASS 67 of 91 recipes from the wild alone, the rest wants iron, tins or salt: []
+farm   PASS one of them after him frightens him: 0.54
+farm   PASS an old fighter keeps his head
+farm   PASS nobody sleeps with his heart in his throat
+farm   PASS and it passes in half a minute
+farm   PASS fear leaves stress behind, 0.32, and stress takes his sleep
+farm   PASS linden tea lets him sleep
+farm   PASS bad dreams wake him in 17 of 40 such nights
+farm   PASS a day in one place bores him, 0.38, new places do not
+farm   PASS and a dull life makes him sad: 0.40
+farm   PASS every pastime helps: { "novel": 0.47, "paper": 0.23, "harmonica": 0.26, "cards": 0.31 }
+farm   PASS cards are kept
+farm   PASS but not all day long
+farm   PASS a paper is read once
+farm   PASS a stew cheers him up, tins every day do not: 0.38, 0.53
+farm   PASS whoever sees no sense in it works slowly
+farm   PASS the mood is saved
+farm   PASS an older life starts in good spirits
+farm   PASS a fall leaves him shaken
+farm   PASS all four have their words
+craft  PASS 67 of 92 recipes from the wild alone, the rest wants iron, tins or salt: []
 craft  PASS pot, leather, charcoal, saw, needle and hammer among them
 craft  PASS nothing in the tables is unknown or too long: []
 craft  PASS yarrow stops the blood and cleans
@@ -791,7 +810,7 @@ craft  PASS clothes full of holes warm half as well: 0.34 of 0.79
 craft  PASS a pot dries in half a day
 craft  PASS wet clay bursts in the kiln, dry clay seldom does
 craft  PASS a jug holds water like a bottle
-craft  PASS all 91 recipes give what they say and use what they ask: []
+craft  PASS all 92 recipes give what they say and use what they ask: []
 craft  PASS an axe of iron wants a practised hand
 craft  PASS a cold forge is no fire
 craft  PASS and iron does not get hot without one
@@ -878,7 +897,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 159 ms
+map    PASS a sheet of coast is drawn the same twice, 135 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.016
 map    PASS and roads are on it
@@ -896,8 +915,8 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 70 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 16 squares
-map    PASS far from a tower, less at night: 260, 38, 22 m
+map    PASS a new survivor knows nothing but the place he woke at: 36 squares
+map    PASS far from a tower, less at night: 260, 56, 25 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first

@@ -65,7 +65,7 @@ func reach():
 	var no=Recipes.ALL.keys().filter(func(id):return not made.has(id))
 	# Iron, salt, honey and tins come from where people lived; everything else from the wild.
 	var town=["scrap","salt","honey","can","nail","rag"]
-	var odd=no.filter(func(id):return not Recipes.ALL[id].from.any(func(f):return f[0] in town or f[0] in ["cloth"]))
+	var odd=no.filter(func(id):return not Recipes.ALL[id].from.any(func(f):return f[0] in town or f[0] in ["cloth","linden"]))
 	t.test(made.size()>=50 and odd.is_empty(),"%d of %d recipes from the wild alone, the rest wants iron, tins or salt: %s"%[made.size(),Recipes.ALL.size(),odd])
 	t.test(have.call("clay_pot") and have.call("leather") and have.call("coal") and tools.has("saw") and tools.has("needle") and tools.has("hammer"),"pot, leather, charcoal, saw, needle and hammer among them")
 	var bad=[]

@@ -20,7 +20,7 @@ var h
 var p
 func note(text):
 	var b=s.body
-	print("%s  %-34s core %.1f thirst %.2f hunger %.0f tired %.2f health %.2f flu %.2f  around %s  walked %d m wounds %d"%[g.climate.clock(),text,b.core,b.water,b.food,b.tired,b.health,b.flu,str(s.around()),p.walked,b.wounds.size()])
+	print("%s  %-34s core %.1f thirst %.2f hunger %.0f tired %.2f health %.2f flu %.2f  mood %s around %s  walked %d m wounds %d"%[g.climate.clock(),text,b.core,b.water,b.food,b.tired,b.health,b.flu,"p%.1f s%.2f c%.2f m%.2f"%[s.mind.panic,s.mind.stress,s.mind.bored,s.mind.sad],str(s.around()),p.walked,b.wounds.size()])
 var found=null
 func drink():
 	if s.body.water<.8 or s.over!="":return

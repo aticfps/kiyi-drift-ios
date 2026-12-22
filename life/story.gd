@@ -247,6 +247,7 @@ func listen(radio:Dictionary):
 		return
 	radio.charge=snappedf(radio.charge-.04,.01)
 	game.fx.play_sound("radio",.4)
+	life.mind.tuned()
 	life.sound(life.here(),14.)
 	var out=["Kıyı İstasyonu, otomatik hava raporu."]
 	out.append_array(forecast())

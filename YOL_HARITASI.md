@@ -110,7 +110,7 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 22 Aralık 2026. Oyuncu "Hepsini sıra sıra yapalım" dedi. Her biri ayrı güncelleme; sıra şu:
 
 - **15 — Gizlilik ve ev güçlendirme (yapıldı, telefonda henüz denenmedi):** çömelme, fark edilme göstergesi, arkadan sessiz vuruş; bulunan evin kapı ve penceresine tahta çakma, perde, pencereden girip çıkma (zombi de girer).
-- **16 — Ruh hâli:** panik, stres, can sıkıntısı, mutsuzluk; nişana, uykuya ve dövüşe etkisi, çareleri.
+- **16 — Ruh hâli (yapıldı, telefonda henüz denenmedi):** panik, stres, can sıkıntısı, mutsuzluk; nişana, uykuya ve dövüşe etkisi, çareleri.
 - **17 — Karakter oluşturma:** meslek, iyi ve kötü özellikler; zorluk ayarı (zombi sayısı, eşya bolluğu) ve öğretici.
 - **18 — Başka insanlar:** hayatta kalanlar; takas, yardım, düşmanlık.
 - **19 — Olaylar:** helikopter, uzaktan gelen büyük sürü, yayılan yangın.
