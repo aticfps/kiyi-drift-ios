@@ -184,6 +184,14 @@ func puff(at:Vector3,way:Vector3,life:float,size:float,power:float,what:=VAPOUR)
 	clouds.append([at,way,elapsed,life,size,power,rng.randf(),what])
 	if clouds.size()>MAX_PUFF:clouds.pop_front()
 
+# Something heavy comes down.
+func settle(p:Vector2):
+	for i in 7:
+		var way=Vector2.from_angle(TAU*i/7.+rng.randf()*.6)
+		var at=p+way*rng.randf_range(.7,1.6)
+		clouds.append([L.xyz(at,.2),Vector3(way.x,.2,way.y)*rng.randf_range(.7,1.5),elapsed,rng.randf_range(.8,1.4),rng.randf_range(.5,.9),.45,rng.randf(),0.])
+		if clouds.size()>MAX_PUFF:clouds.pop_front()
+
 # The tracks stay where they are when he leaves the car.
 func leave():
 	seal()

@@ -183,7 +183,8 @@ func dress(node,c:Dictionary):
 func stand(node,c:Dictionary):
 	dress(node,c)
 	node.show()
-	node.pose(c.p,c.yaw,0.,0.,0.,0.,.01,true)
+	if c.get("roll",0.)!=0.:node.lay(c.p,c.yaw,c.roll)
+	else:node.pose(c.p,c.yaw,0.,0.,0.,0.,.01,true)
 	node.reset_physics_interpolation()
 	node.body.reset_physics_interpolation()
 
@@ -192,6 +193,7 @@ func load_sim(c:Dictionary):
 	var sim=game.sim
 	sim.make(c.get("kind","coupe"))
 	sim.reset(c.p,c.yaw)
+	if c.get("roll",0.)!=0.:sim.springs.spill.lay(c.p,c.yaw,c.roll)
 	sim.damage=c.damage
 	sim.engine=c.engine
 	sim.lamps=c.lamps
@@ -208,6 +210,8 @@ func store():
 	var sim=game.sim
 	c.p=sim.p.snappedf(.01)
 	c.yaw=snappedf(sim.yaw,.001)
+	if sim.springs.spill.lies:c.roll=snappedf(sim.springs.spill.roll,.001)
+	else:c.erase("roll")
 	c.damage=sim.damage
 	c.pull=sim.pull
 	c.beam=game.lights.state
@@ -346,11 +350,37 @@ func give(item:Dictionary):
 	if life.fits(item):Items.put(life.bag,item)
 	else:life.leave_at(life.here(),[item])
 
+# What a car is levered over with, "" for nothing at hand.
+func lever(_c:Dictionary)->String:
+	for q in [["crowbar","levye"],["log","tomruk"],["jack","kriko"],["plank","tahta"]]:
+		if life.has(q[0]):return q[1]
+	return "elle" if life.creative.open_handed() else ""
+
+# It came to lie on its side or roof under him.
+func toppled():
+	if driving==null or driving.get("fell",false):return
+	driving.fell=true
+	if driving.on:
+		driving.on=false
+		game.sim.power=0.
+		game.engine_audio.shut()
+	# Oil and petrol find their way out of what is upside down.
+	if absf(game.sim.springs.spill.roll)>2.2:
+		driving.oil=maxf(0.,driving.oil-.5)
+		driving.fuel=maxf(0.,driving.fuel-3.)
+	life.say("Araba devrildi, motor sustu",5.)
+
 func offers(p:Vector2)->Array:
 	var out=[]
 	var c=nearest(p,1.15)
 	if c==null:return out
 	var make=Makes.of(c)
+	if c.get("roll",0.)!=0.:
+		# Nobody gets in or works on it before it stands on its wheels.
+		var bar=lever(c)
+		out.append(life.offer("mechanic","DOĞRULT","%s, %s ile"%["Tavan üstü" if absf(c.roll)>2.2 else "Yan yatmış",bar] if bar!="" else "Levye, tomruk, tahta ya da kriko gerek",{"act":"fit","part":"right","car":c}))
+		out.append(life.offer("boot",life.L.upper(make.store) if make.store!="Arka bölme" else "BAGAJ","%d eşya"%c.trunk.size() if not c.trunk.is_empty() else "Boş",c))
+		return out
 	if not is_same(c,tow.second):out.append(life.offer("board","BİN",make.name,c))
 	out.append_array(tow.offers(p))
 	out.append(life.offer("bonnet","KAPUT",Mechanic.missing(c,air_at(c)) if c in list else "Parçalara bak",c))
@@ -479,6 +509,7 @@ func hours_of(arg:Dictionary)->float:
 		"hull":return .9
 		"key":return .5
 		"tank":return .4
+		"righ":return (.7 if absf(arg.car.get("roll",0.))>2.2 else .4)*Makes.of(arg.car).kg/1050.
 	return .2
 
 func finish(arg:Dictionary):
@@ -492,6 +523,13 @@ func finish(arg:Dictionary):
 	var fit=arg.act=="fit"
 	var word=""
 	match part.left(4):
+		"righ":
+			c.erase("roll")
+			c.erase("fell")
+			if is_same(c,shown):game.set_right()
+			else:redraw(c)
+			life.say("Araba tekerlerinin üstünde")
+			return
 		"batt":
 			if fit:
 				var b=thing("battery",func(i):return i.health*(.3+i.charge))
@@ -673,6 +711,9 @@ func get_out():
 func turn_key():
 	var c=driving
 	if c==null or key_wait>0.:return
+	if game.sim.springs.spill.over():
+		life.say("Bu hâldeyken motor çalışmaz")
+		return
 	if c.on:
 		c.on=false
 		key_wait=.4
@@ -710,6 +751,7 @@ func drive(dt:float,gas:float,velocity:Vector2):
 	var c=driving
 	var sim=game.sim
 	key_wait=maxf(0.,key_wait-dt)
+	if not sim.springs.spill.over():c.erase("fell")
 	if not c.on and gas>0. and Mechanic.bump(c,sim.v.length(),life.dice.randf()):life.say("Vurdurma tuttu, motor çalıştı")
 	since+=dt
 	if sim.energy>0.:

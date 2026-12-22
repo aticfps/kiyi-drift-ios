@@ -129,6 +129,18 @@ func upload():
 	material.set_shader_parameter("dent_dir",dir)
 	material.set_shader_parameter("dents",dents.size())
 
+# A blow from the ground on whatever is down: the roof, a pillar, a flank. at: on the body.
+func bash(at:Vector3,energy:float):
+	var center=at*Vector3(.92,1.,1.)
+	var direction=-Vector3(at.x*.55,at.y-.55,0.).normalized()
+	for d in dents:
+		if d[0].distance_to(center)<.8:
+			d[2]=minf(.8,d[2]+energy)
+			upload()
+			return
+	if dents.size()<MAX_DENTS:dents.append([center,direction,energy])
+	upload()
+
 func deformed()->bool:
 	return not dents.is_empty()
 

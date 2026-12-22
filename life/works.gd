@@ -495,6 +495,9 @@ func start(what:String,arg,text:String):
 		if not miss.is_empty():
 			life.say("Gereken: %s"%miss[0][0])
 			return
+	if what=="mechanic" and arg.part=="right" and life.cars.lever(arg.car)=="":
+		life.say("Doğrultmak için bir kaldıraç gerek: levye, tomruk, tahta ya da kriko")
+		return
 	if what=="mechanic" and life.cars.locked(arg)>0:
 		life.say("Önce Motorculuk %d. seviye"%life.cars.locked(arg))
 		return

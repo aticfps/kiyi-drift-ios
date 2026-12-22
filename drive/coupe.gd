@@ -235,7 +235,33 @@ func body_of(what:String):
 		"van":van(b)
 		_:coupe(b)
 	cabin(b,m.door,m.half.x)
+	belly(b,m)
 	return b
+
+# What it shows lying on its side or roof: the floor pan with its beams, sump and gearbox,
+# the shaft to the rear axle, the exhaust and the tank.
+const UNDER=Color("35302c")
+const RUST=Color("5b4335")
+func belly(b,m:Dictionary):
+	var f:float=m.fore
+	var a:float=m.aft
+	var y=.335
+	b.box(Vector3(0,y,(m.rear-m.nose)*.5),Vector3(1.16,.03,m.rear+m.nose-.3),UNDER)
+	b.box(Vector3(0,y,(a-f)*.5),Vector3(1.72,.032,a+f-1.02),UNDER)
+	for s in [-1,1]:
+		b.box(Vector3(s*.47,y-.035,(a-f)*.5),Vector3(.08,.06,a+f+.7),RUST.darkened(.25))
+		b.box(Vector3(s*.83,y-.02,(a-f)*.5),Vector3(.07,.05,a+f-1.06),RUST.darkened(.1))
+		b.rod(Vector3(s*.72,.4,-f),Vector3(s*.2,.33,-f+.12),.032,RUST,5)
+	for k in 3:b.box(Vector3(0,y-.03,lerpf(-f+.72,a-.72,k*.5)),Vector3(1.6,.045,.09),RUST.darkened(.25))
+	b.box(Vector3(0,y-.05,-f-.05),Vector3(.44,.13,.62),TRIM.darkened(.45))
+	b.box(Vector3(0,y-.03,-f+.62),Vector3(.3,.12,.6),TRIM.darkened(.3))
+	b.rod(Vector3(0,y-.02,-f+.9),Vector3(0,.38,a-.16),.042,TRIM.darkened(.35),6)
+	b.rod(Vector3(-.74,.4,a),Vector3(.74,.4,a),.055,RUST.darkened(.15),6)
+	b.box(Vector3(0,.39,a),Vector3(.3,.24,.3),RUST.darkened(.2))
+	b.rod(Vector3(.29,y-.05,-f+.3),Vector3(.29,y-.05,a-.75),.033,RUST.lightened(.12),6)
+	b.rod(Vector3(.29,y-.055,a-.95),Vector3(.29,y-.055,a-.35),.085,RUST.lightened(.05),8)
+	b.rod(Vector3(.36,y-.03,a+.2),Vector3(.44,y-.02,m.rear+.05),.033,RUST.lightened(.12),6)
+	b.box(Vector3(-.22,y-.045,a+.5),Vector3(.62,.12,.42),UNDER.lightened(.12))
 
 # Floor, front seats and wheel: seen while a door stands open.
 func cabin(b,door:Array,half:float):
@@ -356,6 +382,12 @@ func dress(col:Color,dust:float,low:Array,bare:=[]):
 	sag=low
 	for i in 4:wheels[i][0].visible=bare.is_empty() or not bare[i]
 
+# Stands there lying on its side or roof.
+func lay(p:Vector2,yaw:float,angle:float):
+	pose(p,yaw,0.,0.,0.,0.,.01,true)
+	springs.spill.lay(p,yaw,angle)
+	pose(p,yaw,0.,0.,0.,0.,.001,false,0.,0.,false,springs)
+
 # from: the springs of the sim; without them the car stands or rolls on its own.
 var springs=preload("res://drive/springs.gd").new()
 func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:float,instant:=false,powder:=0.,wheelspin:=0.,locked:=false,from=null):
@@ -367,18 +399,28 @@ func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:flo
 	for i in 4:marks[i]=p+axles[i].rotated(yaw)
 	tilt=s.tilt
 	roll=s.roll
-	position=Vector3(p.x,s.y,p.y)
+	var stand=s.y
+	body.position=Vector3.ZERO
+	var spilt=s.spill.over()
+	if spilt:
+		# It turns round its weight, which is where the sim has it.
+		tilt=s.spill.tilt
+		roll=s.spill.roll
+		stand=L.y(p)
+		body.position=Vector3(sin(roll)*s.spill.tall,s.spill.high-cos(roll)*s.spill.tall-stand,0.)
+	position=Vector3(p.x,stand,p.y)
 	rotation.y=-yaw
 	body.rotation=Vector3(tilt,0,roll)
 	# The shadow under it lies on the ground, whatever the body does.
 	var ground=(s.ground[0]+s.ground[1]+s.ground[2]+s.ground[3])*.25
 	contact.rotation=Vector3(atan((s.ground[0]+s.ground[2]-s.ground[1]-s.ground[3])/(2.*(axles[1].y-axles[0].y))),0,atan((s.ground[2]+s.ground[3]-s.ground[0]-s.ground[1])/(4.*axles[2].x)))
 	contact.position.y=ground-s.y+.075
+	contact.visible=not spilt or cos(roll)>.88
 	spin=fmod(spin-v*dt/.415,TAU)
 	if not locked:rear_spin=fmod(rear_spin-(v+signf(v)*wheelspin*4.)*dt/.415,TAU)
 	for i in 4:
 		# A wheel moves in its arch and nowhere else.
-		wheels[i][0].position=body.basis*Vector3(axles[i].x,s.travel[i]+.417,axles[i].y)
+		wheels[i][0].position=body.position+body.basis*Vector3(axles[i].x,(-s.DOWN*.8 if spilt else s.travel[i])+.417,axles[i].y)
 		wheels[i][0].rotation.y=-steer*lerpf(.49,.295,smoothstep(3.,15.,absf(v))) if i%2==0 else 0.
 		wheels[i][0].rotation.y+=panels.toe[i]
 		wheels[i][0].rotation.z=roll+panels.toe[i]*.75

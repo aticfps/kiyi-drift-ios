@@ -14,6 +14,8 @@ const DOWN:=.13
 # How far it leans over from the ground before it is held back.
 const LEAN:=.3
 
+# What it does once it has left its wheels.
+var spill=preload("res://drive/tumble.gd").new()
 var wheels:=[Vector2.ZERO,Vector2.ZERO,Vector2.ZERO,Vector2.ZERO]
 var share:=[.25,.25,.25,.25]
 var stiff:=114.
@@ -60,6 +62,7 @@ func fit(m:Dictionary):
 	tall=m.cg
 	pitch_mass=m.fore*m.aft*.92
 	roll_mass=m.track*m.track*.62
+	spill.fit(m)
 
 # At rest on the ground as it is.
 func settle(p:Vector2,yaw:float):
@@ -78,6 +81,7 @@ func settle(p:Vector2,yaw:float):
 	for i in 4:
 		travel[i]=clampf(ground[i]-over(i),-DOWN,UP)
 		load[i]=1.
+	spill.clear()
 	fresh=false
 	young=true
 	clear=0.
@@ -158,7 +162,7 @@ func step(dt:float,p:Vector2,yaw:float,speed:float,acc:Vector2,wobble:=0.):
 			rise+=rate/give
 			tilt_rate-=rate/give*w.y/pitch_mass
 			roll_rate+=rate/give*w.x/roll_mass
-	# Far over on its side it comes back: this game has no cars on their roofs.
+	# A little way over it comes back; what takes it farther is in tip().
 	var lean=roll-atan((ground[2]+ground[3]-ground[0]-ground[1])/(4.*wheels[2].x))
 	if absf(lean)>LEAN:
 		if lean*roll_rate>0.:roll_rate*=exp(-14.*dt)
@@ -173,6 +177,28 @@ func step(dt:float,p:Vector2,yaw:float,speed:float,acc:Vector2,wobble:=0.):
 		load[i]=mean_load[i]/(share[i]*G)
 		last[i]=ground[i]
 	clear=maxf(clear,0.)
+
+# Turned over the wheels of one side this fast: over it goes, or it only heaves and drops
+# back. True when it goes.
+func tip(spin:float)->bool:
+	if spill.over():return false
+	var lean=(roll-atan((ground[2]+ground[3]-ground[0]-ground[1])/(4.*wheels[2].x)))*signf(spin)
+	if absf(spin)+maxf(0.,roll_rate*signf(spin))*.4<spill.needed(lean):
+		if absf(spin)>.5:roll_rate+=spin*.55
+		return false
+	return true
+
+# Back from its side or roof onto the wheels.
+func land(p:Vector2,yaw:float):
+	var lean=wrapf(spill.roll,-PI,PI)
+	var spin=spill.rate
+	var up=spill.rise
+	var at=spill.high-cos(lean)*tall
+	settle(p,yaw)
+	roll=lean
+	roll_rate=clampf(spin,-2.,2.)
+	rise=clampf(up,-2.,2.)
+	y=clampf(at,y-UP*.8,y+.3)
 
 # How much of the weight is on the ground at all.
 func held()->float:

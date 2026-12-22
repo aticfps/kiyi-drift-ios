@@ -488,8 +488,10 @@ func _physics_process(dt):
 		if grace<=0:drift_length=0.
 	car.pose(sim.p,sim.yaw,sim.steering,sim.forward_speed,sim.longitudinal,sim.side_acc,dt,false,sim.powder,sim.spin,braking,sim.springs)
 	if sim.burst>=0:blow_out(sim.burst)
+	if sim.springs.spill.over():rolling(dt)
 	if sim.landed>3.5:shake=maxf(shake,.05*minf(sim.landed-2.5,4.))
-	if sim.frost>.01 and not sim.flying:
+	if sim.springs.spill.over():pass
+	elif sim.frost>.01 and not sim.flying:
 		sim.pack.print_wheels(car.marks,sim.slip,L.snow_depth(sim.p,climate.depth))
 	elif not sim.flying and L.ground_kind(sim.p)==L.GRASS:
 		# Wheels lay the grass flat.
@@ -508,6 +510,42 @@ func _physics_process(dt):
 	if preview and "trace" in args and Engine.get_physics_frames()%60==0:
 		print("%.2f | %6.2f,%6.2f | %.2f speed %.1f angle %.2f slip %.2f" % [sim.elapsed,sim.p.x,sim.p.y,L.dist(sim.p),sim.v.length(),sim.yaw,sim.slip])
 	
+
+# On its side, on its roof: every corner that comes down is heard, seen and felt.
+var scrape:=0.
+func rolling(dt:float):
+	var o=sim.springs.spill
+	scrape-=dt
+	if o.blow>1.4:
+		var hard=clampf((o.blow*o.blow-2.)/45.,0.,1.)
+		# Not always the same place along the car: where it is in its turn decides.
+		var along=lerpf(car.Makes.KINDS[car.kind].seams[1],car.Makes.KINDS[car.kind].seams[2],.5+.5*sin(o.turned*17.+o.time*5.)) if o.spot.y>1.2 else 1.5*sin(o.turned*11.+o.time*3.)
+		car.panels.bash(Vector3(o.spot.x,o.spot.y,along),.12+.4*hard)
+		fx.collide(4.5+o.blow*1.5,0.,"solid")
+		shake=maxf(shake,.05+.16*hard)
+		var at=Vector2(0.,along).rotated(sim.yaw)
+		scatter_parts(L.xyz(sim.p+at,.25),2+int(hard*9.))
+		if hard>.25 and o.spot.y>1.2 and scrape<=0.:fx.play_sound("shards",.25,.95)
+		if life.on:life.jolted(clampf(o.blow*o.blow/62.,0.,1.))
+	if o.rub>2.5 and scrape<=0.:
+		scrape=.32
+		fx.layer("grind",.1+.2*smoothstep(2.,12.,o.rub),randf_range(.85,1.05))
+		if L.ground_kind(sim.p)!=L.GRASS and sim.frost<.3:scatter_parts(L.xyz(sim.p,.1),2)
+	if o.lies and life.on:life.cars.toppled()
+
+# Back on its wheels, with a groan and a thud.
+func set_right():
+	if not sim.springs.spill.lies:return
+	sim.set_right()
+	fx.play_sound("grind",.2,.7)
+
+func settle_car(dt:float):
+	if not sim.springs.spill.righting>0.:return
+	sim.step(dt,0.,0.,true)
+	car.pose(sim.p,sim.yaw,0.,0.,0.,0.,dt,false,0.,0.,true,sim.springs)
+	if not sim.springs.spill.over():
+		fx.play_sound("panel",.4,.8)
+		dust.settle(sim.p)
 
 # A tyre goes: a bang, rags of rubber, and the car limps from here on.
 func blow_out(i:int):
@@ -1038,7 +1076,11 @@ func on_action(what:String):
 		"leave":
 			if can_walk():change_seat(false)
 		"board":
-			if walker.active and walker.can_board():change_seat(true)
+			if walker.active and walker.can_board():
+				if sim.springs.spill.over():set_right()
+				else:change_seat(true)
+		"right":
+			if not walker.active and not life.on:set_right()
 		"maker":
 			life.person.clear()
 			paused=true
@@ -1231,6 +1273,7 @@ func step_on_foot(dt):
 		move=keys.limit_length(1.)
 		quick=not Input.is_key_pressed(KEY_SHIFT)
 	walker.weather(dt,self)
+	settle_car(dt)
 	if life.on:life.step(dt,move,quick)
 	else:
 		walker.step(dt,self,move,quick)

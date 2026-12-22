@@ -46,7 +46,9 @@ func run(tree:SceneTree):
 	towing()
 	caught()
 	kept()
+	toppled()
 	back_to_free()
+	set_right()
 	for name in [FILE,FILE+".old"]:DirAccess.remove_absolute(name)
 	print("Played garage ",Time.get_ticks_msec()-t0," ms")
 	g.hud=null
@@ -348,6 +350,92 @@ func kept():
 	s.cars.unpack(data)
 	s.feel()
 	t.test(not tow.tied() and s.cars.list.size()==2 and g.car.kind=="coupe","cars of old lives are still what they were")
+
+# Caught by the wheels at this much sideways: [how it lies, turned, damage, seconds].
+func thrown(kind:String,p:Vector2,side:float)->Array:
+	var sim=Handling.new()
+	sim.make(kind)
+	sim.reset(p,0.)
+	for i in 30:sim.step(1./120.,0.,0.,false)
+	sim.v=Vector2(side,-6.)
+	var o=sim.springs.spill
+	var spin=-o.caught(side)
+	if not sim.springs.tip(spin):
+		for i in 200:sim.step(1./120.,0.,0.,false)
+		return [0,0.,sim.damage,0.]
+	sim.go_over(Vector2.RIGHT,spin)
+	var most=0.
+	for i in 1300:
+		sim.step(1./120.,0.,0.,false)
+		most=maxf(most,o.turned)
+		if not o.on:return [o.how(),maxf(most,absf(o.roll)/TAU),sim.damage,i/120.]
+	return [-1,most,sim.damage,11.]
+
+# Over on its side, on its roof, right round: from how fast it was, not from a die.
+func toppled():
+	var flat=L.find(Vector2(700,700),6.,300,func(q):return L.slope(q).length()<.02 and L.dist(q)>60. and absf(L.road_at(q)[0])>40. and L.ground_kind(q)==L.GRASS)
+	var ways=[]
+	for i in 24:ways.append(thrown("coupe",flat,5.+.5*i))
+	var ends=[0,0,0]
+	for w in ways:
+		if w[1]>0. and w[0]>=0:ends[w[0]]+=1
+	var turns=[ways.slice(6,12),ways.slice(18,24)].map(func(l):return l.reduce(func(a,b):return a+b[1],0.)/6.)
+	print("Caught sideways at 5 to 16.5 m/s: %d stay on their wheels; wheels, side, roof in the end %s; turns %s"%[ways.filter(func(w):return w[1]==0.).size(),ends,turns])
+	t.test(ways.slice(0,4).all(func(w):return w[1]==0. and w[2]==0.) and ways.slice(6).all(func(w):return w[1]>.1),"slow it only heaves, faster it goes over")
+	t.test(ends.all(func(n):return n>0) and turns[1]>turns[0],"on its side, on its roof or right round, farther the faster it was")
+	t.test(ways.all(func(w):return w[0]>=0 and w[3]<10.) and ways.filter(func(w):return w[0]==2).all(func(w):return w[2]>.02),"it always comes to rest, and the roof costs metal")
+	t.test(thrown("van",flat,6.)[0]>0 and thrown("coupe",flat,6.)[0]==0,"a tall van goes over where a low car does not")
+	# In a life: nobody drives it until it stands again.
+	stand(flat+Vector2(3.,0.))
+	alone([whole("coupe",flat,0.)])
+	var c=s.cars.list[0]
+	g.board_car(c)
+	c.on=true
+	g.sim.power=1.
+	g.sim.v=Vector2.RIGHT.rotated(g.sim.yaw)*8.
+	g.sim.go_over(Vector2.RIGHT.rotated(g.sim.yaw),-g.sim.springs.spill.caught(8.))
+	var health=s.body.health
+	for i in 900:
+		g._physics_process(1./120.)
+		if g.sim.springs.spill.lies:break
+	g._physics_process(1./120.)
+	var lies=g.sim.springs.spill.lies
+	t.test(lies and not c.on and s.body.health<=health and absf(g.car.body.rotation.z)>.9,"it lies there and the engine has stopped")
+	var y=0.
+	for q in g.sim.springs.spill.points:y=minf(y,(g.car.body.position+g.car.body.basis*Vector3(q[0].x,q[0].y,0.)).y)
+	t.test(y>-.12 and g.car.body.position.y>.3,"on the ground, not in it")
+	s.cars.turn_key()
+	t.test(not c.on,"and does not start like that")
+	g.change_seat(false)
+	t.test(absf(c.get("roll",0.))>.9,"how it lies is remembered")
+	stand(c.p+Vector2(1.9,0.).rotated(c.yaw))
+	s.cars.unpack(bytes_to_var(var_to_bytes(s.cars.pack())))
+	s.feel()
+	c=s.cars.list[0]
+	s.bag=[]
+	s.feel()
+	t.test(absf(g.car.body.rotation.z)>.9 and by.find_offer(s,"board")<0 and by.find_offer(s,"bonnet")<0 and by.find_offer(s,"boot")>=0,"loaded again it still lies there, and only the boot can be opened")
+	by.take_offer(g,h,"mechanic")
+	t.test(s.doing.is_empty() and c.has("roll"),"bare hands do not lift it")
+	s.bag=[Items.make("crowbar")]
+	s.feel()
+	by.take_offer(g,h,"mechanic")
+	for i in 300:g._physics_process(1./120.)
+	s.feel()
+	t.test(not c.has("roll") and not g.sim.springs.spill.over() and absf(g.car.body.rotation.z)<.2 and by.find_offer(s,"board")>=0,"with a crowbar it is levered back onto its wheels")
+
+# The free drive has a button for it.
+func set_right():
+	g.on_action("free")
+	for i in 20:g._physics_process(1./120.)
+	g.sim.springs.spill.lay(g.sim.p,g.sim.yaw,PI)
+	g.sim.v=Vector2.ZERO
+	g._physics_process(1./120.)
+	t.test(g.car.body.rotation.z>3. and h.at(h.right_rect().get_center())=="right","on its roof the button is there")
+	h.action.emit("right")
+	for i in 260:g._physics_process(1./120.)
+	t.test(not g.sim.springs.spill.over() and absf(g.car.body.rotation.z)<.2 and h.at(h.right_rect().get_center())!="right","and it stands again")
+	g.on_action("home")
 
 func back_to_free():
 	alone([whole("van",road,0.)])

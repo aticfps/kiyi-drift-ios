@@ -332,6 +332,9 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	hit=0.
 	landed=0.
 	burst=-1
+	if springs.spill.over():
+		tumble(dt,gas)
+		return
 	# What the springs press on the road, from the step before.
 	var c=contact
 	var on_front=clampf((springs.load[0]+springs.load[2])*.5,0.,1.7)
@@ -463,6 +466,21 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		var n=L.shore_normal(p)
 		p+=n*(-2.44-depth)
 		v-=n*minf(0.,v.dot(n))*1.08
+	against(dt,gas,f,r)
+	wounded()
+	trip(r,side)
+	if landed>7.:
+		# Hard landings bend the suspension a little everywhere.
+		var jolt=minf(.25,(landed-7.)*.04)
+		damage=minf(1.,damage+jolt*.5)
+		for i in 4:corners[i]=minf(1.,corners[i]+jolt)
+	forward_speed=v.dot(f)
+	slip=clampf((abs(side)+abs(turn)*1.26)/8.,0.,1.)
+	longitudinal=clampf((v-old_v).dot(f)/dt,-15.,12.)
+	side_acc=clampf((v-old_v).dot(r)/dt,-17.,17.)
+
+# What stands in the way of the body.
+func against(dt:float,gas:float,f:Vector2,r:Vector2):
 	struck=Vector3.ZERO
 	smashed=[]
 	broke.clear()
@@ -521,23 +539,88 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		var impulse=impact*1.23/(1.+lever*lever*.52)
 		v+=normal*impulse
 		turn=clampf(turn+lever*impulse*.52,-4.,4.)
-	if hit>3.:
-		energy=clampf((hit*hit-9.)/338.,0.,1.)
-		damage=minf(1.,damage+energy*.64)
-		engine=minf(1.,engine+energy*smoothstep(.8,2.,-point.y))
-		pull=clampf(pull+energy*point.x*.21,-.18,.18)
-		var corner=(0 if point.y<0. else 2)+(1 if point.x>0. else 0)
-		corners[corner]=minf(1.,corners[corner]+energy*.9)
-		knock_lamps()
-		# The wheel nearest to a hard blow may lose its tyre on the edge.
-		var near=(0 if point.x<0. else 2)+(1 if point.y>0. else 0)
-		if point.distance_to(springs.wheels[near])<1.05:wear(near,maxf(0.,energy-.12)*1.7)
-	if landed>7.:
-		# Hard landings bend the suspension a little everywhere.
-		var jolt=minf(.25,(landed-7.)*.04)
-		damage=minf(1.,damage+jolt*.5)
-		for i in 4:corners[i]=minf(1.,corners[i]+jolt)
+
+# What a blow does to it.
+func wounded():
+	if hit<=3.:return
+	energy=clampf((hit*hit-9.)/338.,0.,1.)
+	damage=minf(1.,damage+energy*.64)
+	engine=minf(1.,engine+energy*smoothstep(.8,2.,-point.y))
+	pull=clampf(pull+energy*point.x*.21,-.18,.18)
+	var corner=(0 if point.y<0. else 2)+(1 if point.x>0. else 0)
+	corners[corner]=minf(1.,corners[corner]+energy*.9)
+	knock_lamps()
+	# The wheel nearest to a hard blow may lose its tyre on the edge.
+	var near=(0 if point.x<0. else 2)+(1 if point.y>0. else 0)
+	if point.distance_to(springs.wheels[near])<1.05:wear(near,maxf(0.,energy-.12)*1.7)
+
+# --- Over ---------------------------------------------------------------------------------
+
+# Sideways at speed the wheels may be caught: by a kerb, by something low, by a hummock in
+# soft ground, by coming down across the way it flies. Slow, or with the weight low, it
+# only heaves.
+func trip(r:Vector2,side:float):
+	if frost>.35 or absf(side)<3. and hit<3.:return
+	var caught=0.
+	if springs.kicked>=0 and springs.kick>.055 and springs.wheels[springs.kicked].x*side>0.:caught=side*.64
+	if landed>1.6 and absf(side)>4.:caught=signf(side)*maxf(absf(caught),minf(absf(side),landed*1.1))
+	if absf(side)>8.5 and contact>.7 and clod(p+r*signf(side)*track):caught=signf(side)*maxf(absf(caught),absf(side)*.9)
+	var twist=-signf(caught)*springs.spill.caught(caught)
+	# Something low in the flank takes the sill away under the weight.
+	if hit>3. and absf(inward.x)>.7 and world!=null:
+		var top=world.tops.get(struck,9.)*.5
+		if top<springs.tall:
+			var under=signf(inward.x)*hit*1.1*(springs.tall-top+.18)/(springs.roll_mass+track*track*.6)
+			if absf(under)>absf(twist):twist=under
+	if twist!=0. and springs.tip(twist):go_over(r,twist)
+
+func go_over(r:Vector2,twist:float):
+	p+=r*springs.spill.start(springs,twist)
+	# What turned it is gone from its way.
+	var now=v.dot(r)
+	v+=r*(-twist*springs.tall-now)*.55
+	flying=false
+	airtime=0.
+
+# Soft ground is not even: now and then a clod or a root stands up in it.
+static func clod(at:Vector2)->bool:
+	var road=L.road_at(at)
+	if absf(road[0])<4.8 or L.ground_kind(at)!=L.GRASS:return false
+	return preload("res://world/surface.gd").toss(floori(at.x/2.5),floori(at.y/2.5),9)<.07
+
+func tumble(dt:float,gas:float):
+	var over=springs.spill
+	turn*=exp(-dt*(1.4 if over.on else 9.))
+	yaw=wrapf(yaw+turn*dt,-PI,PI)
+	var f=Vector2.UP.rotated(yaw)
+	var r=Vector2.RIGHT.rotated(yaw)
+	v=over.step(dt,p,yaw,v)
+	p+=v*dt
+	gearbox(dt,gas if over.on else 0.,0.)
+	springs.load=[0.,0.,0.,0.]
+	springs.kicked=-1
+	contact=0.
+	air=0.
+	steering=move_toward(steering,0.,dt*3.)
+	spin=0.
+	against(dt,0.,f,r)
+	wounded()
+	# Sheet metal, lamps and the engine under it all get their share.
+	if over.blow>1.4:
+		var much=clampf((over.blow*over.blow-2.)/70.,0.,.5)
+		damage=minf(1.,damage+much*.5)
+		engine=minf(1.,engine+much*.22)
+		var at=0 if over.spot.x<0. else 1
+		for i in [at,at+2]:corners[i]=minf(1.,corners[i]+much*.4)
+		if much>.12 and lamps[at]>.25:lamps[at]=maxf(.26,lamps[at]-much)
 	forward_speed=v.dot(f)
-	slip=clampf((abs(side)+abs(turn)*1.26)/8.,0.,1.)
-	longitudinal=clampf((v-old_v).dot(f)/dt,-15.,12.)
-	side_acc=clampf((v-old_v).dot(r)/dt,-17.,17.)
+	slip=0.
+	longitudinal=0.
+	side_acc=0.
+	if over.upright():
+		p+=r*sin(wrapf(over.roll,-PI,PI))*springs.tall
+		springs.land(p,yaw)
+		contact=1.
+
+# Puts it on its wheels again, by hand or with a lever.
+func set_right():springs.spill.turn_back()

@@ -100,6 +100,10 @@ func positions():
 func exit_rect():
 	return Rect2(size.x-137,22,76,42)
 
+# Sets a car that lies on its side or roof back on its wheels.
+func right_rect():
+	return Rect2(size.x*.5-76,84,152,46)
+
 # Starts and stops the engine of a car in survival.
 func key_rect():
 	return Rect2(size.x-221,22,76,42)
@@ -143,6 +147,7 @@ func at(p):
 		if has_fog() and fog_rect().grow(3).has_point(p):return "fog"
 		if game.life.creative.on and wand_rect().grow(4).has_point(p):return "wand"
 		if game.can_walk() and exit_rect().has_point(p):return "leave"
+		if game.sim.springs.spill.lies and not game.life.on and right_rect().has_point(p):return "right"
 		if game.life.on and key_rect().has_point(p):return "key"
 		for k in positions():
 			var d=p-positions()[k]
@@ -690,6 +695,12 @@ func face():
 	draw_view()
 	if has_fog():draw_fog()
 	if game.life.creative.on:draw_wand()
+	if game.sim.springs.spill.lies:
+		var r=right_rect()
+		if game.life.on:word(r.get_center()+Vector2(0,4),"Araba devrildi. İn ve dışarıdan doğrult",13,GOLD,true)
+		else:
+			frame(r,Color(GOLD,.94),Color(1.,1.,1.,.35),23)
+			label(r.get_center()+Vector2(0,6),"DOĞRULT",17,INK,true)
 	if game.can_walk():
 		var door=exit_rect()
 		frame(door,Color(GOLD,.94),Color(1.,1.,1.,.35),21)
@@ -840,7 +851,7 @@ func foot_draw():
 		draw_colored_polygon(tip,GOLD)
 		car_icon(clamped,GOLD,.85)
 		word(clamped+Vector2(0,33),"%d m"%roundi(a.car_pos.distance_to(a.hero.p)),11,WHITE,true)
-	if a.can_board():act(Vector2(size.x-119,size.y-89),"BİN","",func(p):car_icon(p,TEAL))
+	if a.can_board():act(Vector2(size.x-119,size.y-89),"DOĞRULT" if game.sim.springs.spill.over() else "BİN","",func(p):car_icon(p,TEAL))
 
 func draw_stick():
 	var held=stick_id>=0
