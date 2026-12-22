@@ -29,6 +29,8 @@ const MANY:=150
 
 var world
 var climate
+# How burnt a place is (life/blaze.gd); null in free driving.
+var burnt=null
 var plants=[]
 var fruits=[]
 # chunk -> {number: day it was taken}
@@ -385,6 +387,7 @@ func refresh(p:Vector2,force:=false):
 			var left=ripe(kind,day) and not gone(k,n,kind,day)
 			var bush=kind in [BRAMBLE,HIPS,SPRING]
 			if not left and not bush:continue
+			if burnt!=null and not kind in [SPRING,STONE,FLINT] and burnt.call(f[1])>.3:continue
 			if buried(kind,n,climate.snow_over(f[4])):continue
 			if counts[kind]>=MANY:continue
 			var at=Transform3D(Basis(Vector3.UP,f[2]).scaled(Vector3.ONE*f[3]),Vector3(f[1].x,f[5],f[1].y))

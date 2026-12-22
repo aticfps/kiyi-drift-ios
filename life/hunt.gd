@@ -7,10 +7,10 @@ const Beasts=preload("res://life/beasts.gd")
 const Batch=preload("res://world/batch.gd")
 const Fight=preload("res://life/fight.gd")
 # speed: m/s at full draw. draw: seconds to get there. far: metres it is any use.
-const ARMS:={"bow":{"speed":38.,"draw":1.1,"harm":.95,"far":32.},"spear":{"speed":15.,"draw":.7,"harm":1.35,"far":13.},"sling":{"speed":30.,"draw":.8,"harm":.42,"far":24.},"pistol":{"draw":.7,"far":30.},"shotgun":{"draw":.8,"far":22.}}
+const ARMS:={"bow":{"speed":38.,"draw":1.1,"harm":.95,"far":32.},"spear":{"speed":15.,"draw":.7,"harm":1.35,"far":13.},"sling":{"speed":30.,"draw":.8,"harm":.42,"far":24.},"molotov":{"speed":12.,"draw":.6,"harm":.2,"far":13.},"pistol":{"draw":.7,"far":30.},"shotgun":{"draw":.8,"far":22.}}
 const AMMO:=["iron_arrow","fletched","arrow"]
 # What flies from each.
-const SHOT:={"bow":"arrow","spear":"spear","sling":"stone"}
+const SHOT:={"bow":"arrow","spear":"spear","sling":"stone","molotov":"molotov"}
 const MANY:=40
 const SNARE:=.85
 
@@ -39,12 +39,16 @@ func setup(to):
 	# They belong here, not to the herds.
 	for m in life.wild.get_children().slice(-KINDS.size()):m.reparent(self,false)
 
-const KINDS:=["arrow","spear","snare","basket","stone","alarm"]
+const KINDS:=["arrow","spear","snare","basket","stone","alarm","molotov"]
 static func model(id:String):
 	var b=Batch.new()
 	b.chill=-1.
 	b.tag=Vector2(5.,.2)
 	match id:
+		"molotov":
+			b.rod(Vector3(0,-.1,0),Vector3(0,.08,0),.045,Color("7fa08a"),6,.04)
+			b.rod(Vector3(0,.08,0),Vector3(0,.16,0),.018,Color("7fa08a"),5,.018)
+			b.rod(Vector3(0,.16,0),Vector3(0,.26,.03),.03,Color("ffb347"),5,.01)
 		"arrow":
 			b.rod(Vector3(0,0,.38),Vector3(0,0,-.38),.011,Color("a98a5a"),4,.009)
 			b.rod(Vector3(0,0,-.38),Vector3(0,0,-.47),.022,Color("4b555d"),4,.002)
@@ -124,6 +128,7 @@ func take_up(id:String):
 
 func ammo()->String:
 	if arm=="spear":return "spear" if life.has("spear") else ""
+	if arm=="molotov":return arm if life.has(arm) else ""
 	if arm=="sling":return "stone" if life.has("stone") else ""
 	for id in AMMO:
 		if life.has(id):return id
@@ -133,13 +138,14 @@ func ammo()->String:
 func look()->String:
 	if Fight.HAND.has(arm) and life.has(arm):return arm
 	if Fight.GUN.has(arm) and life.has(arm):return arm+("_up" if aiming or life.fight.rest>0. else "")
+	if arm=="molotov" and life.has(arm):return arm+("_up" if aiming and pull>.2 else "")
 	if arm=="sling" and life.has("sling"):return "sling_up" if aiming and pull>.2 else "sling"
 	if arm=="bow":return "bow%d"%(roundi(pull*3.) if aiming and ammo()!="" else 0)
 	if arm=="spear" and life.has("spear"):return "spear_up" if aiming and pull>.25 else "spear"
 	return ""
 
 func ready()->bool:
-	return arm!="" and life.has(arm) and life.home.is_empty() and (not life.house.inside or not arm in ["bow","spear","sling"]) and life.over=="" and not life.body.asleep and life.doing.is_empty() and life.angling.stage=="" and not life.swimming
+	return arm!="" and life.has(arm) and life.home.is_empty() and (not life.house.inside or not arm in ["bow","spear","sling","molotov"]) and life.over=="" and not life.body.asleep and life.doing.is_empty() and life.angling.stage=="" and not life.swimming
 
 func hold():
 	if not ready():return
@@ -309,6 +315,14 @@ func fly(f:Dictionary,dt:float):
 		f.v.y-=9.8*dt/n
 		var to=from+f.v*dt/n
 		var foe=life.fight.met(from,to)
+		if f.id=="molotov":
+			var at=Vector2(to.x,to.z)
+			if not foe.is_empty() or to.y<=L.y(at)+.1 or f.age>4. or f.solids.any(func(o):return to.y<L.y(at)+2.4 and at.distance_squared_to(Vector2(o.x,o.y))<o.z*o.z):
+				flying.erase(f)
+				life.blaze.splash(at)
+				return
+			f.p=to
+			continue
 		if not foe.is_empty():
 			flying.erase(f)
 			game.fx.play_sound("hack",.6)

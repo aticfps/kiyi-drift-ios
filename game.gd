@@ -500,7 +500,7 @@ func _process(dt):
 	var near=1.-smoothstep(2.,43.,L.dist(here()))
 	# Walls keep some of it out.
 	var muffled=.4 if life.hidden() else (1.-.55*life.indoors if life.on else 1.)
-	crackle.volume_db=linear_to_db(maxf(.00001,life.fire_near()*.8*muffled))
+	crackle.volume_db=linear_to_db(maxf(.00001,maxf(life.fire_near()*.8,life.blaze.loud(here())*1.5 if life.on else 0.)*muffled))
 	rainfall.stream_paused=weather.rain<.005
 	rainfall.volume_db=linear_to_db(.00001+.49*weather.rain*muffled)
 	wind.volume_db=linear_to_db(.00001+muffled*minf(1.1,.29*weather.gust+.59*maxf(smoothstep(12.,55.,aim.y),smoothstep(6.,-6.,climate.air_at(felt_chill)))))

@@ -63,6 +63,9 @@ var undead=Undead.new()
 var fight=Fight.new()
 # Others who are still alive.
 var folk=preload("res://life/folk.gd").new()
+# Fire that got away, and what comes from outside.
+var blaze=preload("res://life/blaze.gd").new()
+var events=preload("res://life/events.gd").new()
 # Beds, seeds and harvests.
 var farm=Farm.new()
 # Hens and sheep of one's own.
@@ -128,6 +131,7 @@ func setup(to):
 	fires.setup(game)
 	add_child(forage)
 	forage.setup(game)
+	forage.burnt=blaze.burnt
 	add_child(shelters)
 	shelters.setup(game)
 	add_child(works)
@@ -138,7 +142,7 @@ func setup(to):
 	house.setup(self)
 	add_child(cars)
 	cars.setup(self)
-	for part in [wild,hunt,angling,larder,undead,folk,farm,stock,power,story,stations]:
+	for part in [wild,hunt,angling,larder,undead,folk,farm,stock,power,story,stations,blaze,events]:
 		add_child(part)
 		part.setup(self)
 	fight.setup(self)
@@ -160,11 +164,11 @@ func warm(aim:Vector3):
 		m.visible_instance_count=1
 	works.warm(aim)
 	builds.warm(aim)
-	for part in [wild,hunt,angling,undead,power]:part.warm(aim)
+	for part in [wild,hunt,angling,undead,power,blaze,events]:part.warm(aim)
 
 func cool():
 	builds.cool()
-	for part in [wild,hunt,angling,undead,power]:part.cool()
+	for part in [wild,hunt,angling,undead,power,blaze,events]:part.cool()
 	if on:
 		wild.show()
 		hunt.show()
@@ -276,7 +280,7 @@ func blank():
 	builds.clear()
 	house.clear()
 	cars.clear()
-	for part in [wild,hunt,angling,larder,undead,folk,fight,skills,lesson,mind,stock,power,story,stations]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,folk,blaze,events,fight,skills,lesson,mind,stock,power,story,stations]:part.clear()
 	upstairs=-1
 
 func leave():
@@ -293,7 +297,7 @@ func leave():
 	builds.clear()
 	house.clear()
 	cars.leave()
-	for part in [wild,hunt,angling,larder,undead,folk,fight,stock,power,story]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,folk,blaze,events,fight,stock,power,story]:part.clear()
 	swimming=false
 	game.walker.reach=.5
 	game.walker.swims=false
@@ -479,7 +483,7 @@ func lasted()->String:
 func pack()->Dictionary:
 	forage.prune()
 	return {"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"home":home,"body":body.pack(),"bag":bag,
-		"fires":fires.list.filter(func(f):return not f.has("camp")),"folk":folk.pack(),"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,
+		"fires":fires.list.filter(func(f):return not f.has("camp")),"folk":folk.pack(),"blaze":blaze.pack(),"events":events.pack(),"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,"wick":wick,
 		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1}
 
@@ -518,6 +522,8 @@ func unpack(from:Dictionary):
 	if from.has("skills") and not from.skills.has("made"):credit()
 	person.unpack(from.get("person",{}))
 	folk.unpack(from.get("folk",{}))
+	blaze.unpack(from.get("blaze",{}))
+	events.unpack(from.get("events",{}))
 	known()
 	mind.unpack(from.get("mind",{}))
 	lesson.unpack(from.get("lesson",-1))
@@ -593,7 +599,7 @@ func around()->Dictionary:
 	e.rain=w.rain*(1.-.4*canopy)
 	e.snow=w.snowfall*(1.-.3*canopy)
 	e.sun=clampf(c.sun*1.5,0.,1.)*(1.-.9*c.cloud)*(1.-.75*canopy)
-	e.fire=fires.warmth(here())
+	e.fire=fires.warmth(here())+blaze.warmth(here())
 	# Nobody sits closer than is pleasant, unless there are clothes to dry.
 	if body.asleep or resting:e.fire=minf(e.fire,maxf(0.,28.-7.*body.warmth()-e.air)+12.*body.wetness())
 	# Bare ground draws the warmth out of a sleeper.
@@ -875,7 +881,9 @@ func find_offers()->Array:
 			out.append(offer("drink","İÇ","Pınar","spring"))
 			if vessel() or Items.count(bag,"dirty_water")>0 or room_in_bucket():out.append(offer("fill","DOLDUR","Şişe","spring"))
 		else:out.append(offer("pick","TOPLA",Forage.WHAT[f[0]].name,f))
+	out.append_array(blaze.offers(p))
 	out.append_array(folk.offers(p))
+	out.append_array(events.offers(p))
 	out.append_array(story.offers(p))
 	out.append_array(hunt.offers(p))
 	out.append_array(house.offers(p))
@@ -909,6 +917,7 @@ func find_offers()->Array:
 		if place[0]=="car":out.append(offer("bonnet","KAPUT","Parça sök",cars.wreck_of(place)))
 		if place[0]=="station" and cars.can_pump():out.append(offer("mechanic","YAKIT ÇEK","Yer altı deposu",{"act":"off","part":"tank","place":place}))
 	out.append_array(water_offers(p))
+	out.append_array(blaze.late_offers(p))
 	var told=wild.read_ground(p)
 	if told!="":out.insert(mini(out.size(),1 if told.begins_with("Kan") else 3),offer("tell","İZE BAK",told.get_slice(",",0).get_slice(":",0),told))
 	return out
@@ -1149,7 +1158,7 @@ func list_crafts()->Array:
 
 # Seconds and pose of each piece of work.
 const WORK:={"vault":[1.5,""],"smash":[1.1,""],"shards":[2.6,""],"curtain":[2.6,""],"nailup":[3.6,""],"unboard":[3.,""],"frisk":[2.6,"kneel"],"fix":[7.,""],"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
-	"search":[4.,""],"force":[5.,""],"boil":[10.,"kneel"],"tea":[9.,"kneel"],"roast":[7.,"kneel"],"broth":[9.,"kneel"],"boil_salt":[10.,"kneel"],"stew":[11.,"kneel"],"bake":[8.,"kneel"],"water":[2.4,""],"pour":[1.8,""],"grab":[.9,"kneel"],"noose":[1.4,""],"slay":[2.4,"kneel"],"fodder":[2.,""],"pull":[1.5,""],"refuel":[2.6,"kneel"],"cell":[2.4,"kneel"],"eggs":[1.8,"kneel"],"muck":[3.,""],"salt":[5.,"kneel"],
+	"search":[4.,""],"force":[5.,""],"boil":[10.,"kneel"],"tea":[9.,"kneel"],"roast":[7.,"kneel"],"broth":[9.,"kneel"],"boil_salt":[10.,"kneel"],"stew":[11.,"kneel"],"bake":[8.,"kneel"],"water":[2.4,""],"pour":[1.8,""],"quench":[1.3,""],"smother":[2.,""],"stamp":[2.8,""],"alight":[1.6,"kneel"],"unpack":[3.,"kneel"],"grab":[.9,"kneel"],"noose":[1.4,""],"slay":[2.4,"kneel"],"fodder":[2.,""],"pull":[1.5,""],"refuel":[2.6,"kneel"],"cell":[2.4,"kneel"],"eggs":[1.8,"kneel"],"muck":[3.,""],"salt":[5.,"kneel"],
 	"hang":[4.,""],"unhang":[3.,""],"unrack":[4.,""],"empty":[1.6,"kneel"],"unset":[2.,"kneel"],"pluck":[.6,""],"trap":[4.,"kneel"],"dressing":[8.,"kneel"],
 	"tune":[2.6,""],"call":[3.,""],"aboard":[1.6,""],"stay":[1.2,""],"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"wash":[3.,"kneel"],"clean":[2.4,""],"poultice":[3.2,""],"oil":[2.6,""],"splint":[5.,"kneel"],"charge":[5.,"kneel"],"uncharge":[3.4,"kneel"],"rake":[2.6,"kneel"],"wrap":[3.6,""],"tear":[2.4,""]}
 
@@ -1448,6 +1457,8 @@ func finish():
 		"bake":say("%d bazlama"%larder.bake(),6.)
 		"water":farm.water(arg)
 		"pour":farm.pour(arg)
+		"quench","smother","stamp","alight":blaze.finish(what,arg)
+		"unpack":events.unpack_crate(arg)
 		"pull","refuel","cell":power.call(what,arg)
 		"tune":story.listen(arg)
 		"call":story.call_out()
@@ -2106,6 +2117,9 @@ func step(dt:float,stick:Vector2,quick:bool):
 	if over!="":return
 	folk.step(dt)
 	if over!="":return
+	blaze.step(dt)
+	if over!="":return
+	events.step(dt)
 	hunt.step(dt)
 	fight.step(dt)
 	mind.feel(dt)
@@ -2201,6 +2215,7 @@ func feel():
 	game.walker.extra.append_array(larder.discs())
 	game.walker.extra.append_array(story.discs(here()))
 	game.walker.extra.append_array(folk.discs(here()))
+	game.walker.extra.append_array(events.discs(here()))
 	dry=0. if up_high() else (1. if house.inside else builds.cover_at(here()))
 	var walls=builds.room_at(here())
 	indoors=0. if walls.is_empty() or up_high() else walls.closed*walls.roofed
@@ -2225,6 +2240,8 @@ func live(h:float):
 	wild.night(h)
 	undead.hours(h)
 	folk.hours(h)
+	blaze.hours(h)
+	events.hours(h)
 	mind.hours(h)
 	if body.asleep:body.rest(h*mind.slumber(),bed())
 	for e in body.tick(h,around(),watts()):
@@ -2319,6 +2336,8 @@ func draw(dt:float):
 	hunt.draw()
 	undead.draw(dt)
 	folk.draw(dt)
+	blaze.draw(dt)
+	events.draw(dt)
 	angling.draw()
 	var marks=PackedVector4Array()
 	marks.resize(6)

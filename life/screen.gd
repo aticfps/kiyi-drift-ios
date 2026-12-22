@@ -117,7 +117,7 @@ func arm_name()->String:
 	var id=life.hunt.arm
 	for table in [life.fight.HAND,life.fight.GUN]:
 		if table.has(id):return table[id].word
-	return {"":"SİLAH AL","bow":"YAY","spear":"MIZRAK","sling":"SAPAN"}[id]
+	return {"":"SİLAH AL","bow":"YAY","spear":"MIZRAK","sling":"SAPAN","molotov":"ŞİŞE"}[id]
 # Pushes the dead away, or treads on one that lies there.
 func shove_at()->Vector2:
 	return Vector2(hud.size.x-141,hud.size.y-168)
@@ -192,7 +192,7 @@ const WOUND={"scratch":"çizik","cut":"kesik","deep":"derin yara","burn":"yanık
 const GOOD:={"bark":"deri sepiler","willow_bark":"kaynatınca ağrı keser","resin":"zift olur","pitch":"yapıştırır, su geçirmez","reed":"şapka, yağmurluk ve çatı olur","nettle":"ip, iplik ve çorba olur","yarrow":"ezince kanı durdurur","wort":"yağı yanığa iyi gelir","thyme":"çayı öksürüğü yumuşatır",
 	"thread":"dikiş ve yama ister","cloth":"giysi ve çanta dikilir","scraped":"sepi teknesine girer, sırım olur","leather":"ayakkabı, ceket, çanta ve körük olur","lace":"ipten sıkı bağlar","plank":"duvar olur","nail":"tahta çakar","scrap":"demirci ocağında dövülür","can":"beşi bir hurda, üçü alarm olur",
 	"coal":"zift ve demirci ocağı ister","ash":"sabun olur","clay_pot":"su kaynatır, yemek pişirir","clay_jug":"bir litre su taşır","clay_jar":"turşu ve reçel saklar","clay_lamp":"iç yağıyla dolar","brick":"en sağlam duvar olur","flask":"bir litre su taşır","whetstone":"demir aleti biler","snowshoes":"yanındayken kara batmazsın",
-	"sling":"yerdeki taşı atar","iron_arrow":"derin saplanır","alarm":"zombi çarpınca uyandırır","candle":"kapalı yerde yanar","oil_lamp":"bitince yağla yeniden dolar","poultice":"kanı durdurur, yarayı temizler","wort_oil":"yanık ve yara çabuk iyileşir","splint":"burkulan bacağı sabitler","soap":"yarayı yıkarken kullanılır",
+	"sling":"yerdeki taşı atar","molotov":"atıldığı yer yanar","iron_arrow":"derin saplanır","alarm":"zombi çarpınca uyandırır","candle":"kapalı yerde yanar","oil_lamp":"bitince yağla yeniden dolar","poultice":"kanı durdurur, yarayı temizler","wort_oil":"yanık ve yara çabuk iyileşir","splint":"burkulan bacağı sabitler","soap":"yarayı yıkarken kullanılır",
 	"novel":"sıkıntıyı ve stresi alır","harmonica":"için hafifler, biraz duyulur","cards":"vakit geçirir","linden":"kaynatınca sakinleştirir","linden_tea":"sakinleştirir, uyutur","calmer":"paniği ve stresi yatıştırır",
 	"willow_tea":"ağrıyı hafifletir","thyme_tea":"soğuk algınlığını yumuşatır","rosehip_tea":"içini ısıtır","hammer":"çivi çakar, demir döver","stone_hammer":"çivi çakar, demir döver","saw":"tahta biçer","flint_saw":"tahta biçer","needle":"giysi diker, yamar","bone_needle":"giysi diker, yamar","sickle":"hasadı ve ot biçmeyi hızlandırır","fat":"mum, sabun ve kandil yağı olur"}
 # Patching and sharpening, when there is something to do.
@@ -292,7 +292,7 @@ func uses(i:Dictionary)->Array:
 	var out=[]
 	if d.has("slot"):out.append(["GİY","wear",i])
 	out.append_array(mending(i))
-	if life.fight.HAND.has(i.id) or life.fight.GUN.has(i.id) or i.id in ["bow","spear","sling"]:out.append(["ELDEN BIRAK" if life.hunt.arm==i.id else "ELİNE AL","arm",i.id])
+	if life.fight.HAND.has(i.id) or life.fight.GUN.has(i.id) or i.id in ["bow","spear","sling","molotov"]:out.append(["ELDEN BIRAK" if life.hunt.arm==i.id else "ELİNE AL","arm",i.id])
 	if i.has("full"):
 		if i.id!="sea_water":out.append(["İÇ","sip",i])
 	elif d.has("litres") and d.get("kcal",0.)<200:out.append(["İÇ" if i.id=="soda" else "YE","eat",i])

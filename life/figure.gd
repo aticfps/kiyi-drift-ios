@@ -225,6 +225,9 @@ func hold(what:String):
 		"candle","oil_lamp":
 			if what=="candle":tube([[c+Vector3(0,0,.05),.016,.016,FORE_R,FORE_R,1.],[c+Vector3(0,0,-.18),.015,.015,FORE_R,FORE_R,1.]],Color("ece0bd"),GEAR,6,Vector3.RIGHT,Vector3.UP)
 			else:tube([[c+Vector3(0,0,-.03),.04,.04,FORE_R,FORE_R,1.],[c+Vector3(0,0,-.1),.065,.065,FORE_R,FORE_R,1.],[c+Vector3(0,0,-.16),.03,.03,FORE_R,FORE_R,1.]],Color("a85f3c"),GEAR,8,Vector3.RIGHT,Vector3.UP)
+		"molotov","molotov_up":
+			tube([[c+Vector3(0,.07,0),.042,.042,FORE_R,FORE_R,1.],[c+Vector3(0,-.11,0),.045,.045,FORE_R,FORE_R,1.],[c+Vector3(0,-.17,0),.018,.018,FORE_R,FORE_R,1.],[c+Vector3(0,-.22,0),.017,.017,FORE_R,FORE_R,1.]],Color("7fa08a"),GEAR,7)
+			box(c+Vector3(0,-.26,0),Vector3(.045,.08,.045),Color("ffb347"),GEAR,FORE_R)
 		"sling","sling_up":
 			var end=Vector3(0,-.5,0) if what=="sling" else Vector3(0,.12,-.46)
 			for s in [-.014,.014]:tube([[c+Vector3(s,0,0),.005,.005,FORE_R,FORE_R,1.],[c+end+Vector3(s,0,0),.005,.005,FORE_R,FORE_R,1.]],Color("6d4a30"),GEAR,3,Vector3.RIGHT,Vector3.BACK)

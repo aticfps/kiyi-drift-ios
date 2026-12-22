@@ -169,7 +169,7 @@ func draw(dt:float,game):
 		if not flame.visible:continue
 		show_flame(flame,f.heat if f.lit else 0.,clampf(.35+.7*f.damp+.5*(1.-f.heat),0.,1.)*(1. if f.lit else .6),sun,game)
 
-func show_flame(node:MeshInstance3D,heat:float,smoke:float,daylight:Vector3,game):
+func show_flame(node:GeometryInstance3D,heat:float,smoke:float,daylight:Vector3,game):
 	var m=node.material_override
 	m.set_shader_parameter("clock",clock)
 	m.set_shader_parameter("heat",heat)

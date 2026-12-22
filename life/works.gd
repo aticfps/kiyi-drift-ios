@@ -218,6 +218,7 @@ func wear_out(kind:String,uses:int):
 	game.fx.play_sound("snap",.6)
 
 func leafy(row:Array)->bool:
+	if life.blaze.burnt(row[0])>.3:return false
 	return row[5]==Flora.PINE or (row[5]==Flora.BROAD and game.climate.bare<.5)
 
 func strips_left(tree:Array)->int:
@@ -749,6 +750,9 @@ func limb(tree:Array):
 	var way=(f.to-f.from)
 	var got=timber(row)
 	if row[5]==Flora.BROAD and game.climate.bare>.5:got[1]=got[1].filter(func(i):return i.id!="bough")
+	if life.blaze.burnt(row[0])>.3:
+		# Black outside, sound inside.
+		got[1]=[Items.make("stick",2),Items.make("coal",2)]
 	game.scene.windfall.clear_trunk(tree[0],tree[1])
 	life.leave_at(from+way*.38,got[0])
 	life.leave_at(from+way*.74,got[1])

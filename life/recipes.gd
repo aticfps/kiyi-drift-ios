@@ -44,6 +44,7 @@ const ALL:={
 	# --- Hunting and fighting ---
 	"club":{"head":"AV","text":"Sopa yont","from":[["stick",2]],"tool":["knife"],"hours":.3,"note":"Zombiyi sersemletir, çabuk kırılır"},
 	"nailed_bat":{"head":"AV","text":"Sopaya çivi çak","from":[["bludgeon",1],["nail",8]],"tool":["hammer"],"hours":.3,"note":"Sopadan çok daha ağır yaralar"},
+	"molotov":{"head":"AV","text":"Yanıcı şişe hazırla","from":[["cologne",1],["rag",1]],"hours":.08,"note":"Atıldığı yeri tutuşturur; kuru havada yangın çıkarabilir"},
 	"sling":{"head":"AV","text":"Sapan ör","from":[["lace",3],["leather",1]],"tool":["knife"],"hours":.6,"note":"Mermisi yerdeki taş; 24 m'ye kadar"},
 	"spear":{"head":"AV","bench":true,"text":"Mızrak yap","from":[["stick",1],["flint",1],["tie",1]],"need":["stone"],"tool":["knife"],"hours":.8,"knap":true,"note":"Yakına sapla ya da 13 m'ye kadar fırlat"},
 	"spear_bone":{"head":"AV","text":"Kemik uçlu mızrak yap","gives":"spear","from":[["stick",1],["bone",1],["tie",1]],"tool":["knife"],"hours":.7,"extra":{"left":40,"name":"Kemik mızrak","sharp":.85},"note":"Masasız yapılır, taş uçludan çabuk körelir"},
@@ -111,7 +112,7 @@ const ALL:={
 const RANK:={
 	"fire_drill":1,"stone_axe":1,"torch":1,"bone_needle":1,"thread":1,"thread_wool":1,"cloth":1,"plank":1,"plank_axe":1,"scraped":1,"whetstone":1,"stone_hoe":1,"candle":1,"raw_lamp":1,"oil_lamp":1,"raw_jug":1,"snare":1,"spear_bone":1,"rod":1,"reed_cape":1,
 	"bow":2,"arrow":2,"spear":2,"lace":2,"pitch":2,"raw_pot":2,"torch_pitch":2,"bucket":2,"arrow_bone":2,"sling":2,"basket":2,"moccasins":2,"cloth_bag":2,"pack_basket":2,"beanie":2,"scarf":2,"gloves":2,"fur":2,"armguard":2,"nail":2,"needle":2,"hammer":2,"nailed_bat":2,
-	"pitch_axe":3,"flint_saw":3,"fletched":3,"sweater":3,"iron_knife":3,"raw_brick":3,"raw_jar":3,"flask":3,"snowshoes":3,"blanket":3,"sewn_shirt":3,"sewn_pants":3,"fur_vest":3,"sickle":3,"crowbar":3,
+	"pitch_axe":3,"flint_saw":3,"molotov":3,"fletched":3,"sweater":3,"iron_knife":3,"raw_brick":3,"raw_jar":3,"flask":3,"snowshoes":3,"blanket":3,"sewn_shirt":3,"sewn_pants":3,"fur_vest":3,"sickle":3,"crowbar":3,
 	"spear_iron":4,"arrow_iron":4,"leather_bag":4,"hide_coat":4,"fur_boots":4,"leather_pants":4,"iron_hoe":4,
 	"iron_axe":5,"saw":5,"leather_jacket":5,
 	"yogurt":1,"pickles":1,"cheese_made":2,"jam":2,"wort_oil":1,"soap":1}

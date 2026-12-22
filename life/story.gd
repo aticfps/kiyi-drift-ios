@@ -251,6 +251,7 @@ func listen(radio:Dictionary):
 	life.sound(life.here(),14.)
 	var out=["Kıyı İstasyonu, otomatik hava raporu."]
 	out.append_array(forecast())
+	out.append_array(life.events.news())
 	out.append_array(voice())
 	game.hud.life_screen.open_page("Telsiz",out)
 

@@ -64,7 +64,7 @@ static func hand(id:String)->bool:
 
 # Everything that can be taken in hand, best first.
 func arms()->Array:
-	return ["bow","spear","sling","shotgun","pistol"].filter(func(id):return life.has(id))+HAND.keys().filter(func(id):return life.has(id))
+	return ["bow","spear","sling","shotgun","pistol","molotov"].filter(func(id):return life.has(id))+HAND.keys().filter(func(id):return life.has(id))
 
 # --- Blows ------------------------------------------------------------------------------
 

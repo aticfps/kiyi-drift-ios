@@ -801,7 +801,7 @@ farm   PASS the mood is saved
 farm   PASS an older life starts in good spirits
 farm   PASS a fall leaves him shaken
 farm   PASS all four have their words
-craft  PASS 67 of 92 recipes from the wild alone, the rest wants iron, tins or salt: []
+craft  PASS 67 of 93 recipes from the wild alone, the rest wants iron, tins or salt: []
 craft  PASS pot, leather, charcoal, saw, needle and hammer among them
 craft  PASS nothing in the tables is unknown or too long: []
 craft  PASS yarrow stops the blood and cleans
@@ -812,7 +812,7 @@ craft  PASS clothes full of holes warm half as well: 0.34 of 0.79
 craft  PASS a pot dries in half a day
 craft  PASS wet clay bursts in the kiln, dry clay seldom does
 craft  PASS a jug holds water like a bottle
-craft  PASS all 92 recipes give what they say and use what they ask: []
+craft  PASS all 93 recipes give what they say and use what they ask: []
 craft  PASS an axe of iron wants a practised hand
 craft  PASS a cold forge is no fire
 craft  PASS and iron does not get hot without one
@@ -899,7 +899,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 95 ms
+map    PASS a sheet of coast is drawn the same twice, 106 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.016
 map    PASS and roads are on it
@@ -917,8 +917,8 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 70 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 25 squares
-map    PASS far from a tower, less at night: 260, 46, 22 m
+map    PASS a new survivor knows nothing but the place he woke at: 19 squares
+map    PASS far from a tower, less at night: 260, 37, 22 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1027,3 +1027,55 @@ folk   PASS their fire is not his
 folk   PASS what passed between them is kept
 folk   PASS an old life has met nobody
 folk   PASS nobody is left in the menu
+events PASS there is a wood
+events PASS fire runs with the wind: 58 m on, 6 m back
+events PASS slower without wind: { "n": 14, "east": 42.0, "west": 26.0, "most": 160 }
+events PASS it burns out: 61 cells in 99 s
+events PASS black ground does not burn again
+events PASS it greens
+events PASS and is gone
+events PASS no fuel on asphalt
+events PASS none in water
+events PASS wet wood does not catch
+events PASS rain puts out 4 cells
+events PASS nothing burns in frost
+events PASS a fence burns, a stone wall stands
+events PASS it is hot there
+events PASS seen, heard, and it gives light
+events PASS who stands in it is burnt
+events PASS so are the dead
+events PASS nothing is left to gather: 51, 2
+events PASS burnt trees have no leaves
+events PASS black ground is drawn
+events PASS and costs nothing without fire
+events PASS water for it
+events PASS it is out and stays out
+events PASS earth does as well
+events PASS small flames are trodden out
+events PASS a fire he sits at does not run away
+events PASS one left alone in dry wind may
+events PASS one breaks out upwind
+events PASS so it comes his way
+events PASS a bottle in hand
+events PASS one flies
+events PASS and burns where it lands
+events PASS it comes from afar
+events PASS its shape is made
+events PASS it circles him for a while: 5 to 12 m, 100 s
+events PASS smoke brings him a crate
+events PASS who hides is not seen, and it leaves sooner: 31 s
+events PASS the dead hear it
+events PASS not while it hangs in the air
+events PASS down, it can be opened
+events PASS what was in it lies there
+events PASS a rumble first
+events PASS 30 of them walk
+events PASS all one way: 9.1 m in 10 s
+events PASS and are gone
+events PASS nothing in the first days
+events PASS the radio warns: Duyuru: yarın bölge üzerinde keşif uçuşu yapılacak. Açıkta kalmayın, ses sürüleri çeker.
+events PASS it comes on its day
+events PASS fire, black ground and crates are kept
+events PASS both on the map
+events PASS old lives have none
+events PASS nothing goes on in the menu

@@ -113,7 +113,7 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 - **16 — Ruh hâli (yapıldı, telefonda henüz denenmedi):** panik, stres, can sıkıntısı, mutsuzluk; nişana, uykuya ve dövüşe etkisi, çareleri.
 - **17 — Karakter oluşturma (yapıldı, telefonda henüz denenmedi):** meslek, iyi ve kötü özellikler; zorluk ayarı (zombi sayısı, eşya bolluğu) ve öğretici.
 - **18 — Başka insanlar (yapıldı, telefonda henüz denenmedi):** hayatta kalanlar; takas, yardım, düşmanlık.
-- **19 — Olaylar:** helikopter, uzaktan gelen büyük sürü, yayılan yangın.
+- **19 — Olaylar (yapıldı, telefonda henüz denenmedi):** helikopter, uzaktan gelen büyük sürü, yayılan yangın.
 - **20 — Araç çeşidi:** kamyonet, minibüs, araç çekme.
 - **21 — Beslenme ve silahlar:** protein, vitamin, kilo; yeni ateşli silahlar ve ekler.
 - **22 — Yaşayan dünya:** zombi ile hayvan birbirini fark eder, zombi suda da peşinden gelir, hayvan evlere girer ve kapı zorlar.

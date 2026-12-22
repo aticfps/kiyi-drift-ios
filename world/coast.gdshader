@@ -30,6 +30,7 @@ uniform float rain=0.;
 uniform float wetness=0.;
 // Lowers the glint threshold when 3D is drawn below panel resolution, so sparkles survive upscaling.
 uniform float sparkle=0.;
+#include "res://world/scorch.gdshaderinc"
 varying float chill;
 varying float pack;
 varying float lane;
@@ -200,6 +201,16 @@ void fragment(){
 		}
 	}
 
+	// Where a wildfire went: soot with pale ash in it, embers while it glows.
+	float ember=0.;
+	vec2 scorched=burnt_at(p);
+	if(scorched.x>.01){
+		float soot=smoothstep(.24,.52,scorched.x+.34*(fine.g-.5)+.4*(broad.r-.5));
+		vec3 ash=mix(vec3(.105,.096,.09),vec3(.31,.3,.29),smoothstep(.56,.76,broad.b+.35*(fine.r-.5)))+.07*(fine.b-.5);
+		land=mix(land,ash,soot*.95);
+		ember=soot*scorched.y*smoothstep(.6,.84,fine.r+.14*sin(t*2.1+p.x*1.7+p.y*2.3))*.85;
+	}
+
 	// Snow over everything that is cold enough, with banks along the roads.
 	vec3 snow=vec3(.87,.92,.98)+.145*(broad.b-.5)+.072*(fine.g-.5);
 	vec3 packed=vec3(.65,.742,.806)+.075*(fine.b-.5);
@@ -256,6 +267,7 @@ void fragment(){
 		col+=smoothstep(.3,3.,depth)*glint*vec3(.89,.85,.79)*(1.-swamp*.7);
 	}
 	ALBEDO=col;
+	EMISSION=vec3(1.15,.36,.06)*ember;
 }
 void light(){
 	vec3 lighting=daylight;

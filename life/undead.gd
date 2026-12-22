@@ -758,6 +758,11 @@ func go(z:Dictionary,dt:float,p:Vector2):
 		speed=k.fast*quick(z)*(1. if z.sees or z.kind!=RUNNER else .45)
 		if z.mood=="bang":return
 		if way==Vector2.ZERO:z.heat=minf(z.heat,.6)
+	elif z.has("march"):
+		# With the great horde, wherever it goes.
+		way=(z.march-z.p).normalized()
+		speed=(.8 if z.kind!=WALKER else 1.02)*quick(z)
+		if z.p.distance_to(z.march)<6.:z.erase("march")
 	else:
 		z.wait-=dt
 		if z.wait<=0.:

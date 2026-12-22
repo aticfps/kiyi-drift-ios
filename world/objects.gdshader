@@ -14,6 +14,7 @@ uniform float open_from=.9;
 // cleared_at: where the texture begins in cells, how many it is wide, 0 while there is none.
 uniform sampler2D cleared : filter_nearest, repeat_disable;
 uniform vec3 cleared_at=vec3(0.);
+#include "res://world/scorch.gdshaderinc"
 void vertex(){
 	// Leaves and grass only. Trunks, buildings and collision shapes stay fixed.
 	if(UV.x==1. || UV.x==2. || UV.x==4.){
@@ -34,6 +35,16 @@ void fragment(){
 	if(cleared_at.z>0. && kind>3.5 && kind<4.5){
 		vec2 cell=(floor(pos.xz*.5)-cleared_at.xy+.5)/cleared_at.z;
 		if(all(greaterThan(cell,vec2(0.))) && all(lessThan(cell,vec2(1.))) && texture(cleared,cell).r>.5)discard;
+	}
+	vec2 scorched=burnt_at(pos.xz);
+	if(scorched.x>.05){
+		float bit=fract(sin(dot(floor(pos*4.1),vec3(12.99,78.23,37.71)))*43758.55);
+		// Grass is gone, of crowns a few brown rags are left, wood is black.
+		if(kind>3.5 && kind<4.5 && scorched.x>.3+.3*bit)discard;
+		if(kind>.5 && kind<2.5){
+			if(bit<scorched.x*1.5-.35)discard;
+			c=mix(c,vec3(.27,.17,.1),smoothstep(.1,.5,scorched.x));
+		}else c=mix(c,vec3(.085,.078,.075)+.05*bit,smoothstep(.15,.55,scorched.x)*(kind>2.5&&kind<3.5?.55:.88));
 	}
 	if(kind>.5){
 		float lum=dot(c,vec3(.3,.59,.11));

@@ -21,7 +21,7 @@ const TOP:=52.
 const LIST:=198.
 const ROW:=42.
 # Where things come from, for whoever lacks them.
-const FOUND:={"stick":"Yerden topla ya da ağaçtan kır","grass":"Açık çayırdan topla","flint":"Yerde koyu renkli taş","stone":"Yerden topla",
+const FOUND:={"cologne":"Evlerde banyo ve dolaplarda ara","stick":"Yerden topla ya da ağaçtan kır","grass":"Açık çayırdan topla","flint":"Yerde koyu renkli taş","stone":"Yerden topla",
 	"cira":"Çamdan kopar, kökten ya da kuru ağaçtan çıkar","log":"Baltayla ağaç devir","bough":"Yapraklı ağaçtan ya da çamdan kır","thatch":"Ağaçtan yapraklı dal kır ya da ot topla",
 	"withy":"Ağaçtan dal kır","clay":"Su kıyısında kürekle kaz","hide":"Geyik, domuz ve kurttan yüzülür","pelt":"Tavşandan yüzülür","feather":"Kuş avla","wool":"Koyun kırkılır",
 	"wheat":"Tarlada yetişir","bone":"Avdan çıkar","meat":"Avlan ya da balık tut","potato":"Tarladan, evlerden","salt":"Mutfaklarda; deniz suyundan da kaynar","tea_bag":"Mutfaklarda ara","linden":"Mutfaklarda ve bakkalda ara",

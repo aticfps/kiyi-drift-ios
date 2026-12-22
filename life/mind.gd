@@ -78,6 +78,8 @@ func danger()->float:
 	for k in life.wild.herds:
 		for a in life.wild.herds[k].list:
 			if a.mood in ["charge","bite","stalk"]:sum+=(.6 if a.mood!="stalk" else .25)*smoothstep(26.,3.,a.p.distance_to(p))
+	var hot=life.blaze.nearest(p,20.)
+	if not hot.is_empty():sum+=.5*smoothstep(20.,2.,hot[1])
 	if life.driving():sum*=.4
 	return sum
 
@@ -143,6 +145,9 @@ func visit(p:Vector2):
 	seen.append(c)
 	if seen.size()>24:seen.pop_front()
 	bored-=.035
+
+func fright(much:float):
+	panic=minf(1.,panic+much*nerve())
 
 const NIGHTMARE:=.5
 func dream(h:float):

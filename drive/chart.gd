@@ -220,6 +220,9 @@ func marks()->Array:
 		for q in life.hunt.traps:out.append(["trap",q.p,""])
 		for q in life.fires.list:
 			if q.lit and not q.has("camp"):out.append(["fire",q.p,""])
+		out.append_array(life.events.marks())
+		var hot=life.blaze.nearest(life.here(),400.)
+		if not hot.is_empty():out.append(["blaze",life.blaze.middle(hot[0]),"Yangın"])
 		for q in life.folk.known:out.append([q[0],q[1],q[2]])
 		if life.fell!=Vector2.INF:out.append(["bag",life.fell,"Çantan"])
 	elif game.walker.active:out.append(["car",game.walker.car_pos,"Araban"])
@@ -241,6 +244,13 @@ func sign_of(kind:String,c:Vector2,k:=1.):
 		"bag":
 			hud.draw_style_box(hud.plain(Color("e2482f"),3),Rect2(c-Vector2(5.5,5)*k,Vector2(11,11)*k))
 			hud.draw_arc(c+Vector2(0,-5)*k,3.*k,PI,TAU,10,Color("e2482f"),2.*k,true)
+		"blaze":
+			for q in [[8.5,Color("e2482f")],[5.2,Color("ffb347")]]:
+				hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-q[0]*.62,q[0]*.35)*k,c+Vector2(-q[0]*.3,-q[0]*.35)*k,c+Vector2(q[0]*.05,-q[0])*k,c+Vector2(q[0]*.45,-q[0]*.2)*k,c+Vector2(q[0]*.62,q[0]*.35)*k,c+Vector2(0,q[0]*.8)*k]),q[1])
+		"crate":
+			hud.draw_rect(Rect2(c-Vector2(6,5)*k,Vector2(12,10)*k),Color("d8752c"))
+			hud.draw_rect(Rect2(c-Vector2(4,1)*k,Vector2(8,2)*k),hud.WHITE)
+			hud.draw_rect(Rect2(c-Vector2(1,4)*k,Vector2(2,8)*k),hud.WHITE)
 		"danger":
 			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-7,6)*k,c+Vector2(0,-7)*k,c+Vector2(7,6)*k]),Color("e2482f"))
 			hud.draw_line(c+Vector2(0,-3)*k,c+Vector2(0,1.4)*k,hud.WHITE,1.8*k,true)

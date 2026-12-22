@@ -174,6 +174,10 @@ static func draw(hud,i:Dictionary,c:Vector2)->bool:
 			line(hud,c,v(-8,9),v(0,0),Color("a3743f"),3.)
 			line(hud,c,v(0,0),v(8,-9),Color("a3743f"),7.)
 			for q in [[v(2,-7),v(-2,-10)],[v(7,-2),v(11,1)],[v(5,-10),v(3,-13)],[v(3,1),v(6,5)]]:line(hud,c,q[0],q[1],STEEL,1.6)
+		"molotov":
+			poly(hud,c,[v(-6,11),v(-6,0),v(-2,-4),v(-2,-8),v(2,-8),v(2,-4),v(6,0),v(6,11)],Color("7fa08a"))
+			poly(hud,c,[v(-5,10),v(-5,3),v(5,3),v(5,10)],Color("d9a441"))
+			poly(hud,c,[v(-3,-7),v(-4,-11),v(0,-15),v(4,-10),v(3,-7)],Color("ff8a3c"))
 		"sling":
 			hud.draw_arc(c+v(0,-2),7.,-.4,PI+.4,14,HIDE.lightened(.2),1.8,true)
 			line(hud,c,v(-6,-5),v(2,-11),HIDE.lightened(.2),1.8)
