@@ -99,11 +99,11 @@ var felled={}
 # What a car has broken: fences, walls, bins (world/breakage.gd). Its things are known by
 # their number too; raise STANDING when the chunks set other ones up.
 var wrecked={}
-const STANDING:=4
+const STANDING:=5
 # Cells of 4 m kept free of trees and rocks (world/chunk.gd), for what stood there before
 # the plants of the world were drawn anew in update 27.
 var yard={}
-const PLANTED:=35
+const PLANTED:=36
 var at:=Vector2.ZERO
 # Inside something: {"kind","p","at"}, "at" being where to step out.
 var home={}

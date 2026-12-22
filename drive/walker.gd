@@ -13,6 +13,8 @@ const DRIVER:={"hat":{"cut":"cap","col":Color("24232a")},"top":{"cut":"shirt","c
 	"coat":{"cut":"jacket","col":Color("f0a02c")},"legs":{"cut":"jeans","col":Color("3d5a78")},
 	"feet":{"cut":"boots","col":Color("4a3527")},"back":{"cut":"bag","col":Color("4b4a38")}}
 var active=false
+# Still drawn while he climbs into the car (drive/doorway.gd).
+var passing:=false
 var gathered:=Vector2(1e9,1e9)
 var world_solids=[]
 var hero
@@ -137,8 +139,9 @@ func start(game,at:=Vector2.INF):
 	world_solids=game.sim.surfaces
 	world=game.scene if game.sim.streamed() else null
 	gather(car_pos if has_car else at,game.scene.version)
-	var side=Vector2.RIGHT.rotated(game.sim.yaw)
-	if side.x<0.:side=-side
+	# By the driver's door on the left; by the other one when something stands there.
+	var side=Vector2.LEFT.rotated(game.sim.yaw)
+	if has_car and inside(car_pos+side*1.74,.34) and not inside(car_pos-side*1.74,.34):side=-side
 	# Someone who was leaning on a wall when the game was saved still is.
 	hero.p=safe(car_pos+side*1.74) if has_car else (at if not inside(at,.27) else safe(at))
 	face(Vector2.DOWN)
@@ -225,7 +228,7 @@ func weather(dt:float,game):
 
 # Once per drawn frame: the joints, and what the shader needs to know.
 func draw(dt:float,game):
-	if not active:return
+	if not active and not passing:return
 	motion.wade=sunk if going>.2 else 0.
 	var lamp=game.lights.torch and game.has_lamp() and game.lights.dark>.25
 	motion.holding=1. if lamp else 0.

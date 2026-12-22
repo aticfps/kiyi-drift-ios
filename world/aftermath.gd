@@ -160,9 +160,14 @@ func yard(kind):
 				var x=cos(i*TAU/7.)*3.94
 				var z=sin(i*TAU/7.)*3.36-1.38
 				var from=b.verts.size()
-				b.rod(Vector3(x,0,z),Vector3(x,.8,z),.86,IVORY,12)
-				box(x,.94,z,.35,.29,.35,RED)
-				for j in 4:box(x+cos(j*PI*.5)*.56,.83,z+sin(j*PI*.5)*.56,.25,.05,.25,IVORY*.69)
+				# Some were knocked over when everybody ran.
+				if i in [1,4]:
+					b.rod(Vector3(x-.4,.8,z),Vector3(x+.4,.86,z),.86,IVORY*.9,12,.84)
+					for j in 5:box(x+.7+.3*sin(j*2.),.03,z+cos(j*2.6)*.8,.25,.04,.25,IVORY*.69,Basis(Vector3.UP,j))
+				else:
+					b.rod(Vector3(x,0,z),Vector3(x,.8,z),.86,IVORY,12)
+					box(x,.94,z,.35,.29,.35,RED)
+					for j in 4:box(x+cos(j*PI*.5)*.56,.83,z+sin(j*PI*.5)*.56,.25,.05,.25,IVORY*.69)
 				loose(from,"seat",x,z,[[x,z,.8]],.9)
 				chair(x+1.14,z+.43,IVORY)
 				chair(x-.64,z-.97,IVORY)
@@ -176,11 +181,6 @@ func yard(kind):
 			box(-3.8,.42,-1.,.82,.84,.59,INK)
 			box(-3.8,.86,-1.,.75,.05,.5,IVORY*.54)
 			loose(from,"crate",-3.8,-1.,[[-3.8,-1.,.4]],.9)
-			box(-3.,2.,-3.5,.56,4.,.54,WOOD)
-			hit(-3.,-3.5,.36)
-			for i in 10:
-				var c=Vector3(-3.+1.12*cos(i*2.),3.6+i*.19,-3.5+sin(i*2.))
-				b.rod(c,c+Vector3.UP*1.52,1.48,MOSS*(.61+i*.05),7,.53)
 		"train":train()
 		"camp":
 			for i in 2:
@@ -300,9 +300,18 @@ static func curb(owner,town,spec,at,angle,roll):
 		s.loose(from,"crate",-1.91,.43,[[-1.91,.43,.39]],.7)
 		s.finish()
 		return true
-	if not near or roll>.66:return false
+	return near and roll<=.66 and scene(owner,at,a,id.fate,roll)
+
+# What the fate of the town left at this kerb.
+static func scene(owner,at:Vector2,a:float,fate:String,roll:float)->bool:
+	if fate=="reclaimed":
+		var chill=owner.near(at)[2]
+		owner.street_tree(at+Vector2(-3.4,.5).rotated(a),4.6+1.8*roll,chill)
+		for i in 7:
+			var k=i*2.4+roll*9.
+			owner.shrub(at+Vector2(cos(k)*2.5,1.25*signf(sin(k))+.2*sin(k*3.)).rotated(a),.6+.35*absf(sin(k*1.7)),[0,3,0][i%3],chill)
 	var s=new(owner,at,a)
-	match id.fate:
+	match fate:
 		"fire":
 			s.car(0,0,Color("383430"),"open")
 			for i in 4:s.box(i-1.5,.05,0,1.54,.09,2.21,INK,Basis(Vector3.UP,i))
@@ -310,21 +319,28 @@ static func curb(owner,town,spec,at,angle,roll):
 			for i in 6:
 				var x=i*.84-2.1
 				var from=s.b.verts.size()
-				for j in 3:s.box(x,.18+j*.35,0,.81,.34,.7,WOOD if j%2 else MOSS)
+				# Filled bags in courses, each lying over the joint below; the ends have slid off.
+				var courses=3 if i in [0,5] else 4
+				for j in courses:
+					for k in 2:
+						var c=Vector3(x+(k-.5)*.42+(.2 if j%2 else 0.)-.1,.13+j*.23,.09*sin(i*2.1+j*1.7+k)+(.2 if j==0 and k==0 else 0.))
+						var u=Vector3(.2,.02*sin(i+j*3.),.05*sin(i*3.+j+k))
+						var cloth=Color("a89a6c").lerp(Color("85835c"),.5+.5*sin(i*5.+j*2.+k*3.))
+						s.b.rod(c-u,c,.13,cloth,6,.16)
+						s.b.rod(c,c+u,.16,cloth,6,.12)
+						if j<2:s.b.rod(c+Vector3(0,0,.3)-u,c+Vector3(0,0,.3)+u,.14,cloth*.93,6,.13)
 				s.loose(from,"sandbags",x,0,[[x,0.,.4]],1.05)
-			for x in [-1.5,1.5]:s.box(x,1.39,0,3.12,.22,.26,WOOD,Basis(Vector3.BACK,x*.19))
+			var plank=s.b.verts.size()
+			s.box(.2,.06,.95,2.7,.05,.24,WOOD.darkened(.2),Basis(Vector3.UP,.22))
+			s.loose(plank,"rail",.2,.95,[],.12)
 		"flood":
 			s.box(0,.03,0,6.,.07,2.8,Color("80644a"))
 			s.car(.24,0,IVORY,"",.29)
 			for i in 4:s.box(-2.49,.11+i*.084,0,.17,.16,2.,WOOD,Basis(Vector3.UP,i*.64))
 			s.hit(-2.49,0,.46)
 		"reclaimed":
-			for i in 6:
-				var x=i*.86-2.15
-				s.box(x,.49,.3*sin(i),1.32,1.+sin(i)*.49,1.28,MOSS*(.65+i*.07),Basis(Vector3.UP,i))
-				s.hit(x,0,.51)
-			s.box(.3,1.9,0,.34,3.8,.34,WOOD)
-			for i in 5:s.box(.3+cos(i),3.5+i*.22,sin(i),2.15,1.97,2.,MOSS*(.68+i*.07),Basis(Vector3.UP,i))
+			# A car that never left; the thicket came up round it.
+			s.car(0,0,Color("6d6a5c"),"open")
 		_:return false
 	s.finish()
 	return true

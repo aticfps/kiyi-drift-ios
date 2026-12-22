@@ -272,7 +272,9 @@ func neighbourhood():
 							Fleet.park(self,at,yaw,kind,spec.batch.wear)
 					if civic[0] in ["market","health"]:Street.populate(self,spec,yaw,town,i,j)
 				elif civic[1]=="scene":
-					Story.new(self,p,Story.forward(yaw,Identity.of(town).escape)).yard(civic[0])
+					var way=Story.forward(yaw,Identity.of(town).escape)
+					if civic[0]=="picnic":street_tree(p+Vector2(-3.,-3.5).rotated(way),5.4,near(p)[2])
+					Story.new(self,p,way).yard(civic[0])
 				else:Civic.yard(self,local,p,yaw,civic[0],Decay.condition_at(p),Lots.wealth(town,i,j))
 				continue
 			# Corners of the core, too tight for a building, become small squares.

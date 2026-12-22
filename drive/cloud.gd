@@ -6,6 +6,13 @@ const MAX_ICE=160
 const POWDER=1.
 # Dark engine smoke shares the puff draw call; see dust.gdshader.
 const SMOKE=.62
+# Breath in the cold, exhaust, rubber that burns on asphalt.
+const VAPOUR=.7
+var next_breath:=0.
+# How wet the road is, 0..1.
+var damp:=0.
+var owed:=0.
+var earth:=0.
 var ice=MultiMesh.new()
 var flakes=[]
 var shadow:=MultiMesh.new()
@@ -173,6 +180,48 @@ func seal():
 		trail.mesh=null
 	if not strip.is_empty():strip=[strip.back()]
 
+func puff(at:Vector3,way:Vector3,life:float,size:float,power:float,what:=VAPOUR):
+	clouds.append([at,way,elapsed,life,size,power,rng.randf(),what])
+	if clouds.size()>MAX_PUFF:clouds.pop_front()
+
+# The tracks stay where they are when he leaves the car.
+func leave():
+	seal()
+	strip.clear()
+	last_wheels.clear()
+
+# Who breathes in the cold. degrees: the air right here.
+func breathe(dt:float,game,degrees:float):
+	if not game.walker.active:return
+	elapsed+=dt
+	var cold=smoothstep(8.,-5.,degrees)
+	next_breath-=dt
+	if cold<=0. or next_breath>0.:return
+	var walker=game.walker
+	var hard=clampf(walker.motion.winded+(.5 if walker.going>3. else 0.),0.,1.)
+	next_breath=lerpf(3.3,1.1,hard)*rng.randf_range(.9,1.1)
+	if not (game.life.hidden() or walker.swims and walker.lift<-.5):exhale(walker.hero.p,walker.hero.aim,(1.6 if walker.motion.stance=="" else 1.)+walker.lift,cold*(.6+.4*hard))
+	# The living breathe; the dead do not.
+	if game.life.on:
+		for z in game.life.folk.list:
+			if z.p.distance_squared_to(walker.hero.p)<400. and z.mood!="dead":exhale(z.p,Vector2.UP.rotated(-z.yaw),1.6,cold*.6)
+
+func exhale(p:Vector2,aim:Vector2,high:float,power:float):
+	for k in 2:puff(L.xyz(p+aim*(.2+.08*k),high),Vector3(aim.x,-.1,aim.y)*(1.1+.5*k),1.2+.3*k,.11,.85*power)
+
+# From the pipe at the back: steam in the cold, a grey breath of oil when he steps on it.
+func exhaust(dt:float,car,sim,gas:float,degrees:float):
+	if sim.power<=0. or sim.flying:return
+	var cold=smoothstep(12.,-4.,degrees)
+	var rate=(4.5+3.*gas)*cold+gas*1.6*(1.-cold)+3.*sim.engine*gas
+	owed+=dt*rate
+	if owed<1.:return
+	owed=fmod(owed,1.)
+	var back=Vector2.DOWN.rotated(sim.yaw)
+	var at=sim.p+back*(sim.body.y+.05)+back.orthogonal()*-.55
+	var way=back*(1.2+1.8*gas)+sim.v*.35
+	puff(L.xyz(at,.32),Vector3(way.x,0.,way.y),lerpf(.6,1.5,cold),rng.randf_range(.13,.2)*(.7+.6*cold),lerpf(.16,.42,cold)*(1.-.5*smoothstep(4.,16.,sim.v.length())),VAPOUR if cold>.25 else SMOKE)
+
 func tick(dt:float,car,sim,gas:float):
 	elapsed+=dt
 	# A badly hit engine smokes from under the bonnet, more when it misfires.
@@ -180,6 +229,9 @@ func tick(dt:float,car,sim,gas:float):
 		var hood=sim.p+Vector2.UP.rotated(sim.yaw)*1.5
 		clouds.append([L.xyz(hood,1.),Vector3(sim.v.x,0.,sim.v.y)*.5,elapsed,rng.randf_range(1.3,2.1),rng.randf_range(.6,.95),.95*sim.engine,rng.randf(),SMOKE])
 		if clouds.size()>MAX_PUFF:clouds.pop_front()
+	var ground=L.ground_weights(sim.p)
+	earth=lerpf(earth,1.-ground[L.SAND],1.-exp(-dt*2.))
+	smoke.mesh.material.set_shader_parameter("earth",earth)
 	var speed=sim.v.length()
 	var length=last.distance_to(sim.p)
 	if last_wheels.is_empty():
@@ -188,7 +240,7 @@ func tick(dt:float,car,sim,gas:float):
 		return
 	if length<.22 and abs(angle_difference(last_yaw,sim.yaw))<.107:return
 	meter+=length
-	var paving=L.ground_weights(sim.p)[L.PAVING]*(1.-sim.frost)
+	var paving=ground[L.PAVING]*(1.-sim.frost)
 	if L.drive_dist(sim.p)>.82 and sim.frost<.96 and not sim.flying:
 		stamp(car.marks,sim.yaw,(1.-smoothstep(.03,.3,sim.frost))*(1.-paving))
 	elif not strip.is_empty():
@@ -203,6 +255,9 @@ func tick(dt:float,car,sim,gas:float):
 			var back=Vector2.DOWN.rotated(sim.yaw)*sign(sim.forward_speed)
 			if sim.frost>.04:emit_snow(pt,out,back,sim,i%2==0)
 			if i%2==0 or sim.frost>.6:continue
+			# Rubber smokes on dry asphalt when the wheels slide or spin.
+			var burn=clampf(sim.slip*1.1+sim.spin*.8-.35,0.,1.)*paving*(1.-minf(1.,sim.wet*2.))*(1.-smoothstep(.1,.5,damp))
+			if burn>.08:puff(L.xyz(pt+back*.2,.12),Vector3(back.x+out.x*.4,0.,back.y+out.y*.4)*1.3,rng.randf_range(.9,1.5),rng.randf_range(.3,.5)*(.6+burn),.5*burn)
 			var fly:Vector2=back*rng.randf_range(1.8,4.5)+out*rng.randf_range(.17,1.53)-out*sim.v.dot(out)*.63
 			var start=L.xyz(pt+back*.24,.22)
 			wet=1.-smoothstep(-.12,1.,L.drive_dist(pt))
@@ -237,6 +292,7 @@ func draw_puffs():
 		var p:Vector3=c[0]+c[1]*(1.-exp(-t*2.9))*.34+Vector3(.61,0,-.16)*t*age
 		var snow=c[7]==POWDER
 		p.y+=.156*size+.45*age+(.21 if snow else c[7]*.9)*sin(age*PI)
+		if c[7]==VAPOUR:p.y-=.5*sin(age*PI)
 		var power:float=c[5]*pow(1.-age,1.18)
 		# Ground shade fades out on spray and powder, so those disks are skipped.
 		var shade_alpha=.081*power*maxf(0.,1.-2.*c[7])

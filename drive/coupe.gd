@@ -12,6 +12,7 @@ const STRIPE=Color("35617b")
 const ARCH:=.485
 const INNER:=.6
 const HOLE=Color("0f0e10")
+const SEAT=Color("5a4a40")
 const Drift=preload("res://drive/drift.gd")
 const Makes=preload("res://drive/makes.gd")
 var panels=preload("res://drive/panels.gd").new()
@@ -115,6 +116,9 @@ func become(what:String):
 	panels.cover.mesh=shape.cover
 	var z=Makes.KINDS[what].seams
 	panels.material.set_shader_parameter("seams",Vector4(z[0],z[1],z[2],z[3]))
+	var d=Makes.KINDS[what].door
+	panels.material.set_shader_parameter("door",Vector4(d[0],d[1],d[2],d[3]))
+	panels.material.set_shader_parameter("pillar",d[4])
 	panels.material.set_shader_parameter("arch",Vector4(Makes.KINDS[what].fore,Makes.KINDS[what].aft,INNER+.03,ARCH))
 	contact.mesh=shape.contact
 	for i in 4:
@@ -194,7 +198,17 @@ func body_of(what:String):
 		"pickup":pickup(b)
 		"van":van(b)
 		_:coupe(b)
+	cabin(b,m.door,m.half.x)
 	return b
+
+# Floor, front seats and wheel: seen while a door stands open.
+func cabin(b,door:Array,half:float):
+	var back=door[1]-.12
+	b.box(Vector3(0,.44,(door[0]+back)*.5),Vector3(half*1.7,.04,back-door[0]+.3),HOLE)
+	for s in [-1,1]:
+		b.box(Vector3(s*.4,.6,back-.28),Vector3(.5,.18,.52),SEAT)
+		b.box(Vector3(s*.4,.92,back+.02),Vector3(.48,.66,.13),SEAT,Basis(Vector3.RIGHT,.16))
+	b.rod(Vector3(-.4,1.1,door[0]+.28),Vector3(-.4,1.12,door[0]+.31),.17,BLACK,10)
 
 func coupe(b):
 	loft(b,[ring(.35,.87,2.23,2.22,.19),ring(.56,.982,2.36,2.31,.12),ring(.89,.99,2.32,2.29,.1),ring(1.02,.91,2.18,2.19,.12)],PAINT)
@@ -328,7 +342,7 @@ func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:flo
 	if not locked:rear_spin=fmod(rear_spin-(v+signf(v)*wheelspin*4.)*dt/.415,TAU)
 	for i in 4:
 		# A wheel moves in its arch and nowhere else.
-		wheels[i][0].position=Vector3(axles[i].x,s.over(i)-s.y+s.travel[i]+.417,axles[i].y)
+		wheels[i][0].position=body.basis*Vector3(axles[i].x,s.travel[i]+.417,axles[i].y)
 		wheels[i][0].rotation.y=-steer*lerpf(.49,.295,smoothstep(3.,15.,absf(v))) if i%2==0 else 0.
 		wheels[i][0].rotation.y+=panels.toe[i]
 		wheels[i][0].rotation.z=roll+panels.toe[i]*.75

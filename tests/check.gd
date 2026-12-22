@@ -301,6 +301,7 @@ func game_part(streets:bool,sky:bool):
 		meter_tests()
 		controls_tests(g,h)
 		walk_tests(g,h)
+		doorway_tests(g)
 		street_tests(g)
 		breakable_tests(g)
 		dust_tests(g)
@@ -1473,7 +1474,17 @@ func find_item(g,kind:String,test_fn:=Callable())->Dictionary:
 # Drive the car at an object from a clear run-up, with the world streamed around it.
 func ram(g,obj:Dictionary,frames:=90,speed:=19.):
 	var target=Vector2(obj.base.x,obj.base.z)
-	var dir=Vector2.UP
+	var dir=run_up(g,obj)
+	if dir==Vector2.INF:dir=Vector2.UP
+	var at=target-dir*7.
+	g.sim.reset(at,Vector2.UP.angle_to(dir))
+	g.sim.v=dir*speed
+	g.aim=L.xyz(at)
+	for i in frames:g._physics_process(dt)
+
+func run_up(g,obj:Dictionary)->Vector2:
+	var target=Vector2(obj.base.x,obj.base.z)
+	var dir=Vector2.INF
 	var best=INF
 	# Pick a run-up with nothing else in the way, from the road when there is one.
 	for k in 16:
@@ -1489,11 +1500,69 @@ func ram(g,obj:Dictionary,frames:=90,speed:=19.):
 		if score<best:
 			best=score
 			dir=d
-	var at=target-dir*7.
-	g.sim.reset(at,Vector2.UP.angle_to(dir))
-	g.sim.v=dir*speed
-	g.aim=L.xyz(at)
-	for i in frames:g._physics_process(dt)
+	return dir
+
+# Getting in and out, breath and exhaust in the cold, a car thrown on its side.
+func doorway_tests(g):
+	var p=L.find(g.sim.p,6.,60,func(q):return L.drive_dist(q)>20. and absf(L.road_at(q)[0])<1. and L.slope(q).length()<.06)
+	teleport(g,p)
+	var way=g.doorway
+	g.change_seat(false)
+	var left=(g.walker.hero.p-g.sim.p).rotated(-g.sim.yaw)
+	test(left.x<-1. and way.side<0.,"the driver gets out by the left door")
+	var widest=0.
+	var frames=0
+	while way.t>=0. and frames<400:
+		g._physics_process(dt)
+		widest=maxf(widest,g.car.panels.material.get_shader_parameter("ajar").x)
+		frames+=1
+	print("Door ",widest," in ",frames*dt," s ",g.car.panels.leaf," ",g.walker.visible," ",g.walker.position)
+	test(widest>.95 and frames*dt<1. and g.car.panels.leaf==null and g.walker.visible and g.walker.position==Vector3.ZERO,"the door opens wide and shuts within a second")
+	g.change_seat(true)
+	var seen=g.walker.visible and g.walker.passing and not g.walker.active
+	for i in int(.4/dt):g._physics_process(dt)
+	var ajar=g.car.panels.material.get_shader_parameter("ajar").x
+	g.sim.v=Vector2.UP.rotated(g.sim.yaw)*6.
+	g._physics_process(dt)
+	test(seen and ajar>.5 and way.t<0. and not g.walker.visible and not g.walker.passing,"he is seen climbing in; driving off shuts the door at once")
+	# All three kinds have a door their body fits.
+	for kind in g.car.Makes.KINDS:
+		var m=g.car.Makes.KINDS[kind]
+		test(m.door[0]<m.door[1] and m.door[1]-m.door[0]>.8 and m.door[2]<m.half.x and m.door[3]<=m.high[1]+.1 and m.door[0]>-m.fore-.1,"%s: the door sits behind the front wheel"%kind)
+	# Vapour.
+	var counts=[]
+	for degrees in [25.,-8.]:
+		g.dust.clear()
+		g.walker.active=true
+		for i in int(4./dt):g.dust.breathe(dt,g,degrees)
+		counts.append(g.dust.clouds.size())
+		g.walker.active=false
+		g.dust.clear()
+		g.sim.power=1.
+		for i in int(4./dt):
+			g.dust.elapsed+=dt
+			g.dust.exhaust(dt,g.car,g.sim,0.,degrees)
+		counts.append(g.dust.clouds.size())
+	print("Puffs in four seconds, breath and idling engine: warm ",counts.slice(0,2),", at -8 ",counts.slice(2))
+	test(counts[0]==0 and counts[1]==0 and counts[2]>=2 and counts[3]>=10,"breath and exhaust are seen in the cold only")
+	g.dust.clear()
+	# Thrown over by a step under two wheels, it comes back onto its wheels.
+	var s=load("res://drive/springs.gd").new()
+	s.settle(p,0.)
+	s.y+=1.2
+	s.roll_rate=4.
+	var most=0.
+	for i in int(4./dt):
+		s.step(dt,p,0.,0.,Vector2.ZERO)
+		most=maxf(most,absf(s.roll))
+	test(most<.75 and absf(s.roll)<.1,"a car thrown on its side comes back onto its wheels, %.2f at most"%most)
+	var axle=g.car.wheels[0][0].position
+	g.car.pose(p,0.,0.,0.,0.,0.,dt,true)
+	s.roll=.6
+	g.car.pose(p,0.,0.,0.,0.,0.,dt,false,0.,0.,false,s)
+	var hub=g.car.body.basis.inverse()*g.car.wheels[0][0].position
+	test(absf(hub.x-g.car.axles[0].x)<.01 and absf(hub.z-g.car.axles[0].y)<.01,"wheels stay in their arches however far it leans")
+	teleport(g,p)
 
 func breakable_tests(g):
 	var s=g.scene.settlement
@@ -1505,7 +1574,7 @@ func breakable_tests(g):
 				if town==Vector2.INF and not nd.is_empty() and nd.size>=2:town=nd.p
 	teleport(g,L.find(town,5.,30,func(q):return absf(L.road_at(q)[0])<1.))
 	var house=find_item(g,"house")
-	var pole=find_item(g,"pole",func(o):return o.strength<1.5 and o.strength>.6)
+	var pole=find_item(g,"pole",func(o):return o.strength<1.5 and o.strength>.6 and run_up(g,o)!=Vector2.INF)
 	test(not house.is_empty() and not pole.is_empty(),"houses and poles stand in a village")
 	if house.is_empty() or pole.is_empty():return
 	ram(g,house,60)

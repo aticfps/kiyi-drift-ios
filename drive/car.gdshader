@@ -36,6 +36,17 @@ uniform float fog_lens=0.;
 // The axles before and behind the middle, where the arches end inside, how round they are.
 uniform vec4 arch=vec4(0.);
 varying vec3 plain;
+// The front doors: hinge and lock along the car, how far out they begin, their top; how wide
+// the left and the right one stand open, 0..1.
+uniform vec4 door=vec4(0.);
+uniform vec2 ajar=vec2(0.);
+// How the pillar at the hinge leans back above the bonnet, and which door this mesh is, if any.
+uniform float pillar=0.;
+uniform float leaf=0.;
+bool in_door(vec3 p){
+	return abs(p.x)>door.z && p.y>.42 && p.y<door.w && p.z<door.y && p.z>door.x+max(0.,p.y-1.04)*pillar;
+}
+varying vec3 outward;
 
 vec4 dent(vec3 p){
 	vec3 shift=vec3(0.);
@@ -88,11 +99,28 @@ void vertex(){
 		float burn=max(a.w,max(b.w,c.w));
 		paint=mix(own,vec3(.18824,.17255,.16863),smoothstep(.08,.75,burn)*CUSTOM0.w);
 	}
+	if(leaf!=0.){
+		// This is the door itself, turned about its hinge.
+		float a=(leaf<0.?ajar.x:ajar.y)*1.15;
+		vec2 d=vec2(VERTEX.x-leaf*.97,VERTEX.z-door.x);
+		VERTEX.x=leaf*.97+cos(a)*d.x+leaf*sin(a)*d.y;
+		VERTEX.z=door.x+cos(a)*d.y-leaf*sin(a)*d.x;
+		vec2 n=NORMAL.xz;
+		NORMAL.x=cos(a)*n.x+leaf*sin(a)*n.y;
+		NORMAL.z=cos(a)*n.y-leaf*sin(a)*n.x;
+	}
+	outward=(MODEL_MATRIX*vec4(NORMAL,0.)).xyz;
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	facing=normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz).y;
 	rest=VERTEX;
 }
 void fragment(){
+	bool open=ajar.x+ajar.y>.001;
+	if(open){
+		bool cut=in_door(plain);
+		if(leaf!=0.){if(!cut || plain.x*leaf<0.)discard;}
+		else if(cut && (plain.x<0.?ajar.x:ajar.y)>.001)discard;
+	}
 	if(arch.w>0. && abs(plain.x)>arch.z){
 		float round_=min(length(vec2(plain.z+arch.x,plain.y-.47)),length(vec2(plain.z-arch.y,plain.y-.47)));
 		if(round_<arch.w)discard;
@@ -135,6 +163,8 @@ void fragment(){
 			EMISSION=(which<2?vec3(1.,.9,.68):vec3(1.,.09,.05))*max(on,0.)*(.35+.65*dark);
 		}
 	}
+	// Through an open door the inside is seen: lining, dashboard, dark.
+	if(open && (dot(outward,INV_VIEW_MATRIX[2].xyz)<-.02 || leaf==0. && plain.y>1. && plain.y<1.03 && abs(plain.x)<.93 && plain.z>door.x-.2 && plain.z<door.y+.8))c=glass>.5?c:mix(vec3(.13,.12,.12),vec3(.24,.21,.19),step(.6,plain.y));
 	ALBEDO=c;
 	}
 }

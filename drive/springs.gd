@@ -11,6 +11,8 @@ const G:=9.81
 const UP:=.1
 const STOP:=.055
 const DOWN:=.13
+# How far it leans over from the ground before it is held back.
+const LEAN:=.3
 
 var wheels:=[Vector2.ZERO,Vector2.ZERO,Vector2.ZERO,Vector2.ZERO]
 var share:=[.25,.25,.25,.25]
@@ -156,6 +158,11 @@ func step(dt:float,p:Vector2,yaw:float,speed:float,acc:Vector2,wobble:=0.):
 			rise+=rate/give
 			tilt_rate-=rate/give*w.y/pitch_mass
 			roll_rate+=rate/give*w.x/roll_mass
+	# Far over on its side it comes back: this game has no cars on their roofs.
+	var lean=roll-atan((ground[2]+ground[3]-ground[0]-ground[1])/(4.*wheels[2].x))
+	if absf(lean)>LEAN:
+		if lean*roll_rate>0.:roll_rate*=exp(-14.*dt)
+		roll_rate-=signf(lean)*(absf(lean)-LEAN)*55.*dt
 	tilt=clampf(tilt,-1.1,1.1)
 	roll=clampf(roll,-1.1,1.1)
 	clear=9.

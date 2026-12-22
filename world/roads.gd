@@ -183,7 +183,8 @@ static func markings(chunk):
 	if paved.is_empty():return
 	var b=chunk.flat
 	var old=b.tag
-	b.tag=Vector2(5.,.2)
+	# What is painted on the road goes under with it when snow falls (world/objects.gdshader).
+	b.tag=Vector2(5.,.21)
 	var dirs=[]
 	var junctions=crossings(chunk,paved,dirs)
 	var wear=Decay.condition_at(chunk.origin+Vector2.ONE*32.)

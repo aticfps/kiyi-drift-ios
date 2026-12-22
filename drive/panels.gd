@@ -35,6 +35,23 @@ func setup(b,body):
 	wear(fine(b))
 	upload()
 
+# A door that swings: the same body, of which the shader leaves only the door.
+var leaf:MeshInstance3D
+func swing(left:float,right:float):
+	material.set_shader_parameter("ajar",Vector2(left,right))
+	var open=left+right>.001
+	if open and leaf==null:
+		leaf=MeshInstance3D.new()
+		leaf.mesh=skin.mesh
+		leaf.material_override=material.duplicate()
+		leaf.material_override.set_shader_parameter("leaf",-1. if left>0. else 1.)
+		skin.get_parent().add_child(leaf)
+	if leaf!=null:
+		if open:leaf.material_override.set_shader_parameter("ajar",Vector2(left,right))
+		else:
+			leaf.queue_free()
+			leaf=null
+
 func blanket(body):
 	cover=MeshInstance3D.new()
 	cover.material_override=material

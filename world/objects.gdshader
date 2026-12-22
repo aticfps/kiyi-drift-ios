@@ -138,6 +138,7 @@ void fragment(){
 			c=mix(c,vec3(lum)*vec3(.70,.66,.56),UV.y*.64);
 			c=mix(c,vec3(.44,.23,.12)*(.61+.52*chip),rust*.84);
 		}
+		if(kind>4.5 && kind<5.5 && UV.y>.205 && UV.y<.215 && line>.45)discard;
 		float facing=up_normal.y+.18*sin(pos.x*3.1+pos.z*2.3);
 		float cover=line*smoothstep(.18,.5,facing);
 		// Crowns are only as white as the snow they still hold.

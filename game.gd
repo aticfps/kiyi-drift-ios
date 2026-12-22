@@ -488,7 +488,10 @@ func _physics_process(dt):
 		# Wheels lay the grass flat.
 		sim.pack.print_wheels(car.marks,sim.slip)
 	elif not sim.pack.last.is_empty():sim.pack.last.clear()
+	dust.damp=weather.wetness
 	dust.tick(dt,car,sim,gas)
+	dust.exhaust(dt,car,sim,gas,climate.air_at(felt_chill))
+	doorway.tick(dt,self)
 	birds.tick(dt,sim.p)
 	view_on_car(dt)
 	shake=move_toward(shake,0.,dt*.91)
@@ -572,10 +575,10 @@ func _process(dt):
 	if not paused:paint()
 	if not paused:scene.collect()
 	if not sim.pack.tiles.is_empty():sim.pack.upload([scene.coast,scene.sward],here(),dt)
+	if not paused:dust.draw_puffs()
 	if paused or walker.active:
 		engine_audio.silence()
 		return
-	dust.draw_puffs()
 
 	if preview and sim.elapsed>13.9:
 		var gain=linear_to_db(maxf(.0001,(14.12-sim.elapsed)/.22))
@@ -1223,9 +1226,13 @@ func step_on_foot(dt):
 		walker.step(dt,self,move,quick)
 		walker.shrug_off(self)
 	birds.tick(dt,walker.hero.p)
+	dust.breathe(dt,self,climate.air_at(felt_chill))
+	doorway.tick(dt,self)
 	view_on_foot(dt)
 	hud.queue_redraw()
 
+# How he gets in and out is only seen.
+var doorway=preload("res://drive/doorway.gd").new()
 # Survival: into this very car.
 func board_car(c:Dictionary):
 	life.cars.board(c)
@@ -1235,12 +1242,15 @@ func change_seat(boarding):
 	hud.reset_input()
 	fx.reset()
 	paused=false
+	var was=walker.hero.p
+	doorway.stop(self)
 	if boarding:
 		# The view goes over from him to the car by itself.
 		walker.exit()
 		hud.mode="drive"
+		doorway.start(self,true,was)
 	else:
-		dust.clear()
+		dust.leave()
 		hud.mode="foot"
 		if life.on:
 			life.cars.get_out()
@@ -1251,6 +1261,7 @@ func change_seat(boarding):
 			life.dress()
 			life.sense=0.
 		else:walker.start(self)
+		doorway.start(self,false,walker.hero.p)
 
 # Step out anywhere once the car has nearly stopped.
 func can_walk():
