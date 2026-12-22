@@ -460,7 +460,7 @@ func offers(p:Vector2)->Array:
 		var a=mine
 		if a.kind==SHEEP:
 			if a.led:out.push_front(life.offer("untie","İPİ ÇÖZ",name_of(a),a))
-			if a.milk>=.3 and life.has("bottle"):out.append(life.offer("milk","SAĞ","%.1f L süt"%a.milk,a))
+			if a.milk>=.3 and life.vessel():out.append(life.offer("milk","SAĞ","%.1f L süt"%a.milk,a))
 			if a.wool>=.4 and life.works.power("knife")>0.:out.append(life.offer("shear","KIRK","Yün %%%d"%roundi(a.wool*100.),a))
 			if not a.led and life.has("cord"):out.append(life.offer("leash","İP TAK",name_of(a),a))
 		else:out.append(life.offer("grab","AL",name_of(a),[null,a]))
@@ -629,9 +629,11 @@ func finish(what:String,arg):
 	match what:
 		"milk":
 			var some=arg.milk
-			while some>=.25 and Items.take(life.bag,"bottle"):
+			while some>=.25 and life.vessel():
+				var into=Items.take_vessel(life.bag)
 				var full=minf(1.,some)
-				life.bag.append({"id":"milk","n":1,"full":snappedf(full,.01),"born":snappedf(life.time,.01)})
+				into.merge({"id":"milk","n":1,"full":snappedf(full,.01),"born":snappedf(life.time,.01)})
+				life.bag.append(into)
 				some-=full
 			arg.milk=maxf(0.,some)
 			life.say("Sütü sağdın")
@@ -645,7 +647,7 @@ func finish(what:String,arg):
 			var c=Builds.cell_of(life.here())
 			for x in 2:
 				for y in 2:mown[c+Vector2i(x,y)]=snappedf(life.time,.01)
-			life.works.wear_out("knife",2)
+			life.works.wear_out("sickle" if life.works.power("sickle")>0. else "knife",2)
 			life.leave_or_gain(Items.make("grass",30))
 			game.fx.play_sound("rustle",.4,.9)
 	life.sense=0.

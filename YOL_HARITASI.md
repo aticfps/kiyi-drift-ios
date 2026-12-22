@@ -93,6 +93,10 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 
 - Yürürken tekleme, binaların dibindeki görüntü, camilerin kaldırılması, zemine göre ayak sesleri, yeni HUD ve menü.
 
+## Güncelleme 12 — Malzeme ve eşya çeşidi (yapıldı, telefonda henüz denenmedi)
+
+- Sepi, kömür, çömlek fırını ve demirci ocağı; yaklaşık 75 yeni eşya; giysi yırtılması ve yama, alet bileme; şifalı otlar ve ilk yardım; mobilya sökme; tahta ve tuğla duvar; mum ve kandil; yeni silahlar ve teneke alarm.
+
 Yol haritasının yazılı maddeleri bitti. Sıradaki iş telefonda denemek ve dengeyi oynayarak ayarlamak; yeni içerik için oyuncuyla yeni bir liste çıkarılmalı.
 
 ## İstek nereye gitti

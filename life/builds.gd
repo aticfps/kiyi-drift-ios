@@ -43,15 +43,23 @@ const KIND:={
 	"generator":{"name":"Jeneratör","on":"cell","steps":[[["generator",1]]],"hours":.15,"tall":.6,"tight":0.,"leak":0.,"mass":0.,"wear":0.,"torn":0.,"tool":"","sound":"wood","note":"16 metre içindeki aletlere elektrik; gürültülü, benzin yakar"},
 	"lamp":{"name":"Lamba direği","on":"cell","steps":[[["log",1]],[["bulb",1],["wire",1]]],"hours":.35,"tall":2.6,"tight":0.,"leak":0.,"mass":0.,"wear":.001,"torn":.004,"tool":"","sound":"wood","note":"Geceyi aydınlatır, zombiler de görür"},
 	"fridge":{"name":"Buzdolabı","on":"cell","steps":[[["coolbox",1],["wire",1]]],"hours":.2,"tall":1.,"tight":0.,"leak":0.,"mass":0.,"wear":0.,"torn":.002,"tool":"","sound":"wood","note":"Elektrik varken yiyecek sekiz kat uzun dayanır"},
-	"heater":{"name":"Elektrikli soba","on":"cell","steps":[[["heater",1],["wire",1]]],"hours":.15,"tall":.5,"tight":0.,"leak":0.,"mass":0.,"wear":0.,"torn":.002,"tool":"","sound":"wood","note":"Kapalı evi dumansız ısıtır, çok yakıt yedirir"}}
+	"heater":{"name":"Elektrikli soba","on":"cell","steps":[[["heater",1],["wire",1]]],"hours":.15,"tall":.5,"tight":0.,"leak":0.,"mass":0.,"wear":0.,"torn":.002,"tool":"","sound":"wood","note":"Kapalı evi dumansız ısıtır, çok yakıt yedirir"},
+	"vat":{"name":"Sepi teknesi","on":"cell","steps":[[["log",1]],[["log",1]]],"hours":.8,"tall":.7,"tight":0.,"leak":0.,"mass":0.,"wear":.001,"torn":0.,"tool":"axe","sound":"chop","note":"Kazınmış deri, ağaç kabuğu ve suyla iki günde kösele olur"},
+	"pit":{"name":"Kömür çukuru","on":"cell","steps":[[]],"hours":.7,"tall":.3,"tight":0.,"leak":0.,"mass":0.,"wear":0.,"torn":0.,"tool":"spade","sound":"rustle","note":"Üstü örtülü tomruk on iki saatte kömür olur"},
+	"kiln":{"name":"Çömlek fırını","on":"cell","steps":[[["stone",8]],[["stone",6],["clay",3]],[["clay",4],["grass",3]]],"hours":.5,"tall":1.3,"tight":0.,"leak":0.,"mass":0.,"wear":.001,"torn":0.,"tool":"","sound":"knap","note":"Kuru çömlek, testi, küp ve tuğla pişirir"},
+	"forge":{"name":"Demirci ocağı","on":"cell","steps":[[["stone",8]],[["stone",4],["clay",3]],[["log",1],["stone",2]],[["leather",1],["stick",3]]],"hours":.6,"tall":1.,"tight":0.,"leak":0.,"mass":0.,"wear":.001,"torn":0.,"tool":"","sound":"knap","note":"Körüklü ocak ve örs: kömürle hurda demiri döver"},
+	"planks":{"name":"Tahta duvar","on":"edge","steps":[[["stick",4],["nail",4]],[["plank",3],["nail",6]],[["plank",3],["nail",6]]],"hours":.3,"tall":2.2,"tight":.86,"leak":5.5,"mass":1.,"wear":.0012,"torn":.014,"tool":"hammer","sound":"wood","note":"Çabuk yükselir, rüzgâr geçirmez, kütükten hafif"},
+	"bricks":{"name":"Tuğla duvar","on":"edge","steps":[[["brick",8],["clay",1]],[["brick",8],["clay",1]],[["brick",8],["clay",1]],[["brick",8],["clay",1]]],"hours":.5,"tall":2.2,"tight":.95,"leak":4.2,"mass":4.8,"wear":.0002,"torn":.001,"tool":"","sound":"knap","note":"En sağlam ev duvarı: fırtına işlemez, ısıyı tutar"}}
 const YARD:=["bed","trough","chest","scarecrow","coop","feeder"]
 const Stock=preload("res://life/stock.gd")
 const Power=preload("res://life/power.gd")
 # What hangs on a generator, and all that stands on open ground.
 const ELECTRIC:=["generator","lamp","fridge","heater"]
-const GROUND:=["bed","trough","chest","scarecrow","coop","feeder","generator","lamp","fridge","heater"]
+const WORKSHOP:=["vat","pit","kiln","forge"]
+const GROUND:=["vat","pit","kiln","forge","bed","trough","chest","scarecrow","coop","feeder","generator","lamp","fridge","heater"]
 const Farm=preload("res://life/farm.gd")
-const ORDER:=["bench","fence","wattle","logs","door","roof","hearth","bunk","stone","palisade","tower"]
+const Stations=preload("res://life/stations.gd")
+const ORDER:=["bench","vat","pit","kiln","forge","fence","wattle","logs","planks","bricks","door","roof","hearth","bunk","stone","palisade","tower"]
 # Clay pressed into a wall, twice, and what it does.
 const DAUB:=[["clay",2],["grass",1]]
 const DAUBED:=["wattle","logs","door","palisade","stone"]
@@ -281,8 +289,8 @@ func held(c:Vector2i)->bool:
 # --- Material ---------------------------------------------------------------------------
 
 # Either of two things does: boughs first, they are the more common.
-const EITHER:={"thatch":["bough","grass"],"withy":["bough","stick"]}
-const NAMES:={"thatch":"yapraklı dal ya da ot","withy":"ince dal"}
+const EITHER:={"thatch":["bough","reed","grass"],"withy":["bough","stick"],"tie":["cord","lace"],"kettle":["pot","clay_pot"],"bludgeon":["club","bat"]}
+const NAMES:={"thatch":"yapraklı dal, saz ya da ot","withy":"ince dal","tie":"ip ya da sırım","kettle":"tencere ya da çömlek","bludgeon":"sopa"}
 static func name_of(id:String)->String:
 	return NAMES.get(id,"") if NAMES.has(id) else Items.DEF[id].name.to_lower()
 
@@ -296,16 +304,22 @@ func around(p:Vector2)->Array:
 	return out
 
 func stock(id:String,p:Vector2)->int:
-	if EITHER.has(id):return stock(EITHER[id][0],p)+stock(EITHER[id][1],p)
 	var n=0
+	if EITHER.has(id):
+		for one in EITHER[id]:n+=stock(one,p)
+		return n
+	if life.works.tally!=null:
+		if not life.works.tally.has("#near"):life.works.tally["#near"]=life.works.counts(around(p))
+		return life.works.tally["#near"].get(id,0)
 	for things in around(p):n+=Items.count(things,id)
 	return n
 
 func spend(id:String,n:int,p:Vector2):
 	if EITHER.has(id):
-		var first=mini(n,stock(EITHER[id][0],p))
-		spend(EITHER[id][0],first,p)
-		spend(EITHER[id][1],n-first,p)
+		for one in EITHER[id]:
+			var part=mini(n,stock(one,p))
+			if part>0:spend(one,part,p)
+			n-=part
 		return
 	for things in around(p):
 		var part=mini(n,Items.count(things,id))
@@ -331,7 +345,6 @@ static func bill(kind:String)->String:
 	for id in sum:out.append("%d %s"%[sum[id],name_of(id)])
 	return ", ".join(out)
 
-const TOOL:={"axe":"Balta gerek","knife":"Bıçak gerek","spade":"Kürek ya da çapa gerek"}
 
 # --- What can be done here --------------------------------------------------------------
 
@@ -393,7 +406,7 @@ func offers(p:Vector2)->Array:
 # What stops the next step of this site.
 func wanting(q:Dictionary)->String:
 	var kind=KIND[q.kind]
-	if kind.tool!="" and life.works.power(kind.tool)<=0.:return TOOL[kind.tool]
+	if kind.tool!="" and life.works.power(kind.tool)<=0.:return life.works.TOOL[kind.tool]+" gerek"
 	return lacks(kind.steps[q.n],middle(q.at))
 
 # Hours of one stretch of work.
@@ -421,6 +434,7 @@ func finish(what:String,k):
 			q.n+=1
 			q.fit=maxf(q.get("fit",0.),life.skills.share("build"))
 			if kind.tool!="":life.works.wear_out(kind.tool,1)
+			if q.kind in WORKSHOP and q.n>=steps(q.kind):q.load={}
 			touch(k)
 			game.fx.play_sound("wood" if kind.sound!="knap" else "knap",.3,.8)
 			if q.n>=steps(q.kind):
@@ -516,7 +530,7 @@ func crushed(from:Vector2,to:Vector2)->bool:
 	return hit
 
 # Driven into. A fence gives way, a palisade hardly notices.
-const TOUGH:={"fence":.25,"wattle":.4,"logs":1.6,"door":.6,"stone":2.4,"palisade":2.2,"tower":1.4,"hearth":1.2,"bunk":.3,"bench":.4}
+const TOUGH:={"fence":.25,"wattle":.4,"logs":1.6,"door":.6,"stone":2.4,"planks":.9,"bricks":2.8,"vat":.8,"kiln":1.4,"forge":1.6,"pit":3.,"palisade":2.2,"tower":1.4,"hearth":1.2,"bunk":.3,"bench":.4}
 func rammed(p:Vector2,energy:float):
 	var best=null
 	var least=1.6
@@ -534,7 +548,7 @@ func rammed(p:Vector2,energy:float):
 	else:touch(best)
 
 # Blows of the dead until a sound piece gives way.
-const BLOWS:={"fence":25.,"wattle":110.,"door":130.,"logs":520.,"palisade":720.,"stone":2000.,"tower":260.}
+const BLOWS:={"fence":25.,"wattle":110.,"door":130.,"logs":520.,"palisade":720.,"stone":2000.,"planks":260.,"bricks":2600.,"tower":260.}
 # So many blows against a piece. True when it is down.
 func pound(k:Vector3i,blows:float)->bool:
 	var q=pieces[k]
@@ -697,8 +711,12 @@ func hearth_near(p:Vector2)->Dictionary:
 
 # The workbench he stands at, or {}.
 func bench_near(p:Vector2)->Dictionary:
+	return piece_near("bench",p)
+
+# A finished piece of this kind that he stands at, or {}.
+func piece_near(kind:String,p:Vector2)->Dictionary:
 	if pieces.is_empty():return {}
-	var found=at_hand(p,func(q):return q.kind=="bench" and q.n>=steps("bench"))
+	var found=at_hand(p,func(q):return q.kind==kind and q.n>=steps(kind))
 	return {} if found.is_empty() else pieces[found[0]]
 
 # All a piece takes: rows of [name, enough, {"id","have","want"}].
@@ -711,7 +729,7 @@ func needs_of(kind:String,p:Vector2)->Array:
 		var have=stock(id,p)
 		out.append([L.upper(name_of(id).left(1))+name_of(id).substr(1),have>=sum[id],{"id":id,"have":have,"want":sum[id]}])
 	var tool=KIND[kind].tool
-	if tool!="":out.append([{"axe":"Balta","knife":"Bıçak","spade":"Kürek ya da çapa"}[tool],life.works.power(tool)>0.,{"tool":tool}])
+	if tool!="":out.append([life.works.TOOL[tool],life.works.power(tool)>0.,{"tool":tool}])
 	return out
 
 # --- What stands in the way -------------------------------------------------------------
@@ -743,9 +761,9 @@ func discs(p:Vector2)->Array:
 					out.append(Vector3(at.x,at.y,.14))
 		elif s==STAND and q.n>0:
 			var at=seat(q)
-			if q.kind=="bed":continue
+			if q.kind in ["bed","pit"]:continue
 			if q.kind in ["scarecrow","lamp"]:out.append(Vector3(at.x,at.y,.12))
-			elif q.kind=="hearth":out.append(Vector3(at.x,at.y,.46))
+			elif q.kind in ["hearth","kiln"]:out.append(Vector3(at.x,at.y,.46 if q.kind=="hearth" else .62))
 			elif q.kind in ELECTRIC:out.append(Vector3(at.x,at.y,.36))
 			else:
 				var along=Vector2(NEXT[q.turn]).orthogonal()
@@ -883,6 +901,8 @@ func model(b,q:Dictionary,from:Vector3,flat:=false):
 			"door":door(b,dice,base,dir,q.n,low,q.open,q.daub)
 			"stone":stone_wall(b,dice,base,dir,q.n,low,q.daub)
 			"palisade":palisade(b,dice,base,dir,q.n,low,worn,q.daub)
+			"planks":planks(b,dice,base,dir,q.n,low,worn)
+			"bricks":bricks(b,dice,base,dir,q.n,low)
 		return
 	if q.kind=="roof" and q.n>2:
 		floor_of(b,q,from)
@@ -894,7 +914,7 @@ func model(b,q:Dictionary,from:Vector3,flat:=false):
 		return
 	match q.kind:
 		"tower":tower(b,dice,base,q.n)
-		"bed","trough","chest","scarecrow","coop","feeder","generator","lamp","fridge","heater":
+		"bed","trough","chest","scarecrow","coop","feeder","generator","lamp","fridge","heater","vat","pit","kiln","forge":
 			var way=NEXT[q.turn]
 			var out=Vector3(way.x,0,way.y)
 			var c=middle(q.at)
@@ -907,6 +927,7 @@ func model(b,q:Dictionary,from:Vector3,flat:=false):
 				"coop":Stock.coop(b,base,out,q)
 				"feeder":Stock.feeder(b,base,out,q)
 				"scarecrow":Farm.scarecrow(b,base,out)
+				"vat","pit","kiln","forge":Stations.model(b,dice,base,out,q)
 				"generator","lamp","fridge","heater":Power.model(b,base,out,q)
 		"hearth","bunk","bench":
 			var way=NEXT[q.turn]
@@ -984,6 +1005,36 @@ func log_wall(b,dice,a:Vector3,dir:Vector3,n:int,low:float,worn:int,daub:int):
 		b.rod(e,e+dir*.004,r*.92,WOOD*dice.randf_range(.85,1.05),7,r*.92)
 		if i<n-1 and (i+1)*.3+lift<daub*1.07:b.box(a+dir*CELL*.5+Vector3(0,h+.15,0),abs(dir)*CELL+abs(side)*.235+Vector3(0,.13,0),CLAY*dice.randf_range(.92,1.06))
 		elif i<n-1:b.box(a+dir*CELL*.5+Vector3(0,h+.15,0),abs(dir)*CELL+abs(side)*.12+Vector3(0,.09,0),LOG*.45)
+
+# Studs, then boards nailed over them one above the other.
+func planks(b,dice,a:Vector3,dir:Vector3,n:int,low:float,worn:int):
+	var side=Vector3(-dir.z,0,dir.x)
+	var way=Basis(dir,Vector3.UP,side)
+	for i in 3:b.box(a+dir*(.06+i*.94)+Vector3(0,(low+2.12)*.5,0),Vector3(.1,2.12-low,.1),WOOD*.6*dice.randf_range(.9,1.1),way)
+	b.box(a+dir*CELL*.5+Vector3(0,2.14,0),Vector3(CELL+.1,.08,.13),WOOD*.62,way)
+	if n<2:return
+	for i in (n-1)*5:
+		if worn>0 and dice.randf()<.07*worn:continue
+		var tone=WOOD*dice.randf_range(.72,1.)
+		b.box(a+dir*(CELL*.5+dice.randf_range(-.02,.02))+side*.07+Vector3(0,.11+i*.212,0),Vector3(CELL+.02,.2,.035),tone,way*Basis(Vector3.BACK,dice.randf_range(-.006,.006)*(1+2*worn)))
+		b.box(a+dir*CELL*.5-side*.07+Vector3(0,.11+i*.212,0),Vector3(CELL,.2,.02),tone*.85,way)
+		for x in [.07,1.,1.93]:b.box(a+dir*x+side*.09+Vector3(0,.11+i*.212,0),Vector3(.02,.02,.012),Color("4a4642"),way)
+	if low<-.02:b.box(a+dir*CELL*.5+Vector3(0,low*.5,0),Vector3(CELL,-low,.14),STONE*.8,way)
+
+func bricks(b,dice,a:Vector3,dir:Vector3,n:int,low:float):
+	var side=Vector3(-dir.z,0,dir.x)
+	var way=Basis(dir,Vector3.UP,side)
+	var high=n*.55
+	# The mortar is one block; the bricks stand out of it a little.
+	b.box(a+dir*CELL*.5+Vector3(0,(low+high)*.5,0),Vector3(CELL,high-low,.2),Color("a59a86"),way)
+	b.tag=Vector2(5.,.2)
+	for r in n*4:
+		for i in 5:
+			var from=maxf(0.,(i-(.5 if r%2 else 0.))*.44)
+			var to=minf(CELL,(i+1-(.5 if r%2 else 0.))*.44-.03)
+			if to-from<.05:continue
+			b.box(a+dir*(from+to)*.5+Vector3(0,.07+r*.1375,0),Vector3(to-from,.108,.235),Color("9c5138")*dice.randf_range(.78,1.16),way)
+	b.tag=Vector2(0.,.3)
 
 func door(b,dice,a:Vector3,dir:Vector3,n:int,low:float,open:bool,daub:int):
 	var side=Vector3(-dir.z,0,dir.x)

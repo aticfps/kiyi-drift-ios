@@ -126,7 +126,7 @@ func near_fires(game,eye:Vector2):
 	var from=FIRES
 	if game.life.flare>0. and not game.life.hidden():
 		var tip=game.life.torch_tip
-		set_glow(from,Vector3(tip.x,L.y(eye)+1.25+game.walker.lift,tip.z),1.75*(.88+.08*sin(clock*13.1)+.05*sin(clock*19.7)),fires.GLOW,8.)
+		set_glow(from,Vector3(tip.x,L.y(eye)+1.25+game.walker.lift,tip.z),game.life.works.LIGHTS[game.life.wick][0]*(.88+.08*sin(clock*13.1)+.05*sin(clock*19.7)),fires.GLOW,game.life.works.LIGHTS[game.life.wick][1])
 		from+=1
 	if game.life.fight.flash>0. and from<GLOWS:
 		var muzzle=eye+game.walker.hero.aim*.9
@@ -136,10 +136,13 @@ func near_fires(game,eye:Vector2):
 	for k in fires.list.size():
 		if fires.bright.size()>k and fires.bright[k]>.02:order.append([fires.list[k].p.distance_squared_to(eye),k])
 	# Lamps of one's own share the slots with the fires.
-	for l in game.life.power.lit:order.append([l[0].distance_squared_to(eye),l])
+	for l in game.life.power.lit+game.life.stations.lit:order.append([l[0].distance_squared_to(eye),l])
 	order.sort_custom(func(a,b):return a[0]<b[0])
 	for i in mini(order.size(),GLOWS-from):
 		if order[i][0]>1600.:break
+		if order[i][1] is Array and order[i][1].size()>2:
+			set_glow(from+i,L.xyz(order[i][1][0],order[i][1][1]),order[i][1][2]*2.,fires.GLOW,6.5)
+			continue
 		if order[i][1] is Array:
 			set_glow(from+i,L.xyz(order[i][1][0],2.1),1.25,game.life.power.LIGHT,13.)
 			continue

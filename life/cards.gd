@@ -6,8 +6,8 @@ const Items=preload("res://life/items.gd")
 const Works=preload("res://life/works.gd")
 const Builds=preload("res://life/builds.gd")
 const PIECES=preload("res://art/builds.png")
-const PAGES:=["KAMP","ALET","AV","GİYSİ","OCAK","YAPI","ÇİFTLİK","ELEKTRİK"]
-const PAGE_SIGN:=["matches","stone_axe","bow","sweater","stew","#logs","#trough","bulb"]
+const PAGES:=["KAMP","MALZEME","ALET","AV","GİYSİ","OCAK","İLAÇ","DEMİR","YAPI","ÇİFTLİK","ELEKTRİK"]
+const PAGE_SIGN:=["matches","cord","stone_axe","bow","sweater","stew","poultice","hammer","#logs","#trough","bulb"]
 const POUCHES:=["HEPSİ","GİYSİ","YİYECEK","SAĞLIK","ALET","MALZEME"]
 const POUCH_SIGN:=["bag","sweater","apple","bandage","knife","stick"]
 const RED:=Color("f07a62")
@@ -23,16 +23,24 @@ const FOUND:={"stick":"Yerden topla ya da ağaçtan kır","grass":"Açık çayı
 	"withy":"Ağaçtan dal kır","clay":"Su kıyısında kürekle kaz","hide":"Geyik, domuz ve kurttan yüzülür","pelt":"Tavşandan yüzülür","feather":"Kuş avla","wool":"Koyun kırkılır",
 	"wheat":"Tarlada yetişir","bone":"Avdan çıkar","meat":"Avlan ya da balık tut","potato":"Tarladan, evlerden","salt":"Mutfaklarda; deniz suyundan da kaynar","tea_bag":"Mutfaklarda ara",
 	"pot":"Mutfaklarda ara","rag":"Tişört ya da gömlek yırt","dirty_water":"Şişeyi pınardan doldur","generator":"Depo ve garajlarda","bulb":"Evlerde ara","wire":"Garaj ve depolarda",
-	"coolbox":"Evlerde ara","heater":"Evlerde ara","fire_drill":"Ateş yayı yap ya da evlerde kibrit ara"}
-const TOOLS:={"axe":["stone_axe","Taş balta yap ya da evlerde ara"],"knife":["stone_knife","Taş bıçak yont ya da mutfaklarda ara"],"spade":["stone_hoe","Taş çapa yap ya da kulübelerde ara"]}
+	"coolbox":"Evlerde ara","heater":"Evlerde ara","fire_drill":"Ateş yayı yap ya da evlerde kibrit ara",
+	"bark":"Yapraklı ağaçtan bıçakla soy, devrilenden çıkar","willow_bark":"Dere kıyısındaki söğütten soy","resin":"Çamdan bıçakla kazı","reed":"Göl ve dere kıyısında biter","nettle":"Baharda ve yazın dere boyunda",
+	"yarrow":"Yazın çayırda, beyaz çiçekli","wort":"Yazın güneşli yamaçta, sarı çiçekli","thyme":"Kıraç yamaçta, mor çiçekli","scrap":"Hurda arabadan, dolaptan sök","can":"Konserve yiyince kalır",
+	"tie":"Ot ipi bük ya da sırım kes","kettle":"Mutfakta ara ya da çömlek pişir","bludgeon":"Sopa yont","coal":"Kömür çukurunda yakılır, sönen ateşten çıkar","ash":"Sönen ateşin külünü al","leather":"Sepi teknesinde olur",
+	"clay_jar":"Küp biçimle, fırınla","clay_lamp":"Kandil biçimle, fırınla","brick":"Tuğla dök, fırınla","water":"Pınardan ya da dereden doldur","milk":"Koyun sağılır","berries":"Yazın çalılıktan topla","rosehip":"Güz ve kış başı çalıdan",
+	"honey":"Evlerde ve bakkalda ara","cabbage":"Tarlada yetişir","egg":"Tavuk besle ya da evlerde ara","fat":"Avdan çıkar","raw_pot":"MALZEME sayfasından biçimle"}
+# What comes out of a place of work.
+const MADE:={"leather":"vat","coal":"pit","clay_pot":"kiln","clay_jar":"kiln","clay_lamp":"kiln","brick":"kiln"}
+const TOOLS:={"axe":["stone_axe","Taş balta yap ya da evlerde ara"],"knife":["stone_knife","Taş bıçak yont ya da mutfaklarda ara"],"spade":["stone_hoe","Taş çapa yap ya da kulübelerde ara"],"hammer":["stone_hammer","Taş çekiç yap ya da depolarda ara"],"saw":["flint_saw","Çakmaktaşı testere yap ya da depolarda ara"],
+	"needle":["bone_needle","Kemik iğne yont ya da çekmecelerde ara"]}
 # What the button says.
 const DO:={"plan":"YER SEÇ","fire":"YAK","kindle":"YAK","camp":"KUR","trap":"KUR","rack":"KUR","strike":"SÖK","raze":"SÖK","rest":"DİNLEN","sleep":"UYU","worms":"ARA","mow":"BİÇ",
-	"boil":"KAYNAT","boil_salt":"KAYNAT","tea":"DEMLE","roast":"KÖZLE","stew":"PİŞİR","broth":"KAYNAT","bake":"PİŞİR","salt":"TUZLA","dressing":"HAZIRLA"}
+	"boil":"KAYNAT","boil_salt":"KAYNAT","tea":"DEMLE","roast":"KÖZLE","stew":"PİŞİR","broth":"KAYNAT","bake":"PİŞİR","salt":"TUZLA","charge":"DOLDUR","dressing":"HAZIRLA"}
 var screen
 var hud
 var life
 # Page and chosen row of each panel; kept while it is closed.
-var page={"make":1,"bag":0}
+var page={"make":2,"bag":0}
 var picked={"make":null,"bag":null}
 var many:=1
 var kept=[]
@@ -99,7 +107,7 @@ func find_rows(what:String,k:int)->Array:
 		return out
 	for slot in Items.SLOTS:
 		var w=life.body.worn.get(slot)
-		if w!=null and k<2:out.append({"item":w,"text":Items.label(w,life.time),"worn":true,"uses":[["ÇIKAR","off",slot]]})
+		if w!=null and k<2:out.append({"item":w,"text":Items.label(w,life.time),"worn":true,"uses":[["ÇIKAR","off",slot]]+screen.mending(w)})
 	for i in life.bag:
 		if k==0 or pouch(i)==POUCHES[k]:out.append({"item":i,"text":Items.label(i,life.time),"uses":screen.uses(i)})
 	return out
@@ -107,9 +115,10 @@ func find_rows(what:String,k:int)->Array:
 static func pouch(i:Dictionary)->String:
 	var d=Items.DEF[i.id]
 	if d.has("slot") or i.id=="blanket":return "GİYSİ"
-	if i.id in ["bandage","rag","cologne","antibiotic","painkiller","syrup","charcoal"]:return "SAĞLIK"
+	if i.id in ["bandage","rag","cologne","antibiotic","painkiller","syrup","charcoal","poultice","wort_oil","splint","soap","yarrow","wort","thyme","willow_bark"] or d.has("cure"):return "SAĞLIK"
+	if i.id in ["raw_jug"]:return "MALZEME"
 	if d.has("kcal") or d.has("litres") or d.has("holds") or d.has("empties") or i.id in ["tea_bag","salt","flour","wheat","drybean"]:return "YİYECEK"
-	if d.has("tool") or i.id in ["bow","arrow","fletched","spear","rod","snare","basket","rounds","shells","torch","flashlight","lighter","matches","radio","pot","bucket","book","letter","jack","pump","patch"]:return "ALET"
+	if d.has("tool") or i.id in ["bow","arrow","fletched","spear","rod","snare","basket","rounds","shells","torch","flashlight","lighter","matches","radio","pot","bucket","book","letter","jack","pump","patch","sling","iron_arrow","alarm","candle","oil_lamp","whetstone","snowshoes","clay_pot"]:return "ALET"
 	return "MALZEME"
 
 func same(a,r:Dictionary)->bool:
@@ -158,16 +167,26 @@ func counted()->bool:
 func most(r:Dictionary)->int:
 	return life.works.most(r.arg) if r.do=="craft" else 1
 
-func bench_missing(r:Dictionary)->bool:
-	return r.needs.any(func(n):return not n[1] and n.size()>2 and n[2].has("bench"))
+# The place of work he is not at: a kind of building, or "".
+static func place_missing(r:Dictionary)->String:
+	for n in r.needs:
+		if not n[1] and n.size()>2 and n[2].has("piece"):return n[2].piece
+	return ""
+# Nothing but the place is missing.
+static func only_place(r:Dictionary)->bool:
+	return place_missing(r)!="" and r.needs.all(func(n):return n[1] or n.size()>2 and n[2].has("piece"))
 
 # What to make first to get what is missing: [do, arg], or empty.
 func way_to(n:Array)->Array:
 	if n[1] or n.size()<3:return []
-	if n[2].has("bench"):return ["plan","bench"]
+	if n[2].has("piece"):return ["plan",n[2].piece]
 	if n[2].has("fire"):return ["fire",null]
 	var id=TOOLS[n[2].tool][0] if n[2].has("tool") else n[2].get("id","")
-	return ["craft",id] if Works.RECIPES.has(id) else []
+	if Builds.EITHER.has(id):id={"tie":"cord","kettle":"clay_pot","bludgeon":"club"}.get(id,"")
+	if MADE.has(id):return ["charge",life.stations.at_hand(MADE[id]).get("at")]
+	if id=="water":return []
+	var from=Works.Recipes.maker(id)
+	return ["craft",from] if from!="" else []
 
 # --- Touch ------------------------------------------------------------------------------
 
@@ -211,7 +230,7 @@ func tap(p:Vector2):
 			screen.close()
 			life.start(r.do,r.arg,r.text)
 			if r.do=="craft" and not life.doing.is_empty():life.works.again=n-1
-		elif bench_missing(r) and r.needs.all(func(n):return n[1] or n[2].has("bench")):jump("plan","bench")
+		elif only_place(r):jump("plan",place_missing(r))
 		return
 	var y=need_top()
 	for n in r.needs:
@@ -263,7 +282,13 @@ func picture(id:String,c:Vector2,wide:float,dim:=1.,item=null):
 		return
 	hud.draw_set_transform(c,0.,Vector2.ONE*wide/27.)
 	if id.begins_with("@"):screen.icon(id.substr(1),Vector2.ZERO,hud.GOLD)
-	else:screen.thing(item if item!=null else {"id":{"thatch":"bough","withy":"bough"}.get(id,id),"n":1,"full":.8} if id in ["clean_water","dirty_water","tea","broth"] else {"id":{"thatch":"bough","withy":"bough"}.get(id,id),"n":1,"about":"farm"},Vector2.ZERO)
+	elif item!=null:screen.thing(item,Vector2.ZERO)
+	else:
+		id={"thatch":"bough","withy":"bough","tie":"cord","kettle":"pot","bludgeon":"club","water":"dirty_water","raw":"raw_pot"}.get(id,id)
+		if Works.RECIPES.has(id):id=Works.Recipes.gives(id)
+		var one={"id":id,"n":1,"about":"farm"}
+		if Items.DEF.get(id,{}).has("empties"):one.full=.8
+		screen.thing(one,Vector2.ZERO)
 	hud.draw_set_transform(Vector2.ZERO)
 	if dim<1.:hud.draw_circle(c,wide*.5,Color(.05,.12,.16,1.-dim),true)
 
@@ -337,7 +362,7 @@ func standing(r:Dictionary)->Array:
 		return ["%.2f kg"%Items.weight([r.item]),FADED,true]
 	var miss=r.needs.filter(func(n):return not n[1])
 	if miss.is_empty():return ["Malzeme tamam" if r.do=="plan" else "Hazır",hud.TEAL,true]
-	if miss.size()==1 and miss[0].size()>2 and miss[0][2].has("bench"):return ["Masa başında yapılır",AMBER,true]
+	if only_place(r):return ["Masa başında yapılır" if place_missing(r)=="bench" else "Yeri: %s"%Builds.KIND[place_missing(r)].name.to_lower(),AMBER,true]
 	var n=miss[0]
 	return ["Eksik: %s"%(("%d "%(n[2].want-n[2].have) if n.size()>2 and n[2].has("want") else "")+n[0].to_lower())+(" +%d"%(miss.size()-1) if miss.size()>1 else ""),RED.lerp(FADED,.35),false]
 
@@ -373,37 +398,44 @@ func draw_make(r:Dictionary,c:Rect2):
 			hud.label(q[0].get_center()+Vector2(0,7),q[1],20,hud.WHITE if q[2] else Color(1.,1.,1.,.25),true)
 		hud.label(Vector2(less_box().end.x+18,go.get_center().y+6),str(many*Works.RECIPES[r.arg].get("n",1)),16,hud.WHITE,true)
 	var word=DO.get(r.do,"YAP")
-	var table=bench_missing(r)
+	var table=place_missing(r) if only_place(r) else ""
 	if r.ok:
 		hud.box(go,hud.TEAL,13)
 		hud.label(go.get_center()+Vector2(0,6),word,15,hud.INK,true)
-	elif table and r.needs.all(func(n):return n[1] or n[2].has("bench")):
+	elif table!="":
 		hud.box(go,AMBER,13)
-		hud.label(go.get_center()+Vector2(0,5),"ÇALIŞMA MASASI KUR" if not has_bench() else "MASANIN BAŞINA GEÇ",13,hud.INK,true)
+		hud.label(go.get_center()+Vector2(0,5),("ÇALIŞMA MASASI KUR" if not has_piece("bench") else "MASANIN BAŞINA GEÇ") if table=="bench" else (life.L.upper(Builds.KIND[table].name)+(" KUR" if not has_piece(table) else ": YANINA GEÇ")),13,hud.INK,true)
 	else:
 		hud.box(go,Color(1.,1.,1.,.07),13)
 		hud.label(go.get_center()+Vector2(0,5),"MALZEME EKSİK",13,FADED,true)
 
-func has_bench()->bool:
-	return life.builds.pieces.values().any(func(q):return q.kind=="bench" and q.n>=Builds.steps("bench"))
+func has_piece(kind:String)->bool:
+	return life.builds.pieces.values().any(func(q):return q.kind==kind and q.n>=Builds.steps(kind))
 
 func draw_need(n:Array,at:Rect2):
 	var more=n[2] if n.size()>2 else {}
 	var mid=at.get_center().y
 	hud.draw_line(at.position,Vector2(at.end.x,at.position.y),LINE,1.)
-	var id="#bench" if more.has("bench") else ("matches" if more.has("fire") else (TOOLS[more.tool][0] if more.has("tool") else more.get("id","")))
+	var id="#"+more.piece if more.has("piece") else ("matches" if more.has("fire") else (TOOLS[more.tool][0] if more.has("tool") else more.get("id","")))
 	if id!="":picture(id,Vector2(at.position.x+13,mid),24. if id.begins_with("#") else 21.,1. if n[1] else .75)
 	var hint=""
 	if not n[1]:
-		if more.has("bench"):hint="Önce masayı kur" if not has_bench() else "Masan %s"%near_bench()
+		if more.has("piece"):hint="Önce kur, YAPI sayfasında" if not has_piece(more.piece) else "Senin olan %s"%near_piece(more.piece)
 		elif more.has("tool"):hint=TOOLS[more.tool][1]
 		elif more.has("fire"):hint="Önce ateş yak"
 		else:hint=FOUND.get(more.get("id",""),"")
-		if hint=="" and Works.RECIPES.has(more.get("id","")):hint="%d %s ister"%[Works.RECIPES[more.id].from[0][1],Items.DEF[Works.RECIPES[more.id].from[0][0]].name.to_lower()]
+		var how=Works.Recipes.maker(more.get("id",""))
+		if more.has("skill"):hint="İş yaptıkça ve kitapla gelişir"
+		elif hint=="" and how!="":hint=", ".join(Works.RECIPES[how].from.slice(0,2).map(func(f):return "%d %s"%[f[1],Works.life_names(f[0]).to_lower()]))+" ister"
 	var x=at.position.x+(30 if id!="" else 4)
 	var room=at.size.x-(x-at.position.x)-56
-	hud.label(Vector2(x,mid+(4 if hint=="" else -1)),short(n[0],12,room),12,hud.WHITE if n[1] else Color("f3c3b6"))
-	if hint!="":hud.label(Vector2(x,mid+11),short(hint,9,at.size.x-(x-at.position.x)-24),9,FADED)
+	# Many needs, low rows: the hint goes behind the name instead of under it.
+	var low=at.size.y<26.
+	hud.label(Vector2(x,mid+(4 if hint=="" or low else -1)),short(n[0],12,room),12,hud.WHITE if n[1] else Color("f3c3b6"))
+	if low and hint!="":
+		var from=width(n[0],12)+7.
+		if room-from>40.:hud.label(Vector2(x+from,mid+4),short(hint,9,room-from),9,FADED)
+	elif hint!="":hud.label(Vector2(x,mid+11),short(hint,9,at.size.x-(x-at.position.x)-24),9,FADED)
 	var end=at.end.x-4
 	if not way_to(n).is_empty():
 		hud.draw_polyline(PackedVector2Array([Vector2(end-5,mid-5),Vector2(end,mid),Vector2(end-5,mid+5)]),hud.GOLD,2.,true)
@@ -413,10 +445,10 @@ func draw_need(n:Array,at:Rect2):
 	else:
 		for s in [-1.,1.]:hud.draw_line(Vector2(end-9,mid-4*s),Vector2(end-1,mid+4*s),RED,2.2,true)
 
-func near_bench()->String:
+func near_piece(kind:String)->String:
 	var best=1e9
 	for q in life.builds.pieces.values():
-		if q.kind=="bench":best=minf(best,Builds.seat(q).distance_to(life.here()))
+		if q.kind==kind:best=minf(best,Builds.seat(q).distance_to(life.here()))
 	return "%d m ötede"%maxi(2,roundi(best))
 
 func draw_thing(r:Dictionary,c:Rect2):

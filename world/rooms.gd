@@ -41,7 +41,11 @@ static func build(s:Dictionary,p:Dictionary)->Batch:
 	for t in p.things:
 		var from=b.verts.size()
 		b.chill=light_at(t.p,t.room,shines)
+		# The dice are thrown all the same, so the others look as before.
 		thing(b,t.k,rng)
+		if t.has("gone"):
+			b.cut(from)
+			continue
 		var turn=Basis(Vector3.UP,t.t*PI*.5)
 		b.place(from,Vector3.ZERO,turn,Vector3(t.p.x,y,t.p.y))
 	stairs(b,s,p,y)

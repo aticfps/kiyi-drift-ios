@@ -42,8 +42,8 @@ func tables():
 	for id in Works.RECIPES:
 		var r=Works.RECIPES[id]
 		for f in r.from:
-			if not Items.DEF.has(f[0]):bad.append(f[0])
-		if not Items.DEF.has(id):bad.append(id)
+			if not Items.DEF.has(f[0]) and not Builds.EITHER.has(f[0]) and f[0]!="water":bad.append(f[0])
+		if not Items.DEF.has(Works.Recipes.gives(id)):bad.append(id)
 	for table in [Larder.ROAST,Larder.SALTED,Larder.DRIED]:
 		for id in table:
 			for q in [id,table[id]]:

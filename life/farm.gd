@@ -195,7 +195,7 @@ func offers(p:Vector2)->Array:
 	if not found.is_empty():
 		var q=b.pieces[found[0]]
 		var some=q.get("water",0.)
-		if some>=1. and (life.has("bottle") or not bucket().is_empty() and bucket().get("water",0.)<BUCKET-.5):out.append(life.offer("fill","DOLDUR","Yalak, %d L"%int(some),found[0]))
+		if some>=1. and (life.vessel() or not bucket().is_empty() and bucket().get("water",0.)<BUCKET-.5):out.append(life.offer("fill","DOLDUR","Yalak, %d L"%int(some),found[0]))
 		if some<TROUGH-5. and not bucket(1.).is_empty():out.append(life.offer("pour","BOŞALT","Yalağa, %d L var"%int(some),found[0]))
 	found=b.at_hand(p,func(q):return q.kind=="chest" and q.n>=2)
 	if not found.is_empty():out.append(life.offer("store","SANDIK","%.0f kg içinde"%Items.weight(store(found[0])),found[0]))
@@ -312,8 +312,10 @@ func fill(from=null)->int:
 			i.water=snappedf(i.get("water",0.)+n,.01)
 			some-=n
 	if from!=null:
-		while some>=1. and Items.take(life.bag,"bottle"):
-			life.bag.append({"id":"dirty_water","n":1,"full":1.})
+		while some>=1. and life.vessel():
+			var into={"id":"dirty_water","n":1,"full":1.}
+			into.merge(Items.take_vessel(life.bag))
+			life.bag.append(into)
 			some-=1.
 		life.builds.pieces[from].water=snappedf(some,.01)
 		life.builds.touch(from)

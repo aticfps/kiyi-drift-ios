@@ -5,7 +5,7 @@ extends Node3D
 const L=preload("res://world/land.gd")
 const Batch=preload("res://world/batch.gd")
 const Flora=preload("res://world/flora.gd")
-enum {STICK,BRAMBLE,HIPS,MUSHROOM,NUTS,GRASS,SPRING,STONE,FLINT,EARS,TUBERS}
+enum {STICK,BRAMBLE,HIPS,MUSHROOM,NUTS,GRASS,SPRING,STONE,FLINT,EARS,TUBERS,NETTLE,YARROW,WORT,THYME,REED}
 # item, how many, seconds to pick, days until it is back, days of the year it can be had.
 const WHAT:=[
 	{"name":"Dal","item":"stick","n":1,"secs":.8,"back":10.,"from":0.,"to":32.},
@@ -18,7 +18,12 @@ const WHAT:=[
 	{"name":"Taş","item":"stone","n":1,"secs":.8,"back":32.,"from":0.,"to":32.},
 	{"name":"Çakmaktaşı","item":"flint","n":1,"secs":1.,"back":32.,"from":0.,"to":32.},
 	{"name":"Başak","item":"wheat","n":1,"secs":3.,"back":28.,"from":4.,"to":15.},
-	{"name":"Tarlada kalmış patates","item":"potato","n":2,"secs":2.6,"back":28.,"from":5.,"to":17.}]
+	{"name":"Tarlada kalmış patates","item":"potato","n":2,"secs":2.6,"back":28.,"from":5.,"to":17.},
+	{"name":"Isırgan","item":"nettle","n":2,"secs":1.4,"back":4.,"from":0.,"to":13.,"from2":24.5,"to2":32.,"sting":1},
+	{"name":"Civanperçemi","item":"yarrow","n":2,"secs":1.4,"back":5.,"from":0.,"to":12.,"from2":29.,"to2":32.},
+	{"name":"Sarı kantaron","item":"wort","n":2,"secs":1.4,"back":5.,"from":0.,"to":8.,"from2":30.,"to2":32.},
+	{"name":"Kekik","item":"thyme","n":2,"secs":1.4,"back":5.,"from":0.,"to":14.,"from2":26.5,"to2":32.},
+	{"name":"Saz","item":"reed","n":3,"secs":1.6,"back":6.,"from":0.,"to":32.}]
 const REACH:=27.
 const MANY:=150
 
@@ -102,7 +107,49 @@ static func list(chunk)->Array:
 				blocked=true
 				break
 		if not blocked:add.call(FLINT if flint else STONE,p,size)
+	herbs(chunk,out)
 	return out
+
+# Added after everything else, with dice of their own: what was taken is kept by number.
+static func herbs(chunk,out:Array):
+	var dice=RandomNumberGenerator.new()
+	dice.seed=hash(Vector3i(chunk.key.x,chunk.key.y,L.SEED^4127))
+	var free=func(p:Vector2)->bool:
+		if not chunk.inside(p) or chunk.on_forecourt(p) or chunk.solids.any(func(o):return absf(o.x-p.x)<o.z+.6 and absf(o.y-p.y)<o.z+.6):return false
+		var town=L.nearest_node(p)
+		return town.is_empty() or p.distance_to(town.p)>=town.radius
+	for i in 14:
+		var p=chunk.origin+Vector2(dice.randf(),dice.randf())*chunk.SIZE
+		var roll=dice.randf()
+		var many=dice.randi_range(2,4)
+		var s=chunk.near(p)
+		if minf(s[1],s[10])<3. or absf(s[7])<4.5:continue
+		# Nettle where the ground is rich and damp, thyme and wort on dry sunny slopes.
+		var kind=-1
+		if roll<.3:
+			if s[2]<240. and (s[3]>.2 or minf(s[1],s[10])<30.) and s[4]<.35:kind=NETTLE
+		elif roll<.52:
+			if s[3]<.55 and s[4]<.35 and s[2]<300.:kind=YARROW
+		elif roll<.7:
+			if s[3]<.4 and s[4]<.45 and s[2]<280.:kind=WORT
+		elif roll<.88:
+			if s[3]<.4 and (s[2]>60. or s[4]>.15):kind=THYME
+		if kind<0:continue
+		for k in many:
+			var q=p+Vector2.from_angle(k*2.4+roll*9.)*(0. if k==0 else dice.randf_range(.5,1.5))
+			if free.call(q):out.append([kind,q,dice.randf()*TAU,dice.randf_range(.8,1.2),chunk.near(q)[2],L.y(q)])
+	# Reeds along still fresh water.
+	var beds=0
+	for i in chunk.N:
+		for j in chunk.N:
+			var s=chunk.at(i,j)
+			var wet=minf(s[1],s[10])
+			if wet<.15 or wet>2.6 or absf(s[7])<5. or dice.randf()>.34 or beds>15:continue
+			var p=chunk.origin+Vector2(i+dice.randf_range(-.4,.4),j+dice.randf_range(-.4,.4))*chunk.STEP
+			var away=L.dist(p)
+			if away<.1 or away>2.8 or L.salty(p) or not free.call(p):continue
+			beds+=1
+			out.append([REED,p,dice.randf()*TAU,dice.randf_range(.85,1.2),chunk.near(p)[2],L.y(p)])
 
 static func ripe(kind:int,day:float)->bool:
 	var w=WHAT[kind]
@@ -111,7 +158,7 @@ static func ripe(kind:int,day:float)->bool:
 
 # Lying low under the snow: a third of the sticks still stick out.
 static func buried(kind:int,number:int,snow:float)->bool:
-	if kind in [BRAMBLE,HIPS,SPRING]:return false
+	if kind in [BRAMBLE,HIPS,SPRING,REED]:return false
 	if kind==STICK:return snow>12. and number%3!=0
 	if kind in [STONE,FLINT]:return snow>7. and number%4!=0
 	return snow>4.
@@ -220,6 +267,52 @@ static func plant(kind:int):
 				b.quad(out*.05+Vector3.UP*(y+.03),out*.17+side+Vector3.UP*y,out*.31+Vector3.UP*(y-.07),out*.17-side+Vector3.UP*y,Color("55803a")*dice.randf_range(.85,1.12))
 				b.quad(out*.05+Vector3.UP*(y+.03),out*.17-side+Vector3.UP*y,out*.31+Vector3.UP*(y-.07),out*.17+side+Vector3.UP*y,Color("476d31"))
 			for i in 3:b.box(Vector3(cos(i*2.1)*.2,.04,sin(i*2.1)*.2),Vector3(.1,.07,.08),Color("b98f5c"),Basis(Vector3.UP,i*1.3))
+		NETTLE:
+			for i in 7:
+				var a=i*2.399
+				var foot=Vector3(cos(a),0,sin(a))*.07*sqrt(i)
+				var h=dice.randf_range(.45,.75)
+				b.tag=Vector2(Flora.GRASS,.5)
+				b.rod(foot,foot*1.3+Vector3.UP*h,.012,Color("5a7a3c"),4,.008,false)
+				for k in 4:
+					for s in 2:
+						var out=Vector3(cos(a+k*1.57+s*PI),0,sin(a+k*1.57+s*PI))
+						var y=h*(.35+.2*k)
+						var side=out.cross(Vector3.UP)*(.055-.008*k)
+						var c=foot*1.2+Vector3.UP*y
+						b.tri(c-side+out*.05,c+side+out*.05,c+out*(.19-.025*k)-Vector3.UP*.03,Color("46753a")*dice.randf_range(.85,1.15))
+						b.tri(c+side+out*.05,c-side+out*.05,c+out*.01,Color("3d6833"))
+		YARROW,WORT,THYME:
+			b.tag=Vector2(Flora.GRASS,.4)
+			var low=kind==THYME
+			for i in (16 if low else 8):
+				var a=i*2.399
+				var foot=Vector3(cos(a),0,sin(a))*(.06 if low else .05)*sqrt(i)
+				var h=dice.randf_range(.1,.17) if low else dice.randf_range(.38,.62)
+				var top=foot*1.5+Vector3.UP*h
+				b.rod(foot,top,.01,Color("63744a") if not low else Color("6f6a4a"),3,.007,false)
+				var side=Vector3(-sin(a),0,cos(a))
+				for k in (2 if low else 3):
+					var y=h*(.3+.22*k)
+					var c=foot*1.2+Vector3.UP*y
+					b.tri(c-side*.02,c+side*.02,c+(side if k%2 else -side)*.11+Vector3.UP*.05,Color("5f7d48") if not low else Color("6c8a5c"))
+				if kind==YARROW:b.rod(top,top+Vector3.UP*.025,.03,Color("d9d6c0"),7,.075)
+				elif kind==WORT:
+					for k in 3:b.box(top+Vector3(cos(k*2.1+a)*.04,.01+.02*k,sin(k*2.1+a)*.04),Vector3(.05,.03,.05),Color("f0c62e")*dice.randf_range(.9,1.05),Basis(Vector3.UP,k*1.1))
+				else:b.box(top+Vector3.UP*.015,Vector3(.045,.05,.045),Color("b98ac4")*dice.randf_range(.85,1.1),Basis(Vector3.UP,a))
+		REED:
+			b.tag=Vector2(Flora.GRASS,.6)
+			for i in 17:
+				var a=i*2.399
+				var foot=Vector3(cos(a),0,sin(a))*.085*sqrt(i)
+				var h=dice.randf_range(1.05,1.75)
+				var tip=foot*1.35+Vector3(dice.randf_range(-.08,.08),h,dice.randf_range(-.08,.08))
+				var tone=Color("9aa055").lerp(Color("c9b36f"),dice.randf())
+				b.rod(foot-Vector3.UP*.1,tip,.014,tone,3,.008,false)
+				var side=Vector3(-sin(a),0,cos(a))*.022
+				var mid=foot.lerp(tip,.45)
+				b.tri(mid-side,mid+side,mid+Vector3(cos(a),0,sin(a))*.26+Vector3.UP*.42,tone*.92)
+				if i%2==0:b.rod(tip-Vector3.UP*.02,tip+Vector3.UP*.17,.026,Color("7a5638")*dice.randf_range(.9,1.15),5,.018)
 		STONE:
 			lump(b,dice,Vector3(.0,.07,.0),.17,Color("8f8d84"))
 			lump(b,dice,Vector3(.2,.03,.1),.08,Color("83817a"))
@@ -313,7 +406,7 @@ func at_hand(p:Vector2,reach:=1.35)->Array:
 	var best=[]
 	var least=reach
 	for f in near:
-		var d=f[1].distance_to(p)-(.5 if f[0] in [BRAMBLE,HIPS,SPRING] else 0.)
+		var d=f[1].distance_to(p)-(.5 if f[0] in [BRAMBLE,HIPS,SPRING] else (.2 if f[0]==REED else 0.))
 		if d<least:
 			least=d
 			best=f

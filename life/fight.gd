@@ -12,6 +12,13 @@ const HAND:={
 	"crowbar":{"word":"LEVYE","harm":.6,"reach":1.55,"secs":.8,"breath":.09,"push":.3,"wide":0.,"dull":1,"move":"slash","sound":"thud"},
 	"bat":{"word":"SOPA","harm":.48,"reach":1.65,"secs":.8,"breath":.085,"push":.42,"wide":.6,"dull":3,"move":"slash","sound":"thud"},
 	"club":{"word":"SOPA","harm":.38,"reach":1.5,"secs":.8,"breath":.085,"push":.32,"wide":.4,"dull":2,"move":"slash","sound":"thud"},
+	"nailed_bat":{"word":"ÇİVİLİ SOPA","harm":.72,"reach":1.65,"secs":.85,"breath":.09,"push":.36,"wide":.5,"dull":3,"move":"slash","sound":"thud"},
+	"pitch_axe":{"word":"ZİFTLİ BALTA","harm":.74,"reach":1.5,"secs":1.,"breath":.11,"push":.25,"wide":0.,"dull":3,"move":"hew","sound":"chop0"},
+	"iron_axe":{"word":"DÖVME BALTA","harm":.88,"reach":1.6,"secs":.95,"breath":.11,"push":.25,"wide":.35,"dull":3,"move":"hew","sound":"chop1"},
+	"hammer":{"word":"ÇEKİÇ","harm":.52,"reach":1.25,"secs":.7,"breath":.075,"push":.16,"wide":0.,"dull":2,"move":"hew","sound":"thud"},
+	"stone_hammer":{"word":"TAŞ ÇEKİÇ","harm":.42,"reach":1.25,"secs":.8,"breath":.085,"push":.16,"wide":0.,"dull":3,"move":"hew","sound":"thud"},
+	"sickle":{"word":"ORAK","harm":.45,"reach":1.25,"secs":.65,"breath":.06,"push":.05,"wide":.3,"dull":3,"move":"slash","sound":"thud"},
+	"iron_knife":{"word":"DÖVME BIÇAK","harm":.34,"reach":1.15,"secs":.55,"breath":.05,"push":.04,"wide":0.,"dull":2,"move":"slash","sound":"thud"},
 	"shovel":{"word":"KÜREK","harm":.5,"reach":1.75,"secs":1.05,"breath":.11,"push":.38,"wide":.5,"dull":5,"move":"hew","sound":"thud"},
 	"knife":{"word":"BIÇAK","harm":.36,"reach":1.15,"secs":.55,"breath":.05,"push":.04,"wide":0.,"dull":2,"move":"slash","sound":"thud"},
 	"stone_knife":{"word":"TAŞ BIÇAK","harm":.28,"reach":1.15,"secs":.55,"breath":.05,"push":.04,"wide":0.,"dull":2,"move":"slash","sound":"thud"}}
@@ -57,7 +64,7 @@ static func hand(id:String)->bool:
 
 # Everything that can be taken in hand, best first.
 func arms()->Array:
-	return ["bow","spear","shotgun","pistol"].filter(func(id):return life.has(id))+HAND.keys().filter(func(id):return life.has(id))
+	return ["bow","spear","sling","shotgun","pistol"].filter(func(id):return life.has(id))+HAND.keys().filter(func(id):return life.has(id))
 
 # --- Blows ------------------------------------------------------------------------------
 
@@ -258,9 +265,9 @@ func covered(place:String)->float:
 	for slot in WORN[place]:
 		var w=life.body.worn.get(slot)
 		if w==null:continue
-		var k=COVER.get(Items.DEF[w.id].cut,.12)
+		var k=Items.DEF[w.id].get("guard",COVER.get(Items.DEF[w.id].cut,.12))*Items.whole(w)
 		if Items.DEF[w.id].cut=="vest" and place!="chest":k=0.
-		open*=1.-(k if slot in ["top","coat","legs","feet"] else .14)
+		open*=1.-(k if slot in ["top","coat","legs","feet"] or Items.DEF[w.id].has("guard") else .14*Items.whole(w))
 	return 1.-open
 
 # Teeth and nails of one that has hold of him.
@@ -282,10 +289,12 @@ func bitten(z:Dictionary):
 	var many=1.+.2*maxi(0,life.undead.holding-1)
 	if life.dice.randf()<.2*strength():return
 	if life.dice.randf()<covered(place):
+		life.tear_at(place,.07)
 		life.say("Giysin dişlerini tuttu",3.)
 		return
 	r=life.dice.randf()
 	var kind="scratch" if r<.45 else ("cut" if r<.75 else "bite")
+	life.tear_at(place,.14)
 	body.hurt(place,kind,.9 if kind=="bite" else .55)
 	body.health-=(.015 if kind=="scratch" else .035)*many
 	life.wild.spill(life.here(),.7)

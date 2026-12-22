@@ -186,6 +186,7 @@ func step(dt,game,stick:Vector2,quick:=true,able:=1.):
 		if tread<=0.:
 			tread=.25
 			var deep=L.snow_depth(hero.p,game.climate.depth) if not under else 0.
+			if deep>8. and game.life.on and game.life.has("snowshoes"):deep=8.+(deep-8.)*.25
 			allowed=1.-.5*smoothstep(8.,55.,deep)
 			sunk=smoothstep(6.,45.,deep)
 			# Uphill is slow and hard work; steep downhill is slow too.
@@ -225,7 +226,7 @@ func draw(dt:float,game):
 	var lamp=game.lights.torch and game.has_lamp() and game.lights.dark>.25
 	motion.holding=1. if lamp else 0.
 	if carry!="":
-		motion.holding=1. if carry=="torch" else 0.
+		motion.holding=1. if carry in ["torch","candle","oil_lamp"] else 0.
 		figure.hold(carry)
 	else:figure.hold("lamp" if motion.weight.hold>.3 and lamp else "")
 	motion.load=1. if carry in ["log","logs","tyre"] else 0.

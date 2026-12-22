@@ -92,13 +92,13 @@ func wetness()->float:
 
 func clothes(slot_value:String)->float:
 	var best=0.
-	for slot in worn:best=maxf(best,Items.DEF[worn[slot].id].get(slot_value,0.))
+	for slot in worn:best=maxf(best,Items.DEF[worn[slot].id].get(slot_value,0.)*Items.whole(worn[slot]))
 	return best
 
 # Warmth of what is worn, less when wet and when the wind goes through it.
 func warmth(wind:=0.)->float:
 	var clo=0.
-	for slot in worn:clo+=Items.DEF[worn[slot].id].get("clo",0.)*(1.-.65*worn[slot].get("wet",0.))
+	for slot in worn:clo+=Items.DEF[worn[slot].id].get("clo",0.)*(1.-.65*worn[slot].get("wet",0.))*(1.-.55*worn[slot].get("hole",0.))
 	return clo*(1.-.42*minf(1.,wind)*(1.-clothes("wind")))
 
 # around: air, wind, rain, snow, fire (degrees it adds), sun, shelter, cover (a blanket's clo),
@@ -126,13 +126,13 @@ func soak(h:float,around:Dictionary):
 	var open=1.-around.shelter
 	var fall=(around.rain*2.4+around.snow*(.5 if around.air>-3. else .14))*open
 	var coat=worn.get("coat")
-	var proof=Items.DEF[coat.id].get("rain",0.) if coat!=null else 0.
+	var proof=Items.DEF[coat.id].get("rain",0.)*Items.whole(coat) if coat!=null else 0.
 	var wind=around.wind*open
 	var air=.05+.011*maxf(0.,around.air)+.1*wind+.055*maxf(0.,around.fire)+.05*around.sun
 	var dry=air if fall<.02 else maxf(0.,.03*around.fire-.2*fall)
 	for slot in worn:
 		var d=Items.DEF[worn[slot].id]
-		var kept=d.get("rain",0.)
+		var kept=d.get("rain",0.)*Items.whole(worn[slot])
 		if slot=="top":kept=1.-(1.-kept)*(1.-proof)*(.55 if coat!=null else 1.)
 		elif slot=="legs":kept=1.-(1.-kept)*(1.-.45*proof)*.8
 		var w=worn[slot].get("wet",0.)
@@ -147,7 +147,7 @@ func heat(h:float,around:Dictionary,watts:float):
 	var open=1.-around.shelter
 	var wind=around.wind*open
 	var clo=warmth(wind)+around.cover
-	var place=around.air+around.fire+4.*around.sun+3.*around.shelter
+	var place=around.air+around.fire+4.*around.sun*(1.-.6*clothes("shade"))+3.*around.shelter
 	var layer=.155*(.7*(1.-.5*minf(1.,wind))+clo)
 	# Water draws heat many times faster than air, clothes or not.
 	var damp=wetness()*(40.+75.*wind)*(1.-around.deep)+around.deep*34.*maxf(0.,35.-around.sea)
@@ -253,7 +253,7 @@ func heal(h:float,events:Array):
 			if w.band==1 and w.band_age>16.:
 				w.band=2
 				events.append(["note","Sargın kirlendi"])
-		if w.kind in ["cut","deep","bite"] and w.band==0:bleeding+=(.055 if w.kind=="deep" else .012)*(1.-smoothstep(1.,2.5,w.age))
+		if w.kind in ["cut","deep","bite"] and w.band==0 and not w.get("herb",false):bleeding+=(.055 if w.kind=="deep" else .012)*(1.-smoothstep(1.,2.5,w.age))
 		if open(w):
 			if w.band!=1:w.dirt=minf(1.,w.dirt+h*(.012 if w.band==0 else .02)*w.depth)
 			var was=w.pus
@@ -262,7 +262,8 @@ func heal(h:float,events:Array):
 			if cures.antibiotic>0.:w.pus-=h*.07
 			w.pus=clampf(w.pus,0.,1.)
 			if was<.3 and w.pus>=.3:events.append(["ill","pus"])
-		if w.pus<.3:w.depth-=h*.011*(1. if food<1500. else .5)*(1.6 if asleep else 1.)*(1.3 if w.band==1 or not open(w) else .8)
+		if w.pus<.3:w.depth-=h*.011*(1. if food<1500. else .5)*(1.6 if asleep else 1.)*(1.3 if w.band==1 or not open(w) else .8)*(2. if w.get("splint",false) else 1.)*(1.7 if w.get("oil",0.)>0. else 1.)
+		if w.get("oil",0.)>0.:w.oil=maxf(0.,w.oil-h)
 		if w.depth<=.03:wounds.remove_at(k)
 
 func pain()->float:
@@ -329,7 +330,7 @@ func tired_out()->float:
 func leg()->float:
 	var worst_leg=0.
 	for w in wounds:
-		if w.at in ["leg_l","leg_r"]:worst_leg=maxf(worst_leg,w.depth*(.5 if cures.painkiller>0. else 1.)*(.75 if w.band>0 else 1.)+.4*w.pus)
+		if w.at in ["leg_l","leg_r"]:worst_leg=maxf(worst_leg,w.depth*(.5 if cures.painkiller>0. else 1.)*(.75 if w.band>0 else 1.)*(.5 if w.get("splint",false) else 1.)+.4*w.pus)
 	return clampf(worst_leg,0.,1.)
 
 # -1 the left leg, 1 the right one, as far as it is hurt.
@@ -404,11 +405,16 @@ func needy(what:String)->int:
 	var need=0.
 	for k in wounds.size():
 		var w=wounds[k]
+		if what=="splint":
+			if w.kind=="sprain" and w.at.begins_with("leg") and not w.get("splint",false) and w.depth>.1:return k
+			continue
 		if not open(w):continue
 		var n=0.
 		match what:
 			"wash":n=(w.dirt-.12)*(1. if w.band!=1 else 0.)
 			"clean":n=w.dirt+w.pus*2.
+			"poultice":n=0. if w.get("herb",false) or w.band==1 else maxf(0.,w.dirt-.1)+(1. if w.kind in ["cut","deep","bite"] and w.age<2.5 and w.band==0 else 0.)
+			"oil":n=w.depth-.1 if w.get("oil",0.)<=0. and (w.kind=="burn" or w.age>1.) else 0.
 			"wrap":n=w.depth+(1. if w.kind in ["cut","deep","bite"] and w.age<2.5 else 0.) if w.band!=1 and (w.depth>.12 or w.pus>.1) else 0.
 		if n>need+.02:
 			need=n
@@ -417,6 +423,18 @@ func needy(what:String)->int:
 
 func wash(k:int):
 	wounds[k].dirt=minf(wounds[k].dirt,.14)
+
+# Yarrow stops the blood and cleans a little, St John's wort helps it close, a splint holds
+# a sprained leg.
+func treat(k:int,what:String,skill:=0.):
+	var w=wounds[k]
+	match what:
+		"poultice":
+			w.herb=true
+			w.dirt=maxf(0.,w.dirt-.35-.2*skill)
+			w.pus=maxf(0.,w.pus-.12)
+		"oil":w.oil=14.
+		"splint":w.splint=true
 
 func disinfect(k:int):
 	wounds[k].dirt=0.

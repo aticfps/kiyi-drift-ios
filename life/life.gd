@@ -11,6 +11,7 @@ const Motion=preload("res://life/motion.gd")
 const Batch=preload("res://world/batch.gd")
 const Shelter=preload("res://life/shelter.gd")
 const Works=preload("res://life/works.gd")
+const Stations=preload("res://life/stations.gd")
 const Builds=preload("res://life/builds.gd")
 const Indoors=preload("res://life/indoors.gd")
 const Cars=preload("res://life/cars.gd")
@@ -66,12 +67,15 @@ var farm=Farm.new()
 var stock=Stock.new()
 # A generator and what hangs on it.
 var power=Power.new()
+# Tanning, charcoal, the kiln and the smith's fire.
+var stations=Stations.new()
 # The radio, and where it leads.
 var story=Story.new()
 # What the hands have learned.
 var skills=Skills.new()
-# Hours left in the torch in hand, 0 without one, and where its flame is.
+# Hours left in the torch in hand, 0 without one, what it is, and where its flame is.
 var flare:=0.
+var wick:="torch"
 var torch_tip:=Vector3.ZERO
 var body=Body.new()
 var bag=[]
@@ -124,7 +128,7 @@ func setup(to):
 	house.setup(self)
 	add_child(cars)
 	cars.setup(self)
-	for part in [wild,hunt,angling,larder,undead,farm,stock,power,story]:
+	for part in [wild,hunt,angling,larder,undead,farm,stock,power,story,stations]:
 		add_child(part)
 		part.setup(self)
 	fight.setup(self)
@@ -252,7 +256,7 @@ func blank():
 	builds.clear()
 	house.clear()
 	cars.clear()
-	for part in [wild,hunt,angling,larder,undead,fight,skills,stock,power,story]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,fight,skills,stock,power,story,stations]:part.clear()
 	upstairs=-1
 
 func leave():
@@ -434,7 +438,7 @@ func pack()->Dictionary:
 	forage.prune()
 	return {"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"home":home,"body":body.pack(),"bag":bag,
 		"fires":fires.list,"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,
-		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,
+		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,"wick":wick,
 		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"story":story.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"floor":house.floor_ if house.inside else -1}
 
 func unpack(from:Dictionary):
@@ -456,6 +460,7 @@ func unpack(from:Dictionary):
 	works.cuts=from.get("cuts",{})
 	works.stripped=from.get("stripped",{})
 	flare=from.get("flare",0.)
+	wick=from.get("wick","torch")
 	builds.unpack(from.get("builds",{}))
 	works.chipped=from.get("chipped",{})
 	house.doors=from.get("doors",{})
@@ -807,13 +812,14 @@ func find_offers()->Array:
 	if not f.is_empty():
 		if f[0]==Forage.SPRING:
 			out.append(offer("drink","İÇ","Pınar","spring"))
-			if has("bottle") or Items.count(bag,"dirty_water")>0 or room_in_bucket():out.append(offer("fill","DOLDUR","Şişe","spring"))
+			if vessel() or Items.count(bag,"dirty_water")>0 or room_in_bucket():out.append(offer("fill","DOLDUR","Şişe","spring"))
 		else:out.append(offer("pick","TOPLA",Forage.WHAT[f[0]].name,f))
 	out.append_array(story.offers(p))
 	out.append_array(hunt.offers(p))
 	out.append_array(house.offers(p))
 	var hearth=fires.nearest(p,1.9)
 	if hearth>=0:out.append_array(fire_offers(hearth))
+	out.append_array(stations.offers(p))
 	out.append_array(larder.offers(p))
 	out.append_array(power.offers(p))
 	out.append_array(stock.offers(p))
@@ -868,10 +874,10 @@ func water_offers(p:Vector2)->Array:
 	match water:
 		"fresh":
 			out.append(offer("drink","İÇ","Su bulanık","lake"))
-			if has("bottle") or room_in_bucket():out.append(offer("fill","DOLDUR","Kova" if room_in_bucket() else "Şişe","lake"))
+			if vessel() or room_in_bucket():out.append(offer("fill","DOLDUR","Kova" if room_in_bucket() else "Şişe","lake"))
 		"ice":out.append(offer("drink","BUZU KIR","Donmuş su","ice"))
 		"salt":
-			if has("bottle") and has("pot"):out.append(offer("fill","DOLDUR","Tuz için","sea"))
+			if vessel() and has_pot():out.append(offer("fill","DOLDUR","Tuz için","sea"))
 	return out
 
 func fire_offers(k:int)->Array:
@@ -881,6 +887,7 @@ func fire_offers(k:int)->Array:
 		if has("log") and fire.lit and fire.heat>.45:out.append(offer("feed","TOMRUK AT","Uzun yanar",[k,"log"]))
 		if has("stick"):out.append(offer("feed","ODUN AT","%d dal"%Items.count(bag,"stick"),[k,"stick"]))
 	if not fire.lit and fire.wood>.05 and (has_spark() or fire.heat>.1):out.append(offer("relight","YAK","Köz var" if fire.heat>.1 else "Sönmüş ateş",k))
+	if not fire.lit and fire.heat<.1 and not fires.leavings(fire).is_empty():out.append(offer("rake","KÜLÜ AL",", ".join(fires.leavings(fire).map(func(i):return Items.label(i).to_lower())),k))
 	if fire.lit and home.is_empty():out.append(offer("rest","ISIN","Ateş başı"))
 	return out
 
@@ -954,6 +961,12 @@ func dusk()->String:
 	var half=acos(clampf(-tan(c.LATITUDE)*tan(a),-1.,1.))/TAU*24.
 	return "%02d:00"%roundi(12.+half+.4)
 
+# Something empty that holds a litre, and something that can stand on the fire.
+func vessel()->bool:
+	return Items.vessels(bag)>0
+func has_pot()->bool:
+	return has("pot") or has("clay_pot")
+
 func has_spark()->bool:
 	return spark()!=""
 
@@ -964,14 +977,19 @@ func kindling()->String:
 	return ""
 
 func water_to_boil()->bool:
-	return has("dirty_water") or (has("bottle") and game.climate.snow_over(game.felt_chill)>3.)
+	return has("dirty_water") or (vessel() and game.climate.snow_over(game.felt_chill)>3.)
 
 # Everything that can be made, with what it needs: [name, have it].
 # Everything that can be made, page after page: {"head"} opens one, the others are
 # {"do","arg","text","note","needs","ok","icon"}. needs: rows of [name, met, more].
 func crafts()->Array:
+	works.tally={}
+	var out=list_crafts()
+	works.tally=null
+	return out
+func list_crafts()->Array:
 	var by_fire=fires.nearest(here(),2.9 if in_lean() else 2.2,true)>=0 and not hidden()
-	var pot=["Tencere",has("pot"),{"id":"pot"}]
+	var pot=["Tencere ya da çömlek",has_pot(),{"id":"kettle"}]
 	var fire=["Yanan ateş",by_fire,{"fire":true}]
 	var water=["Şişede su",has("dirty_water") or has("clean_water"),{"id":"dirty_water"}]
 	var open=["Açık yer",home.is_empty()]
@@ -982,7 +1000,7 @@ func crafts()->Array:
 	var recipes=func(head):
 		for id in Works.RECIPES:
 			var r=Works.RECIPES[id]
-			if r.head==head:add.call("craft",r.text,works.needs(id),r.note,id,id)
+			if r.head==head:add.call("craft",r.text,works.needs(id),r.note,Works.Recipes.gives(id),id)
 	# A site can be marked out before its material is there.
 	var plans=func(list):
 		for id in list:
@@ -992,16 +1010,24 @@ func crafts()->Array:
 	out.append({"head":"KAMP"})
 	add.call("fire","Ateş yak",[["Kibrit, çakmak ya da ateş yayı",has_spark(),{"id":"fire_drill"}],["Kuru ot ya da çıra",kindling()!="",{"id":"grass"}],part.call("stick",3),open],
 		"Ateş yayıyla %d dk sürer, yağmurda zor tutuşur"%roundi(Works.DRILL_HOURS*60.) if spark()=="fire_drill" else "Isıtır, kurutur, geceyi aydınlatır","matches")
+	for id in Works.LIGHTS:
+		if id!="torch" and has(id) and flare<=0.:add.call("kindle","%s yak"%Items.DEF[id].name,[["Yanan ateş, kibrit ya da çakmak",by_fire or spark() in ["lighter","matches"],{"fire":true}]],"Kapalı yerde saatlerce yanar, rüzgâr söndürür",id,id)
 	if has("torch"):add.call("kindle","Meşale yak",[["Yanan ateş, kibrit ya da çakmak",by_fire or spark() in ["lighter","matches"],{"fire":true}]],"Elinde taşırsın, yağmurda çabuk biter","torch")
 	add.call("camp","Eğreti barınak kur",[part.call("stick",Shelter.STICKS),part.call("cord",1),open],"Çatısını yapraklı dalla örtersin, ağzı ateşe bakar","bough")
 	if home.is_empty() and shelters.nearest(here())>=0:add.call("strike","Barınağı sök",[],"Dalların bir kısmını geri alırsın","stick")
 	add.call("rest","Dinlen",[],"Zaman hızlı akar, ateş başında kurursun","@tired")
 	add.call("sleep","Uyu",[["Uykun gelmiş olmalı",body.tired>.3]],"Üşüyen iyi uyuyamaz","@tired")
+	out.append({"head":"MALZEME"})
+	recipes.call("MALZEME")
+	for kind in Stations.WORK:
+		var w=Stations.WORK[kind]
+		add.call("charge",w.text,stations.needs(kind),w.note,w.icon,stations.at_hand(kind).get("at"))
 	out.append({"head":"ALET"})
 	recipes.call("ALET")
 	out.append({"head":"AV"})
 	recipes.call("AV")
 	if has("snare"):add.call("trap","Tuzağı buraya kur",[["Çalılık ya da otluk yer",hunt.why_not("snare",here())==""]],"Taze tavşan izi olan yerde daha çok tutar","snare","snare")
+	if has("alarm"):add.call("trap","Alarmı buraya ger",[open],"Zombi çarpınca tenekeler şangırdar, uykundan uyanırsın","alarm","alarm")
 	if has("basket"):add.call("trap","Sepeti suya bırak",[["Su kıyısı",hunt.why_not("basket",here())==""]],"Birkaç saatte bir bak","basket","basket")
 	add.call("worms","Solucan ara",[["Donmamış toprak",game.climate.air_at(game.felt_chill)>1. and home.is_empty() and L.dist(here())>.3]],"Oltaya en iyi yem, yağmurda daha çok","worm")
 	out.append({"head":"GİYSİ"})
@@ -1017,14 +1043,18 @@ func crafts()->Array:
 	add.call("rack","Kurutma sehpası kur",[part.call("stick",6),part.call("cord",2),open],"Asılan et ve balık birkaç günde kurur, iki ay dayanır","jerky")
 	add.call("salt","Et ve balık tuzla",[["Tuz",has("salt"),{"id":"salt"}],["Taze et ya da balık",bag.any(func(i):return Larder.SALTED.has(i.id) and Items.rot(i,time)==0),{"id":"meat"}]],"Kilosuna iki tutam; iki hafta dayanır, susatır","salted_meat")
 	if has("sea_water"):add.call("boil_salt","Tuz kaynat",[fire,pot],"Bir litre deniz suyundan bir tutam","salt")
+	out.append({"head":"İLAÇ"})
+	recipes.call("İLAÇ")
 	add.call("dressing","Temiz sargı hazırla",[fire,pot,water,part.call("rag",1)],"Kaynatılmış bez yarayı kirletmez","bandage")
+	out.append({"head":"DEMİR"})
+	recipes.call("DEMİR")
 	out.append({"head":"YAPI"})
 	plans.call(Builds.ORDER)
 	var mine=builds.at_hand(here(),func(_q):return true)
 	if not mine.is_empty():add.call("raze","Sök: %s"%Builds.KIND[builds.pieces[mine[0]].kind].name,[],"Malzemenin yarısından çoğu geri gelir",builds.pieces[mine[0]].kind,mine[0])
 	out.append({"head":"ÇİFTLİK"})
 	plans.call(Builds.YARD)
-	add.call("mow","Ot biç",[["Bıçak",works.power("knife")>0.,{"tool":"knife"}],[stock.no_grass(here()) if stock.no_grass(here())!="" else "Otluk yer",stock.no_grass(here())==""]],"Bir demet kuru ot: hayvana yem, çatıya örtü","grass")
+	add.call("mow","Ot biç",[["Bıçak ya da orak",works.power("knife")>0. or works.power("sickle")>0.,{"tool":"knife"}],[stock.no_grass(here()) if stock.no_grass(here())!="" else "Otluk yer",stock.no_grass(here())==""]],"Bir demet kuru ot: hayvana yem, çatıya örtü","grass")
 	out.append({"head":"ELEKTRİK"})
 	plans.call(Builds.ELECTRIC)
 	return out
@@ -1033,7 +1063,7 @@ func crafts()->Array:
 const WORK:={"frisk":[2.6,"kneel"],"fix":[7.,""],"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
 	"search":[4.,""],"force":[5.,""],"boil":[10.,"kneel"],"tea":[9.,"kneel"],"roast":[7.,"kneel"],"broth":[9.,"kneel"],"boil_salt":[10.,"kneel"],"stew":[11.,"kneel"],"bake":[8.,"kneel"],"water":[2.4,""],"pour":[1.8,""],"grab":[.9,"kneel"],"noose":[1.4,""],"slay":[2.4,"kneel"],"fodder":[2.,""],"pull":[1.5,""],"refuel":[2.6,"kneel"],"cell":[2.4,"kneel"],"eggs":[1.8,"kneel"],"muck":[3.,""],"salt":[5.,"kneel"],
 	"hang":[4.,""],"unhang":[3.,""],"unrack":[4.,""],"empty":[1.6,"kneel"],"unset":[2.,"kneel"],"pluck":[.6,""],"trap":[4.,"kneel"],"dressing":[8.,"kneel"],
-	"tune":[2.6,""],"call":[3.,""],"aboard":[1.6,""],"stay":[1.2,""],"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"wash":[3.,"kneel"],"clean":[2.4,""],"wrap":[3.6,""],"tear":[2.4,""]}
+	"tune":[2.6,""],"call":[3.,""],"aboard":[1.6,""],"stay":[1.2,""],"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"wash":[3.,"kneel"],"clean":[2.4,""],"poultice":[3.2,""],"oil":[2.6,""],"splint":[5.,"kneel"],"charge":[5.,"kneel"],"uncharge":[3.4,"kneel"],"rake":[2.6,"kneel"],"wrap":[3.6,""],"tear":[2.4,""]}
 
 # Starts something. Quick things happen at once.
 func start(what:String,arg=null,text:=""):
@@ -1131,7 +1161,7 @@ func start(what:String,arg=null,text:=""):
 			lie_at(bed[0],house.height+bed[1],bed[2])
 			return
 		"kindle","douse":
-			works.torch(what=="kindle")
+			works.torch(what=="kindle",arg)
 			return
 		"out":
 			step_out()
@@ -1166,6 +1196,9 @@ func start(what:String,arg=null,text:=""):
 		if game.lights.dark>.45 and not lamplit():
 			say("Okumak için ışık gerek")
 			return
+	if what=="sew" and works.cannot_sew(arg)!="":
+		say("Yamamak için gereken: %s"%works.cannot_sew(arg).to_lower())
+		return
 	if what in works.JOBS:
 		works.start(what,arg,text)
 		return
@@ -1174,7 +1207,7 @@ func start(what:String,arg=null,text:=""):
 		return
 	var how=WORK[what]
 	var secs=how[0]
-	if what=="pick":secs=Forage.WHAT[arg[0]].secs
+	if what=="pick":secs=Forage.WHAT[arg[0]].secs*(1.7 if Forage.WHAT[arg[0]].has("sting") and body.worn.get("hands")==null else 1.)
 	elif what in ["search","force"]:secs=Loot.of(arg[0])[1]*(1.3 if what=="force" else 1.)
 	elif what=="rummage":secs=Loot.BOX[house.things()[arg].k][1]
 	elif what=="eat" and Items.DEF[arg.id].has("tin"):secs=6.
@@ -1188,7 +1221,7 @@ func start(what:String,arg=null,text:=""):
 		"eat","dose":m.act("eat",secs)
 		"sip":m.act("drink",secs)
 		"drink":game.fx.play_sound("gulp",.5)
-		"search","rummage","frisk","fix","force","break","wear","off","clean","wrap","tear":m.act("work",secs)
+		"search","rummage","frisk","fix","force","break","wear","off","clean","wrap","poultice","oil","splint","tear":m.act("work",secs)
 	if what in ["force","break"]:
 		game.fx.play_sound("wood",.35,.8)
 		sound(here(),30.)
@@ -1229,6 +1262,8 @@ func finish():
 			if not gain(item):return
 			forage.take(arg)
 			game.fx.play_sound("rustle",.35)
+			if w.has("sting") and body.worn.get("hands")==null:say("Isırgan elini dağladı, eldivenle topla")
+			if w.has("thorn"):tear_at("leg_l",.012)
 			if w.has("thorn") and body.worn.get("hands")==null and dice.randf()<w.thorn:
 				body.hurt("arm_r" if dice.randf()<.5 else "arm_l","scratch",.3)
 				say("Diken elini çizdi")
@@ -1243,8 +1278,10 @@ func finish():
 		"fill":
 			var full=0
 			if arg!="sea" and farm.fill()>0:say("Kova doldu")
-			while Items.take(bag,"bottle"):
-				bag.append({"id":{"spring":"clean_water","sea":"sea_water"}.get(arg,"dirty_water"),"n":1,"full":1.})
+			while vessel():
+				var into={"id":{"spring":"clean_water","sea":"sea_water"}.get(arg,"dirty_water"),"n":1,"full":1.}
+				into.merge(Items.take_vessel(bag))
+				bag.append(into)
 				full+=1
 			for i in bag:
 				if arg=="spring" and i.id=="dirty_water":
@@ -1339,8 +1376,10 @@ func finish():
 				if i.id=="dirty_water":
 					i.id="clean_water"
 					n+=1
-			while game.climate.snow_over(game.felt_chill)>3. and Items.take(bag,"bottle"):
-				bag.append({"id":"clean_water","n":1,"full":1.})
+			while game.climate.snow_over(game.felt_chill)>3. and vessel():
+				var into={"id":"clean_water","n":1,"full":1.}
+				into.merge(Items.take_vessel(bag))
+				bag.append(into)
 				n+=1
 			say("%d şişe temiz su"%n)
 		"tea":
@@ -1359,7 +1398,10 @@ func finish():
 			Items.put(bag,Items.make("bandage",n))
 			say("%d temiz sargı"%n)
 		"eat":
-			body.eat(bite_of(arg),time)
+			var piece=bite_of(arg)
+			body.eat(piece,time)
+			# The tin or the jar is left over once it is empty.
+			if Items.DEF[piece.id].has("leaves") and not bag.any(func(i):return is_same(i,arg) or i.id==piece.id and i.has("size") and i.get("born",0.)==piece.get("born",0.)):leave_or_gain(Items.make(Items.DEF[piece.id].leaves))
 			game.fx.play_sound("bite",.3)
 		"sip":sip(arg)
 		"wear":wear(arg)
@@ -1370,7 +1412,11 @@ func finish():
 			var k=body.needy("wash")
 			if k>=0:
 				body.wash(k)
-				say("Yarayı yıkadın")
+				var soap=find("soap")
+				if not soap.is_empty():
+					body.wounds[k].dirt=minf(body.wounds[k].dirt,.04)
+					use_up(soap)
+				say("Yarayı yıkadın" if soap.is_empty() else "Yarayı sabunla tertemiz yıkadın")
 				if water_at_hand(here())!="fresh" and not at_spring():
 					for i in bag:
 						if i.id=="clean_water":
@@ -1383,6 +1429,20 @@ func finish():
 				body.disinfect(k)
 				use_up(find("cologne"))
 				say("Yandı ama temizlendi")
+		"poultice","oil","splint":
+			var k=body.needy(what)
+			if k>=0:
+				body.treat(k,what,skills.share("care"))
+				if what=="oil":use_up(find("wort_oil"))
+				else:Items.take(bag,what)
+				say({"poultice":"Lapa kanı durdurdu, yaraya iyi gelir","oil":"Kantaron yağı sürüldü","splint":"Atel bağlandı, üstüne daha rahat basarsın"}[what])
+		"charge":stations.charge(arg)
+		"uncharge":stations.uncharge(arg)
+		"rake":
+			var f=fires.list[arg] if arg<fires.list.size() else {}
+			if not f.is_empty():
+				for i in fires.leavings(f):leave_or_gain(i)
+				f.burnt=0.
 		"wrap":
 			var k=body.needy("wrap")
 			if k>=0:
@@ -1432,6 +1492,7 @@ func sip(item:Dictionary):
 	if d.get("risk",0.)>0. and dice.randf()<d.risk*litres or Items.rot(item,time)==2 and dice.randf()<.6*litres:body.gut.append([dice.randf_range(1.5,4.),dice.randf_range(.3,.5)])
 	body.water-=litres
 	body.food-=d.get("kcal",0.)*litres
+	if d.has("cure"):body.cures[d.cure[0]]=maxf(body.cures[d.cure[0]],d.cure[1]*clampf(litres/.35,.3,1.))
 	if d.has("hot") and time-item.get("born",-9.)<.09:
 		body.cures.hot=3.5
 		body.core=minf(body.NORMAL+body.fever,body.core+.35)
@@ -1441,12 +1502,12 @@ func sip(item:Dictionary):
 func empty_bottles():
 	for i in bag:
 		if i.has("full") and i.full<.04:
-			i.id="bottle"
-			i.erase("full")
-			i.erase("born")
+			i.id=i.get("case","bottle")
+			for k in ["full","born","case"]:i.erase(k)
 	# Empty ones lie together again.
-	var n=Items.count(bag,"bottle")
-	if n>1 and Items.take(bag,"bottle",n):Items.put(bag,Items.make("bottle",n))
+	for id in Items.VESSELS:
+		var n=Items.count(bag,id)
+		if n>1 and Items.take(bag,id,n):Items.put(bag,Items.make(id,n))
 
 func wear(item:Dictionary):
 	var slot=Items.DEF[item.id].slot
@@ -1971,6 +2032,8 @@ func live(h:float):
 	farm.hours(h)
 	stock.hours(h)
 	power.hours(h)
+	stations.hours(h)
+	wear_clothes(h)
 	if over!="":return
 	story.hours(h)
 	wild.night(h)
@@ -1998,6 +2061,25 @@ func live(h:float):
 				say("Kustun")
 	if body.asleep:check_sleep()
 	if c.severe>.3 and not body.asleep and not sheltered() and builds.cover_at(here())<.5:say("Fırtına: açıkta kalma",2.)
+
+# Clothes wear through, those on the feet and legs the fastest, and more so at work.
+const THREADS:=.0011
+func wear_clothes(h:float):
+	var hard=.35+smoothstep(90.,330.,watts())*1.2
+	for slot in body.worn:
+		if slot=="back":continue
+		var i=body.worn[slot]
+		var by=h*THREADS*hard*({"feet":1.8,"legs":1.3,"hands":1.5}.get(slot,1.))*(.5 if Items.DEF[i.id].has("guard") else 1.)
+		var was=i.get("hole",0.)
+		i.hole=minf(1.,was+by)
+		if was<=.65 and i.hole>.65:say("%s delik deşik oldu, yamamak gerek"%Items.DEF[i.id].name,6.)
+
+# A tear from teeth or thorns in what covers this place.
+func tear_at(place:String,by:float):
+	var on_it=fight.WORN[place].filter(func(s):return body.worn.has(s))
+	if on_it.is_empty():return
+	var i=body.worn[on_it[dice.randi()%on_it.size()]]
+	i.hole=snappedf(minf(1.,i.get("hole",0.)+by*(.5 if Items.DEF[i.id].has("guard") else 1.)),.001)
 
 const ILL:={"flu":"Burnun akıyor, boğazın ağrıyor: üşüttün","lungs":"Her nefes batıyor: zatürre oldun","poison":"Miden bulanıyor: yediğin ya da içtiğin dokundu","pus":"Yaran kızardı ve zonkluyor: iltihaplandı"}
 const WELL:={"flu":"Soğuk algınlığın geçti","lungs":"Zatürreyi atlattın","poison":"Miden düzeldi"}
@@ -2044,6 +2126,7 @@ func draw(dt:float):
 	house.draw(dt)
 	wild.draw(dt)
 	power.draw()
+	stations.draw(dt)
 	hunt.draw()
 	undead.draw(dt)
 	angling.draw()

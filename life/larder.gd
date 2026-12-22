@@ -8,7 +8,7 @@ const ROAST:={"meat":"cooked_meat","small_meat":"cooked_meat","fish":"cooked_fis
 # So many of these at a time; the rest is kept.
 const FEW:={"potato":6,"pumpkin":1,"egg":6}
 const SALTED:={"meat":"salted_meat","fish":"salted_fish"}
-const DRIED:={"meat":"jerky","salted_meat":"jerky","fish":"dried_fish","salted_fish":"dried_fish"}
+const DRIED:={"meat":"jerky","salted_meat":"jerky","fish":"dried_fish","salted_fish":"dried_fish","mushroom":"dried_mushroom","apple":"dried_apple"}
 # Hours in fair dry weather, and how much one rack holds, kilograms.
 const DRY_HOURS:=30.
 const RACK:=9.
@@ -300,6 +300,8 @@ static func build(b,r:Dictionary):
 	for t in r.things:
 		var fish=t.item.id.contains("fish")
 		var col=(Color("a3423a") if not fish else Color("9fb0b4")).lerp(Color("54302a") if not fish else Color("8a7350"),clampf(t.done,0.,1.) if DRIED.has(t.item.id) else 1.)
+		if t.item.id in ["mushroom","dried_mushroom"]:col=Color("b08a62")
+		elif t.item.id in ["apple","dried_apple"]:col=Color("d9b878")
 		for k in mini(4,ceili(t.item.n*t.item.get("size",1.)*1.4)):
 			if n>=16:return
 			var row=n%2

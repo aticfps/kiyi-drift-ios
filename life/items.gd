@@ -9,6 +9,9 @@ extends RefCounted
 # tool, power: what work it does and how well. bulky: carried on the shoulder, so many at most.
 # piece: the most of one that is eaten at a time. as: how a named fish is called now. An
 # item may carry "size" (times the weight of one, for fish and small game) and "name".
+# dries, fired: days until clay may go into the kiln, and what it is afterwards. leaves: what
+# is left of it when eaten. cure: a medicine and its hours. steel: can be sharpened. guard:
+# teeth it keeps out. A garment may carry "hole" 0..1, a full bottle the "case" it is in.
 const DEF:={
 	"tee":{"name":"Tişört","kg":.2,"slot":"top","cut":"tee","col":"b8483c","clo":.14},
 	"shirt":{"name":"Gömlek","kg":.3,"slot":"top","cut":"shirt","col":"8a6a4a","clo":.24},
@@ -32,9 +35,9 @@ const DEF:={
 	"satchel":{"name":"Omuz çantası","kg":.5,"slot":"back","cut":"satchel","col":"6b4a30","room":5.},
 	"bag":{"name":"Sırt çantası","kg":.8,"slot":"back","cut":"bag","col":"4b4a38","room":11.},
 	"pack":{"name":"Kamp çantası","kg":1.8,"slot":"back","cut":"pack","col":"6a4a2c","room":20.},
-	"beans":{"name":"Kuru fasulye konservesi","kg":.45,"kcal":430,"litres":.15,"tin":1},
-	"tuna":{"name":"Ton balığı","kg":.2,"kcal":260,"tin":1},
-	"compote":{"name":"Şeftali kompostosu","kg":.8,"kcal":320,"litres":.5,"tin":1},
+	"beans":{"name":"Kuru fasulye konservesi","kg":.45,"kcal":430,"litres":.15,"tin":1,"leaves":"can"},
+	"tuna":{"name":"Ton balığı","kg":.2,"kcal":260,"tin":1,"leaves":"can"},
+	"compote":{"name":"Şeftali kompostosu","kg":.8,"kcal":320,"litres":.5,"tin":1,"leaves":"can"},
 	"biscuits":{"name":"Bisküvi","kg":.2,"kcal":480,"litres":-.05},
 	"chocolate":{"name":"Çikolata","kg":.1,"kcal":530},
 	"apricot":{"name":"Kuru kayısı","kg":.25,"kcal":420},
@@ -75,12 +78,12 @@ const DEF:={
 	"cira":{"name":"Çıra","kg":.12,"kindle":1,"burn":.4},
 	"log":{"name":"Tomruk","kg":14.,"burn":5.,"bulky":2},
 	"stone_axe":{"name":"Taş balta","kg":1.2,"uses":200,"tool":"axe","power":1.},
-	"axe":{"name":"Balta","kg":1.6,"uses":900,"tool":"axe","power":4.},
+	"axe":{"name":"Balta","kg":1.6,"uses":900,"tool":"axe","power":4.,"steel":1},
 	"stone_knife":{"name":"Taş bıçak","kg":.2,"uses":60,"tool":"knife","power":1.},
-	"knife":{"name":"Bıçak","kg":.15,"uses":400,"tool":"knife","power":2.},
+	"knife":{"name":"Bıçak","kg":.15,"uses":400,"tool":"knife","power":2.,"steel":1},
 	"shovel":{"name":"Kürek","kg":1.8,"uses":500,"tool":"spade","power":3.},
 	"stone_hoe":{"name":"Taş çapa","kg":1.1,"uses":70,"tool":"spade","power":1.4},
-	"hoe":{"name":"Çapa","kg":1.4,"uses":500,"tool":"spade","power":3.2},
+	"hoe":{"name":"Çapa","kg":1.4,"uses":500,"tool":"spade","power":3.2,"steel":1},
 	"bucket":{"name":"Kova","kg":.9,"own":1},
 	"seeds":{"name":"Tohum","kg":.02},
 	"manure":{"name":"Gübre","kg":1.2},
@@ -161,6 +164,86 @@ const DEF:={
 	"rounds":{"name":"Tabanca mermisi","kg":.012},
 	"shells":{"name":"Av fişeği","kg":.045},
 	"hide_coat":{"name":"Deri kaban","kg":2.6,"slot":"coat","cut":"parka","col":"8a6844","clo":1.05,"wind":.9,"rain":.4},
+	# --- Made by hand: material ---
+	"bark":{"name":"Ağaç kabuğu","kg":.15,"burn":.25},
+	"willow_bark":{"name":"Söğüt kabuğu","kg":.05},
+	"resin":{"name":"Reçine","kg":.05,"kindle":1,"burn":.3},
+	"pitch":{"name":"Zift","kg":.1,"burn":.5},
+	"reed":{"name":"Saz","kg":.06,"kindle":1,"burn":.08},
+	"nettle":{"name":"Isırgan","kg":.05},
+	"yarrow":{"name":"Civanperçemi","kg":.03},
+	"wort":{"name":"Sarı kantaron","kg":.03},
+	"thyme":{"name":"Kekik","kg":.02},
+	"thread":{"name":"İplik","kg":.01},
+	"cloth":{"name":"Kumaş","kg":.25,"burn":.3},
+	"scraped":{"name":"Kazınmış deri","kg":1.3},
+	"leather":{"name":"Kösele","kg":.6},
+	"lace":{"name":"Sırım","kg":.03},
+	"plank":{"name":"Tahta","kg":2.6,"burn":1.1},
+	"nail":{"name":"Çivi","kg":.008},
+	"scrap":{"name":"Hurda demir","kg":.45},
+	"can":{"name":"Boş teneke","kg":.05},
+	"coal":{"name":"Odun kömürü","kg":.35,"burn":1.3},
+	"ash":{"name":"Kül","kg":.1},
+	"raw_pot":{"name":"Çiğ çömlek","kg":2.6,"dries":.5,"fired":"clay_pot"},
+	"raw_jug":{"name":"Çiğ testi","kg":1.4,"dries":.5,"fired":"clay_jug"},
+	"raw_jar":{"name":"Çiğ küp","kg":4.2,"dries":.6,"fired":"clay_jar"},
+	"raw_lamp":{"name":"Çiğ kandil","kg":.4,"dries":.3,"fired":"clay_lamp"},
+	"raw_brick":{"name":"Çiğ tuğla","kg":1.2,"dries":.6,"fired":"brick"},
+	"clay_pot":{"name":"Çömlek","kg":1.8},
+	"clay_jug":{"name":"Testi","kg":.7,"holds":1.},
+	"clay_jar":{"name":"Küp","kg":2.4},
+	"clay_lamp":{"name":"Boş kandil","kg":.25},
+	"brick":{"name":"Tuğla","kg":1.},
+	"flask":{"name":"Deri matara","kg":.2,"holds":1.},
+	# --- Tools and lights ---
+	"pitch_axe":{"name":"Ziftli taş balta","kg":1.3,"uses":420,"tool":"axe","power":1.25},
+	"iron_axe":{"name":"Dövme balta","kg":1.7,"uses":620,"tool":"axe","power":3.,"steel":1},
+	"iron_knife":{"name":"Dövme bıçak","kg":.2,"uses":280,"tool":"knife","power":1.8,"steel":1},
+	"stone_hammer":{"name":"Taş çekiç","kg":1.1,"uses":90,"tool":"hammer","power":1.},
+	"hammer":{"name":"Çekiç","kg":.9,"uses":900,"tool":"hammer","power":2.4},
+	"flint_saw":{"name":"Çakmaktaşı testere","kg":.5,"uses":45,"tool":"saw","power":1.},
+	"saw":{"name":"Testere","kg":.7,"uses":500,"tool":"saw","power":2.4,"steel":1},
+	"sickle":{"name":"Orak","kg":.5,"uses":400,"tool":"sickle","power":2.,"steel":1},
+	"bone_needle":{"name":"Kemik iğne","kg":.01,"uses":50,"tool":"needle","power":1.},
+	"needle":{"name":"İğne","kg":.005,"uses":400,"tool":"needle","power":1.5},
+	"whetstone":{"name":"Bileği taşı","kg":.6,"uses":20},
+	"candle":{"name":"Mum","kg":.12},
+	"oil_lamp":{"name":"Kandil","kg":.5},
+	"snowshoes":{"name":"Kar raketi","kg":1.6},
+	"nailed_bat":{"name":"Çivili sopa","kg":1.2,"uses":160,"tool":"club"},
+	"sling":{"name":"Sapan","kg":.1,"uses":160},
+	"iron_arrow":{"name":"Demir uçlu ok","kg":.05},
+	"alarm":{"name":"Teneke alarm","kg":.6},
+	# --- Clothes and bags ---
+	"straw_hat":{"name":"Hasır şapka","kg":.15,"slot":"hat","cut":"straw","col":"d3bd78","clo":.02,"rain":.35,"shade":.6},
+	"reed_cape":{"name":"Hasır yağmurluk","kg":.9,"slot":"coat","cut":"rain","col":"b49a5a","clo":.2,"wind":.35,"rain":.7},
+	"sewn_shirt":{"name":"Dikme gömlek","kg":.4,"slot":"top","cut":"shirt","col":"a49478","clo":.27},
+	"sewn_pants":{"name":"Dikme pantolon","kg":.7,"slot":"legs","cut":"cargo","col":"7d6f58","clo":.3},
+	"moccasins":{"name":"Çarık","kg":.5,"slot":"feet","cut":"sneakers","col":"8a6040","clo":.08,"rain":.25},
+	"fur_boots":{"name":"Kürklü çizme","kg":1.4,"slot":"feet","cut":"boots","col":"6d4a30","clo":.2,"rain":.7},
+	"leather_pants":{"name":"Deri pantolon","kg":1.5,"slot":"legs","cut":"thermal","col":"5c3f2a","clo":.4,"wind":.8,"rain":.45,"guard":.42},
+	"leather_jacket":{"name":"Deri ceket","kg":2.2,"slot":"coat","cut":"jacket","col":"5a3a26","clo":.6,"wind":.9,"rain":.45,"guard":.62},
+	"fur_vest":{"name":"Kürk yelek","kg":.9,"slot":"coat","cut":"vest","col":"74563c","clo":.55,"wind":.5,"rain":.2},
+	"armguard":{"name":"Deri kolluk","kg":.4,"slot":"hands","cut":"gloves","col":"6d4a30","clo":.05,"guard":.42},
+	"cloth_bag":{"name":"Bez çanta","kg":.4,"slot":"back","cut":"satchel","col":"9a8a68","room":7.},
+	"pack_basket":{"name":"Küfe","kg":2.,"slot":"back","cut":"bag","col":"8a6a40","room":14.},
+	"leather_bag":{"name":"Deri sırt çantası","kg":1.6,"slot":"back","cut":"pack","col":"6b442a","room":18.},
+	# --- Food and medicine ---
+	"soup":{"name":"Isırgan çorbası","kg":.5,"kcal":190,"litres":.4,"days":1.5,"hot":1},
+	"omelette":{"name":"Omlet","kg":.4,"kcal":780,"days":1.5},
+	"yogurt":{"name":"Yoğurt","kg":1.05,"litres":.7,"kcal":1000,"days":8.,"empties":"bottle"},
+	"pickles":{"name":"Lahana turşusu","kg":2.2,"kcal":330,"litres":.8,"days":64.,"piece":.2,"leaves":"clay_jar"},
+	"jam":{"name":"Böğürtlen reçeli","kg":1.1,"kcal":1500,"days":60.,"piece":.2,"leaves":"clay_jar"},
+	"rosehip_tea":{"name":"Kuşburnu çayı","kg":1.05,"litres":1.,"kcal":90,"hot":1,"empties":"bottle","cure":["syrup",3.]},
+	"willow_tea":{"name":"Söğüt kabuğu çayı","kg":1.05,"litres":1.,"hot":1,"empties":"bottle","cure":["painkiller",4.]},
+	"thyme_tea":{"name":"Kekik çayı","kg":1.05,"litres":1.,"hot":1,"empties":"bottle","cure":["syrup",8.]},
+	"dried_mushroom":{"name":"Kuru mantar","kg":.03,"kcal":60,"days":60.},
+	"dried_apple":{"name":"Elma kurusu","kg":.03,"kcal":80,"days":60.},
+	"poultice":{"name":"Yara lapası","kg":.06,"days":2.},
+	"wort_oil":{"name":"Kantaron yağı","kg":.2,"uses":5},
+	"splint":{"name":"Atel","kg":.9},
+	"soap":{"name":"Sabun","kg":.25,"uses":8},
 }
 const SLOTS:=["hat","neck","top","coat","legs","feet","hands","back"]
 # Pockets, without any bag.
@@ -179,6 +262,10 @@ static func label(item:Dictionary,today:=0.)->String:
 	match rot(item,today):
 		1:text+=" (bayat)"
 		2:text+=" (bozuk)"
+	if d.has("dries"):text+=" (kuru)" if dry(item,today)>=1. else " (ıslak, %%%d)"%int(dry(item,today)*100.)
+	if item.get("hole",0.)>.65:text+=" (delik deşik)"
+	elif item.get("hole",0.)>.3:text+=" (yırtık)"
+	if item.has("case"):text+=" (%s)"%DEF[item.case].name.to_lower()
 	if item.get("wet",0.)>.6:text+=" (sırılsıklam)"
 	elif item.get("wet",0.)>.2:text+=" (ıslak)"
 	if item.n>1:text+=" x%d"%item.n
@@ -203,9 +290,17 @@ static func rot(item:Dictionary,today:float)->int:
 	var age=(today-item.born)/days
 	return 0 if age<.65 else (1 if age<1. else 2)
 
+# How far a piece of wet clay has dried, 0..1.
+static func dry(item:Dictionary,today:float)->float:
+	return clampf((today-item.get("born",today))/DEF[item.id].dries,0.,1.)
+
+# How whole a garment is: one full of holes warms half as well.
+static func whole(item:Dictionary)->float:
+	return 1.-item.get("hole",0.)
+
 static func weight(bag:Array)->float:
 	var kg=0.
-	for i in bag:kg+=(.05+i.full) if i.has("full") else DEF[i.id].kg*i.n*i.get("size",1.)+.75*i.get("petrol",0.)+.9*i.get("vol",0.)+i.get("water",0.)
+	for i in bag:kg+=(DEF[i.get("case","bottle")].kg+i.full) if i.has("full") else DEF[i.id].kg*i.n*i.get("size",1.)+.75*i.get("petrol",0.)+.9*i.get("vol",0.)+i.get("water",0.)
 	return kg
 
 # What is carried on the shoulder and in the arms, in trunks of 14 kg.
@@ -226,7 +321,7 @@ static func count(bag:Array,id:String)->int:
 static func put(bag:Array,item:Dictionary):
 	for i in bag:
 		if i.id!=item.id or i.has("left") or i.has("full") or i.has("fuel") or DEF[i.id].has("slot") or DEF[i.id].has("own"):continue
-		if absf(i.get("born",0.)-item.get("born",0.))>.5 or i.get("size",1.)!=item.get("size",1.) or i.get("name","")!=item.get("name",""):continue
+		if absf(i.get("born",0.)-item.get("born",0.))>(.5 if not DEF[i.id].has("dries") else .04) or i.get("size",1.)!=item.get("size",1.) or i.get("name","")!=item.get("name",""):continue
 		i.n+=item.n
 		return
 	bag.append(item)
@@ -241,6 +336,18 @@ static func take(bag:Array,id:String,n:=1)->bool:
 		if bag[k].n<=0:bag.remove_at(k)
 		if n<=0:break
 	return true
+
+# Whatever holds a litre of water and is empty. take_vessel gives what a filled one of it is.
+const VESSELS:=["bottle","clay_jug","flask"]
+static func vessels(bag:Array)->int:
+	var n=0
+	for id in VESSELS:n+=count(bag,id)
+	return n
+
+static func take_vessel(bag:Array)->Dictionary:
+	for id in VESSELS:
+		if take(bag,id):return {} if id=="bottle" else {"case":id}
+	return {}
 
 # One use of something that has several. The empty thing is gone.
 static func use(bag:Array,id:String)->bool:

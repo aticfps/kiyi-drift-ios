@@ -7,8 +7,10 @@ const Beasts=preload("res://life/beasts.gd")
 const Batch=preload("res://world/batch.gd")
 const Fight=preload("res://life/fight.gd")
 # speed: m/s at full draw. draw: seconds to get there. far: metres it is any use.
-const ARMS:={"bow":{"speed":38.,"draw":1.1,"harm":.95,"far":32.},"spear":{"speed":15.,"draw":.7,"harm":1.35,"far":13.},"pistol":{"draw":.7,"far":30.},"shotgun":{"draw":.8,"far":22.}}
-const AMMO:=["fletched","arrow"]
+const ARMS:={"bow":{"speed":38.,"draw":1.1,"harm":.95,"far":32.},"spear":{"speed":15.,"draw":.7,"harm":1.35,"far":13.},"sling":{"speed":30.,"draw":.8,"harm":.42,"far":24.},"pistol":{"draw":.7,"far":30.},"shotgun":{"draw":.8,"far":22.}}
+const AMMO:=["iron_arrow","fletched","arrow"]
+# What flies from each.
+const SHOT:={"bow":"arrow","spear":"spear","sling":"stone"}
 const MANY:=40
 const SNARE:=.85
 
@@ -33,10 +35,11 @@ var checked:=0.
 func setup(to):
 	life=to
 	game=to.game
-	for id in ["arrow","spear","snare","basket"]:sheets[id]=life.wild.sheet(model(id).mesh(),game.scene.mat,id!="arrow",MANY)
+	for id in KINDS:sheets[id]=life.wild.sheet(model(id).mesh(),game.scene.mat,not id in ["arrow","stone"],MANY)
 	# They belong here, not to the herds.
-	for m in life.wild.get_children().slice(-4):m.reparent(self,false)
+	for m in life.wild.get_children().slice(-KINDS.size()):m.reparent(self,false)
 
+const KINDS:=["arrow","spear","snare","basket","stone","alarm"]
 static func model(id:String):
 	var b=Batch.new()
 	b.chill=-1.
@@ -62,6 +65,15 @@ static func model(id:String):
 				var c=(i+1)*TAU/10.
 				b.rod(Vector3(cos(a)*.11,.18+sin(a)*.12,0),Vector3(cos(c)*.11,.18+sin(c)*.12,0),.006,Color("c2a868"),3,.006,false)
 			for x in [-.14,.14]:b.rod(Vector3(x,0,0),Vector3(x,.3,0),.012,Color("5a4331"),4,.008)
+		"stone":b.box(Vector3.ZERO,Vector3(.08,.07,.075),Color("8f8d84"),Basis(Vector3(.4,1.,.2).normalized(),.7))
+		"alarm":
+			# A cord between two pegs with tins hanging from it.
+			for x in [-.8,.8]:b.rod(Vector3(x,-.05,0),Vector3(x,.46,0),.02,Color("5a4331"),5,.014)
+			b.rod(Vector3(-.8,.42,0),Vector3(0,.35,0),.007,Color("c2a868"),3,.007,false)
+			b.rod(Vector3(0,.35,0),Vector3(.8,.42,0),.007,Color("c2a868"),3,.007,false)
+			for x in [-.4,-.08,.3]:
+				b.rod(Vector3(x,.36,0),Vector3(x,.28,0),.004,Color("c2a868"),3,.004,false)
+				b.rod(Vector3(x,.14,0),Vector3(x,.28,0),.05,Color("b9c0c0") if x<.2 else Color("b8483c"),8,.05)
 		"basket":
 			for i in 7:
 				var a=i*TAU/7.
@@ -112,6 +124,7 @@ func take_up(id:String):
 
 func ammo()->String:
 	if arm=="spear":return "spear" if life.has("spear") else ""
+	if arm=="sling":return "stone" if life.has("stone") else ""
 	for id in AMMO:
 		if life.has(id):return id
 	return ""
@@ -120,12 +133,13 @@ func ammo()->String:
 func look()->String:
 	if Fight.HAND.has(arm) and life.has(arm):return arm
 	if Fight.GUN.has(arm) and life.has(arm):return arm+("_up" if aiming or life.fight.rest>0. else "")
+	if arm=="sling" and life.has("sling"):return "sling_up" if aiming and pull>.2 else "sling"
 	if arm=="bow":return "bow%d"%(roundi(pull*3.) if aiming and ammo()!="" else 0)
 	if arm=="spear" and life.has("spear"):return "spear_up" if aiming and pull>.25 else "spear"
 	return ""
 
 func ready()->bool:
-	return arm!="" and life.has(arm) and life.home.is_empty() and (not life.house.inside or not arm in ["bow","spear"]) and life.over=="" and not life.body.asleep and life.doing.is_empty() and life.angling.stage=="" and not life.swimming
+	return arm!="" and life.has(arm) and life.home.is_empty() and (not life.house.inside or not arm in ["bow","spear","sling"]) and life.over=="" and not life.body.asleep and life.doing.is_empty() and life.angling.stage=="" and not life.swimming
 
 func hold():
 	if not ready():return
@@ -164,10 +178,10 @@ func loose():
 		return
 	var id=ammo()
 	if id=="":
-		life.say("Okun yok" if arm=="bow" else "Mızrağın yok")
+		life.say({"bow":"Okun yok","sling":"Sapan için yerden taş topla"}.get(arm,"Mızrağın yok"))
 		return
 	if pull<.3:
-		life.say("Kirişi gerip bırakman gerek")
+		life.say("Kirişi gerip bırakman gerek" if arm=="bow" else "Biraz daha çevirip bırak")
 		return
 	var a=ARMS[arm]
 	var item=null
@@ -179,7 +193,7 @@ func loose():
 	var power=drawn()
 	# Unfletched ones tumble; a tired, shaking or hurt arm misses.
 	var spread=(.06 if id=="arrow" else .027)+.05*(1.-power)+.06*(1.-life.body.grip())+.05*life.body.shiver+(.03 if game.walker.going>.5 else 0.)
-	if arm=="spear":spread+=.02
+	if arm!="bow":spread+=.02
 	var aim=way.rotated(life.dice.randfn(0.,spread))
 	var v=a.speed*lerpf(.45,1.,power)
 	var mark=life.wild.quarry(p,way,a.far+10.)
@@ -198,7 +212,8 @@ func loose():
 		aim=(mark.p+lead-p).normalized().rotated(life.dice.randfn(0.,spread))
 	var far=Vector2(to.x-from.x,to.z-from.z).length()
 	var t=far/v
-	flying.append({"p":from,"v":Vector3(aim.x*v,(to.y-from.y)/maxf(.05,t)+4.9*t,aim.y*v),"id":"arrow" if arm=="bow" else "spear","harm":a.harm*lerpf(.5,1.,power)*(1. if id!="arrow" else .85),"item":one,"age":0.,"solids":in_way(p,aim,a.far+12.)})
+	flying.append({"p":from,"v":Vector3(aim.x*v,(to.y-from.y)/maxf(.05,t)+4.9*t,aim.y*v),"id":SHOT[arm],"harm":a.harm*lerpf(.5,1.,power)*{"arrow":.85,"iron_arrow":1.25}.get(id,1.)*item.get("sharp",1.),"item":one,"age":0.,"solids":in_way(p,aim,a.far+12.)})
+	if arm=="sling":dull("sling",1)
 	game.fx.play_sound("bow" if arm=="bow" else "rustle",.5,1. if arm=="bow" else 1.7)
 	game.walker.motion.act("loose",.35)
 	life.wild.din=maxf(life.wild.din,14.)
@@ -214,9 +229,9 @@ func thrust():
 	life.body.breath=maxf(0.,life.body.breath-.06)
 	var z=life.undead.before(life.here(),way,2.5,.75)
 	if z!=null:
-		life.fight.hit(z,{"harm":.75,"push":.2,"sound":"thud"},1.)
+		life.fight.hit(z,{"harm":.75*life.find("spear").get("sharp",1.),"push":.2,"sound":"thud"},1.)
 		dull("spear",3)
-	elif stab(way,2.5,1.05*life.body.grip()):dull("spear",3)
+	elif stab(way,2.5,1.05*life.body.grip()*life.find("spear").get("sharp",1.)):dull("spear",3)
 
 # A blow at an animal before him.
 func stab(to:Vector2,reach:float,harm:float)->bool:
@@ -243,7 +258,7 @@ func dull(id:String,by:int):
 
 func step(dt:float):
 	jab=maxf(0.,jab-dt)
-	if arm!="" and not life.has(arm):arm="" if arm=="bow" or not flying.any(func(f):return f.id=="spear") else arm
+	if arm!="" and not life.has(arm):arm="" if arm!="spear" or not flying.any(func(f):return f.id=="spear") else arm
 	if aiming:
 		if not ready():aiming=false
 		else:
@@ -251,11 +266,31 @@ func step(dt:float):
 			# An arm that holds too long begins to shake.
 			game.walker.face(way)
 	for f in flying.duplicate():fly(f,dt)
+	listen(dt)
 	checked-=dt*life.haste
 	if checked<=0.:
 		# A quarter of an hour at a time.
 		checked=life.HOUR*.25
 		set_traps(.25)
+
+# The dead stumble into a cord they do not see; the tins wake him.
+var ear:=0.
+func listen(dt:float):
+	ear-=dt
+	if ear>0.:return
+	ear=.2
+	for t in traps:
+		if t.kind!="alarm" or life.time-t.get("rung",-1.)<.012 or t.p.distance_to(life.here())>90.:continue
+		var way=Vector2.RIGHT.rotated(-t.get("turn",0.))*.8
+		for z in life.undead.list:
+			if z.floor>=0 or z.mood=="down" or Geometry2D.get_closest_point_to_segment(z.p,t.p-way,t.p+way).distance_to(z.p)>.55:continue
+			t.rung=snappedf(life.time,.001)
+			var near=1.-smoothstep(8.,80.,t.p.distance_to(life.here()))
+			game.fx.play_sound("panel",.25+.6*near,1.7)
+			game.fx.play_sound("knap",.2+.5*near,1.5)
+			if life.body.asleep and not life.fainted:life.wake("Teneke alarm çaldı!")
+			else:life.say("Teneke alarm çaldı!",6.)
+			break
 
 # Trunks, rocks, walls and what he built along the way it will fly.
 func in_way(p:Vector2,aim:Vector2,far:float)->Array:
@@ -277,7 +312,7 @@ func fly(f:Dictionary,dt:float):
 		if not foe.is_empty():
 			flying.erase(f)
 			game.fx.play_sound("hack",.6)
-			var how=life.undead.wound(foe[0],f.harm*(.8 if f.id=="arrow" else .75)*(1.7 if foe[2] else 1.)*life.dice.randf_range(.85,1.2),Vector2(f.v.x,f.v.z).normalized(),.2)
+			var how=life.undead.wound(foe[0],f.harm*{"arrow":.8,"stone":1.}.get(f.id,.75)*(1.7 if foe[2] else 1.)*life.dice.randf_range(.85,1.2),Vector2(f.v.x,f.v.z).normalized(),.2)
 			if how=="dead":life.fight.fallen(foe[0].p)
 			if life.dice.randf()<(.5 if f.id=="arrow" else .9):land(f,foe[0].p+Vector2(.3,.2))
 			return
@@ -313,7 +348,7 @@ func land(f:Dictionary,p:Vector2):
 	if f.item.has("left"):
 		f.item.left-=2
 		if f.item.left<=0:return
-	stuck.append({"p":p.snappedf(.01),"y":.22 if f.id=="arrow" else .55,"yaw":snappedf(-Vector2.UP.angle_to(Vector2(f.v.x,f.v.z)),.01),"id":f.id,"item":f.item})
+	stuck.append({"p":p.snappedf(.01),"y":{"arrow":.22,"stone":.05}.get(f.id,.55),"yaw":snappedf(-Vector2.UP.angle_to(Vector2(f.v.x,f.v.z)),.01),"id":f.id,"item":f.item})
 
 # --- Traps ------------------------------------------------------------------------------
 
@@ -327,6 +362,7 @@ func trap_at(p:Vector2,reach:=1.4):
 
 func why_not(kind:String,p:Vector2)->String:
 	if trap_at(p,2.)!=null:return "Burada zaten tuzak var"
+	if kind=="alarm":return "Burada yer yok" if life.house.inside or L.dist(p)<.5 else ""
 	if kind=="basket":return "" if L.dist(p)<1.6 and life.water_at_hand(p) in ["fresh","salt"] else "Sepeti su kıyısına koy"
 	if L.dist(p)<2. or absf(L.road_at(p)[0])<5.:return "Çalılık ya da otluk bir yer seç"
 	return ""
@@ -338,14 +374,20 @@ func place(kind:String):
 	if no!="":
 		life.say(no)
 		return
-	if not Items.take(life.bag,"snare" if kind=="snare" else "basket"):return
+	if not Items.take(life.bag,kind):return
 	traps.append({"p":p.snappedf(.01),"kind":kind,"day":snappedf(life.time,.001),"caught":null})
+	if kind=="alarm":
+		traps[-1].turn=snappedf(-Vector2.UP.angle_to(game.walker.hero.aim),.01)
+		game.fx.play_sound("panel",.2,1.6)
+		life.say("Alarm gerildi: çarpan olursa duyarsın",6.)
+		return
 	life.say("Tuzak kuruldu. Tavşan yolundaysa gece tutar" if kind=="snare" else "Sepet suda, birkaç saat sonra bak",6.)
 	game.fx.play_sound("rustle" if kind=="snare" else "splash",.4)
 
 # hours went by.
 func set_traps(hours:float):
 	for t in traps.duplicate():
+		if t.kind=="alarm":continue
 		if t.caught!=null:
 			# What hangs too long is taken by a fox.
 			if t.kind=="snare" and life.time-t.caught.day>.7 and life.dice.randf()<hours*.05:
@@ -385,7 +427,7 @@ func empty(t:Dictionary):
 	game.fx.play_sound("rustle",.4)
 
 func pick_up(t:Dictionary):
-	if not life.gain(Items.make("snare" if t.kind=="snare" else "basket")):return
+	if not life.gain(Items.make(t.kind)):return
 	traps.erase(t)
 
 # --- Cutting up -------------------------------------------------------------------------
@@ -440,14 +482,15 @@ func offers(p:Vector2)->Array:
 		else:out.append(life.offer("tell","YÜZ","Bıçak gerek","Yüzmek için bıçak gerek"))
 	var t=trap_at(p)
 	if t!=null:
-		out.append(life.offer("empty","BAK","Tuzak dolu" if t.caught!=null else "Tuzak",t))
-		if t.caught==null:out.append(life.offer("unset","TUZAĞI AL","",t))
+		if t.kind!="alarm":out.append(life.offer("empty","BAK","Tuzak dolu" if t.caught!=null else "Tuzak",t))
+		if t.caught==null:out.append(life.offer("unset","TUZAĞI AL" if t.kind!="alarm" else "ALARMI AL","",t))
 	return out
 
 # --- Drawing ----------------------------------------------------------------------------
 
 func draw():
-	var counts={"arrow":0,"spear":0,"snare":0,"basket":0}
+	var counts={}
+	for id in KINDS:counts[id]=0
 	for f in flying:
 		var at=Transform3D(Basis.looking_at(f.v.normalized(),Vector3.UP),f.p)
 		counts[f.id]=set_one(f.id,counts[f.id],at)
@@ -457,8 +500,8 @@ func draw():
 		counts[s.id]=set_one(s.id,counts[s.id],Transform3D(Basis(Vector3.UP,s.yaw)*Basis(Vector3.RIGHT,-.95),L.xyz(s.p,s.y)))
 	for t in traps:
 		if t.p.distance_to(eye)>50.:continue
-		var y=0. if t.kind=="snare" else -.22
-		counts[t.kind]=set_one(t.kind,counts[t.kind],Transform3D(Basis(Vector3.UP,t.p.x),L.xyz(t.p,y)))
+		var y=0. if t.kind!="basket" else -.22
+		counts[t.kind]=set_one(t.kind,counts[t.kind],Transform3D(Basis(Vector3.UP,t.get("turn",t.p.x)),L.xyz(t.p,y)))
 	for id in counts:sheets[id].visible_instance_count=counts[id]
 
 func set_one(id:String,n:int,at:Transform3D)->int:

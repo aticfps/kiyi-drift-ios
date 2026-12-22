@@ -3,6 +3,7 @@ extends RefCounted
 # top, one large button for what is at hand, and panels for the bag, the body, things to
 # make and things found. Drawn on drive/touch.gd's canvas.
 const Items=preload("res://life/items.gd")
+const Icons=preload("res://life/icons.gd")
 const RED=Color("e2482f")
 const AMBER=Color("e9a13b")
 const FADED=Color("8b979c")
@@ -110,7 +111,7 @@ func arm_name()->String:
 	var id=life.hunt.arm
 	for table in [life.fight.HAND,life.fight.GUN]:
 		if table.has(id):return table[id].word
-	return {"":"SİLAH AL","bow":"YAY","spear":"MIZRAK"}[id]
+	return {"":"SİLAH AL","bow":"YAY","spear":"MIZRAK","sling":"SAPAN"}[id]
 # Pushes the dead away, or treads on one that lies there.
 func shove_at()->Vector2:
 	return Vector2(hud.size.x-141,hud.size.y-168)
@@ -163,15 +164,16 @@ func lines()->Array:
 			var b=life.body
 			var care=[]
 			var tending=[["YARA YIKA","wash",b.needy("wash")>=0 and (life.has("clean_water") or life.at_spring() or life.water_at_hand(life.here())=="fresh")],
-				["KOLONYA SÜR","clean",b.needy("clean")>=0 and life.has("cologne")],["SAR","wrap",b.needy("wrap")>=0 and (life.has("bandage") or life.has("rag"))]]
+				["KOLONYA SÜR","clean",b.needy("clean")>=0 and life.has("cologne")],["SAR","wrap",b.needy("wrap")>=0 and (life.has("bandage") or life.has("rag"))],["LAPA KOY","poultice",b.needy("poultice")>=0 and life.has("poultice")],["YAĞ SÜR","oil",b.needy("oil")>=0 and life.has("wort_oil")],
+				["ATEL BAĞLA","splint",b.needy("splint")>=0 and life.has("splint")]]
 			for t in tending:
 				if t[2]:care.append([t[0],t[1],null])
-			if not care.is_empty():out.append({"h":44,"care":care})
+			for k in range(0,care.size(),3):out.append({"h":44,"care":care.slice(k,k+3)})
 			var all=b.troubles()
 			if all.is_empty():out.append({"h":30,"text":"Bir şeyin yok","col":hud.TEAL})
 			for t in all:out.append({"h":76,"sign":t})
 			for w in b.wounds:
-				if b.open(w) or w.depth>.1:out.append({"h":24,"text":"%s: %s%s"%[PLACE[w.at],WOUND[w.kind],["",", sarılı",", kirli bezle sarılı"][w.band]],"col":FADED,"small":true})
+				if b.open(w) or w.depth>.1:out.append({"h":24,"text":"%s: %s%s"%[PLACE[w.at],WOUND[w.kind],["",", sarılı",", kirli bezle sarılı"][w.band]+(", lapalı" if w.get("herb",false) else "")+(", yağlı" if w.get("oil",0.)>0. else "")+(", atelli" if w.get("splint",false) else "")],"col":FADED,"small":true})
 			out.append({"h":26,"head":"BECERİLER"})
 			for id in life.skills.WHAT:out.append({"h":38,"skill":id,"text":life.skills.WHAT[id][0]})
 	return out
@@ -180,11 +182,26 @@ const PLACE={"head":"Baş","chest":"Gövde","arm_l":"Sol kol","arm_r":"Sağ kol"
 const WOUND={"scratch":"çizik","cut":"kesik","deep":"derin yara","burn":"yanık","bite":"ısırık","bruise":"morluk","sprain":"burkulma"}
 
 # What it is good for, in a few words.
+const GOOD:={"bark":"deri sepiler","willow_bark":"kaynatınca ağrı keser","resin":"zift olur","pitch":"yapıştırır, su geçirmez","reed":"şapka, yağmurluk ve çatı olur","nettle":"ip, iplik ve çorba olur","yarrow":"ezince kanı durdurur","wort":"yağı yanığa iyi gelir","thyme":"çayı öksürüğü yumuşatır",
+	"thread":"dikiş ve yama ister","cloth":"giysi ve çanta dikilir","scraped":"sepi teknesine girer, sırım olur","leather":"ayakkabı, ceket, çanta ve körük olur","lace":"ipten sıkı bağlar","plank":"duvar olur","nail":"tahta çakar","scrap":"demirci ocağında dövülür","can":"beşi bir hurda, üçü alarm olur",
+	"coal":"zift ve demirci ocağı ister","ash":"sabun olur","clay_pot":"su kaynatır, yemek pişirir","clay_jug":"bir litre su taşır","clay_jar":"turşu ve reçel saklar","clay_lamp":"iç yağıyla dolar","brick":"en sağlam duvar olur","flask":"bir litre su taşır","whetstone":"demir aleti biler","snowshoes":"yanındayken kara batmazsın",
+	"sling":"yerdeki taşı atar","iron_arrow":"derin saplanır","alarm":"zombi çarpınca uyandırır","candle":"kapalı yerde yanar","oil_lamp":"bitince yağla yeniden dolar","poultice":"kanı durdurur, yarayı temizler","wort_oil":"yanık ve yara çabuk iyileşir","splint":"burkulan bacağı sabitler","soap":"yarayı yıkarken kullanılır",
+	"willow_tea":"ağrıyı hafifletir","thyme_tea":"soğuk algınlığını yumuşatır","rosehip_tea":"içini ısıtır","hammer":"çivi çakar, demir döver","stone_hammer":"çivi çakar, demir döver","saw":"tahta biçer","flint_saw":"tahta biçer","needle":"giysi diker, yamar","bone_needle":"giysi diker, yamar","sickle":"hasadı ve ot biçmeyi hızlandırır","fat":"mum, sabun ve kandil yağı olur"}
+# Patching and sharpening, when there is something to do.
+func mending(i:Dictionary)->Array:
+	var out=[]
+	if i.get("hole",0.)>.1:out.append(["YAMA","sew",i])
+	if Items.DEF[i.id].has("steel") and life.has("whetstone") and i.left<life.works.edge_of(i)*.9:out.append(["BİLE","hone",i])
+	return out
+
 func worth(i:Dictionary)->String:
 	var d=Items.DEF[i.id]
 	var parts=[]
 	if d.has("clo"):
 		parts.append("sıcaklık %d"%roundi(d.clo*20.))
+		if i.get("hole",0.)>.1:parts.append("yıpranma %%%d, yarısı kadar ısıtmaz"%roundi(i.hole*100.) if i.hole>.65 else "yıpranma %%%d"%roundi(i.hole*100.))
+		if d.get("guard",0.)>0.:parts.append("ısırığın %%%d'ini tutar"%roundi(d.guard*100.))
+		if d.get("shade",0.)>0.:parts.append("güneşi keser")
 		if d.get("rain",0.)>=.3:parts.append("yağmur %d"%roundi(d.rain*10.))
 	if d.has("room"):parts.append("%d kg taşır"%d.room)
 	if d.has("kcal") and not d.has("full"):parts.append("%d kcal"%roundi(d.kcal*i.get("size",1.)))
@@ -202,6 +219,9 @@ func worth(i:Dictionary)->String:
 	if i.id=="flint":parts.append("keskin taş olur")
 	if i.id=="book":parts.append("okundu, artık çabuk öğrenirsin" if life.skills.finished(i.about) else "bir saat oku, %d saatte biter"%ceili(life.skills.PAGES-life.skills.read.get(i.about,0.)))
 	if i.id=="clay":parts.append("duvar sıvar")
+	if d.has("steel"):parts.append("bilenir" if i.get("honed",0)==0 else "%d kez bilendi"%i.honed)
+	if d.has("dries") and Items.dry(i,life.time)<1.:parts.append("%d saat sonra fırına girer"%ceili((1.-Items.dry(i,life.time))*d.dries*24.))
+	if GOOD.has(i.id):parts.append(GOOD[i.id])
 	if d.get("tool","")=="spade":parts.append("tarla açar, kil kazar")
 	if d.get("tool","")=="axe":parts.append("ağaç keser" if d.power<2. else "taş baltadan dört kat hızlı")
 	if i.id=="dirty_water":parts.append("kaynatmadan içme")
@@ -211,6 +231,8 @@ func worth(i:Dictionary)->String:
 	if d.has("days") and i.has("born") and Items.rot(i,life.time)<2:
 		var left=(i.born+d.days-life.time)*24.
 		parts.append("%d gün dayanır"%roundi(left/24.) if left>=36. else "%d saat dayanır"%maxi(1,roundi(left)))
+	match i.id:
+		"torch","candle","oil_lamp":parts.append("%d dakika yanar"%ceili(i.get("fuel",1.)*60.))
 	match i.id:
 		"salt":parts.append("et ve balık saklar")
 		"seeds":parts.append("şimdi ekilir" if life.farm.in_season(i.about,life.time) else "mevsimi değil")
@@ -261,7 +283,8 @@ func uses(i:Dictionary)->Array:
 	var d=Items.DEF[i.id]
 	var out=[]
 	if d.has("slot"):out.append(["GİY","wear",i])
-	if life.fight.HAND.has(i.id) or life.fight.GUN.has(i.id) or i.id in ["bow","spear"]:out.append(["ELDEN BIRAK" if life.hunt.arm==i.id else "ELİNE AL","arm",i.id])
+	out.append_array(mending(i))
+	if life.fight.HAND.has(i.id) or life.fight.GUN.has(i.id) or i.id in ["bow","spear","sling"]:out.append(["ELDEN BIRAK" if life.hunt.arm==i.id else "ELİNE AL","arm",i.id])
 	if i.has("full"):
 		if i.id!="sea_water":out.append(["İÇ","sip",i])
 	elif d.has("litres") and d.get("kcal",0.)<200:out.append(["İÇ" if i.id=="soda" else "YE","eat",i])
@@ -271,10 +294,13 @@ func uses(i:Dictionary)->Array:
 	if i.id=="radio":out.append(["DİNLE","tune",i])
 	if i.id=="letter":out.append(["OKU","letter",i])
 	if i.id=="hen":out.append(["SAL","release",i])
-	if i.id=="torch" and life.flare<=0.:out.append(["YAK","kindle",null])
+	if life.works.LIGHTS.has(i.id) and life.flare<=0.:out.append(["YAK","kindle",i.id])
+	if i.id=="poultice" and life.body.needy("poultice")>=0:out.append(["YARAYA KOY","poultice",null])
+	if i.id=="wort_oil" and life.body.needy("oil")>=0:out.append(["YARAYA SÜR","oil",null])
+	if i.id=="splint" and life.body.needy("splint")>=0:out.append(["BAĞLA","splint",null])
 	if i.id=="cologne" and life.body.needy("clean")>=0:out.append(["YARAYA SÜR","clean",null])
 	if i.id in ["bandage","rag"] and life.body.needy("wrap")>=0:out.append(["YARAYI SAR","wrap",null])
-	if i.id in ["tee","shirt","shorts"]:out.append(["YIRT","tear",i])
+	if i.id in ["tee","shirt","shorts","sewn_shirt"]:out.append(["YIRT","tear",i])
 	if life.home.is_empty() and life.cars.nearest(life.here(),1.4)!=null:out.append(["BAGAJA","stow",i])
 	out.append(["BIRAK","drop",i])
 	return out
@@ -328,7 +354,7 @@ func touch(id:int,p:Vector2,down:bool,drag:bool)->bool:
 			close()
 			return true
 		return false
-	if (life.flare>0. or life.has("torch")) and torch_button().grow(4).has_point(p):
+	if (life.flare>0. or life.works.LIGHTS.keys().any(func(id):return life.has(id))) and torch_button().grow(4).has_point(p):
 		life.start("douse" if life.flare>0. else "kindle")
 		return true
 	if bag_button().grow(4).has_point(p):
@@ -427,7 +453,7 @@ func draw():
 		return
 	draw_signs()
 	draw_notes()
-	if life.flare>0. or life.has("torch"):
+	if life.flare>0. or life.works.LIGHTS.keys().any(func(id):return life.has(id)):
 		var on=life.flare>0.
 		var c=torch_button().get_center()
 		hud.disc(c,21,Color(.3,.21,.06,.8) if on else hud.GLASS,Color(hud.GOLD,.9) if on else hud.RIM,2 if on else 1)
@@ -490,7 +516,7 @@ func draw():
 
 # What a piece of work is done with, for its button.
 const WITH:={"fell":"stone_axe","limb":"stone_axe","grub":"stone_axe","fire":"matches","relight":"matches","feed":"log","haul":"log","pick":"stick","strip":"stick","drink":"clean_water","fill":"clean_water","water":"clean_water",
-	"sleep":"@tired","couch":"@tired","bunk":"@tired","rest":"@hot","cast":"rod","search":"bag","frisk":"bag","rummage":"bag","boot":"bag","store":"bag","skin":"stone_knife","slay":"stone_knife","shear":"stone_knife","dig":"stone_hoe","weed":"stone_hoe","reap":"stone_hoe","quarry":"stone","build":"log","door":"#door"}
+	"sleep":"@tired","couch":"@tired","bunk":"@tired","rest":"@hot","cast":"rod","search":"bag","frisk":"bag","rummage":"bag","boot":"bag","store":"bag","skin":"stone_knife","slay":"stone_knife","shear":"stone_knife","dig":"stone_hoe","weed":"stone_hoe","reap":"stone_hoe","quarry":"stone","build":"log","door":"#door","charge":"coal","uncharge":"leather","rake":"ash","unmake":"stone_hammer"}
 
 # One line under the plate: what to do next, or where he is.
 func tip_line(text:String,col:Color):
@@ -674,6 +700,7 @@ func icon(id:String,c:Vector2,col:Color):
 
 # What kind of thing it is, 24 px.
 func thing(i:Dictionary,c:Vector2):
+	if Icons.draw(hud,i,c):return
 	var d=Items.DEF.get(i.id,{})
 	var ink=Color(1.,1.,1.,.85)
 	if d.has("slot"):
@@ -695,7 +722,7 @@ func thing(i:Dictionary,c:Vector2):
 	if d.has("holds") or i.has("full") or d.has("empties"):
 		var full=i.get("full",0.)
 		var col=Color("6fb7c9") if i.id!="dirty_water" else Color("8f8a55")
-		if i.id in ["tea","broth"]:col=Color("a4552a") if i.id=="tea" else Color("c99a4e")
+		col=Color({"tea":"a4552a","broth":"c99a4e","milk":"efe8d8","yogurt":"f4f0e6","rosehip_tea":"b8432c","willow_tea":"9a7a3c","thyme_tea":"8a9a4a"}.get(i.id,col))
 		hud.draw_rect(Rect2(c.x-2,c.y-11,4,4),ink)
 		hud.draw_rect(Rect2(c.x-5,c.y-7,10,17),Color(1.,1.,1.,.25))
 		hud.draw_rect(Rect2(c.x-5,c.y+10-17*full,10,17*full),col)
@@ -744,7 +771,7 @@ func thing(i:Dictionary,c:Vector2):
 		hud.draw_line(c+Vector2(-6,-5),c+Vector2(1,1),Color(1.,1.,1.,.3),1.6,true)
 	elif d.get("tool","")=="axe":
 		hud.draw_line(c+Vector2(-7,9),c+Vector2(4,-8),Color("8a6238"),3.,true)
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(0,-9),c+Vector2(9,-7),c+Vector2(10,1),c+Vector2(3,-2)]),Color("6d7a85") if i.id=="stone_axe" else Color("c3ccd0"))
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(0,-9),c+Vector2(9,-7),c+Vector2(10,1),c+Vector2(3,-2)]),Color("6d7a85") if i.id in ["stone_axe","pitch_axe"] else Color("c3ccd0"))
 	elif d.get("tool","")=="knife":
 		hud.draw_line(c+Vector2(-8,8),c+Vector2(-2,2),Color("8a6238"),4.,true)
 		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-4,1),c+Vector2(7,-10),c+Vector2(8,-6),c+Vector2(0,4)]),Color("6d7a85") if i.id=="stone_knife" else Color("c3ccd0"))

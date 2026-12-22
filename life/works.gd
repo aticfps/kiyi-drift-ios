@@ -7,10 +7,12 @@ const Items=preload("res://life/items.gd")
 const Batch=preload("res://world/batch.gd")
 const Flora=preload("res://world/flora.gd")
 const Shelter=preload("res://life/shelter.gd")
+const Salvage=preload("res://life/salvage.gd")
 const Fires=preload("res://life/fires.gd")
 const Motion=preload("res://life/motion.gd")
 const Skills=preload("res://life/skills.gd")
 const Windfall=preload("res://world/windfall.gd")
+const Builds=preload("res://life/builds.gd")
 # pose, gesture, watts, seconds of one stroke (0: none).
 const JOBS:={"fell":["","chop",460.,1.05],"limb":["","hew",400.,1.15],"strip":["","work",240.,0.],"craft":["kneel","knap",150.,.8],
 	"build":["","work",330.,0.],"mend":["","work",280.,0.],"daub":["","work",260.,0.],"raze":["","work",330.,0.],
@@ -18,36 +20,17 @@ const JOBS:={"fell":["","chop",460.,1.05],"limb":["","hew",400.,1.15],"strip":["
 	"mechanic":["","work",240.,0.],"read":["sit","",95.,0.],
 	"sow":["kneel","",210.,0.],"weed":["kneel","",220.,0.],"reap":["kneel","",260.,0.],"manure":["","work",270.,0.],"clear":["","work",250.,0.],
 	"relay":["","work",300.,0.],"service":["kneel","work",240.,0.],"milk":["kneel","",180.,0.],"shear":["kneel","",240.,0.],"mow":["","work",300.,0.],
-	"skin":["kneel","",240.,0.],"worms":["kneel","",260.,0.],"rack":["","work",250.,0.],
+	"skin":["kneel","",240.,0.],"sew":["sit","work",100.,0.],"hone":["kneel","work",150.,0.],"unmake":["","hew",330.,1.2],"worms":["kneel","",260.,0.],"rack":["","work",250.,0.],
 	"camp":["","work",280.,0.],"roof":["","work",230.,0.],"bedding":["kneel","",200.,0.],"strike":["","work",240.,0.],"drill":["kneel","drill",430.,1.7]}
 # Nobody does these with a trunk on the shoulder.
-const TWO_HANDS:=["read","relay","service","pull","milk","shear","mow","grab","noose","fodder","slay","sow","weed","reap","manure","clear","water","stew","bake","mechanic","skin","worms","rack","hang","unhang","unrack","trap","basket","empty","salt","boil_salt","broth","cast","fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","rummage","break","couch","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
+const TWO_HANDS:=["read","relay","service","pull","milk","shear","mow","grab","noose","fodder","slay","sow","weed","reap","manure","clear","water","stew","bake","mechanic","skin","worms","rack","hang","unhang","unrack","trap","basket","empty","salt","boil_salt","broth","sew","hone","unmake","charge","uncharge","rake","splint","cast","fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","rummage","break","couch","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
 const DRILL_HOURS:=.3
-# from: used up. need: only has to be there. tool: worn a little. head: its page on the
-# screen of things to make. bench: only at a workbench; there all else goes quicker too.
-const RECIPES:={
-	"cord":{"head":"ALET","text":"Ot ipi bük","from":[["grass",3]],"need":[],"tool":"","hours":.2,"knap":false,"note":"Bağlamak için: balta, ateş yayı, barınak"},
-	"stone_knife":{"head":"ALET","text":"Taş bıçak yont","from":[["flint",1]],"need":["stone"],"tool":"","hours":.3,"knap":true,"note":"Dal yontar, ağaçtan çıra çıkarır"},
-	"fire_drill":{"head":"ALET","text":"Ateş yayı yap","from":[["stick",2],["cord",1]],"need":[],"tool":"knife","hours":.5,"knap":false,"note":"Kibritsiz ateş: yavaş ve yorucu, kuru havada tutar"},
-	"stone_axe":{"head":"ALET","text":"Taş balta yap","from":[["flint",1],["stick",1],["cord",2]],"need":["stone"],"tool":"knife","hours":1.,"knap":true,"note":"Ağaç keser; on kadar ağaçta kırılır"},
-	"torch":{"head":"ALET","bench":true,"text":"Meşale sar","from":[["stick",1],["cira",1],["grass",2]],"need":[],"tool":"","hours":.1,"knap":false,"extra":{"fuel":1.4},"note":"Çıralı uç bir buçuk saat yanar"},
-	"flour":{"head":"OCAK","text":"Un öğüt","from":[["wheat",1]],"need":["stone"],"tool":"","hours":.4,"knap":false,"note":"İki taş arasında; ekmek olur"},
-	"stone_hoe":{"head":"ALET","bench":true,"text":"Taş çapa yap","from":[["flint",1],["stick",1],["cord",1]],"need":["stone"],"tool":"knife","hours":.6,"knap":true,"note":"Toprağı kabartır, tarla açar"},
-	"bucket":{"head":"ALET","bench":true,"text":"Tahta kova oy","from":[["log",1],["cord",2]],"need":[],"tool":"knife","hours":1.6,"knap":false,"note":"On litre su taşır"},
-	"sweater":{"head":"GİYSİ","text":"Yün kazak ör","from":[["wool",4]],"need":["stick"],"tool":"","hours":5.,"knap":false,"note":"Islanınca bile sıcak tutar"},
-	"scarf":{"head":"GİYSİ","text":"Yün atkı ör","from":[["wool",1]],"need":["stick"],"tool":"","hours":1.5,"knap":false,"note":"Boynu ve göğsü korur"},
-	"blanket":{"head":"GİYSİ","text":"Yün battaniye ör","from":[["wool",6]],"need":["stick"],"tool":"","hours":6.,"knap":false,"note":"Gece ayazında uyutur"},
-	"club":{"head":"AV","text":"Sopa yont","from":[["stick",2]],"need":[],"tool":"knife","hours":.3,"knap":false,"note":"Zombiyi sersemletir, çabuk kırılır"},
-	"spear":{"head":"AV","bench":true,"text":"Mızrak yap","from":[["stick",1],["flint",1],["cord",1]],"need":["stone"],"tool":"knife","hours":.8,"knap":true,"note":"Yakına sapla ya da 13 m'ye kadar fırlat"},
-	"bow":{"head":"AV","bench":true,"text":"Yay yont","from":[["stick",2],["cord",3]],"need":[],"tool":"knife","hours":2.,"knap":false,"note":"30 m'ye kadar; ok gerekir"},
-	"arrow":{"head":"AV","bench":true,"text":"3 ok yont","from":[["stick",1],["flint",1],["cord",1]],"need":["stone"],"tool":"knife","hours":.6,"knap":true,"n":3,"note":"Tüysüz ok yalpalar, yakından at"},
-	"fletched":{"head":"AV","text":"3 oka tüy bağla","from":[["arrow",3],["feather",3]],"need":[],"tool":"knife","hours":.3,"knap":false,"n":3,"note":"Tüylü ok düz uçar"},
-	"snare":{"head":"AV","text":"Tuzak ilmeği bağla","from":[["stick",2],["cord",1]],"need":[],"tool":"","hours":.25,"knap":false,"note":"Tavşan izinin üstüne kur, sen yokken tutar"},
-	"rod":{"head":"AV","bench":true,"text":"Olta yap","from":[["stick",2],["cord",2]],"need":[],"tool":"knife","hours":.6,"knap":false,"note":"Ucunda yontulmuş kanca. Yem: solucan, et, meyve"},
-	"basket":{"head":"AV","bench":true,"text":"Balık sepeti ör","from":[["stick",6],["cord",2]],"need":[],"tool":"knife","hours":1.4,"knap":false,"note":"Kıyıya bırak, balık kendi girer"},
-	"hide_coat":{"head":"GİYSİ","bench":true,"text":"Deri kaban dik","from":[["hide",3],["cord",4]],"need":[],"tool":"knife","hours":4.,"knap":false,"note":"En sıcak giysilerden, rüzgâr geçirmez"},
-	"fur":{"head":"GİYSİ","bench":true,"text":"Kalpak dik","from":[["pelt",2],["cord",1]],"need":[],"tool":"knife","hours":.8,"knap":false,"note":"Başı sıcak tutar"},
-	"gloves":{"head":"GİYSİ","bench":true,"text":"Eldiven dik","from":[["pelt",1],["cord",1]],"need":[],"tool":"knife","hours":.6,"knap":false,"note":"Eli ayazdan ve dikenden korur"}}
+# What gives light in the hand: [how bright, how far, how much rain and wind take from it].
+const LIGHTS:={"torch":[1.75,8.,1.],"oil_lamp":[.95,5.6,3.],"candle":[.7,4.8,5.]}
+const Recipes=preload("res://life/recipes.gd")
+const RECIPES=Recipes.ALL
+# Kinds of tool in words, and things that come in pinches or litres instead of pieces.
+const TOOL:={"knife":"Bıçak","axe":"Balta","spade":"Kürek ya da çapa","hammer":"Çekiç","saw":"Testere","needle":"İğne","wrench":"Anahtar takımı","sickle":"Orak"}
 const TREE:=["Çam","Yapraklı ağaç","Kuru ağaç"]
 # Times boughs can be broken off one tree, and days until it has them again.
 const STRIPS:=3
@@ -64,6 +47,7 @@ var stripped={}
 var chipped={}
 var brand:Node3D
 var stake:MeshInstance3D
+var dish:MeshInstance3D
 var flame:MeshInstance3D
 var stuck:=Vector2.INF
 var chips:MultiMesh
@@ -85,6 +69,11 @@ func setup(to):
 	b.rod(Vector3(0,-1.,0),Vector3(.02,-.06,0),.022,Color("6b4c33"),5,.018)
 	b.rod(Vector3(.02,-.1,0),Vector3(.02,.08,0),.045,Color("3a2c22"),6,.036)
 	stake=b.put(brand,game.scene.mat)
+	# A lamp or a candle set down while both hands work.
+	b=Batch.new()
+	b.rod(Vector3(0,-.16,0),Vector3(0,-.1,0),.05,Color("a85f3c"),8,.08)
+	b.rod(Vector3(0,-.1,0),Vector3(0,-.02,0),.08,Color("b86a44"),8,.03)
+	dish=b.put(brand,game.scene.mat)
 	brand.hide()
 	b=Batch.new()
 	b.box(Vector3.ZERO,Vector3(.09,.022,.045),Color.WHITE)
@@ -210,6 +199,10 @@ func tool(kind:String)->Dictionary:
 	return best
 
 func power(kind:String)->float:
+	if tally==null:return look_power(kind)
+	if not tally.has("#"+kind):tally["#"+kind]=look_power(kind)
+	return tally["#"+kind]
+func look_power(kind:String)->float:
 	var t=tool(kind)
 	return 0. if t.is_empty() else Items.DEF[t.id].get("power",1.)
 
@@ -269,26 +262,148 @@ func needs(what:String)->Array:
 	var out=[]
 	for f in r.from:
 		var n=stock(f[0])
-		out.append([Items.DEF[f[0]].name,n>=f[1],{"id":f[0],"have":n,"want":f[1]}])
-	for f in r.need:out.append([Items.DEF[f].name,stock(f)>0,{"id":f,"have":stock(f),"want":1,"kept":true}])
-	if r.tool!="":out.append(["Bıçak",power(r.tool)>0.,{"tool":r.tool}])
-	if r.has("bench"):out.append(["Çalışma masası",at_bench(),{"bench":true}])
+		out.append([name_of(f[0]),n>=f[1],{"id":f[0],"have":n,"want":f[1]}])
+	if r.has("turns"):out.append(["Süt" if "milk" in r.turns else "Şişede su",not source(r).is_empty(),{"id":r.turns[0]}])
+	for f in r.get("need",[]):out.append([name_of(f),stock(f)>0,{"id":f,"have":stock(f),"want":1,"kept":true}])
+	for k in r.get("tool",[]):out.append([TOOL[k],power(k)>0.,{"tool":k}])
+	if r.has("level"):out.append(["%s %d. seviye"%[Skills.WHAT[r.level[0]][0],r.level[1]],life.skills.level(r.level[0])>=r.level[1],{"skill":r.level[0]}])
+	if r.has("fire"):out.append(["Yanan ateş",by_fire(),{"fire":true}])
+	if r.has("bench"):out.append(["Çalışma masası",at_bench(),{"bench":true,"piece":"bench"}])
+	if r.has("forge"):out.append(["Demirci ocağı",at_forge(),{"piece":"forge"}])
 	return out
+
+static func name_of(id:String)->String:
+	if id=="water":return "Su, litre"
+	if id=="salt":return "Tuz, tutam"
+	var text=life_names(id)
+	return L.upper(text.left(1))+text.substr(1)
+static func life_names(id:String)->String:
+	return Builds.NAMES[id] if Builds.NAMES.has(id) else Items.DEF[id].name
+
+# While the whole list of recipes is put together, each count and each place is looked up once.
+var tally=null
+
+func by_fire()->bool:
+	if tally==null:return look_fire()
+	if not tally.has("#fire"):tally["#fire"]=look_fire()
+	return tally["#fire"]
+func look_fire()->bool:
+	return not life.hidden() and (life.fires.nearest(life.here(),2.9 if life.in_lean() else 2.2,true)>=0 or at_forge())
 
 # At a bench of his own, or at a table in some house.
 func at_bench()->bool:
+	if tally==null:return look_bench()
+	if not tally.has("#bench"):tally["#bench"]=look_bench()
+	return tally["#bench"]
+func look_bench()->bool:
 	if life.hidden():return false
-	if life.house.inside:return life.house.thing_at(life.here(),func(t):return t.k in ["table","desk"])>=0
+	if life.house.inside:return life.house.thing_at(life.here(),func(t):return t.k in ["table","desk","bench"])>=0
 	return not life.builds.bench_near(life.here()).is_empty()
+
+func at_forge()->bool:
+	if tally==null:return look_forge()
+	if not tally.has("#forge"):tally["#forge"]=look_forge()
+	return tally["#forge"]
+func look_forge()->bool:
+	return not life.hidden() and not life.house.inside and not life.builds.piece_near("forge",life.here()).is_empty()
+
+# Where he has what lies about at his elbow.
+func at_place()->bool:
+	return at_bench() or at_forge()
 
 # At the bench whatever lies or is stored close by counts as well.
 func stock(what:String)->int:
-	return life.builds.stock(what,life.here()) if at_bench() else Items.count(life.bag,what)
+	if tally!=null:
+		if not tally.has(what):
+			if not tally.has("#all"):
+				tally["#all"]=life.builds.around(life.here()) if at_place() else [life.bag]
+				tally["#n"]=counts(tally["#all"])
+			if Builds.EITHER.has(what):tally[what]=Builds.EITHER[what].reduce(func(n,id):return n+stock(id),0)
+			elif what in ["water","salt"] or Items.DEF[what].has("empties"):tally[what]=held(tally["#all"],what)
+			else:tally[what]=tally["#n"].get(what,0)
+		return tally[what]
+	var all=life.builds.around(life.here()) if at_place() else [life.bag]
+	return held(all,what)
+
+static func counts(all:Array)->Dictionary:
+	var out={}
+	for things in all:
+		for i in things:out[i.id]=out.get(i.id,0)+i.n
+	return out
+
+static func held(all:Array,what:String)->int:
+	var n=0.
+	if Builds.EITHER.has(what):
+		for id in Builds.EITHER[what]:n+=held(all,id)
+		return int(n)
+	for things in all:
+		if what=="water":
+			for i in things:
+				if i.id in ["dirty_water","clean_water"]:n+=i.get("full",1.)
+				elif i.id=="bucket":n+=i.get("water",0.)
+		elif what=="salt":
+			for i in things:
+				if i.id=="salt":n+=i.left
+		elif Items.DEF[what].has("empties"):
+			for i in things:
+				if i.id==what and i.get("full",1.)>.45:n+=i.n
+		else:n+=Items.count(things,what)
+	return int(n+.02)
+
+func spend(what:String,n:int):
+	use_up(life.builds.around(life.here()) if at_place() else [life.bag],what,n)
+	life.empty_bottles()
+	life.tidy_piles()
+
+static func use_up(all:Array,what:String,n:int):
+	if Builds.EITHER.has(what):
+		for id in Builds.EITHER[what]:
+			var part=mini(n,held(all,id))
+			if part>0:use_up(all,id,part)
+			n-=part
+		return
+	var rest=float(n)
+	for things in all:
+		if what=="water":
+			# The bucket first, the clean bottle last.
+			for id in ["bucket","dirty_water","clean_water"]:
+				for i in things:
+					if i.id!=id or rest<=0.:continue
+					var key="water" if id=="bucket" else "full"
+					var part=minf(rest,i.get(key,0.))
+					i[key]=snappedf(i.get(key,0.)-part,.01)
+					rest-=part
+		elif what=="salt":
+			for i in things.duplicate():
+				if i.id!="salt" or rest<=0.:continue
+				var part=mini(int(rest),i.left)
+				i.left-=part
+				rest-=part
+				if i.left<=0:things.erase(i)
+		elif Items.DEF[what].has("empties"):
+			for i in things:
+				if i.id==what and i.get("full",1.)>.45 and rest>=1.:
+					i.full=0.
+					rest-=1.
+		else:
+			var part=mini(int(rest),Items.count(things,what))
+			if part>0:Items.take(things,what,part)
+			rest-=part
+		if rest<.01:return
+
+# The full vessel a drink is made in.
+func source(r:Dictionary)->Dictionary:
+	for id in r.turns:
+		for i in life.bag:
+			if i.id==id and i.get("full",1.)>.45 and Items.rot(i,life.time)<2:return i
+	return {}
 
 # How many could be made of what there is.
 func most(what:String)->int:
+	var r=RECIPES[what]
 	var n=9
-	for f in RECIPES[what].from:n=mini(n,stock(f[0])/f[1])
+	for f in r.from:n=mini(n,stock(f[0])/f[1])
+	if r.has("turns"):n=mini(n,held([life.bag],r.turns[0])+(held([life.bag],r.turns[1]) if r.turns.size()>1 else 0))
 	return n
 
 # --- Jobs -------------------------------------------------------------------------------
@@ -298,7 +413,10 @@ func hours_of(what:String,arg)->float:
 		"fell":return fell_hours(arg[2])*(1.-cuts.get(id(arg),0.))/maxf(.1,power("axe"))
 		"limb":return limb_hours(arg[2])/maxf(.1,power("axe"))
 		"strip":return .1 if power("knife")+power("axe")>0. else .16
-		"craft":return RECIPES[arg].hours/(1.3 if power("knife")>1.5 else 1.)/(1.35 if at_bench() and not RECIPES[arg].has("bench") else 1.)
+		"craft":return craft_hours(arg)
+		"sew":return .15+.5*arg.get("hole",0.)
+		"hone":return .25
+		"unmake":return Salvage.WHAT[life.house.things()[arg].k][1]/(1.3 if power("hammer")>1.5 or life.has("crowbar") else 1.)
 		"camp":return .8
 		"roof":return .07*mini(Items.count(life.bag,"bough"),missing(arg))
 		"bedding":return .15
@@ -313,11 +431,18 @@ func hours_of(what:String,arg)->float:
 		"dig":return .3/maxf(1.,power("spade"))
 		"quarry":return .3
 		"build","mend","daub","raze":return life.builds.hours_of(what,arg)
-		"sow","weed","reap","manure","clear":return life.farm.HOURS[what]
+		"sow","weed","reap","manure","clear":return life.farm.HOURS[what]/(2. if what=="reap" and power("sickle")>0. else 1.)
 		"relay":return 2.
 		"service":return .6
-		"milk","shear","mow":return life.stock.HOURS[what]
+		"milk","shear","mow":return life.stock.HOURS[what]/(2. if what=="mow" and power("sickle")>0. else 1.)
 	return .1
+
+# A better edge, a better hammer and a bench save time.
+func craft_hours(what:String)->float:
+	var r=RECIPES[what]
+	var k=1.35 if at_place() and not r.has("bench") and not r.has("forge") else 1.
+	for t in r.get("tool",[]):k*=1.+.28*clampf(power(t)-1.,0.,1.)
+	return r.hours/k
 
 func missing(k:int)->int:
 	return ceili((1.-life.shelters.list[k].cover)*Shelter.ROOF-.01)
@@ -344,7 +469,8 @@ func start(what:String,arg,text:String):
 	var secs=2.4+9.5*sqrt(hours)
 	var m=game.walker.motion
 	life.doing={"do":what,"arg":arg,"text":text,"secs":secs,"left":secs,"job":true,"pace":maxf(1.,hours*life.HOUR/secs),"watts":job[2],"beat":0.,"every":job[3]}
-	if what=="craft" and not RECIPES[arg].knap:life.doing.every=0.
+	if what=="craft" and not beats(arg):life.doing.every=0.
+	if what=="craft" and RECIPES[arg].has("forge"):life.doing.sound="panel"
 	var gesture=job[1]
 	if what=="build":
 		var sound=life.builds.KIND[life.builds.pieces[arg].kind].sound
@@ -356,13 +482,17 @@ func start(what:String,arg,text:String):
 			gesture="hew"
 			life.doing.every=1.15
 	if life.home.is_empty():
-		m.stance="" if what=="craft" and at_bench() else job[0]
+		m.stance="" if what in ["craft","sew","hone"] and at_place() else job[0]
 		var to=target(what,arg)
 		if to!=Vector2.INF:game.walker.face((to-game.walker.hero.p).normalized())
-	m.act("work" if what=="craft" and not RECIPES[arg].knap else gesture,99.)
+	m.act("work" if what=="craft" and not beats(arg) else ("hew" if what=="craft" and RECIPES[arg].has("forge") else gesture),99.)
 	m.stroke=0.
 	match what:
 		"strip","roof","bedding","camp":game.fx.play_sound("rustle",.35,.85)
+
+# Work that goes blow by blow: stone on stone, hammer on iron.
+static func beats(what:String)->bool:
+	return RECIPES[what].has("knap") or RECIPES[what].has("forge")
 
 func target(what:String,arg)->Vector2:
 	match what:
@@ -375,9 +505,10 @@ func target(what:String,arg)->Vector2:
 		"roof","bedding":return life.shelters.list[arg].p
 		"camp","rack","skin":return arg.p
 		"craft":
-			var table=life.builds.bench_near(life.here()) if not life.house.inside else {}
+			var table=life.builds.piece_near("forge" if RECIPES[arg].has("forge") else "bench",life.here()) if not life.house.inside else {}
 			return Vector2.INF if table.is_empty() else life.builds.seat(table)
 		"mechanic":return arg.car.p if arg.has("car") else Vector2.INF
+		"unmake":return life.house.to_world(life.house.things()[arg].p)
 	return Vector2.INF
 
 # Every physics step while something is being done.
@@ -390,7 +521,7 @@ func step(dt:float):
 		d.beat+=dt
 		game.walker.motion.stroke=fposmod(d.beat/d.every,1.)
 		if floorf(d.beat/d.every-Motion.HIT)!=floorf(before):strike(d)
-	elif d.do in ["strip","camp","roof","bedding","strike","craft","build","mend","daub","raze","dig","mechanic","skin","worms","rack","read","till","sow","weed","reap","manure","trough","grind","shear","milk","mow","service","relay"]:
+	elif d.do in ["strip","camp","roof","bedding","strike","craft","build","mend","daub","raze","dig","mechanic","skin","worms","rack","read","till","sow","weed","reap","manure","trough","grind","shear","milk","mow","service","relay","sew","hone","unmake"]:
 		var before=d.beat
 		d.beat+=dt
 		if floorf(d.beat/2.2)!=floorf(before/2.2):game.fx.play_sound(noise(d),.26,.9)
@@ -399,6 +530,8 @@ func step(dt:float):
 func noise(d:Dictionary)->String:
 	if d.has("sound"):return d.sound
 	if d.do in ["mend","raze"]:return "wood"
+	if d.do=="unmake":return "wood" if int(d.beat/2.2)%3 else "snap"
+	if d.do=="hone":return "rub"
 	if d.do=="mechanic":return "knap" if int(d.beat/2.2)%3 else "panel"
 	return "snap" if d.do in ["camp","rack"] and int(d.beat/2.2)%2==0 else "rustle"
 
@@ -420,6 +553,11 @@ func strike(d:Dictionary):
 			var y=.85 if d.do=="fell" else .35
 			var at=L.xyz(walker.hero.p.lerp(to,.72),y)
 			for i in 4:throw(at,Vector3(-ahead.x,1.2,-ahead.y)*1.3,Color("c79a63") if i%3 else Color("5a4331"))
+		"craft" when RECIPES[d.arg].has("forge"):
+			# Iron on iron is heard far off.
+			game.fx.play_sound("panel",.3,1.5+.12*(blow%3))
+			if blow%8==0:life.sound(life.here(),42.)
+			for i in 3:throw(L.xyz(walker.hero.p+ahead*.62,.8),Vector3(ahead.x,1.6,ahead.y),Color("ffb04a"))
 		"craft":
 			game.fx.play_sound("knap",.34,.9+.05*(blow%4))
 			for i in 2:throw(L.xyz(walker.hero.p+ahead*.4,.45),Vector3(ahead.x,1.4,ahead.y),Color("5b646b"))
@@ -470,6 +608,9 @@ func finish(what:String,arg):
 			var p=s.p
 			life.shelters.remove(k)
 			life.leave_at(p,back)
+		"sew":sew(arg)
+		"hone":hone(arg)
+		"unmake":life.house.unmake(arg)
 		"build","mend","daub","raze":life.builds.finish(what,arg)
 		"sow","weed","reap","manure","clear":life.farm.finish(what,arg)
 		"relay":life.story.repair()
@@ -549,8 +690,13 @@ static func timber(row:Array)->Array:
 	var out=[[Items.make("log",logs)],[Items.make("stick",maxi(2,roundi(h*1.4)))]]
 	if row[5]!=Flora.DEAD:out[1].append(Items.make("bough",maxi(3,roundi(h*1.5))))
 	# Strips of the inner bark tie as well as twisted grass.
-	if row[5]==Flora.BROAD:out[1].append(Items.make("cord",1 if h<6. else 2))
-	else:out[1].append(Items.make("cira",1 if h<6. and row[5]==Flora.PINE else 2))
+	if row[5]==Flora.BROAD:
+		out[1].append(Items.make("cord",1 if h<6. else 2))
+		out[1].append(Items.make("bark",maxi(3,roundi(h*.9))))
+		if row[7]==Flora.WILLOW:out[1].append(Items.make("willow_bark",4))
+	else:
+		if row[5]==Flora.PINE:out[1].append(Items.make("resin",2 if h<7. else 3))
+		out[1].append(Items.make("cira",1 if h<6. and row[5]==Flora.PINE else 2))
 	return out
 
 func limb(tree:Array):
@@ -582,6 +728,11 @@ func strip(tree:Array):
 			life.say("Reçineli odun: çıra")
 	else:
 		life.gain(Items.make("bough",4 if edge else 3))
+		if edge and row[5]==Flora.BROAD:
+			life.gain(Items.make("bark",3))
+			if row[7]==Flora.WILLOW:life.gain(Items.make("willow_bark",3))
+			life.say("Söğüt kabuğu da soydun: ağrıya iyi gelir" if row[7]==Flora.WILLOW else "Kabuğundan da soydun")
+		if edge and row[5]==Flora.PINE and life.dice.randf()<.6:life.gain(Items.make("resin"))
 		if row[5]==Flora.PINE and edge and before[0]==0 and life.dice.randf()<.35:
 			life.gain(Items.make("cira"))
 			life.say("Gövdeden çıra kopardın")
@@ -590,29 +741,76 @@ func craft(what:String):
 	var r=RECIPES[what]
 	for n in needs(what):
 		if not n[1]:return
-	# A bad blow splits the flint.
-	if what=="stone_knife" and life.dice.randf()<.12:
-		Items.take(life.bag,"flint")
-		life.say("Çakmaktaşı yanlış kırıldı, bir daha dene")
+	# A bad blow splits the flint; a practised hand strikes better.
+	if r.has("fails") and life.dice.randf()<r.fails[0]*(1.-.7*life.skills.share("craft")):
+		spend(r.from[0][0],1)
+		life.say(r.fails[1])
 		again=0
 		return
-	if at_bench():
-		for f in r.from:life.builds.spend(f[0],f[1],life.here())
+	for f in r.from:spend(f[0],f[1])
+	for k in r.get("tool",[]):wear_out(k,3)
+	var id=Recipes.gives(what)
+	if r.has("turns"):
+		var i=source(r)
+		i.id=id
+		i.born=snappedf(life.time,.01)
+		life.say("%s hazır"%Items.DEF[id].name)
 	else:
-		for f in r.from:Items.take(life.bag,f[0],f[1])
-	if r.tool!="":wear_out(r.tool,3)
-	var made=Items.make(what,r.get("n",1),r.get("extra",{}).duplicate())
-	if made.has("left"):made.left=roundi(made.left*(1.+.6*life.skills.share("craft")))
-	if not life.gain(made):life.leave_at(life.here(),[made])
-	life.say("%s hazır"%Items.DEF[what].name)
-	if r.knap and life.body.worn.get("hands")==null and life.dice.randf()<.07:
+		var made=Items.make(id,r.get("n",1),r.get("extra",{}).duplicate())
+		if made.has("left"):made.left=roundi(made.left*(1.+.6*life.skills.share("craft")))
+		if Items.DEF[id].has("days") or Items.DEF[id].has("dries"):made.born=snappedf(life.time,.01)
+		if not life.gain(made):life.leave_at(life.here(),[made])
+		life.say("%s hazır"%Items.DEF[id].name if not Items.DEF[id].has("dries") else "%s kurumaya bırakıldı"%Items.DEF[id].name)
+	if r.head in ["OCAK","İLAÇ"]:life.skills.practise("cook" if r.head=="OCAK" else "care",r.hours)
+	if r.has("knap") and life.body.worn.get("hands")==null and life.dice.randf()<.07:
 		life.body.hurt("arm_l","scratch",.25)
 		life.say("Yonga elini çizdi")
+	if r.has("forge") and life.body.worn.get("hands")==null and life.dice.randf()<.05:
+		life.body.hurt("arm_l","burn",.3)
+		life.say("Kıvılcım elini yaktı, eldiven tak")
 	# On with the next one, if more were asked for.
 	if again>0 and most(what)>0:
 		var left=again-1
 		life.start("craft",what,r.text)
 		again=left
+
+# --- Mending ----------------------------------------------------------------------------
+
+# What a garment is patched with: [thing, how many], by what it is made of.
+static func patch_of(item:Dictionary)->Array:
+	if item.id.begins_with("leather") or item.id in ["armguard","moccasins","fur_boots","boots"]:return ["leather",1]
+	if item.id in ["hide_coat","fur","fur_vest","gloves"]:return ["pelt",1]
+	if item.id in ["sweater","scarf","beanie"]:return ["wool",1]
+	if item.id in ["reed_cape","straw_hat"]:return ["reed",3]
+	return ["rag",2]
+
+# "" when it can be sewn, otherwise what is lacking.
+func cannot_sew(item:Dictionary)->String:
+	if power("needle")<=0.:return "İğne"
+	if stock("thread")<2:return "2 iplik"
+	var p=patch_of(item)
+	return "" if stock(p[0])>=p[1] else "%d %s"%[p[1],Items.DEF[p[0]].name.to_lower()]
+
+func sew(item:Dictionary):
+	if cannot_sew(item)!="":return
+	var p=patch_of(item)
+	spend(p[0],p[1])
+	spend("thread",2)
+	wear_out("needle",3)
+	# Never quite as new.
+	item.hole=snappedf(item.get("hole",0.)*(.3-.25*life.skills.share("craft")),.01)
+	life.say("%s yamandı"%Items.DEF[item.id].name)
+
+# As far as an edge can still be brought back: a little less every time.
+static func edge_of(item:Dictionary)->int:
+	return roundi(Items.DEF[item.id].uses*pow(.93,item.get("honed",0)))
+
+func hone(item:Dictionary):
+	if not life.has("whetstone") or not Items.DEF[item.id].has("steel"):return
+	item.honed=item.get("honed",0)+1
+	item.left=maxi(item.left,mini(edge_of(item),item.left+roundi(Items.DEF[item.id].uses*(.35+.25*life.skills.share("craft")))))
+	Items.use(life.bag,"whetstone")
+	life.say("%s yeniden keskin"%Items.DEF[item.id].name)
 
 # --- A place for the lean-to ------------------------------------------------------------
 
@@ -667,12 +865,20 @@ func settle_walker():
 
 # --- The torch --------------------------------------------------------------------------
 
-func torch(light:bool):
+func torch(light:bool,id=null):
 	if not light:
-		if life.flare>.08:Items.put(life.bag,{"id":"torch","n":1,"fuel":snappedf(life.flare,.01)})
+		if life.flare>.08:Items.put(life.bag,{"id":life.wick,"n":1,"fuel":snappedf(life.flare,.01)})
 		life.flare=0.
 		return
-	var item=life.find("torch")
+	# Without being told: the torch outside, the small lights under a roof.
+	if id==null:
+		var order=["torch","oil_lamp","candle"]
+		if life.dry>.5:order.reverse()
+		for one in order:
+			if life.has(one):id=one
+			if id!=null:break
+		if id==null:return
+	var item=life.find(id)
 	if item.is_empty() or life.flare>0.:return
 	if life.fires.nearest(life.here(),2.9,true)<0:
 		if not life.spark() in ["lighter","matches"]:
@@ -683,15 +889,19 @@ func torch(light:bool):
 			return
 	life.remove(item)
 	life.flare=item.get("fuel",1.)
+	life.wick=id
 	game.fx.play_sound("match",.3,.8)
 
 func burn(hours:float):
 	if life.flare<=0.:return
 	var w=game.weather
-	life.flare-=hours*(1.+(1.6*w.rain*(1.-.5*life.canopy)+.5*minf(1.,w.gust))*(1.-life.dry))
-	if life.flare>0. and not (game.climate.severe>.45 and not life.hidden() and life.dry<.5):return
+	life.flare-=hours*(1.+(1.6*w.rain*(1.-.5*life.canopy)+.5*minf(1.,w.gust))*(1.-life.dry)*LIGHTS[life.wick][2])
+	if life.flare>0. and not (game.climate.severe>.45 and not life.hidden() and life.dry<.5) and not (life.wick!="torch" and life.dry<.5 and w.gust>.55):return
+	# Blown out, a lamp can be lit again; a torch is spent.
+	if life.flare>.08 and life.wick!="torch":Items.put(life.bag,{"id":life.wick,"n":1,"fuel":snappedf(life.flare,.01)})
+	elif life.wick=="oil_lamp":Items.put(life.bag,Items.make("clay_lamp"))
 	life.flare=0.
-	life.say("Meşalen söndü",6.)
+	life.say({"torch":"Meşalen söndü","candle":"Mum söndü","oil_lamp":"Kandil söndü"}[life.wick],6.)
 
 # What the figure holds: a tool at work, a trunk, the torch.
 func in_hand()->String:
@@ -699,19 +909,25 @@ func in_hand()->String:
 	match life.doing.get("do",""):
 		"fell","limb","grub":return tool("axe").get("id","")
 		"quarry":return "stone"
+		"mow","reap":return tool("sickle").get("id","")
 		"dig","worms":return tool("spade").get("id","")
 		"skin":return tool("knife").get("id","")
 		"build":return tool("axe").get("id","") if life.doing.get("sound","")=="chop" else ""
 		"strip","strike":return tool("knife").get("id","")
 		"craft":
-			if RECIPES[life.doing.arg].knap:return "stone"
-			return tool("knife").get("id","") if RECIPES[life.doing.arg].tool!="" else ""
+			var r=RECIPES[life.doing.arg]
+			if r.has("knap"):return "stone"
+			for k in r.get("tool",[]):
+				var t=tool(k).get("id","")
+				if k in ["hammer","knife","axe"]:return t
+			return ""
+		"unmake":return Salvage.held(life)
 	var logs=Items.count(life.bag,"log")
 	if logs>0:return "log" if logs==1 else "logs"
 	for id in ["battery","tyre"]:
 		if life.has(id):return id
 	if life.angling.stage!="":return "rod"
-	if life.flare>0. and life.doing.is_empty():return "torch"
+	if life.flare>0. and life.doing.is_empty():return life.wick
 	return life.hunt.look() if life.doing.is_empty() else ""
 
 # --- Drawing ----------------------------------------------------------------------------
@@ -740,16 +956,19 @@ func draw_torch():
 		return
 	brand.scale=Vector3.ONE
 	var walker=game.walker
-	var held=walker.figure.held=="torch"
-	stake.visible=not held
+	var held=LIGHTS.has(walker.figure.held)
+	var small=life.wick!="torch"
+	stake.visible=not held and not small
+	dish.visible=not held and small
+	flame.scale=Vector3.ONE*(.36 if not small else .15)
 	if held:
 		var f=walker.figure
-		brand.position=walker.hero.body.transform*f.place(f.FORE_R,Vector3(.222,.775,-.56))
+		brand.position=walker.hero.body.transform*f.place(f.FORE_R,Vector3(.222,.775,-.56 if not small else -.2))
 		stuck=Vector2.INF
 	else:
 		# Both hands busy: it stands in the ground beside.
 		if stuck==Vector2.INF or stuck.distance_to(walker.hero.p)>2.:stuck=walker.hero.p+walker.hero.aim.orthogonal()*.75-walker.hero.aim*.2
-		brand.position=L.xyz(stuck,.95)
+		brand.position=L.xyz(stuck,.95 if not small else .16)
 	life.torch_tip=brand.position
 	life.fires.show_flame(flame,.95*minf(1.,.4+life.flare*3.),.35,Vector3.ONE*(1.-game.lights.dark),game)
 

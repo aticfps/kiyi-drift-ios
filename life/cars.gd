@@ -374,6 +374,9 @@ func rows(c:Dictionary)->Array:
 		if c.lamps[i]>.25:
 			if old:row.call("lamp%d"%i,"lamp",["Sol far","Sağ far"][i],need,[["SÖK","off"]] if tool else [])
 		elif not old:row.call("lamp%d"%i,"lamp",["Sol far kırık","Sağ far kırık"][i],need if need!="" else ("yanında var" if has("lamp") else "hurdalardan sök"),[["TAK","fit"]] if tool and has("lamp") else [])
+	if old and not c.get("bare",false):
+		var bar=["crowbar","hammer","stone_hammer","axe","iron_axe"].any(func(id):return life.has(id))
+		row.call("hull","scrap","Kaporta sacı","levye, çekiç ya da balta gerek" if not bar else "demirci ocağında dövülür",[["SÖK","off"]] if bar else [])
 	if not old:
 		row.call("engine","wrench","Motor  %%%d sağlam"%roundi((1.-c.engine)*100.),need if need!="" else ("bakım 1 L yağ ister" if c.engine>.12 else ""),[["BAKIM","weld"]] if tool and c.engine>.12 and not can.is_empty() else [])
 		if not c.wired:row.call("key","wrench","Kontak kilitli","bıçak ya da anahtar takımı gerek" if not (tool or life.works.power("knife")>0.) else "telleri birleştir",[["DÜZ KONTAK","fit"]] if tool or life.works.power("knife")>0. else [])
@@ -393,6 +396,7 @@ func hours_of(arg:Dictionary)->float:
 		"fuel":return .08 if arg.act=="fit" else .3
 		"lamp":return .3
 		"engi":return 2.5
+		"hull":return .9
 		"key":return .5
 		"tank":return .4
 	return .2
@@ -480,6 +484,11 @@ func finish(arg:Dictionary):
 				c.lamps[i]=0.
 				give(Items.make("lamp"))
 				word="Farı söktün"
+		"hull":
+			c.bare=true
+			give(Items.make("scrap",roundi(6.+4.*life.skills.share("motor"))))
+			life.sound(life.here(),40.)
+			word="Kaportadan hurda demir çıktı"
 		"engi":
 			var b=thing("oil",func(i):return i.vol)
 			if b.is_empty():return

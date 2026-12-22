@@ -545,15 +545,15 @@ undead PASS a noise turns it around
 undead PASS a shot brings 1 of 8 from 200 m off
 undead PASS they arrive when the time has passed
 undead PASS it walks up to him in 9.6 s
-undead PASS it takes hold and bites: 32 wounds in 5 x 10 s
-undead PASS thick clothes keep some teeth out: 14 against 32
+undead PASS it takes hold and bites: 37 wounds in 5 x 10 s
+undead PASS thick clothes keep some teeth out: 17 against 37
 undead PASS he outwalks the slow one, not the quick one: 9.6 and 1.8 m
 undead PASS he does not go on resting while one comes
 undead PASS nobody falls asleep with one near
 undead PASS held, he hardly gets away
 undead PASS the button pushes it off
 undead PASS he is free
-undead PASS now and then one goes down: 14 of 40
+undead PASS now and then one goes down: 16 of 40
 undead PASS one that lies can be trodden on
 undead PASS after 3 kicks it is over
 undead PASS an axe takes one or two blows, a stone knife four or so
@@ -563,7 +563,7 @@ undead PASS holding the button goes on striking till it falls
 undead PASS the body can be searched
 undead PASS and is, once
 undead PASS a club is whittled
-undead PASS arrows bring one down: 3
+undead PASS arrows bring one down: 2
 undead PASS the pistol is loaded, shoots and kills
 undead PASS the shotgun is loaded, shoots and kills
 undead PASS aim, let go, and everyone hears it
@@ -632,7 +632,7 @@ farm   PASS dung feeds the soil
 farm   PASS harvested
 farm   PASS 38 potatoes, what does not fit lies beside it
 farm   PASS and something learned
-farm   PASS an old field still bears: 9 places to pick
+farm   PASS an old field still bears: 4 places to pick
 farm   PASS two summer days: 25% grown
 farm   PASS without water it withers
 farm   PASS weeds and poor soil hold it back
@@ -647,7 +647,7 @@ farm   PASS an open gate opens it
 farm   PASS wheat ground to flour
 farm   PASS four breads out of it
 farm   PASS a pot of vegetables
-farm   PASS 4 helpings of 396 kcal, nothing lost
+farm   PASS 4 helpings of 400 kcal, nothing lost
 farm   PASS the water went into it
 farm   PASS and it warms
 farm   PASS six potatoes in the embers at a time, the seed is kept
@@ -750,3 +750,72 @@ farm   PASS who leaves is saved, no body stays behind
 farm   PASS for the next one it begins anew
 farm   PASS a mended mast stays mended
 farm   PASS pages of others
+craft  PASS 67 of 91 recipes from the wild alone, the rest wants iron, tins or salt: []
+craft  PASS pot, leather, charcoal, saw, needle and hammer among them
+craft  PASS nothing in the tables is unknown or too long: []
+craft  PASS yarrow stops the blood and cleans
+craft  PASS a splint carries a sprained leg and heals it sooner
+craft  PASS only a sprained leg gets one
+craft  PASS St John's wort closes a burn in 35 hours instead of 60
+craft  PASS clothes full of holes warm half as well: 0.34 of 0.79
+craft  PASS a pot dries in half a day
+craft  PASS wet clay bursts in the kiln, dry clay seldom does
+craft  PASS a jug holds water like a bottle
+craft  PASS all 91 recipes give what they say and use what they ask: []
+craft  PASS an axe of iron wants a practised hand
+craft  PASS the hammer is in his hand at the anvil
+craft  PASS sixteen nails, and the blows are heard far off
+craft  PASS eleven pages, and what is missing leads to where it is made: []
+craft  PASS the list and the single recipe agree on what is there: []
+craft  PASS jug, flask and bottle are filled
+craft  PASS the jug keeps its name, a clay pot boils it
+craft  PASS and is a jug again when it is empty
+craft  PASS the tin is left over
+craft  PASS the jar only after the last bite
+craft  PASS willow bark takes the pain away for some hours
+craft  PASS no tanning without bark and water
+craft  PASS two hides, eight barks and six litres go in
+craft  PASS after twenty hours there is as much to go: 25.9
+craft  PASS frozen liquor tans nothing
+craft  PASS leather, two pieces to a hide
+craft  PASS the pit is stepped over
+craft  PASS two trunks under turf
+craft  PASS it glows
+craft  PASS 16 pieces of charcoal, a fifth of the wood's weight
+craft  PASS dry and wet clay are told apart
+craft  PASS 3 of three dry jugs come out whole, 1 of three wet ones
+craft  PASS a dead fire leaves ash and a little charcoal
+craft  PASS raked out once
+craft  PASS teeth find the holes
+craft  PASS leather keeps most of them out
+craft  PASS no patch without a needle
+craft  PASS the bag offers to patch it
+craft  PASS patched with thread and cloth: 0.17
+craft  PASS shoes wear out first: 0.07 in a hundred hours
+craft  PASS iron can be whetted, stone cannot
+craft  PASS each time a little less comes back: 538, then 778 of 900
+craft  PASS 65 of 167 clothes found have holes
+craft  PASS a candle in the hand
+craft  PASS blown out it is kept
+craft  PASS a lamp burns out and can be filled again
+craft  PASS herbs grow around
+craft  PASS nettles in spring, wort at midsummer, reeds all year
+craft  PASS 52 reeds along the shore
+craft  PASS nettles sting bare hands
+craft  PASS a sling throws stones
+craft  PASS one flies
+craft  PASS and falls
+craft  PASS an iron spear is called one
+craft  PASS the best arrow first
+craft  PASS nails make a bat worse
+craft  PASS the cord is strung
+craft  PASS quiet as long as nobody comes
+craft  PASS one of the dead walks into it and he wakes
+craft  PASS taken down again
+craft  PASS mushrooms and apples dry too
+craft  PASS kept in the save
+craft  PASS 25 pieces of furniture on the floor
+craft  PASS a till became 2 plank, 1 scrap, 4 nail
+craft  PASS and the room is drawn without it
+craft  PASS 2 more in a row are gone too
+craft  PASS and stay gone when he comes back

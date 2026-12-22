@@ -219,8 +219,25 @@ func hold(what:String):
 			# Across the fist, so it stands up when the forearm is held forward.
 			tube([[c+Vector3(0,0,.12),.014,.014,FORE_R,FORE_R,1.],[c+Vector3(0,0,-.42),.019,.019,FORE_R,FORE_R,1.]],Color("6b4c33"),GEAR,6,Vector3.RIGHT,Vector3.UP)
 			tube([[c+Vector3(0,0,-.38),.034,.034,FORE_R,FORE_R,1.],[c+Vector3(0,0,-.46),.047,.047,FORE_R,FORE_R,1.],[c+Vector3(0,0,-.56),.036,.036,FORE_R,FORE_R,1.]],Color("3a2c22"),GEAR,7,Vector3.RIGHT,Vector3.UP)
-		"stone_axe","axe":
+		"candle","oil_lamp":
+			if what=="candle":tube([[c+Vector3(0,0,.05),.016,.016,FORE_R,FORE_R,1.],[c+Vector3(0,0,-.18),.015,.015,FORE_R,FORE_R,1.]],Color("ece0bd"),GEAR,6,Vector3.RIGHT,Vector3.UP)
+			else:tube([[c+Vector3(0,0,-.03),.04,.04,FORE_R,FORE_R,1.],[c+Vector3(0,0,-.1),.065,.065,FORE_R,FORE_R,1.],[c+Vector3(0,0,-.16),.03,.03,FORE_R,FORE_R,1.]],Color("a85f3c"),GEAR,8,Vector3.RIGHT,Vector3.UP)
+		"sling","sling_up":
+			var end=Vector3(0,-.5,0) if what=="sling" else Vector3(0,.12,-.46)
+			for s in [-.014,.014]:tube([[c+Vector3(s,0,0),.005,.005,FORE_R,FORE_R,1.],[c+end+Vector3(s,0,0),.005,.005,FORE_R,FORE_R,1.]],Color("6d4a30"),GEAR,3,Vector3.RIGHT,Vector3.BACK)
+			box(c+end,Vector3(.07,.05,.05),Color("5a3a26") if what=="sling" else Color("8f8d84"),GEAR,FORE_R)
+		"hammer","stone_hammer":
+			tube([[c+Vector3(0,-.34,0),.014,.016,FORE_R,FORE_R,1.],[c+Vector3(0,.08,0),.014,.017,FORE_R,FORE_R,1.]],Color("8a6238"),GEAR,6)
+			box(c+Vector3(-.02,-.34,0),Vector3(.13,.05,.05) if what=="hammer" else Vector3(.15,.085,.085),Color("59636b") if what=="hammer" else Color("85847c"),GEAR,FORE_R)
+		"sickle":
+			tube([[c+Vector3(0,-.1,0),.014,.014,FORE_R,FORE_R,1.],[c+Vector3(0,.07,0),.016,.016,FORE_R,FORE_R,1.]],Color("8a6238"),GEAR,6)
+			var bow=[]
+			for i in 7:bow.append([c+Vector3(-.15+.15*cos(i*.5),-.12-.2*sin(i*.5)*1.,0),.004 if i>0 else .008,.022*(1.-i*.13),FORE_R,FORE_R,1.])
+			for i in 6:tube([bow[i],bow[i+1]],Color("aab4b9"),GEAR,4,Vector3.RIGHT,Vector3.BACK)
+		"stone_axe","axe","pitch_axe","iron_axe":
 			# The handle goes on down the arm, the edge looks inward: the way it swings.
+			if what=="iron_axe":what="axe"
+			elif what=="pitch_axe":what="stone_axe"
 			var wood=Color("8a6238") if what=="stone_axe" else Color("a3743f")
 			tube([[c+Vector3(0,-.56,0),.017,.02,FORE_R,FORE_R,1.],[c+Vector3(0,.1,0),.014,.017,FORE_R,FORE_R,1.]],wood,GEAR,6)
 			var h=c+Vector3(-.03,-.5,0)
@@ -230,8 +247,10 @@ func hold(what:String):
 			else:
 				tube([[h+Vector3(.1,0,0),.026,.02,FORE_R,FORE_R,1.],[h+Vector3(.0,0,0),.044,.03,FORE_R,FORE_R,1.],[h+Vector3(-.1,0,0),.052,.007,FORE_R,FORE_R,1.]],Color("4b555d"),GEAR,6,Vector3.UP,Vector3.BACK)
 				for d in [-.035,.0,.035]:box(c+Vector3(0,-.5+d,0),Vector3(.075,.016,.07),Color("c2a868"),GEAR,FORE_R)
-		"club","bat":
-			var bat=what=="bat"
+		"club","bat","nailed_bat":
+			if what=="nailed_bat":
+				for i in 8:box(c+Vector3(cos(i*2.4)*.05,-.42-.035*i,sin(i*2.4)*.05),Vector3(.05,.01,.01) if i%2 else Vector3(.01,.01,.05),Color("9aa4aa"),GEAR,FORE_R)
+			var bat=what!="club"
 			tube([[c+Vector3(0,.09,0),.02,.02,FORE_R,FORE_R,1.],[c+Vector3(0,-.12,0),.014,.014,FORE_R,FORE_R,1.],[c+Vector3(0,-.45,0),.032,.032,FORE_R,FORE_R,1.],[c+Vector3(0,-.68,0),.036,.036,FORE_R,FORE_R,1.]],Color("c39a5e") if bat else Color("6b4c33"),GEAR,7)
 			box(c,Vector3(.036,.15,.036),Color("2c2f33") if bat else Color("8a6a40"),GEAR,FORE_R)
 		"shovel":
@@ -250,7 +269,8 @@ func hold(what:String):
 			tube([[a,.022,.05,FORE_R,FORE_R,1.],[a.lerp(b,.28),.02,.03,FORE_R,FORE_R,1.],[a.lerp(b,.36),.02,.026,FORE_R,FORE_R,1.]],Color("6e4527"),GEAR,6)
 			tube([[a.lerp(b,.34),.022,.022,FORE_R,FORE_R,1.],[b,.017,.017,FORE_R,FORE_R,1.]],Color("3c4247"),GEAR,6)
 			box(a.lerp(b,.6),Vector3(.04,.16,.04),Color("6e4527"),GEAR,FORE_R)
-		"stone_knife","knife":
+		"stone_knife","knife","iron_knife":
+			if what=="iron_knife":what="knife"
 			box(c+Vector3(0,.0,-.01),Vector3(.026,.1,.03),Color("6b4c33"),GEAR,FORE_R)
 			tube([[c+Vector3(0,-.18,-.01),.003,.004,FORE_R,FORE_R,1.],[c+Vector3(0,-.12,-.01),.006,.02,FORE_R,FORE_R,1.],[c+Vector3(0,-.05,-.01),.007,.022,FORE_R,FORE_R,1.]],Color("4b555d") if what=="stone_knife" else Color("aab4b9"),GEAR,6)
 		"stone":
@@ -316,6 +336,9 @@ func head(hat,coat):
 			"cap":
 				tube([[Vector3(0,1.728,.004),.083,.11,HEAD,HEAD,1.],[Vector3(0,1.768,.006),.08,.105,HEAD,HEAD,1.],[Vector3(0,1.797,.006),.058,.078,HEAD,HEAD,1.],[Vector3(0,1.808,.006),.02,.028,HEAD,HEAD,1.]],h,CLOTH,12)
 				tube([[Vector3(0,1.726,-.2),.03,.004,HEAD,HEAD,1.],[Vector3(0,1.732,-.17),.062,.007,HEAD,HEAD,1.],[Vector3(0,1.74,-.08),.078,.009,HEAD,HEAD,1.]],h.darkened(.25),CLOTH,8,Vector3.RIGHT,Vector3.UP)
+			"straw":
+				tube([[Vector3(0,1.722,.0),.2,.215,HEAD,HEAD,1.],[Vector3(0,1.738,.0),.196,.21,HEAD,HEAD,1.],[Vector3(0,1.748,.004),.09,.115,HEAD,HEAD,1.],[Vector3(0,1.81,.006),.078,.1,HEAD,HEAD,1.],[Vector3(0,1.83,.006),.03,.04,HEAD,HEAD,1.]],h,CLOTH,14)
+				tube([[Vector3(0,1.752,.004),.092,.117,HEAD,HEAD,1.],[Vector3(0,1.77,.004),.089,.113,HEAD,HEAD,1.]],h.darkened(.4),CLOTH,12)
 			"fur":
 				tube([[Vector3(0,1.64,.018),.092,.1,HEAD,HEAD,1.],[Vector3(0,1.7,.014),.1,.112,HEAD,HEAD,1.],[Vector3(0,1.75,.006),.098,.124,HEAD,HEAD,1.],[Vector3(0,1.8,.006),.08,.1,HEAD,HEAD,1.],[Vector3(0,1.83,.006),.04,.05,HEAD,HEAD,1.]],h,CLOTH,12)
 				tube([[Vector3(0,1.728,-.112),.07,.028,HEAD,HEAD,1.],[Vector3(0,1.775,-.112),.066,.022,HEAD,HEAD,1.]],h.lightened(.3),CLOTH,8)

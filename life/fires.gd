@@ -3,6 +3,7 @@ extends Node3D
 # the two nearest ones and lets trunks and people throw shadows.
 const L=preload("res://world/land.gd")
 const Batch=preload("res://world/batch.gd")
+const Items=preload("res://life/items.gd")
 const GLOW:=Vector3(1.,.55,.2)
 # Each: p, wood (hours left), heat 0..1.4, lit, ash (hours burnt), damp.
 var list=[]
@@ -106,11 +107,21 @@ func burn(hours:float,rain:float,wind:float):
 			continue
 		var goal=clampf(.3+f.wood*.32,.3,1.3)*(1.-.85*f.damp)
 		f.heat=move_toward(f.heat,goal,hours*(5. if goal>f.heat else 2.2))
-		f.wood-=hours*(.55+.5*f.heat+.35*wind*(1.-f.get("calm",0.)))
+		var burns=hours*(.55+.5*f.heat+.35*wind*(1.-f.get("calm",0.)))
+		f.wood-=burns
+		f.burnt=snappedf(minf(24.,f.get("burnt",0.)+burns),.01)
 		if f.wood<=0. or f.heat<.14:
 			f.lit=false
 			f.wood=maxf(0.,f.wood)
 			f.ash=0.
+
+# What can be raked out of a cold one: ash, and now and then a piece of charcoal.
+static func leavings(f:Dictionary)->Array:
+	var out=[]
+	var n=int(f.get("burnt",0.)/1.4)
+	if n>0:out.append(Items.make("ash",mini(8,n)))
+	if n>2:out.append(Items.make("coal",mini(4,n/3)))
+	return out
 
 # Degrees a person feels from the fires around.
 func warmth(p:Vector2)->float:

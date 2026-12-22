@@ -166,7 +166,7 @@ func workbench():
 	t.test(s.doing.is_empty() and not s.has("torch"),"and cannot be had without one")
 	# All there but the bench: its button leads to the bench.
 	by.press(h,9,h.life_screen.make_button().get_center())
-	by.press(h,9,c.page_box(1).get_center())
+	by.press(h,9,c.page_box(c.PAGES.find("ALET")).get_center())
 	c.picked.make=["craft","torch"]
 	by.press(h,9,c.go_box().get_center())
 	t.test(h.life_screen.open=="make" and c.now().do=="plan" and c.now().arg=="bench","its card leads to the bench")
@@ -219,7 +219,7 @@ func workbench():
 		if not Items.DEF.has(r.icon) and not Builds.KIND.has(r.icon) and not r.icon.begins_with("@"):bad.append(r.text)
 		for n in r.needs:
 			if n.size()<3 or not n[2].has("id"):continue
-			if not c.FOUND.has(n[2].id) and not Works.RECIPES.has(n[2].id):bad.append(n)
+			if not c.FOUND.has(n[2].id) and Works.Recipes.maker(n[2].id)=="":bad.append(n)
 	t.test(bad.is_empty(),"whatever is missing says where it comes from: %s"%[bad])
 	t.test(s.crafts().filter(func(r):return r.has("head")).map(func(r):return r.head)==c.PAGES,"every page has its things")
 

@@ -8,6 +8,7 @@ const Plans=preload("res://world/plans.gd")
 const Rooms=preload("res://world/rooms.gd")
 const Loot=preload("res://life/loot.gd")
 const Items=preload("res://life/items.gd")
+const Salvage=preload("res://life/salvage.gd")
 const NEAR:=4.5
 const FAR:=7.
 # How likely a front door is locked.
@@ -113,10 +114,25 @@ func drop():
 # Plan and mesh of a storey, made on a worker.
 func want(f:int):
 	if f<0 or f>=s.floors or storeys.has(f) or pending.has(f):return
+	pending[f]=make(f)
+
+# Numbers of the furniture on this floor that was taken apart.
+func stripped(f:int)->Array:
+	var b=key_of(s)
+	var out=[]
+	for k in life.searched:
+		if k is Vector4i and k.x==b.x and k.y==b.y and k.z==f and life.searched[k].has("gone"):out.append(k.w)
+	return out
+
+func make(f:int)->Array:
 	var box={}
 	var build=s
-	pending[f]=[WorkerThreadPool.add_task(func():
+	var away=stripped(f)
+	return [WorkerThreadPool.add_task(func():
 		var p=Plans.plan(build,f)
+		# What was taken apart keeps its number and nothing else.
+		for k in away:
+			if k<p.things.size():p.things[k].gone=true
 		box.plan=p
 		box.arrays=Rooms.build(build,p).arrays()
 		,false,"rooms"),box]
@@ -127,6 +143,7 @@ func collect(f:int,now:=false):
 	WorkerThreadPool.wait_for_task_completion(pending[f][0])
 	var box=pending[f][1]
 	pending.erase(f)
+	if storeys.has(f):storeys[f].node.queue_free()
 	var node=MeshInstance3D.new()
 	node.mesh=ArrayMesh.new()
 	node.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,box.arrays)
@@ -156,7 +173,7 @@ func rects(p:Dictionary)->Array:
 		var half=(Plans.OUTER if w[5]<0 else Plans.INNER)*.5
 		out.append(Rect2(minf(w[0],w[2])-(half if w[0]==w[2] else 0.),minf(w[1],w[3])-(half if w[1]==w[3] else 0.),absf(w[2]-w[0])+(half*2. if w[0]==w[2] else 0.),absf(w[3]-w[1])+(half*2. if w[1]==w[3] else 0.)))
 	for t in p.things:
-		if not t.k in Plans.SOFT:out.append(t.r.grow(-.02))
+		if not t.k in Plans.SOFT and not t.has("gone"):out.append(t.r.grow(-.02))
 	var f=Plans.flight(s)
 	if not f.is_empty():
 		# The rail, and the end that leads nowhere from here.
@@ -344,7 +361,7 @@ func thing_at(p:Vector2,test:Callable,reach:=.72)->int:
 	var best=-1
 	var list=things()
 	for k in list.size():
-		if not test.call(list[k]):continue
+		if list[k].has("gone") or not test.call(list[k]):continue
 		var r:Rect2=list[k].r
 		var near=q.clamp(r.position,r.end)
 		var d=near.distance_to(q)
@@ -377,6 +394,11 @@ func offers(p:Vector2)->Array:
 		if b>=0:
 			if life.body.tired>.3:out.append(life.offer("couch","UYU",Loot.BEDS[things()[b].k][0],b))
 			else:out.append(life.offer("rest","DİNLEN",Loot.BEDS[things()[b].k][0]))
+		# Emptied, it is still good for boards and nails.
+		var w=thing_at(p,func(t):return Salvage.WHAT.has(t.k))
+		if w>=0 and Salvage.held(life)!="":
+			var state=life.searched.get(box_key(w))
+			if not Loot.BOX.has(things()[w].k) or state!=null and state.things.is_empty():out.append(life.offer("unmake","PARÇALA",Salvage.WHAT[things()[w].k][0],w))
 	var d=door_at(p)
 	if d>=0:
 		if is_broken(d):
@@ -407,6 +429,28 @@ func rummage(k:int):
 	life.searched[box_key(k)]={"things":found,"day":snappedf(life.time,.01)}
 	return found
 
+# Breaks up a piece of furniture; the room is drawn anew without it.
+func unmake(k:int):
+	# A room still being drawn does not know of this piece yet.
+	collect(floor_,true)
+	var t=things()[k]
+	if t.has("gone"):return
+	var key=box_key(k)
+	life.searched[key]={"things":[],"day":snappedf(life.time,.01),"gone":true}
+	t.gone=true
+	var got=Salvage.yield_of(t.k,life.skills.share("craft"),life.dice)
+	for i in got:life.leave_or_gain(i)
+	life.say(", ".join(got.map(func(i):return Items.label(i).to_lower())),6.)
+	var tool=Salvage.held(life)
+	if Items.DEF[tool].get("tool","")!="":life.hunt.dull(tool,3)
+	game.fx.play_sound("crush",.4,1.3)
+	life.sound(life.here(),24.)
+	storeys[floor_].rects=rects(storeys[floor_].plan)
+	storeys[floor_].discs=[]
+	game.walker.gathered_version=-2
+	pending[floor_]=make(floor_)
+	life.sense=0.
+
 # Where to lie on a bed: [point, height above the floor, direction of the head].
 func lying(k:int)->Array:
 	var t=things()[k]
@@ -433,7 +477,7 @@ func discs()->Array:
 				var q=to_world(a.lerp(c,(k+.5)/n))
 				o.discs.append(Vector3(q.x,q.y,.19))
 		for t in o.plan.things:
-			if Plans.SIZE[t.k].z<1.5:continue
+			if Plans.SIZE[t.k].z<1.5 or t.has("gone"):continue
 			var q=to_world(t.p)
 			o.discs.append(Vector3(q.x,q.y,minf(t.r.size.x,t.r.size.y)*.5))
 	return o.discs
