@@ -900,7 +900,8 @@ func goal()->String:
 	var told=story.goal()
 	if told!="":return told
 	if time-began>6.:return ""
-	if time-began>3.:return "" if not builds.pieces.is_empty() or works.power("axe")<=0. else "YAP: kalıcı bir ev için duvar yeri seç"
+	var walls=builds.pieces.keys().any(func(k):return k.z<=Builds.ACROSS)
+	if time-began>3.:return "" if walls or works.power("axe")<=0. else "YAP: kalıcı bir ev için duvar yeri seç"
 	var knife=works.power("knife")>0.
 	var burning=fires.list.any(func(f):return f.lit and f.p.distance_to(here())<60.)
 	if body.water>1. and not Items.DEF.keys().any(func(id):return Items.DEF[id].get("litres",0.)>0. and has(id)):
@@ -922,7 +923,12 @@ func goal()->String:
 		return "YAP: taş balta (2 ot ipi, 1 dal, taş)"
 	if shelters.list.is_empty():return "YAP: eğreti barınak (%d dal, 1 ot ipi)"%Shelter.STICKS
 	if shelters.list[-1].cover<.9:return "Ağaçlardan yapraklı dal kır, çatıyı ört"
-	if builds.pieces.is_empty():return "YAP: kalıcı bir ev için duvar yeri seç"
+	var bench={}
+	for k in builds.pieces:
+		if builds.pieces[k].kind=="bench":bench=builds.pieces[k]
+	if bench.is_empty():return "YAP: çalışma masası. Meşale, yay ve olta orada yapılır"
+	if bench.n<Builds.steps("bench"):return "Masa için: %s"%builds.wanting(bench) if builds.wanting(bench)!="" else "Masanın yapımını bitir"
+	if not walls:return "YAP: kalıcı bir ev için duvar yeri seç"
 	return ""
 
 # Which way on the screen a spring is heard, within some thirty metres.
@@ -961,54 +967,66 @@ func water_to_boil()->bool:
 	return has("dirty_water") or (has("bottle") and game.climate.snow_over(game.felt_chill)>3.)
 
 # Everything that can be made, with what it needs: [name, have it].
+# Everything that can be made, page after page: {"head"} opens one, the others are
+# {"do","arg","text","note","needs","ok","icon"}. needs: rows of [name, met, more].
 func crafts()->Array:
 	var by_fire=fires.nearest(here(),2.9 if in_lean() else 2.2,true)>=0 and not hidden()
-	var pot=has("pot")
+	var pot=["Tencere",has("pot"),{"id":"pot"}]
+	var fire=["Yanan ateş",by_fire,{"fire":true}]
+	var water=["Şişede su",has("dirty_water") or has("clean_water"),{"id":"dirty_water"}]
+	var open=["Açık yer",home.is_empty()]
+	var part=func(id,n):return [Items.DEF[id].name,Items.count(bag,id)>=n,{"id":id,"have":Items.count(bag,id),"want":n}]
 	var out=[]
-	var add=func(what,text,needs,note,arg=null):
-		var ok=true
-		for n in needs:ok=ok and n[1]
-		out.append({"do":what,"text":text,"needs":needs,"note":note,"ok":ok,"arg":arg})
-	out.append({"head":"ATEŞ"})
-	add.call("fire","Ateş yak",[["Kibrit, çakmak ya da ateş yayı",has_spark()],["Kuru ot ya da çıra",kindling()!=""],["3 dal",Items.count(bag,"stick")>=3],["Açık yer",home.is_empty()]],
-		"Ateş yayıyla %d dk sürer, yağmurda zor tutuşur"%roundi(Works.DRILL_HOURS*60.) if spark()=="fire_drill" else "Isıtır, kurutur, geceyi aydınlatır")
-	if has("torch"):add.call("kindle","Meşale yak",[["Yanan ateş, kibrit ya da çakmak",by_fire or spark() in ["lighter","matches"]]],"Elinde taşırsın, yağmurda çabuk biter")
+	var add=func(what,text,needs,note,icon,arg=null):
+		out.append({"do":what,"text":text,"needs":needs,"note":note,"ok":needs.all(func(n):return n[1]),"icon":icon,"arg":arg})
+	var recipes=func(head):
+		for id in Works.RECIPES:
+			var r=Works.RECIPES[id]
+			if r.head==head:add.call("craft",r.text,works.needs(id),r.note,id,id)
+	# A site can be marked out before its material is there.
+	var plans=func(list):
+		for id in list:
+			var needs=builds.needs_of(id,here())
+			var may=id!="bed" or works.power("spade")>0.
+			out.append({"do":"plan","text":Builds.KIND[id].name,"needs":needs,"note":Builds.KIND[id].note,"ok":may,"icon":id,"arg":id})
+	out.append({"head":"KAMP"})
+	add.call("fire","Ateş yak",[["Kibrit, çakmak ya da ateş yayı",has_spark(),{"id":"fire_drill"}],["Kuru ot ya da çıra",kindling()!="",{"id":"grass"}],part.call("stick",3),open],
+		"Ateş yayıyla %d dk sürer, yağmurda zor tutuşur"%roundi(Works.DRILL_HOURS*60.) if spark()=="fire_drill" else "Isıtır, kurutur, geceyi aydınlatır","matches")
+	if has("torch"):add.call("kindle","Meşale yak",[["Yanan ateş, kibrit ya da çakmak",by_fire or spark() in ["lighter","matches"],{"fire":true}]],"Elinde taşırsın, yağmurda çabuk biter","torch")
+	add.call("camp","Eğreti barınak kur",[part.call("stick",Shelter.STICKS),part.call("cord",1),open],"Çatısını yapraklı dalla örtersin, ağzı ateşe bakar","bough")
+	if home.is_empty() and shelters.nearest(here())>=0:add.call("strike","Barınağı sök",[],"Dalların bir kısmını geri alırsın","stick")
+	add.call("rest","Dinlen",[],"Zaman hızlı akar, ateş başında kurursun","@tired")
+	add.call("sleep","Uyu",[["Uykun gelmiş olmalı",body.tired>.3]],"Üşüyen iyi uyuyamaz","@tired")
 	out.append({"head":"ALET"})
-	for id in Works.RECIPES:
-		if not Works.RECIPES[id].has("head"):add.call("craft",Works.RECIPES[id].text,works.needs(id),Works.RECIPES[id].note,id)
-	out.append({"head":"AV VE BALIK"})
-	for id in Works.RECIPES:
-		if Works.RECIPES[id].get("head","") in ["AV","SİLAH"]:add.call("craft",Works.RECIPES[id].text,works.needs(id),Works.RECIPES[id].note,id)
-	if has("snare"):add.call("trap","Tuzağı buraya kur",[["Çalılık ya da otluk yer",hunt.why_not("snare",here())==""]],"Taze tavşan izi olan yerde daha çok tutar","snare")
-	if has("basket"):add.call("trap","Sepeti suya bırak",[["Su kıyısı",hunt.why_not("basket",here())==""]],"Birkaç saatte bir bak","basket")
-	add.call("worms","Solucan ara",[["Donmamış toprak",game.climate.air_at(game.felt_chill)>1. and home.is_empty() and L.dist(here())>.3]],"Oltaya en iyi yem, yağmurda daha çok")
-	out.append({"head":"ÇİFTLİK"})
-	for id in Works.RECIPES:
-		if Works.RECIPES[id].get("head","")=="ÇİFTLİK":add.call("craft",Works.RECIPES[id].text,works.needs(id),Works.RECIPES[id].note,id)
-	for id in Builds.YARD:add.call("plan",Builds.KIND[id].name,[[Builds.bill(id) if id!="bed" else "Kürek ya da çapa",id!="bed" or works.power("spade")>0.]],Builds.KIND[id].note,id)
-	add.call("mow","Ot biç",[["Bıçak",works.power("knife")>0.],[stock.no_grass(here()) if stock.no_grass(here())!="" else "Otluk yer",stock.no_grass(here())==""]],"Bir demet kuru ot: hayvana yem, çatıya örtü")
-	out.append({"head":"ELEKTRİK"})
-	for id in Builds.ELECTRIC:add.call("plan",Builds.KIND[id].name,[[Builds.bill(id),true]],Builds.KIND[id].note,id)
-	out.append({"head":"BARINAK VE UYKU"})
-	add.call("camp","Eğreti barınak kur",[["%d dal"%Shelter.STICKS,Items.count(bag,"stick")>=Shelter.STICKS],["1 ot ipi",has("cord")],["Açık yer",home.is_empty()]],"Çatısını yapraklı dalla örtersin, ağzı ateşe bakar")
-	if home.is_empty() and shelters.nearest(here())>=0:add.call("strike","Barınağı sök",[],"Dalların bir kısmını geri alırsın")
-	add.call("rest","Dinlen",[],"Zaman hızlı akar, ateş başında kurursun")
-	add.call("sleep","Uyu",[["Uykun gelmiş olmalı",body.tired>.3]],"Üşüyen iyi uyuyamaz")
-	out.append({"head":"İNŞAAT"})
-	for id in Builds.ORDER:add.call("plan",Builds.KIND[id].name,[[Builds.bill(id),true]],Builds.KIND[id].note,id)
-	var mine=builds.at_hand(here(),func(_q):return true)
-	if not mine.is_empty():add.call("raze","Sök: %s"%Builds.KIND[builds.pieces[mine[0]].kind].name,[],"Malzemenin yarısından çoğu geri gelir",mine[0])
+	recipes.call("ALET")
+	out.append({"head":"AV"})
+	recipes.call("AV")
+	if has("snare"):add.call("trap","Tuzağı buraya kur",[["Çalılık ya da otluk yer",hunt.why_not("snare",here())==""]],"Taze tavşan izi olan yerde daha çok tutar","snare","snare")
+	if has("basket"):add.call("trap","Sepeti suya bırak",[["Su kıyısı",hunt.why_not("basket",here())==""]],"Birkaç saatte bir bak","basket","basket")
+	add.call("worms","Solucan ara",[["Donmamış toprak",game.climate.air_at(game.felt_chill)>1. and home.is_empty() and L.dist(here())>.3]],"Oltaya en iyi yem, yağmurda daha çok","worm")
+	out.append({"head":"GİYSİ"})
+	recipes.call("GİYSİ")
 	out.append({"head":"OCAK"})
-	add.call("boil","Su kaynat",[["Yanan ateş",by_fire],["Tencere",pot],["Şişede dere suyu ya da kar",water_to_boil()]],"Kaynamış su hasta etmez")
-	add.call("tea","Çay demle",[["Yanan ateş",by_fire],["Tencere",pot],["Çay",has("tea_bag")],["Şişede su",has("dirty_water") or has("clean_water")]],"İçini ısıtır, soğuk algınlığına iyi gelir")
-	add.call("roast","Közle",[["Yanan ateş",by_fire],["Çiğ et, balık, mantar ya da kestane",Larder.ROAST.keys().any(func(id):return has(id))]],"Çiğ et ve balık hasta eder")
-	add.call("stew","Türlü pişir",[["Yanan ateş",by_fire],["Tencere",pot],["Şişede su",has("dirty_water") or has("clean_water")],["Yarım kilo sebze, et ya da fasulye",larder.pot_full()>=.5]],"Karışık olursa daha çok doyurur")
-	add.call("bake","Bazlama pişir",[["Yanan ateş",by_fire],["Un",has("flour")],["Şişede su",has("dirty_water") or has("clean_water")]],"Bir ölçü undan iki ekmek")
-	add.call("broth","Kemik suyu kaynat",[["Yanan ateş",by_fire],["Tencere",pot],["Kemik",has("bone")],["Şişede su",has("dirty_water") or has("clean_water")]],"İçini ısıtır, karın doyurur")
-	add.call("rack","Kurutma sehpası kur",[["6 dal",Items.count(bag,"stick")>=6],["2 ot ipi",Items.count(bag,"cord")>=2],["Açık yer",home.is_empty()]],"Asılan et ve balık birkaç günde kurur, iki ay dayanır")
-	add.call("salt","Et ve balık tuzla",[["Tuz",has("salt")],["Taze et ya da balık",bag.any(func(i):return Larder.SALTED.has(i.id) and Items.rot(i,time)==0)]],"Kilosuna iki tutam; iki hafta dayanır, susatır")
-	if has("sea_water"):add.call("boil_salt","Tuz kaynat",[["Yanan ateş",by_fire],["Tencere",pot]],"Bir litre deniz suyundan bir tutam")
-	add.call("dressing","Temiz sargı hazırla",[["Yanan ateş",by_fire],["Tencere",pot],["Şişede su",has("dirty_water") or has("clean_water")],["Bez parçası",has("rag")]],"Kaynatılmış bez yarayı kirletmez")
+	add.call("boil","Su kaynat",[fire,pot,["Şişede dere suyu ya da kar",water_to_boil(),{"id":"dirty_water"}]],"Kaynamış su hasta etmez","clean_water")
+	add.call("roast","Közle",[fire,["Çiğ et, balık, mantar ya da kestane",Larder.ROAST.keys().any(func(id):return has(id)),{"id":"meat"}]],"Çiğ et ve balık hasta eder","cooked_meat")
+	add.call("tea","Çay demle",[fire,pot,part.call("tea_bag",1),water],"İçini ısıtır, soğuk algınlığına iyi gelir","tea")
+	add.call("stew","Türlü pişir",[fire,pot,water,["Yarım kilo sebze, et ya da fasulye",larder.pot_full()>=.5,{"id":"potato"}]],"Karışık olursa daha çok doyurur","stew")
+	add.call("broth","Kemik suyu kaynat",[fire,pot,part.call("bone",1),water],"İçini ısıtır, karın doyurur","broth")
+	recipes.call("OCAK")
+	add.call("bake","Bazlama pişir",[fire,part.call("flour",1),water],"Bir ölçü undan iki ekmek","flatbread")
+	add.call("rack","Kurutma sehpası kur",[part.call("stick",6),part.call("cord",2),open],"Asılan et ve balık birkaç günde kurur, iki ay dayanır","jerky")
+	add.call("salt","Et ve balık tuzla",[["Tuz",has("salt"),{"id":"salt"}],["Taze et ya da balık",bag.any(func(i):return Larder.SALTED.has(i.id) and Items.rot(i,time)==0),{"id":"meat"}]],"Kilosuna iki tutam; iki hafta dayanır, susatır","salted_meat")
+	if has("sea_water"):add.call("boil_salt","Tuz kaynat",[fire,pot],"Bir litre deniz suyundan bir tutam","salt")
+	add.call("dressing","Temiz sargı hazırla",[fire,pot,water,part.call("rag",1)],"Kaynatılmış bez yarayı kirletmez","bandage")
+	out.append({"head":"YAPI"})
+	plans.call(Builds.ORDER)
+	var mine=builds.at_hand(here(),func(_q):return true)
+	if not mine.is_empty():add.call("raze","Sök: %s"%Builds.KIND[builds.pieces[mine[0]].kind].name,[],"Malzemenin yarısından çoğu geri gelir",builds.pieces[mine[0]].kind,mine[0])
+	out.append({"head":"ÇİFTLİK"})
+	plans.call(Builds.YARD)
+	add.call("mow","Ot biç",[["Bıçak",works.power("knife")>0.,{"tool":"knife"}],[stock.no_grass(here()) if stock.no_grass(here())!="" else "Otluk yer",stock.no_grass(here())==""]],"Bir demet kuru ot: hayvana yem, çatıya örtü","grass")
+	out.append({"head":"ELEKTRİK"})
+	plans.call(Builds.ELECTRIC)
 	return out
 
 # Seconds and pose of each piece of work.

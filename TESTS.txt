@@ -359,6 +359,7 @@ life  PASS and one walks in under a roof
 life  PASS it does not rain in there, and shutting the door keeps the draught out
 life  PASS the stairs lead to the floor above
 life  PASS a cupboard can be looked through
+life  PASS a table in a house is a workbench too
 life  PASS and stays looked through
 life  PASS a real bed under a roof, saved as standing beside it
 life  PASS and up again beside it
@@ -471,7 +472,7 @@ wild  PASS running at them, the whole herd bolts
 wild  PASS birds take off
 wild  PASS nothing appears in plain sight
 wild  PASS a place just scared empty stays empty
-wild  PASS bow, shafts and fletching are made by hand: [true, true, true]
+wild  PASS bow, shafts and fletching are made at the bench: [true, true, true]
 wild  PASS the bow is taken in hand
 wild  PASS close shots hit, far ones often miss
 wild  PASS one arrow from close by mostly brings a deer down
@@ -507,7 +508,7 @@ wild  PASS pulled in time it is on the hook
 wild  PASS giving and taking line lands it
 wild  PASS a big one is lost by brute force or by doing nothing
 wild  PASS a basket goes into the water
-wild  PASS and holds a fish after 16 h
+wild  PASS and holds a fish after 7 h
 wild  PASS he wades in, then swims; the matches are spoilt
 wild  PASS swimming is slow, wet and tiring: 3.0 m in 3 s
 wild  PASS and wades out again
@@ -601,6 +602,25 @@ farm  PASS an hour of reading takes an hour
 farm  PASS the whole book makes no farmer, but a beginning
 farm  PASS and is not read twice
 farm  PASS all skills are on the body panel
+farm  PASS a torch wants a workbench, string does not
+farm  PASS and cannot be had without one
+farm  PASS its card leads to the bench
+farm  PASS which shows what is there and what is missing: [["Dal", false, { "id": "stick", "have": 2, "want": 9 }], ["Ot ipi", false, { "id": "cord", "have": 0, "want": 2 }], ["Taş", false, { "id": "stone", "have": 0, "want": 2 }], ["Bıçak", true, { "tool": "knife" }]]
+farm  PASS a missing thing that can be made leads there
+farm  PASS two are asked for
+farm  PASS and two are made
+farm  PASS putting it down ends the row
+farm  PASS the bench is placed like furniture
+farm  PASS built
+farm  PASS and he stands at it
+farm  PASS handwork goes quicker there
+farm  PASS it stands in the way
+farm  PASS the chest beside it counts
+farm  PASS he works standing
+farm  PASS and gives what is needed
+farm  PASS four metres off it is no use
+farm  PASS whatever is missing says where it comes from: []
+farm  PASS every page has its things
 farm  PASS no bed without a spade
 farm  PASS a bed is placed like a wall
 farm  PASS dug over with the shovel
@@ -732,4 +752,4 @@ farm  PASS for the next one it begins anew
 farm  PASS a mended mast stays mended
 farm  PASS pages of others
 farm  FAILURES=0
-TOPLAM 727 PASS, FAILURES=0
+TOPLAM 747 PASS, FAILURES=0

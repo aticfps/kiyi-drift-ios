@@ -14,3 +14,14 @@ bool opened(vec3 p,vec2 pixel,float from){
 	int cell=(int(pixel.y)&3)*4+(int(pixel.x)&3);
 	return smoothstep(.45,1.,r)<=(SCREEN[cell]+.5)/16.;
 }
+// A trunk or a rock right before him: closer than the above, and only as wide as he is.
+bool close_by(vec3 p,vec2 pixel){
+	if(seek.w<=0.)return false;
+	vec3 d=p-seek.xyz;
+	float ahead=dot(d,toward);
+	if(ahead<.22)return false;
+	float r=length(d-toward*ahead);
+	if(r>=1.05)return false;
+	int cell=(int(pixel.y)&3)*4+(int(pixel.x)&3);
+	return smoothstep(.5,1.05,r)<=(SCREEN[cell]+.5)/16.;
+}

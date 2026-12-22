@@ -3,7 +3,6 @@ extends "res://tests/wild.gd"
 # learn, fields and kitchens, animals kept, the generator, the radio and its story.
 const Farm=preload("res://life/farm.gd")
 const Skills=preload("res://life/skills.gd")
-const Builds=preload("res://life/builds.gd")
 const Stock=preload("res://life/stock.gd")
 const Climate=preload("res://world/climate.gd")
 const Story=preload("res://life/story.gd")
@@ -89,6 +88,7 @@ func played(tree:SceneTree):
 	g.on_action("life")
 	field=bare_field()
 	practice()
+	workbench()
 	field_work()
 	growing()
 	yards()
@@ -153,6 +153,75 @@ func practice():
 func bed_key()->Vector3i:
 	var all=s.farm.beds()
 	return all[0] if not all.is_empty() else Vector3i.ZERO
+
+# A bench stands in front of him, built through the screen; what is made at it.
+func workbench():
+	on_grid(1.45)
+	var c=h.life_screen.cards
+	var works=s.works
+	s.bag=[Items.make("stick",2),Items.make("grass",12),Items.make("cira",3),Items.make("knife")]
+	var row=func(what):return s.crafts().filter(func(r):return r.get("do","")=="craft" and r.arg==what)[0]
+	t.test(not works.at_bench() and not row.call("torch").ok and row.call("cord").ok,"a torch wants a workbench, string does not")
+	s.start("craft","torch","")
+	t.test(s.doing.is_empty() and not s.has("torch"),"and cannot be had without one")
+	# All there but the bench: its button leads to the bench.
+	by.press(h,9,h.life_screen.make_button().get_center())
+	by.press(h,9,c.page_box(1).get_center())
+	c.picked.make=["craft","torch"]
+	by.press(h,9,c.go_box().get_center())
+	t.test(h.life_screen.open=="make" and c.now().do=="plan" and c.now().arg=="bench","its card leads to the bench")
+	var need=c.now().needs
+	t.test(need[0][2].have==2 and need[0][2].want==9 and not need[0][1] and need[-1][1],"which shows what is there and what is missing: %s"%[need])
+	# A tap on the missing string goes to where it is made.
+	by.press(h,9,Vector2(c.card().get_center().x,c.need_top()+c.need_tall(c.now())*1.5))
+	t.test(c.now().do=="craft" and c.now().arg=="cord" and c.counted(),"a missing thing that can be made leads there")
+	by.press(h,9,c.more_box().get_center())
+	by.press(h,9,c.go_box().get_center())
+	t.test(works.again==1,"two are asked for")
+	for i in 3:
+		by.wait_done(g)
+	t.test(Items.count(s.bag,"cord")==2 and Items.count(s.bag,"grass")==6 and works.again==0,"and two are made")
+	s.start("craft","cord","")
+	works.again=1
+	s.stop()
+	by.play(g,.2)
+	t.test(works.again==0 and s.doing.is_empty() and Items.count(s.bag,"cord")==2,"putting it down ends the row")
+	s.bag.append_array([Items.make("stick",9),Items.make("stone",2)])
+	var hand=works.hours_of("craft","cord")
+	by.press(h,9,h.life_screen.make_button().get_center())
+	by.tap_line(h,"Çalışma masası")
+	t.test(s.builds.placing=="bench" and s.builds.fine,"the bench is placed like furniture")
+	by.press(h,9,h.life_screen.main_button())
+	s.start("placed")
+	t.test(by.take_offer(g,h,"build"),"built")
+	for i in 3:by.wait_done(g)
+	var k=s.builds.pieces.keys()[0]
+	t.test(s.builds.whole(k) and Items.count(s.bag,"stick")==2 and works.at_bench(),"and he stands at it")
+	t.test(works.hours_of("craft","cord")<hand*.8,"handwork goes quicker there")
+	t.test(s.builds.discs(s.here()).any(func(d):return Vector2(d.x,d.y).distance_to(Builds.seat(s.builds.pieces[k]))<.1),"it stands in the way")
+	# What is stored close by counts.
+	s.bag=[Items.make("knife")]
+	var chest=k+Vector3i(2,0,0)
+	s.builds.pieces[chest]={"kind":"chest","at":chest,"n":2,"hp":1.,"daub":0,"level":0.,"open":false,"turn":0,"day":0.,"store":[Items.make("stick",2),Items.make("grass",5),Items.make("cira",2)]}
+	s.builds.touch(chest)
+	t.test(row.call("torch").ok and works.most("torch")==2,"the chest beside it counts")
+	s.start("craft","torch","")
+	t.test(g.walker.motion.stance=="","he works standing")
+	by.wait_done(g)
+	t.test(s.has("torch") and Items.count(s.farm.store(chest),"stick")==1 and Items.count(s.farm.store(chest),"grass")==3,"and gives what is needed")
+	g.walker.hero.p+=Vector2(0,-4.)
+	t.test(not works.at_bench() and not row.call("torch").ok,"four metres off it is no use")
+	# Every need on every card has a picture or none, and a hint when it is missing.
+	var bad=[]
+	s.bag=[]
+	for r in s.crafts():
+		if r.has("head"):continue
+		if not Items.DEF.has(r.icon) and not Builds.KIND.has(r.icon) and not r.icon.begins_with("@"):bad.append(r.text)
+		for n in r.needs:
+			if n.size()<3 or not n[2].has("id"):continue
+			if not c.FOUND.has(n[2].id) and not Works.RECIPES.has(n[2].id):bad.append(n)
+	t.test(bad.is_empty(),"whatever is missing says where it comes from: %s"%[bad])
+	t.test(s.crafts().filter(func(r):return r.has("head")).map(func(r):return r.head)==c.PAGES,"every page has its things")
 
 func field_work():
 	on_grid(1.45)

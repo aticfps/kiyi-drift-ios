@@ -5,9 +5,10 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 17 TestFlight’ta aktif.** 22 Aralık 2026 saat 13.30’da (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #16](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51030441042), `macos-26`; kaynak `main` dalındaki `1c5d461`. Actions #15 boş makine bulunamadığı için hiç başlamadan düştü, Apple'a bir şey gitmedi. Build 17'yi tekrar gönderme, sonraki numara 18.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 727 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 747 kontrol geçti (Build 17'de 727), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
+- **Main'de değil, yalnız çalışma dalında:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme). Oyuncu Build 17'yi telefonda denedi: "Oyun gayet akıcı, başlangıç için iyiyiz". Kare süreleri sayıyla henüz gelmedi.
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 17'nin içinde ayrıca:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
@@ -17,6 +18,19 @@
 1. **Build 17'nin telefonda denenmesi.** Oyuncudan ilk dakikanın "en uzun" değerini (Build 16'da 231 ms) ve sık ormanda, gece zombili şehir merkezinde ve fırtınada kare sürelerini iste.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
 3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–9 bitti; yazılı liste tükendi. Sıradaki iş telefonda denemek, dengeyi oynayarak ayarlamak ve oyuncuyla yeni bir liste çıkarmak.
+
+### Güncelleme 10 — Çalışma masası ve yeni ekranlar
+
+Oyuncunun isteği (22 Aralık 2026): malzeme yapımı için güzel bir ekran; meşale gibi şeyler için önce çalışma masası.
+
+- **Çalışma masası (`builds.KIND.bench`):** 9 dal, 2 ot ipi, 2 taş ve bıçak ister; sedir gibi yerleşir, evde de durur. Başında ayakta çalışılır.
+- **Masada yapılanlar (`works.RECIPES` içinde `bench`):** meşale, taş çapa, tahta kova, mızrak, yay, ok, olta, balık sepeti, deri kaban, kalpak, eldiven. Elde kalanlar: ot ipi, taş bıçak, ateş yayı, taş balta, sopa, ilmek, tüy bağlama, un, yün örgüler; bunlar da masada 1,35 kat çabuk biter. İlk gece için gereken hiçbir şey masa istemez.
+- **Malzeme:** masa başında 6 metre içindeki yığınlar ve sandıklar da sayılır ve harcanır (`works.stock`). Binalardaki masa ve çalışma masaları da masa yerine geçer (`works.at_bench`).
+- **Ekran (`life/cards.gd`):** YAP ve ÇANTA aynı düzende: üstte sayfalar, solda liste, sağda kart. Kartta her malzemenin var/gereken sayısı, eksik olanın nereden bulunacağı (`FOUND`, `TOOLS`), süresi ve adedi yazar. Yapılabilen bir eksiğe dokununca onun tarifine geçer (`way_to`). Seri yapım: `works.again`.
+- **`life.crafts()`:** satırlar `{"do","arg","text","note","needs","ok","icon"}`; `needs` satırı `[ad, tamam mı, {"id","have","want"} ya da "tool", "bench", "fire"]`. Yeni sayfa eklersen `cards.PAGES` ile aynı sırada olmalı. Yeni malzeme eklersen `cards.FOUND` satırını da yaz; test eksik kalanı söyler.
+- **Yapı resimleri (`art/builds.png`):** oyundaki modellerden `tests/icons.gd` ile çizilir. `KIND` içine parça eklenir ya da sırası değişirse yeniden çalıştır.
+- **Gövde arkası (`peek.gdshaderinc`, `close_by`):** oyuncunun hemen önündeki gövde ve kaya da dar bir açıklıkla açılır. Oyuncunun ekran görüntüsünde karakter gövdenin arkasında kayboluyordu.
+- **Ölçüm (masaüstü):** `life.crafts()` 2,2 ms; ekran açıkken saniyede iki kez ve her dokunuşta çağrılır. Sürüş ölçümü değişmedi: kare p95 2,0–2,4 ms, en uzun 4,2 ms, bellek 84–99 MB. Telefonda ölçülmedi.
 
 ### Güncelleme 9 — Derinlik
 

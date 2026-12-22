@@ -33,6 +33,7 @@ const KIND:={
 	"tower":{"name":"Gözcü kulesi","on":"cell","steps":[[["log",2]],[["log",2]],[["log",2],["cord",2]],[["log",2]],[["stick",8],["cord",2]]],"hours":.8,"tall":4.1,"tight":0.,"leak":0.,"mass":0.,"wear":.002,"torn":.02,"tool":"axe","sound":"chop","note":"Üstüne çıkınca çok daha uzağı görürsün"},
 	"hearth":{"name":"Taş ocak","on":"cell","steps":[[["stone",6]],[["stone",6]]],"hours":.35,"tall":.5,"tight":0.,"leak":0.,"mass":1.2,"wear":0.,"torn":0.,"tool":"","sound":"knap","note":"Çatı altında ateş ancak ocakta yanar"},
 	"bunk":{"name":"Sedir","on":"cell","steps":[[["log",1],["stick",4]],[["thatch",6]]],"hours":.4,"tall":.45,"tight":0.,"leak":0.,"mass":0.,"wear":.006,"torn":0.,"tool":"axe","sound":"wood","note":"Yerden yüksek yatak: daha derin uyku"},
+	"bench":{"name":"Çalışma masası","on":"cell","steps":[[["stick",4],["cord",1]],[["stick",5],["cord",1],["stone",2]]],"hours":.3,"tall":.85,"tight":0.,"leak":0.,"mass":0.,"wear":.003,"torn":.012,"tool":"knife","sound":"wood","note":"Meşale, yay, olta ve giysi bunun başında yapılır; yakındaki sandıktan da malzeme alır"},
 	"bed":{"name":"Tarla yatağı","on":"cell","steps":[[]],"hours":.9,"tall":.1,"tight":0.,"leak":0.,"mass":0.,"wear":0.,"torn":0.,"tool":"spade","sound":"rustle","note":"Dört metrekare çapalanmış toprak; tohum ekilir"},
 	"trough":{"name":"Yalak","on":"cell","steps":[[["log",1]],[["log",1]]],"hours":.7,"tall":.5,"tight":0.,"leak":0.,"mass":0.,"wear":.002,"torn":.002,"tool":"axe","sound":"chop","note":"60 litre yağmur toplar; hayvan içer, kova dolar"},
 	"chest":{"name":"Sandık","on":"cell","steps":[[["log",1]],[["log",1],["cord",1]]],"hours":.5,"tall":.6,"tight":0.,"leak":0.,"mass":0.,"wear":.001,"torn":0.,"tool":"axe","sound":"wood","note":"120 kilo eşya alır"},
@@ -50,7 +51,7 @@ const Power=preload("res://life/power.gd")
 const ELECTRIC:=["generator","lamp","fridge","heater"]
 const GROUND:=["bed","trough","chest","scarecrow","coop","feeder","generator","lamp","fridge","heater"]
 const Farm=preload("res://life/farm.gd")
-const ORDER:=["fence","wattle","logs","door","roof","hearth","bunk","stone","palisade","tower"]
+const ORDER:=["bench","fence","wattle","logs","door","roof","hearth","bunk","stone","palisade","tower"]
 # Clay pressed into a wall, twice, and what it does.
 const DAUB:=[["clay",2],["grass",1]]
 const DAUBED:=["wattle","logs","door","palisade","stone"]
@@ -228,7 +229,7 @@ func aim_at():
 				least=d
 				spot=k
 	else:
-		var c=cell_of(hero.p+aim*(.5 if placing in ["roof","hearth","bunk"] else 2.))
+		var c=cell_of(hero.p+aim*(.5 if placing in ["roof","hearth","bunk","bench"] else 2.))
 		spot=Vector3i(c.x,c.y,ROOF if placing in ["roof","tower"] else STAND)
 	fine=why_not(spot,placing)==""
 
@@ -244,7 +245,7 @@ func why_not(k:Vector3i,kind:String)->String:
 		for x in [-.8,0.,.8]:
 			for z in [-.8,0.,.8]:points.append([middle(k)+Vector2(x,z)*(1. if kind=="bed" else .5),.1])
 		if kind=="bed" and life.builds.cover_at(middle(k))>.3:return "Çatı altında ürün yetişmez"
-	elif kind=="hearth" or kind=="bunk":points=[[middle(k)+Vector2(NEXT[turned])*.45,.45]]
+	elif kind in ["hearth","bunk","bench"]:points=[[middle(k)+Vector2(NEXT[turned])*.45,.45]]
 	var low=1e9
 	var high=-1e9
 	for q in points:
@@ -515,7 +516,7 @@ func crushed(from:Vector2,to:Vector2)->bool:
 	return hit
 
 # Driven into. A fence gives way, a palisade hardly notices.
-const TOUGH:={"fence":.25,"wattle":.4,"logs":1.6,"door":.6,"stone":2.4,"palisade":2.2,"tower":1.4,"hearth":1.2,"bunk":.3}
+const TOUGH:={"fence":.25,"wattle":.4,"logs":1.6,"door":.6,"stone":2.4,"palisade":2.2,"tower":1.4,"hearth":1.2,"bunk":.3,"bench":.4}
 func rammed(p:Vector2,energy:float):
 	var best=null
 	var least=1.6
@@ -693,6 +694,25 @@ func tick(h:float,here:Vector2):
 func hearth_near(p:Vector2)->Dictionary:
 	var found=at_hand(p,func(q):return q.kind=="hearth" and q.n>=steps("hearth"))
 	return {} if found.is_empty() else pieces[found[0]]
+
+# The workbench he stands at, or {}.
+func bench_near(p:Vector2)->Dictionary:
+	if pieces.is_empty():return {}
+	var found=at_hand(p,func(q):return q.kind=="bench" and q.n>=steps("bench"))
+	return {} if found.is_empty() else pieces[found[0]]
+
+# All a piece takes: rows of [name, enough, {"id","have","want"}].
+func needs_of(kind:String,p:Vector2)->Array:
+	var sum={}
+	for s in KIND[kind].steps:
+		for f in s:sum[f[0]]=sum.get(f[0],0)+f[1]
+	var out=[]
+	for id in sum:
+		var have=stock(id,p)
+		out.append([L.upper(name_of(id).left(1))+name_of(id).substr(1),have>=sum[id],{"id":id,"have":have,"want":sum[id]}])
+	var tool=KIND[kind].tool
+	if tool!="":out.append([{"axe":"Balta","knife":"Bıçak","spade":"Kürek ya da çapa"}[tool],life.works.power(tool)>0.,{"tool":tool}])
+	return out
 
 # --- What stands in the way -------------------------------------------------------------
 
@@ -888,11 +908,12 @@ func model(b,q:Dictionary,from:Vector3,flat:=false):
 				"feeder":Stock.feeder(b,base,out,q)
 				"scarecrow":Farm.scarecrow(b,base,out)
 				"generator","lamp","fridge","heater":Power.model(b,base,out,q)
-		"hearth","bunk":
+		"hearth","bunk","bench":
 			var way=NEXT[q.turn]
 			var out=Vector3(way.x,0,way.y)
 			if not flat:base.y=L.y(seat(q))-from.y
 			if q.kind=="hearth":hearth(b,dice,base+out*.42,out,q.n)
+			elif q.kind=="bench":bench(b,dice,base+out*.5,out,q.n)
 			else:bunk(b,dice,base+out*.5,out,q.n)
 
 # Dry trodden earth under a roof: no grass, no snow.
@@ -1051,6 +1072,30 @@ func bunk(b,dice,c:Vector3,out:Vector3,n:int):
 	for i in 12:
 		var way=(along*(1. if i%2 else -1.)+out*dice.randf_range(-.4,.4)).normalized()
 		Shelter.bough(b,dice,c+along*dice.randf_range(-.6,.6)+out*dice.randf_range(-.2,.2)+Vector3(0,.4+.006*i,0)-way*.3,way,way.cross(Vector3.UP),Vector3.UP,.55,Color("6c7441"),0.)
+
+# Split poles lashed on two trestles, a flat stone to knap on, tools at hand.
+func bench(b,dice,c:Vector3,out:Vector3,n:int):
+	var along=Vector3(-out.z,0,out.x)
+	b.tag=Vector2(5.,.2)
+	for s in [-1.,1.]:
+		for e in [-1.,1.]:b.rod(c+along*.72*s+out*.36*e+Vector3(0,-.1,0),c+along*.6*s+out*.2*e+Vector3(0,.8,0),.045,LOG*dice.randf_range(.95,1.2),5)
+		b.rod(c+along*.68*s-out*.34+Vector3(0,.26,0),c+along*.68*s+out*.34+Vector3(0,.26,0),.032,STICK*.95,5)
+		b.rod(c+along*.61*s-out*.36+Vector3(0,.76,0),c+along*.61*s+out*.36+Vector3(0,.76,0),.045,LOG*1.15,5)
+		for e in [-1.,1.]:b.box(c+along*.61*s+out*.21*e+Vector3(0,.75,0),Vector3(.13,.1,.13),Color("cdb877")*.85,Basis(Vector3.UP,.6))
+	b.rod(c-along*.7+Vector3(0,.27,0),c+along*.7+Vector3(0,.27,0),.032,STICK,5)
+	if n<2:return
+	var way=Basis(along,Vector3.UP,along.cross(Vector3.UP))
+	for i in 5:b.box(c+out*(-.3+.15*i)+along*dice.randf_range(-.04,.04)+Vector3(0,.83+dice.randf_range(-.006,.006),0),Vector3(1.62,.055,.14),Color("b98f5c")*dice.randf_range(.78,1.05),way)
+	# The stone, a coil of string, a knife stuck in the wood, shavings below.
+	b.box(c-along*.5+out*.04+Vector3(0,.9,0),Vector3(.34,.09,.28),STONE*.95,Basis(Vector3.UP,.35))
+	for i in 7:
+		var a=i*TAU/7.
+		b.rod(c+along*.5+out*.14+Vector3(cos(a)*.085,.875,sin(a)*.085),c+along*.5+out*.14+Vector3(cos(a+.9)*.085,.875,sin(a+.9)*.085),.022,Color("cdb877"),4)
+	b.rod(c+along*.12-out*.12+Vector3(0,.95,0),c+along*.16-out*.16+Vector3(0,1.07,0),.02,Color("6b4c33"),5)
+	b.box(c+along*.1-out*.1+Vector3(0,.9,0),Vector3(.012,.11,.035),Color("9aa3a8"),way)
+	b.rod(c-along*.12+out*.2+Vector3(0,.88,0),c+along*.3+out*.24+Vector3(0,.88,0),.02,STICK*1.2,5)
+	for i in 9:b.box(c-out*dice.randf_range(.1,.6)+along*dice.randf_range(-.6,.6)+Vector3(0,.012,0),Vector3(.09,.012,.03),Color("d9b981")*dice.randf_range(.8,1.05),Basis(Vector3.UP,dice.randf()*3.))
+	b.tag=Vector2(0.,.3)
 
 # --- Roofs ------------------------------------------------------------------------------
 

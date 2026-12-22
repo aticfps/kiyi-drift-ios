@@ -85,6 +85,10 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 
 - Tarım, hayvancılık, jeneratör, telsiz, beceri seviyeleri ve hikâye.
 
+## Güncelleme 10 — Çalışma masası ve ekranlar (yapıldı)
+
+- Çalışma masası, masada yapılan tarifler, yeni yapım ve çanta ekranı.
+
 Yol haritasının yazılı maddeleri bitti. Sıradaki iş telefonda denemek ve dengeyi oynayarak ayarlamak; yeni içerik için oyuncuyla yeni bir liste çıkarılmalı.
 
 ## İstek nereye gitti
@@ -101,6 +105,7 @@ Yol haritasının yazılı maddeleri bitti. Sıradaki iş telefonda denemek ve d
 | Av, balık | 7 |
 | Zombiler | 8 |
 | Tarım, hayvan, elektrik, telsiz, hikâye | 9 |
+| Çalışma masası, güzel yapım ekranı | 10 |
 
 ## Açık kararlar
 

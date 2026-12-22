@@ -565,6 +565,7 @@ func press(h,id:int,p:Vector2):
 func tap_line(h,text:String,button:="")->bool:
 	var s=h.life_screen
 	s.scroll=0.
+	if s.cards.on():return tap_card(h,text,button)
 	var y=s.panel().position.y+44
 	for l in s.lines():
 		if l.has("text") and l.text.begins_with(text):
@@ -578,6 +579,29 @@ func tap_line(h,text:String,button:="")->bool:
 					return true
 			return false
 		y+=l.h
+	return false
+
+# In the bag or among things to make: the page, the row, then the button on its card.
+func tap_card(h,text:String,button:String)->bool:
+	var c=h.life_screen.cards
+	for k in c.pages().size():
+		press(h,31,c.page_box(k).get_center())
+		c.fresh()
+		var all=c.rows()
+		for i in all.size():
+			if not all[i].text.begins_with(text):continue
+			h.life_screen.scroll=clampf(i*c.ROW-60.,0.,c.far())
+			press(h,31,c.list_box().position+Vector2(60,i*c.ROW-h.life_screen.scroll+20))
+			var r=c.now()
+			if not r.text.begins_with(text):return false
+			if r.has("needs"):
+				press(h,31,c.go_box().get_center())
+				return true
+			for u in r.uses.size():
+				if r.uses[u][0]==button:
+					press(h,31,c.use_box(u,r.uses.size()).get_center())
+					return true
+			return false
 	return false
 
 func wait_done(g):
@@ -838,6 +862,8 @@ func house_tests(g,h):
 		return false
 	s.bag=[]
 	t.test(stand.call(["wardrobe","dresser","counter","fridge","pantry","shelf"]) and take_offer(g,h,"rummage"),"a cupboard can be looked through")
+	if stand.call(["table","desk"]):t.test(s.works.at_bench(),"a table in a house is a workbench too")
+	else:print("No table on this floor")
 	wait_done(g)
 	t.test(not s.searched.is_empty(),"and stays looked through")
 	u.close()

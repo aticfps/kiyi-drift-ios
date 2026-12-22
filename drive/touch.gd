@@ -158,6 +158,20 @@ func box(rect,color,r=12):
 		styles[key]=s
 	draw_style_box(s,rect)
 
+# A box with a thin rim.
+func frame(rect,color,rim,r=12):
+	var key=[color,rim,r]
+	var s=styles.get(key)
+	if s==null:
+		s=StyleBoxFlat.new()
+		s.bg_color=color
+		s.border_color=rim
+		s.set_border_width_all(1)
+		s.set_corner_radius_all(r)
+		s.anti_aliasing_size=.6
+		styles[key]=s
+	draw_style_box(s,rect)
+
 func label(p,t,px=14,col=WHITE,center=false):
 	if center:p.x-=font.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x*.5
 	draw_string(font,p,t,HORIZONTAL_ALIGNMENT_LEFT,-1,px,col)

@@ -22,10 +22,13 @@ var chosen=null
 # A finger on the panel: [id, where it began, scroll then, moved].
 var finger=[]
 var sure:=false
+# The bag and things to make have a larger panel of their own.
+var cards=preload("res://life/cards.gd").new()
 
 func setup(to,with):
 	hud=to
 	life=with
+	cards.setup(self)
 
 # Holds at most so many kilos; below 0 nothing can be put in.
 var holds:=-1.
@@ -75,6 +78,7 @@ func reset():
 	scroll=0.
 	chosen=null
 	finger=[]
+	cards.fresh()
 
 func close():
 	open=""
@@ -115,6 +119,7 @@ func sign_at(i:int)->Rect2:
 func torch_button()->Rect2:
 	return Rect2(397 if life.has("flashlight") else 325,22,66,42)
 func panel()->Rect2:
+	if cards.on():return cards.box()
 	return Rect2(hud.size.x-486,64,428,hud.size.y-64-12)
 func wake_button()->Rect2:
 	return Rect2(hud.size.x*.5-70,hud.size.y-92,140,46)
@@ -150,12 +155,6 @@ func lines()->Array:
 			for r in life.cars.rows(machine):out.append({"h":38,"item":r.token,"text":r.text,"sub":r.sub,"weightless":true,"col":hud.WHITE if not r.acts.is_empty() else FADED,"buttons":r.acts})
 			if out.size()<2:out.append({"h":30,"text":"İşe yarar bir şey kalmamış","col":FADED})
 		"page":out=pages
-		"make":
-			for c in life.crafts():
-				if c.has("head"):
-					out.append({"h":26,"head":c.head})
-					continue
-				out.append({"h":56,"text":c.text,"sub":c.note,"col":hud.WHITE if c.ok else FADED,"needs":c.needs,"tap":["make",c.do,c.arg] if c.ok else null})
 		"body":
 			out.append({"h":66,"bars":true})
 			var b=life.body
@@ -237,6 +236,22 @@ func worth(i:Dictionary)->String:
 		"rod":parts.append("su kıyısında kullanılır")
 		"bow":parts.append("ok ister")
 		"spear":parts.append("sapla ya da fırlat")
+		"bandage":parts.append("temiz sargı, yarayı kapatır")
+		"rag":parts.append("sargı yerine geçer ama kirletir")
+		"cologne":parts.append("yaradaki mikrobu öldürür, yakar")
+		"antibiotic":parts.append("iltihaba karşı, bir dozu dokuz saat etkiler")
+		"painkiller":parts.append("ağrıyı birkaç saat keser")
+		"syrup":parts.append("öksürüğü yumuşatır")
+		"charcoal":parts.append("zehirlenmede iç")
+		"pot":parts.append("su kaynatır, yemek pişirir")
+		"tea_bag":parts.append("tencerede demlenir")
+		"cord":parts.append("alet, barınak ve masa ister")
+		"stone":parts.append("çakmaktaşı yontar, duvar olur")
+		"blanket":parts.append("uyurken sıcak tutar")
+		"flashlight":parts.append("karanlıkta yanar")
+		"torch":parts.append("elde taşınır, yağmurda çabuk biter")
+		"lighter","matches","fire_drill":parts.append("ateş yakar")
+		"bottle":parts.append("pınardan ve dereden dolar")
 	return "   ".join(parts)
 
 func uses(i:Dictionary)->Array:
@@ -293,7 +308,7 @@ func touch(id:int,p:Vector2,down:bool,drag:bool)->bool:
 		elif drag:
 			var by=finger[1].y-p.y
 			if absf(by)>9.:finger[3]=true
-			if finger[3]:scroll=clampf(finger[2]+by,0.,maxf(0.,tall-panel().size.y+84.))
+			if finger[3]:scroll=clampf(finger[2]+by,0.,cards.far() if cards.on() else maxf(0.,tall-panel().size.y+84.))
 		return true
 	if not down or drag:return false
 	if open!="" and panel().has_point(p):
@@ -306,7 +321,7 @@ func touch(id:int,p:Vector2,down:bool,drag:bool)->bool:
 			return true
 	if open!="":
 		# A tap beside the panel closes it; the stick still works.
-		if p.x>hud.size.x*.48:
+		if p.x>hud.size.x*(.36 if cards.on() else .48):
 			close()
 			return true
 		return false
@@ -350,6 +365,9 @@ func do_offer(i:int):
 	else:life.start(o.do,o.arg,o.text)
 
 func tap(p:Vector2):
+	if cards.on():
+		cards.tap(p)
+		return
 	var box=panel()
 	if Rect2(box.end.x-52,box.position.y,52,40).has_point(p):
 		close()
@@ -435,11 +453,13 @@ func draw():
 	if open!="":
 		draw_panel()
 		return
-	var labels=[[bag_button(),"ÇANTA"],[make_button(),"YAP"]]
+	var labels=[[bag_button(),"ÇANTA","bag"],[make_button(),"YAP","stone_axe"]]
 	if not arms().is_empty():labels.append([arm_button(),arm_name()])
 	for q in labels:
-		hud.box(q[0],hud.DARK,19)
-		hud.label(q[0].get_center()+Vector2(0,5),q[1],13,hud.WHITE,true)
+		var side=q.size()>2
+		hud.frame(q[0],hud.DARK,Color(1.,1.,1.,.16),19)
+		if side:cards.picture(q[2],q[0].position+Vector2(20,19),21.)
+		hud.label(q[0].get_center()+Vector2(12 if side else 0,5),q[1],12 if side else 13,hud.WHITE,true)
 	# A thin line under the bag shows how full it is.
 	var share=clampf(Items.stowed(life.bag)/life.room(),0.,1.2)/1.2
 	var b=bag_button()
@@ -453,6 +473,7 @@ func draw():
 			hud.label(at+Vector2(0,-3),life.doing.text,11,hud.GOLD,true)
 		if life.doing.has("job"):hud.label(at+Vector2(0,-19),life.game.climate.clock(),11,hud.WHITE,true)
 		hud.label(at+Vector2(0,15),"BIRAK" if not life.resting else "KALK",13,hud.WHITE,true)
+		if life.works.again>0:hud.label(at+Vector2(0,30),"%d tane daha"%life.works.again,9,hud.TEAL,true)
 		return
 	draw_shove()
 	var from=0 if at_ready() else 1
@@ -831,6 +852,54 @@ func thing(i:Dictionary,c:Vector2):
 			hud.draw_circle(c+Vector2(0,1),8. if i.id!="tomato" else 7.,col,true,-1,true)
 			hud.draw_arc(c+Vector2(0,1),4.5,-1.2,1.2,8,col.darkened(.25),1.6,true)
 			if i.id in ["tomato","onion","pumpkin"]:hud.draw_line(c+Vector2(0,-6),c+Vector2(1,-11),Color("5f8a3f"),2.2,true)
+	elif i.id=="pot":
+		hud.draw_arc(c+Vector2(0,-3),7.,PI,TAU,12,ink,1.8,true)
+		hud.draw_rect(Rect2(c.x-9,c.y-4,18,3),Color("d5dada"))
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-8,-1),c+Vector2(8,-1),c+Vector2(7,8),c+Vector2(-7,8)]),Color("9aa3a8"))
+	elif i.id=="tea_bag":
+		hud.box(Rect2(c-Vector2(7,3),Vector2(12,12)),Color("a4552a"),2)
+		hud.draw_line(c+Vector2(-1,-3),c+Vector2(5,-10),ink,1.2,true)
+		hud.draw_rect(Rect2(c.x+3,c.y-12,6,5),Color("c94a3a"))
+	elif d.get("tool","")=="club":
+		var col=Color({"club":"8a6238","bat":"c79a63"}.get(i.id,"5d646b"))
+		if i.id=="crowbar":
+			hud.draw_line(c+Vector2(-8,9),c+Vector2(5,-6),col.lightened(.2),3.4,true)
+			hud.draw_line(c+Vector2(5,-6),c+Vector2(9,-3),col.lightened(.2),3.4,true)
+		else:
+			hud.draw_line(c+Vector2(-8,9),c+Vector2(0,0),col,3.,true)
+			hud.draw_line(c+Vector2(0,0),c+Vector2(8,-9),col,7.,true)
+	elif d.get("tool","")=="gun":
+		var steel=Color("8b979c")
+		if i.id=="pistol":
+			hud.draw_line(c+Vector2(-7,-4),c+Vector2(9,-4),steel,5.)
+			hud.draw_line(c+Vector2(-5,-2),c+Vector2(-7,8),Color("4a3527"),5.,true)
+		else:
+			hud.draw_line(c+Vector2(-2,2),c+Vector2(11,-9),steel,2.6,true)
+			hud.draw_line(c+Vector2(-10,9),c+Vector2(-1,1),Color("7d5432"),5.,true)
+	elif i.id in ["rounds","shells"]:
+		var col=Color("d9a63a") if i.id=="rounds" else Color("b5392c")
+		for k in 3:
+			hud.draw_rect(Rect2(c.x-9+k*7,c.y-6,4.6,10),col)
+			hud.draw_rect(Rect2(c.x-9+k*7,c.y+4,4.6,4),Color("c9a04a"))
+	elif i.id in ["rag","blanket"]:
+		var col=Color("cfc4ae") if i.id=="rag" else Color("8a4a3f")
+		hud.box(Rect2(c-Vector2(9,6),Vector2(18,14)),col,3)
+		for k in 2:hud.draw_line(c+Vector2(-9,-1+k*5),c+Vector2(9,-1+k*5),col.darkened(.25),1.6)
+	elif i.id=="paper":
+		hud.box(Rect2(c-Vector2(9,8),Vector2(18,16)),Color("d9d3c2"),1)
+		hud.draw_rect(Rect2(c.x-7,c.y-6,14,3),Color("5a5a56"))
+		for k in 3:hud.draw_line(c+Vector2(-7,k*3),c+Vector2(7,k*3),Color("8d8a7a"),1.)
+	elif i.id=="flashlight":
+		hud.draw_line(c+Vector2(-8,8),c+Vector2(1,-1),Color("3d4a45"),5.,true)
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-2,-3),c+Vector2(3,2),c+Vector2(10,-5),c+Vector2(5,-10)]),Color("fff3cf"))
+	elif i.id=="patch":
+		hud.box(Rect2(c-Vector2(8,6),Vector2(16,12)),Color("b8483c"),3)
+		hud.draw_circle(c,3.6,Color("2b2a2e"),true,-1,true)
+	elif i.id in ["bread","flatbread","biscuits"]:
+		var col=Color({"bread":"b9783a","flatbread":"d9b077","biscuits":"c99a5a"}[i.id])
+		hud.box(Rect2(c-Vector2(10,5),Vector2(20,11)),col,5)
+		for k in 3:hud.draw_line(c+Vector2(-5+k*5,-3),c+Vector2(-3+k*5,3),col.darkened(.3),1.6,true)
+	elif i.id=="cheese":hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-9,6),c+Vector2(9,6),c+Vector2(9,-1),c+Vector2(2,-7),c+Vector2(-9,-1)]),Color("e8c45a"))
 	elif i.id=="stew":
 		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-9,-2),c+Vector2(9,-2),c+Vector2(5,8),c+Vector2(-5,8)]),Color("b9c0c0"))
 		hud.draw_rect(Rect2(c.x-8,c.y-4,16,3),Color("b8602c"))
@@ -860,12 +929,12 @@ func thing(i:Dictionary,c:Vector2):
 	else:hud.box(Rect2(c-Vector2(8,7),Vector2(16,14)),Color("8d8a7a"),4)
 
 func draw_panel():
+	if cards.on():
+		cards.draw()
+		return
 	var r=panel()
-	hud.box(r,Color(.03,.085,.115,.95),14)
-	hud.label(r.position+Vector2(16,27),{"bag":"ÇANTA","body":"VÜCUT","make":"YAP","car":"KAPUT","list":life.L.upper(title),"page":life.L.upper(title)}[open],15,hud.GOLD)
-	if open=="bag":
-		var kg=Items.stowed(life.bag)
-		hud.label(r.position+Vector2(110,27),"%.1f / %d kg"%[kg,life.room()],12,RED if kg>life.room() else hud.WHITE)
+	hud.frame(r,Color(.03,.085,.115,.96),Color(1.,.75,.35,.3),14)
+	hud.label(r.position+Vector2(16,27),{"body":"VÜCUT","car":"KAPUT","list":life.L.upper(title),"page":life.L.upper(title)}[open],15,hud.GOLD)
 	if open=="list" and holds>=0.:hud.label(r.position+Vector2(110,27),"%.0f / %d kg"%[Items.weight(list),holds],12)
 	if open=="list" and not list.is_empty():
 		var all=Rect2(r.end.x-196,r.position.y+6,140,29)
@@ -931,17 +1000,6 @@ func draw_line_of(l:Dictionary,p:Vector2,w:float,out:bool):
 		hud.label(p+Vector2(34,36),"Neden: "+t.why,11,Color(1.,1.,1.,.72))
 		hud.label(p+Vector2(34,51),t.does,11,Color(1.,1.,1.,.72))
 		hud.label(p+Vector2(34,66),"Çare: "+t.cure,11,hud.TEAL)
-		return
-	if l.has("needs"):
-		hud.label(p+Vector2(0,18),l.text,14,l.col)
-		hud.label(p+Vector2(w,18)-Vector2(hud.font.get_string_size(l.sub,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x,0),l.sub,10,FADED)
-		var x=p.x
-		for n in l.needs:
-			var ok=n[1]
-			hud.draw_circle(Vector2(x+4,p.y+33),3,hud.TEAL if ok else RED,true,-1,true)
-			hud.label(Vector2(x+11,p.y+37),n[0],10,Color(1.,1.,1.,.8) if ok else Color("f0a08e"))
-			x+=21+hud.font.get_string_size(n[0],HORIZONTAL_ALIGNMENT_LEFT,-1,10).x
-		hud.draw_line(p+Vector2(0,l.h-6),p+Vector2(w,l.h-6),LINE,1.)
 		return
 	if l.has("item"):
 		if out:hud.box(Rect2(p-Vector2(6,0),Vector2(w+12,l.h+42)),Color(1.,1.,1.,.07),10)

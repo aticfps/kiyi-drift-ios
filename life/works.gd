@@ -23,30 +23,31 @@ const JOBS:={"fell":["","chop",460.,1.05],"limb":["","hew",400.,1.15],"strip":["
 # Nobody does these with a trunk on the shoulder.
 const TWO_HANDS:=["read","relay","service","pull","milk","shear","mow","grab","noose","fodder","slay","sow","weed","reap","manure","clear","water","stew","bake","mechanic","skin","worms","rack","hang","unhang","unrack","trap","basket","empty","salt","boil_salt","broth","cast","fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","rummage","break","couch","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
 const DRILL_HOURS:=.3
-# from: used up. need: only has to be there. tool: worn a little.
+# from: used up. need: only has to be there. tool: worn a little. head: its page on the
+# screen of things to make. bench: only at a workbench; there all else goes quicker too.
 const RECIPES:={
-	"cord":{"text":"Ot ipi bük","from":[["grass",3]],"need":[],"tool":"","hours":.2,"knap":false,"note":"Bağlamak için: balta, ateş yayı, barınak"},
-	"stone_knife":{"text":"Taş bıçak yont","from":[["flint",1]],"need":["stone"],"tool":"","hours":.3,"knap":true,"note":"Dal yontar, ağaçtan çıra çıkarır"},
-	"fire_drill":{"text":"Ateş yayı yap","from":[["stick",2],["cord",1]],"need":[],"tool":"knife","hours":.5,"knap":false,"note":"Kibritsiz ateş: yavaş ve yorucu, kuru havada tutar"},
-	"stone_axe":{"text":"Taş balta yap","from":[["flint",1],["stick",1],["cord",2]],"need":["stone"],"tool":"knife","hours":1.,"knap":true,"note":"Ağaç keser; on kadar ağaçta kırılır"},
-	"torch":{"text":"Meşale sar","from":[["stick",1],["cira",1],["grass",2]],"need":[],"tool":"","hours":.1,"knap":false,"extra":{"fuel":1.4},"note":"Çıralı uç bir buçuk saat yanar"},
-	"flour":{"head":"ÇİFTLİK","text":"Un öğüt","from":[["wheat",1]],"need":["stone"],"tool":"","hours":.4,"knap":false,"note":"İki taş arasında; ekmek olur"},
-	"stone_hoe":{"head":"ÇİFTLİK","text":"Taş çapa yap","from":[["flint",1],["stick",1],["cord",1]],"need":["stone"],"tool":"knife","hours":.6,"knap":true,"note":"Toprağı kabartır, tarla açar"},
-	"bucket":{"head":"ÇİFTLİK","text":"Tahta kova oy","from":[["log",1],["cord",2]],"need":[],"tool":"knife","hours":1.6,"knap":false,"note":"On litre su taşır"},
-	"sweater":{"head":"ÇİFTLİK","text":"Yün kazak ör","from":[["wool",4]],"need":["stick"],"tool":"","hours":5.,"knap":false,"note":"Islanınca bile sıcak tutar"},
-	"scarf":{"head":"ÇİFTLİK","text":"Yün atkı ör","from":[["wool",1]],"need":["stick"],"tool":"","hours":1.5,"knap":false,"note":"Boynu ve göğsü korur"},
-	"blanket":{"head":"ÇİFTLİK","text":"Yün battaniye ör","from":[["wool",6]],"need":["stick"],"tool":"","hours":6.,"knap":false,"note":"Gece ayazında uyutur"},
-	"club":{"head":"SİLAH","text":"Sopa yont","from":[["stick",2]],"need":[],"tool":"knife","hours":.3,"knap":false,"note":"Zombiyi sersemletir, çabuk kırılır"},
-	"spear":{"head":"AV","text":"Mızrak yap","from":[["stick",1],["flint",1],["cord",1]],"need":["stone"],"tool":"knife","hours":.8,"knap":true,"note":"Yakına sapla ya da 13 m'ye kadar fırlat"},
-	"bow":{"head":"AV","text":"Yay yont","from":[["stick",2],["cord",3]],"need":[],"tool":"knife","hours":2.,"knap":false,"note":"30 m'ye kadar; ok gerekir"},
-	"arrow":{"head":"AV","text":"3 ok yont","from":[["stick",1],["flint",1],["cord",1]],"need":["stone"],"tool":"knife","hours":.6,"knap":true,"n":3,"note":"Tüysüz ok yalpalar, yakından at"},
+	"cord":{"head":"ALET","text":"Ot ipi bük","from":[["grass",3]],"need":[],"tool":"","hours":.2,"knap":false,"note":"Bağlamak için: balta, ateş yayı, barınak"},
+	"stone_knife":{"head":"ALET","text":"Taş bıçak yont","from":[["flint",1]],"need":["stone"],"tool":"","hours":.3,"knap":true,"note":"Dal yontar, ağaçtan çıra çıkarır"},
+	"fire_drill":{"head":"ALET","text":"Ateş yayı yap","from":[["stick",2],["cord",1]],"need":[],"tool":"knife","hours":.5,"knap":false,"note":"Kibritsiz ateş: yavaş ve yorucu, kuru havada tutar"},
+	"stone_axe":{"head":"ALET","text":"Taş balta yap","from":[["flint",1],["stick",1],["cord",2]],"need":["stone"],"tool":"knife","hours":1.,"knap":true,"note":"Ağaç keser; on kadar ağaçta kırılır"},
+	"torch":{"head":"ALET","bench":true,"text":"Meşale sar","from":[["stick",1],["cira",1],["grass",2]],"need":[],"tool":"","hours":.1,"knap":false,"extra":{"fuel":1.4},"note":"Çıralı uç bir buçuk saat yanar"},
+	"flour":{"head":"OCAK","text":"Un öğüt","from":[["wheat",1]],"need":["stone"],"tool":"","hours":.4,"knap":false,"note":"İki taş arasında; ekmek olur"},
+	"stone_hoe":{"head":"ALET","bench":true,"text":"Taş çapa yap","from":[["flint",1],["stick",1],["cord",1]],"need":["stone"],"tool":"knife","hours":.6,"knap":true,"note":"Toprağı kabartır, tarla açar"},
+	"bucket":{"head":"ALET","bench":true,"text":"Tahta kova oy","from":[["log",1],["cord",2]],"need":[],"tool":"knife","hours":1.6,"knap":false,"note":"On litre su taşır"},
+	"sweater":{"head":"GİYSİ","text":"Yün kazak ör","from":[["wool",4]],"need":["stick"],"tool":"","hours":5.,"knap":false,"note":"Islanınca bile sıcak tutar"},
+	"scarf":{"head":"GİYSİ","text":"Yün atkı ör","from":[["wool",1]],"need":["stick"],"tool":"","hours":1.5,"knap":false,"note":"Boynu ve göğsü korur"},
+	"blanket":{"head":"GİYSİ","text":"Yün battaniye ör","from":[["wool",6]],"need":["stick"],"tool":"","hours":6.,"knap":false,"note":"Gece ayazında uyutur"},
+	"club":{"head":"AV","text":"Sopa yont","from":[["stick",2]],"need":[],"tool":"knife","hours":.3,"knap":false,"note":"Zombiyi sersemletir, çabuk kırılır"},
+	"spear":{"head":"AV","bench":true,"text":"Mızrak yap","from":[["stick",1],["flint",1],["cord",1]],"need":["stone"],"tool":"knife","hours":.8,"knap":true,"note":"Yakına sapla ya da 13 m'ye kadar fırlat"},
+	"bow":{"head":"AV","bench":true,"text":"Yay yont","from":[["stick",2],["cord",3]],"need":[],"tool":"knife","hours":2.,"knap":false,"note":"30 m'ye kadar; ok gerekir"},
+	"arrow":{"head":"AV","bench":true,"text":"3 ok yont","from":[["stick",1],["flint",1],["cord",1]],"need":["stone"],"tool":"knife","hours":.6,"knap":true,"n":3,"note":"Tüysüz ok yalpalar, yakından at"},
 	"fletched":{"head":"AV","text":"3 oka tüy bağla","from":[["arrow",3],["feather",3]],"need":[],"tool":"knife","hours":.3,"knap":false,"n":3,"note":"Tüylü ok düz uçar"},
 	"snare":{"head":"AV","text":"Tuzak ilmeği bağla","from":[["stick",2],["cord",1]],"need":[],"tool":"","hours":.25,"knap":false,"note":"Tavşan izinin üstüne kur, sen yokken tutar"},
-	"rod":{"head":"AV","text":"Olta yap","from":[["stick",2],["cord",2]],"need":[],"tool":"knife","hours":.6,"knap":false,"note":"Ucunda yontulmuş kanca. Yem: solucan, et, meyve"},
-	"basket":{"head":"AV","text":"Balık sepeti ör","from":[["stick",6],["cord",2]],"need":[],"tool":"knife","hours":1.4,"knap":false,"note":"Kıyıya bırak, balık kendi girer"},
-	"hide_coat":{"head":"AV","text":"Deri kaban dik","from":[["hide",3],["cord",4]],"need":[],"tool":"knife","hours":4.,"knap":false,"note":"En sıcak giysilerden, rüzgâr geçirmez"},
-	"fur":{"head":"AV","text":"Kalpak dik","from":[["pelt",2],["cord",1]],"need":[],"tool":"knife","hours":.8,"knap":false,"note":"Başı sıcak tutar"},
-	"gloves":{"head":"AV","text":"Eldiven dik","from":[["pelt",1],["cord",1]],"need":[],"tool":"knife","hours":.6,"knap":false,"note":"Eli ayazdan ve dikenden korur"}}
+	"rod":{"head":"AV","bench":true,"text":"Olta yap","from":[["stick",2],["cord",2]],"need":[],"tool":"knife","hours":.6,"knap":false,"note":"Ucunda yontulmuş kanca. Yem: solucan, et, meyve"},
+	"basket":{"head":"AV","bench":true,"text":"Balık sepeti ör","from":[["stick",6],["cord",2]],"need":[],"tool":"knife","hours":1.4,"knap":false,"note":"Kıyıya bırak, balık kendi girer"},
+	"hide_coat":{"head":"GİYSİ","bench":true,"text":"Deri kaban dik","from":[["hide",3],["cord",4]],"need":[],"tool":"knife","hours":4.,"knap":false,"note":"En sıcak giysilerden, rüzgâr geçirmez"},
+	"fur":{"head":"GİYSİ","bench":true,"text":"Kalpak dik","from":[["pelt",2],["cord",1]],"need":[],"tool":"knife","hours":.8,"knap":false,"note":"Başı sıcak tutar"},
+	"gloves":{"head":"GİYSİ","bench":true,"text":"Eldiven dik","from":[["pelt",1],["cord",1]],"need":[],"tool":"knife","hours":.6,"knap":false,"note":"Eli ayazdan ve dikenden korur"}}
 const TREE:=["Çam","Yapraklı ağaç","Kuru ağaç"]
 # Times boughs can be broken off one tree, and days until it has them again.
 const STRIPS:=3
@@ -69,6 +70,8 @@ var chips:MultiMesh
 var flying=[]
 var next:=0
 var blow:=0
+# So many more of the same after this one.
+var again:=0
 
 func setup(to):
 	life=to
@@ -265,11 +268,28 @@ func needs(what:String)->Array:
 	var r=RECIPES[what]
 	var out=[]
 	for f in r.from:
-		var n=Items.count(life.bag,f[0])
-		out.append(["%d %s"%[f[1],Items.DEF[f[0]].name.to_lower()],n>=f[1]])
-	for f in r.need:out.append([Items.DEF[f].name,life.has(f)])
-	if r.tool!="":out.append(["Bıçak",power(r.tool)>0.])
+		var n=stock(f[0])
+		out.append([Items.DEF[f[0]].name,n>=f[1],{"id":f[0],"have":n,"want":f[1]}])
+	for f in r.need:out.append([Items.DEF[f].name,stock(f)>0,{"id":f,"have":stock(f),"want":1,"kept":true}])
+	if r.tool!="":out.append(["Bıçak",power(r.tool)>0.,{"tool":r.tool}])
+	if r.has("bench"):out.append(["Çalışma masası",at_bench(),{"bench":true}])
 	return out
+
+# At a bench of his own, or at a table in some house.
+func at_bench()->bool:
+	if life.hidden():return false
+	if life.house.inside:return life.house.thing_at(life.here(),func(t):return t.k in ["table","desk"])>=0
+	return not life.builds.bench_near(life.here()).is_empty()
+
+# At the bench whatever lies or is stored close by counts as well.
+func stock(what:String)->int:
+	return life.builds.stock(what,life.here()) if at_bench() else Items.count(life.bag,what)
+
+# How many could be made of what there is.
+func most(what:String)->int:
+	var n=9
+	for f in RECIPES[what].from:n=mini(n,stock(f[0])/f[1])
+	return n
 
 # --- Jobs -------------------------------------------------------------------------------
 
@@ -278,7 +298,7 @@ func hours_of(what:String,arg)->float:
 		"fell":return fell_hours(arg[2])*(1.-cuts.get(id(arg),0.))/maxf(.1,power("axe"))
 		"limb":return limb_hours(arg[2])/maxf(.1,power("axe"))
 		"strip":return .1 if power("knife")+power("axe")>0. else .16
-		"craft":return RECIPES[arg].hours/(1.3 if power("knife")>1.5 else 1.)
+		"craft":return RECIPES[arg].hours/(1.3 if power("knife")>1.5 else 1.)/(1.35 if at_bench() and not RECIPES[arg].has("bench") else 1.)
 		"camp":return .8
 		"roof":return .07*mini(Items.count(life.bag,"bough"),missing(arg))
 		"bedding":return .15
@@ -313,6 +333,12 @@ func start(what:String,arg,text:String):
 		if arg.is_empty():
 			life.say("Sehpa için düz ve açık bir yer bul")
 			return
+	if what=="craft":
+		var miss=needs(arg).filter(func(n):return not n[1])
+		if not miss.is_empty():
+			life.say("Gereken: %s"%miss[0][0])
+			return
+	again=0
 	var job=JOBS[what]
 	var hours=hours_of(what,arg)/life.body.grip()*(life.skills.ease(Skills.JOB[what]) if Skills.JOB.has(what) else 1.)
 	var secs=2.4+9.5*sqrt(hours)
@@ -330,7 +356,7 @@ func start(what:String,arg,text:String):
 			gesture="hew"
 			life.doing.every=1.15
 	if life.home.is_empty():
-		m.stance=job[0]
+		m.stance="" if what=="craft" and at_bench() else job[0]
 		var to=target(what,arg)
 		if to!=Vector2.INF:game.walker.face((to-game.walker.hero.p).normalized())
 	m.act("work" if what=="craft" and not RECIPES[arg].knap else gesture,99.)
@@ -348,6 +374,9 @@ func target(what:String,arg)->Vector2:
 			return Geometry2D.get_closest_point_to_segment(game.walker.hero.p,f.from,f.to)
 		"roof","bedding":return life.shelters.list[arg].p
 		"camp","rack","skin":return arg.p
+		"craft":
+			var table=life.builds.bench_near(life.here()) if not life.house.inside else {}
+			return Vector2.INF if table.is_empty() else life.builds.seat(table)
 		"mechanic":return arg.car.p if arg.has("car") else Vector2.INF
 	return Vector2.INF
 
@@ -403,6 +432,7 @@ func throw(from:Vector3,way:Vector3,col:Color):
 # Put down before it was finished: a cut stays in the trunk.
 func leave_off():
 	var d=life.doing
+	if d.left>0.:again=0
 	if d.do=="fell" and d.left>0.:
 		var before=cuts.get(id(d.arg),0.)
 		cuts[id(d.arg)]=snappedf(before+(1.-before)*(1.-d.left/d.secs),.001)
@@ -564,8 +594,12 @@ func craft(what:String):
 	if what=="stone_knife" and life.dice.randf()<.12:
 		Items.take(life.bag,"flint")
 		life.say("Çakmaktaşı yanlış kırıldı, bir daha dene")
+		again=0
 		return
-	for f in r.from:Items.take(life.bag,f[0],f[1])
+	if at_bench():
+		for f in r.from:life.builds.spend(f[0],f[1],life.here())
+	else:
+		for f in r.from:Items.take(life.bag,f[0],f[1])
 	if r.tool!="":wear_out(r.tool,3)
 	var made=Items.make(what,r.get("n",1),r.get("extra",{}).duplicate())
 	if made.has("left"):made.left=roundi(made.left*(1.+.6*life.skills.share("craft")))
@@ -574,6 +608,11 @@ func craft(what:String):
 	if r.knap and life.body.worn.get("hands")==null and life.dice.randf()<.07:
 		life.body.hurt("arm_l","scratch",.25)
 		life.say("Yonga elini çizdi")
+	# On with the next one, if more were asked for.
+	if again>0 and most(what)>0:
+		var left=again-1
+		life.start("craft",what,r.text)
+		again=left
 
 # --- A place for the lean-to ------------------------------------------------------------
 

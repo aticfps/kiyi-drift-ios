@@ -8,6 +8,7 @@ const Wild=preload("res://life/wild.gd")
 const Hunt=preload("res://life/hunt.gd")
 const Angling=preload("res://life/angling.gd")
 const Larder=preload("res://life/larder.gd")
+const Builds=preload("res://life/builds.gd")
 const Works=preload("res://life/works.gd")
 const Loot=preload("res://life/loot.gd")
 const Life=preload("res://life/life.gd")
@@ -303,8 +304,13 @@ func aim_at(p:Vector2,seconds:float,drag:=true):
 func bow():
 	stand(field,3.3)
 	s.bag=[Items.make("stick",4),Items.make("cord",8),Items.make("stone_knife"),Items.make("flint",2),Items.make("stone"),Items.make("feather",3)]
+	var at=Builds.cell_of(s.here())
+	var desk=Vector3i(at.x,at.y,Builds.STAND)
+	s.builds.pieces[desk]={"kind":"bench","at":desk,"n":2,"hp":1.,"daub":0,"level":s.builds.level_at(desk),"open":false,"turn":0,"day":s.time}
+	s.builds.touch(desk)
 	var made=[by.make(g,h,"Yay yont"),by.make(g,h,"3 ok yont"),by.make(g,h,"3 oka tüy bağla")]
-	t.test(not made.has(false) and s.has("bow") and Items.count(s.bag,"fletched")==3 and not s.has("feather"),"bow, shafts and fletching are made by hand: %s"%[made])
+	t.test(not made.has(false) and s.has("bow") and Items.count(s.bag,"fletched")==3 and not s.has("feather"),"bow, shafts and fletching are made at the bench: %s"%[made])
+	s.builds.clear()
 	stand(field,3.3)
 	by.press(h,8,h.life_screen.arm_button().get_center())
 	t.test(s.hunt.arm=="bow" and s.works.in_hand()=="bow0" and h.life_screen.at_ready(),"the bow is taken in hand")

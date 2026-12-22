@@ -28,6 +28,7 @@ void vertex(){
 }
 void fragment(){
 	if(!IN_SHADOW_PASS && opened(pos,FRAGCOORD.xy,UV.x==1.||UV.x==2.?-1.7:open_from))discard;
+	if(!IN_SHADOW_PASS && open_from>.5 && UV.x!=4. && close_by(pos,FRAGCOORD.xy))discard;
 	vec3 c=COLOR.rgb;
 	float kind=UV.x;
 	if(cleared_at.z>0. && kind>3.5 && kind<4.5){
