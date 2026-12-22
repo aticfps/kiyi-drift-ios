@@ -899,7 +899,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 120 ms
+map    PASS a sheet of coast is drawn the same twice, 112 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.016
 map    PASS and roads are on it
@@ -917,8 +917,8 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 70 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 48 squares
-map    PASS far from a tower, less at night: 260, 62, 28 m
+map    PASS a new survivor knows nothing but the place he woke at: 28 squares
+map    PASS far from a tower, less at night: 260, 48, 22 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1193,3 +1193,63 @@ arsenal PASS and gives it back
 arsenal PASS milk counts too
 arsenal PASS after a fall he is who he was, a little fed
 arsenal PASS guns and body are kept in the save
+living PASS there is a bear, the biggest of them
+living PASS a bear is nobody's livestock
+living PASS every kind knows the dead: []
+living PASS bears are rare: 68 of 2763
+living PASS deer run from one of the dead
+living PASS and get well away from it
+living PASS then they calm down: ["alert", "alert", "alert"]
+living PASS without the dead they graze on
+living PASS one of the dead goes after a lame sheep
+living PASS and brings it down, after 9 s
+living PASS a rabbit is too quick for it
+living PASS he is nearer: the hen is let be
+living PASS what lies there draws them, after 9 s
+living PASS they eat of it: 12 of 16 pieces of meat left
+living PASS with its head in there it does not see him
+living PASS in the end only bones are left
+living PASS and it leaves them
+living PASS a boar runs one of the dead over
+living PASS a bear strikes it dead
+living PASS a pack goes after a deer
+living PASS and pulls down a weak one, after 6 s
+living PASS then they eat
+living PASS and do not think of him
+living PASS who comes near their kill has them to deal with
+living PASS a sound deer mostly gets away: 0 of 10 caught
+living PASS one of the dead beats on the pen
+living PASS the sheep keeps to the far side of it
+living PASS a mere fence gives way to three of them in the end, after 240 s: [1.0, 1.0, 1.0, 0.0]
+living PASS a closed fence keeps wolves from the flock
+living PASS a lake deep enough to swim in
+living PASS he swims
+living PASS one of the dead follows into the deep: 1.6 m
+living PASS on the bottom, not on the water
+living PASS and gets hold of a swimmer from below, after 6 s
+living PASS where it is deeper than its arms are long it cannot
+living PASS with nobody to follow it wades out again: 1.0 m
+living PASS those who are after nobody keep to the shallows
+living PASS a bear is about in summer
+living PASS and asleep in winter
+living PASS it eats the meat off the rack, in 22 s
+living PASS too near a bear is bad: 7 of 10 times, health down to 0.73
+living PASS wolves jump a fence
+living PASS a palisade they only scratch
+living PASS and it stands
+living PASS a house to be in
+living PASS he is inside
+living PASS through an open door wolves come in, after 2 s
+living PASS and not through the walls
+living PASS at a shut one they scratch
+living PASS it holds
+living PASS a bear breaks it down, after 26 s
+living PASS and comes in
+living PASS the smell of meat brings a bear to the door at night
+living PASS a boar has moved into a house, the door ajar
+living PASS it stands on the floor
+living PASS he hears it before he sees it
+living PASS driven out, it finds the door
+living PASS each house is looked at once
+living PASS half eaten, it is saved
+living PASS thirty dead and twenty animals are no burden

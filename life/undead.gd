@@ -19,6 +19,8 @@ const SHEET:=36
 const BODIES:=70
 const REACH:=.92
 const AROUND:=22
+# How far out from the shore they follow, metres.
+const DEEP:=42.
 enum {WALKER,LIMPER,RUNNER}
 # m/s: wandering and after someone. hp in good blows of an axe.
 const KIND:=[{"slow":.55,"fast":1.28,"hp":1.,"walk":"drag","hunt":"reach"},{"slow":.42,"fast":.95,"hp":.85,"walk":"limp","hunt":"claw"},{"slow":.62,"fast":3.2,"hp":1.1,"walk":"drag","hunt":"run"}]
@@ -49,6 +51,7 @@ var last_reach:=0.
 var moan:=5.
 var warned:=0.
 var rests:=0.
+var warned_wet:=0.
 # Those who hold him, and those who are after him.
 var holding:=0
 var chasing:=0
@@ -181,7 +184,7 @@ func add(c:Vector2i,n:int):
 func rise(p:Vector2,kind:int,who:int)->Dictionary:
 	var z={"p":p,"was":p,"yaw":dice.randf()*TAU,"aim":0.,"look":who%Husk.LOOKS.size(),"who":who,"kind":kind,"hp":KIND[kind].hp,"gore":0.,
 		"wary":0.,"vault":[],"clip":"idle","t":dice.randf(),"row":0,"from":0.,"fade":1.,"mood":"idle","heat":0.,"goal":p,"think":dice.randf()*.4,"wait":dice.randf()*8.,"pace":0.,
-		"size":dice.randf_range(.93,1.05),"home":Vector2i.ZERO,"floor":-1,"low":false,"y":L.y(p),"y_at":p,"side":1. if dice.randf()<.5 else -1.,"stuck":0.,"turn":0.,"stay":0.,
+		"size":dice.randf_range(.93,1.05),"home":Vector2i.ZERO,"floor":-1,"low":false,"y":L.y(p),"y_at":p,"side":1. if dice.randf()<.5 else -1.,"stuck":0.,"prey":null,"meal":null,"turn":0.,"stay":0.,
 		"climb":[],"hits":0,"bored":0.,"sees":false,"held":false,"what":[]}
 	z.aim=z.yaw
 	list.append(z)
@@ -371,7 +374,7 @@ func survey(p:Vector2):
 		if life.house.replaces(o):continue
 		stop(o)
 		if entries.has(o):walls[Vector2i(floori(o.x),floori(o.y))]=true
-	for o in life.builds.discs(p):stop(o)
+	for o in life.builds.discs_within(p,46.):stop(o)
 	for k in life.builds.pieces:
 		if k.z>1:continue
 		var q=life.builds.pieces[k]
@@ -395,7 +398,9 @@ func blocked(z:Dictionary,p:Vector2)->bool:
 	if house.ready_ and house.hits_on(0,p,.22):return true
 	for o in stops.get(Vector2i((p*.5).floor()),[]):
 		if p.distance_squared_to(Vector2(o.x,o.y))<(o.z+.24)*(o.z+.24):return true
-	return L.drive_dist(p)<-7.
+	var out=L.drive_dist(p)
+	# After somebody they walk on along the bottom; the others keep to the shallows.
+	return out<-7. and (z.get("heat",0.)<=0. and out<L.drive_dist(z.p) or out<-DEEP)
 
 # A clear line between two points outside, or in one storey.
 func clear_between(a:Vector2,b:Vector2,floor_:int)->bool:
@@ -431,6 +436,8 @@ func ways(dt:float):
 		if z.heat<=0.:continue
 		if z.floor>=0:floors[z.floor]=true
 		elif z.p.distance_to(life.here())<AROUND*1.35:after=true
+	if life.wild.ties.tracking:after=true
+	if life.wild.ties.indoors_:floors[0]=true
 	plan_in=.5 if after or not floors.is_empty() else .25
 	if after:solve("out",outside())
 	if life.house.ready_:
@@ -518,7 +525,7 @@ func foot(floor_:int,up:bool)->Vector2:
 
 func sees(z:Dictionary,p:Vector2,d:float)->bool:
 	var house=life.house
-	if life.hidden() and not life.driving() or life.swimming:return false
+	if life.hidden() and not life.driving():return false
 	var peep=house.inside and z.floor<0 and house.floor_==0
 	if house.inside:
 		if z.floor!=house.floor_ and not peep:return false
@@ -532,6 +539,9 @@ func sees(z:Dictionary,p:Vector2,d:float)->bool:
 	if life.low:far*=.46*(1.-.35*life.skills.share("sneak"))*(.8 if game.walker.going<.15 else 1.)
 	else:far*=.62 if game.walker.going<1.1 and not life.driving() else 1.
 	far*=1.-.35*life.canopy
+	# A head on the water, and one that has its own in a carcass.
+	if life.swimming:far*=.6
+	if z.clip=="feed":far*=.6
 	# Into a dark room nobody sees far.
 	if peep and not (lamp or life.power.lamp_near(p,7.)):far=minf(far,9.)
 	# From behind only very near.
@@ -574,6 +584,8 @@ func mind(z:Dictionary,p:Vector2):
 		else:z.wary=maxf(0.,z.wary-.09)
 	# Somebody else is nearer than he.
 	z.prey=life.folk.prey(z.p,15.) if z.floor<0 and not life.folk.list.is_empty() else null
+	if z.prey==null and z.bored<=0.:z.prey=life.wild.ties.prey(z)
+	z.meal=life.wild.ties.carcass(z.p,18.) if z.heat<=0. and z.prey==null and z.floor<0 and not z.has("march") else null
 	if z.prey!=null and d<z.prey.p.distance_to(z.p)*1.3 and z.sees:z.prey=null
 	if z.sees:
 		z.wary=1.
@@ -594,7 +606,7 @@ func mind(z:Dictionary,p:Vector2):
 		z.bored-=.3
 		return
 	var loud=life.wild.loudness()*(1. if z.floor<0==(not life.house.inside) else .45)
-	if life.over=="" and not life.swimming and d<loud*.8:
+	if life.over=="" and d<loud*(.8 if not life.swimming else .5):
 		z.heat=maxf(z.heat,10.)
 		z.goal=p if d<6. else p+Vector2.from_angle(dice.randf()*TAU)*d*.12
 		return
@@ -611,6 +623,7 @@ func step(dt:float):
 	clock+=dt
 	called=maxf(0.,called-dt)
 	rests-=dt
+	warned_wet-=dt
 	var p=life.here()
 	look-=dt
 	if look<=0.:
@@ -628,7 +641,7 @@ func step(dt:float):
 	holding=0
 	chasing=0
 	stealing(dt,p)
-	if not list.is_empty():ways(dt)
+	if not list.is_empty() or life.wild.ties.tracking:ways(dt)
 	var frame=Engine.get_physics_frames() if not at_once else int(clock*60.)
 	var crowd_={}
 	for i in list.size():
@@ -742,6 +755,7 @@ func go(z:Dictionary,dt:float,p:Vector2):
 			beat(z,dt)
 			return
 	if z.get("prey")!=null and maul(z,dt):return
+	if z.get("meal")!=null and z.heat<=0. and feed(z,dt):return
 	var d=z.p.distance_to(p)
 	var same=level(z)
 	if z.heat>0. and same and life.over=="" and d<REACH and (z.sees or d<.7):
@@ -772,6 +786,13 @@ func go(z:Dictionary,dt:float,p:Vector2):
 			way=Vector2.from_angle(z.turn)
 			speed=k.slow*quick(z)
 	if z.low:speed=minf(speed,.32)
+	var deep=wet(z)
+	if deep>.3:
+		speed*=1.-.62*smoothstep(.3,1.7,deep)
+		# Nothing to go after any more: out of the water again.
+		if z.heat<=0. and deep>1.05:
+			way=L.shore_normal(z.p)
+			speed=.5
 	if way==Vector2.ZERO:speed=0.
 	z.pace=move_toward(z.pace,speed,dt*(3. if speed>z.pace else 5.))
 	if way!=Vector2.ZERO:
@@ -802,7 +823,7 @@ func go(z:Dictionary,dt:float,p:Vector2):
 # After somebody else. False when there is nobody any more.
 func maul(z:Dictionary,dt:float)->bool:
 	var v=z.prey
-	if v.gone:
+	if v.get("gone",false):
 		z.prey=null
 		return false
 	var k=KIND[z.kind]
@@ -810,13 +831,15 @@ func maul(z:Dictionary,dt:float)->bool:
 	var d=to.length()
 	z.aim=Vector2.UP.angle_to(to)
 	z.yaw=lerp_angle(z.yaw,z.aim,1.-exp(-dt*3.2))
+	if d<REACH+.5 and not life.builds.pieces.is_empty() and pen_between(z,v.p):return true
 	if d<REACH:
 		z.pace=0.
 		play(z,"grab")
 		z.t=fposmod(z.t+dt/1.25,1.)
 		if z.stay<=0.:
 			z.stay=1.25
-			life.folk.bitten(v)
+			if v.has("neck"):life.wild.ties.mauled(v,dice.randf_range(.16,.32),"zombiler parçaladı")
+			else:life.folk.bitten(v)
 		return true
 	z.pace=move_toward(z.pace,k.fast*quick(z) if not z.low else .32,dt*3.)
 	var step_=to/d
@@ -825,6 +848,9 @@ func maul(z:Dictionary,dt:float)->bool:
 		step_=step_.rotated(1.25*z.side)
 	var moved=slide(z,step_*z.pace*dt)
 	if moved<z.pace*dt*.3 and z.stuck<=0.:
+		if d<9. and not life.builds.pieces.is_empty():
+			# A pen between them: it goes for the fence.
+			if pen_between(z,z.p+step_*1.2):return true
 		z.stuck=dice.randf_range(.5,1.1)
 		z.side=-z.side
 	var clip="crawl" if z.low else k.hunt
@@ -833,9 +859,70 @@ func maul(z:Dictionary,dt:float)->bool:
 	settle_floor(z)
 	return true
 
+# Sets about the built piece between it and a point, if there is one.
+func pen_between(z:Dictionary,to:Vector2)->bool:
+	var piece=between(z.p,z.p+(to-z.p)/1.6)
+	if piece==null or life.builds.pieces[piece].open:return false
+	z.mood="bang"
+	z.stay=1.25
+	z.what=["piece",piece]
+	z.heat=maxf(z.heat,7.)
+	z.goal=to
+	z.aim=Vector2.UP.angle_to(to-z.p)
+	play(z,"bang")
+	return true
+
+# Down on its knees at what lies there. False when there is nothing left.
+func feed(z:Dictionary,dt:float)->bool:
+	var c=z.meal
+	if not life.wild.ties.fresh(c) or not life.wild.dead.has(c):
+		z.meal=null
+		return false
+	var to=c.p-z.p
+	var d=to.length()
+	z.aim=Vector2.UP.angle_to(to)
+	z.yaw=lerp_angle(z.yaw,z.aim,1.-exp(-dt*3.2))
+	if d<.62+life.wild.Beasts.WHAT[c.kind].body.y*c.size:
+		z.pace=0.
+		play(z,"feed")
+		z.t=fposmod(z.t+dt/1.6,1.)
+		life.wild.ties.eat(c,dt)
+		return true
+	z.pace=move_toward(z.pace,KIND[z.kind].slow*1.5*quick(z) if not z.low else .32,dt*3.)
+	var way=to/d
+	if z.stuck>0.:
+		z.stuck-=dt
+		way=way.rotated(1.25*z.side)
+	var moved=slide(z,way*z.pace*dt)
+	if moved<z.pace*dt*.3 and z.stuck<=0.:
+		z.stuck=dice.randf_range(.5,1.1)
+		z.side=-z.side
+	var clip="crawl" if z.low else KIND[z.kind].walk
+	if z.clip!=clip:play(z,clip)
+	z.t=fposmod(z.t+moved/Husk.STRIDE[clip]/z.size,1.)
+	settle_floor(z)
+	return true
+
+# How deep in water it stands; on ice not at all.
+func wet(z:Dictionary)->float:
+	if z.floor>=0:return 0.
+	var deep=life.depth_at(z.p)
+	return 0. if deep>0. and life.frozen(z.p) else deep
+
+# Thrown over by a boar or a bear.
+func swiped(z:Dictionary,harm:float,way:Vector2):
+	z.hp-=harm
+	z.gore=minf(.98,maxf(z.gore,.35)+harm*.35)
+	life.wild.spill(z.p+way*.4,.8)
+	game.fx.play_sound("thud",.5*(1.-smoothstep(5.,45.,z.p.distance_to(life.here()))),.8)
+	if z.hp<=0.:fell(z,way)
+	else:topple(z,way)
+
 func level(z:Dictionary)->bool:
 	if life.up_high() or life.hidden() and not life.driving():return false
 	if life.driving():return false
+	# Below a swimmer it reaches him as long as it stands no deeper than its arms are long.
+	if life.swimming and wet(z)>2.15:return false
 	return z.floor==(life.house.floor_ if life.house.inside else -1)
 
 # Moves as far as it can, along a wall if need be. Returns how far.
@@ -864,8 +951,11 @@ func settle_floor(z:Dictionary):
 		if house.ready_:z.y=house.s.y+Plans.level(house.s,z.floor)
 	elif z.p.distance_squared_to(z.y_at)>.05:
 		z.y=L.y(z.p)
-		var deep=life.depth_at(z.p)
-		if deep>0.:z.y-=minf(1.1,deep)
+		var deep=wet(z)
+		if deep>0.:z.y-=minf(2.4,deep)
+		if deep>1.3 and z.heat>0. and warned_wet<=0. and z.p.distance_to(life.here())<30.:
+			warned_wet=600.
+			life.say("Suya giriyorlar! Dipten yürüyüp peşinden gelirler",7.)
 		z.y_at=z.p
 
 func tally(key:Vector2i,f:int,n:int):
@@ -1060,7 +1150,11 @@ func hold(z:Dictionary,dt:float,p:Vector2):
 	if d>.72:slide(z,(p-z.p)/d*dt*.9)
 	if z.stay<=0.:
 		z.stay=1.25
-		if d<1.15 and z.held:life.fight.bitten(z)
+		if d<1.15 and z.held:
+			life.fight.bitten(z)
+			if life.swimming:
+				life.body.breath=maxf(0.,life.body.breath-.16)
+				life.say("Ayağından aşağı çekiyor! Uzaklaş",4.)
 		z.held=d<1.15
 
 # Beats on whatever keeps it out.

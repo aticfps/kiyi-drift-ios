@@ -457,11 +457,15 @@ func parts(c:Dictionary)->Array:
 	var w=Beasts.WHAT[c.kind]
 	var out=[]
 	var k=smoothstep(.4,1.,c.size)
+	var eaten=c.get("eaten",0.)
 	var lots=[["meat",w.meat],["fat",w.fat],["bone",w.bone],["hide" if w.kg>20. else "pelt",w.hide],["feather",w.feather]]
 	if w.meat==0 or c.kind==Beasts.DUCK:lots.append(["small_meat",3 if c.kind==Beasts.HEN else 1])
 	for l in lots:
 		if l[1]<=0 or c.kind==Beasts.DUCK and l[0]=="meat":continue
 		var n=maxi(1,roundi(l[1]*k))
+		if l[0]!="bone":
+			n=ceili(n*(1.-eaten)-.2)
+			if n<=0:continue
 		var item=Items.make(l[0],n)
 		if Items.DEF[l[0]].has("days"):item.born=c.day
 		out.append(item)
@@ -495,7 +499,7 @@ func offers(p:Vector2)->Array:
 	var c=life.wild.carcass_at(p)
 	if c!=null:
 		var edge=life.works.power("knife")
-		if edge>0.:out.append(life.offer("skin","YÜZ","%s, %s"%[Beasts.WHAT[c.kind].name,life.works.words(skin_hours(c,edge))],c))
+		if edge>0.:out.append(life.offer("skin","YÜZ","%s%s, %s"%[Beasts.WHAT[c.kind].name,"" if c.get("eaten",0.)<.12 else (", yarısı yenmiş" if c.eaten<.8 else ", kemik kalmış"),life.works.words(skin_hours(c,edge))],c))
 		else:out.append(life.offer("tell","YÜZ","Bıçak gerek","Yüzmek için bıçak gerek"))
 	var t=trap_at(p)
 	if t!=null:

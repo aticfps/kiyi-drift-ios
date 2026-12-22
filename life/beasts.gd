@@ -11,6 +11,7 @@ const DUCK:=5
 # Ran off from the villages; life/stock.gd keeps those that are caught.
 const SHEEP:=6
 const HEN:=7
+const BEAR:=8
 # herd: how many together. walk, run: m/s. see, hear: how far a person is noticed in the
 # open by day, and how much of the noise. active: hours it is on its legs, the rest it lies.
 # hp: arrows it takes. body: half length and half width to hit. high: middle of the trunk.
@@ -23,7 +24,12 @@ const WHAT:=[
 	{"name":"Keklik","track":"Üç parmaklı iz","herd":[3,7],"walk":.7,"run":11.,"see":15.,"hear":1.,"nose":0.,"active":[[5.,20.]],"hp":.12,"body":Vector2(.17,.1),"high":.18,"kg":.5,"meat":0,"bone":0,"hide":0,"fat":0,"feather":5,"hours":.12,"print":.1,"col":"8a7a68"},
 	{"name":"Yaban ördeği","track":"Perdeli iz","herd":[2,7],"walk":.5,"run":14.,"see":30.,"hear":1.,"nose":0.,"active":[[4.,21.]],"hp":.14,"body":Vector2(.22,.11),"high":.2,"kg":1.1,"meat":1,"bone":0,"hide":0,"fat":0,"feather":6,"hours":.18,"print":.11,"col":"7a6a55"},
 	{"name":"Koyun","track":"Küçük çatal iz","herd":[2,5],"walk":1.,"run":5.6,"see":9.,"hear":.35,"nose":0.,"active":[[5.,21.]],"hp":.8,"body":Vector2(.5,.24),"high":.62,"kg":52.,"meat":16,"bone":3,"hide":1,"fat":2,"feather":0,"hours":1.3,"print":.16,"col":"efe0c0"},
-	{"name":"Tavuk","track":"Üç parmaklı iz","herd":[2,6],"walk":.6,"run":3.9,"see":4.5,"hear":.25,"nose":0.,"active":[[5.,21.5]],"hp":.12,"body":Vector2(.2,.12),"high":.24,"kg":1.9,"meat":0,"bone":0,"hide":0,"fat":0,"feather":6,"hours":.15,"print":.1,"col":"a5683c"}]
+	{"name":"Tavuk","track":"Üç parmaklı iz","herd":[2,6],"walk":.6,"run":3.9,"see":4.5,"hear":.25,"nose":0.,"active":[[5.,21.5]],"hp":.12,"body":Vector2(.2,.12),"high":.24,"kg":1.9,"meat":0,"bone":0,"hide":0,"fat":0,"feather":6,"hours":.15,"print":.1,"col":"a5683c"},
+	{"name":"Ayı","track":"Geniş pençe izi","herd":[1,1],"walk":1.1,"run":9.4,"see":30.,"hear":1.1,"nose":1.5,"active":[[4.,10.],[17.,24.],[0.,1.5]],"hp":2.7,"body":Vector2(.85,.38),"high":.82,"kg":170.,"meat":38,"bone":6,"hide":4,"fat":14,"feather":0,"hours":3.2,"print":.3,"col":"4d3526"}]
+
+# Those that once belonged to somebody.
+static func tame(kind:int)->bool:
+	return kind==SHEEP or kind==HEN
 
 static func flies(kind:int)->bool:
 	return kind==PARTRIDGE or kind==DUCK
@@ -150,6 +156,20 @@ static func body(kind:int,male:=false)->Dictionary:
 			ear(b,.055,.92,-.58,Vector3(.012,.115,.0),.036,coat.darkened(.15))
 			legs(b,.09,-.3,.38,.6,.33,[.05,.03,.02],coat.lerp(pale,.35),Color("3a322b"))
 			return {"mesh":b.mesh(),"high":Vector3(.6,.33,.7),"along":Vector3(-.3,.38,-.38),"graze":1.05,"reach":.62}
+		BEAR:
+			# High shoulders, a broad low head and hardly any tail.
+			var pale=Color("6e523c")
+			hull(b,[[.84,.86,.1,.12],[.84,.74,.27,.28],[.84,.4,.35,.36],[.86,.02,.36,.37],[.94,-.32,.34,.39],[.92,-.56,.27,.33],[.88,-.7,.19,.25]],pale,coat,9)
+			b.tag=Vector2(8.,0.)
+			b.rod(Vector3(0,.95,.84),Vector3(0,.84,.95),.055,coat.darkened(.1),5,.03)
+			b.tag=Vector2(1.,0.)
+			hull(b,[[.92,-.54,.24,.29],[.94,-.74,.2,.23],[.95,-.86,.165,.18]],pale,coat,8)
+			hull(b,[[.98,-.8,.15,.155],[.97,-.94,.165,.16],[.93,-1.06,.115,.11],[.89,-1.2,.075,.075],[.88,-1.25,.06,.06]],Color("8a6b50"),coat.lightened(.04),8)
+			b.box(Vector3(0,.915,-1.26),Vector3(.07,.05,.03),Color("15110f"))
+			eyes(b,.105,1.03,-1.04,.028)
+			for s in [-1.,1.]:b.rod(Vector3(s*.115,1.09,-.88),Vector3(s*.14,1.17,-.87),.05,coat.darkened(.12),6,.035)
+			legs(b,.2,-.44,.56,.72,.36,[.135,.09,.075],coat.darkened(.1),Color("1a1412"))
+			return {"mesh":b.mesh(),"high":Vector3(.72,.36,.92),"along":Vector3(-.44,.56,-.6),"graze":.75,"reach":.48}
 		SHEEP:
 			# A thick fleece on thin dark legs; the ram's horns curl round.
 			var face=Color("4a3b33")
@@ -262,6 +282,9 @@ static func track(kind:int):
 			for s in [-1.,1.]:dot.call(s*.035,-.05,.014,.045)
 			dot.call(.0,.05,.011,.02)
 			dot.call(.012,.12,.011,.02)
+		BEAR:
+			dot.call(0.,.05,.055,.07)
+			for q in 5:dot.call(-.056+.028*q,-.055-.012*(2-absi(q-2)),.012,.02)
 		WOLF:
 			dot.call(0.,.02,.028,.022)
 			for q in [[-.034,-.02],[-.013,-.045],[.013,-.045],[.034,-.02]]:dot.call(q[0],q[1],.011,.018)

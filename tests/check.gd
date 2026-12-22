@@ -79,7 +79,7 @@ func start_on(sim,pts:PackedVector2Array,at:=2):
 
 # --- Run ------------------------------------------------------------------------------
 
-# PART=world, game, sky, life, wild, undead, farm, craft, map, person, folk, events, garage or arsenal runs one part, so that they can run at the same time.
+# PART=world, game, sky, life, wild, undead, farm, craft, map, person, folk, events, garage, arsenal or living runs one part, so that they can run at the same time.
 func run():
 	var part=OS.get_environment("PART")
 	# Only tests/undead.gd wants the dead to interfere.
@@ -89,10 +89,12 @@ func run():
 	# Fires that start by themselves, helicopters and the great horde: tests/events.gd.
 	load("res://life/blaze.gd").share=0.
 	load("res://life/events.gd").share=0.
+	# Animals that moved into houses: tests/living.gd.
+	load("res://life/ties.gd").share=0.
 	if part in ["","world"]:world_part()
 	if part in ["","game"]:await game_part(true,false)
 	if part in ["","sky"]:await game_part(false,true)
-	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal"]:
+	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living"]:
 		if not part in ["",name]:continue
 		# A script that does not load would leave the run hanging.
 		var set=load("res://tests/%s.gd"%name)

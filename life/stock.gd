@@ -296,6 +296,7 @@ static func title(a:Dictionary,taken:=false)->String:
 	return ("Koçunu" if taken else "Koçun") if a.male else ("Koyununu" if taken else "Koyunun")
 
 func lose(a:Dictionary,text:String,there:bool):
+	a.gone=true
 	list.erase(a)
 	if there:life.wild.lay(a.kind,a.male,a.p,a.yaw,a.size)
 	tell(text,a.p)
@@ -333,6 +334,7 @@ func step(dt:float):
 		if not a.yard.is_empty() and a.yard.shut and not a.led and not a.yard.has.has(Builds.cell_of(a.p)):
 			a.p=from
 			a.goal=from
+			a.speed=0.
 	chatter-=dt
 	if chatter<=0.:speak(p)
 
@@ -364,6 +366,15 @@ func mind(a:Dictionary,p:Vector2):
 			a.mood="follow"
 			a.goal=p
 			return
+	# One of the dead or a wolf: as far off as the fence lets it.
+	var foe=life.wild.ties.dread(a)
+	if foe==null:foe=life.wild.ties.hunter(a)
+	if foe!=null:
+		if a.mood!="flee" and a.p.distance_to(p)<40. and life.dice.randf()<.6:game.fx.play_sound("cluck" if a.kind==HEN else "bleat",.4,1.25)
+		a.mood="flee"
+		a.off=foe.p
+		return
+	a.off=null
 	a.mood="calm"
 	if a.kind==HEN:
 		if a.hidden:
@@ -406,7 +417,7 @@ func speak(p:Vector2):
 	for a in list:
 		if not a.hidden and a.p.distance_to(p)<22.:near.append(a)
 	for c in life.wild.herds.values():
-		if c.kind>=SHEEP:
+		if Beasts.tame(c.kind):
 			for a in c.list:
 				if a.p.distance_to(p)<26.:near.append(a)
 	var cock=list.filter(func(a):return a.kind==HEN and a.male and adult(a) and a.p.distance_to(p)<90.)
@@ -433,7 +444,7 @@ func lure_for(kind:int)->String:
 func stray(p:Vector2,reach:float)->Array:
 	var out=[]
 	for h in life.wild.herds.values():
-		if h.kind<SHEEP:continue
+		if not Beasts.tame(h.kind):continue
 		for a in h.list:
 			if a.p.distance_to(p)<reach:
 				reach=a.p.distance_to(p)
@@ -588,6 +599,7 @@ func lure(kind:int):
 
 func slay(a:Dictionary):
 	if not list.has(a):return
+	a.gone=true
 	list.erase(a)
 	if a.led:life.gain(Items.make("cord"))
 	life.wild.lay(a.kind,a.male,a.p,a.yaw,a.size)

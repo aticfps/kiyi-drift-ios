@@ -751,12 +751,15 @@ var solid_at:=Vector2(1e9,1e9)
 var solid_version:=-1
 func discs(p:Vector2)->Array:
 	if solid_version==version and solid_at.distance_squared_to(p)<9.:return solid
-	solid=[]
 	solid_at=p
 	solid_version=version
-	var out=solid
+	solid=discs_within(p,20.)
+	return solid
+
+func discs_within(p:Vector2,far:float)->Array:
+	var out=[]
 	for key in pieces:
-		if middle(key).distance_squared_to(p)>400.:continue
+		if middle(key).distance_squared_to(p)>far*far:continue
 		var q=pieces[key]
 		var s=key.z
 		if s<=ACROSS:

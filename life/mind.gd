@@ -77,7 +77,7 @@ func danger()->float:
 		if life.folk.hostile(z):sum+=.6*smoothstep(26.,3.,z.p.distance_to(p))
 	for k in life.wild.herds:
 		for a in life.wild.herds[k].list:
-			if a.mood in ["charge","bite","stalk"]:sum+=(.6 if a.mood!="stalk" else .25)*smoothstep(26.,3.,a.p.distance_to(p))
+			if a.mood in ["charge","bite","stalk","claw"]:sum+=(.6 if a.mood!="stalk" else .25)*smoothstep(26.,3.,a.p.distance_to(p))
 	var hot=life.blaze.nearest(p,20.)
 	if not hot.is_empty():sum+=.5*smoothstep(20.,2.,hot[1])
 	if life.driving():sum*=.4

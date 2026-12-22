@@ -3,6 +3,7 @@ extends Node3D
 # their tracks lie where they really went. Close by they come alive: graze, look up, smell
 # the wind, run, bleed; boars charge and hungry wolves follow at night.
 const L=preload("res://world/land.gd")
+const Ties=preload("res://life/ties.gd")
 const Beasts=preload("res://life/beasts.gd")
 const Batch=preload("res://world/batch.gd")
 const CELL:=190.
@@ -21,6 +22,8 @@ const SEXED:=[0,2,5,6,7]
 
 var life
 var game
+# Animals and the dead among themselves, and at the door.
+var ties=Ties.new()
 # Cells looked at: Vector2i -> {} or {"kind","n","points","seed"}. Follows from the place.
 var plans={}
 # Vector2i -> [how many are gone, day of the last].
@@ -50,6 +53,7 @@ var howl:=60.
 func setup(to):
 	life=to
 	game=to.game
+	ties.setup(to,self)
 	dice.seed=11
 	var shader=preload("res://life/beast.gdshader")
 	for kind in Beasts.WHAT.size():
@@ -108,6 +112,7 @@ func clear():
 	dead=[]
 	blood=[]
 	din=0.
+	ties.clear()
 	printed=Vector2(1e9,1e9)
 	cool()
 
@@ -156,6 +161,7 @@ static func draw_up(cell:Vector2i)->Dictionary:
 		if roll<0.:
 			kind=k
 			break
+	if kind<0 and roll<.02*s[3]*(1.-s[4])+.035*s[9]:kind=Beasts.BEAR
 	if not town.is_empty() and room<(60. if kind in [Beasts.RABBIT,Beasts.PARTRIDGE,Beasts.DUCK] else 220.):
 		# What ran off from the villages stays near them; nothing lives in a city.
 		kind=-1
@@ -189,6 +195,8 @@ static func pick(plan_:Dictionary,k:int)->int:
 
 func left(cell:Vector2i,plan_:Dictionary)->int:
 	var t=thinned.get(cell)
+	# Bears sleep through the winter.
+	if plan_.kind==Beasts.BEAR and game.climate.season()==2:return 0
 	return plan_.n if t==null or life.time-t[1]>REGROWN else maxi(0,plan_.n-t[0])
 
 func is_shy(cell:Vector2i)->bool:
@@ -221,6 +229,12 @@ func look_ahead(p:Vector2):
 func gather(p:Vector2):
 	for c in herds.keys():
 		var h=herds[c]
+		if h.list.any(func(a):return a.get("floor",-1)==0 and (not life.house.ready_ or life.house.key_of(life.house.s)!=a.home_)):
+			# The house it is in was left behind.
+			if h.has("den"):ties.dens.erase(h.den)
+			for a in h.list:a.gone=true
+			herds.erase(c)
+			continue
 		var near=1e9
 		for a in h.list:near=minf(near,a.p.distance_to(p))
 		if h.list.is_empty() or near>(LEAVE if not h.list.any(func(a):return a.bleed>0.) else 260.):
@@ -228,6 +242,7 @@ func gather(p:Vector2):
 			# A bleeding one that got away dies somewhere out there.
 			for a in h.list:
 				if a.bleed>.02:thin(c)
+				a.gone=true
 			herds.erase(c)
 	if life.haste>30.:return
 	for c in cells(p,WAKE+80.):
@@ -261,7 +276,7 @@ func beast(kind:int,p:Vector2,seed:int)->Dictionary:
 	var young=r.randf()<.22
 	return {"kind":kind,"p":p,"was":p,"yaw":r.randf()*TAU,"aim":r.randf()*TAU,"speed":0.,"phase":r.randf(),"gait":0.,"neck":0.,"lie":0.,"fear":0.,"mood":"calm",
 		"wait":r.randf()*4.,"goal":p,"hp":Beasts.WHAT[kind].hp*(.6 if young else 1.),"bleed":0.,"lost":0.,"size":r.randf_range(.62,.76) if young else r.randf_range(.93,1.08),
-		"male":not young and r.randf()<.4,"tone":r.randf_range(.88,1.1),"y":L.y(p),"y_at":p,"air":0.,"gore":0.,"think":r.randf()*.2,"zig":0.,"bite":0.}
+		"male":not young and r.randf()<.4,"tone":r.randf_range(.88,1.1),"y":L.y(p),"y_at":p,"air":0.,"gore":0.,"think":r.randf()*.2,"zig":0.,"bite":0.,"floor":-1,"leap":[],"foe":null,"off":null,"tries":0}
 
 func thin(cell:Vector2i):
 	var t=thinned.get(cell,[0,0.])
@@ -320,9 +335,14 @@ func step(dt:float):
 	if look<=0.:
 		look=.5
 		gather(p)
+		ties.den()
+		ties.overheard(p)
 		tracks(p)
+		if life.haste<=30. and herds.values().any(func(h):return h.list.any(func(a):return a.p.distance_squared_to(p)<1600.)):life.undead.survey(p)
 	look_ahead(p)
 	howl-=dt
+	ties.tracking=false
+	ties.indoors_=false
 	if life.haste>30.:return
 	for c in herds.keys():
 		var h=herds[c]
@@ -330,7 +350,8 @@ func step(dt:float):
 			h.seen=h.list[0].p if not h.list.is_empty() else p
 			h.version=game.scene.version
 			h.solids=game.scene.solids_near(h.seen,30.)
-		pack_mind(h,p,dt)
+		if h.kind==Beasts.BEAR:ties.bear(h,p,dt)
+		else:pack_mind(h,p,dt)
 		for a in h.list.duplicate():
 			a.think-=dt
 			if a.think<=0.:
@@ -344,7 +365,8 @@ func mind(h:Dictionary,a:Dictionary,p:Vector2):
 	var d=a.p.distance_to(p)
 	a.wait-=.2
 	if a.mood in ["charge","bite"]:return
-	if kind>=Beasts.SHEEP and life.stock.luring>0. and a.p.distance_to(life.stock.bait)<20. and game.walker.going<2.9:
+	if ties.mind(h,a,p):return
+	if Beasts.tame(kind) and life.stock.luring>0. and a.p.distance_to(life.stock.bait)<20. and game.walker.going<2.9:
 		# Grain on the ground makes up for a lot.
 		a.fear=0.
 		a.mood="calm"
@@ -362,10 +384,12 @@ func mind(h:Dictionary,a:Dictionary,p:Vector2):
 		a.goal=a.p+(a.p-p).normalized()*30.
 		return
 	# A boar that is cornered or hurt comes at him.
-	if kind==Beasts.BOAR and d<6.5 and a.fear>.5 and a.size>.8 and not life.hidden() and dice.randf()<.35:
+	var fierce=kind in [Beasts.BOAR,Beasts.BEAR] and d<(6.5 if kind==Beasts.BOAR else 9.) or kind==Beasts.WOLF and a.get("floor",-1)==0 and d<4.
+	if fierce and a.fear>.5 and a.size>.8 and not life.hidden() and dice.randf()<(.35 if kind!=Beasts.BEAR else .8):
 		a.mood="charge"
 		a.wait=3.
-		game.fx.play_sound("rustle",.6,.6)
+		if kind==Beasts.BOAR:game.fx.play_sound("rustle",.6,.6)
+		else:game.fx.play_sound("growl",.8,.55 if kind==Beasts.BEAR else 1.)
 		return
 	if a.fear>=1.:
 		alarm(h,a,p)
@@ -385,11 +409,14 @@ func mind(h:Dictionary,a:Dictionary,p:Vector2):
 	if L.dist(a.goal)<(-6. if kind==Beasts.DUCK else 1.):a.goal=a.p
 
 # One bolts and the others with it.
-func alarm(h:Dictionary,from:Dictionary,p:Vector2):
-	h.scared=true
+# p: what from. by_beast: from one of the dead or a wolf, and they come back soon.
+func alarm(h:Dictionary,from:Dictionary,p:Vector2,by_beast:=false):
+	if not by_beast:h.scared=true
+	var him=p.distance_to(life.here())<3. or p.distance_to(from.p)<.5
 	for a in h.list:
 		if a.mood=="flee":continue
 		a.mood="flee"
+		a.off=null if him else p
 		a.wait=6.
 		a.fear=1.5
 		a.zig=dice.randf()*TAU
@@ -401,10 +428,13 @@ func alarm(h:Dictionary,from:Dictionary,p:Vector2):
 # cold, when he bleeds or runs; fire keeps them off.
 func pack_mind(h:Dictionary,p:Vector2,dt:float):
 	if h.kind!=Beasts.WOLF or h.list.is_empty():return
+	if ties.pack(h,p,dt):return
 	var close=1e9
 	for a in h.list:close=minf(close,a.p.distance_to(p))
 	var dark=game.lights.dark>.55
-	var safe=life.hidden() or life.house.inside or life.up_high() or life.over!=""
+	var safe=not ties.in_reach()
+	# Walls about him: they take longer over it.
+	var shut=ties.shut_in()
 	var hungry=1.+1.2*smoothstep(6.,-6.,game.climate.air)
 	if h.scared:return
 	if safe or not dark and life.body.bleeding<=0. and h.bold<=0.:
@@ -418,7 +448,7 @@ func pack_mind(h:Dictionary,p:Vector2,dt:float):
 			if life.body.asleep:life.wake("Kurt ulumasıyla uyandın")
 		return
 	var guard=ward(p)
-	h.bold+=dt*(.008*hungry+.03*smoothstep(0.,.3,life.body.bleeding)+(.03 if game.walker.going>3. else 0.)+(.02 if life.body.asleep else 0.)-(.05 if guard>0. else 0.))
+	h.bold+=dt*(.45 if shut else 1.)*(.008*hungry+.03*smoothstep(0.,.3,life.body.bleeding)+(.03 if game.walker.going>3. else 0.)+(.02 if life.body.asleep else 0.)-(.05 if guard>0. else 0.))
 	h.bold=clampf(h.bold,.02,1.4)
 	if howl<=0. and h.bold<.8:
 		howl=dice.randf_range(18.,40.)
@@ -429,16 +459,17 @@ func pack_mind(h:Dictionary,p:Vector2,dt:float):
 		h.scared=true
 		return
 	var circle=maxf(lerpf(26.,9.,minf(1.,h.bold)),guard)
+	if life.house.inside:circle=maxf(circle,Vector2(life.house.s.w,life.house.s.d).length()*.5+2.5)
 	var charging=h.list.any(func(a):return a.mood=="charge")
 	for i in h.list.size():
 		var a=h.list[i]
-		if a.mood in ["charge","bite","flee"]:continue
+		if a.mood in ["charge","bite","flee","claw"]:continue
 		a.mood="stalk"
 		var turn=clock*.13*(1. if h.plan.seed%2 else -1.)+i*TAU/h.list.size()
-		a.goal=p+Vector2.from_angle(turn)*circle
+		a.goal=p+Vector2.from_angle(turn)*(circle if a.get("floor",-1)<0 else 2.6)
 		if h.bold>=1. and not charging and guard<=0. and a.bite<=0. and a.p.distance_to(p)<circle+5.:
 			a.mood="charge"
-			a.wait=5.
+			a.wait=5. if not shut else 14.
 			charging=true
 			game.fx.play_sound("growl",.6)
 		a.bite=maxf(0.,a.bite-dt)
@@ -457,6 +488,9 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 	var p=life.here()
 	var hurt=1.-.72*clampf(a.lost*1.5,0.,1.)
 	var pace=0.
+	if not a.get("leap",[]).is_empty():
+		ties.leaping(a,dt)
+		return
 	var to=a.goal-a.p
 	match a.mood:
 		"calm":
@@ -479,13 +513,19 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 			a.lie=move_toward(a.lie,0.,dt*4.)
 			a.neck=move_toward(a.neck,.3,dt*3.)
 			var away=a.p-p
+			if a.get("off")!=null:
+				# From what frightened it, and not into his arms either.
+				away=(a.p-a.off).normalized()+away.normalized()*(1.-smoothstep(8.,28.,away.length()))
 			var course=Vector2.UP.angle_to(away)
 			if a.kind==Beasts.RABBIT:course+=.9*sin(clock*3.1+a.zig)
 			elif a.kind!=Beasts.DEER:course+=.35*sin(clock*1.1+a.zig)
 			else:course+=.3*sin(a.zig)
+			if a.get("floor",-1)==0:
+				var out=ties.way_out(a)
+				if out!=Vector2.ZERO:course=Vector2.UP.angle_to(out)
 			a.aim=course
-			pace=w.run*hurt*(1. if a.size>.8 else .9)
-			if a.p.distance_to(p)>120.:pace*=.4
+			pace=w.run*hurt*(1. if a.get("floor",-1)<0 else .4)*(1. if a.size>.8 else .9)
+			if a.p.distance_to(p)>120. and a.get("off")==null:pace*=.4
 		"stalk":
 			a.lie=0.
 			a.neck=move_toward(a.neck,-.3,dt*2.)
@@ -496,16 +536,57 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 		"charge":
 			a.lie=0.
 			a.neck=move_toward(a.neck,-.25,dt*3.)
-			a.aim=Vector2.UP.angle_to(p-a.p)
+			var foe=a.get("foe")
+			if foe!=null and (foe.hp<=0. or foe.mood=="down" or a.wait<=0.):
+				a.foe=null
+				a.mood="alert"
+				a.wait=1.
+				return
+			var mark=p if foe==null else foe.p
+			var d=a.p.distance_to(mark)
+			var way=mark-a.p
 			pace=w.run*hurt
+			if foe==null and ties.parted(a):
+				way=ties.course(h,a,p)
+				if a.mood=="claw" or not a.leap.is_empty():return
+				pace*=.42 if d<9. or a.get("floor",-1)==0 else .8
+				if way==Vector2.ZERO:pace=0.
+				a.wait+=dt*.6
+			if way!=Vector2.ZERO:a.aim=Vector2.UP.angle_to(way)
 			a.wait-=dt
-			if a.p.distance_to(p)<1.15+w.body.x*.4:
+			if d<1.15+w.body.x*.4 and (foe!=null or not life.house.inside or a.get("floor",-1)==0):
 				strike(h,a)
 				pace=0.
-			elif a.wait<=0. or life.hidden() or life.up_high() or a.kind==Beasts.WOLF and ward(p)>0.:
-				a.mood="flee" if a.kind==Beasts.BOAR else "stalk"
+			elif a.wait<=0. or not ties.in_reach() or a.kind==Beasts.WOLF and ward(p)>0.:
+				a.mood="flee" if a.kind!=Beasts.WOLF else "stalk"
+				a.off=null
 				a.wait=3.
 				h.bold=minf(h.bold,.6)
+		"claw":
+			a.lie=0.
+			ties.clawing(h,a,dt)
+		"hunt":
+			var q=h.get("after")
+			if q==null:a.mood="calm"
+			else:
+				a.lie=0.
+				a.neck=move_toward(a.neck,-.1,dt*3.)
+				a.aim=Vector2.UP.angle_to(q.p-a.p)
+				a.bite=maxf(0.,a.bite-dt)
+				var d=a.p.distance_to(q.p)
+				pace=w.run*hurt*(1.04 if a.size>.8 else .9) if d<38. else 4.5
+				if d<1.1+Beasts.WHAT[q.kind].body.x*.6:
+					pace=minf(pace,q.speed)
+					if a.bite<=0.:
+						a.bite=.9
+						ties.mauled(q,.34,"kurt kaptı")
+		"eat":
+			a.lie=0.
+			if to.length()>.5:
+				a.aim=Vector2.UP.angle_to(to)
+				pace=w.walk*(2.6 if to.length()>4. else 1.)
+				a.neck=move_toward(a.neck,.1,dt*2.)
+			else:a.neck=move_toward(a.neck,-.8-.12*sin(clock*5.+a.phase*6.),dt*1.6)
 		"bite":
 			# Jumps back after it.
 			a.bite-=dt
@@ -513,6 +594,11 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 			pace=w.run*.7
 			if a.bite<=0.:
 				a.mood="stalk" if a.kind==Beasts.WOLF else "flee"
+				a.off=null
+				if a.kind==Beasts.BEAR and dice.randf()<.55:
+					a.mood="charge"
+					a.wait=4.
+					return
 				a.bite=dice.randf_range(3.,6.)
 				a.wait=5.
 	a.yaw=lerp_angle(a.yaw,a.aim,1.-exp(-dt*(3. if a.mood=="calm" else 9.)))
@@ -525,7 +611,9 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 		var next=a.p+way*a.speed*dt
 		if a.air<=.6:
 			var r=w.body.y*a.size+.05
-			for o in h.solids:
+			var grid=ties.mapped(a)
+			if grid:next=ties.slide(a,next,r)
+			for o in (h.solids if not grid else []):
 				var q=Vector2(o.x,o.y)
 				var off=next-q
 				var reach=o.z+r
@@ -535,6 +623,7 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 				a.yaw=a.aim
 				next=a.p
 		a.p=next
+		if life.house.ready_ and not a.has("hard"):ties.settle(a)
 	var cover=a.p.distance_to(a.was)
 	# A stride grows with the pace.
 	var long=w.body.x*a.size*lerpf(1.7,4.4,smoothstep(w.walk*1.5,w.run*.7,a.speed))
@@ -544,12 +633,20 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 	else:
 		a.phase=fposmod(a.phase+cover/long,1.)
 		a.gait=clampf(a.speed/w.walk,0.,1.) if a.speed<w.walk*1.6 else lerpf(1.,2.,smoothstep(w.walk*1.6,w.run*.6,a.speed))
-	if a.p.distance_squared_to(a.y_at)>.6:
+	if a.get("floor",-1)<0 and a.p.distance_squared_to(a.y_at)>.6:
 		a.y=L.y(a.p)
 		a.y_at=a.p
 
 # Tusks or teeth.
 func strike(h:Dictionary,a:Dictionary):
+	var foe=a.get("foe")
+	if foe!=null:
+		# One of the dead in its way.
+		a.foe=null
+		a.mood="alert"
+		a.wait=1.2
+		life.undead.swiped(foe,.45 if a.kind==Beasts.BOAR else 1.3,(foe.p-a.p).normalized())
+		return
 	a.mood="bite"
 	a.bite=.9
 	if life.over!="":return
@@ -558,6 +655,12 @@ func strike(h:Dictionary,a:Dictionary):
 		body.hurt("leg_l" if dice.randf()<.5 else "leg_r","deep" if dice.randf()<.45 else "bruise",.55)
 		body.health-=.07
 		life.say("Domuz bacağına daldı",5.)
+	elif a.kind==Beasts.BEAR:
+		body.hurt(["arm_l","arm_r","chest"][dice.randi_range(0,2)],"deep",.9)
+		if dice.randf()<.5:body.hurt("chest","bruise",.7)
+		body.health-=.15
+		life.tear_at("chest",.2)
+		life.say("Ayı pençe attı! Uzaklaş ya da bir yere kapan",6.)
 	else:
 		var place=["leg_l","leg_r","arm_l","arm_r"][dice.randi_range(0,3)]
 		# A thick coat takes some of it.
@@ -567,7 +670,7 @@ func strike(h:Dictionary,a:Dictionary):
 		life.say("Kurt ısırdı! Ateş uzak tutar",5.)
 	if body.asleep:life.wake()
 	life.stop()
-	game.fx.play_sound("growl" if a.kind==Beasts.WOLF else "crush",.7)
+	game.fx.play_sound("growl" if a.kind!=Beasts.BOAR else "crush",.7,1. if a.kind!=Beasts.BEAR else .55)
 
 func bleed(h:Dictionary,a:Dictionary,dt:float):
 	var before=a.lost
@@ -585,8 +688,10 @@ func spill(p:Vector2,size:float):
 
 func fell(h:Dictionary,a:Dictionary):
 	h.list.erase(a)
+	a.gone=true
 	thin(h.cell)
-	lay(a.kind,a.male,a.p,a.yaw,a.size)
+	var c=lay(a.kind,a.male,a.p,a.yaw,a.size)
+	if a.get("floor",-1)==0:c.y=snappedf(a.y,.01)
 	spill(a.p,1.8)
 
 func lay(kind:int,male:bool,p:Vector2,yaw:float,size:float,snare:=false)->Dictionary:
@@ -605,7 +710,7 @@ func wound(h:Dictionary,a:Dictionary,power:float,off:float)->String:
 	spill(a.p,1.4)
 	if a.kind==Beasts.WOLF:h.bold=0.
 	if a.hp<=0.:
-		if a.kind in [Beasts.DEER,Beasts.BOAR,Beasts.WOLF] and a.hp>-.35:
+		if a.kind in [Beasts.DEER,Beasts.BOAR,Beasts.WOLF,Beasts.BEAR] and a.hp>-.35:
 			# Hit well, it still runs a little.
 			a.bleed=maxf(a.bleed,.3)
 			alarm(h,a,life.here())
@@ -616,7 +721,7 @@ func wound(h:Dictionary,a:Dictionary,power:float,off:float)->String:
 	a.bleed=maxf(a.bleed,(.014+.085*harm/w.hp)*(1.2-off))
 	if a.kind==Beasts.WOLF:
 		alarm(h,a,life.here())
-	elif a.kind==Beasts.BOAR and dice.randf()<.55 and a.p.distance_to(life.here())<22.:
+	elif a.kind in [Beasts.BOAR,Beasts.BEAR] and dice.randf()<(.55 if a.kind==Beasts.BOAR else .8) and a.p.distance_to(life.here())<22.:
 		a.mood="charge"
 		a.wait=4.
 	else:alarm(h,a,life.here())
@@ -701,7 +806,7 @@ func run_over():
 			if kg>20.:
 				life.jolted(clampf(v/45.,0.,.5))
 				sim.damage=minf(1.,sim.damage+.0004*kg*v/12.)
-			life.say("%s çarptın"%{Beasts.DEER:"Geyiğe",Beasts.RABBIT:"Tavşana",Beasts.BOAR:"Domuza",Beasts.WOLF:"Kurda",Beasts.PARTRIDGE:"Kekliğe",Beasts.DUCK:"Ördeğe",Beasts.SHEEP:"Koyuna",Beasts.HEN:"Tavuğa"}[a.kind],5.)
+			life.say("%s çarptın"%{Beasts.DEER:"Geyiğe",Beasts.RABBIT:"Tavşana",Beasts.BOAR:"Domuza",Beasts.WOLF:"Kurda",Beasts.PARTRIDGE:"Kekliğe",Beasts.DUCK:"Ördeğe",Beasts.SHEEP:"Koyuna",Beasts.HEN:"Tavuğa",Beasts.BEAR:"Ayıya"}[a.kind],5.)
 
 # --- Reading the ground -----------------------------------------------------------------
 
@@ -836,7 +941,7 @@ func draw(_dt:float):
 		var w=Beasts.WHAT[c.kind]
 		# On its side.
 		var basis=Basis(Vector3.UP,-c.yaw)*Basis(Vector3.BACK,PI*.5)
-		put(k,counts[k],Transform3D(basis.scaled(Vector3.ONE*c.size),L.xyz(c.p,w.body.y*c.size*.8)-basis*Vector3(0,w.high*c.size,0)*Vector3(1,1,1)),Color(1,1,1,.7),Color(0,0,.1,-1))
+		put(k,counts[k],Transform3D(basis.scaled(Vector3.ONE*c.size),L.xyz(c.p,w.body.y*c.size*.8)-basis*Vector3(0,w.high*c.size,0)*Vector3(1,1,1)+Vector3(0,c.y-L.y(c.p) if c.has("y") else 0.,0)),Color(1,1,1,.7+1.6*c.get("eaten",0.)),Color(0,0,.1,-1))
 		counts[k]+=1
 	for k in sheets.size():
 		if sheets[k]!=null:sheets[k].visible_instance_count=counts[k]
