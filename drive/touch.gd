@@ -13,6 +13,7 @@ var stick_id=-1
 var sprint=false
 var game
 var life_screen=preload("res://life/screen.gd").new()
+var chart=preload("res://drive/chart.gd").new()
 # When the saved survivor is, for the menu; empty without one.
 var waiting:=""
 # Asked once whether the living one shall be given up.
@@ -36,6 +37,8 @@ func _ready():
 	font.base_font=ThemeDB.fallback_font
 	font.variation_embolden=.6
 	life_screen.setup(self,game.life)
+	add_child(chart)
+	chart.setup(self)
 
 func reset_input():
 	fingers.clear()
@@ -96,6 +99,7 @@ func at(p):
 	if mode=="drive":
 		if p.distance_to(Vector2(83,43))<=27:return "pause"
 		if lights_rect().grow(4).has_point(p):return "lights"
+		if chart.hit(p):return "map"
 		if game.can_walk() and exit_rect().has_point(p):return "leave"
 		if game.life.on and key_rect().has_point(p):return "key"
 		for k in positions():
@@ -119,6 +123,10 @@ func at(p):
 func _input(e):
 	if e is InputEventKey:
 		if e.pressed and not e.echo:
+			if mode=="map":
+				if e.keycode in [KEY_ESCAPE,KEY_M,KEY_ENTER]:action.emit("play")
+				return
+			if e.keycode==KEY_M and mode in ["drive","foot"]:action.emit("map")
 			if e.keycode==KEY_ESCAPE and mode in ["drive","foot","pause"]:action.emit("play" if mode=="pause" else "pause")
 			if mode=="foot" and e.keycode in [KEY_E,KEY_ENTER] and game.walker.can_board():action.emit("board")
 			if mode=="drive" and e.keycode==KEY_R and game.life.on:action.emit("key")
@@ -137,7 +145,14 @@ func _input(e):
 		drag=true
 	elif e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:down=e.pressed
 	elif e is InputEventMouseMotion:drag=true
+	elif e is InputEventMouseButton and e.pressed and mode=="map" and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		chart.zoom_to(chart.zoom*(1.2 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else 1./1.2),e.position)
+		queue_redraw()
+		return
 	else:return
+	if mode=="map":
+		chart.touch(id,e.position,down,drag)
+		return
 	if mode=="foot":
 		foot_input(id,e.position,down,drag)
 		return
@@ -432,6 +447,14 @@ func draw_mark(what:String,c:Vector2,col:Color):
 
 func _draw():
 	if not game:return
+	chart.wanted=false
+	face()
+	if chart.visible!=chart.wanted:chart.visible=chart.wanted
+
+func face():
+	if mode=="map":
+		chart.full()
+		return
 	draw_rain()
 	draw_snow()
 	if mode=="foot":
@@ -482,6 +505,7 @@ func _draw():
 			for i in rows.size():label(Vector2(size.x-376,size.y-26-(rows.size()-1-i)*17),rows[i],11,WHITE if i==rows.size()-1 else GOLD)
 		return
 	draw_plate()
+	chart.mini()
 	var state=game.lights.state
 	var lamps=lights_rect()
 	draw_lamp(lamps,state>0,2.4 if state==1 else 0.,GOLD if state!=2 else Color("8fc4ff"))
@@ -575,6 +599,9 @@ func foot_input(id,p,down,dragged):
 		if p.distance_to(Vector2(83,43))<30:
 			action.emit("pause")
 			return
+		if chart.hit(p):
+			action.emit("map")
+			return
 		if game.has_lamp() and torch_rect().grow(4).has_point(p):
 			action.emit("torch")
 			return
@@ -597,12 +624,15 @@ func foot_draw():
 	draw_plate()
 	if game.has_lamp():draw_lamp(torch_rect(),game.lights.torch)
 	draw_stick()
+	if not game.life.on or game.life.over=="" and not game.life.body.asleep:chart.mini()
 	if game.life.on:
 		life_screen.draw()
 		return
 	# Where the car waits, once it is out of sight.
 	var point=c.unproject_position(game.L.xyz(a.car_pos,1.4))
 	var clamped=point.clamp(Vector2(80,104),size-Vector2(80,80))
+	# Keep clear of the map.
+	if clamped.x<190. and clamped.y<240.:clamped.x=190.
 	if point!=clamped and not a.can_board():
 		var way=(point-size*.5).normalized()
 		disc(clamped,20)

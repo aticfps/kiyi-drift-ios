@@ -10,6 +10,9 @@ var weather=preload("res://world/weather.gd").new()
 # The free drive's own date while the snow mode runs on another.
 var kept_time:=.35
 var kept_felled={}
+# What the free drive has seen of the world; a survivor has a map of his own.
+var kept_atlas=preload("res://drive/atlas.gd").new()
+var look_wait:=0.
 # Snow settled on the car, 0..1.
 var car_snow=0.
 var camera=Camera3D.new()
@@ -259,6 +262,9 @@ func here()->Vector2:
 	if life.on:return life.here()
 	return walker.hero.p if walker.active else sim.p
 
+func atlas():
+	return life.atlas if life.on else kept_atlas
+
 func has_lamp()->bool:
 	return not life.on or life.has("flashlight")
 
@@ -370,6 +376,10 @@ func _physics_process(dt):
 		if hud and hud.mode=="home":birds.tick(dt,sim.p)
 		return
 	advance(dt)
+	look_wait-=dt
+	if look_wait<=0. and hud!=null:
+		look_wait=.3
+		atlas().look(self)
 	scene.settlement.tick(dt)
 	fx.tick(dt)
 	stream()
@@ -533,6 +543,7 @@ func save_prefs():
 func write_world():
 	config.set_value("driver","time",kept_time)
 	config.set_value("world","felled",kept_felled)
+	config.set_value("world","map",kept_atlas.pack())
 
 func read_world():
 	# Builds before 17 stored a season and a five-minute day that began at sunrise.
@@ -540,6 +551,8 @@ func read_world():
 	kept_time=maxf(0.,float(config.get_value("driver","time",old)))
 	var down=config.get_value("world","felled",{})
 	if down is Dictionary:kept_felled=down
+	var map=config.get_value("world","map",{})
+	if map is Dictionary:kept_atlas.unpack(map)
 
 func sky(dt):
 	advance(dt)
@@ -811,6 +824,7 @@ func on_action(what:String):
 	if what=="key":
 		if life.driving():life.cars.turn_key()
 		return
+	if what=="map" and (paused or not hud.mode in ["drive","foot"] or life.on and (life.over!="" or life.body.asleep)):return
 	hud.reset_input()
 	if what=="restart" and walker.active:what="board"
 	match what:
@@ -846,6 +860,14 @@ func on_action(what:String):
 			paused=true
 			hud.mode="pause"
 			if not walker.active:inspect_car()
+			life.save()
+			save_prefs()
+		"map":
+			paused=true
+			hud.mode="map"
+			atlas().look(self)
+			hud.chart.open()
+			# The app may be put away while he reads.
 			life.save()
 			save_prefs()
 		"play":

@@ -79,7 +79,7 @@ func start_on(sim,pts:PackedVector2Array,at:=2):
 
 # --- Run ------------------------------------------------------------------------------
 
-# PART=world, game, sky, life, wild, undead, farm or craft runs one part, so that they can run at the same time.
+# PART=world, game, sky, life, wild, undead, farm, craft or map runs one part, so that they can run at the same time.
 func run():
 	var part=OS.get_environment("PART")
 	# Only tests/undead.gd wants the dead to interfere.
@@ -87,7 +87,7 @@ func run():
 	if part in ["","world"]:world_part()
 	if part in ["","game"]:await game_part(true,false)
 	if part in ["","sky"]:await game_part(false,true)
-	for name in ["life","wild","undead","farm","craft"]:
+	for name in ["life","wild","undead","farm","craft","map"]:
 		if not part in ["",name]:continue
 		# A script that does not load would leave the run hanging.
 		var set=load("res://tests/%s.gd"%name)
@@ -898,7 +898,7 @@ func budget_tests(g):
 func controls_tests(g,h):
 	# No button lies on another, on the road or on foot.
 	var u=h.life_screen
-	var road=[h.PLATE,h.lights_rect(),h.key_rect(),h.exit_rect(),Rect2(h.gauge_at()-Vector2(46,46),Vector2(92,92))]
+	var road=[h.PLATE,h.lights_rect(),h.key_rect(),h.exit_rect(),Rect2(h.gauge_at()-Vector2(46,46),Vector2(92,92)),Rect2(h.chart.AT-Vector2(48,48),Vector2(96,96))]
 	for k in h.positions():road.append(Rect2(h.positions()[k]-Vector2(39,50 if k=="gas" else (29 if k=="brake" else 37)),Vector2(78,100 if k=="gas" else (58 if k=="brake" else 74))))
 	var walk=[h.PLATE,h.torch_rect(),u.bag_button(),u.make_button(),u.arm_button(),Rect2(u.main_button()-Vector2(46,46),Vector2(92,92)),Rect2(u.shove_at()-Vector2(32,32),Vector2(64,64)),u.side_button(0),u.side_button(1),u.side_button(2),u.sign_at(6),u.sign_at(0)]
 	var clear=true

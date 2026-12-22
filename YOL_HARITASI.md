@@ -97,6 +97,10 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 
 - Sepi, kömür, çömlek fırını ve demirci ocağı; yaklaşık 75 yeni eşya; giysi yırtılması ve yama, alet bileme; şifalı otlar ve ilk yardım; mobilya sökme; tahta ve tuğla duvar; mum ve kandil; yeni silahlar ve teneke alarm.
 
+## Güncelleme 13 — Harita (yapıldı, telefonda henüz denenmedi)
+
+- Küçük harita, dokununca tam ekran harita, gezilmeyen yerde sis, kendi yerlerinin işaretleri.
+
 Yol haritasının yazılı maddeleri bitti. Sıradaki iş telefonda denemek ve dengeyi oynayarak ayarlamak; yeni içerik için oyuncuyla yeni bir liste çıkarılmalı.
 
 ## İstek nereye gitti

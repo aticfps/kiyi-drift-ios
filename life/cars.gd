@@ -564,6 +564,7 @@ func board(c:Dictionary):
 		load_sim(c)
 		stand(game.car,c)
 	driving=c
+	c.mine=true
 	since=0.
 	from=c.p
 	key_wait=0.

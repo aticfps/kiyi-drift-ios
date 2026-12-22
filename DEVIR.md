@@ -5,11 +5,11 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18 TestFlight’ta aktif.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 821 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 861 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
-- **Yalnız çalışma dalında, main'de ve TestFlight'ta değil:** Güncelleme 12 (malzeme ve eşya çeşidi, aşağıda).
+- **Yalnız çalışma dalında, main'de ve TestFlight'ta değil:** Güncelleme 12 (malzeme ve eşya çeşidi) ve Güncelleme 13 (harita), aşağıda.
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 17'nin içinde ayrıca:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
@@ -18,7 +18,20 @@
 
 1. **Build 18'in telefonda denenmesi.** Oyuncudan ilk dakikanın "en uzun" değerini (Build 16'da 231 ms) ve sık ormanda, gece zombili şehir merkezinde ve fırtınada kare sürelerini iste. Ayak seslerini, bina diplerini ve yeni HUD'u da sor.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
-3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–12 bitti; yazılı liste tükendi. Sıradaki iş telefonda denemek, dengeyi oynayarak ayarlamak ve oyuncuyla yeni bir liste çıkarmak.
+3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–13 bitti; yazılı liste tükendi. Sıradaki iş telefonda denemek, dengeyi oynayarak ayarlamak ve oyuncuyla yeni bir liste çıkarmak.
+
+### Güncelleme 13 — Harita
+
+Oyuncunun isteği (22 Aralık 2026): minimap; basınca tam ekran harita; gezilen yerler görünsün, diğer yerler sisli kalsın. Aynı mesajda kararı: ölünce çanta düştüğü yerde kalır.
+
+- **Bilgi (`drive/atlas.gd`):** dünya 512 m'lik paftalara, her pafta 32×32 kareye (16 m) bölünür; görülen kare bir bit. Kayda yalnız bitler, görülen binalar ve bir işaret girer (100 km'lik yol 90 KB'nin altında). Hayatta kalan karakterin haritası kendi kaydında (`life.atlas`, kayıtta `map`), serbest ve karda sürüşünki `driver.cfg` içinde (`game.kept_atlas`). Karakter ölünce harita kalır, yeni karakterde sıfırlanır.
+- **Görüş (`sight`):** yayan 62 m, arabada 90 m, kulede 260 m, evde 14 m; gece, fırtınada, karda ve sık ormanda kısalır.
+- **Pafta (`Atlas.draw`):** 256×256 piksel, tohumdan, iş parçacığında çizilir (masaüstünde ortalama 31 ms): kıyı, orman, tarla, bozkır, bataklık, dağ gölgesi, yollar. Görülen binalar sonradan `stamp` ile basılır.
+- **Ekran (`drive/chart.gd`, `chart.gdshader`):** solda yuvarlak küçük harita, sayfaların ve düğmelerin arkasında. Dokununca (`M` tuşu) `hud.mode="map"`: oyun durur ve kaydedilir. Sürükle, iki parmakla ya da +/− ile yakınlaş (1–14 m/nokta), dokunarak işaret koy, ortala düğmesi. Harita, bakılan yönle aynı durur; K kuzeyi gösterir.
+- **İşaretler:** ev (sedir), barınak, bindiğin arabalar (`car.mine`, bu sürümden sonra binilenler), tuzak, yanan ateş, düşürdüğün çanta, kendi işaretin. Uzakta olanlar küçük haritanın kenarında yön gösterir.
+- **Eski kayıt:** haritası olmayan kayıtta yapı, barınak, araba ve çanta çevresi açılır (`life.remember`).
+- **Testler (`tests/map.gd`, `PART=map`):** 40 kontrol.
+- **Ölçüm (masaüstü):** küçük harita işlemcide kare başına ortanca 0,1 ms, en uzun 3,1 ms (yeni pafta ya da bina gelince); sürüşte kare p95 2,1–2,4 ms, en uzun 5,1 ms; parmak izi değişmedi. Sis gölgelendiricisinin telefondaki ekran kartı yükü ölçülmedi. **Telefonda denenmedi.**
 
 ### Güncelleme 12 — Malzeme ve eşya çeşidi
 

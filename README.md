@@ -12,6 +12,8 @@ Hikâye modu ve Dereköy çatışması kaldırıldı, çünkü elle çizilmiş h
 
 Bir tam gün 60 dakika, bir mevsim 8 gündür. Yazın hiçbir yerde kar olmaz, kışın her yere yağar ve dağda daha çok birikir. Kış geceleri uzun, yaz geceleri kısadır; gece zifiri karanlıktır, yalnız farlar ve el feneri aydınlatır. Şiddetli fırtınadan önce hava sararır ve rüzgâr hamleleri başlar; fırtına görüşü kapatır, arabayı ve yayayı iter, ağaç ve direk devirir. Duraklatma ekranındaki **+6 saat**, **Mevsim** ve **Fırtına** düğmeleri zamanı ileri alır. Evlerde darbe noktasına yakın yüzey parçaları kırılır. Direkler ve fidanlar çarpışma yönüne göre devrilir, odun yığınları dağılır.
 
+Solda yuvarlak bir harita durur; dokununca bütün ekranı kaplar ve oyun bekler. Gezdiğin yerler görünür, gerisi sis altındadır. Haritaya dokunarak işaret koyabilirsin. `drive/atlas.gd` neyin görüldüğünü tutar ve paftaları tohumdan çizer, `drive/chart.gd` gösterir. Her karakterin ve serbest sürüşün haritası ayrıdır.
+
 ## Hayatta kalma
 
 - Karakter kendi tarihinde, kendi kaydıyla yaşar (`user://life.save`); serbest sürüşün tarihine ve ağaçlarına karışmaz. Oyun dakikada bir, uyanınca, arka plana geçince ve çıkarken kaydeder. Ölünce karakter gitmez: ertesi sabah halsiz ama becerileri ve kıyafetiyle kendi yatağında, barınağında ya da düştüğü yerin yakınında uyanır; çantası düştüğü yerde kalır ve yönü ekranda yazar. Menüdeki **YENİ** ile baştan biri başlatılabilir.

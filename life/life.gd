@@ -90,6 +90,8 @@ var felled={}
 var at:=Vector2.ZERO
 # Inside something: {"kind","p","at"}, "at" being where to step out.
 var home={}
+# What he has seen of the world (drive/atlas.gd).
+var atlas=preload("res://drive/atlas.gd").new()
 # What is being done: {"do","text","secs","left","arg"}.
 var doing={}
 var resting:=false
@@ -288,6 +290,7 @@ func create():
 		time=ceilf(time)+START
 	lives+=1
 	over=""
+	atlas.clear()
 	home={}
 	began=snappedf(time,.0001)
 	body=Body.new(dice.randi())
@@ -439,7 +442,7 @@ func pack()->Dictionary:
 	return {"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"home":home,"body":body.pack(),"bag":bag,
 		"fires":fires.list,"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,"wick":wick,
-		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"story":story.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"floor":house.floor_ if house.inside else -1}
+		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"story":story.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"floor":house.floor_ if house.inside else -1}
 
 func unpack(from:Dictionary):
 	time=from.time
@@ -474,8 +477,15 @@ func unpack(from:Dictionary):
 	skills.unpack(from.get("skills",{}))
 	story.unpack(from.get("story",{}))
 	fell=from.get("fell",Vector2.INF)
+	atlas.unpack(from.get("map",{}))
+	if not from.has("map"):remember()
 	numb=from.get("numb",0.)
 	upstairs=from.get("floor",-1)
+
+# A life from before there was a map still knows where its own things stand.
+func remember():
+	for p in shelters.list.map(func(q):return q.p)+builds.pieces.keys().map(func(k):return Builds.middle(k))+cars.list.map(func(c):return c.p)+[fell]:
+		if p!=Vector2.INF:atlas.reveal(p,45.)
 
 # The storey a loaded game goes on in, -1 for outdoors. Once the world around stands.
 var upstairs:=-1

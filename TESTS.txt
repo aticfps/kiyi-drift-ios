@@ -819,3 +819,43 @@ craft  PASS a till became 2 plank, 1 scrap, 4 nail
 craft  PASS and the room is drawn without it
 craft  PASS 2 more in a row are gone too
 craft  PASS and stay gone when he comes back
+map    PASS a round piece of land opens once
+map    PASS across four sheets, and the squares are counted: 45
+map    PASS the fog of two sheets fits together
+map    PASS only sheets that changed are drawn anew
+map    PASS a house lies on both sheets it touches, once
+map    PASS kept and read again
+map    PASS a broken map is an empty one
+map    PASS a hundred kilometres of road take 44 KB
+map    PASS a sheet of coast is drawn the same twice, 61 ms
+map    PASS water is where the water is: 0 wrong of 400
+map    PASS two sheets meet without a seam: 0.016
+map    PASS and roads are on it
+map    PASS the land round the car is known at once
+map    PASS driving opens more of it
+map    PASS a tap on the small map opens the big one, and the world waits
+map    PASS the car stands still meanwhile
+map    PASS he is in the middle
+map    PASS dragged along with the finger
+map    PASS two fingers zoom about the place between them
+map    PASS a tap sets a pin
+map    PASS it is taken off by a tap, or by its button
+map    PASS the buttons zoom as far as it goes
+map    PASS and back to himself
+map    PASS closed, the drive goes on
+map    PASS no button of the map covers another, and all keep clear of the notch
+map    PASS 70 houses of the town are on the map
+map    PASS a new survivor knows nothing but the place he woke at: 38 squares
+map    PASS far from a tower, less at night: 260, 56, 25 m
+map    PASS the survivor's map opens on foot
+map    PASS it lies as he sees the land
+map    PASS and his life was saved first
+map    PASS and he walks on
+map    PASS the small map covers no button and no panel
+map    PASS his bed, his car, his bag and the pin are on it: ["home", "car", "bag", "pin"]
+map    PASS the map is part of the save
+map    PASS a save from before knows where his things are
+map    PASS he keeps it when he comes round
+map    PASS another one starts with an empty map
+map    PASS and the free drive's own stays as it was
+map    PASS no map in his sleep
