@@ -534,6 +534,7 @@ life   PASS the menu offers to go on
 life   PASS the free drive keeps its own date and trees
 life   PASS the free drive has its car
 life   PASS a life goes on exactly where it stopped
+life   PASS the save of every minute is written by a worker and is whole
 life   PASS a damaged save falls back to the one before
 life   PASS dying leaves the bag where he fell
 life   PASS the same one comes round in the same world
@@ -643,15 +644,15 @@ undead PASS a noise turns it around
 undead PASS a shot brings 1 of 8 from 200 m off
 undead PASS they arrive when the time has passed
 undead PASS it walks up to him in 9.6 s
-undead PASS it takes hold and bites: 33 wounds in 5 x 10 s
-undead PASS thick clothes keep some teeth out: 18 against 33
-undead PASS he outwalks the slow one, not the quick one: 9.8 and 2.1 m
+undead PASS it takes hold and bites: 48 wounds in 5 x 10 s
+undead PASS thick clothes keep some teeth out: 17 against 48
+undead PASS he outwalks the slow one, not the quick one: 10.6 and 1.2 m
 undead PASS he does not go on resting while one comes
 undead PASS nobody falls asleep with one near
 undead PASS held, he hardly gets away
 undead PASS the button pushes it off
 undead PASS he is free
-undead PASS now and then one goes down: 14 of 40
+undead PASS now and then one goes down: 12 of 40
 undead PASS one that lies can be trodden on
 undead PASS after 3 kicks it is over
 undead PASS an axe takes one or two blows, a stone knife four or so
@@ -661,18 +662,18 @@ undead PASS holding the button goes on striking till it falls
 undead PASS the body can be searched
 undead PASS and is, once
 undead PASS a club is whittled
-undead PASS arrows bring one down: 3
+undead PASS arrows bring one down: 4
 undead PASS the pistol is loaded, shoots and kills
 undead PASS the shotgun is loaded, shoots and kills
 undead PASS aim, let go, and everyone hears it
 undead PASS they beat on what keeps them out
-undead PASS the weakest wall gives way, after 53 s
+undead PASS the weakest wall gives way, after 43 s
 undead PASS and they come through the gap
 undead PASS a house in the test town
 undead PASS who is in the house follows from the place: 0
 undead PASS somebody waits in every second or third home
 undead PASS he stands inside behind a shut door
-undead PASS the door holds two of them for 63 s
+undead PASS the door holds two of them for 64 s
 undead PASS then they are in the room
 undead PASS a broken door can be mended
 undead PASS and shuts again
@@ -705,11 +706,11 @@ undead PASS creeping past them teaches it
 undead PASS resting ends it
 undead PASS a car runs one down and feels it: 11.0 to 10.0 m/s
 undead PASS slowly it only knocks it over
-undead PASS they do not stand in one another: 0
+undead PASS they do not stand in one another: 4
 undead PASS the first ones have him
 undead PASS the save keeps them
 undead PASS every one of them is drawn: 61
-undead PASS five of them kill him in 7 s: Zombiler
+undead PASS five of them kill him in 9 s: Zombiler
 undead PASS the free drive is as it was
 farm   PASS skills climb in ten steps
 farm   PASS the sixth step takes 63% of the time
@@ -992,7 +993,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 486 ms
+map    PASS a sheet of coast is drawn the same twice, 541 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1010,8 +1011,8 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 80 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 16 squares
-map    PASS far from a tower, less at night: 260, 37, 22 m
+map    PASS a new survivor knows nothing but the place he woke at: 23 squares
+map    PASS far from a tower, less at night: 260, 45, 22 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1114,7 +1115,7 @@ folk   PASS struck, he drops it
 folk   PASS a caller comes: needy
 folk   PASS a caller comes: trader
 folk   PASS a caller comes: robbers
-folk   PASS one of the dead and one of the living meet: -0.36 1.05
+folk   PASS one of the dead and one of the living meet: -0.41 0.79
 folk   PASS what he was told is on the map, their fire is not
 folk   PASS their fire is not his
 folk   PASS what passed between them is kept
@@ -1176,7 +1177,7 @@ garage PASS a van is slower than a pickup, a pickup than a car
 garage PASS and so are their top speeds
 garage PASS a pickup loses less on soft ground
 garage PASS the car of the free drive goes as it always did
-garage PASS Araba is as large as it looks: 4.83 by 2.26 m, 1.63 high
+garage PASS Araba is as large as it looks: 4.85 by 2.26 m, 1.63 high
 garage PASS Araba stands on its own axles
 garage PASS and is solid from end to end
 garage PASS Kamyonet is as large as it looks: 5.27 by 2.36 m, 1.82 high
@@ -1215,10 +1216,23 @@ garage PASS what it catches on holds it and strains the rope
 garage PASS a worn rope tears
 garage PASS rope and kinds are kept
 garage PASS cars of old lives are still what they were
+garage PASS slow it only heaves, faster it goes over
+garage PASS on its side, on its roof or right round, farther the faster it was
+garage PASS it always comes to rest, and the roof costs metal
+garage PASS a tall van goes over where a low car does not
+garage PASS it lies there and the engine has stopped
+garage PASS on the ground, not in it
+garage PASS and does not start like that
+garage PASS how it lies is remembered
+garage PASS loaded again it still lies there, and only the boot can be opened
+garage PASS bare hands do not lift it
+garage PASS with a crowbar it is levered back onto its wheels
 garage PASS fog lamps on the car and the pickup, not on the van
 garage PASS with a switch of their own
 garage PASS the tyre that burst is the one to change
 garage PASS the free drive has its own car back
+garage PASS on its roof the button is there
+garage PASS and it stands again
 arsenal PASS biscuits alone lack both
 arsenal PASS meat alone lacks the vitamins
 arsenal PASS a little of each is enough
@@ -1298,7 +1312,7 @@ living PASS and get well away from it
 living PASS then they calm down: ["alert", "alert", "alert"]
 living PASS without the dead they graze on
 living PASS one of the dead goes after a lame sheep
-living PASS and brings it down, after 9 s
+living PASS and brings it down, after 10 s
 living PASS a rabbit is too quick for it
 living PASS he is nearer: the hen is let be
 living PASS what lies there draws them, after 9 s
@@ -1324,7 +1338,7 @@ living PASS one of the dead follows into the deep: 1.6 m
 living PASS on the bottom, not on the water
 living PASS and gets hold of a swimmer from below, after 6 s
 living PASS where it is deeper than its arms are long it cannot
-living PASS with nobody to follow it wades out again: 1.0 m
+living PASS with nobody to follow it wades out again: 0.0 m
 living PASS those who are after nobody keep to the shallows
 living PASS a bear is about in summer
 living PASS and asleep in winter
@@ -1371,7 +1385,7 @@ creative PASS down to the last one
 creative PASS coupe comes ready to drive
 creative PASS pickup comes ready to drive
 creative PASS van comes ready to drive
-creative PASS or with parts missing: Akü yok
+creative PASS or with parts missing: Akü marşa yetmez
 creative PASS the one beside him
 creative PASS is mended and filled
 creative PASS he gets in
@@ -1393,7 +1407,7 @@ creative PASS Tavuk stands before him
 creative PASS Ayı stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 5 after him
+creative PASS until he shows himself: 1 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
@@ -1422,19 +1436,19 @@ creative PASS grass burns
 creative PASS field: KARABEL OVASI, 0 m, found in 0 ms
 creative PASS camp: KIZILKÖY ORMANI, 2153 m, found in 0 ms
 creative PASS village: AYISU, 1097 m, found in 0 ms
-creative PASS town: YEŞİLTEPE, 2204 m, found in 17 ms
-creative PASS big: ÇAMÖREN, 4303 m, found in 121 ms
-creative PASS city: YILDIZŞEHİR, 6948 m, found in 5 ms
+creative PASS town: YEŞİLTEPE, 2204 m, found in 19 ms
+creative PASS big: ÇAMÖREN, 4303 m, found in 134 ms
+creative PASS city: YILDIZŞEHİR, 6948 m, found in 301 ms
 creative PASS road: KARABEL ORMANI, 580 m, found in 0 ms
 creative PASS bridge: AYISU SAHİLİ, 705 m, found in 1 ms
 creative PASS river: KARABEL, 270 m, found in 1 ms
 creative PASS lake: KARABEL SAHİLİ, 315 m, found in 0 ms
-creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 11 ms
-creative PASS orman: KARABEL, 210 m, found in 2 ms
+creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 15 ms
+creative PASS orman: KARABEL, 210 m, found in 1 ms
 creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 13 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 80 ms
-creative PASS bataklık: KARABEL BATAKLIĞI, 210 m, found in 1 ms
-creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 6 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 94 ms
+creative PASS bataklık: KARABEL BATAKLIĞI, 210 m, found in 2 ms
+creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 7 ms
 creative PASS ova: KARABEL OVASI, 210 m, found in 0 ms
 creative PASS a pin on the map can be gone to
 creative PASS and he is there
@@ -1452,7 +1466,7 @@ creative PASS and gets thirsty
 creative PASS and dies
 creative PASS he comes round in the same world, with the rules he set
 creative PASS nothing kills the immortal
-creative PASS he runs as fast as he likes: 9.0 and 31.4 m
+creative PASS he runs as fast as he likes: 8.2 and 28.8 m
 creative PASS the land can have its own dead
 creative PASS or none
 creative PASS all 123 things to make are open to him
@@ -1509,5 +1523,46 @@ breakage PASS the taller the tree, the more it takes: 3.5 and 12.8 m/s
 breakage PASS a grown tree stands
 breakage PASS it comes down as a storm would bring it down
 breakage PASS its thin stem does not stop the car
+breakage PASS a steel railing holds a slow car and not a fast one
+breakage PASS a stone parapet takes more than that, a wooden rail less
+breakage PASS there is a bridge over deep water
+breakage PASS its sides stand in pieces that can break: 166
+breakage PASS the railing keeps a slow car on the bridge
+breakage PASS a fast one goes through the railing and into the water
+breakage PASS it fell there, at 3.7 m/s
+breakage PASS in the free drive nobody gets out into the river
+breakage PASS it floats low beside the bridge
+breakage PASS and stands on the bridge again
+breakage PASS there is a bridge over deep water
+breakage PASS its sides stand in pieces that can break: 84
+breakage PASS the parapet keeps a slow car on the bridge
+breakage PASS a fast one goes through the parapet and into the water
+breakage PASS it fell there, at 4.0 m/s
+breakage PASS in the free drive nobody gets out into the river
+breakage PASS it floats low beside the bridge
+breakage PASS and stands on the bridge again
+breakage PASS a small bridge crosses a stream
+breakage PASS what falls into it stands in the water and drives out
+breakage PASS what falls into it stands in the water and drives out
+breakage PASS a piece of a railing ends at -1.5 m
+breakage PASS a piece of a balustrade ends at 0.0 m
+breakage PASS a bus stop is no picket fence
+breakage PASS a bus stop is no picket fence
+breakage PASS a bus stop stands at a village
+breakage PASS a car brings it down
+breakage PASS it lies there in blocks
+breakage PASS a house stands near
+breakage PASS what falls out of a wall lies at its foot
+breakage PASS a second blow on the same spot goes deeper
+breakage PASS elsewhere it makes a hole of its own
+breakage PASS the hole is still there when the house returns
+breakage PASS ARACI TOPARLA mends the wall
 breakage PASS survival has broken things of its own
+breakage PASS and walls with holes of its own
+breakage PASS holes are saved
 breakage PASS they are saved
+breakage PASS off the bridge the engine drowns
+breakage PASS the driver can get out at once
+breakage PASS when it fills he is out, and the car is lost
+breakage PASS he swims
+breakage PASS until it has gone under

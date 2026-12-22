@@ -144,6 +144,10 @@ Oyuncunun Build 18 sonrası belgesi. Hedef: doğa, araç, fizik, hava ve etkile�
 - **35 — Terk edilmişlik (yapıldı, telefonda henüz denenmedi):** bakımsız binalar, paslı araçlar, çatlak asfalt, doğanın geri alışı, geçmişin izleri.
 - **36 — Genel denetim (yapıldı, telefonda henüz denenmedi):** bütün mekanik, animasyon ve modeller; listede olmayan yapaylıklar da.
 
+## Güncelleme 37 — Build 19 notları (yapıldı, telefonda henüz denenmedi)
+
+Kalan hafif kasma için ölçüm ve düzeltme; devrilen arabalar; kırılan köprü korkuluğu, otobüs durağı ve bina duvarı; köprüden suya düşen arabanın batması.
+
 ## İstek nereye gitti
 
 | İstek | Güncelleme |

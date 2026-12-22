@@ -471,10 +471,12 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	ride(dt)
 	var depth=L.drive_dist(p)
 	if depth< -2.45 and stand()>.55:pass
-	elif depth< -2.45 and aloft:plunge()
+	elif depth< -DEEP and aloft:plunge()
 	elif depth< -2.45:
 		var n=L.shore_normal(p)
-		p+=n*(-2.44-depth)
+		# Fallen into a stream it is a way out; from the bank nothing gets in that far.
+		var back=-2.44-depth
+		p+=n*(back if back<.4 else dt*2.2)
 		v-=n*minf(0.,v.dot(n))*1.08
 	against(dt,gas,f,r)
 	wounded()
@@ -629,7 +631,7 @@ func tumble(dt:float,gas:float):
 	side_acc=0.
 	var depth=L.drive_dist(p)
 	if depth>1.:ashore=[p,yaw]
-	if depth< -2.45 and stand()<.55:
+	if depth< -DEEP and stand()<.55:
 		plunge()
 		return
 	if over.upright():
@@ -639,6 +641,8 @@ func tumble(dt:float,gas:float):
 
 # --- Into the water -------------------------------------------------------------------------
 
+# This far from the bank a car no longer finds the bottom; a man swims there too.
+const DEEP:=8.
 # Seconds since it went into deep water from above, from a bridge that is; 0 when it has not.
 var sunk:=0.
 # Over deep water and not in it yet.
@@ -682,7 +686,7 @@ func sink(dt:float):
 	var road=L.road_at(p)
 	if absf(road[0])<7.6 and road[6]<=1.:v+=Vector2(-road[5],road[4])*(1. if road[0]>0. else -1.)*dt*4.
 	var to=p+v*dt
-	if L.drive_dist(to)<-2.:p=to
+	if L.drive_dist(to)<-DEEP*.8:p=to
 	else:v=Vector2.ZERO
 	var full=smoothstep(2.4,7.5,sunk)
 	var float_=-.72+.07*sin(sunk*3.1)*(1.-full)-.5*exp(-sunk*2.6)*sin(sunk*5.)*minf(1.,plunged*.16)

@@ -265,6 +265,23 @@ func bridges():
 		for i in 420:g._physics_process(1./120.)
 		t.test(g.sim.sunk==0. and L.on_bridge(g.sim.p) and g.sim.power==1. and g.sim.springs.y>1.5,"and stands on the bridge again")
 		s.breakage.use({})
+	# A stream under a small bridge is waded, by a man and by a car.
+	var brook=Vector2(-185.693,-3823.131)
+	var way=Vector2(.868105,-.496381)
+	t.test(L.on_bridge(brook) and L.dist(brook)>-Handling.DEEP and L.dist(brook)<-2.45,"a small bridge crosses a stream")
+	t.teleport(g,brook)
+	for side in [1.,-1.]:
+		var car=Handling.new()
+		car.reset(brook+way.orthogonal()*side*6.,Vector2.UP.angle_to(way))
+		car.springs.y=2.6
+		car.springs.fresh=false
+		var least=0.
+		var before=car.p
+		for i in 500:
+			car.step(1./120.,1. if i>200 else 0.,0.,false)
+			least=maxf(least,car.p.distance_to(before))
+			before=car.p
+		t.test(car.sunk==0. and least<.3 and L.drive_dist(car.p)>-2.6,"what falls into it stands in the water and drives out")
 	# Boards that fall into the water swim, iron and stone do not stay on it.
 	var at=on_deck(STEEL[0],STEEL[1])
 	if not at.is_empty():
