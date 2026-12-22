@@ -290,7 +290,10 @@ func ail(h:float,watts:float,events:Array):
 
 # place: head, chest, arm_l, arm_r, leg_l, leg_r. kind: scratch, cut, deep, burn, bruise, sprain.
 const DEPTH:={"scratch":.2,"cut":.5,"deep":.9,"burn":.55,"bite":.6,"bruise":.35,"sprain":.7}
+# Set by life/creative.gd: nothing hurts him.
+var whole:=false
 func hurt(place:String,kind:String,dirt:=.4):
+	if whole:return
 	wounds.append({"at":place,"kind":kind,"depth":DEPTH[kind],"dirt":dirt if kind in ["scratch","cut","deep","burn","bite"] else 0.,"band":0,"pus":0.,"age":0.,"band_age":0.})
 	health=maxf(.02,health-{"scratch":.0,"cut":.03,"deep":.09,"burn":.03,"bite":.05,"bruise":.03,"sprain":.02}[kind])
 

@@ -839,7 +839,7 @@ func step(dt:float):
 		if not z.gone:act(z,dt,p)
 
 func sees_him(z:Dictionary,p:Vector2,d:float)->bool:
-	if life.hidden() or life.swimming or life.over!="":return false
+	if life.hidden() or life.swimming or life.over!="" or life.creative.unseen():return false
 	var far=26.*lerpf(.4,1.,clampf(1.-game.lights.dark,0.,1.))
 	if game.lights.torch or life.flare>0.:far=maxf(far,24.)
 	if life.low:far*=.4

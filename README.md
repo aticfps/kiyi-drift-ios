@@ -4,7 +4,7 @@ Godot 4.8 Standard ile çalışan, çevrimdışı ve tek oyunculu bir açık dü
 
 Dünya sınırsızdır ve tamamı üretilir. Elle çizilmiş bir harita yoktur. Aynı tohum (`L.SEED`) her açılışta aynı dünyayı verir. Kıyılar, göller, ovalar, tarlalar, bozkır, ormanlar, bataklıklar, dağlar ve karlı yaylalar birbirine geçer. Mezralar, köyler ve kasabalar seyrektir, şehirler nadirdir ama yaklaşık 2 km genişliğindedir; hepsi toprak, çakıl ve parke yollarla bağlanır. Sağ üstte bulunduğun yerin adı yazar, örneğin "KAVAKSU" ya da "YAZIÇAY BATAKLIĞI".
 
-Menüde **Hayatta kal**, **Serbest sürüş** ve **Karda sürüş** var. Hayatta kalma modunda ormanda arabasız uyanırsın; soğuk, ıslaklık, açlık, susuzluk, yorgunluk, yaralar ve hastalıklar gerçek saatlerle ilerler (aşağıya bak).
+Menüde **Hayatta kal**, **Yaratıcı mod**, **Serbest sürüş** ve **Karda sürüş** var. Yaratıcı mod ayrı kayıtlı bir deneme dünyasıdır: üstteki değnek düğmesi bütün eşyaları, araçları, canlıları, yapıları, havayı ve kuralları açar. Hayatta kalma modunda ormanda arabasız uyanırsın; soğuk, ıslaklık, açlık, susuzluk, yorgunluk, yaralar ve hastalıklar gerçek saatlerle ilerler (aşağıya bak).
 
 Serbest sürüşte araba, yürüyüş ve onarım: Araba neredeyse durduğunda sağ üstte **İN** düğmesi çıkar, arabadan inip her yerde yürüyebilirsin. Arabanın yanında **BİN** düğmesi çıkar. Duraklatma menüsündeki **Araca dön** seni doğrudan arabaya bindirir. **Aracı toparla** arabayı ve çevredeki kırılanları olduğun yerde onarır.
 

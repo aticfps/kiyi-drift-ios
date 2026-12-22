@@ -76,10 +76,12 @@ func update(p:Vector2,now:=0.):
 			if chunks.has(k):
 				if distance_to(k,p)<now:complete(k)
 				continue
-			if pending.has(k):continue
+			# What is needed at once is not waited for, even if a worker has it in hand: that
+			# one is thrown away when it comes.
 			if distance_to(k,p)<now:
 				apply(take(k))
 				continue
+			if pending.has(k):continue
 			pending[k]=true
 			tasks.append(WorkerThreadPool.add_task(work.bind(k),false,"chunk"))
 	if Engine.get_process_frames()!=collected_frame:collect()

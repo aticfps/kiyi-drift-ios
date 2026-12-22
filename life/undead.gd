@@ -525,7 +525,7 @@ func foot(floor_:int,up:bool)->Vector2:
 
 func sees(z:Dictionary,p:Vector2,d:float)->bool:
 	var house=life.house
-	if life.hidden() and not life.driving():return false
+	if life.hidden() and not life.driving() or life.creative.unseen():return false
 	var peep=house.inside and z.floor<0 and house.floor_==0
 	if house.inside:
 		if z.floor!=house.floor_ and not peep:return false

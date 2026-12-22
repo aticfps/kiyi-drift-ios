@@ -79,7 +79,7 @@ func start_on(sim,pts:PackedVector2Array,at:=2):
 
 # --- Run ------------------------------------------------------------------------------
 
-# PART=world, game, sky, life, wild, undead, farm, craft, map, person, folk, events, garage, arsenal or living runs one part, so that they can run at the same time.
+# PART=world, game, sky, life, wild, undead, farm, craft, map, person, folk, events, garage, arsenal, living or creative runs one part, so that they can run at the same time.
 func run():
 	var part=OS.get_environment("PART")
 	# Only tests/undead.gd wants the dead to interfere.
@@ -94,7 +94,7 @@ func run():
 	if part in ["","world"]:world_part()
 	if part in ["","game"]:await game_part(true,false)
 	if part in ["","sky"]:await game_part(false,true)
-	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living"]:
+	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative"]:
 		if not part in ["",name]:continue
 		# A script that does not load would leave the run hanging.
 		var set=load("res://tests/%s.gd"%name)
@@ -284,7 +284,7 @@ func game_part(streets:bool,sky:bool):
 	var h=g.hud
 	if streets:impact_tests(g)
 	test(h.mode=="home" and g.paused and h.size.x>h.size.y,"landscape menu")
-	test(h.options().map(func(o):return o[0])==["life","free","snow"],"menu: survival, free and snow")
+	test(h.options().map(func(o):return o[0])==["life","creative","free","snow"],"menu: survival, creative, free and snow")
 	touch(h,9,line_of(h,"free"),true)
 	test(not g.paused and h.mode=="drive","free drive")
 	test(L.ground_kind(g.sim.p)==L.GRAVEL and g.scene.chunks.size()>=9,"start on a gravel road with the ground around it")

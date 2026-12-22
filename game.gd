@@ -281,6 +281,14 @@ func start_life(fresh:bool):
 	scene.windfall.use(life.felled,life.yard)
 	weather.reset(climate)
 	sim.pack.clear()
+	stand_at(p)
+	life.settle_in()
+	if life.body.asleep:life.body.asleep=false
+	view_on_foot(0.,true)
+	life.save()
+
+# On his feet at this place, with the land around it ready.
+func stand_at(p:Vector2):
 	sim.reset(p,0.)
 	scene.update(p,70.)
 	car.hide()
@@ -293,9 +301,38 @@ func start_life(fresh:bool):
 	walker.dusted=0.
 	life.dress()
 	walker.hero.body.visible=not life.hidden()
-	life.settle_in()
-	if life.body.asleep:life.body.asleep=false
-	view_on_foot(0.,true)
+
+# The creative mode: somewhere else at once, on foot or with the car he sits in.
+func move_to(p:Vector2):
+	hud.reset_input()
+	fx.reset()
+	dust.clear()
+	if life.driving():
+		var spot=L.find(p,3.,30,func(q):return L.dist(q)>3. and L.slope(q).length()<.4 and not scene.solids_near(q,5.).any(func(o):return q.distance_to(Vector2(o.x,o.y))<o.z+2.8))
+		if spot!=Vector2.INF:p=spot
+		scene.update(p,70.)
+		sim.reset(p,sim.yaw)
+		sim.pack.clear()
+		life.cars.from=p
+		life.cars.look_out()
+		car.pose(p,sim.yaw,0.,0.,0.,0.,.01,true)
+		car.reset_physics_interpolation()
+		aim=L.xyz(p)
+		stand_off(0.,true)
+	else:
+		life.stop()
+		if not life.home.is_empty():life.step_out()
+		life.low=false
+		life.swimming=false
+		life.house.drop()
+		life.builds.leave_off()
+		walker.lift=0.
+		life.at=p
+		stand_at(p)
+		view_on_foot(0.,true)
+	feel(p)
+	life.look=0.
+	life.sense=0.
 	life.save()
 
 func restart(beach=false):
@@ -603,7 +640,7 @@ func stand_off(dt:float,at_once:=false):
 
 # The clock and the weather feed the tyre model, so they advance with physics.
 func advance(dt):
-	climate.advance(dt*life.haste)
+	climate.advance(dt*life.haste*life.creative.sun())
 	if not snow_start and not life.on:kept_time=climate.time
 	var where=Vector2(aim.x,aim.z)
 	feel(where)
@@ -873,6 +910,25 @@ func on_action(what:String):
 			start_life(what!="life")
 			if what=="life_made" and hud.maker.teach:life.lesson.begin()
 			scene.drop_stock.call_deferred()
+		"creative","creative_new":
+			life.leave()
+			if what=="creative_new" and life.file!="":
+				for end in ["",".old",".new"]:DirAccess.remove_absolute(life.creative.file_of(life.file)+end)
+			life.creative.begin()
+			snow_start=false
+			paused=false
+			hud.mode="foot"
+			start_life(false)
+			scene.drop_stock.call_deferred()
+		"wand":
+			if not life.creative.on or paused or not hud.mode in ["drive","foot"]:return
+			if life.body.asleep:life.wake()
+			paused=true
+			hud.mode="wand"
+			hud.palette.open()
+		"jump":
+			if not life.creative.on or atlas().pin==Vector2.INF:return
+			if life.creative.go_to(atlas().pin):on_action("play")
 		"home":
 			life.leave()
 			hud.waiting=life.waiting()

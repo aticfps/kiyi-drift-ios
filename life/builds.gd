@@ -280,6 +280,7 @@ func put():
 		return
 	pieces[spot]={"kind":placing,"at":spot,"n":0,"hp":1.,"daub":0,"level":snappedf(level_at(spot),.01),"open":false,"turn":turned,"day":snappedf(life.time,.01)}
 	touch(spot)
+	if life.creative.whole:life.creative.complete(spot)
 	game.fx.play_sound("wood",.2,1.3)
 
 # A roof rests on a finished wall no more than one cell away.
@@ -310,6 +311,7 @@ func around(p:Vector2)->Array:
 	return out
 
 func stock(id:String,p:Vector2)->int:
+	if life.creative.open_handed():return 99
 	var n=0
 	if EITHER.has(id):
 		for one in EITHER[id]:n+=stock(one,p)
@@ -321,6 +323,7 @@ func stock(id:String,p:Vector2)->int:
 	return n
 
 func spend(id:String,n:int,p:Vector2):
+	if life.creative.open_handed():return
 	if EITHER.has(id):
 		for one in EITHER[id]:
 			var part=mini(n,stock(one,p))
@@ -728,7 +731,7 @@ func piece_near(kind:String,p:Vector2)->Dictionary:
 
 # All a piece takes: rows of [name, enough, {"id","have","want"}].
 func learned(kind:String)->bool:
-	return not RANK.has(kind) or life.skills.level(RANK[kind][0])>=RANK[kind][1]
+	return life.creative.open_handed() or not RANK.has(kind) or life.skills.level(RANK[kind][0])>=RANK[kind][1]
 
 func needs_of(kind:String,p:Vector2)->Array:
 	var sum={}
@@ -741,7 +744,7 @@ func needs_of(kind:String,p:Vector2)->Array:
 		out.append([L.upper(name_of(id).left(1))+name_of(id).substr(1),have>=sum[id],{"id":id,"have":have,"want":sum[id]}])
 	var tool=KIND[kind].tool
 	if tool!="":out.append([life.works.TOOL[tool],life.works.power(tool)>0.,{"tool":tool}])
-	return out
+	return life.creative.eased(out)
 
 # --- What stands in the way -------------------------------------------------------------
 

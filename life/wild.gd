@@ -289,6 +289,7 @@ func thin(cell:Vector2i):
 
 # How far a person can be heard: a careful step carries ten metres, running sixty.
 func loudness()->float:
+	if life.creative.unseen():return 0.
 	var walker=game.walker
 	var v=walker.going
 	var out=3.+3.4*v*v if v>.15 else 2.
@@ -306,6 +307,7 @@ func light_on()->float:
 
 # How close the person has to be for this one to notice, by eye, ear and nose.
 func notice(a:Dictionary,p:Vector2)->float:
+	if life.creative.unseen():return 0.
 	var w=Beasts.WHAT[a.kind]
 	var to=p-a.p
 	var d=to.length()

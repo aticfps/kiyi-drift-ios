@@ -14,6 +14,7 @@ var sprint=false
 var game
 var life_screen=preload("res://life/screen.gd").new()
 var maker=preload("res://life/maker.gd").new()
+var palette=preload("res://life/palette.gd").new()
 var chart=preload("res://drive/chart.gd").new()
 # When the saved survivor is, for the menu; empty without one.
 var waiting:=""
@@ -39,6 +40,7 @@ func _ready():
 	font.variation_embolden=.6
 	life_screen.setup(self,game.life)
 	maker.setup(self)
+	palette.setup(self)
 	add_child(chart)
 	chart.setup(self)
 
@@ -58,11 +60,13 @@ func read():
 
 func options():
 	match mode:
-		"home":return [["life","HAYATTA KAL" if waiting=="" else "DEVAM  "+game.L.upper(waiting)],["free","SERBEST SÜRÜŞ"],["snow","KARDA SÜRÜŞ"]]
+		"home":return [["life","HAYATTA KAL" if waiting=="" else "DEVAM  "+game.L.upper(waiting)],["creative","YARATICI MOD"],["free","SERBEST SÜRÜŞ"],["snow","KARDA SÜRÜŞ"]]
 		"pause":return [["play","DEVAM ET"],["home","ANA MENÜ"]] if game.life.on else [["play","DEVAM ET"],["restart","ARACA DÖN" if game.walker.active else "ARACI TOPARLA"],["home","ANA MENÜ"]]
 	return []
 
 func menu_rect(i):
+	# The home menu has a fourth line: the snow drive stands beside the free one.
+	if i==3:return Rect2(354,size.y*.5+15+2*56,226,50)
 	return Rect2(62,size.y*.5+15+i*56,284,50)
 
 # Beside the first line of the menu: give up the living one and begin again.
@@ -86,6 +90,10 @@ const PLATE:=Rect2(113,22,200,42)
 func lights_rect():
 	return Rect2(322,22,42,42)
 
+# The creative mode's panel.
+func wand_rect():
+	return Rect2(420 if mode=="foot" else 371,22,42,42)
+
 func torch_rect():
 	return Rect2(322,22,42,42)
 
@@ -102,6 +110,7 @@ func at(p):
 		if p.distance_to(Vector2(83,43))<=27:return "pause"
 		if lights_rect().grow(4).has_point(p):return "lights"
 		if chart.hit(p):return "map"
+		if game.life.creative.on and wand_rect().grow(4).has_point(p):return "wand"
 		if game.can_walk() and exit_rect().has_point(p):return "leave"
 		if game.life.on and key_rect().has_point(p):return "key"
 		for k in positions():
@@ -128,6 +137,10 @@ func _input(e):
 			if mode=="map":
 				if e.keycode in [KEY_ESCAPE,KEY_M,KEY_ENTER]:action.emit("play")
 				return
+			if mode=="wand":
+				if e.keycode in [KEY_ESCAPE,KEY_TAB]:action.emit("play")
+				return
+			if e.keycode==KEY_TAB and mode in ["drive","foot"] and game.life.creative.on:action.emit("wand")
 			if e.keycode==KEY_M and mode in ["drive","foot"]:action.emit("map")
 			if e.keycode==KEY_ESCAPE and mode in ["drive","foot","pause"]:action.emit("play" if mode=="pause" else "pause")
 			if mode=="foot" and e.keycode in [KEY_E,KEY_ENTER] and game.walker.can_board():action.emit("board")
@@ -147,6 +160,9 @@ func _input(e):
 		drag=true
 	elif e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:down=e.pressed
 	elif e is InputEventMouseMotion:drag=true
+	elif e is InputEventMouseButton and e.pressed and mode=="wand" and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		palette.wheel(40. if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -40.)
+		return
 	elif e is InputEventMouseButton and e.pressed and mode=="map" and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 		chart.zoom_to(chart.zoom*(1.2 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else 1./1.2),e.position)
 		queue_redraw()
@@ -154,6 +170,9 @@ func _input(e):
 	else:return
 	if mode=="map":
 		chart.touch(id,e.position,down,drag)
+		return
+	if mode=="wand":
+		palette.touch(id,e.position,down,drag)
 		return
 	if mode=="maker":
 		if down and not drag:maker.touch(e.position)
@@ -433,12 +452,25 @@ func small(c:Vector2,text:String,icon:Callable,rim:=RIM):
 	icon.call(c)
 	word(c+Vector2(0,32),text,fit(text,9,66),WHITE,true)
 
-const SAID={"life":"Topla, yap, ısın, dayan","free":"Yollar, şehirler, dağlar","snow":"Kış, kar ve buz"}
+const SAID={"creative":"Her şey elinde, sınırsız dene","life":"Topla, yap, ısın, dayan","free":"Yollar, şehirler, dağlar","snow":"Kış, kar ve buz"}
+# A stick with a star.
+func wand_icon(c:Vector2,col:Color):
+	draw_line(c+Vector2(-9,9),c+Vector2(1,-1),col,3.,true)
+	var star=PackedVector2Array()
+	for k in 8:star.append(c+Vector2(4,-4)+Vector2.from_angle(k*PI/4.-PI*.5)*(8. if k%2==0 else 2.9))
+	draw_colored_polygon(star,col)
+
+func draw_wand():
+	var r=wand_rect()
+	disc(r.get_center(),21,GLASS,Color(GOLD,.7))
+	wand_icon(r.get_center(),GOLD)
+
 func draw_mark(what:String,c:Vector2,col:Color):
 	match what:
 		"life":
 			draw_colored_polygon(PackedVector2Array([c+Vector2(-6,3),c+Vector2(-3.5,-4),c+Vector2(0,-10),c+Vector2(2.5,-4.5),c+Vector2(4.5,-6),c+Vector2(6.5,3),c+Vector2(3.5,7),c+Vector2(-3.5,7)]),col)
 			for s in [-1.,1.]:draw_line(c+Vector2(-9,12.+s*1.2),c+Vector2(9,12.-s*1.2),col,2.4,true)
+		"creative":wand_icon(c,col)
 		"free","restart":car_icon(c,col)
 		"snow":
 			for k in 3:
@@ -476,6 +508,9 @@ func face():
 		backdrop(WIDTH)
 		maker.draw()
 		return
+	if mode=="wand":
+		palette.draw()
+		return
 	if mode=="foot":
 		foot_draw()
 		return
@@ -499,7 +534,7 @@ func face():
 		else:
 			label(Vector2(65,h-76),"MOLA",36)
 			label(Vector2(68,h-39),game.L.region(game.here()),16,GOLD)
-			label(Vector2(68,h-10),game.life.lasted()+" hayattasın" if game.life.on else "Yürüyorsun" if game.walker.active else "HASAR  %d%%     /     DRİFT  %d m" % [game.sim.damage*100,game.total_slide],13)
+			label(Vector2(68,h-10),"Yaratıcı mod" if game.life.creative.on else game.life.lasted()+" hayattasın" if game.life.on else "Yürüyorsun" if game.walker.active else "HASAR  %d%%     /     DRİFT  %d m" % [game.sim.damage*100,game.total_slide],13)
 		for i in options().size():
 			var rect=menu_rect(i)
 			var what=options()[i][0]
@@ -530,6 +565,7 @@ func face():
 			var lens=game.sim.lamps[i]
 			draw_circle(lamps.get_center()+Vector2(-4+i*8,15),2.8,TEAL if lens>=.75 else (GOLD if lens>.25 else RED),true,-1,true)
 	draw_gauge()
+	if game.life.creative.on:draw_wand()
 	if game.can_walk():
 		var door=exit_rect()
 		frame(door,Color(GOLD,.94),Color(1.,1.,1.,.35),21)
@@ -617,6 +653,9 @@ func foot_input(id,p,down,dragged):
 		if chart.hit(p):
 			action.emit("map")
 			return
+		if game.life.creative.on and wand_rect().grow(4).has_point(p):
+			action.emit("wand")
+			return
 		if game.has_lamp() and torch_rect().grow(4).has_point(p):
 			action.emit("torch")
 			return
@@ -638,6 +677,7 @@ func foot_draw():
 	var c=game.camera
 	draw_plate()
 	if game.has_lamp():draw_lamp(torch_rect(),game.lights.torch)
+	if game.life.creative.on:draw_wand()
 	draw_stick()
 	if not game.life.on or game.life.over=="" and not game.life.body.asleep:chart.mini()
 	if game.life.on:

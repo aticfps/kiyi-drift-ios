@@ -675,7 +675,7 @@ func played(tree:SceneTree):
 	s.file=FILE
 	s.dice.seed=4
 	g.on_action("home")
-	t.test(h.options()[0]==["life","HAYATTA KAL"] and h.waiting=="" and h.options().size()==3,"menu: survive, free, snow")
+	t.test(h.options()[0]==["life","HAYATTA KAL"] and h.waiting=="" and h.options().size()==4,"menu: survive, creative, free, snow")
 	var date=g.kept_time
 	press(h,9,h.menu_rect(0).get_center())
 	t.test(h.mode=="maker" and not s.on,"who he is comes first")
@@ -960,7 +960,7 @@ func save_tests(g,h,date:float):
 	press(h,9,h.menu_rect(1).get_center())
 	t.test(h.mode=="home" and not s.on and h.waiting!="" and h.options()[0][1].begins_with("DEVAM") and s.fires.nodes.is_empty(),"the menu offers to go on")
 	t.test(absf(g.kept_time-date)<.01 and g.kept_felled!=s.felled or g.kept_felled.is_empty(),"the free drive keeps its own date and trees")
-	press(h,9,h.menu_rect(1).get_center())
+	press(h,9,t.line_of(h,"free"))
 	t.test(h.mode=="drive" and g.car.visible and not s.on and g.life.haste==1.,"the free drive has its car")
 	press(h,9,Vector2(83,43))
 	press(h,9,h.menu_rect(2).get_center())

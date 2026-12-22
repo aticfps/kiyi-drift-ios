@@ -41,6 +41,8 @@ var ice:=999.
 # Autumn colour, bare branches, spring green and late summer drought, each 0..1.
 var fall:=0.
 var bare:=0.
+# Weather that was asked for instead (life/creative.gd): [falling, cloud, severe, omen].
+var forced=[]
 var spring:=0.
 var parched:=0.
 
@@ -168,7 +170,7 @@ func sky_at(t:float)->Array:
 
 func refresh():
 	sun=sun_at(time)
-	var sky=sky_at(time)
+	var sky=sky_at(time) if forced.is_empty() else forced+[floori(time)]
 	storm=sky[0]
 	cloud=sky[1]
 	severe=sky[2]
@@ -210,6 +212,9 @@ func advance(dt:float):
 func jump(t:float):
 	depth.fill(0.)
 	owed=0.
+	# The snow that lies is that of the calendar.
+	var held=forced
+	forced=[]
 	var step=1./24.
 	time=maxf(0.,t)-20.
 	while time<maxf(0.,t)-step*.5:
@@ -217,6 +222,7 @@ func jump(t:float):
 		settle(1.)
 		time+=step
 	time=maxf(0.,t)
+	forced=held
 	refresh()
 
 # Snow over a place this cold, cm.

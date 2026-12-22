@@ -204,9 +204,10 @@ func power(kind:String)->float:
 	return tally["#"+kind]
 func look_power(kind:String)->float:
 	var t=tool(kind)
-	return 0. if t.is_empty() else Items.DEF[t.id].get("power",1.)
+	return (2. if life.creative.open_handed() else 0.) if t.is_empty() else Items.DEF[t.id].get("power",1.)
 
 func wear_out(kind:String,uses:int):
+	if life.creative.open_handed():return
 	var t=tool(kind)
 	if t.is_empty():return
 	# A good hand spoils its edge less.
@@ -275,7 +276,7 @@ func needs(what:String)->Array:
 		out.append(["Demirci ocağı",at_forge(),{"piece":"forge"}])
 		out.append(["Kibrit, çakmak ya da ateş çubuğu",by_fire() or life.has_spark(),{"id":"fire_drill"}])
 	if fine_work(r) and in_dark():out.append(["Işık: iğne işi karanlıkta olmaz",false])
-	return out
+	return life.creative.eased(out)
 
 # A row that says what must be learned first.
 static func lock(skill:String,n:int)->Array:
@@ -376,6 +377,7 @@ static func held(all:Array,what:String)->int:
 	return int(n+.02)
 
 func spend(what:String,n:int):
+	if life.creative.open_handed():return
 	use_up(life.builds.around(life.here()) if at_place() else [life.bag],what,n)
 	life.empty_bottles()
 	life.tidy_piles()
@@ -425,6 +427,7 @@ func source(r:Dictionary)->Dictionary:
 
 # How many could be made of what there is.
 func most(what:String)->int:
+	if life.creative.open_handed():return 9
 	var r=RECIPES[what]
 	var n=9
 	for f in r.from:n=mini(n,stock(f[0])/f[1])
@@ -500,6 +503,9 @@ func start(what:String,arg,text:String):
 	var hours=hours_of(what,arg)/life.body.grip()*(life.skills.ease(Skills.skill_of(what,arg)) if Skills.JOB.has(what) else 1.)
 	if not what in ["read","enjoy","learn"]:hours*=life.mind.slack()*life.person.k("work")
 	var secs=2.4+9.5*sqrt(hours)
+	if life.creative.quick():
+		secs=.3
+		hours=0.
 	var m=game.walker.motion
 	life.doing={"do":what,"arg":arg,"text":text,"secs":secs,"left":secs,"job":true,"pace":maxf(1.,hours*life.HOUR/secs),"watts":job[2],"beat":0.,"every":job[3]}
 	if what=="craft" and not beats(arg):life.doing.every=0.
@@ -787,18 +793,19 @@ func craft(what:String):
 	for n in needs(what):
 		if not n[1]:return
 	# A bad blow splits the flint; a practised hand strikes better.
-	if r.has("fails") and life.dice.randf()<r.fails[0]*(1.-.7*life.skills.share("craft")):
+	if r.has("fails") and not life.creative.open_handed() and life.dice.randf()<r.fails[0]*(1.-.7*life.skills.share("craft")):
 		spend(r.from[0][0],1)
 		life.say(r.fails[1])
 		again=0
 		return
 	if r.has("forge"):
 		if not by_fire() and life.strike()=="":return
-		life.builds.piece_near("forge",life.here())["hot"]=snappedf(life.time+EMBERS/24.,.001)
+		var hearth=life.builds.piece_near("forge",life.here())
+		if not hearth.is_empty():hearth["hot"]=snappedf(life.time+EMBERS/24.,.001)
 	for f in r.from:spend(f[0],f[1])
 	for k in r.get("tool",[]):wear_out(k,3)
 	var id=Recipes.gives(what)
-	if r.has("turns"):
+	if r.has("turns") and not source(r).is_empty():
 		var i=source(r)
 		i.id=id
 		i.born=snappedf(life.time,.01)

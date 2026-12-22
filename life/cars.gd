@@ -355,7 +355,7 @@ func tank_of(place:Array)->float:
 # The step a piece of work still wants, 0 when he knows how.
 func locked(arg:Dictionary)->int:
 	var n=RANK.get("%s %s"%[arg.get("part",""),arg.get("act","")],0)
-	return n if life.skills.level("motor")<n else 0
+	return n if life.skills.level("motor")<n and not life.creative.open_handed() else 0
 
 # Everything that can be done to a car, by part, for the panel:
 # {"part","text","sub","acts":[[label,act]]}. The sub text says what is lacking.

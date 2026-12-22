@@ -129,7 +129,7 @@ Main birleştirmesi ve TestFlight gönderimi bu onayın içinde değildir.
 - **25 — Araç sesleri (yapıldı, telefonda henüz dinlenmedi):** araba, kamyonet ve minibüsün ayrı motoru; vites, fren, el freni, geri vites ve kontak sesleri; hız ve devirle değişir.
 - **26 — Ortam sesleri (yapıldı, telefonda henüz dinlenmedi):** orman, göl, deniz, bataklık, kasaba ve dağın kendi sesleri; saat, mevsim, rüzgâr ve yağmurla değişir; on üç tür tekil çağrı.
 - **27 — Doğa (yapıldı, telefonda henüz denenmedi):** 18 ağaç türü, dört taş türü, yedi çalı türü, bölgeye göre bitki örtüsü, akan nehirler, dağlarda uçurumlar.
-- **28 — Yaratıcı mod:** menüde ayrı; sınırsız eşya, araç, nesne; test ortamı.
+- **28 — Yaratıcı mod (yapıldı, telefonda henüz denenmedi):** menüde ayrı, kaydı ayrı; bütün eşya, araç, canlı ve yapılar sınırsız; saat, hava, beden ve kurallar elle ayarlanır; test ortamı.
 
 ## İstek nereye gitti
 

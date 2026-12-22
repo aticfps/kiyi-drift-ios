@@ -80,6 +80,8 @@ const Person=preload("res://life/person.gd")
 var person=Person.new()
 var lesson=preload("res://life/lesson.gd").new()
 var mind=preload("res://life/mind.gd").new()
+# Everything at hand, in a world of its own.
+var creative=preload("res://life/creative.gd").new()
 # Hours left in the torch in hand, 0 without one, what it is, and where its flame is.
 var flare:=0.
 var wick:="torch"
@@ -152,6 +154,7 @@ func setup(to):
 	person.setup(self)
 	lesson.setup(self)
 	mind.setup(self)
+	creative.setup(self)
 	dice.randomize()
 	if DisplayServer.get_name()!="headless":file="user://life.save"
 
@@ -301,6 +304,7 @@ func leave():
 	builds.clear()
 	house.clear()
 	cars.leave()
+	creative.finish()
 	for part in [wild,hunt,angling,larder,undead,folk,blaze,events,fight,stock,power,story]:part.clear()
 	swimming=false
 	game.walker.reach=.5
@@ -341,6 +345,10 @@ func create():
 	dressed()
 	person.tint(body.worn)
 	fell=Vector2.INF
+	if creative.on:
+		at=creative.first()
+		say("Yaratıcı mod: sağ üstteki değnekle her şeye ulaşırsın",9.)
+		return
 	at=SPOTS[dice.randi()%SPOTS.size()]
 	say("Ormanda uyandın. Üstündekilerden başka hiçbir şeyin yok.",8.)
 
@@ -448,6 +456,9 @@ func drop_bag():
 
 func die(cause:String):
 	if over!="":return
+	if creative.god():
+		creative.guard()
+		return
 	over=cause
 	since=0.
 	angling.stop()
@@ -492,7 +503,7 @@ func pack()->Dictionary:
 	return {"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"home":home,"body":body.pack(),"bag":bag,
 		"fires":fires.list.filter(func(f):return not f.has("camp")),"folk":folk.pack(),"blaze":blaze.pack(),"events":events.pack(),"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,"yard":yard,"planted":PLANTED,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,"wick":wick,
-		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1}
+		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"creative":creative.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1}
 
 func unpack(from:Dictionary):
 	time=from.time
@@ -551,6 +562,8 @@ func unpack(from:Dictionary):
 	events.unpack(from.get("events",{}))
 	known()
 	mind.unpack(from.get("mind",{}))
+	creative.unpack(from.get("creative",{}))
+	creative.apply()
 	lesson.unpack(from.get("lesson",-1))
 	story.unpack(from.get("story",{}))
 	fell=from.get("fell",Vector2.INF)
@@ -574,18 +587,19 @@ func go_in(p:Vector2):
 func save():
 	unsaved=0.
 	if not on or file=="":return
+	var to=path()
 	if over=="":at=home.at if not home.is_empty() else (bed_from if on_bunk else game.walker.hero.p)
-	var f=FileAccess.open(file+".new",FileAccess.WRITE)
+	var f=FileAccess.open(to+".new",FileAccess.WRITE)
 	if f==null:return
 	# Its own checksum first: a file cut short is then never taken for a life.
 	var data=var_to_bytes(pack())
 	f.store_buffer(digest(data))
 	f.store_buffer(data)
 	f.close()
-	var dir=DirAccess.open(file.get_base_dir())
+	var dir=DirAccess.open(to.get_base_dir())
 	if dir==null:return
-	if dir.file_exists(file.get_file()):dir.rename(file.get_file(),file.get_file()+".old")
-	dir.rename(file.get_file()+".new",file.get_file())
+	if dir.file_exists(to.get_file()):dir.rename(to.get_file(),to.get_file()+".old")
+	dir.rename(to.get_file()+".new",to.get_file())
 
 static func digest(data:PackedByteArray)->PackedByteArray:
 	var h=HashingContext.new()
@@ -593,9 +607,13 @@ static func digest(data:PackedByteArray)->PackedByteArray:
 	h.update(data)
 	return h.finish()
 
-func read()->Dictionary:
-	if file=="":return {}
-	for name in [file,file+".old"]:
+# Where this world is kept: the creative one has a file of its own.
+func path()->String:
+	return file if not creative.on or file=="" else creative.file_of(file)
+
+func read(from:=path())->Dictionary:
+	if from=="":return {}
+	for name in [from,from+".old"]:
 		if not FileAccess.file_exists(name):continue
 		var raw=FileAccess.get_file_as_bytes(name)
 		if raw.size()<40 or digest(raw.slice(32))!=raw.slice(0,32):continue
@@ -605,7 +623,7 @@ func read()->Dictionary:
 
 # For the menu: "" without a living character, else how long it has lasted.
 func waiting()->String:
-	var saved=read()
+	var saved=read(file)
 	if saved.is_empty() or saved.over==Story.GONE:return ""
 	return "%s %d. gün"%[game.climate.SEASONS[game.climate.season_of(saved.time)],int(fmod(fposmod(saved.time,32.),8.))+1]
 
@@ -691,6 +709,7 @@ func watts()->float:
 # Body and hands follow from who he is.
 func known():
 	person.shape(body)
+	body.whole=creative.god()
 	skills.eager=person.k("learn")
 
 func room()->float:
@@ -699,9 +718,11 @@ func room()->float:
 
 # 0 when light, 1 at what can just be carried.
 func load_share()->float:
+	if creative.light():return 0.
 	return clampf((Items.stowed(bag)/room()-.55)/.6,0.,1.)
 
 func fits(item:Dictionary)->bool:
+	if creative.light():return true
 	var most=Items.DEF[item.id].get("bulky",0)
 	if most>0:return Items.count(bag,item.id)+item.n<=most
 	return Items.stowed(bag)+Items.weight([item])<=room()*1.2
@@ -990,6 +1011,7 @@ func fire_offers(k:int)->Array:
 # What there is to make a flame with, the surest first.
 func spark()->String:
 	if flare>0.:return "torch"
+	if creative.open_handed():return "lighter"
 	for id in ["lighter","matches","fire_drill"]:
 		if has(id):return id
 	return ""
@@ -1002,6 +1024,8 @@ func goal()->String:
 		elif here().distance_to(fell)>3.:return "Eşyaların: %s"%story.way_to(fell)
 	var told=story.goal()
 	if told!="":return told
+	# The lessons are for who starts with nothing.
+	if creative.on:return ""
 	if time-began>6.:return ""
 	var walls=builds.pieces.keys().any(func(k):return k.z<=Builds.ACROSS)
 	var wall="YAP: kalıcı bir ev için duvar yeri seç" if skills.level("build")>0 else "Duvar için İnşaat 1. seviye: barınak, masa, çit kur (%%%d)"%roundi(skills.towards("build",1)*100.)
@@ -1107,6 +1131,9 @@ func crafts()->Array:
 	works.tally={}
 	var out=list_crafts()
 	works.tally=null
+	if creative.open_handed():
+		for r in out:
+			if r.get("do","") in ["craft","plan"]:r.ok=true
 	return out
 func list_crafts()->Array:
 	var by_fire=fires.nearest(here(),2.9 if in_lean() else 2.2,true)>=0 and not hidden()
@@ -1351,6 +1378,7 @@ func start(what:String,arg=null,text:=""):
 	elif what=="rummage":secs=Loot.BOX[house.things()[arg].k][1]
 	elif what=="eat" and Items.DEF[arg.id].has("tin"):secs=6.
 	secs/=body.grip()
+	if creative.quick():secs=minf(secs,.3)
 	if Skills.DEED.has(what):secs*=skills.ease(Skills.DEED[what][0])
 	if what=="vault":
 		var g=house.gap(arg)
@@ -1933,7 +1961,7 @@ func up_high()->bool:
 
 # How much more of the land is in view.
 func outlook()->float:
-	return 1.9 if on and (up_high() or fight.ahead>3.) else 1.
+	return (1.9 if on and (up_high() or fight.ahead>3.) else 1.)*creative.view()
 
 func swing_door(k:Vector3i):
 	var q=builds.pieces[k]
@@ -2002,7 +2030,7 @@ func step_out():
 # Uses the spark once. Returns what it was, "" without any.
 func strike()->String:
 	var with=spark()
-	if with=="torch":return with
+	if with=="torch" or creative.open_handed():return with
 	if with!="" and Items.use(bag,with):
 		if with!="fire_drill":game.fx.play_sound("match",.5)
 		elif not has(with):say("Ateş çubuğun kırıldı")
@@ -2131,18 +2159,20 @@ func step(dt:float,stick:Vector2,quick:bool):
 	if angling.stage!="" and (stick.length()>.5 or not home.is_empty()):angling.stop("Oltayı topladın")
 	elif angling.stage=="wait":goal=angling.PACE
 	if angling.stage!="":haste=goal
+	haste=maxf(haste,creative.rush())
+	creative.guard()
 	wade(dt)
 	if stick.length()>.25 and not body.asleep:
 		if home.is_empty():
 			if not astride():stop()
 		elif in_lean() and stick.length()>.6 and doing.is_empty():step_out()
 	var free=home.is_empty() and doing.is_empty() and not body.asleep and not resting and m.weight.lie+m.weight.sit<.4
-	var logs=Items.burden(bag)
+	var logs=0. if creative.light() else Items.burden(bag)
 	if low and (swimming or body.asleep or resting or not home.is_empty()):low=false
 	var run=quick and not low and logs<=0. and wet_to<.25 and not hunt.aiming and angling.stage=="" and not body.winded and body.breath>body.SPENT and body.leg()<.55
 	var carried=load_share()
 	if home.is_empty():
-		walker.step(dt,game,stick if free and angling.stage=="" else Vector2.ZERO,run,body.able()*(1.-.3*carried)*maxf(.35,1.-.22*logs)*(.5 if hunt.aiming else 1.)*(.56+.16*skills.share("sneak") if low else 1.)*stroke()*fight.freedom()*(body.sprint_left() if run else 1.))
+		walker.step(dt,game,stick if free and angling.stage=="" else Vector2.ZERO,run,body.able()*(1.-.3*carried)*maxf(.35,1.-.22*logs)*(.5 if hunt.aiming else 1.)*(.56+.16*skills.share("sneak") if low else 1.)*stroke()*fight.freedom()*(body.sprint_left() if run else 1.)*creative.pace())
 		if astride():over_the_sill()
 		at=walker.hero.p
 	else:walker.going=0.
@@ -2191,7 +2221,8 @@ func step(dt:float,stick:Vector2,quick:bool):
 # At the wheel: the body and the hours go on, the hands are busy.
 func ride(dt:float):
 	time=game.climate.time
-	haste=1.
+	haste=creative.rush()
+	creative.guard()
 	for k in range(notes.size()-1,-1,-1):
 		notes[k][1]-=dt
 		if notes[k][1]<=0.:notes.remove_at(k)
@@ -2207,8 +2238,8 @@ func ride(dt:float):
 	undead.run_over()
 	if over!="":return
 	hunt.step(dt)
-	owed+=dt
-	if owed>=.1:
+	owed+=dt*haste
+	if owed>=.1 or haste>2.:
 		var h=owed/HOUR
 		owed=0.
 		live(h)
@@ -2296,11 +2327,12 @@ func live(h:float):
 	mind.hours(h)
 	if body.asleep:body.rest(h*mind.slumber(),bed())
 	if not is_equal_approx(game.walker.figure.girth,body.girth()):dress()
-	for e in body.tick(h,around(),watts()):
+	var was=creative.before()
+	for e in creative.after(was,body.tick(h,around(),watts())):
 		match e[0]:
 			"die":
 				die(e[1])
-				return
+				if over!="":return
 			"faint":
 				if driving():game.change_seat(false)
 				faint(e[1])
@@ -2322,6 +2354,7 @@ func live(h:float):
 # Clothes wear through, those on the feet and legs the fastest, and more so at work.
 const THREADS:=.0011
 func wear_clothes(h:float):
+	if creative.open_handed():return
 	var hard=.35+smoothstep(90.,330.,watts())*1.2
 	for slot in body.worn:
 		if slot=="back":continue

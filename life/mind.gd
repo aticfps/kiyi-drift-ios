@@ -116,6 +116,7 @@ func steady()->float:
 # --- What stays, in game hours ----------------------------------------------------------
 
 func hours(h:float):
+	if life.creative.easy():return
 	var b=life.body
 	var calm=b.cures.get("calm",0.)>0.
 	var here=life.here()

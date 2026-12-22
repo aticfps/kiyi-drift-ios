@@ -522,7 +522,7 @@ func draw():
 		draw_panel()
 		return
 	# How full the bag is stands around it.
-	var share=clampf(Items.stowed(life.bag)/life.room(),0.,1.)
+	var share=0. if life.creative.light() else clampf(Items.stowed(life.bag)/life.room(),0.,1.)
 	hud.small(bag_button().get_center(),"ÇANTA",func(c):cards.picture("bag",c,25.))
 	if share>.01:hud.draw_arc(bag_button().get_center(),20.,-PI*.5,-PI*.5+TAU*share,40,RED if share>.99 else (AMBER if share>.8 else hud.TEAL),2.4,true)
 	hud.small(make_button().get_center(),"YAP",func(c):cards.picture("stone_axe",c,25.))

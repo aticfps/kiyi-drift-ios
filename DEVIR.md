@@ -5,7 +5,7 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18 TestFlight’ta aktif.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 1295 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 1413 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
@@ -23,6 +23,16 @@
 ### Üçüncü liste — Build 18 notları (Güncelleme 23–28)
 
 Oyuncunun 22 Aralık listesi: ışık ve gölge (23), köprüler (24), araç sesleri (25), ortam sesleri (26), doğa (27), yaratıcı mod (28). Sırayla, sormadan yapılır; main ve TestFlight için onay gerekir. Ayrıntı: `YOL_HARITASI.md`, "Üçüncü liste".
+
+### Güncelleme 28 — Yaratıcı mod
+
+- **Ne:** ana menüde ayrı satır. Hayatta kalma modunun bütün kodunu kullanır ama kendi dünyası, kendi karakteri ve kendi kaydı vardır (`…_yaratici.save`). Hayatta kalma kaydı ve serbest sürüş etkilenmez; `tests/creative.gd` bunu sınar.
+- **Kod:** `life/creative.gd` durum, kurallar ve bütün işler; `life/palette.gd` ekran. Oyunun geri kalanı yalnız kural sorar (`life.creative.god()`, `easy()`, `open_handed()`, `light()`, `unseen()`, `quick()`, `pace()`, `view()`, `sun()`). Mod kapalıyken bunlar hep olağan değeri verir.
+- **Panel:** yaya da direksiyonda da üstteki değnek düğmesi (klavyede Tab); dünya durur. Yedi sayfa: EŞYA (bütün eşyalar, raflara ayrılmış, 1/10/50 al, giy, ele al), ARAÇ (üç araç hazır, eksik ya da hurda; renk; yakındakini onar, doldur, hasarla, boya, kaldır), CANLI (dokuz hayvan, zombiler, insanlar, ortalığı boşalt), YAPI (27 yapı bitmiş ya da şantiye olarak), DÜNYA (saat, zaman akışı, mevsim, hava, kar, olaylar, 17 yere ışınlanma), BEDEN (açlık, ısı, yara, hastalık, ruh hâli, duruş ve hareketler), KURAL (ölümsüzlük, ihtiyaç, malzeme, ağırlık, anında iş, görünmezlik, hız, kamera, zombi ve haydut miktarı, beceriler, baştan başlat).
+- **Harita:** işaret konunca **IŞINLAN** düğmesi çıkar.
+- **Yeni içerik eklerken:** eşya, araç, yapı ve hayvan listeleri oyunun kendi tablolarından okunur; `Items.DEF`, `Makes.KINDS` ve `Builds.KIND` içine eklenen her şey panelde kendiliğinden çıkar. Yeni hayvanın adını `Palette.LIVING`, rengini `COATS` içine de yaz.
+- **Düzeltilen eski hata:** uzağa atlayınca, bir işçinin hazırlamakta olduğu zemin parçası beklenmeden geçiliyor, zemin birkaç kare eksik kalabiliyordu (`world.update`). Artık hemen kurulur.
+- **Ölçüm:** kare süresi değişmedi (p99 2,2–2,4 ms, bellek tepe 313 MB; bu makinede). **Denenmedi:** telefonda kullanım.
 
 ### Güncelleme 27 — Doğa
 

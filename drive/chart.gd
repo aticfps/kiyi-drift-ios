@@ -326,6 +326,12 @@ func out_box()->Rect2:
 func drop_box()->Rect2:
 	return Rect2(62,hud.size.y-62,226,42)
 
+# The creative mode goes to the pin at once.
+func jump_box()->Rect2:
+	return Rect2(298,hud.size.y-62,126,42)
+func can_jump()->bool:
+	return game.life.creative.on and game.atlas().pin!=Vector2.INF
+
 func aim_full():
 	use(game.atlas())
 	mid=hud.size*.5
@@ -378,6 +384,9 @@ func full():
 		sign_of("pin",low.position+Vector2(20,31),1.)
 		hud.label(low.position+Vector2(36,26),span(atlas.pin.distance_to(game.here())),14)
 		hud.label(low.position+Vector2(low.size.x-14-text_width("İŞARETİ SİL",12),26),"İŞARETİ SİL",12,hud.TEAL)
+	if can_jump():
+		hud.frame(jump_box(),Color(hud.GOLD,.94),Color(1.,1.,1.,.35),14)
+		hud.label(jump_box().get_center()+Vector2(0,5),"IŞINLAN",14,hud.INK,true)
 
 func text_width(t:String,px:int)->float:
 	return hud.font.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
@@ -448,6 +457,7 @@ func tap(p:Vector2):
 	elif find_box().grow(3).has_point(p):centre=game.here()
 	elif in_box().grow(3).has_point(p):zoom_to(zoom/1.5,hud.size*.5)
 	elif out_box().grow(3).has_point(p):zoom_to(zoom*1.5,hud.size*.5)
+	elif can_jump() and jump_box().grow(3).has_point(p):hud.action.emit("jump")
 	elif drop_box().has_point(p):
 		if atlas.pin!=Vector2.INF:atlas.pin=Vector2.INF
 	elif Rect2(62,20,250,46).has_point(p):pass

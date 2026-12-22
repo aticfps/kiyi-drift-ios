@@ -147,7 +147,7 @@ game   PASS broken glass stays broken
 game   PASS glancing contact uses metal friction
 game   PASS reset cancels audio tails
 game   PASS landscape menu
-game   PASS menu: survival, free and snow
+game   PASS menu: survival, creative, free and snow
 game   PASS free drive
 game   PASS start on a gravel road with the ground around it
 game   PASS chunks load around the car and unload behind
@@ -206,7 +206,7 @@ game   PASS one draw call per trail stretch
 game   PASS drift and distance tracking
 game   PASS clean reset
 sky    PASS landscape menu
-sky    PASS menu: survival, free and snow
+sky    PASS menu: survival, creative, free and snow
 sky    PASS free drive
 sky    PASS start on a gravel road with the ground around it
 sky    PASS snow braking
@@ -334,7 +334,7 @@ life   PASS a year of standing: battery, air and fuel suffer
 life   PASS a hard blow bursts a tyre
 life   PASS no engine no drive, a missing wheel drags
 life   PASS checks do not touch the player's survivor
-life   PASS menu: survive, free, snow
+life   PASS menu: survive, creative, free, snow
 life   PASS who he is comes first
 life   PASS a life begins on foot without a car
 life   PASS in the woods on a summer morning
@@ -939,7 +939,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 387 ms
+map    PASS a sheet of coast is drawn the same twice, 275 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.016
 map    PASS and roads are on it
@@ -957,8 +957,8 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 70 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 37 squares
-map    PASS far from a tower, less at night: 260, 56, 25 m
+map    PASS a new survivor knows nothing but the place he woke at: 20 squares
+map    PASS far from a tower, less at night: 260, 42, 22 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1293,3 +1293,121 @@ living PASS driven out, it finds the door
 living PASS each house is looked at once
 living PASS half eaten, it is saved
 living PASS thirty dead and twenty animals are no burden
+creative PASS the menu has a line for the creative mode
+creative PASS a survivor has no such panel
+creative PASS nor can it be called up
+creative PASS it begins as someone else: YAZIÇAY OVASI
+creative PASS on open flat land near a village
+creative PASS kept in a file of its own, the survivor still waits: Yaz 1. gün
+creative PASS he knows everything and has tools
+creative PASS the button opens the panel and the world waits
+creative PASS and closes it
+creative PASS everything there is lies in it: 246 kinds, 268 cells
+creative PASS sorted on shelves, none of them empty
+creative PASS two of each go into the bag, all fresh: 574 kg
+creative PASS and weigh nothing on him
+creative PASS they can be saved
+creative PASS the shelf of arms
+creative PASS a rifle goes loaded into his hand
+creative PASS clothes can be put on at once
+creative PASS the grid moves under the finger
+creative PASS down to the last one
+creative PASS coupe comes ready to drive
+creative PASS pickup comes ready to drive
+creative PASS van comes ready to drive
+creative PASS or with parts missing: Akü yok
+creative PASS the one beside him
+creative PASS is mended and filled
+creative PASS he gets in
+creative PASS it starts
+creative PASS the panel opens at the wheel too
+creative PASS it can be damaged
+creative PASS and mended while it runs
+creative PASS he and the car go elsewhere together
+creative PASS and stand on land
+creative PASS a car can be taken away
+creative PASS Geyik stands before him
+creative PASS Tavşan stands before him
+creative PASS Yaban domuzu stands before him
+creative PASS Kurt stands before him
+creative PASS Keklik stands before him
+creative PASS Yaban ördeği stands before him
+creative PASS Koyun stands before him
+creative PASS Tavuk stands before him
+creative PASS Ayı stands before him
+creative PASS a herd, one to skin, and a tame one
+creative PASS ten of the dead do not notice whom nobody sees
+creative PASS until he shows himself: 2 after him
+creative PASS and they cannot hurt him
+creative PASS all of them gone at a word
+creative PASS trader comes along
+creative PASS needy comes along
+creative PASS robbers comes along
+creative PASS and leaves again
+creative PASS every one of 27 pieces stands finished at once []
+creative PASS generator can be used
+creative PASS chest can be used
+creative PASS bed can be used
+creative PASS kiln can be used
+creative PASS or a site is marked out, to be worked on
+creative PASS night at a touch: 23:30
+creative PASS winter too
+creative PASS with snow lying
+creative PASS the sky is as he wants it: 1
+creative PASS the sky is as he wants it: 3
+creative PASS the sky is as he wants it: 4
+creative PASS or as the calendar has it
+creative PASS time stands still
+creative PASS or runs: ten seconds are 200
+creative PASS a fire burns
+creative PASS a helicopter is on its way
+creative PASS a crate falls
+creative PASS grass burns
+creative PASS field: YAZIÇAY OVASI, 0 m, found in 0 ms
+creative PASS camp: DEĞİRMENTEPE ORMANI, 2134 m, found in 0 ms
+creative PASS village: KARABEL, 1101 m, found in 0 ms
+creative PASS town: CEVİZÇAY, 2224 m, found in 29 ms
+creative PASS big: PINARDERE, 4310 m, found in 46 ms
+creative PASS city: YILDIZŞEHİR, 6970 m, found in 181 ms
+creative PASS road: YAZIÇAY ORMANI, 516 m, found in 0 ms
+creative PASS bridge: KARABEL SAHİLİ, 704 m, found in 1 ms
+creative PASS river: YAZIÇAY ORMANI, 225 m, found in 0 ms
+creative PASS lake: YAZIÇAY SAHİLİ, 315 m, found in 1 ms
+creative PASS kıyı: YAZIÇAY SAHİLİ, 420 m, found in 14 ms
+creative PASS orman: YAZIÇAY, 210 m, found in 1 ms
+creative PASS dağ: YAZIÇAY DAĞLARI, 630 m, found in 17 ms
+creative PASS yayla: KIZILSU YAYLASI, 1190 m, found in 86 ms
+creative PASS bataklık: YAZIÇAY BATAKLIĞI, 210 m, found in 2 ms
+creative PASS bozkır: YAZIÇAY BOZKIRI, 350 m, found in 6 ms
+creative PASS ova: YAZIÇAY OVASI, 210 m, found in 0 ms
+creative PASS a pin on the map can be gone to
+creative PASS and he is there
+creative PASS a house is near
+creative PASS from inside a house straight to the field
+creative PASS he can be made hungry
+creative PASS and hurt where one wants it
+creative PASS it stays as it was set
+creative PASS and all well again
+creative PASS 12 movements play
+creative PASS he sits down
+creative PASS he can be made mortal
+creative PASS then he can be hurt
+creative PASS and gets thirsty
+creative PASS and dies
+creative PASS he comes round in the same world, with the rules he set
+creative PASS nothing kills the immortal
+creative PASS he runs as fast as he likes: 7.6 and 27.3 m
+creative PASS the land can have its own dead
+creative PASS or none
+creative PASS all 123 things to make are open to him
+creative PASS 96 recipes from nothing []
+creative PASS there is always something to shoot
+creative PASS or it takes what it takes
+creative PASS nothing of it stays outside
+creative PASS the survivor has what he had, and nothing more
+creative PASS with the rules of survival
+creative PASS the creative world was kept as well
+creative PASS starting it over asks first
+creative PASS then all is new
+creative PASS the free drive is as before
+creative PASS and the survivor waits

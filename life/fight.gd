@@ -233,6 +233,7 @@ func loaded(id:String)->int:
 	return life.find(id).get("load",0)
 
 func rounds(id:String)->int:
+	if life.creative.open_handed():return 99
 	return Items.count(life.bag,GUN[id].ammo)
 
 func fill(id:String):
@@ -502,7 +503,7 @@ func step(dt:float):
 			var id=life.hunt.arm
 			var gun=life.find(id)
 			var n=mini(GUN[id].holds-gun.get("load",0),rounds(id))
-			if n>0 and Items.take(life.bag,GUN[id].ammo,n):gun.load=gun.get("load",0)+n
+			if n>0 and (life.creative.open_handed() or Items.take(life.bag,GUN[id].ammo,n)):gun.load=gun.get("load",0)+n
 			game.fx.play_sound("knap",.35,1.7)
 	if not blow.is_empty():
 		blow.t+=dt/blow.secs

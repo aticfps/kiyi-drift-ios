@@ -254,6 +254,7 @@ func stab(to:Vector2,reach:float,harm:float)->bool:
 	return false
 
 func dull(id:String,by:int):
+	if life.creative.open_handed():return
 	var item=life.find(id)
 	if item.is_empty() or not item.has("left"):return
 	item.left-=by
