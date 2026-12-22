@@ -76,10 +76,13 @@ func leave():
 	game.sim.extra=[]
 	game.car.dress(Color(PAINTS[0]),0.,[0.,0.,0.,0.])
 	game.lights.state=game.lights.LOW_BEAM
+	game.coat.clear()
 
 func pack()->Dictionary:
 	if driving!=null:store()
-	elif shown!=null and shown in list:shown.beam=game.lights.state
+	elif shown!=null and shown in list:
+		shown.beam=game.lights.state
+		keep_snow(shown)
 	return {"list":list,"gone":gone,"wrecks":wrecks,"tanks":tanks,"tow":tow.pack()}
 
 func unpack(from_:Dictionary):
@@ -208,8 +211,28 @@ func store():
 	c.damage=sim.damage
 	c.pull=sim.pull
 	c.beam=game.lights.state
+	keep_snow(c)
 	c.dents=game.car.panels.dents
 	c.toe=game.car.panels.toe
+
+# The one that is shown stands under a roof.
+var roofed:=false
+# What lies on a car, and how deep the ground was then, for when it is seen again.
+func keep_snow(c:Dictionary):
+	c.snow=game.coat.pack()+[snappedf(game.climate.snow_over(L.cold(c.p)),.1)]
+
+const Coat=preload("res://drive/coat.gd")
+func snow_on(c:Dictionary)->Coat:
+	var coat=Coat.new()
+	var ground=game.climate.snow_over(L.cold(c.p))
+	var under=life.builds.cover_at(c.p)>.5
+	var kept=c.get("snow",[])
+	if kept.size()<7:
+		if not under:coat.lay(ground*.9)
+	else:
+		coat.unpack(kept)
+		coat.catch_up(kept[6],ground,24.*maxf(0.,life.time-c.seen),under)
+	return coat
 
 func show_near(p:Vector2):
 	var near=all().filter(func(c):return c.p.distance_to(p)<SHOWN)
@@ -219,7 +242,9 @@ func show_near(p:Vector2):
 	if driving!=null:first=driving
 	elif shown!=null and first!=null and near.any(func(c):return is_same(c,shown)) and shown.p.distance_to(p)<first.p.distance_to(p)+4.:first=shown
 	if not is_same(first,shown):
-		if shown!=null:shown.beam=game.lights.state
+		if shown!=null:
+			shown.beam=game.lights.state
+			keep_snow(shown)
 		shown=first
 		for node in copies:
 			if shown!=null and is_same(node.stands_for,shown):
@@ -230,6 +255,8 @@ func show_near(p:Vector2):
 			catch_up(shown)
 			load_sim(shown)
 			stand(game.car,shown)
+			game.coat.unpack(snow_on(shown).pack())
+	roofed=shown!=null and driving==null and life.builds.cover_at(shown.p)>.5
 	stand_by(near)
 
 # The others close by, as copies. The one on the rope always has its own.
@@ -249,6 +276,7 @@ func stand_by(near:Array):
 			node.stands_for=c
 			if not is_same(c,tow.second) or driving==null:catch_up(c)
 			stand(node,c)
+		node.panels.snow(snow_on(c))
 		k+=1
 	for i in range(k,copies.size()):
 		copies[i].hide()
@@ -611,10 +639,13 @@ func board(c:Dictionary):
 	claim(c)
 	catch_up(c)
 	if not is_same(c,shown):
-		if shown!=null:shown.beam=game.lights.state
+		if shown!=null:
+			shown.beam=game.lights.state
+			keep_snow(shown)
 		shown=c
 		load_sim(c)
 		stand(game.car,c)
+		game.coat.unpack(snow_on(c).pack())
 	driving=c
 	c.mine=true
 	stand_by(all().filter(func(o):return o.p.distance_to(c.p)<SHOWN))

@@ -190,7 +190,7 @@ func tick(dt:float,car,sim,gas:float):
 	meter+=length
 	var paving=L.ground_weights(sim.p)[L.PAVING]*(1.-sim.frost)
 	if L.drive_dist(sim.p)>.82 and sim.frost<.96 and not sim.flying:
-		stamp(car.marks,sim.yaw,(1.-smoothstep(.17,.94,sim.frost))*(1.-paving))
+		stamp(car.marks,sim.yaw,(1.-smoothstep(.03,.3,sim.frost))*(1.-paving))
 	elif not strip.is_empty():
 		seal()
 		strip.clear()
@@ -202,14 +202,14 @@ func tick(dt:float,car,sim,gas:float):
 			var out=Vector2.RIGHT.rotated(sim.yaw)*(1 if i>=2 else -1)
 			var back=Vector2.DOWN.rotated(sim.yaw)*sign(sim.forward_speed)
 			if sim.frost>.04:emit_snow(pt,out,back,sim,i%2==0)
-			if i%2==0 or sim.frost>.95:continue
+			if i%2==0 or sim.frost>.6:continue
 			var fly:Vector2=back*rng.randf_range(1.8,4.5)+out*rng.randf_range(.17,1.53)-out*sim.v.dot(out)*.63
 			var start=L.xyz(pt+back*.24,.22)
 			wet=1.-smoothstep(-.12,1.,L.drive_dist(pt))
 			var life=rng.randf_range(1.15,1.85)*(.83+k*.74)*(1.-.67*wet)
 			var size=rng.randf_range(.76,1.36)*k
 			var a=smoothstep(.6,7.,speed)*(.52+.56*k)
-			clouds.append([start,Vector3(fly.x,0,fly.y),elapsed,life,size,a*(1.-sim.frost)*(1.-paving*.985),rng.randf(),wet*.5])
+			clouds.append([start,Vector3(fly.x,0,fly.y),elapsed,life,size,a*(1.-smoothstep(.05,.6,sim.frost))*(1.-paving*.985),rng.randf(),wet*.5])
 			made+=1
 			if clouds.size()>MAX_PUFF:clouds.pop_front()
 	last=sim.p
@@ -283,6 +283,15 @@ func emit_snow(pt:Vector2,out:Vector2,back:Vector2,sim,front:bool):
 	var radius=rng.randf_range(.028,.091)*(.55+.74*force)
 	flakes.append([origin,Vector3(velocity.x,lift,velocity.y),elapsed,radius])
 	if flakes.size()>MAX_ICE:flakes.pop_front()
+
+# Snow that comes off a car: a slab as lumps, powder as a veil behind it.
+func cast_off(at:Vector3,way:Vector3,cm:float,lumps:int):
+	clouds.append([at,way*.8,elapsed,rng.randf_range(.5,.95),rng.randf_range(.22,.4)*(.6+minf(1.,cm*.12)),clampf(.12+cm*.05,0.,.6),rng.randf(),POWDER])
+	made+=1
+	if clouds.size()>MAX_PUFF:clouds.pop_front()
+	for i in lumps:
+		flakes.append([at+Vector3(rng.randf_range(-.6,.6),rng.randf_range(0.,.15),rng.randf_range(-.6,.6)),way*rng.randf_range(.5,1.1)+Vector3(rng.randf_range(-.8,.8),rng.randf_range(.2,1.1),rng.randf_range(-.8,.8)),elapsed,rng.randf_range(.05,.13)])
+		if flakes.size()>MAX_ICE:flakes.pop_front()
 
 func draw_ice():
 	var count=0

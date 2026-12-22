@@ -348,6 +348,22 @@ static func shopfront(b,s:Dictionary,rng:RandomNumberGenerator,span:Vector2,labe
 			var a=Vector3(left,y+2.4,z+.04)
 			b.quad(a+Vector3(0,-.42,1.25),a+Vector3(w/n,-.42,1.25),a+Vector3(w/n,0,0),a,tint if k%2 else Color("e7dfcd"))
 
+# Snow on a slope of the roof: a slab of no height, which house.gdshader raises by what lies
+# there. Tag 9 stays on the tiles, 9.5 goes up.
+static func snow_slab(b,corners:Array):
+	var from=b.verts.size()
+	b.tag.x=9.5
+	for i in range(1,corners.size()-1):b.tri(corners[0],corners[i],corners[i+1],Color.WHITE)
+	for i in corners.size():
+		var a=corners[i]
+		var c=corners[(i+1)%corners.size()]
+		var side=b.verts.size()
+		b.quad(a,c,c+Vector3.UP,a+Vector3.UP,Color.WHITE)
+		for k in range(side,b.verts.size()):
+			if b.verts[k].y>maxf(a.y,c.y)+.5 or b.verts[k]==a+Vector3.UP or b.verts[k]==c+Vector3.UP:b.verts[k].y-=1.
+			else:b.uvs[k].x=9.
+	b.tag.x=0.
+
 static func roof(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 	var hw=s.w*.5
 	var hd=s.d*.5
@@ -360,6 +376,7 @@ static func roof(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 				var lift=tilt*(s.d+eave)
 				var a=Vector3(-hw-eave,top+lift,hd+eave)
 				b.quad(a,a+Vector3(s.w+eave*2.,0,0),Vector3(hw+eave,top,-hd-eave),Vector3(-hw-eave,top,-hd-eave),Color("8b8d88").lerp(Color("7a4a32"),rng.randf()*.7))
+				snow_slab(b,[a,a+Vector3(s.w+eave*2.,0,0),Vector3(hw+eave,top,-hd-eave),Vector3(-hw-eave,top,-hd-eave)])
 				b.tag.x=s.finish
 				card(b,s,0,0.,top+lift*.5,0.,s.w,lift,s.wall)
 				for x in [-1.,1.]:b.tri(Vector3(x*hw,top,-hd),Vector3(x*hw,top,hd),Vector3(x*hw,top+lift,hd),s.wall)
@@ -377,6 +394,9 @@ static func roof(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 			for side in [-1.,1.]:
 				b.quad(at.call(-el*side,(half+eave)*side,0.),at.call(el*side,(half+eave)*side,0.),at.call(ridge*side,0.,rise),at.call(-ridge*side,0.,rise),s.roof*(1. if side>0. else .93))
 				if s.top=="hip":b.tri(at.call(el*side,(half+eave)*side,0.),at.call(el*side,-(half+eave)*side,0.),at.call(ridge*side,0.,rise),s.roof*.96)
+			for side in [-1.,1.]:
+				snow_slab(b,[at.call(-el*side,(half+eave)*side,0.),at.call(el*side,(half+eave)*side,0.),at.call(ridge*side,0.,rise),at.call(-ridge*side,0.,rise)])
+				if s.top=="hip":snow_slab(b,[at.call(el*side,(half+eave)*side,0.),at.call(el*side,-(half+eave)*side,0.),at.call(ridge*side,0.,rise)])
 			b.tag.x=s.finish if s.top!="ridge" else 0.
 			if s.top!="hip":
 				for side in [-1.,1.]:
@@ -391,6 +411,7 @@ static func roof(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 				b.box(c+Vector3.UP*1.38,Vector3(.78,.12,.7),Color("6f6a61"))
 		_:
 			b.box(Vector3(0,top+.05,0),Vector3(s.w,.1,s.d),Color("8d8a83"))
+			snow_slab(b,[Vector3(-hw+.16,top+.1,hd-.16),Vector3(hw-.16,top+.1,hd-.16),Vector3(hw-.16,top+.1,-hd+.16),Vector3(-hw+.16,top+.1,-hd+.16)])
 			for side in 4:
 				if side==1 and s.right or side==3 and s.left:continue
 				block(b,s,side,0.,top+.32,-.08,s.w if side%2==0 else s.d,.75,.2,s.trim if s.use!="flat" else s.wall)

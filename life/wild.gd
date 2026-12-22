@@ -638,7 +638,7 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 		a.phase=fposmod(a.phase+cover/long,1.)
 		a.gait=clampf(a.speed/w.walk,0.,1.) if a.speed<w.walk*1.6 else lerpf(1.,2.,smoothstep(w.walk*1.6,w.run*.6,a.speed))
 	if a.get("floor",-1)<0 and a.p.distance_squared_to(a.y_at)>.6:
-		a.y=L.y(a.p)
+		a.y=L.y(a.p)-(0. if Beasts.flies(a.kind) and a.air>.05 else game.walker.in_snow*.6*a.size)
 		a.y_at=a.p
 
 # Tusks or teeth.

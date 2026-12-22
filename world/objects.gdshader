@@ -7,6 +7,8 @@ render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 // UV.y is a random value per object.
 varying vec3 up_normal;
 varying float pack;
+// Snow held by leaves and needles, cm.
+varying float load_;
 // Where the point is when no wind blows: what is drawn on leaves moves with them.
 varying vec3 rest;
 uniform vec2 breeze=vec2(0.);
@@ -26,7 +28,11 @@ void vertex(){
 		VERTEX.x+=breeze.y*sway*(UV.x==1.||UV.x==7.?.147:.067);
 	}
 	// Plants drawn many at a time carry the cold of their place themselves.
-	pack=snow_at(UV2.x<0.?INSTANCE_CUSTOM.x:UV2.x);
+	float cold=UV2.x<0.?INSTANCE_CUSTOM.x:UV2.x;
+	pack=snow_at(cold);
+	load_=crown_at(cold);
+	// They stand in the snow, not on it.
+	if(UV2.x<0. && pack>1.)VERTEX.y-=min(pack*.009,.42)/max(length(MODEL_MATRIX[1].xyz),.01);
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	up_normal=normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz);
 }
@@ -134,11 +140,19 @@ void fragment(){
 		}
 		float facing=up_normal.y+.18*sin(pos.x*3.1+pos.z*2.3);
 		float cover=line*smoothstep(.18,.5,facing);
+		// Crowns are only as white as the snow they still hold.
+		float held=smoothstep(.3,7.,load_);
+		if(kind<1.5)cover=min(1.,load_*.6)*smoothstep(.62-.44*held,.94-.44*held,facing);
 		// Needles hold snow in clumps; the drooping tips stay green.
-		if(kind>1.5 && kind<2.5)cover=line*smoothstep(.42,.72,facing+.28*sin(pos.x*5.3+pos.y*7.1)*sin(pos.z*4.7-pos.y*3.3));
+		if(kind>1.5 && kind<2.5)cover=min(1.,load_*.7)*smoothstep(.8-.45*held,1.02-.4*held,facing+.28*sin(rest.x*5.3+rest.y*7.1)*sin(rest.z*4.7-rest.y*3.3));
 		if(kind<1.5 && UV2.y>.2)cover*=1.-.55*winter;
 		if(kind>3.5 && kind<4.5)cover=line*.85;
-		c=mix(c,vec3(.86,.91,.98)*(.9+.1*up_normal.y),cover);
+		c=mix(c,vec3(.94,.99,1.05)*(.9+.1*up_normal.y),cover);
+	}
+	else if(pack>.5 && UV2.x>1.){
+		// Tops of walls, fences, benches and the like.
+		float line=snow_cover(pack,.12*sin(pos.x*2.1+pos.z*3.3));
+		c=mix(c,vec3(.94,.99,1.05),line*smoothstep(.5,.8,up_normal.y));
 	}
 	ALBEDO=c;
 }

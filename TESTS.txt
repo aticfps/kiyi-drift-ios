@@ -233,7 +233,17 @@ sky    PASS track texture aligned with physics
 sky    PASS restart restores fresh powder
 sky    PASS a front leaves snow that melts from the warm places first
 sky    PASS falling snow fills the ruts
-sky    PASS snow settles on the parked car and blows off
+sky    PASS snow settles on the parked car as it does on the ground
+sky    PASS driving off does not strip it bare, only the wipers do that
+sky    PASS the trees are white too
+sky    PASS in frost it stays on a car that stands
+sky    PASS after a minute only the windscreen is clear
+sky    PASS the engine melts the bonnet long before roof and boot
+sky    PASS the wind of driving takes powder, less when it is wet
+sky    PASS mild air thaws it over hours
+sky    PASS hard braking brings the slab off a warmed roof
+sky    PASS a car left standing loses what the ground lost
+sky    PASS feet leave single prints on both sides
 sky    PASS weather reaches the shaders
 sky    PASS restart clears the car
 sky    PASS distant lightning precedes thunder
@@ -950,7 +960,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 269 ms
+map    PASS a sheet of coast is drawn the same twice, 263 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.016
 map    PASS and roads are on it
@@ -968,8 +978,8 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 70 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 18 squares
-map    PASS far from a tower, less at night: 260, 37, 22 m
+map    PASS a new survivor knows nothing but the place he woke at: 37 squares
+map    PASS far from a tower, less at night: 260, 56, 25 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1351,7 +1361,7 @@ creative PASS Tavuk stands before him
 creative PASS Ayı stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 1 after him
+creative PASS until he shows himself: 2 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
@@ -1380,20 +1390,20 @@ creative PASS grass burns
 creative PASS field: YAZIÇAY OVASI, 0 m, found in 0 ms
 creative PASS camp: DEĞİRMENTEPE ORMANI, 2134 m, found in 0 ms
 creative PASS village: KARABEL, 1101 m, found in 0 ms
-creative PASS town: CEVİZÇAY, 2224 m, found in 34 ms
-creative PASS big: PINARDERE, 4310 m, found in 55 ms
-creative PASS city: YILDIZŞEHİR, 6970 m, found in 231 ms
+creative PASS town: CEVİZÇAY, 2224 m, found in 19 ms
+creative PASS big: PINARDERE, 4310 m, found in 68 ms
+creative PASS city: YILDIZŞEHİR, 6970 m, found in 1 ms
 creative PASS road: YAZIÇAY ORMANI, 516 m, found in 0 ms
-creative PASS bridge: KARABEL SAHİLİ, 704 m, found in 0 ms
+creative PASS bridge: KARABEL SAHİLİ, 704 m, found in 1 ms
 creative PASS river: YAZIÇAY ORMANI, 225 m, found in 0 ms
-creative PASS lake: YAZIÇAY SAHİLİ, 315 m, found in 0 ms
-creative PASS kıyı: YAZIÇAY SAHİLİ, 420 m, found in 17 ms
-creative PASS orman: YAZIÇAY, 210 m, found in 1 ms
-creative PASS dağ: YAZIÇAY DAĞLARI, 630 m, found in 17 ms
-creative PASS yayla: KIZILSU YAYLASI, 1190 m, found in 83 ms
+creative PASS lake: YAZIÇAY SAHİLİ, 315 m, found in 1 ms
+creative PASS kıyı: YAZIÇAY SAHİLİ, 420 m, found in 13 ms
+creative PASS orman: YAZIÇAY, 210 m, found in 2 ms
+creative PASS dağ: YAZIÇAY DAĞLARI, 630 m, found in 20 ms
+creative PASS yayla: KIZILSU YAYLASI, 1190 m, found in 84 ms
 creative PASS bataklık: YAZIÇAY BATAKLIĞI, 210 m, found in 2 ms
-creative PASS bozkır: YAZIÇAY BOZKIRI, 350 m, found in 9 ms
-creative PASS ova: YAZIÇAY OVASI, 210 m, found in 1 ms
+creative PASS bozkır: YAZIÇAY BOZKIRI, 350 m, found in 5 ms
+creative PASS ova: YAZIÇAY OVASI, 210 m, found in 0 ms
 creative PASS a pin on the map can be gone to
 creative PASS and he is there
 creative PASS a house is near
@@ -1410,7 +1420,7 @@ creative PASS and gets thirsty
 creative PASS and dies
 creative PASS he comes round in the same world, with the rules he set
 creative PASS nothing kills the immortal
-creative PASS he runs as fast as he likes: 7.6 and 27.3 m
+creative PASS he runs as fast as he likes: 8.4 and 30.2 m
 creative PASS the land can have its own dead
 creative PASS or none
 creative PASS all 123 things to make are open to him

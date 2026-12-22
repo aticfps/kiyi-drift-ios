@@ -255,28 +255,51 @@ void fragment(){
 		ember=soot*scorched.y*smoothstep(.6,.84,fine.r+.14*sin(t*2.1+p.x*1.7+p.y*2.3))*.85;
 	}
 
-	// Snow over everything that is cold enough, with banks along the roads.
-	vec3 snow=vec3(.87,.92,.98)+.145*(broad.b-.5)+.072*(fine.g-.5);
-	vec3 packed=vec3(.65,.742,.806)+.075*(fine.b-.5);
-	float on_road=1.-smoothstep(3.8,5.,across);
-	vec3 white=mix(snow,packed,on_road);
-	float bank=1.-smoothstep(.05,1.32,abs(across-5.2+.5*(broad.r-.5)));
-	float crest=sin(.9*p.y+.19*p.x+4.*broad.g);
-	white+=bank*(.068+.082*crest)+.034*crest*(broad.g+.22)-.046;
-	vec3 col=mix(land,white,frost);
+	// Snow over everything that is cold enough. A dusting lies in patches with grass and
+	// stones through it; from a hand deep on it is a surface of its own, with drifts.
+	vec3 col=land;
 	if(frost>.001){
-		vec2 crumbs=texture(grains,p*.37).rb-.5;
-		vec2 uv=(p-track_corner+.126*crumbs)/96.;
+		vec3 grit=texture(grains,p*.37).rgb;
+		float thaw=thawing(chill);
+		float deep=smoothstep(5.,38.,pack);
+		float on_road=1.-smoothstep(3.6,5.4,across);
+		float cover=smoothstep(.24,.6,frost+.5*(grit.g-.5)-.3*thaw*(1.-deep));
+		// Tufts and clods stick out until they are buried.
+		float tuft=smoothstep(.57,.66,mix(fine.b,grit.r,.45)+.55*(broad.r-.5))*(1.-smoothstep(3.,17.,pack))*(1.-on_road);
+		cover*=1.-.8*tuft;
+		vec3 white=vec3(.885,.93,.985)+.09*(broad.b-.5)+.05*(fine.g-.5)+.035*(grit.b-.5);
+		// Drifts lie across the wind: the side towards the sun is bright, the lee is blue.
+		vec2 q=vec2(dot(p,vec2(.83,.56))*.071,dot(p,vec2(-.56,.83))*.027);
+		float rise=texture(grains,q).g-texture(grains,q+vec2(.026,.004)).g;
+		vec2 q2=vec2(dot(p,vec2(.55,.835))*.183,dot(p,vec2(-.835,.55))*.069)+.11*broad.rg;
+		float ripple=texture(grains,q2).r-texture(grains,q2+vec2(.034,.006)).r;
+		float relief=(rise*.5+ripple*.24*smoothstep(.35,.62,broad.b+.3*(fine.b-.5)))*(.2+.65*deep)*(1.-.65*on_road);
+		white+=relief*vec3(1.,.92,.78);
+		// A road shows as a smooth, shallow hollow between its verges.
+		white-=vec3(.105,.085,.05)*on_road*(1.-.4*deep);
+		float verge=smoothstep(3.4,4.5,across)*(1.-smoothstep(4.5,6.4,across+1.2*(broad.r-.5)));
+		white+=.055*verge*deep;
+		// Thaw: grey, wet and heavy, slush on the roads.
+		white=mix(white,white*vec3(.8,.83,.86),thaw*(.45+.3*on_road));
+		col=mix(land*(1.-.22*thaw),white,cover);
+		vec2 uv=(p-track_corner+.126*(grit.rb-.5))/96.;
 		if(min(uv.x,uv.y)>0. && max(uv.x,uv.y)<1.){
-			vec2 offset=vec2(-.52,1.)/768.;
+			vec2 offset=vec2(-.52,1.)/768.*(1.+.7*deep);
 			float cut=texture(tracks,uv).r;
 			float near_side=texture(tracks,uv+offset).r;
 			float far_side=texture(tracks,uv-offset).r;
-			float print_depth=smoothstep(.05,.92,cut+.19*crumbs.x*cut);
-			float lip=max(near_side,far_side)*(1.-print_depth);
-			vec3 compressed=col*vec3(.704,.747,.823)+.103*(fine.g-.5);
-			col=mix(col,compressed,print_depth*frost);
-			col+=frost*(.16*(near_side-far_side)+lip*(.105+.27*crumbs.y));
+			if(cut+near_side+far_side>.01){
+				float print_depth=smoothstep(.05,.92,cut+.19*(grit.r-.5)*cut);
+				float lip=max(near_side,far_side)*(1.-print_depth);
+				// Little snow is pressed away to the wet ground, more is packed into a floor,
+				// and a deep trench lies in its own blue shade.
+				float through=1.-smoothstep(3.,9.,pack-4.*thaw);
+				vec3 floor_=mix(white*vec3(.74,.785,.85)+.05*(fine.g-.5),white*vec3(.5,.59,.76),deep);
+				floor_=mix(floor_,land*.62+.04*(fine.r-.5),through*(.55+.45*smoothstep(.4,.6,grit.g+.3*print_depth)));
+				col=mix(col,floor_,print_depth*frost);
+				float wall=near_side-far_side;
+				col+=frost*(wall*vec3(1.,.95,.85)*mix(.1,.42,deep)+lip*(.08+.1*deep+.27*(grit.b-.5)));
+			}
 		}
 	}
 

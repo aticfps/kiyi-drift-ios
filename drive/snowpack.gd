@@ -2,7 +2,7 @@ extends RefCounted
 # 32 m tiles, 12.5 cm samples. Physics and shading share the same tracks.
 const N=256
 const SCALE=8.
-const LIMIT=40
+const LIMIT=64
 var tiles={}
 var atlas=Image.create(N*3,N*3,false,Image.FORMAT_R8)
 var texture=ImageTexture.create_from_image(atlas)
@@ -41,11 +41,53 @@ func press(q:Vector2i,load_strength:int):
 	tiles[key][index]=mini(255,old+load_strength)
 	dirty[key]=true
 
-func print_wheels(points:Array,slip:float):
+# Feet and paws. state: [where it trod last, which foot]. gauge: how far each foot is from
+# the middle, foot: half its width and length, every: metres from one step to the next.
+# In deep snow the feet drag from hole to hole.
+func tread(state:Array,p:Vector2,gauge:float,foot:Vector2,every:float,depth:float,weight:=235):
+	if state.is_empty():
+		state.append_array([p,1.])
+		return
+	var way=p-state[0]
+	var far=way.length()
+	if far<every:return
+	if far>every*4.:
+		state[0]=p
+		return
+	way/=far
+	var side=way.orthogonal()*gauge*state[1]
+	var to=(p+side)*SCALE
+	if depth>16.:
+		var from=(state[0]+side)*SCALE
+		var n=ceili(from.distance_to(to))
+		var drag=int(lerpf(20.,110.,smoothstep(16.,45.,depth)))
+		for i in n:press(Vector2i(from.lerp(to,float(i)/n).floor()),drag)
+	var r=foot*SCALE
+	var reach=ceili(maxf(r.x,r.y))+1
+	var center=Vector2i(to.floor())
+	for y in range(-reach,reach+1):
+		for x in range(-reach,reach+1):
+			var q=center+Vector2i(x,y)
+			var d=Vector2(q)+Vector2(.5,.5)-to
+			var e=Vector2(d.cross(way)/r.x,d.dot(way)/r.y).length()
+			if e<1.35:press(q,int(weight*(1.-smoothstep(.75,1.35,e))))
+	state[0]=p
+	state[1]=-state[1]
+
+# depth: how deep the snow lies, cm. From some 20 on the floor of the car drags through it.
+func print_wheels(points:Array,slip:float,depth:=0.):
 	if last.is_empty():
 		last=points.duplicate()
 		return
 	var radius=1.82+.55*slip
+	if depth>19. and last[1].distance_to(points[1])<2.5:
+		var n=ceili(last[1].distance_to(points[1])*SCALE)
+		var belly=int(lerpf(6.,46.,smoothstep(19.,50.,depth)))
+		for i in n:
+			var t=float(i)/n
+			var a=last[1].lerp(points[1],t)*SCALE
+			var b=last[3].lerp(points[3],t)*SCALE
+			for k in range(2,12):press(Vector2i(a.lerp(b,k/14.).floor()),belly)
 	for j in 4:
 		var a:Vector2=last[j]*SCALE
 		var b:Vector2=points[j]*SCALE

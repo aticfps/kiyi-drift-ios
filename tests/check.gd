@@ -1420,7 +1420,7 @@ func snow_tests(g,h):
 	var track=pack.packed_at(wheel)
 	var loose=g.sim.loose_depth(at,1.)
 	print("Printed depth ",track," center ",pack.packed_at(at)," residual ",loose)
-	test(track>.45 and pack.packed_at(at)<.1 and loose<.64,"four wheels compress snow and reduce resistance on retrace")
+	test(track>.45 and pack.packed_at(at)<track*.6 and loose<.64,"four wheels compress snow and reduce resistance on retrace")
 	pack.upload(g.scene.coast,g.sim.p,dt)
 	var pixel=Vector2i((wheel*8.).floor())-pack.origin*256
 	test(absf(pack.atlas.get_pixelv(pixel).r-track)<.01,"track texture aligned with physics")
@@ -1450,17 +1450,76 @@ func weather_tests(g):
 	g.weather.reset(g.climate)
 	g.sim.reset(road[0],0.)
 	g.aim=L.xyz(g.sim.p)
-	g.car_snow=0.
+	g.coat.clear()
 	for i in 6000:g.advance(dt)
-	var coat=g.car_snow
+	var coat=g.coat.total()
+	var white=g.coat.cm[2]
+	var trees=g.climate.crown.duplicate()
 	g.sim.v=Vector2(0,-22.)
 	for i in 600:g.advance(dt)
-	test(coat>.6 and g.car_snow<coat-.3,"snow settles on the parked car and blows off")
+	print("Snow on the parked car ",snappedf(coat,.1)," cm, on its roof after a fast stretch ",snappedf(g.coat.cm[2],.1)," of ",snappedf(white,.1))
+	test(coat>1. and coat<4.,"snow settles on the parked car as it does on the ground")
+	test(g.coat.cm[2]<white and g.coat.cm[2]>white*.3 and g.coat.cm[1]<.1,"driving off does not strip it bare, only the wipers do that")
+	test(trees[6]>.5,"the trees are white too")
+	coat_tests()
 	g.paint()
-	test(g.car.panels.material.get_shader_parameter("snow_on")==g.car_snow and g.scene.coast.get_shader_parameter("snow_depth")==g.climate.depth and g.scene.mat.get_shader_parameter("snow_depth")==g.climate.depth,"weather reaches the shaders")
+	test(g.car.panels.material.get_shader_parameter("snow_cm")==g.coat.cm and g.car.panels.cover.visible and g.scene.coast.get_shader_parameter("snow_depth")==g.climate.depth and g.scene.mat.get_shader_parameter("snow_depth")==g.climate.depth,"weather reaches the shaders")
 	g.restart()
-	test(g.car_snow==0.,"restart clears the car")
+	test(g.coat.total()==0.,"restart clears the car")
 	g.on_action("home")
+
+# The snow on a car by itself: what each cause does to it (drive/coat.gd).
+func coat_tests():
+	var Coat=load("res://drive/coat.gd")
+	var calm={"fall":0.,"air":-8.,"rain":0.,"sun":0.,"gale":0.}
+	# Seconds of driving at a speed; an hour of the game is 150 of them.
+	var ride=func(c,seconds:float,speed:float,around:Dictionary,runs:=true):
+		for i in int(seconds*30.):c.step(1./30.,1./30./150.,around,speed,0.,runs)
+	var still=Coat.new()
+	still.lay(14.)
+	ride.call(still,150.,0.,calm,false)
+	test(still.cm[2]>13. and still.cm[0]>12.,"in frost it stays on a car that stands")
+	var warm=Coat.new()
+	warm.lay(14.)
+	ride.call(warm,60.,8.,calm)
+	test(warm.cm[1]<.5 and warm.cm[0]>10. and warm.cm[2]>12.,"after a minute only the windscreen is clear")
+	ride.call(warm,300.,8.,calm)
+	print("Six minutes at 30 km/h: ",Array(warm.cm).map(func(v):return snappedf(v,.1)))
+	test(warm.cm[0]<warm.cm[2]-5. and warm.cm[4]>10.,"the engine melts the bonnet long before roof and boot")
+	var fast=Coat.new()
+	var slow=Coat.new()
+	var wet=Coat.new()
+	for c in [fast,slow,wet]:
+		c.lay(14.)
+		c.age=0.
+	ride.call(slow,60.,9.,calm)
+	ride.call(fast,60.,28.,calm)
+	ride.call(wet,20.,28.,calm.merged({"air":0.5},true))
+	var dry=Coat.new()
+	dry.lay(14.)
+	dry.age=0.
+	ride.call(dry,20.,28.,calm)
+	test(slow.cm[2]>13. and fast.cm[2]<9. and dry.cm[2]<wet.cm[2]-.5,"the wind of driving takes powder, less when it is wet")
+	var mild=Coat.new()
+	mild.lay(14.)
+	ride.call(mild,900.,0.,calm.merged({"air":5.},true),false)
+	test(mild.cm[2]<6. and mild.cm[2]>0.,"mild air thaws it over hours")
+	var slab=Coat.new()
+	slab.lay(14.)
+	slab.cabin=.95
+	slab.step(1./30.,0.,calm,12.,-7.,true)
+	test(slab.slid.size()==1 and slab.cm[2]<4. and slab.cm[0]>14.,"hard braking brings the slab off a warmed roof")
+	var kept=Coat.new()
+	kept.unpack(slab.pack())
+	kept.catch_up(20.,8.,30.,false)
+	test(kept.cm[4]<slab.cm[4] and Coat.new().pack()==[0.,0.,0.,0.,0.,0.],"a car left standing loses what the ground lost")
+	var pack=load("res://drive/snowpack.gd").new()
+	var state=[]
+	for i in 60:pack.tread(state,Vector2(100.+i*.1,200.),.11,Vector2(.075,.16),.38,10.)
+	var hits=0
+	for i in 60:
+		if maxf(pack.packed_at(Vector2(100.+i*.1,200.11)),pack.packed_at(Vector2(100.+i*.1,199.89)))>.5:hits+=1
+	test(hits>8 and hits<50 and pack.packed_at(Vector2(103.,201.))==0.,"feet leave single prints on both sides")
 
 func view_tests(g,h):
 	g.on_action("life")

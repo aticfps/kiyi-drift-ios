@@ -1,6 +1,9 @@
 extends RefCounted
 const Batch=preload("res://world/batch.gd")
 const MAX_DENTS=20
+const Drift=preload("res://drive/drift.gd")
+# The snow over it, hidden while there is none.
+var cover:MeshInstance3D
 var skin
 var original
 var material=ShaderMaterial.new()
@@ -28,8 +31,21 @@ func setup(b,body):
 	skin=MeshInstance3D.new()
 	skin.material_override=material
 	body.add_child(skin)
+	blanket(body)
 	wear(fine(b))
 	upload()
+
+func blanket(body):
+	cover=MeshInstance3D.new()
+	cover.material_override=material
+	cover.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.add_child(cover)
+	cover.hide()
+
+# Shows the snow of drive/coat.gd.
+func snow(coat):
+	coat.show(material)
+	cover.visible=coat.total()+coat.cm[1]*.3+coat.cm[3]*.3>.35
 
 # Puts on the skin of another kind of car.
 func wear(mesh:ArrayMesh):
@@ -74,6 +90,7 @@ func share(of,body):
 	skin.mesh=of.original
 	skin.material_override=material
 	body.add_child(skin)
+	blanket(body)
 	original=of.original
 	upload()
 

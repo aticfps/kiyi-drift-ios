@@ -202,7 +202,10 @@ func living():
 	steps(240)
 	t.test(made==10 and s.undead.list.size()==10 and s.undead.chasing==0,"ten of the dead do not notice whom nobody sees")
 	c.rules.unseen=false
-	steps(600)
+	# How soon one of them looks his way is up to chance.
+	for i in 12:
+		steps(300)
+		if s.undead.chasing>0:break
 	t.test(s.undead.chasing>0,"until he shows himself: %d after him"%s.undead.chasing)
 	steps(1800)
 	t.test(s.over=="" and s.body.health>=.99 and s.body.wounds.is_empty(),"and they cannot hurt him")

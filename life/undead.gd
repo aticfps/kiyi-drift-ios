@@ -950,7 +950,7 @@ func settle_floor(z:Dictionary):
 	if z.floor>=0:
 		if house.ready_:z.y=house.s.y+Plans.level(house.s,z.floor)
 	elif z.p.distance_squared_to(z.y_at)>.05:
-		z.y=L.y(z.p)
+		z.y=L.y(z.p)-game.walker.in_snow
 		var deep=wet(z)
 		if deep>0.:z.y-=minf(2.4,deep)
 		if deep>1.3 and z.heat>0. and warned_wet<=0. and z.p.distance_to(life.here())<30.:

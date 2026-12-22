@@ -7,8 +7,21 @@ const int MAX_DENTS=20;
 uniform vec4 dent_at[MAX_DENTS];
 uniform vec4 dent_dir[MAX_DENTS];
 uniform int dents=0;
-// Snow settled on the car, 0..1. Lies on the roof, bonnet and boot first.
-uniform float snow_on=0.;
+// Snow lying on it, cm: bonnet, windscreen, roof, rear window, boot or bed (drive/coat.gd),
+// and where one gives way to the next along the car.
+uniform float snow_cm[5];
+uniform vec4 seams=vec4(-1.13,-.54,1.03,1.52);
+// Snow the wheels threw against its sides, 0..1.
+uniform float sprayed=0.;
+// 1 on the cover of snow over it (drive/drift.gd), which this shader lifts.
+varying float cover_of;
+varying float lies;
+float snow_here(float z){
+	float s=mix(snow_cm[0],snow_cm[1],smoothstep(-.09,.09,z-seams.x));
+	s=mix(s,snow_cm[2],smoothstep(-.09,.09,z-seams.y));
+	s=mix(s,snow_cm[3],smoothstep(-.09,.09,z-seams.z));
+	return mix(s,snow_cm[4],smoothstep(-.09,.09,z-seams.w));
+}
 // The colour it was sprayed in, and how far years outdoors have dulled it.
 uniform vec3 coat=vec3(1.,.973,.914);
 uniform float dust=0.;
@@ -56,7 +69,17 @@ void vertex(){
 	if(body>.5)paint=coat;
 	vec3 own=paint;
 	plain=VERTEX;
-	if(dents>0){
+	cover_of=COLOR.a<.5?1.:0.;
+	lies=snow_here(VERTEX.z);
+	if(cover_of>.5){
+		// Lifted off the metal, rounded towards the edges, a little uneven.
+		glass=0.;
+		float up=.01*lies*COLOR.r*(1.+.16*sin(plain.x*5.3+plain.z*3.1)*sin(plain.z*4.3-plain.x*2.));
+		if(dents>0)VERTEX=dent(VERTEX).xyz;
+		VERTEX.y+=(COLOR.g-.5)*.25*smoothstep(1.5,9.,lies)+up-.012*(1.-COLOR.r)+.004;
+		NORMAL=normalize(NORMAL-vec3(UV.x,0.,UV.y)*.01*lies);
+		lies*=COLOR.r;
+	}else if(dents>0){
 		vec4 a=dent(CUSTOM0.xyz);
 		vec4 b=dent(CUSTOM1.xyz);
 		vec4 c=dent(CUSTOM2.xyz);
@@ -75,6 +98,11 @@ void fragment(){
 		if(round_<arch.w)discard;
 	}
 	vec3 c=paint;
+	if(cover_of>.5){
+		float bit=fract(sin(dot(floor(rest*11.),vec3(12.99,78.23,37.71)))*43758.55);
+		if(lies<.5+1.6*bit)discard;
+		ALBEDO=vec3(.98,1.02,1.08)*(.95+.05*bit);
+	}else{
 	if(dust>.001 && glass<.5){
 		vec3 patch=floor(rest*7.);
 		float grain=fract(sin(dot(patch,vec3(12.99,78.23,37.71)))*43758.55);
@@ -83,12 +111,16 @@ void fragment(){
 		// Rust comes through along the sills and in spots.
 		c=mix(c,vec3(.42,.24,.15)*(.8+.4*grain),body*step(1.-dust*(.05+.42*low),grain));
 	}
-	if(snow_on>.001){
+	if(lies>.02 || sprayed>.01){
 		vec3 cell=floor(rest*9.);
 		float grain=fract(sin(dot(cell,vec3(12.99,78.23,37.71)))*43758.55);
 		float drift=.5+.5*sin(rest.x*3.1+rest.z*2.3);
-		float cover=smoothstep(.48,.78,facing+.25*snow_on+.15*drift)*smoothstep(grain*.85,grain*.85+.15,snow_on*1.25);
-		c=mix(c,vec3(.88,.92,.98)*(.94+.06*grain),cover);
+		float thin=min(lies*.55,1.);
+		float cover=smoothstep(.48,.78,facing+.2*thin+.15*drift)*smoothstep(grain*.85,grain*.85+.15,thin*1.25);
+		// Caked on from the road, thickest behind the wheels and at the tail.
+		float low=smoothstep(.95,.35,rest.y+.22*(grain-.5)-.12*smoothstep(1.2,2.4,rest.z));
+		cover=max(cover,glass>.5?0.:smoothstep(.35,.75,low*sprayed+.35*(grain-.5)*sprayed));
+		c=mix(c,vec3(.97,1.01,1.07)*(.94+.06*grain),cover);
 	}
 	if(glass>4.5)EMISSION=vec3(1.,.72,.26)*fog_lens*(.4+.65*dark);
 	else if(glass>.5){
@@ -104,4 +136,5 @@ void fragment(){
 		}
 	}
 	ALBEDO=c;
+	}
 }

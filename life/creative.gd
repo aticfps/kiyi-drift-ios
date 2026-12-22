@@ -410,6 +410,7 @@ func to_season(k:int):
 
 func snow(cm:float):
 	game.climate.depth.fill(cm)
+	game.climate.crown.fill(minf(cm*.8,game.climate.CROWN))
 
 # --- Going somewhere --------------------------------------------------------------------
 

@@ -14,7 +14,8 @@ var kept_felled={}
 var kept_atlas=preload("res://drive/atlas.gd").new()
 var look_wait:=0.
 # Snow settled on the car, 0..1.
-var car_snow=0.
+# Snow on the car (drive/coat.gd).
+var coat=preload("res://drive/coat.gd").new()
 var camera=Camera3D.new()
 var light=DirectionalLight3D.new()
 var aim=Vector3.ZERO
@@ -354,7 +355,7 @@ func restart(beach=false):
 	scene.windfall.use({} if snow_start else kept_felled)
 	scene.breakage.use({})
 	weather.reset(climate)
-	car_snow=0.
+	coat.clear()
 	for part in parts:
 		part[0].hide()
 		part[2]=0.
@@ -375,7 +376,7 @@ func recover():
 	fx.reset()
 	car.panels.repair()
 	car.sag=[0.,0.,0.,0.]
-	car_snow=0.
+	coat.clear()
 	scene.settlement.restore(scene)
 	var here=sim.p
 	var road=L.road_at(here)
@@ -421,6 +422,7 @@ func _physics_process(dt):
 	fx.tick(dt)
 	stream()
 	storm_damage(dt)
+	tread_snow()
 	if walker.active:
 		step_on_foot(dt)
 		return
@@ -480,7 +482,7 @@ func _physics_process(dt):
 	if sim.burst>=0:blow_out(sim.burst)
 	if sim.landed>3.5:shake=maxf(shake,.05*minf(sim.landed-2.5,4.))
 	if sim.frost>.01 and not sim.flying:
-		sim.pack.print_wheels(car.marks,sim.slip)
+		sim.pack.print_wheels(car.marks,sim.slip,L.snow_depth(sim.p,climate.depth))
 	elif not sim.pack.last.is_empty():sim.pack.last.clear()
 	dust.tick(dt,car,sim,gas)
 	birds.tick(dt,sim.p)
@@ -565,10 +567,10 @@ func _process(dt):
 		life.draw(dt)
 	if not paused:paint()
 	if not paused:scene.collect()
+	if not sim.pack.tiles.is_empty():sim.pack.upload(scene.coast,here(),dt)
 	if paused or walker.active:
 		engine_audio.silence()
 		return
-	if sim.frost>.01 or not sim.pack.tiles.is_empty():sim.pack.upload(scene.coast,sim.p,dt)
 	dust.draw_puffs()
 
 	if preview and sim.elapsed>13.9:
@@ -625,7 +627,7 @@ func skip(what:String):
 	if not snow_start:kept_time=climate.time
 	weather.reset(climate)
 	sim.pack.clear()
-	car_snow=0.
+	coat.clear()
 
 # How cold and how damp it is where the camera looks; asked again after a few metres.
 var felt_at:=Vector2.INF
@@ -671,10 +673,53 @@ func advance(dt):
 	sim.snow=climate.depth
 	sim.gale=weather.shove*GALE
 	var falling=weather.snowfall
-	if falling>.02:sim.pack.fill(falling*.022,dt)
-	# Snow settles on the parked car and blows off once it gets going.
-	var speed=sim.v.length()
-	car_snow=clampf(car_snow+dt*(falling/55.-maxf(0.,speed-5.)*.012-(1./240. if falling<.02 else 0.)),0.,1.)
+	# New snow fills the tracks, the sooner the shallower they are; when it is gone so are they.
+	var lying=climate.snow_over(felt_chill)
+	walker.in_snow=.27*smoothstep(8.,50.,lying)*(1.-.6*float(life.on and life.has("snowshoes")))
+	if lying<.3 and not sim.pack.tiles.is_empty():sim.pack.fill(.2,dt)
+	elif falling>.02:sim.pack.fill(falling*(.024+.05*climate.severe)/clampf(lying,3.,30.)*3.,dt)
+	wear_snow(dt)
+
+# What the weather, the warmth of the car and the wind of driving do to the snow on it.
+var last_v:=Vector2.ZERO
+func wear_snow(dt:float):
+	var drives=not walker.active
+	var hours=dt*life.haste*life.creative.sun()*24./climate.DAY_SECONDS
+	var out=not drives and life.on and life.cars.roofed
+	var around={"fall":0. if out else climate.snow_rate()*climate.snow_share(climate.air_at(felt_chill)),"air":climate.air_at(felt_chill),"rain":0. if out else weather.rain,"sun":0. if out else maxf(0.,climate.sun)*(1.-climate.cloud),"gale":0. if out else weather.shove.length()*GALE}
+	# Slowing down pushes the slab on the roof forward.
+	var push=(sim.v-last_v).dot(Vector2.UP.rotated(sim.yaw))/maxf(dt,.001) if drives else 0.
+	last_v=sim.v
+	coat.step(dt,hours,around,sim.v.length() if drives else 0.,push if absf(push)<30. else 0.,drives and sim.power>0.,sim.powder if drives else 0.)
+	if sim.hit>2. and drives:coat.jolt(sim.hit*.05)
+	elif sim.landed>2.5 and drives:coat.jolt(sim.landed*.06)
+	if coat.blown<=0. and coat.slid.is_empty():return
+	var along=Vector2.UP.rotated(sim.yaw)
+	var high=car.Makes.KINDS[car.kind].high[1]
+	if coat.blown>.012 and randf()<minf(.6,coat.blown*9.):
+		var from=sim.p-along*randf_range(-.4,1.6)+along.orthogonal()*randf_range(-.7,.7)
+		dust.cast_off(L.xyz(from,high),Vector3(sim.v.x,0.,sim.v.y)*.45,coat.blown*20.,1 if randf()<.4 else 0)
+	for s in coat.slid:
+		var from=sim.p+along*(1.3 if s[2]>0. else (-1.6 if s[2]<0. else 0.))
+		var way=sim.v+along*s[2]*1.5
+		for i in clampi(int(s[1]*.4),1,4):dust.cast_off(L.xyz(from+along.orthogonal()*randf_range(-.8,.8),high*.8),Vector3(way.x,0.,way.y),s[1],clampi(int(s[1]*.7),2,8))
+		if s[1]>4.:fx.play_sound("thud",.16,1.5)
+
+# Everyone afoot near the camera leaves tracks in the snow.
+func tread_snow():
+	if climate.snow_over(felt_chill)<1.:return
+	var eye=here()
+	if walker.active and not life.hidden() and not (walker.room!=null and walker.room.inside) and walker.lift>-.05:
+		sim.pack.tread(walker.trod,walker.hero.p,.11,Vector2(.075,.16),.38 if walker.going<3. else .62,L.snow_depth(walker.hero.p,climate.depth))
+	if not life.on:return
+	for z in life.undead.list+life.folk.list:
+		if z.p.distance_squared_to(eye)>700. or z.get("floor",-1)>=0:continue
+		sim.pack.tread(z.get_or_add("trod",[]),z.p,.12,Vector2(.08,.17),.36,climate.snow_over(felt_chill))
+	for h in life.wild.herds.values():
+		for a in h.list:
+			if a.p.distance_squared_to(eye)>700. or a.air>.05 or a.speed<.05:continue
+			var wide=life.wild.Beasts.WHAT[a.kind].body.x*a.size
+			sim.pack.tread(a.get_or_add("trod",[]),a.p,wide*.22,Vector2.ONE*(.05+.05*wide),clampf(wide*.45,.16,.55),climate.snow_over(felt_chill),170)
 
 # Strength of falling snow where the camera looks.
 func snowfall()->float:
@@ -812,7 +857,7 @@ func paint():
 	scene.mat.set_shader_parameter("breeze",Vector2(weather.clock,weather.wind.x*(.18+weather.gust)))
 	scene.coast.set_shader_parameter("rain",weather.rain)
 	scene.coast.set_shader_parameter("wetness",weather.wetness)
-	car.panels.material.set_shader_parameter("snow_on",car_snow)
+	car.panels.snow(coat)
 	dust.set_light(sun,lights)
 	pixel.material.set_shader_parameter("lift",1.-.8*black)
 	pixel.material.set_shader_parameter("haze",Vector3(.78,.83,.92)*sun)
@@ -830,6 +875,8 @@ func paint():
 		m.set_shader_parameter("fall",climate.fall)
 		m.set_shader_parameter("spring",climate.spring)
 		m.set_shader_parameter("snow_depth",climate.depth)
+		m.set_shader_parameter("snow_crown",climate.crown)
+		m.set_shader_parameter("thaw_line",climate.thaw_line())
 	# Crowns, walls and roofs between the walker and the camera open up around him.
 	var seek=Vector4.ZERO
 	if walker.active and not life.hidden():

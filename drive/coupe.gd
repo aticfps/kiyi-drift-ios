@@ -12,6 +12,7 @@ const STRIPE=Color("35617b")
 const ARCH:=.485
 const INNER:=.6
 const HOLE=Color("0f0e10")
+const Drift=preload("res://drive/drift.gd")
 const Makes=preload("res://drive/makes.gd")
 var panels=preload("res://drive/panels.gd").new()
 var contact=MeshInstance3D.new()
@@ -89,6 +90,7 @@ func finish(what:String):
 	var plane=PlaneMesh.new()
 	plane.size=Vector2(2.*m.half.x+1.01,2.*m.half.y+1.03)
 	shape.contact=plane
+	shape.cover=Drift.over(body_of(what).verts)
 	shape.axles=[]
 	shape.wheels=[]
 	for s in [-1,1]:
@@ -110,6 +112,9 @@ func become(what:String):
 	springs.fit(Makes.KINDS[what])
 	var shape=shapes[what]
 	panels.wear(shape.skin)
+	panels.cover.mesh=shape.cover
+	var z=Makes.KINDS[what].seams
+	panels.material.set_shader_parameter("seams",Vector4(z[0],z[1],z[2],z[3]))
 	panels.material.set_shader_parameter("arch",Vector4(Makes.KINDS[what].fore,Makes.KINDS[what].aft,INNER+.03,ARCH))
 	contact.mesh=shape.contact
 	for i in 4:
@@ -224,6 +229,7 @@ func lamp(b,at:Vector3):
 
 # A single cab with an open bed. FRONT is towards -Z.
 func pickup(b):
+	var m_aft:float=Makes.KINDS.pickup.aft
 	loft(b,[ring(.42,.9,2.44,.52,.15),ring(.62,1.,2.54,.52,.1),ring(1.02,1.005,2.52,.52,.08),ring(1.16,.94,2.4,.52,.12)],PAINT)
 	loft(b,[ring(1.155,.93,1.24,.44,.06),ring(1.72,.78,.72,.34,.08)],GLASS)
 	loft(b,[ring(1.705,.81,.76,.38,.09),ring(1.79,.74,.67,.31,.13)],PAINT)
@@ -245,6 +251,8 @@ func pickup(b):
 		b.box(Vector3(s*1.012,.62,-.5),Vector3(.03,.09,2.),BLACK)
 		b.box(Vector3(s*.7,.95,-2.525),Vector3(.38,.24,.06),Color("fff5ce"))
 		b.box(Vector3(s*.72,.93,2.535),Vector3(.22,.4,.06),Color("dc3623"))
+		# The wheel housings in the bed.
+		b.box(Vector3(s*.74,.91,m_aft),Vector3(.38,.2,.84),PAINT.darkened(.12))
 		# Roll bar behind the cab.
 		b.rod(Vector3(s*.82,1.2,.62),Vector3(s*.72,1.78,.62),.045,BLACK,6)
 	b.rod(Vector3(-.72,1.78,.62),Vector3(.72,1.78,.62),.045,BLACK,6)

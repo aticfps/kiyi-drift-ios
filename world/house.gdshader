@@ -29,8 +29,11 @@ varying vec3 paint;
 varying vec2 exposure;
 varying float wear;
 varying float roof_snow;
+varying float amount_off;
 varying float up_n;
 varying float height_m;
+// Snow lying on it, cm, and how thick the slab is here (world/building.gd snow_slab).
+varying float roof_cm;
 void vertex(){
 	wear=CUSTOM0.w;
 	height_m=VERTEX.y;
@@ -55,7 +58,10 @@ void vertex(){
 		VERTEX+=offset-vec3(0.,min(.28,amount*.35),0.);
 	}
 	paint=mix(COLOR.rgb,vec3(.19608,.13725,.11765),min(amount,.85));
-	float snow=snow_cover(snow_at(UV2.x),0.);
+	amount_off=amount;
+	roof_cm=snow_at(UV2.x);
+	float snow=snow_cover(roof_cm,0.);
+	if(UV2.y>9.25 && UV2.y<9.75)VERTEX.y+=.0085*roof_cm*(1.+.18*sin(VERTEX.x*1.7+VERTEX.z*1.1));
 	roof_snow=snow*smoothstep(.34,.66,NORMAL.y);
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	lowered=-1;
@@ -92,6 +98,8 @@ void fragment(){
 	}
 	vec3 col=paint;
 	float finish=UV2.y;
+	bool slab=finish>8.5 && finish<10.;
+	if(slab && (roof_cm<2.5 || amount_off>.3))discard;
 	if(finish>19.5){
 		if((ajar>>int(finish-19.5))%2==1)discard;
 		finish=0.;
@@ -155,7 +163,13 @@ void fragment(){
 		col=mix(col,col*vec3(.8,.86,.7),wear*(1.-level_top)*.55*smoothstep(.5,.82,streak+.25*foot));
 	}
 	if(finish>7.5)col*=.7+.54*fleck.g;
-	ALBEDO=mix(col,vec3(.86,.91,.98),roof_snow);
+	if(slab){
+		// Layers of one fall upon the other show where it breaks off.
+		vec3 soft_=texture(weathering,exposure*.05).rgb;
+		col=vec3(.96,1.01,1.07)+.07*(soft_.g-.5)+.05*(fleck.r-.5);
+		if(up_n<.3)col*=.9+.05*step(.5,fract(finish*7.));
+	}
+	ALBEDO=mix(col,vec3(.95,1.,1.06),slab?0.:roof_snow);
 	if(section){
 		// Sawn walls round a dark inside.
 		vec3 shown=rim<.26?vec3(.43,.4,.35):vec3(.17,.16,.145);

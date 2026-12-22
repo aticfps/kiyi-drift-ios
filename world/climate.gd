@@ -36,6 +36,9 @@ var gale:=Vector2.RIGHT
 var air:=20.
 # Snow lying in each band, cm.
 var depth:=PackedFloat32Array()
+# Snow held by the crowns of trees, cm: it goes sooner than what lies on the ground.
+var crown:=PackedFloat32Array()
+const CROWN:=12.
 # Still water freezes where chill is above this.
 var ice:=999.
 # Autumn colour, bare branches, spring green and late summer drought, each 0..1.
@@ -48,6 +51,7 @@ var parched:=0.
 
 func _init():
 	depth.resize(BANDS)
+	crown.resize(BANDS)
 	refresh()
 
 # --- Calendar ---------------------------------------------------------------------------
@@ -191,11 +195,27 @@ func settle(hours:float):
 	for i in BANDS:
 		var degrees=air_at(FIRST+i*STEP)
 		var share=snow_share(degrees)
-		var d=depth[i]+3.6*storm*share*hours
+		var d=depth[i]+snow_rate()*share*hours
 		if d>0.:
-			var thaw=maxf(0.,degrees)*.3+storm*(1.-share)*(.5+.25*maxf(0.,degrees))
-			d=(d-thaw*hours)*(1.-.0035*hours)
+			d=(d-thaw_at(degrees)*hours)*(1.-.0035*hours)
 		depth[i]=clampf(d,0.,90.)
+		# Trees catch the first of it, and sun, wind and mild air shake it off again.
+		var c=crown[i]+.85*snow_rate()*share*hours*(1.-crown[i]/CROWN)
+		if c>0.:c=(c-(2.5*thaw_at(degrees)+.12*maxf(0.,sun)*(1.-cloud))*hours)*exp(-hours*(.03+.22*severe+.05*storm*(1.-share)))
+		crown[i]=clampf(c,0.,minf(CROWN,d*1.5))
+
+# What falls in an hour as snow, cm: a blizzard brings far more than a flurry.
+func snow_rate()->float:
+	return 3.6*storm*(1.+.7*severe)
+
+# What melts in an hour, cm: mild air, rain, and strong sun even in a light frost.
+func thaw_at(degrees:float)->float:
+	var share=snow_share(degrees)
+	return maxf(0.,degrees)*.3+storm*(1.-share)*(.5+.25*maxf(0.,degrees))+.07*maxf(0.,sun)*(1.-cloud)*smoothstep(-6.,1.,degrees)
+
+# The cold at which it just freezes.
+func thaw_line()->float:
+	return MIDDLE+air*DEGREE
 
 var owed:=0.
 func advance(dt:float):
@@ -211,6 +231,7 @@ func advance(dt:float):
 # Go to another moment. The snow lying then is worked out from the weeks before it.
 func jump(t:float):
 	depth.fill(0.)
+	crown.fill(0.)
 	owed=0.
 	# The snow that lies is that of the calendar.
 	var held=forced

@@ -44,6 +44,10 @@ var velocity:=Vector2.ZERO
 var lift:=0.
 # Real speed over the ground, a little behind, for the legs.
 var going:=0.
+# His last footprint in the snow (drive/snowpack.gd).
+var trod:=[]
+# How far legs go into the snow here, in metres.
+var in_snow:=0.
 # What a survivor has in hand or on the shoulder: a name figure.hold() knows.
 var carry:=""
 # Wet clothes and snow on the shoulders, seen only; the body's own state is in life/.
@@ -156,7 +160,7 @@ func face(dir:Vector2):
 	heading=-Vector2.UP.angle_to(dir)
 
 func pose():
-	hero.body.position=L.xyz(hero.p,lift)
+	hero.body.position=L.xyz(hero.p,lift-(in_snow if absf(lift)<.05 and not (room!=null and room.inside) else 0.))
 	hero.body.rotation.y=heading
 
 func move(by:Vector2):
