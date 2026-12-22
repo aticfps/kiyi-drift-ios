@@ -351,5 +351,27 @@ func kept():
 
 func back_to_free():
 	alone([whole("van",road,0.)])
+	fog_and_flats()
 	g.on_action("home")
 	t.test(g.sim.kind=="coupe" and g.car.kind=="coupe" and g.sim.top==1. and not g.car.cargo.visible,"the free drive has its own car back")
+
+
+# Fog lamps where the car has them, and a tyre that goes on the road.
+func fog_and_flats():
+	var kinds=[]
+	for kind in ["coupe","pickup","van"]:
+		g.sim.make(kind)
+		if h.has_fog():kinds.append(kind)
+	t.test(kinds==["coupe","pickup"],"fog lamps on the car and the pickup, not on the van")
+	g.lights.fog=false
+	g.on_action("fog")
+	t.test(g.lights.fog,"with a switch of their own")
+	g.on_action("fog")
+	var c={"tyres":[{"wear":.6,"air":.9},{"wear":.6,"air":.9},{"wear":.6,"air":.9},{"wear":.6,"air":.9}]}
+	var kept_=s.cars.driving
+	s.cars.driving=c
+	g.blow_out(3)
+	t.test(c.tyres[3].air==0. and c.tyres[0].air==.9 and g.sim.flats[3]>.7 and g.sim.flats[0]<.1,"the tyre that burst is the one to change")
+	s.cars.driving=kept_
+	g.sim.make("coupe")
+	g.sim.flats=[0.,0.,0.,0.]

@@ -79,7 +79,9 @@ func start_on(sim,pts:PackedVector2Array,at:=2):
 
 # --- Run ------------------------------------------------------------------------------
 
-# PART=world, game, sky, life, wild, undead, farm, craft, map, person, folk, events, garage, arsenal, living or creative runs one part, so that they can run at the same time.
+# PART=world, game, sky, life, wild, undead, farm, craft, map, person, folk, events, garage, arsenal, living or creative runs one part, so that
+# they can run at the same time; several with commas between them run one after the other,
+# as all of them do on the build machine.
 func run():
 	var part=OS.get_environment("PART")
 	# Only tests/undead.gd wants the dead to interfere.
@@ -91,11 +93,12 @@ func run():
 	load("res://life/events.gd").share=0.
 	# Animals that moved into houses: tests/living.gd.
 	load("res://life/ties.gd").share=0.
-	if part in ["","world"]:world_part()
-	if part in ["","game"]:await game_part(true,false)
-	if part in ["","sky"]:await game_part(false,true)
+	var parts=part.split(",",false)
+	if part=="" or "world" in parts:world_part()
+	if part=="" or "game" in parts:await game_part(true,false)
+	if part=="" or "sky" in parts:await game_part(false,true)
 	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative"]:
-		if not part in ["",name]:continue
+		if part!="" and not name in parts:continue
 		# A script that does not load would leave the run hanging.
 		var set=load("res://tests/%s.gd"%name)
 		if set!=null and set.can_instantiate():await set.new(self).run(self)
@@ -808,14 +811,15 @@ func handling_tests():
 		tails.append(peak)
 	test(tails[1]>tails[0]*1.08,"bent rear corners loosen the tail")
 	sim.reset(sand,0.)
-	sim.height=sim.base+.6
+	sim.springs.y+=.7
 	sim.air=.6
 	sim.flying=true
-	sim.climb=-12.
+	sim.springs.rise=-12.
 	for i in 30:sim.step(dt,0.,0.,false)
 	test(sim.damage>0. and sim.corners[0]>0. and sim.corners[3]>0.,"hard landing bends the suspension")
 	sim.reset(sand,0.)
 	test(sim.corners==[0.,0.,0.,0.] and not sim.misfire,"reset straightens the car")
+	spring_tests()
 	start_on(sim,pts)
 	var ups=0
 	var peak=0.
@@ -1819,7 +1823,7 @@ func storm_tests(g,h):
 	# Two cars roll over the same field, one of them in the storm; a third is parked in it.
 	var field=kind_spot(L.GRASS)
 	var side=[]
-	for blow in [0.,2.9,2.9]:
+	for blow in [0.,27.,27.]:
 		var car=Handling.new()
 		car.reset(field,0.)
 		if side.size()<2:car.v=Vector2(0,-14.)
@@ -1827,7 +1831,7 @@ func storm_tests(g,h):
 		for i in 240:car.step(dt,.4 if side.size()<2 else 0.,0.,false)
 		side.append(car.p.x-field.x)
 	print("Two seconds across a storm: ",side.map(func(x):return snappedf(x,.01))," m sideways")
-	test(side[1]-side[0]>1. and side[1]-side[0]<9. and absf(side[2])<.02,"a storm pushes a moving car; a parked one stays")
+	test(side[1]-side[0]>.4 and side[1]-side[0]<3. and absf(side[2])<.02,"a storm pushes a moving car; a parked one stays")
 	# On foot: with the wind, against it, and in deep snow.
 	teleport(g,field)
 	g.change_seat(false)
@@ -1988,3 +1992,103 @@ func storm_tests(g,h):
 	g.kept_time=.35
 	g.kept_felled.clear()
 	g.on_action("home")
+
+# The body on its springs, the holes in the road, tyres and the wind.
+func spring_tests():
+	var Makes=load("res://drive/makes.gd")
+	var Surface=load("res://world/surface.gd")
+	var Springs=load("res://drive/springs.gd")
+	# Rough hills, all three cars: no wheel ever leaves its arch, nothing blows up.
+	var hills=[]
+	for k in 4:hills.append(spot(func(q):var s=L.slope(q).length();return s>.16+.05*k and s<.24+.05*k and L.dist(q)>40. and absf(L.road_at(q)[0])>20.,Vector2(900*k,-600*k),24.,120))
+	var most=0.
+	var least=0.
+	var lean=0.
+	for kind in Makes.KINDS:
+		for h in hills:
+			if h==Vector2.INF:continue
+			var sim=Handling.new()
+			sim.make(kind)
+			sim.reset(h,h.x*.01)
+			sim.surfaces=[]
+			for i in 300:
+				sim.step(1./120.,1.,.4*sin(i*.03),false)
+				most=maxf(most,sim.springs.travel.max())
+				least=minf(least,sim.springs.travel.min())
+				lean=maxf(lean,absf(sim.springs.roll))
+	print("Springs on rough hills: wheels %.3f m up, %.3f m down, %.0f degrees of lean"%[most,-least,rad_to_deg(lean)])
+	test(most<=Springs.UP and least>=-Springs.DOWN and most>.03 and lean<1.05,"wheels stay in their arches on the roughest ground")
+	# On the flat: it squats, dives and leans, and stands still afterwards.
+	var flat=spot(func(q):return L.slope(q).length()<.02 and L.dist(q)>60. and absf(L.road_at(q)[0])>40. and L.ground_kind(q)==L.GRASS)
+	var sim=Handling.new()
+	sim.reset(flat,0.)
+	sim.surfaces=[]
+	var still=sim.springs.tilt
+	for i in 60:sim.step(1./120.,1.,0.,false)
+	var squat=sim.springs.tilt-still
+	for i in 200:sim.step(1./120.,1.,0.,false)
+	for i in 40:sim.step(1./120.,-1.,0.,false)
+	var dive=sim.springs.tilt
+	sim.reset(flat,0.)
+	sim.v=Vector2(0,-15.)
+	for i in 80:sim.step(1./120.,.6,1.,false)
+	var out=sim.springs.roll
+	test(squat>.008 and dive<-.01 and out>.02,"it squats under the throttle, dives under the brake and leans out of a bend")
+	for i in 700:sim.step(1./120.,0.,0.,true)
+	var before_=sim.springs.y
+	for i in 60:sim.step(1./120.,0.,0.,false)
+	test(absf(sim.springs.y-before_)<.002 and sim.v==Vector2.ZERO,"and comes to rest")
+	# The heavy ones lean further.
+	var leans={}
+	for kind in ["coupe","van"]:
+		var car=Handling.new()
+		car.make(kind)
+		car.reset(flat,0.)
+		car.v=Vector2(0,-12.)
+		var peak=0.
+		for i in 90:
+			car.step(1./120.,.5,.6,false)
+			peak=maxf(peak,car.springs.roll-still*0.)
+		leans[kind]=peak
+	test(leans.van>leans.coupe*1.2,"a tall van leans more than a low coupe")
+	# Holes: deterministic, on roads only, and felt.
+	var holes=0
+	var deep=0.
+	for i in 40:
+		for j in 40:
+			var q=Surface.pit_of(Vector2i(i-20,j-20))
+			if q.z>0.:
+				holes+=1
+				deep=maxf(deep,Surface.pit(Vector2(q.x,q.y)))
+	test(holes>400 and holes<700 and deep>.05 and deep<.1 and Surface.pit_of(Vector2i(3,-7))==Surface.pit_of(Vector2i(3,-7)),"holes in the roads")
+	var field=[999.,-1.,0.,0.,1.,0.,1.]
+	test(absf(Surface.bump(Vector2(10,10),PackedFloat32Array(field)))<.04 and Surface.bump(Vector2(3,3),PackedFloat32Array([5.6,L.PAVING,0.,0.,1.,0.,1.]))>.08,"a kerb to climb, a rough field")
+	# Tyres: a kerb at a crawl does nothing, taken fast it bursts one; then it limps.
+	sim.reset(flat,0.)
+	sim.wear(2,.4)
+	var held_=sim.burst<0
+	sim.wear(2,.7)
+	test(held_ and sim.burst==2,"a tyre stands some knocks, not all")
+	sim.reset(flat,0.)
+	var clean=[]
+	for flat_tyre in [0.,1.]:
+		sim.reset(flat,0.)
+		sim.flats=[flat_tyre,0.,0.,0.]
+		for i in 360:sim.step(1./120.,1.,0.,false)
+		clean.append([sim.p.distance_to(flat),sim.p.x-flat.x,sim.springs.low[0]])
+	test(clean[1][0]<clean[0][0]*.95 and clean[1][1]<clean[0][1]-.3 and clean[1][2]>.08,"a burst tyre drags, pulls to its side and lets that corner down")
+	# The wind: the van catches more of it than the coupe.
+	var pushed={}
+	for kind in ["coupe","van"]:
+		var car=Handling.new()
+		var by=[]
+		for wind in [0.,27.]:
+			car.make(kind)
+			car.reset(flat,0.)
+			car.v=Vector2(0,-14.)
+			car.gale=Vector2(wind,0)
+			for i in 240:car.step(1./120.,.6,0.,false)
+			by.append(car.p.x)
+		pushed[kind]=by[1]-by[0]
+	print("Two seconds at 50 km/h across a severe storm: ",pushed)
+	test(pushed.coupe>.2 and pushed.van>pushed.coupe and pushed.van<4.,"wind pushes by size and weight, it does not throw")

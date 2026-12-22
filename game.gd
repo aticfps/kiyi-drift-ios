@@ -345,6 +345,7 @@ func restart(beach=false):
 	total_slide=0.
 	shake=0.
 	car.panels.repair()
+	car.sag=[0.,0.,0.,0.]
 	thunder.stop()
 	# Snow mode is a morning in the middle of winter; the free drive keeps its own date.
 	set_date(WINTER_DRIVE if snow_start else kept_time)
@@ -370,6 +371,7 @@ func restart(beach=false):
 func recover():
 	fx.reset()
 	car.panels.repair()
+	car.sag=[0.,0.,0.,0.]
 	car_snow=0.
 	scene.settlement.restore(scene)
 	var here=sim.p
@@ -466,7 +468,8 @@ func _physics_process(dt):
 	else:
 		grace-=dt
 		if grace<=0:drift_length=0.
-	car.pose(sim.p,sim.yaw,sim.steering,sim.forward_speed,sim.longitudinal,sim.side_acc,dt,false,sim.powder,sim.spin,braking,sim.air,sim.landed)
+	car.pose(sim.p,sim.yaw,sim.steering,sim.forward_speed,sim.longitudinal,sim.side_acc,dt,false,sim.powder,sim.spin,braking,sim.springs)
+	if sim.burst>=0:blow_out(sim.burst)
 	if sim.landed>3.5:shake=maxf(shake,.05*minf(sim.landed-2.5,4.))
 	if sim.frost>.01 and not sim.flying:
 		sim.pack.print_wheels(car.marks,sim.slip)
@@ -480,6 +483,19 @@ func _physics_process(dt):
 	if preview and "trace" in args and Engine.get_physics_frames()%60==0:
 		print("%.2f | %6.2f,%6.2f | %.2f speed %.1f angle %.2f slip %.2f" % [sim.elapsed,sim.p.x,sim.p.y,L.dist(sim.p),sim.v.length(),sim.yaw,sim.slip])
 	
+
+# A tyre goes: a bang, rags of rubber, and the car limps from here on.
+func blow_out(i:int):
+	if life.on:
+		if not life.cars.puncture(i):return
+	else:
+		sim.flats[i]=1.
+		car.sag[i]=.1
+	fx.play_sound("report_soft",.7,.62)
+	fx.layer("panel",.5,1.3,.03)
+	fx.layer("grind",.2,.8,.12)
+	scatter_parts(L.xyz(car.marks[i],.3),6)
+	sim.turn+=(.5 if i>1 else -.5)*smoothstep(4.,16.,absf(sim.forward_speed))
 
 # What a severe storm breaks near the player, with its noise.
 func storm_damage(dt:float):
@@ -632,6 +648,8 @@ func stand_off(dt:float,at_once:=false):
 	camera.far=back+71.
 	light.directional_shadow_max_distance=back+23.
 
+# A severe storm in its gusts, m/s.
+const GALE:=27.
 # The clock and the weather feed the tyre model, so they advance with physics.
 func advance(dt):
 	climate.advance(dt*life.haste*life.creative.sun())
@@ -643,7 +661,7 @@ func advance(dt):
 		thunder.volume_db=-4.+linear_to_db(weather.thunder_near)
 		thunder.play()
 	sim.snow=climate.depth
-	sim.gale=weather.shove*2.9
+	sim.gale=weather.shove*GALE
 	var falling=weather.snowfall
 	if falling>.02:sim.pack.fill(falling*.022,dt)
 	# Snow settles on the parked car and blows off once it gets going.
@@ -769,6 +787,16 @@ func paint():
 		veil.material.set_shader_parameter("density",weather.mist*(1.-.5*weather.blind))
 		veil.material.set_shader_parameter("blind",weather.blind)
 		veil.material.set_shader_parameter("drift",weather.drift)
+		var shining=not walker.active
+		veil.material.set_shader_parameter("low_lamp",lights.fog_power if shining else 0.)
+		veil.material.set_shader_parameter("glare",clampf(maxf(lights.at[0].w,lights.at[1].w),0.,1.)*lights.dark*(1. if lights.state==lights.HIGH_BEAM else .3) if shining else 0.)
+		if shining:
+			var tip=sim.p+Vector2.UP.rotated(sim.yaw)*2.4
+			var from=camera.unproject_position(L.xyz(tip,.4))/screen
+			var further=camera.unproject_position(L.xyz(tip+Vector2.UP.rotated(sim.yaw),.4))/screen
+			var reach=Vector2(screen.x/maxf(1.,screen.y),1.25)*camera.size
+			veil.material.set_shader_parameter("nose",from)
+			veil.material.set_shader_parameter("way",((further-from)*reach).normalized())
 		# Mist is grey rather than sky blue; driven snow makes it white.
 		var grey=Vector3.ONE*(sun.x*.3+sun.y*.5+sun.z*.2)
 		var pale=sun.lerp(grey,.45)*Vector3(.8,.86,.91)*(1.+.42*climate.severe*minf(1.,weather.snowfall))
@@ -826,6 +854,7 @@ func paint():
 	var hint=.42 if paused and not home else .1
 	car.panels.material.set_shader_parameter("daylight",sun.max(Vector3(.86,.93,1.1)*hint))
 	car.panels.material.set_shader_parameter("lens",lights.lens)
+	car.panels.material.set_shader_parameter("fog_lens",lights.fog_power)
 
 # What should not disappear behind a building: him, then the ground around him.
 var cutaway=preload("res://world/cutaway.gd").new()
@@ -890,8 +919,9 @@ func on_action(what:String):
 		save_prefs()
 		hud.queue_redraw()
 		return
-	if what=="lights" or what=="torch":
+	if what=="lights" or what=="torch" or what=="fog":
 		if what=="lights":lights.cycle()
+		elif what=="fog":lights.fog=not lights.fog
 		else:lights.torch=not lights.torch
 		fx.play_sound("panel",.05,2.6)
 		hud.queue_redraw()

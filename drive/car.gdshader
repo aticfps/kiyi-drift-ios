@@ -19,6 +19,10 @@ varying vec3 rest;
 varying float glass;
 varying float body;
 uniform vec4 lens=vec4(0.);
+uniform float fog_lens=0.;
+// The axles before and behind the middle, where the arches end inside, how round they are.
+uniform vec4 arch=vec4(0.);
+varying vec3 plain;
 
 vec4 dent(vec3 p){
 	vec3 shift=vec3(0.);
@@ -47,9 +51,11 @@ void vertex(){
 	glass=0.;
 	if(distance(paint,vec3(1.,.961,.808))<.03)glass=VERTEX.x<0.?1.:2.;
 	else if(distance(paint,vec3(.863,.212,.137))<.03 && VERTEX.z>2.)glass=VERTEX.x<0.?3.:4.;
+	if(distance(paint,vec3(.949,.824,.478))<.03)glass=5.;
 	body=distance(paint,vec3(1.,.973,.914))<.03?1.:0.;
 	if(body>.5)paint=coat;
 	vec3 own=paint;
+	plain=VERTEX;
 	if(dents>0){
 		vec4 a=dent(CUSTOM0.xyz);
 		vec4 b=dent(CUSTOM1.xyz);
@@ -64,6 +70,10 @@ void vertex(){
 	rest=VERTEX;
 }
 void fragment(){
+	if(arch.w>0. && abs(plain.x)>arch.z){
+		float round_=min(length(vec2(plain.z+arch.x,plain.y-.47)),length(vec2(plain.z-arch.y,plain.y-.47)));
+		if(round_<arch.w)discard;
+	}
 	vec3 c=paint;
 	if(dust>.001 && glass<.5){
 		vec3 patch=floor(rest*7.);
@@ -80,7 +90,8 @@ void fragment(){
 		float cover=smoothstep(.48,.78,facing+.25*snow_on+.15*drift)*smoothstep(grain*.85,grain*.85+.15,snow_on*1.25);
 		c=mix(c,vec3(.88,.92,.98)*(.94+.06*grain),cover);
 	}
-	if(glass>.5){
+	if(glass>4.5)EMISSION=vec3(1.,.72,.26)*fog_lens*(.4+.65*dark);
+	else if(glass>.5){
 		int which=int(glass+.5)-1;
 		float on=lens[which];
 		// Broken glass is a dark socket with a few bright splinters.

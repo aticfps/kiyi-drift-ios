@@ -44,6 +44,8 @@ func open(what:String):
 # Taps a button of the lines.
 func choose(what:String,with)->bool:
 	var pal=h.palette
+	# Places are measured from the top of the list, wherever it was left.
+	pal.scroll=0.
 	for q in pal.laid()[0]:
 		if q[1][1]!=what or typeof(q[1][2])!=typeof(with) or q[1][2]!=with:continue
 		pal.scroll=0.

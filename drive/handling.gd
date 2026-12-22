@@ -30,7 +30,7 @@ var smashed:=[]
 var struck:=Vector3.ZERO
 # Snow lying per band of cold, cm (world/climate.gd). Empty means none.
 var snow:=PackedFloat32Array()
-# Push of a storm on the car, m/s2, on the map.
+# The wind on the map, m/s. What it does to the car depends on its size and weight.
 var gale:=Vector2.ZERO
 var pack=preload("res://drive/snowpack.gd").new()
 var powder:=0.
@@ -68,16 +68,14 @@ var last_gas:=0.
 # Ground under the car for grip and sound (see land.gd).
 var ground_kind:=0
 var ground:=Vector3.ONE
-# Vertical motion over crests. height is the body's ride height, base the ground under it.
-const GRAVITY:=16.
-# How quickly the body's vertical speed catches the ground's on a rise.
-const LAG:=14.
-var height:=0.
-var base:=0.
-var climb:=0.
+# Up and down: drive/springs.gd. air: how far the lowest wheel is off the ground.
+var springs=preload("res://drive/springs.gd").new()
 var air:=0.
 var contact:=1.
 var airtime:=0.
+var drop:=0.
+var rolled:=0.
+var before:=[0.,0.,0.,0.]
 # Downward speed at touchdown in m/s, set for one step.
 var landed:=0.
 var flying:=false
@@ -87,12 +85,15 @@ var kind:="coupe"
 var body:=Vector2(1.,2.4)
 var fore:=1.46
 var aft:=1.42
-var track:=.953
+var track:=.862
 # See drive/makes.gd.
 var vigour:=1.
 var top:=1.
 var hold_on:=1.
 var soft:=1.
+var kg:=1050.
+var flank:=3.3
+var front_area:=.72
 var lens:=[Vector2(-.62,-2.35),Vector2(.62,-2.35),Vector2(-.64,2.32),Vector2(.64,2.32)]
 # What hangs on the rope: weight against its own, and how much it drags, m/s2.
 var load_share:=0.
@@ -113,6 +114,9 @@ var power:=1.
 # How flat each tyre is, 0 hard .. 1 flat, 7 with no wheel, in the order of the wheels of coupe.gd:
 # front left, rear left, front right, rear right.
 var flats:=[0.,0.,0.,0.]
+# What each tyre has been through, 1 bursts it, and the one that burst in this step or -1.
+var strain:=[0.,0.,0.,0.]
+var burst:=-1
 # Discs that come and go without the world, as for the walker.
 var extra=[]
 
@@ -128,6 +132,10 @@ func make(what:String):
 	top=m.top
 	hold_on=m.hold
 	soft=m.soft
+	kg=m.kg
+	flank=m.flank
+	front_area=m.front
+	springs.fit(m)
 	lens=[Vector2(-m.side,.02-m.nose),Vector2(m.side,.02-m.nose),Vector2(-m.side-.02,m.rear-.04),Vector2(m.side+.02,m.rear-.04)]
 	load_share=0.
 	load_drag=0.
@@ -214,18 +222,16 @@ func reset(start:Vector2,angle:float):
 	lift_pop=false
 	last_gas=0.
 	cruise=0.
-	base=ride(start,Vector2.UP.rotated(angle))
-	height=base
-	climb=0.
+	flats=[0.,0.,0.,0.]
+	strain=[0.,0.,0.,0.]
+	burst=-1
+	springs.low=[0.,0.,0.,0.]
+	springs.settle(start,angle)
 	air=0.
 	contact=1.
 	airtime=0.
 	landed=0.
 	flying=false
-
-# Average of the axle heights, so short ripples are filtered by the wheelbase.
-func ride(at:Vector2,f:Vector2)->float:
-	return (L.y(at+f*fore)+L.y(at-f*aft))*.5
 
 # How much an axle ploughs: nothing on a dusting, 1 in ankle-deep powder, more above that.
 func loose_depth(axle:Vector2,cover:float,road:=PackedFloat32Array(),depth:=18.)->float:
@@ -237,25 +243,43 @@ func loose_depth(axle:Vector2,cover:float,road:=PackedFloat32Array(),depth:=18.)
 	var packed=(pack.packed_at(axle-offset)+pack.packed_at(axle+offset))*.5
 	return cover*loose*(1.-.82*packed)
 
-# The body follows the ground while the ground falls slower than gravity pulls.
-# Over a sharp crest at speed the ground drops away and the car flies.
-func rise(dt:float,f:Vector2):
-	var under=ride(p,f)
-	var ground_rate=(under-base)/dt
-	base=under
-	climb-=GRAVITY*dt
-	height+=climb*dt
-	if height<=under:
-		if flying:
-			landed=maxf(0.,ground_rate-climb)
-			airtime=0.
+# The body on its springs: loads for the grip, and flight where the ground falls away.
+func ride(dt:float):
+	var limp=0.
+	for i in 4:
+		limp=maxf(limp,minf(flats[i],1.))
+		var sunk=(.2 if flats[i]>2. else .1*minf(1.,flats[i]/.8))+.088*powder
+		springs.low[i]=move_toward(springs.low[i],sunk,.5*dt)
+	# A flat tyre slaps round once a turn of the wheel.
+	var slap=limp*(.5+.5*sin(rolled/.415))*smoothstep(1.,5.,absf(forward_speed))
+	springs.step(dt,p,yaw,v.dot(Vector2.UP.rotated(yaw)),Vector2(longitudinal,side_acc)*contact,slap)
+	air=springs.clear
+	contact=clampf(springs.held()*1.12,0.,1.)
+	if air>.03:
+		flying=true
+		drop=springs.rise
+	if flying:
+		airtime+=dt
+		drop=minf(drop,springs.rise)
+		if springs.held()>.05:
+			var under=0.
+			for i in 4:under+=(springs.ground[i]-before[i])/dt*.25
+			landed=maxf(0.,under-drop)
 			flying=false
-		height=under
-		# Springs soak up part of a sudden rise, so short kickers throw the car less.
-		climb=minf(lerpf(climb,ground_rate,1.-exp(-dt*LAG)),7.)
-	air=height-under
-	if air>.04:flying=true
-	if flying:airtime+=dt
+			airtime=0.
+	for i in 4:before[i]=springs.ground[i]
+	# A kerb or the rim of a hole at speed: the tyre is pinched, the arm takes a knock.
+	if springs.kicked>=0:
+		var blow=maxf(0.,springs.kick*absf(forward_speed)-.62)
+		if blow>0.:wear(springs.kicked,blow*.62)
+
+# Tells the tyre at wheel i what it had to take.
+func wear(i:int,much:float):
+	if flats[i]>=.8:return
+	strain[i]+=much
+	if strain[i]>=1.:
+		strain[i]=0.
+		burst=i
 
 # Torque falls away at both ends of the rev range and peaks around 4.5-5.5k.
 static func torque(r:float)->float:
@@ -302,9 +326,11 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	energy=0.
 	hit=0.
 	landed=0.
-	# Tyres lose their hold as the suspension runs out of travel.
-	contact=1.-smoothstep(.04,.16,air)
+	burst=-1
+	# What the springs press on the road, from the step before.
 	var c=contact
+	var on_front=clampf((springs.load[0]+springs.load[2])*.5,0.,1.7)
+	var on_rear=clampf((springs.load[1]+springs.load[3])*.5,0.,1.7)
 	var f=Vector2.UP.rotated(yaw)
 	var r=Vector2.RIGHT.rotated(yaw)
 	var old_v=v
@@ -345,7 +371,6 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	var stopping=u*gas<0.
 	var direction=-1. if u<-.5 else 1.
 	var throttle=0. if stopping or brake else absf(gas)
-	var load_shift=clampf(longitudinal*.013,-.15,.12)
 	var catching=steer*side>0. and absf(side)>1.
 	var response=6.7 if catching else (5.6 if absf(steer)<.08 else 4.2)
 	steering=move_toward(steering,steer,dt*response)
@@ -353,8 +378,8 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	var angle=steering*lerpf(.49,.295,fast)*(1.-.22*front_bent)
 	var front_scrub=side+fore*turn-u*tan(angle)
 	var rear_scrub=side-aft*turn
-	var front_cap=10.4*(1.-.44*sf-.085*df)*(1.-load_shift)*hold_on
-	var rear_cap=10.1*(1.-.43*sr-.09*dr)*(1.+load_shift)*hold_on
+	var front_cap=10.4*(1.-.44*sf-.085*df)*lerpf(1.,on_front,.6)*hold_on
+	var rear_cap=10.1*(1.-.43*sr-.09*dr)*lerpf(1.,on_rear,.6)*hold_on
 	var spin_target=throttle*clampf(.7*sr+.23*dr+.45*fast*absf(steering)+absf(rear_scrub)*.046,0.,1.)
 	spin=lerpf(spin,spin_target,1.-exp(-dt*6.))
 	var lock_factor=.12 if brake else 1.-.39*spin-.2*fast*absf(steering)*throttle
@@ -362,7 +387,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	rear_cap*=gr.x
 	# A bent corner scrubs and holds less.
 	front_cap*=1.-.24*front_bent
-	rear_cap*=1.-.26*rear_bent
+	rear_cap*=1.-.36*rear_bent
 	front_cap*=1.-.19*fast*absf(steering)
 	var front_force=clampf(-front_scrub*(2.68-sf*.95)*gf.x,-front_cap,front_cap)*c
 	var rear_force=clampf(-rear_scrub*(2.64-1.01*sr)*gr.x*lock_factor,-rear_cap*lock_factor,rear_cap*lock_factor)*c
@@ -407,17 +432,27 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	# In gear the dead engine holds it back a little.
 	if power<=0. and speed>1.5:drag+=.5*c
 	var friction=front_force+rear_force
-	var slope=L.slope(p)
-	v+=(f*drive+r*friction-slope*5.6*c)*dt
-	# A storm shoves the body sideways and swings its nose downwind; a parked car stays put.
+	var slope=springs.fall
+	var pulled=-slope*springs.G/(1.+slope.length_squared())*c
+	# Across the hill the tyres hold the car as long as they are not sliding anyway.
+	var aslant=pulled.dot(r)
+	pulled-=r*signf(aslant)*minf(absf(aslant),.55*(front_cap+rear_cap)*.5)*(1.-smoothstep(.6,2.5,absf(side)))
+	v+=(f*drive+r*friction+pulled)*dt
+	# The wind presses on the flank and on the nose, by the square of how fast the air goes
+	# past; the still air's part is in the drag above. The tyres hold a car that stands.
 	if gale!=Vector2.ZERO and speed>.6:
-		v+=gale*dt
-		turn+=gale.dot(r)*.3*fast*dt
+		var past=gale-v
+		var press=.6*past.length()/kg
+		var sideways=press*past.dot(r)*flank
+		v+=(r*sideways+f*(press*past.dot(f)+.6*v.length()/kg*u)*front_area)*dt
+		# It gets hold a little before the middle, so the nose is pushed away from it.
+		turn+=sideways*.11*fast*dt
 	v=v.move_toward(Vector2.ZERO,(drag+wet*(1.95+speed*.24)*c)*dt)
 	if speed<.14 and abs(gas)<.01 and c>.9:v=Vector2.ZERO
 	v=v.limit_length(21.*top*(1.-.22*engine))
 	p+=v*dt
-	rise(dt,f)
+	rolled=fmod(rolled+v.dot(f)*dt,.415*TAU*64.)
+	ride(dt)
 	var depth=L.drive_dist(p)
 	if depth< -2.45:
 		var n=L.shore_normal(p)
@@ -466,6 +501,9 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		var corner=(0 if point.y<0. else 2)+(1 if point.x>0. else 0)
 		corners[corner]=minf(1.,corners[corner]+energy*.9)
 		knock_lamps()
+		# The wheel nearest to a hard blow may lose its tyre on the edge.
+		var near=(0 if point.x<0. else 2)+(1 if point.y>0. else 0)
+		if point.distance_to(springs.wheels[near])<1.05:wear(near,maxf(0.,energy-.12)*1.7)
 	if landed>7.:
 		# Hard landings bend the suspension a little everywhere.
 		var jolt=minf(.25,(landed-7.)*.04)

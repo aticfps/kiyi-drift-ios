@@ -5,11 +5,14 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18 TestFlight’ta aktif.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 1413 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 1427 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
 - **Main'de (22 Aralık 2026, oyuncu onayıyla), TestFlight'a gönderilmedi (Build 19 için ayrı onay gerekir):** Güncelleme 12 (malzeme ve eşya çeşidi), 13 (harita), 14 (seviye kilitleri ve mantık hataları), 15 (gizlilik ve ev güçlendirme), 16 (ruh hâli), 17 (karakter oluşturma), 18 (başka insanlar), 19 (olaylar), 20 (araç çeşidi), 21 (beslenme ve silahlar) ve 22 (yaşayan dünya), aşağıda.
+- **Main'de (22 Aralık 2026, `1ce2e29`, oyuncu onayıyla) ayrıca:** Güncelleme 23–28.
+- **Build 19 TestFlight'a çıkmadı.** Actions #18 doğrulama adımında durdu: bütün testler tek süreçte koşunca `tests/creative.gd` "then all is new" kontrolü kalıyordu. Hata oyunda değil testteydi (liste kaydırılmışken düğmenin yeri yanlış ölçülüyordu); Güncelleme 30 ile çalışma dalında düzeltildi. Yeni derleme için önce bu dalın main'e alınması gerekir; ikisi için de oyuncunun onayı şart. **Derlemeden önce** en az bir kez `PART` vermeden, Mac'in yaptığı gibi tek süreçte koş.
+- **Çalışma dalında, main'de değil:** Güncelleme 29'dan sonrası.
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 17'nin içinde ayrıca:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
@@ -19,6 +22,28 @@
 1. **Build 18'in telefonda denenmesi.** Oyuncudan ilk dakikanın "en uzun" değerini (Build 16'da 231 ms) ve sık ormanda, gece zombili şehir merkezinde ve fırtınada kare sürelerini iste. Ayak seslerini, bina diplerini ve yeni HUD'u da sor.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
 3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–22 bitti. Oyuncu ikinci listenin (15–22) hepsini sırayla istedi ("Hepsini sıra sıra yapalım"); "İkinci liste" tamamlandı, sıradaki iş kullanıcıyla seçilecek.
+
+### Dördüncü liste — gerçekçilik, fizik ve çevre (Güncelleme 29–36)
+
+Oyuncunun 22 Aralık belgesi ("Bitene kadar bunu yap"): kamera (29), araç fiziği ve hasarı (30), çarpışma ve çevre (31), kar (32), yeryüzü (33), şehirler (34), terk edilmişlik (35), genel denetim (36). Sırayla, sormadan yapılır; main ve TestFlight için onay gerekir. Ayrıntı: `YOL_HARITASI.md`, "Dördüncü liste".
+
+### Güncelleme 30 — Araç fiziği ve hasarı
+
+- **Süspansiyon (`drive/springs.gd`, yeni):** dört tekerlekte yay, amortisör ve lastik takoz; gövdenin ağırlık merkezi, öne-arkaya ve yana yatma ataleti var. Tekerlek yuvasında en çok 10 cm yukarı, 13 cm aşağı gider; daha fazlasında gövde kalkar. Tekerleğin kaportadan çıkması böyle bitti. Sayılar araca göre `makes.gd` içinde (`cg`, `bounce`, `damper`). Birimler gerçek: yerçekimi 9,81.
+- **Tutuş yüke bağlı:** gazda arka, frende ön teker daha iyi tutar. Eğimde araç yana kaymaz, ama frensiz dik yokuşta kayar.
+- **Model:** tekerlek yuvaları `car.gdshader` içinde kesilir (`arch`), içinde koyu duvar var; tekerlekler kaportayla aynı hizada.
+- **Yol pürüzü (`world/surface.gd`, yeni):** zemine göre ince pürüz, stabilizede oluklar, yolda çukurlar, kaldırım kenarı. Çukurlar `coast.gdshader` içinde **aynı hesapla** çizilir (`toss`, `pit_at`); biri değişirse öteki de değişmeli.
+- **Lastik patlaması:** hızla kaldırıma ya da çukura girmek ve tekerleğe yakın sert çarpma lastiği yorar (`strain`), 1 olunca patlar (`burst`). Serbest sürüşte de olur; göstergenin yanında dört tekerlek çıkar. "Aracı toparla" düzeltir; hayatta kalmada lastik değişir.
+- **Rüzgâr:** itme, aracın yan yüzü (`flank`), ağırlığı (`kg`) ve havanın araca göre hızından hesaplanır. 50 km/s hızla en sert fırtınada iki saniyede araba 0,9 m, minibüs 1 m kayar; duran araç kıpırdamaz.
+- **Sis farları:** araba ve kamyonette, üstteki düğme ya da G. Kısa, geniş ve alçak; siste önünü açar. Uzun far siste geri yansır (`mist.gdshader`).
+- **Bölgesel ezilme** önceden vardı; ön sol, ön sağ, orta ve üç araçta görüntüyle denetlendi, değiştirmeye gerek olmadı.
+- **Denenmedi:** telefonda his ve kare hızı.
+
+### Güncelleme 29 — Kamera
+
+- Araçta varsayılan kamera artık yayadaki kadar yakın ve alçak; hızlandıkça biraz açılır ve önü gösterir. Üstteki çerçeve düğmesi ya da C yüksek görünüme geçirir; geçiş yumuşaktır, seçim `driver.cfg` içinde kalır (`close_view`).
+- Araca binip inerken görüntü atlamaz. Aracın çevresindeki ağaç tepeleri açılır (`seek`).
+- **Denenmedi:** telefonda.
 
 ### Üçüncü liste — Build 18 notları (Güncelleme 23–28)
 

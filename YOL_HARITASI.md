@@ -131,6 +131,19 @@ Main birleştirmesi ve TestFlight gönderimi bu onayın içinde değildir.
 - **27 — Doğa (yapıldı, telefonda henüz denenmedi):** 18 ağaç türü, dört taş türü, yedi çalı türü, bölgeye göre bitki örtüsü, akan nehirler, dağlarda uçurumlar.
 - **28 — Yaratıcı mod (yapıldı, telefonda henüz denenmedi):** menüde ayrı, kaydı ayrı; bütün eşya, araç, canlı ve yapılar sınırsız; saat, hava, beden ve kurallar elle ayarlanır; test ortamı.
 
+## Dördüncü liste — gerçekçilik, fizik ve çevre
+
+Oyuncunun Build 18 sonrası belgesi. Hedef: doğa, araç, fizik, hava ve etkileşimler olabildiğince gerçekçi; dünya gerçekten yaşanmış, sonra terk edilmiş bir ülke gibi. Piksel tarz ve telefonda akıcılık korunur.
+
+- **29 — Kamera (yapıldı, telefonda henüz denenmedi):** araçta da yakın görünüm, yüksek görünüme yumuşak geçiş.
+- **30 — Araç fiziği ve hasarı (yapıldı, telefonda henüz denenmedi):** gerçek süspansiyon, tekerlek yuvaları, çukurlar, lastik patlaması, ağırlığa göre rüzgâr, sis farları.
+- **31 — Çarpışma ve çevre:** çit, levha, küçük ağaç ve eşyalar malzemesine ve darbeye göre kırılır, eğilir, devrilir.
+- **32 — Kar:** araçtaki karın gerçekçi erimesi; kar derinliği, izler, çatı ve ağaç karı.
+- **33 — Yeryüzü:** daha çeşitli arazi, çayır ve tarlalar; ezilen ot; keskin olmayan geçişler; çizgili topraksız zemin.
+- **34 — Şehirler:** kaldırım, bordür, geçit, kavşak; her yerleşimin kendi karakteri.
+- **35 — Terk edilmişlik:** bakımsız binalar, paslı araçlar, çatlak asfalt, doğanın geri alışı, geçmişin izleri.
+- **36 — Genel denetim:** bütün mekanik, animasyon ve modeller; listede olmayan yapaylıklar da.
+
 ## İstek nereye gitti
 
 | İstek | Güncelleme |

@@ -12,6 +12,9 @@ const Makes=preload("res://drive/makes.gd")
 # Reach, half width per metre, rise per metre, height lit above the axis.
 const LOW=[27.,.46,.0,.25]
 const HIGH=[42.,.34,.03,.8]
+# Fog lamps: short, very wide and flat, from under the bumper.
+const FOG=[15.,1.15,-.012,.12]
+const AMBER=Vector3(1.,.74,.3)
 const TORCH=[14.,.5,.0,.8]
 # Shadows fall as if a lamp hung this much higher than it does. From the height of a lens
 # the light passes a person at the belt, and the ground behind only ever shows two legs
@@ -32,6 +35,9 @@ const ROWS:=5
 
 var state:=LOW_BEAM
 var torch:=true
+# The switch of the fog lamps, and how strongly they burn right now.
+var fog:=false
+var fog_power:=0.
 var dark:=0.
 var at=PackedVector4Array()
 var to=PackedVector4Array()
@@ -130,6 +136,13 @@ func tick(dt:float,game):
 	var hand=self_at+facing*.42
 	aim_beam(2,hand,L.y(self_at)+1.15+up,facing,TORCH,1.5 if on_foot and torch and game.has_lamp() and not game.life.hidden() else 0.,0.,HELD)
 	near_fires(game,self_at)
+	# The walker's place among the beams is free while he drives: both fog lamps as one.
+	tint[2]=HAND
+	fog_power=0.
+	if not on_foot and fog and make.fog:
+		fog_power=minf(1.,on if state!=OFF else (game.life.cars.current() if game.life.on else 1.))*clampf(maxf(output(sim.lamps[0],clock,1.),output(sim.lamps[1],clock,2.)),0.,1.)
+		tint[2]=AMBER
+		aim_beam(2,sim.p+Vector2(0,-make.nose-.05).rotated(sim.yaw),game.car.position.y+.42+slope*make.nose,ahead,FOG,1.25*fog_power,slope)
 	if dark>.001:shade(game,on_foot)
 	casts.flush(self)
 

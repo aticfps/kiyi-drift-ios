@@ -92,11 +92,16 @@ func lights_rect():
 
 # The creative mode's panel.
 func wand_rect():
-	return Rect2(420,22,42,42)
+	return Rect2(420 if mode=="foot" else 469,22,42,42)
 
 # Close or high view of the car.
 func view_rect():
 	return Rect2(371,22,42,42)
+
+func has_fog()->bool:
+	return preload("res://drive/makes.gd").KINDS[game.sim.kind].fog
+func fog_rect():
+	return Rect2(420,22,42,42)
 
 func torch_rect():
 	return Rect2(322,22,42,42)
@@ -115,6 +120,7 @@ func at(p):
 		if lights_rect().grow(4).has_point(p):return "lights"
 		if chart.hit(p):return "map"
 		if view_rect().grow(3).has_point(p):return "view"
+		if has_fog() and fog_rect().grow(3).has_point(p):return "fog"
 		if game.life.creative.on and wand_rect().grow(4).has_point(p):return "wand"
 		if game.can_walk() and exit_rect().has_point(p):return "leave"
 		if game.life.on and key_rect().has_point(p):return "key"
@@ -151,6 +157,7 @@ func _input(e):
 			if mode=="foot" and e.keycode in [KEY_E,KEY_ENTER] and game.walker.can_board():action.emit("board")
 			if mode=="drive" and e.keycode==KEY_R and game.life.on:action.emit("key")
 			if mode=="drive" and e.keycode==KEY_E and game.can_walk():action.emit("leave")
+			if e.keycode==KEY_G and mode=="drive" and has_fog():action.emit("fog")
 			if e.keycode==KEY_C and mode=="drive":action.emit("view")
 			if e.keycode==KEY_F and mode in ["drive","foot"]:action.emit("lights" if mode=="drive" else "torch")
 		elif e.keycode==KEY_ENTER and mode not in ["drive","foot"]:action.emit(options()[0][0])
@@ -466,6 +473,20 @@ func wand_icon(c:Vector2,col:Color):
 	for k in 8:star.append(c+Vector2(4,-4)+Vector2.from_angle(k*PI/4.-PI*.5)*(8. if k%2==0 else 2.9))
 	draw_colored_polygon(star,col)
 
+# A lamp whose rays bend down through a wavy line.
+func draw_fog():
+	var on=game.lights.fog
+	var col=Color("f2c14e") if on else DIM
+	var c=fog_rect().get_center()
+	disc(c,21,Color(.3,.21,.06,.8) if on else GLASS,Color(col,.9) if on else RIM,2 if on else 1)
+	c.x-=6.
+	draw_arc(c,6.5,-PI*.5,PI*.5,12,col,2.2,true)
+	draw_line(c+Vector2(0,-6.5),c+Vector2(0,6.5),col,2.2)
+	for i in 3:draw_line(c+Vector2(9.5,-5.+i*4.6),c+Vector2(17.,-2.6+i*4.6),col,1.8,true)
+	var wave=PackedVector2Array()
+	for k in 9:wave.append(c+Vector2(13.+1.6*sin(k*1.6),-8.+k*2.2))
+	draw_polyline(wave,col,1.6,true)
+
 # A frame around the car: wide for the high view, tight for the close one.
 func draw_view():
 	var c=view_rect().get_center()
@@ -586,6 +607,7 @@ func face():
 			draw_circle(lamps.get_center()+Vector2(-4+i*8,15),2.8,TEAL if lens>=.75 else (GOLD if lens>.25 else RED),true,-1,true)
 	draw_gauge()
 	draw_view()
+	if has_fog():draw_fog()
 	if game.life.creative.on:draw_wand()
 	if game.can_walk():
 		var door=exit_rect()
@@ -598,7 +620,7 @@ func face():
 		label(key_rect().get_center()+Vector2(0,5),"KAPAT" if on else "MARŞ",14,WHITE if on else INK,true)
 		life_screen.draw_ride()
 	elif game.drift_length>1.:
-		x=530.
+		x=578.
 		glass(Rect2(x-52,20,104,46),14)
 		label(Vector2(x,36),"DRİFT",10,DIM,true)
 		label(Vector2(x,57),"%d m"%int(game.drift_length),19,GOLD,true)
@@ -640,6 +662,7 @@ func draw_gauge():
 	label(c+Vector2(0,21),"km/sa",9,DIM,true)
 	var back=sim.forward_speed< -.5
 	label(c+Vector2(0,40),"R" if back else str(sim.gear+1),15,WHITE if back else GOLD,true)
+	if not game.life.on:draw_tyres(Vector2(c.x+68,c.y+4))
 	if sim.damage>.005:
 		var r=Rect2(c.x-150,c.y+4,92,38)
 		glass(r)
@@ -647,6 +670,24 @@ func draw_gauge():
 		var text="%d%%"%roundi(sim.damage*100.)
 		label(Vector2(r.end.x-11-font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,r.position.y+17),text,12)
 		bar(Rect2(r.position+Vector2(11,24),Vector2(70,5)),sim.damage,RED if sim.damage>.6 else (Color("e9a13b") if sim.damage>.25 else TEAL))
+
+# Free drive: the four wheels from above, shown once a tyre has gone or an arm is bent.
+func draw_tyres(at:Vector2):
+	var sim=game.sim
+	var bad=false
+	for i in 4:bad=bad or sim.flats[i]>.3 or sim.corners[[0,2,1,3][i]]>.3
+	if not bad:return
+	var r=Rect2(at,Vector2(92 if sim.flats.max()>.3 else 44,38))
+	glass(r)
+	var c=at+Vector2(22,19)
+	draw_rect(Rect2(c-Vector2(5,12),Vector2(10,24)),DIM,false,1.4)
+	for i in 4:
+		var q=c+Vector2(-9 if i<2 else 9,-8 if i%2==0 else 8)
+		var hurt=sim.corners[[0,2,1,3][i]]
+		draw_rect(Rect2(q-Vector2(2.4,4.4),Vector2(4.8,8.8)),RED if sim.flats[i]>.3 else (GOLD if hurt>.3 else TEAL))
+	if sim.flats.max()>.3:
+		label(at+Vector2(40,17),"LASTİK",10,DIM)
+		label(at+Vector2(40,30),"PATLAK",11,RED)
 
 func man_icon(p:Vector2,col:Color):
 	draw_circle(p+Vector2(1,-8),3.2,col,true,-1,true)

@@ -40,6 +40,23 @@ varying vec3 fresh;
 
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 
+// The holes in the roads, at the places world/surface.gd has them for the wheels.
+float toss(ivec2 c,uint k){
+	uint h=(uint(c.x)*374761393u)^(uint(c.y)*668265263u)^(k*2246822519u);
+	h=(h^(h>>13u))*1274126177u;
+	h=h^(h>>16u);
+	return float(h&65535u)/65536.;
+}
+// Distance from the middle over the radius, and which way the middle lies.
+vec3 pit_at(vec2 p){
+	ivec2 c=ivec2(floor(p/8.));
+	if(toss(c,1u)>.34)return vec3(9.,0.,0.);
+	vec2 mid=(vec2(c)+.15+.7*vec2(toss(c,2u),toss(c,3u)))*8.;
+	vec2 rel=p-mid;
+	float r=length(rel);
+	return vec3(r/(.34+.42*toss(c,4u)),rel/max(r,.01));
+}
+
 void vertex(){
 	pos=VERTEX;
 	norm=NORMAL;
@@ -185,6 +202,19 @@ void fragment(){
 		}
 	}
 
+	// Holes: broken edge, bare grit inside, the far wall lit and the near one in shade.
+	float hole=0.;
+	if(across<4.4){
+		vec3 pit=pit_at(p);
+		float rim=pit.x+.62*(texture(grains,p*.31).r-.5)+.4*(fine.r-.5);
+		if(rim<1.25){
+			hole=(1.-smoothstep(.72,.95,rim))*(1.-smoothstep(3.6,4.4,across));
+			vec3 grit=mix(vec3(.36,.31,.25),vec3(.22,.2,.185),step(2.5,kind))+.12*(fine.g-.5);
+			land=mix(land,land*.8,(1.-smoothstep(.95,1.22,rim))*(1.-smoothstep(3.6,4.4,across)));
+			land=mix(land,grit*(.86-.42*dot(pit.yz,normalize(vec2(.5,.85)))*smoothstep(.25,.8,rim)),hole);
+		}
+	}
+
 	// Water collects in irregular depressions and tyre grooves. Do not
 	// paint standing water on steep slopes, shore foam or the snow pack.
 	if(wetness>.005 && d>1.45){
@@ -194,6 +224,7 @@ void fragment(){
 			float basin=.61*texture(grains,p*vec2(.094,.14)).r+.39*broad.g;
 			basin+=.077*(1.-smoothstep(.08,.55,abs(abs(across-2.)-.91)));
 			float pool=smoothstep(.74-.14*damp,.84-.14*damp,basin);
+			pool=max(pool,hole*smoothstep(.1,.4,damp));
 			pool*=smoothstep(.97,.998,norm.y)*(1.-smoothstep(4.1,5.7,across))*damp;
 			vec3 sheen=mix(vec3(.19,.25,.29),vec3(.49,.57,.64),broad.b);
 			if(rain>.1 && pool>.06){

@@ -704,6 +704,16 @@ func drive(dt:float,gas:float,velocity:Vector2):
 	if now!=game.car.sag:game.car.sag=now
 	c.seen=life.time
 
+# The tyre at wheel i lets go. False when there is none that could.
+func puncture(i:int)->bool:
+	var t=driving.tyres[i] if driving!=null else null
+	if t==null or t.air<=.12:return false
+	t.air=0.
+	t.wear=maxf(0.,t.wear-.2)
+	game.sim.flats=Mechanic.flats(driving)
+	life.say("Lastik patladı")
+	return true
+
 # On foot: what the parked one with its lamps on loses.
 func rest(h:float):
 	if driving!=null or shown==null:return

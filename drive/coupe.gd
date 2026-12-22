@@ -7,21 +7,22 @@ const GLASS=Color("26303b")
 const BLACK=Color("272328")
 const TRIM=Color("a89c91")
 const STRIPE=Color("35617b")
+# The wheel arches: how round, and how far in their dark wall stands. car.gdshader cuts the
+# body open outside of it.
+const ARCH:=.485
+const INNER:=.6
+const HOLE=Color("0f0e10")
 const Makes=preload("res://drive/makes.gd")
 var panels=preload("res://drive/panels.gd").new()
 var contact=MeshInstance3D.new()
 var body:Node3D
 var wheels=[]
 var spin:=0.
-var compression:=0.
 var tilt:=0.
 var rear_spin:=0.
-var tilt_rate:=0.
-var roll_rate:=0.
 var roll:=0.
 var marks:Array[Vector2]=[]
 var axles:Array[Vector2]=[]
-var heights=[]
 # How far each corner has sunk on a flat tyre, in metres.
 var sag:=[0.,0.,0.,0.]
 # The car in life/cars.gd a copy stands for.
@@ -76,7 +77,6 @@ func frame():
 		wheels.append([wheel,disc])
 		axles.append(Vector2.ZERO)
 		marks.append(Vector2.ZERO)
-		heights.append(0.)
 	cargo=MeshInstance3D.new()
 	cargo.material_override=mat
 	body.add_child(cargo)
@@ -107,8 +107,10 @@ func become(what:String):
 	if kind==what:return
 	ready_shape(what)
 	kind=what
+	springs.fit(Makes.KINDS[what])
 	var shape=shapes[what]
 	panels.wear(shape.skin)
+	panels.material.set_shader_parameter("arch",Vector4(Makes.KINDS[what].fore,Makes.KINDS[what].aft,INNER+.03,ARCH))
 	contact.mesh=shape.contact
 	for i in 4:
 		wheels[i][1].mesh=shape.wheels[i]
@@ -158,30 +160,31 @@ func carry(things:Array):
 
 func rim(s:int,what:String)->ArrayMesh:
 	var b=Batch.new()
-	b.rod(Vector3(-.16,0,0),Vector3(.16,0,0),.415,TYRE,20)
-	b.rod(Vector3(s*.16,0,0),Vector3(s*.173,0,0),.256,TRIM,16)
-	b.rod(Vector3(s*.173,0,0),Vector3(s*.181,0,0),.185,BLACK if what=="coupe" else TRIM.darkened(.25),14)
+	var w=.115 if what!="pickup" else .125
+	b.rod(Vector3(-w,0,0),Vector3(w,0,0),.415,TYRE,20)
+	b.rod(Vector3(s*w,0,0),Vector3(s*(w+.008),0,0),.27,TRIM,16)
+	b.rod(Vector3(s*(w+.008),0,0),Vector3(s*(w+.013),0,0),.195,BLACK if what=="coupe" else TRIM.darkened(.25),14)
 	if what=="coupe":
 		for j in 5:
 			var angle=TAU*j/5
-			b.rod(Vector3(s*.19,0,0),Vector3(s*.19,.217*cos(angle),.217*sin(angle)),.027,TRIM,4)
+			b.rod(Vector3(s*(w+.016),0,0),Vector3(s*(w+.016),.22*cos(angle),.22*sin(angle)),.024,TRIM,4)
 	else:
 		# Pressed steel with round holes, and nubs on the tread of the pickup.
 		for j in 8:
 			var angle=TAU*j/8
-			b.rod(Vector3(s*.176,.19*cos(angle),.19*sin(angle)),Vector3(s*.184,.19*cos(angle),.19*sin(angle)),.032,BLACK,6)
+			b.rod(Vector3(s*(w+.01),.19*cos(angle),.19*sin(angle)),Vector3(s*(w+.017),.19*cos(angle),.19*sin(angle)),.032,BLACK,6)
 		if what=="pickup":
 			for j in 14:
 				var angle=TAU*j/14
-				b.box(Vector3(0,.417*cos(angle),.417*sin(angle)),Vector3(.33,.03,.075),TYRE.lightened(.05),Basis(Vector3.RIGHT,angle))
-	b.rod(Vector3(s*.18,0,0),Vector3(s*.205,0,0),.086,TRIM,8)
+				b.box(Vector3(0,.413*cos(angle),.413*sin(angle)),Vector3(w*2.+.005,.03,.075),TYRE.lightened(.05),Basis(Vector3.RIGHT,angle))
+	b.rod(Vector3(s*(w+.012),0,0),Vector3(s*(w+.03),0,0),.08,TRIM,8)
 	return b.mesh()
 
 func body_of(what:String):
 	var b=Batch.new()
 	var m=Makes.KINDS[what]
 	for s in [-1,1]:
-		for z in [-m.fore,m.aft]:b.rod(Vector3(s*.94,.47,z),Vector3(s*(m.half.x+.008),.47,z),.469,TYRE,18)
+		for z in [-m.fore,m.aft]:b.rod(Vector3(s*(INNER-.04),.47,z),Vector3(s*INNER,.47,z),ARCH+.03,HOLE,18)
 	match what:
 		"pickup":pickup(b)
 		"van":van(b)
@@ -206,12 +209,18 @@ func coupe(b):
 		b.rod(Vector3(s*1.02,.79,-.21),Vector3(s*1.035,.79,-.21),.226,Color("cb421e"),18)
 	b.box(Vector3(0,.743,-2.357),Vector3(.785,.248,.059),BLACK)
 	b.box(Vector3(0,.539,-2.361),Vector3(1.94,.138,.106),BLACK)
+	for s in [-1,1]:lamp(b,Vector3(s*.42,.47,-2.42))
 	b.box(Vector3(0,.557,2.34),Vector3(1.931,.139,.11),BLACK)
 	b.box(Vector3(0,.785,2.329),Vector3(.475,.16,.027),Color("edad45"))
 	b.box(Vector3(0,1.074,2.132),Vector3(1.818,.093,.168),BLACK)
 	b.box(Vector3(0,1.035,-1.634),Vector3(.14,.02,1.057),Color("bf3b20"))
 	b.box(Vector3(0,1.602,.685),Vector3(.46,.055,.219),PAINT)
 	b.box(Vector3(0,1.609,.57),Vector3(.358,.042,.045),BLACK)
+
+# A round fog lamp under the bumper. car.gdshader knows its glass by the colour.
+func lamp(b,at:Vector3):
+	b.rod(at+Vector3(0,0,.06),at,.088,BLACK,10,.1)
+	b.rod(at,at-Vector3(0,0,.015),.078,Color("f2d27a"),10)
 
 # A single cab with an open bed. FRONT is towards -Z.
 func pickup(b):
@@ -242,6 +251,7 @@ func pickup(b):
 	b.box(Vector3(0,.95,-2.53),Vector3(.98,.24,.05),BLACK)
 	for i in 3:b.box(Vector3(0,.88+.07*i,-2.56),Vector3(.94,.02,.02),TRIM)
 	b.box(Vector3(0,.6,-2.55),Vector3(1.98,.19,.14),TRIM.darkened(.3))
+	for s in [-1,1]:lamp(b,Vector3(s*.5,.63,-2.63))
 	b.box(Vector3(0,.56,2.56),Vector3(1.8,.14,.12),TRIM.darkened(.3))
 	b.box(Vector3(0,.74,2.55),Vector3(.44,.13,.02),Color("edad45"))
 	b.box(Vector3(0,1.185,-1.86),Vector3(1.1,.05,.8),PAINT)
@@ -288,43 +298,30 @@ func dress(col:Color,dust:float,low:Array,bare:=[]):
 	sag=low
 	for i in 4:wheels[i][0].visible=bare.is_empty() or not bare[i]
 
-func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:float,instant:=false,powder:=0.,wheelspin:=0.,locked:=false,air:=0.,landed:=0.):
-	var mean=0.
-	for i in 4:
-		marks[i]=p+axles[i].rotated(yaw)
-		heights[i]=L.y(marks[i])-.088*powder-sag[i]
-		mean+=heights[i]*.25
-	var pitch=atan((heights[0]+heights[2]-heights[1]-heights[3])/(2.*(axles[1].y-axles[0].y)))
-	var bank=atan((heights[2]+heights[3]-heights[0]-heights[1])/(4.*axles[2].x))
-	# Off the ground the body keeps its attitude instead of following the terrain.
-	var aloft=smoothstep(.04,.3,air)
-	pitch=lerpf(pitch,tilt,aloft)
-	bank=lerpf(bank,roll,aloft)
-	var k=1. if instant else 1.-exp(-dt*10.)
-	if instant:
-		tilt_rate=0.
-		roll_rate=0.
-		tilt=pitch
-		roll=bank
-	else:
-		tilt_rate-=landed*.5
-		tilt_rate+=((pitch+acc*.0048-tilt)*164.-tilt_rate*18.)*dt
-		roll_rate+=((bank+lateral*.0065*Makes.KINDS[kind].lean-roll)*123.-roll_rate*14.)*dt
-		tilt+=dt*tilt_rate
-		roll+=dt*roll_rate
-	compression=mean if instant else move_toward(lerpf(compression,mean,k),mean,dt*1.45)
-	if landed>0.:compression-=minf(.06,landed*.015)
-	compression=clampf(compression,mean-.064,mean+.14)
-	position=Vector3(p.x,compression+air,p.y)
+# from: the springs of the sim; without them the car stands or rolls on its own.
+var springs=preload("res://drive/springs.gd").new()
+func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:float,instant:=false,powder:=0.,wheelspin:=0.,locked:=false,from=null):
+	var s=springs if from==null else from
+	if from==null:
+		for i in 4:s.low[i]=sag[i]+.088*powder
+		if instant:s.settle(p,yaw)
+		else:s.step(dt,p,yaw,v,Vector2(acc,lateral))
+	for i in 4:marks[i]=p+axles[i].rotated(yaw)
+	tilt=s.tilt
+	roll=s.roll
+	position=Vector3(p.x,s.y,p.y)
 	rotation.y=-yaw
 	body.rotation=Vector3(tilt,0,roll)
-	contact.rotation=Vector3(pitch,0,bank)
-	contact.position.y=L.y(p)-compression-air+.075
+	# The shadow under it lies on the ground, whatever the body does.
+	var ground=(s.ground[0]+s.ground[1]+s.ground[2]+s.ground[3])*.25
+	contact.rotation=Vector3(atan((s.ground[0]+s.ground[2]-s.ground[1]-s.ground[3])/(2.*(axles[1].y-axles[0].y))),0,atan((s.ground[2]+s.ground[3]-s.ground[0]-s.ground[1])/(4.*axles[2].x)))
+	contact.position.y=ground-s.y+.075
 	spin=fmod(spin-v*dt/.415,TAU)
 	if not locked:rear_spin=fmod(rear_spin-(v+signf(v)*wheelspin*4.)*dt/.415,TAU)
 	for i in 4:
-		wheels[i][0].position=Vector3(axles[i].x,maxf(heights[i]-compression-air,-.16)+.417,axles[i].y)
+		# A wheel moves in its arch and nowhere else.
+		wheels[i][0].position=Vector3(axles[i].x,s.over(i)-s.y+s.travel[i]+.417,axles[i].y)
 		wheels[i][0].rotation.y=-steer*lerpf(.49,.295,smoothstep(3.,15.,absf(v))) if i%2==0 else 0.
 		wheels[i][0].rotation.y+=panels.toe[i]
-		wheels[i][0].rotation.z=panels.toe[i]*.75
+		wheels[i][0].rotation.z=roll+panels.toe[i]*.75
 		wheels[i][1].rotation.x=spin if i%2==0 else rear_spin
