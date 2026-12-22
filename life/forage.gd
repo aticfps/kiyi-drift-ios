@@ -5,7 +5,7 @@ extends Node3D
 const L=preload("res://world/land.gd")
 const Batch=preload("res://world/batch.gd")
 const Flora=preload("res://world/flora.gd")
-enum {STICK,BRAMBLE,HIPS,MUSHROOM,NUTS,GRASS,SPRING,STONE,FLINT}
+enum {STICK,BRAMBLE,HIPS,MUSHROOM,NUTS,GRASS,SPRING,STONE,FLINT,EARS,TUBERS}
 # item, how many, seconds to pick, days until it is back, days of the year it can be had.
 const WHAT:=[
 	{"name":"Dal","item":"stick","n":1,"secs":.8,"back":10.,"from":0.,"to":32.},
@@ -16,7 +16,9 @@ const WHAT:=[
 	{"name":"Kuru ot","item":"grass","n":2,"secs":1.,"back":5.,"from":0.,"to":32.},
 	{"name":"Pınar","item":"","n":0,"secs":2.,"back":0.,"from":0.,"to":32.},
 	{"name":"Taş","item":"stone","n":1,"secs":.8,"back":32.,"from":0.,"to":32.},
-	{"name":"Çakmaktaşı","item":"flint","n":1,"secs":1.,"back":32.,"from":0.,"to":32.}]
+	{"name":"Çakmaktaşı","item":"flint","n":1,"secs":1.,"back":32.,"from":0.,"to":32.},
+	{"name":"Başak","item":"wheat","n":1,"secs":3.,"back":28.,"from":4.,"to":15.},
+	{"name":"Tarlada kalmış patates","item":"potato","n":2,"secs":2.6,"back":28.,"from":5.,"to":17.}]
 const REACH:=27.
 const MANY:=150
 
@@ -76,6 +78,12 @@ static func list(chunk)->Array:
 			if woods>.45 and s[2]<300.:
 				for k in dice.randi_range(1,3):add.call(MUSHROOM,p+Vector2.from_angle(k*2.1)*dice.randf_range(.4,1.6),size)
 		elif s[4]<.4 and s[2]<310.:add.call(GRASS,p,size)
+	# Fields nobody harvested sow themselves again.
+	if chunk.crops.size()>2 and chunk.crops[2]!="orchard":
+		var wheat=chunk.crops[2]=="wheat"
+		for i in (9 if wheat else 6):
+			var p=chunk.crops[0]+Vector2(dice.randf_range(chunk.crops[3]+1.,13.),dice.randf_range(-7.5,8.)).rotated(chunk.crops[1])
+			if not chunk.solids.any(func(o):return Vector2(o.x,o.y).distance_to(p)<o.z+.5):add.call(EARS if wheat else TUBERS,p,dice.randf_range(.9,1.15))
 	# Stones lie anywhere; flint is rarer and likes slopes, where the ground has slipped.
 	for i in 9:
 		var p=chunk.origin+Vector2(dice.randf(),dice.randf())*chunk.SIZE
@@ -192,6 +200,26 @@ static func plant(kind:int):
 				var foot=out*.1*sqrt(i/4.)
 				var tip=foot+out*dice.randf_range(.1,.34)+Vector3.UP*dice.randf_range(.45,.78)
 				b.tri(foot-side,foot+side,tip,Color("cdb877")*dice.randf_range(.82,1.08))
+		EARS:
+			b.tag=Vector2(5.,.2)
+			for i in 14:
+				var a=i*2.399
+				var foot=Vector3(cos(a),0,sin(a))*.05*sqrt(i)
+				var top=foot*1.7+Vector3.UP*dice.randf_range(.8,1.05)
+				var side=Vector3(-sin(a),0,cos(a))*.016
+				b.tri(foot-side,foot+side,top,Color("dcb65f"))
+				b.tri(foot+side,foot-side,top,Color("c9a24f"))
+				b.box(top+Vector3(0,.05,0),Vector3(.035,.14,.035),Color("ecc76c")*dice.randf_range(.9,1.05))
+		TUBERS:
+			b.tag=Vector2(5.,.2)
+			for i in 12:
+				var a=i*2.399
+				var out=Vector3(cos(a),0,sin(a))
+				var side=Vector3(-sin(a),0,cos(a))*.07
+				var y=dice.randf_range(.12,.34)
+				b.quad(out*.05+Vector3.UP*(y+.03),out*.17+side+Vector3.UP*y,out*.31+Vector3.UP*(y-.07),out*.17-side+Vector3.UP*y,Color("55803a")*dice.randf_range(.85,1.12))
+				b.quad(out*.05+Vector3.UP*(y+.03),out*.17-side+Vector3.UP*y,out*.31+Vector3.UP*(y-.07),out*.17+side+Vector3.UP*y,Color("476d31"))
+			for i in 3:b.box(Vector3(cos(i*2.1)*.2,.04,sin(i*2.1)*.2),Vector3(.1,.07,.08),Color("b98f5c"),Basis(Vector3.UP,i*1.3))
 		STONE:
 			lump(b,dice,Vector3(.0,.07,.0),.17,Color("8f8d84"))
 			lump(b,dice,Vector3(.2,.03,.1),.08,Color("83817a"))

@@ -80,7 +80,7 @@ func strike():
 	game.walker.face(way)
 	life.resting=false
 	blow={"id":id,"t":0.,"secs":w.secs/lerpf(.62,1.,strength()),"way":way,"done":false}
-	life.body.breath=maxf(0.,life.body.breath-w.breath)
+	life.body.breath=maxf(0.,life.body.breath-w.breath*(1.-.4*life.skills.share("fight")))
 	life.body.tired=minf(2.,life.body.tired+.0015)
 	game.walker.motion.stroke=0.
 	game.walker.motion.act(w.move,blow.secs)
@@ -102,7 +102,7 @@ func land():
 		return
 
 func hit(z:Dictionary,w:Dictionary,share:float)->String:
-	var harm=w.harm*share*strength()*life.dice.randf_range(.75,1.25)
+	var harm=w.harm*share*strength()*(1.+.5*life.skills.share("fight"))*life.dice.randf_range(.75,1.25)
 	# One on the ground cannot turn its head away; one that has not noticed even less.
 	if z.mood in ["down","rise"]:harm*=1.7
 	elif z.heat<=0.:harm*=1.8
@@ -111,11 +111,13 @@ func hit(z:Dictionary,w:Dictionary,share:float)->String:
 	life.wild.din=maxf(life.wild.din,14.)
 	var was=z.p
 	var how=life.undead.wound(z,harm,(z.p-life.here()).normalized(),w.push*share*strength())
+	life.skills.practise("fight",.12)
 	if how=="dead":fallen(was)
 	return how
 
 func fallen(_p:Vector2):
 	killed+=1
+	life.skills.practise("fight",.3)
 	if killed==1:life.say("Yere yığıldı. Üstünde işe yarar bir şey olabilir",6.)
 
 # --- Pushing ----------------------------------------------------------------------------

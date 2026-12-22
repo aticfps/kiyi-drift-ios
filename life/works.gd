@@ -9,16 +9,18 @@ const Flora=preload("res://world/flora.gd")
 const Shelter=preload("res://life/shelter.gd")
 const Fires=preload("res://life/fires.gd")
 const Motion=preload("res://life/motion.gd")
+const Skills=preload("res://life/skills.gd")
 const Windfall=preload("res://world/windfall.gd")
 # pose, gesture, watts, seconds of one stroke (0: none).
 const JOBS:={"fell":["","chop",460.,1.05],"limb":["","hew",400.,1.15],"strip":["","work",240.,0.],"craft":["kneel","knap",150.,.8],
 	"build":["","work",330.,0.],"mend":["","work",280.,0.],"daub":["","work",260.,0.],"raze":["","work",330.,0.],
 	"grub":["","hew",430.,1.2],"dig":["kneel","",300.,0.],"quarry":["","hew",400.,1.3],
-	"mechanic":["","work",240.,0.],
+	"mechanic":["","work",240.,0.],"read":["sit","",95.,0.],
+	"sow":["kneel","",210.,0.],"weed":["kneel","",220.,0.],"reap":["kneel","",260.,0.],"manure":["","work",270.,0.],"clear":["","work",250.,0.],
 	"skin":["kneel","",240.,0.],"worms":["kneel","",260.,0.],"rack":["","work",250.,0.],
 	"camp":["","work",280.,0.],"roof":["","work",230.,0.],"bedding":["kneel","",200.,0.],"strike":["","work",240.,0.],"drill":["kneel","drill",430.,1.7]}
 # Nobody does these with a trunk on the shoulder.
-const TWO_HANDS:=["mechanic","skin","worms","rack","hang","unhang","unrack","trap","basket","empty","salt","boil_salt","broth","cast","fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","rummage","break","couch","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
+const TWO_HANDS:=["read","sow","weed","reap","manure","clear","water","stew","bake","mechanic","skin","worms","rack","hang","unhang","unrack","trap","basket","empty","salt","boil_salt","broth","cast","fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","rummage","break","couch","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
 const DRILL_HOURS:=.3
 # from: used up. need: only has to be there. tool: worn a little.
 const RECIPES:={
@@ -27,6 +29,9 @@ const RECIPES:={
 	"fire_drill":{"text":"Ateş yayı yap","from":[["stick",2],["cord",1]],"need":[],"tool":"knife","hours":.5,"knap":false,"note":"Kibritsiz ateş: yavaş ve yorucu, kuru havada tutar"},
 	"stone_axe":{"text":"Taş balta yap","from":[["flint",1],["stick",1],["cord",2]],"need":["stone"],"tool":"knife","hours":1.,"knap":true,"note":"Ağaç keser; on kadar ağaçta kırılır"},
 	"torch":{"text":"Meşale sar","from":[["stick",1],["cira",1],["grass",2]],"need":[],"tool":"","hours":.1,"knap":false,"extra":{"fuel":1.4},"note":"Çıralı uç bir buçuk saat yanar"},
+	"flour":{"head":"ÇİFTLİK","text":"Un öğüt","from":[["wheat",1]],"need":["stone"],"tool":"","hours":.4,"knap":false,"note":"İki taş arasında; ekmek olur"},
+	"stone_hoe":{"head":"ÇİFTLİK","text":"Taş çapa yap","from":[["flint",1],["stick",1],["cord",1]],"need":["stone"],"tool":"knife","hours":.6,"knap":true,"note":"Toprağı kabartır, tarla açar"},
+	"bucket":{"head":"ÇİFTLİK","text":"Tahta kova oy","from":[["log",1],["cord",2]],"need":[],"tool":"knife","hours":1.6,"knap":false,"note":"On litre su taşır"},
 	"club":{"head":"SİLAH","text":"Sopa yont","from":[["stick",2]],"need":[],"tool":"knife","hours":.3,"knap":false,"note":"Zombiyi sersemletir, çabuk kırılır"},
 	"spear":{"head":"AV","text":"Mızrak yap","from":[["stick",1],["flint",1],["cord",1]],"need":["stone"],"tool":"knife","hours":.8,"knap":true,"note":"Yakına sapla ya da 13 m'ye kadar fırlat"},
 	"bow":{"head":"AV","text":"Yay yont","from":[["stick",2],["cord",3]],"need":[],"tool":"knife","hours":2.,"knap":false,"note":"30 m'ye kadar; ok gerekir"},
@@ -204,6 +209,8 @@ func power(kind:String)->float:
 func wear_out(kind:String,uses:int):
 	var t=tool(kind)
 	if t.is_empty():return
+	# A good hand spoils its edge less.
+	if kind=="axe" and life.dice.randf()<.5*life.skills.share("wood"):uses=ceili(uses*.4)
 	t.left-=uses
 	if t.left>0:return
 	life.remove(t)
@@ -278,9 +285,11 @@ func hours_of(what:String,arg)->float:
 		"drill":return DRILL_HOURS
 		"grub":return (.35+.5*fell_hours(arg[2]))/sqrt(maxf(1.,power("axe")))
 		"mechanic":return life.cars.hours_of(arg)
+		"read":return 1./life.body.grip()
 		"dig":return .3/maxf(1.,power("spade"))
 		"quarry":return .3
 		"build","mend","daub","raze":return life.builds.hours_of(what,arg)
+		"sow","weed","reap","manure","clear":return life.farm.HOURS[what]
 	return .1
 
 func missing(k:int)->int:
@@ -298,7 +307,7 @@ func start(what:String,arg,text:String):
 			life.say("Sehpa için düz ve açık bir yer bul")
 			return
 	var job=JOBS[what]
-	var hours=hours_of(what,arg)/life.body.grip()
+	var hours=hours_of(what,arg)/life.body.grip()*(life.skills.ease(Skills.JOB[what]) if Skills.JOB.has(what) else 1.)
 	var secs=2.4+9.5*sqrt(hours)
 	var m=game.walker.motion
 	life.doing={"do":what,"arg":arg,"text":text,"secs":secs,"left":secs,"job":true,"pace":maxf(1.,hours*life.HOUR/secs),"watts":job[2],"beat":0.,"every":job[3]}
@@ -307,6 +316,9 @@ func start(what:String,arg,text:String):
 	if what=="build":
 		var sound=life.builds.KIND[life.builds.pieces[arg].kind].sound
 		life.doing.sound=sound
+		if life.builds.pieces[arg].kind=="bed":
+			gesture="hew"
+			life.doing.every=1.2
 		if sound=="chop":
 			gesture="hew"
 			life.doing.every=1.15
@@ -323,6 +335,7 @@ func target(what:String,arg)->Vector2:
 	match what:
 		"fell","strip","grub","quarry":return arg[2][0]
 		"build","mend","daub","raze":return life.builds.middle(arg)
+		"sow","weed","reap","manure","clear":return life.builds.middle(arg[0])
 		"limb":
 			var f=game.scene.chunks[arg[0]].down[arg[1]]
 			return Geometry2D.get_closest_point_to_segment(game.walker.hero.p,f.from,f.to)
@@ -335,12 +348,13 @@ func target(what:String,arg)->Vector2:
 func step(dt:float):
 	var d=life.doing
 	d.left-=dt*life.haste/d.pace
+	life.skills.job(d.do,dt*life.haste/life.HOUR)
 	if d.every>0.:
 		var before=d.beat/d.every-Motion.HIT
 		d.beat+=dt
 		game.walker.motion.stroke=fposmod(d.beat/d.every,1.)
 		if floorf(d.beat/d.every-Motion.HIT)!=floorf(before):strike(d)
-	elif d.do in ["strip","camp","roof","bedding","strike","craft","build","mend","daub","raze","dig","mechanic","skin","worms","rack"]:
+	elif d.do in ["strip","camp","roof","bedding","strike","craft","build","mend","daub","raze","dig","mechanic","skin","worms","rack","read","till","sow","weed","reap","manure","trough","grind","shear"]:
 		var before=d.beat
 		d.beat+=dt
 		if floorf(d.beat/2.2)!=floorf(before/2.2):game.fx.play_sound(noise(d),.26,.9)
@@ -361,6 +375,9 @@ func strike(d:Dictionary):
 		"quarry":
 			game.fx.play_sound("knap",.5,.75+.04*(blow%4))
 			for i in 4:throw(L.xyz(walker.hero.p+ahead*.55,.5),Vector3(-ahead.x,1.3,-ahead.y),Color("85847c"))
+		"build" when life.builds.pieces.get(d.arg,{}).get("kind","")=="bed":
+			game.fx.play_sound("rustle",.55,.6)
+			for i in 4:throw(L.xyz(walker.hero.p+ahead*.7,.1),Vector3(-ahead.x,1.5,-ahead.y),Color("6b4c33"))
 		"fell","limb","grub","build":
 			game.fx.play_sound("chop%d"%(blow%2),.62,1.12 if d.do=="limb" else .98)
 			var to=target(d.do,d.arg)
@@ -417,7 +434,11 @@ func finish(what:String,arg):
 			life.shelters.remove(k)
 			life.leave_at(p,back)
 		"build","mend","daub","raze":life.builds.finish(what,arg)
+		"sow","weed","reap","manure","clear":life.farm.finish(what,arg)
 		"mechanic":life.cars.finish(arg)
+		"read":
+			var through=life.skills.leaf(arg.about,1.)
+			life.say("Kitabı bitirdin, artık çabuk öğrenirsin" if through else "%%%d okundu"%roundi(100.*life.skills.read[arg.about]/Skills.PAGES),6.)
 		"skin":life.hunt.cut_up(arg)
 		"rack":
 			if not Items.take(life.bag,"stick",6):return
@@ -537,6 +558,7 @@ func craft(what:String):
 	for f in r.from:Items.take(life.bag,f[0],f[1])
 	if r.tool!="":wear_out(r.tool,3)
 	var made=Items.make(what,r.get("n",1),r.get("extra",{}).duplicate())
+	if made.has("left"):made.left=roundi(made.left*(1.+.6*life.skills.share("craft")))
 	if not life.gain(made):life.leave_at(life.here(),[made])
 	life.say("%s hazır"%Items.DEF[what].name)
 	if r.knap and life.body.worn.get("hands")==null and life.dice.randf()<.07:

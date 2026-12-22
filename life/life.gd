@@ -20,6 +20,8 @@ const Angling=preload("res://life/angling.gd")
 const Larder=preload("res://life/larder.gd")
 const Undead=preload("res://life/undead.gd")
 const Fight=preload("res://life/fight.gd")
+const Skills=preload("res://life/skills.gd")
+const Farm=preload("res://life/farm.gd")
 # Real seconds in a game hour.
 const HOUR:=150.
 # Morning of the first day of summer.
@@ -55,6 +57,10 @@ var angling=Angling.new()
 var larder=Larder.new()
 var undead=Undead.new()
 var fight=Fight.new()
+# Beds, seeds and harvests.
+var farm=Farm.new()
+# What the hands have learned.
+var skills=Skills.new()
 # Hours left in the torch in hand, 0 without one, and where its flame is.
 var flare:=0.
 var torch_tip:=Vector3.ZERO
@@ -109,10 +115,11 @@ func setup(to):
 	house.setup(self)
 	add_child(cars)
 	cars.setup(self)
-	for part in [wild,hunt,angling,larder,undead]:
+	for part in [wild,hunt,angling,larder,undead,farm]:
 		add_child(part)
 		part.setup(self)
 	fight.setup(self)
+	skills.setup(self)
 	dice.randomize()
 	if DisplayServer.get_name()!="headless":file="user://life.save"
 
@@ -140,6 +147,10 @@ func cool():
 	fires.clear()
 	forage.hide()
 	works.cool()
+
+# Something to see by at night: a fire at hand, a torch, the flashlight.
+func lamplit()->bool:
+	return flare>0. or has("flashlight") and game.lights.torch or fires.nearest(here(),3.2,true)>=0
 
 # How loud the nearest fire is, 0..1.
 func fire_near()->float:
@@ -230,7 +241,7 @@ func blank():
 	builds.clear()
 	house.clear()
 	cars.clear()
-	for part in [wild,hunt,angling,larder,undead,fight]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,fight,skills]:part.clear()
 	upstairs=-1
 
 func leave():
@@ -272,6 +283,7 @@ func create():
 	flare=0.
 	works.cuts={}
 	fight.clear()
+	skills.clear()
 	undead.list=[]
 	undead.coming=[]
 	undead.siege_day=-1.
@@ -323,7 +335,7 @@ func pack()->Dictionary:
 	return {"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"home":home,"body":body.pack(),"bag":bag,
 		"fires":fires.list,"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,
-		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"undead":undead.pack(),"killed":fight.killed,"numb":snappedf(numb,.01),"doors":house.doors,"floor":house.floor_ if house.inside else -1}
+		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"numb":snappedf(numb,.01),"doors":house.doors,"floor":house.floor_ if house.inside else -1}
 
 func unpack(from:Dictionary):
 	time=from.time
@@ -353,6 +365,7 @@ func unpack(from:Dictionary):
 	larder.unpack(from.get("larder",{}))
 	undead.unpack(from.get("undead",{}))
 	fight.killed=from.get("killed",0)
+	skills.unpack(from.get("skills",{}))
 	numb=from.get("numb",0.)
 	upstairs=from.get("floor",-1)
 
@@ -691,13 +704,14 @@ func find_offers()->Array:
 	if not f.is_empty():
 		if f[0]==Forage.SPRING:
 			out.append(offer("drink","İÇ","Pınar","spring"))
-			if has("bottle") or Items.count(bag,"dirty_water")>0:out.append(offer("fill","DOLDUR","Şişe","spring"))
+			if has("bottle") or Items.count(bag,"dirty_water")>0 or room_in_bucket():out.append(offer("fill","DOLDUR","Şişe","spring"))
 		else:out.append(offer("pick","TOPLA",Forage.WHAT[f[0]].name,f))
 	out.append_array(hunt.offers(p))
 	out.append_array(house.offers(p))
 	var hearth=fires.nearest(p,1.9)
 	if hearth>=0:out.append_array(fire_offers(hearth))
 	out.append_array(larder.offers(p))
+	out.append_array(farm.offers(p))
 	out.append_array(builds.offers(p))
 	out.append_array(works.shelter_offers(p))
 	var heap=pile_at_hand(p)
@@ -737,6 +751,9 @@ func sound(p:Vector2,reach:float):
 	wild.din=maxf(wild.din,minf(300.,reach))
 	undead.hear(p,reach)
 
+func room_in_bucket()->bool:
+	return bag.any(func(i):return i.id=="bucket" and i.get("water",0.)<Farm.BUCKET-.5)
+
 func water_offers(p:Vector2)->Array:
 	var out=[]
 	var water=water_at_hand(p)
@@ -745,7 +762,7 @@ func water_offers(p:Vector2)->Array:
 	match water:
 		"fresh":
 			out.append(offer("drink","İÇ","Su bulanık","lake"))
-			if has("bottle"):out.append(offer("fill","DOLDUR","Şişe","lake"))
+			if has("bottle") or room_in_bucket():out.append(offer("fill","DOLDUR","Kova" if room_in_bucket() else "Şişe","lake"))
 		"ice":out.append(offer("drink","BUZU KIR","Donmuş su","ice"))
 		"salt":
 			if has("bottle") and has("pot"):out.append(offer("fill","DOLDUR","Tuz için","sea"))
@@ -849,10 +866,14 @@ func crafts()->Array:
 		if not Works.RECIPES[id].has("head"):add.call("craft",Works.RECIPES[id].text,works.needs(id),Works.RECIPES[id].note,id)
 	out.append({"head":"AV VE BALIK"})
 	for id in Works.RECIPES:
-		if Works.RECIPES[id].has("head"):add.call("craft",Works.RECIPES[id].text,works.needs(id),Works.RECIPES[id].note,id)
+		if Works.RECIPES[id].get("head","") in ["AV","SİLAH"]:add.call("craft",Works.RECIPES[id].text,works.needs(id),Works.RECIPES[id].note,id)
 	if has("snare"):add.call("trap","Tuzağı buraya kur",[["Çalılık ya da otluk yer",hunt.why_not("snare",here())==""]],"Taze tavşan izi olan yerde daha çok tutar","snare")
 	if has("basket"):add.call("trap","Sepeti suya bırak",[["Su kıyısı",hunt.why_not("basket",here())==""]],"Birkaç saatte bir bak","basket")
 	add.call("worms","Solucan ara",[["Donmamış toprak",game.climate.air_at(game.felt_chill)>1. and home.is_empty() and L.dist(here())>.3]],"Oltaya en iyi yem, yağmurda daha çok")
+	out.append({"head":"ÇİFTLİK"})
+	for id in Works.RECIPES:
+		if Works.RECIPES[id].get("head","")=="ÇİFTLİK":add.call("craft",Works.RECIPES[id].text,works.needs(id),Works.RECIPES[id].note,id)
+	for id in Builds.YARD:add.call("plan",Builds.KIND[id].name,[[Builds.bill(id) if id!="bed" else "Kürek ya da çapa",id!="bed" or works.power("spade")>0.]],Builds.KIND[id].note,id)
 	out.append({"head":"BARINAK VE UYKU"})
 	add.call("camp","Eğreti barınak kur",[["%d dal"%Shelter.STICKS,Items.count(bag,"stick")>=Shelter.STICKS],["1 ot ipi",has("cord")],["Açık yer",home.is_empty()]],"Çatısını yapraklı dalla örtersin, ağzı ateşe bakar")
 	if home.is_empty() and shelters.nearest(here())>=0:add.call("strike","Barınağı sök",[],"Dalların bir kısmını geri alırsın")
@@ -866,6 +887,8 @@ func crafts()->Array:
 	add.call("boil","Su kaynat",[["Yanan ateş",by_fire],["Tencere",pot],["Şişede dere suyu ya da kar",water_to_boil()]],"Kaynamış su hasta etmez")
 	add.call("tea","Çay demle",[["Yanan ateş",by_fire],["Tencere",pot],["Çay",has("tea_bag")],["Şişede su",has("dirty_water") or has("clean_water")]],"İçini ısıtır, soğuk algınlığına iyi gelir")
 	add.call("roast","Közle",[["Yanan ateş",by_fire],["Çiğ et, balık, mantar ya da kestane",Larder.ROAST.keys().any(func(id):return has(id))]],"Çiğ et ve balık hasta eder")
+	add.call("stew","Türlü pişir",[["Yanan ateş",by_fire],["Tencere",pot],["Şişede su",has("dirty_water") or has("clean_water")],["Yarım kilo sebze, et ya da fasulye",larder.pot_full()>=.5]],"Karışık olursa daha çok doyurur")
+	add.call("bake","Bazlama pişir",[["Yanan ateş",by_fire],["Un",has("flour")],["Şişede su",has("dirty_water") or has("clean_water")]],"Bir ölçü undan iki ekmek")
 	add.call("broth","Kemik suyu kaynat",[["Yanan ateş",by_fire],["Tencere",pot],["Kemik",has("bone")],["Şişede su",has("dirty_water") or has("clean_water")]],"İçini ısıtır, karın doyurur")
 	add.call("rack","Kurutma sehpası kur",[["6 dal",Items.count(bag,"stick")>=6],["2 ot ipi",Items.count(bag,"cord")>=2],["Açık yer",home.is_empty()]],"Asılan et ve balık birkaç günde kurur, iki ay dayanır")
 	add.call("salt","Et ve balık tuzla",[["Tuz",has("salt")],["Taze et ya da balık",bag.any(func(i):return Larder.SALTED.has(i.id) and Items.rot(i,time)==0)]],"Kilosuna iki tutam; iki hafta dayanır, susatır")
@@ -875,7 +898,7 @@ func crafts()->Array:
 
 # Seconds and pose of each piece of work.
 const WORK:={"frisk":[2.6,"kneel"],"fix":[7.,""],"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
-	"search":[4.,""],"force":[5.,""],"boil":[10.,"kneel"],"tea":[9.,"kneel"],"roast":[7.,"kneel"],"broth":[9.,"kneel"],"boil_salt":[10.,"kneel"],"salt":[5.,"kneel"],
+	"search":[4.,""],"force":[5.,""],"boil":[10.,"kneel"],"tea":[9.,"kneel"],"roast":[7.,"kneel"],"broth":[9.,"kneel"],"boil_salt":[10.,"kneel"],"stew":[11.,"kneel"],"bake":[8.,"kneel"],"water":[2.4,""],"pour":[1.8,""],"salt":[5.,"kneel"],
 	"hang":[4.,""],"unhang":[3.,""],"unrack":[4.,""],"empty":[1.6,"kneel"],"unset":[2.,"kneel"],"pluck":[.6,""],"trap":[4.,"kneel"],"dressing":[8.,"kneel"],
 	"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"wash":[3.,"kneel"],"clean":[2.4,""],"wrap":[3.6,""],"tear":[2.4,""]}
 
@@ -914,7 +937,11 @@ func start(what:String,arg=null,text:=""):
 		"boot":
 			stop()
 			cars.claim(arg)
-			game.hud.life_screen.open_list(arg.trunk,"Bagaj")
+			game.hud.life_screen.open_store(arg.trunk,"Bagaj",BOOT)
+			return
+		"store":
+			stop()
+			game.hud.life_screen.open_store(farm.store(arg),"Sandık",CHEST)
 			return
 		"stow":
 			stow(arg)
@@ -985,6 +1012,13 @@ func start(what:String,arg=null,text:=""):
 	if house.inside and what in ["fire","camp","dig","quarry"]:
 		say("Burada ateş yakılmaz, ev tutuşur" if what=="fire" else "Bunu dışarıda yapman gerek")
 		return
+	if what=="read":
+		if skills.finished(arg.about):
+			say("Bunu okudun, yeni bir şey öğretmez")
+			return
+		if game.lights.dark>.45 and not lamplit():
+			say("Okumak için ışık gerek")
+			return
 	if what in works.JOBS:
 		works.start(what,arg,text)
 		return
@@ -998,6 +1032,7 @@ func start(what:String,arg=null,text:=""):
 	elif what=="rummage":secs=Loot.BOX[house.things()[arg].k][1]
 	elif what=="eat" and Items.DEF[arg.id].has("tin"):secs=6.
 	secs/=body.grip()
+	if Skills.DEED.has(what):secs*=skills.ease(Skills.DEED[what][0])
 	doing={"do":what,"arg":arg,"text":text,"secs":secs,"left":secs}
 	resting=false
 	if home.is_empty():game.walker.motion.stance=how[1]
@@ -1034,6 +1069,7 @@ func finish():
 	var what=doing.do
 	var arg=doing.arg
 	if doing.has("job"):doing.left=0.
+	else:skills.deed(what)
 	stop()
 	if what in works.JOBS:
 		works.finish(what,arg)
@@ -1055,8 +1091,11 @@ func finish():
 			if arg=="lake" and dice.randf()<.14:body.gut.append([dice.randf_range(1.5,4.),dice.randf_range(.3,.5)])
 			if arg=="ice":body.core-=.15
 			say("Su içtin")
+		"fill" when arg is Vector3i:
+			say("%d litre su"%farm.fill(arg))
 		"fill":
 			var full=0
+			if arg!="sea" and farm.fill()>0:say("Kova doldu")
 			while Items.take(bag,"bottle"):
 				bag.append({"id":{"spring":"clean_water","sea":"sea_water"}.get(arg,"dirty_water"),"n":1,"full":1.})
 				full+=1
@@ -1080,6 +1119,10 @@ func finish():
 			larder.salt()
 			say("Tuzlandı")
 		"boil_salt":larder.boil_salt()
+		"stew":say("%d porsiyon türlü"%larder.stew(),6.)
+		"bake":say("%d bazlama"%larder.bake(),6.)
+		"water":farm.water(arg)
+		"pour":farm.pour(arg)
 		"broth":
 			Items.take(bag,"bone")
 			for i in bag:
@@ -1193,6 +1236,8 @@ func finish():
 				var clean=has("bandage")
 				if Items.take(bag,"bandage" if clean else "rag"):
 					body.wrap(k,clean)
+					# A practised hand cleans as it binds.
+					body.wounds[k].dirt*=1.-.6*skills.share("care")
 					say("Yarayı sardın" if clean else "Kirli bezle sardın, değiştirmen gerek")
 		"tear":
 			remove(arg)
@@ -1285,6 +1330,25 @@ func drop(item:Dictionary):
 			break
 	Items.put(piles[heap].things,item)
 	redraw_heaps()
+
+# Out of the bag into a chest, a boot or a cold fridge, as much of it as goes in.
+const CHEST:=120.
+func put_into(list:Array,item:Dictionary,most:float)->bool:
+	var one=Items.weight([item])/item.n
+	var n=mini(item.n,floori((most-Items.weight(list)+.001)/maxf(.001,one)))
+	if n<=0:
+		say("Yer kalmadı")
+		return false
+	for k in bag.size():
+		if is_same(bag[k],item):
+			if n>=item.n:bag.remove_at(k)
+			else:
+				item.n-=n
+				item=item.duplicate()
+				item.n=n
+			break
+	Items.put(list,item)
+	return true
 
 # Into the boot of the car beside him.
 const BOOT:=160.
@@ -1731,6 +1795,7 @@ func live(h:float):
 	builds.tick(h,here())
 	cars.rest(h)
 	larder.age(h)
+	farm.hours(h)
 	wild.night(h)
 	undead.hours(h)
 	if body.asleep:body.rest(h,bed())

@@ -2,6 +2,8 @@ extends RefCounted
 # What is found where. The dice come from the place itself, so a house holds the same
 # things however often the world is built again.
 const Items=preload("res://life/items.gd")
+const Skills=preload("res://life/skills.gd")
+const Farm=preload("res://life/farm.gd")
 const SEED:=preload("res://world/land.gd").SEED
 # kind -> [name on screen, seconds to search, least and most finds, chance it is locked, table]
 const HOME:={"salt":6,"beans":9,"tuna":5,"compote":5,"biscuits":7,"honey":3,"apricot":4,"bread":3,"cheese":2,"tea_bag":5,"bottle":8,"clean_water":3,"soda":4,
@@ -9,7 +11,7 @@ const HOME:={"salt":6,"beans":9,"tuna":5,"compote":5,"biscuits":7,"honey":3,"apr
 	"tee":4,"shirt":5,"sweater":5,"jacket":3,"parka":2,"raincoat":2,"knife":5,"axe":2,"shovel":2,"jeans":4,"cargo":3,"thermal":2,"boots":3,"sneakers":3,"beanie":4,"cap":2,"fur":1,"gloves":3,"scarf":4,"bag":2,"satchel":2,"vest":2,"bat":3,"pistol":1,"rounds":1}
 const SHOP:={"salt":7,"beans":14,"tuna":12,"compote":9,"biscuits":14,"chocolate":9,"soda":12,"clean_water":9,"apricot":6,"honey":4,"matches":8,"lighter":5,"paper":6,"cologne":6,"tea_bag":7,"bread":5}
 const DRUGS:={"antibiotic":8,"painkiller":12,"syrup":10,"charcoal":8,"bandage":16,"cologne":9}
-const SHED:={"rag":12,"axe":8,"shovel":9,"knife":4,"cord":8,"lighter":5,"matches":6,"boots":6,"rubber":6,"gloves":9,"cargo":5,"jacket":4,"raincoat":5,"bottle":8,"flashlight":5,"blanket":3,"paper":4,"vest":4,"satchel":3,"painkiller":2,"crowbar":5,"shells":3,"shotgun":1,"wrench":5,"hose":4,"canister":4,"pump":3}
+const SHED:={"rag":12,"axe":8,"shovel":9,"knife":4,"cord":8,"lighter":5,"matches":6,"boots":6,"rubber":6,"gloves":9,"cargo":5,"jacket":4,"raincoat":5,"bottle":8,"flashlight":5,"blanket":3,"paper":4,"vest":4,"satchel":3,"painkiller":2,"crowbar":5,"shells":3,"shotgun":1,"wrench":5,"hose":4,"canister":4,"pump":3,"seeds":9,"hoe":6,"bucket":8}
 const CAR:={"rag":8,"knife":2,"cord":2,"bottle":7,"clean_water":3,"paper":6,"lighter":5,"blanket":4,"jacket":3,"cap":3,"soda":3,"biscuits":4,"bandage":4,"flashlight":4,"painkiller":2,"cologne":4,"gloves":2,"raincoat":2,"chocolate":2,"wrench":2,"crowbar":2,"bat":1,"jack":5,"patch":3,"oil":2,"canister":2}
 # What a workshop for cars has on its shelves.
 const AUTO:={"crowbar":5,"wrench":9,"jack":6,"hose":7,"canister":8,"pump":6,"patch":8,"oil":10,"antifreeze":6,"battery":5,"belt":6,"tyre":4,"lamp":5,"rag":6,"gloves":5}
@@ -32,14 +34,14 @@ const PLACE:={
 const HOUSE:=["Ev",5.5,1,4,.45,HOME]
 
 # --- Furniture ---
-const KITCHEN:={"salt":9,"beans":10,"tuna":6,"compote":6,"honey":3,"tea_bag":7,"biscuits":7,"apricot":4,"pot":7,"knife":6,"matches":7,"bottle":8,"rag":5}
+const KITCHEN:={"potato":5,"onion":4,"drybean":6,"flour":5,"salt":9,"beans":10,"tuna":6,"compote":6,"honey":3,"tea_bag":7,"biscuits":7,"apricot":4,"pot":7,"knife":6,"matches":7,"bottle":8,"rag":5}
 const FRIDGE:={"soda":8,"clean_water":7,"bottle":6,"bread":3,"cheese":4,"apple":3,"compote":3}
 const CLOTHES:={"tee":7,"shirt":8,"sweater":7,"jacket":5,"parka":2,"raincoat":3,"jeans":7,"cargo":4,"thermal":3,"beanie":4,"scarf":5,"gloves":4,"cap":3,"fur":1,"vest":2,"blanket":7,"bag":2,"satchel":2}
 const DRAWER:={"rounds":1,"paper":9,"lighter":5,"matches":6,"flashlight":4,"cologne":4,"painkiller":4,"knife":2,"rag":4,"cord":4,"scarf":2,"gloves":2}
 const MEDICINE:={"bandage":8,"painkiller":7,"cologne":8,"syrup":5,"antibiotic":2,"charcoal":3,"rag":6}
 const SHOES:={"boots":7,"sneakers":10,"rubber":4}
 const COATS:={"bat":2,"jacket":7,"parka":3,"raincoat":6,"cap":6,"beanie":5,"scarf":6,"gloves":4,"bag":3,"satchel":2}
-const PAPER:={"paper":12,"bag":3,"lighter":1}
+const PAPER:={"paper":10,"book":7,"bag":2,"lighter":1}
 const WATER:={"soda":12,"clean_water":9,"bottle":8}
 const WORKWEAR:={"crowbar":3,"boots":7,"jacket":6,"gloves":7,"vest":5,"cargo":5,"flashlight":5,"beanie":3,"bandage":4,"bag":3}
 # kind -> [name, seconds, chance there is nothing, most finds, table]; an empty table takes
@@ -112,6 +114,10 @@ static func draw(r:RandomNumberGenerator,table:Dictionary,n:int,today:float)->Ar
 			if d.has("days"):item.born=today-d.days*r.randf_range(.9,3.)
 			if d.has("slot") and d.slot!="back":item.tint=Color(d.col).lerp(Color.from_hsv(r.randf(),.45,.5),.45).to_html(false)
 			match id:
+				"book":item=Skills.book(r)
+				"seeds":item=Farm.packet(r)
+				"potato","onion":item.n=r.randi_range(2,7)
+				"drybean","flour":item.n=r.randi_range(1,3)
 				"rounds":item.n=r.randi_range(4,14)
 				"shells":item.n=r.randi_range(2,7)
 				"pistol":item.load=r.randi_range(0,6)

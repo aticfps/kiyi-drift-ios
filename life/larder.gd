@@ -4,7 +4,9 @@ extends Node3D
 const L=preload("res://world/land.gd")
 const Items=preload("res://life/items.gd")
 const Batch=preload("res://world/batch.gd")
-const ROAST:={"meat":"cooked_meat","small_meat":"cooked_meat","fish":"cooked_fish","mushroom":"grilled","chestnut":"roasted"}
+const ROAST:={"meat":"cooked_meat","small_meat":"cooked_meat","fish":"cooked_fish","mushroom":"grilled","chestnut":"roasted","potato":"baked_potato","pumpkin":"baked_pumpkin"}
+# So many of these at a time; the rest is kept.
+const FEW:={"potato":6,"pumpkin":1}
 const SALTED:={"meat":"salted_meat","fish":"salted_fish"}
 const DRIED:={"meat":"jerky","salted_meat":"jerky","fish":"dried_fish","salted_fish":"dried_fish"}
 # Hours in fair dry weather, and how much one rack holds, kilograms.
@@ -71,6 +73,9 @@ func age(h:float):
 	var rate=pace(life.around().air)
 	keep(life.bag,hours/24.,lerpf(rate,1.,.3))
 	for q in life.piles:keep(q.things,hours/24.,pace(air))
+	for k in life.builds.pieces:
+		var q=life.builds.pieces[k]
+		if q.has("store"):keep(q.store,hours/24.,pace(lerpf(air,game.climate.mean_air(life.time),.5))*.85)
 	for c in life.cars.list:keep(c.trunk,hours/24.,pace(air))
 	for c in life.wild.dead:c.day+=hours/24.*(1.-pace(air))
 	for t in life.hunt.traps:
@@ -158,19 +163,77 @@ func remove(r:Dictionary):
 	racks.erase(r)
 	show_all()
 
+# What a good cook makes keeps longer: as if it were made some days from now.
+func fresh(id:String)->float:
+	return snappedf(life.time+Items.DEF[id].get("days",0.)*.6*life.skills.share("cook"),.01)
+
 # Everything raw he has, over the fire.
 func roast()->int:
 	var many=0
 	for i in life.bag.duplicate():
 		if not ROAST.has(i.id) or Items.rot(i,life.time)>1:continue
-		var made=Items.make(ROAST[i.id],i.n,{"born":snappedf(life.time,.01)})
+		var many_=mini(i.n,FEW.get(i.id,i.n))
+		var made=Items.make(ROAST[i.id],many_,{"born":fresh(ROAST[i.id])})
 		if i.id=="small_meat":made.size=.35
 		if i.has("size"):made.size=i.size
 		if i.has("name"):made.name=i.name
-		for k in i.n:life.remove(i)
+		for k in many_:life.remove(i)
 		Items.put(life.bag,made)
 		many+=made.n
 	return many
+
+# What goes into the pot: vegetables, meat, beans. Up to a kilo and a half, the oldest first.
+const POT:={"potato":150.,"carrot":41.,"cabbage":300.,"onion":48.,"tomato":27.,"pumpkin":830.,"drybean":820.,"wheat":1300.,"mushroom":70.,"meat":1300.,"small_meat":480.,"fish":850.,"salted_meat":1200.,"salted_fish":850.,"jerky":950.,"dried_fish":740.,"egg":78.}
+func pot_full()->float:
+	return Items.weight(life.bag.filter(func(i):return POT.has(i.id) and Items.rot(i,life.time)<2))
+
+func stew()->int:
+	var things=life.bag.filter(func(i):return POT.has(i.id) and Items.rot(i,life.time)<2)
+	things.sort_custom(func(a,b):return a.get("born",0.)<b.get("born",0.))
+	var kg=0.
+	var kcal=0.
+	var kinds={}
+	# One of each in turn, so that it is not potatoes alone.
+	while kg<1.5 and not things.is_empty():
+		for i in things.duplicate():
+			if kg>=1.5:break
+			var most=Items.DEF[i.id].kg*i.get("size",1.)
+			var part=minf(most,1.55-kg)
+			kg+=part
+			kcal+=POT[i.id]*i.get("size",1.)*part/most
+			kinds[i.id]=true
+			if part>=most-.001 or i.n>1:
+				if part<most-.001:
+					var rest=i.duplicate()
+					rest.n=1
+					rest.size=snappedf(i.get("size",1.)*(1.-part/most),.01)
+					life.bag.append(rest)
+				life.remove(i)
+			else:i.size=snappedf(i.get("size",1.)*(1.-part/most),.01)
+			if not life.bag.any(func(o):return is_same(o,i)):things.erase(i)
+	for id in ["clean_water","dirty_water"]:
+		var w=life.find(id)
+		if not w.is_empty():
+			w.full=0.
+			life.empty_bottles()
+			break
+	# Cooked it feeds better, and better still with several things in it.
+	kcal*=1.05+.05*mini(4,kinds.size())+.15*life.skills.share("cook")
+	var n=maxi(1,roundi(kg/.42))
+	Items.put(life.bag,Items.make("stew",n,{"born":fresh("stew"),"size":snappedf(kcal/n/Items.DEF.stew.kcal,.01)}))
+	return n
+
+func bake()->int:
+	var n=mini(3,Items.count(life.bag,"flour"))
+	Items.take(life.bag,"flour",n)
+	for id in ["clean_water","dirty_water"]:
+		var w=life.find(id)
+		if not w.is_empty():
+			w.full=maxf(0.,w.get("full",1.)-.25*n)
+			life.empty_bottles()
+			break
+	Items.put(life.bag,Items.make("flatbread",n*2,{"born":fresh("flatbread")}))
+	return n*2
 
 static func salt_needed(i:Dictionary)->int:
 	return maxi(1,ceili(Items.weight([i])/i.n*2.))

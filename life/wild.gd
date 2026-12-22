@@ -299,7 +299,7 @@ func notice(a:Dictionary,p:Vector2)->float:
 		# The wind blows from him to it.
 		var along=(-to).normalized().dot(wind.normalized()) if d>.1 else 1.
 		scent=w.nose*62.*smoothstep(.72,.97,along)*smoothstep(.05,.5,wind.length())*(1.-.5*game.weather.rain)
-	return maxf(sight,maxf(sound,scent))
+	return maxf(sight,maxf(sound,scent))*(1.-.35*life.skills.share("hunt"))
 
 # --- Every physics step -----------------------------------------------------------------
 

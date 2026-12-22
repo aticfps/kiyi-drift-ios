@@ -124,6 +124,7 @@ func play(seconds:float):by.play(g,seconds)
 
 # A clean slate at a place: nobody but those put there.
 func stand(p:Vector2,time:=3.45):
+	s.skills.clear()
 	wild.stand(p,time)
 	u.clear()
 	u.show()

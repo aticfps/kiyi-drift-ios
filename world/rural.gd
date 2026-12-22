@@ -235,7 +235,7 @@ static func plant(owner,site):
 	plot.finish()
 	if site[3]!="":new(owner,center+Vector2(-9.,0).rotated(angle),angle).court(site[3])
 	# Scatter excludes only the planted footprint, keeping the field edges wild.
-	owner.crops=[center,angle]
+	owner.crops=[center,angle,site[2],left]
 
 # Interpolate the very same two triangles as the ground mesh (diagonal B-C).
 func point(x,z,lift=0.):

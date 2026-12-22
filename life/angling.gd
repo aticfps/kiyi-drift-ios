@@ -182,7 +182,7 @@ func release():
 # Seconds until something bites, in game time at this pace.
 func patience()->float:
 	var often=lively(spot)*({"worm":1.,"fat":.7,"small_meat":.8,"meat":.75,"berries":.45}.get(bait(),.5))
-	return -log(maxf(.02,1.-life.dice.randf()*.96))*life.HOUR*.42/maxf(.05,often)
+	return life.skills.ease("fish")*-log(maxf(.02,1.-life.dice.randf()*.96))*life.HOUR*.42/maxf(.05,often)
 
 func step(dt:float):
 	if stage=="":return
@@ -226,7 +226,7 @@ func fight(dt:float):
 	if surge<-.9-life.dice.randf():surge=life.dice.randf_range(.5,1.3)
 	var force=f.pull*(.35+.13*sqrt(fish.size))*(1.25 if surge>0. else .45)*smoothstep(-.1,.6,stamina)
 	if reeling:
-		strain+=dt*(.34+force*.95)
+		strain+=dt*(.34+force*.95)*(1.-.3*life.skills.share("fish"))
 		out-=dt*(.16-.1*minf(1.,force))
 		if fposmod(clock,2.4)<dt:game.fx.play_sound("reel",.25,1.1)
 	else:
@@ -244,6 +244,7 @@ func fight(dt:float):
 		var item=item_of(fish)
 		item.born=snappedf(life.time,.01)
 		game.fx.play_sound("splash",.7,.8)
+		life.skills.practise("fish",.4+.2*minf(4.,fish.size))
 		wear(3)
 		var text="%s, %.2f kilo"%[f.name,fish.size]
 		clear()

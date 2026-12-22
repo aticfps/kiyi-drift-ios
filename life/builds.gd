@@ -32,7 +32,13 @@ const KIND:={
 	"roof":{"name":"Çatı","on":"cell","steps":[[["log",1]],[["stick",5],["cord",1]],[["thatch",7]],[["thatch",7]],[["thatch",7]]],"hours":.4,"tall":TALL,"tight":0.,"leak":3.,"mass":.3,"wear":.007,"torn":.05,"tool":"","sound":"rustle","note":"Bitmiş bir duvara en çok bir göz uzakta; yapraklı dal ya da ot örtülür"},
 	"tower":{"name":"Gözcü kulesi","on":"cell","steps":[[["log",2]],[["log",2]],[["log",2],["cord",2]],[["log",2]],[["stick",8],["cord",2]]],"hours":.8,"tall":4.1,"tight":0.,"leak":0.,"mass":0.,"wear":.002,"torn":.02,"tool":"axe","sound":"chop","note":"Üstüne çıkınca çok daha uzağı görürsün"},
 	"hearth":{"name":"Taş ocak","on":"cell","steps":[[["stone",6]],[["stone",6]]],"hours":.35,"tall":.5,"tight":0.,"leak":0.,"mass":1.2,"wear":0.,"torn":0.,"tool":"","sound":"knap","note":"Çatı altında ateş ancak ocakta yanar"},
-	"bunk":{"name":"Sedir","on":"cell","steps":[[["log",1],["stick",4]],[["thatch",6]]],"hours":.4,"tall":.45,"tight":0.,"leak":0.,"mass":0.,"wear":.006,"torn":0.,"tool":"axe","sound":"wood","note":"Yerden yüksek yatak: daha derin uyku"}}
+	"bunk":{"name":"Sedir","on":"cell","steps":[[["log",1],["stick",4]],[["thatch",6]]],"hours":.4,"tall":.45,"tight":0.,"leak":0.,"mass":0.,"wear":.006,"torn":0.,"tool":"axe","sound":"wood","note":"Yerden yüksek yatak: daha derin uyku"},
+	"bed":{"name":"Tarla yatağı","on":"cell","steps":[[]],"hours":.9,"tall":.1,"tight":0.,"leak":0.,"mass":0.,"wear":0.,"torn":0.,"tool":"spade","sound":"rustle","note":"Dört metrekare çapalanmış toprak; tohum ekilir"},
+	"trough":{"name":"Yalak","on":"cell","steps":[[["log",1]],[["log",1]]],"hours":.7,"tall":.5,"tight":0.,"leak":0.,"mass":0.,"wear":.002,"torn":.002,"tool":"axe","sound":"chop","note":"60 litre yağmur toplar; hayvan içer, kova dolar"},
+	"chest":{"name":"Sandık","on":"cell","steps":[[["log",1]],[["log",1],["cord",1]]],"hours":.5,"tall":.6,"tight":0.,"leak":0.,"mass":0.,"wear":.001,"torn":0.,"tool":"axe","sound":"wood","note":"120 kilo eşya alır"},
+	"scarecrow":{"name":"Korkuluk","on":"cell","steps":[[["stick",3],["cord",1],["grass",4]]],"hours":.3,"tall":1.8,"tight":0.,"leak":0.,"mass":0.,"wear":.01,"torn":.06,"tool":"","sound":"rustle","note":"Dokuz metre içindeki tarladan hayvanı uzak tutar"}}
+const YARD:=["bed","trough","chest","scarecrow"]
+const Farm=preload("res://life/farm.gd")
 const ORDER:=["fence","wattle","logs","door","roof","hearth","bunk","stone","palisade","tower"]
 # Clay pressed into a wall, twice, and what it does.
 const DAUB:=[["clay",2],["grass",1]]
@@ -119,6 +125,7 @@ func clear():
 	placing=""
 	ghost.hide()
 	version+=1
+	if game!=null:game.scene.mat.set_shader_parameter("cleared_at",Vector3.ZERO)
 
 func pack()->Dictionary:
 	for k in pieces:pieces[k].hp=snappedf(pieces[k].hp,.000001)
@@ -164,7 +171,7 @@ func whole(k:Vector3i)->bool:
 static func seat(p:Dictionary)->Vector2:
 	var c=middle(p.at)
 	var way=Vector2(NEXT[p.get("turn",0)])
-	return c+way*(.42 if p.kind=="hearth" else .5)
+	return c if p.kind in YARD else c+way*(.42 if p.kind=="hearth" else .5)
 
 # The level pieces side by side share, so that a house stands straight on a slope.
 func level_at(k:Vector3i)->float:
@@ -222,6 +229,10 @@ func why_not(k:Vector3i,kind:String)->String:
 		var e=ends(k)
 		for i in 5:points.append([e[0].lerp(e[1],i*.25),.2])
 	elif kind=="tower":points=[[middle(k),.95]]
+	elif kind in YARD:
+		for x in [-.8,0.,.8]:
+			for z in [-.8,0.,.8]:points.append([middle(k)+Vector2(x,z)*(1. if kind=="bed" else .5),.1])
+		if kind=="bed" and life.builds.cover_at(middle(k))>.3:return "Çatı altında ürün yetişmez"
 	elif kind=="hearth" or kind=="bunk":points=[[middle(k)+Vector2(NEXT[turned])*.45,.45]]
 	var low=1e9
 	var high=-1e9
@@ -267,6 +278,8 @@ func around(p:Vector2)->Array:
 	var out=[]
 	for q in life.piles:
 		if not q.has("who") and q.p.distance_to(p)<REACH:out.append(q.things)
+	for k in pieces:
+		if pieces[k].kind=="chest" and pieces[k].has("store") and middle(k).distance_to(p)<REACH:out.append(pieces[k].store)
 	out.append(life.bag)
 	return out
 
@@ -306,7 +319,7 @@ static func bill(kind:String)->String:
 	for id in sum:out.append("%d %s"%[sum[id],name_of(id)])
 	return ", ".join(out)
 
-const TOOL:={"axe":"Balta gerek","knife":"Bıçak gerek"}
+const TOOL:={"axe":"Balta gerek","knife":"Bıçak gerek","spade":"Kürek ya da çapa gerek"}
 
 # --- What can be done here --------------------------------------------------------------
 
@@ -314,7 +327,7 @@ func gap(k:Vector3i,p:Vector2)->float:
 	if k.z<=ACROSS:
 		var e=ends(k)
 		return p.distance_to(Geometry2D.get_closest_point_to_segment(p,e[0],e[1]))
-	if k.z==STAND:return p.distance_to(seat(pieces[k]))
+	if k.z==STAND:return p.distance_to(seat(pieces[k])) if not pieces[k].kind in YARD else maxf(0.,p.distance_to(middle(k))-(.9 if pieces[k].kind=="bed" else .4))
 	return maxf(0.,p.distance_to(middle(k))-.9)
 
 # The piece someone here means: near, and in front of him rather than behind.
@@ -376,6 +389,7 @@ func hours_of(what:String,k)->float:
 	match what:
 		"build":
 			var kind=KIND[pieces[k].kind]
+			if kind.tool=="spade":return kind.hours/sqrt(maxf(1.,life.works.power("spade")))
 			return kind.hours/(1. if kind.tool!="axe" else lerpf(1.,1.6,clampf((life.works.power("axe")-1.)/3.,0.,1.)))
 		"mend":return .3
 		"daub":return .3
@@ -392,11 +406,16 @@ func finish(what:String,k):
 			if wanting(q)!="":return
 			for f in kind.steps[q.n]:spend(f[0],f[1],p)
 			q.n+=1
+			q.fit=maxf(q.get("fit",0.),life.skills.share("build"))
 			if kind.tool!="":life.works.wear_out(kind.tool,1)
 			touch(k)
 			game.fx.play_sound("wood" if kind.sound!="knap" else "knap",.3,.8)
 			if q.n>=steps(q.kind):
-				life.say("%s bitti"%kind.name)
+				if q.kind=="bed":
+					q.merge(Farm.fresh())
+					life.say("Toprak hazır: tohum ek",6.)
+				else:life.say("%s bitti"%kind.name)
+				if q.kind=="chest":q.store=[]
 				if q.kind=="roof" or kind.tight>0.:
 					var r=room_at(life.here())
 					if not r.is_empty() and r.roofed>.99:life.say("Dört yanın kapalı: burası artık bir ev",7.)
@@ -431,7 +450,7 @@ func raze(k:Vector3i,share:float):
 			back[id]=back.get(id,0.)+f[1]*share*(.4+.6*q.hp)
 	pieces.erase(k)
 	touch(k)
-	var things=[]
+	var things=q.get("store",[])
 	for id in back:
 		if roundi(back[id])>0:things.append(Items.make(id,roundi(back[id])))
 	if not things.is_empty():life.leave_at(middle(k)+Vector2(.35,.45),things)
@@ -454,7 +473,7 @@ func age(days:float,storm:float):
 		var kind=KIND[q.kind]
 		var before=q.hp
 		# A half built thing holds less, a daubed one more.
-		var weak=(1.6 if q.n<steps(q.kind) else 1.)*(1.-.25*q.daub)
+		var weak=(1.6 if q.n<steps(q.kind) else 1.)*(1.-.25*q.daub)*(1.-.45*q.get("fit",0.))
 		# Under a roof the weather does not reach it.
 		var out=.3 if k.z==STAND and cover_at(middle(k))>.5 else 1.
 		q.hp=maxf(0.,q.hp-(kind.wear*days+kind.torn*storm)*weak*out)
@@ -486,7 +505,7 @@ func rammed(p:Vector2,energy:float):
 	var best=null
 	var least=1.6
 	for k in pieces:
-		if k.z==ROOF or pieces[k].n==0:continue
+		if k.z==ROOF or pieces[k].n==0 or pieces[k].kind=="bed":continue
 		var d=gap(k,p)
 		if d<least:
 			least=d
@@ -585,6 +604,41 @@ func room_at(p:Vector2)->Dictionary:
 	for c in cells:rooms[c]=r
 	return r
 
+# Ground closed in by finished edges of any kind, a fence too: {"cells","shut"}. A yard of
+# more than YARD_MOST cells counts as open land.
+const YARD_MOST:=260
+var yards={}
+var yards_known:=-1
+func yard_at(p:Vector2)->Dictionary:
+	if pieces.is_empty():return {}
+	if yards_known!=version:
+		yards_known=version
+		yards.clear()
+	var start=cell_of(p)
+	if yards.has(start):return yards[start]
+	var cells=[start]
+	var seen={start:true}
+	var shut=true
+	var i=0
+	while i<cells.size():
+		var c=cells[i]
+		i+=1
+		for step in NEXT:
+			var k=edge(c,step)
+			if whole(k):
+				if pieces[k].open:shut=false
+				continue
+			var n=c+step
+			if seen.has(n):continue
+			seen[n]=true
+			cells.append(n)
+		if cells.size()>YARD_MOST:
+			for n in cells:yards[n]={}
+			return {}
+	var out={"cells":cells,"shut":shut}
+	for c in cells:yards[c]=out
+	return out
+
 # Degrees the room around a point is warmer than outside.
 func warmth(p:Vector2)->float:
 	var r=room_at(p)
@@ -649,10 +703,12 @@ func discs(p:Vector2)->Array:
 					out.append(Vector3(at.x,at.y,.14))
 		elif s==STAND and q.n>0:
 			var at=seat(q)
-			if q.kind=="hearth":out.append(Vector3(at.x,at.y,.46))
+			if q.kind=="bed":continue
+			if q.kind=="scarecrow":out.append(Vector3(at.x,at.y,.12))
+			elif q.kind=="hearth":out.append(Vector3(at.x,at.y,.46))
 			else:
 				var along=Vector2(NEXT[q.turn]).orthogonal()
-				for t in [-.6,0.,.6]:out.append(Vector3((at+along*t).x,(at+along*t).y,.34))
+				for t in ([-.6,0.,.6] if q.kind!="chest" else [-.3,.3]):out.append(Vector3((at+along*t).x,(at+along*t).y,.34))
 	return out
 
 # --- Drawing ----------------------------------------------------------------------------
@@ -664,8 +720,34 @@ func touch(k:Vector3i):
 static func block_of(k:Vector3i)->Vector2i:
 	return Vector2i(floori(k.x/float(BLOCK)),floori(k.y/float(BLOCK)))
 
+# Tells the grass where the ground was dug over or lies under a roof.
+const CLEARED:=48
+var cleared:ImageTexture
+var cleared_at:=Vector2i(1<<20,0)
+var cleared_known:=-1
+func clear_grass(p:Vector2):
+	var c=cell_of(p)
+	if cleared_known==version and maxi(absi(c.x-cleared_at.x),absi(c.y-cleared_at.y))<8:return
+	cleared_known=version
+	cleared_at=c
+	var from=c-Vector2i.ONE*(CLEARED/2)
+	var img=Image.create(CLEARED,CLEARED,false,Image.FORMAT_R8)
+	var some=false
+	for k in pieces:
+		var q=pieces[k]
+		if not (q.kind=="bed" and q.n>0 or q.kind=="roof" and q.n>2):continue
+		var at=Vector2i(k.x,k.y)-from
+		if at.x<0 or at.y<0 or at.x>=CLEARED or at.y>=CLEARED:continue
+		img.set_pixel(at.x,at.y,Color.WHITE)
+		some=true
+	if cleared==null:cleared=ImageTexture.create_from_image(img)
+	else:cleared.update(img)
+	game.scene.mat.set_shader_parameter("cleared",cleared)
+	game.scene.mat.set_shader_parameter("cleared_at",Vector3(from.x,from.y,CLEARED) if some else Vector3.ZERO)
+
 # Once per drawn frame.
 func draw(p:Vector2):
+	if not pieces.is_empty() or cleared!=null:clear_grass(p)
 	if placing!="":
 		aim_at()
 		show_ghost()
@@ -767,6 +849,17 @@ func model(b,q:Dictionary,from:Vector3,flat:=false):
 		return
 	match q.kind:
 		"tower":tower(b,dice,base,q.n)
+		"bed","trough","chest","scarecrow":
+			var way=NEXT[q.turn]
+			var out=Vector3(way.x,0,way.y)
+			var c=middle(q.at)
+			if not flat:base.y=L.y(c)-from.y
+			var high=base.y+from.y
+			match q.kind:
+				"bed":Farm.model(b,dice,base,q if q.has("crop") else Farm.fresh(),(func(_p):return 0.) if flat else (func(p):return L.y(c+p)-high))
+				"trough":Farm.trough(b,base,out,q)
+				"chest":Farm.chest(b,base,out,q.n)
+				"scarecrow":Farm.scarecrow(b,base,out)
 		"hearth","bunk":
 			var way=NEXT[q.turn]
 			var out=Vector3(way.x,0,way.y)

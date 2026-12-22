@@ -64,6 +64,7 @@ const DEF:={
 	"charcoal":{"name":"Aktif kömür","kg":.02,"uses":4},
 	"lighter":{"name":"Çakmak","kg":.03,"uses":40},
 	"matches":{"name":"Kibrit","kg":.02,"uses":18},
+	"book":{"name":"Kitap","kg":.35,"own":1},
 	"paper":{"name":"Gazete","kg":.15,"kindle":1,"burn":.2},
 	"grass":{"name":"Kuru ot","kg":.05,"kindle":1,"burn":.1},
 	"stick":{"name":"Dal","kg":.45,"burn":.55},
@@ -78,6 +79,24 @@ const DEF:={
 	"stone_knife":{"name":"Taş bıçak","kg":.2,"uses":60,"tool":"knife","power":1.},
 	"knife":{"name":"Bıçak","kg":.15,"uses":400,"tool":"knife","power":2.},
 	"shovel":{"name":"Kürek","kg":1.8,"uses":500,"tool":"spade","power":3.},
+	"stone_hoe":{"name":"Taş çapa","kg":1.1,"uses":70,"tool":"spade","power":1.4},
+	"hoe":{"name":"Çapa","kg":1.4,"uses":500,"tool":"spade","power":3.2},
+	"bucket":{"name":"Kova","kg":.9,"own":1},
+	"seeds":{"name":"Tohum","kg":.02},
+	"manure":{"name":"Gübre","kg":1.2},
+	"potato":{"name":"Patates","kg":.2,"kcal":110,"days":40.,"risk":.3,"bad":.35},
+	"carrot":{"name":"Havuç","kg":.1,"kcal":41,"litres":.08,"days":22.},
+	"cabbage":{"name":"Lahana","kg":1.2,"kcal":300,"litres":1.,"days":24.,"piece":.35},
+	"onion":{"name":"Soğan","kg":.12,"kcal":48,"litres":.1,"days":50.},
+	"tomato":{"name":"Domates","kg":.15,"kcal":27,"litres":.14,"days":6.},
+	"pumpkin":{"name":"Balkabağı","kg":3.2,"kcal":830,"litres":2.5,"days":70.,"piece":.2,"risk":.1,"bad":.2},
+	"drybean":{"name":"Kuru fasulye","kg":.25},
+	"wheat":{"name":"Buğday","kg":.4},
+	"flour":{"name":"Un","kg":.4},
+	"flatbread":{"name":"Bazlama","kg":.32,"kcal":760,"days":4.},
+	"baked_potato":{"name":"Közlenmiş patates","kg":.17,"kcal":155,"days":3.},
+	"baked_pumpkin":{"name":"Közlenmiş kabak","kg":2.6,"kcal":860,"litres":1.2,"days":3.,"piece":.25},
+	"stew":{"name":"Türlü","kg":.5,"kcal":400,"litres":.35,"days":2.5,"hot":1},
 	"clay":{"name":"Kil","kg":1.6},
 	"fire_drill":{"name":"Ateş yayı","kg":.4,"uses":14,"tool":"drill"},
 	"torch":{"name":"Meşale","kg":.55},
@@ -158,6 +177,7 @@ static func label(item:Dictionary,today:=0.)->String:
 	if item.has("full"):text+="  %.1f L"%item.full
 	if item.has("vol"):text+="  %.1f L"%item.vol
 	if item.has("charge"):text+="  %%%d"%roundi(item.charge*100.)
+	if item.id=="bucket":text+="  boş" if item.get("water",0.)<.2 else "  %.0f L"%item.water
 	if item.has("wear"):text+="  %%%d"%roundi(item.wear*100.)
 	if item.id=="canister":text+="  boş" if item.get("petrol",0.)<.05 else "  %.1f L yakıt"%item.petrol
 	return text
@@ -171,7 +191,7 @@ static func rot(item:Dictionary,today:float)->int:
 
 static func weight(bag:Array)->float:
 	var kg=0.
-	for i in bag:kg+=(.05+i.full) if i.has("full") else DEF[i.id].kg*i.n*i.get("size",1.)+.75*i.get("petrol",0.)+.9*i.get("vol",0.)
+	for i in bag:kg+=(.05+i.full) if i.has("full") else DEF[i.id].kg*i.n*i.get("size",1.)+.75*i.get("petrol",0.)+.9*i.get("vol",0.)+i.get("water",0.)
 	return kg
 
 # What is carried on the shoulder and in the arms, in trunks of 14 kg.

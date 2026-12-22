@@ -10,6 +10,10 @@ varying float pack;
 uniform vec2 breeze=vec2(0.);
 // How far in front of a walker's chest things start to open up. Less for what survivors build.
 uniform float open_from=.9;
+// Ground that was dug over or roofed, one texel to a cell of 2 m: no grass there.
+// cleared_at: where the texture begins in cells, how many it is wide, 0 while there is none.
+uniform sampler2D cleared : filter_nearest, repeat_disable;
+uniform vec3 cleared_at=vec3(0.);
 void vertex(){
 	// Leaves and grass only. Trunks, buildings and collision shapes stay fixed.
 	if(UV.x==1. || UV.x==2. || UV.x==4.){
@@ -26,6 +30,10 @@ void fragment(){
 	if(!IN_SHADOW_PASS && opened(pos,FRAGCOORD.xy,UV.x==1.||UV.x==2.?-1.7:open_from))discard;
 	vec3 c=COLOR.rgb;
 	float kind=UV.x;
+	if(cleared_at.z>0. && kind>3.5 && kind<4.5){
+		vec2 cell=(floor(pos.xz*.5)-cleared_at.xy+.5)/cleared_at.z;
+		if(all(greaterThan(cell,vec2(0.))) && all(lessThan(cell,vec2(1.))) && texture(cleared,cell).r>.5)discard;
+	}
 	if(kind>.5){
 		float lum=dot(c,vec3(.3,.59,.11));
 		// The same snow as on the ground around it, with a ragged edge.

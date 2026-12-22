@@ -27,7 +27,15 @@ func setup(to,with):
 	hud=to
 	life=with
 
+# Holds at most so many kilos; below 0 nothing can be put in.
+var holds:=-1.
+# A chest, a boot: things go both ways.
+func open_store(things:Array,name:String,kg:float):
+	open_list(things,name)
+	holds=kg
+
 func open_list(things:Array,name:String):
+	holds=-1.
 	open="list"
 	title=name
 	list=things
@@ -111,6 +119,10 @@ func lines()->Array:
 		"list":
 			if list.is_empty():out.append({"h":30,"text":"Boş","col":FADED})
 			for i in list:out.append({"h":38,"item":i,"text":Items.label(i,life.time),"sub":worth(i),"tap":["take",i]})
+			if holds>=0.:
+				out.append({"h":26,"head":"ÇANTADAN KOY"})
+				if life.bag.is_empty():out.append({"h":30,"text":"Çantan boş","col":FADED})
+				for i in life.bag:out.append({"h":38,"item":i,"text":Items.label(i,life.time),"sub":worth(i),"tap":["put",i]})
 		"car":
 			if machine.has("wreck"):out.append({"h":26,"head":"HURDA, BİR DAHA YÜRÜMEZ"})
 			else:
@@ -138,6 +150,8 @@ func lines()->Array:
 			for t in all:out.append({"h":76,"sign":t})
 			for w in b.wounds:
 				if b.open(w) or w.depth>.1:out.append({"h":24,"text":"%s: %s%s"%[PLACE[w.at],WOUND[w.kind],["",", sarılı",", kirli bezle sarılı"][w.band]],"col":FADED,"small":true})
+			out.append({"h":26,"head":"BECERİLER"})
+			for id in life.skills.WHAT:out.append({"h":38,"skill":id,"text":life.skills.WHAT[id][0]})
 	return out
 
 const PLACE={"head":"Baş","chest":"Gövde","arm_l":"Sol kol","arm_r":"Sağ kol","leg_l":"Sol bacak","leg_r":"Sağ bacak"}
@@ -164,8 +178,9 @@ func worth(i:Dictionary)->String:
 	if i.id=="canister":parts.append("10 L alır"+(", bayat" if i.get("stale",0.)>.5 else ""))
 	if i.id in ["belt","lamp"]:parts.append("araba parçası")
 	if i.id=="flint":parts.append("keskin taş olur")
+	if i.id=="book":parts.append("okundu, artık çabuk öğrenirsin" if life.skills.finished(i.about) else "bir saat oku, %d saatte biter"%ceili(life.skills.PAGES-life.skills.read.get(i.about,0.)))
 	if i.id=="clay":parts.append("duvar sıvar")
-	if d.get("tool","")=="spade":parts.append("kili üç kat hızlı kazar")
+	if d.get("tool","")=="spade":parts.append("tarla açar, kil kazar")
 	if d.get("tool","")=="axe":parts.append("ağaç keser" if d.power<2. else "taş baltadan dört kat hızlı")
 	if i.id=="dirty_water":parts.append("kaynatmadan içme")
 	if i.id=="mushroom":parts.append("zehirli olabilir, közle")
@@ -176,6 +191,14 @@ func worth(i:Dictionary)->String:
 		parts.append("%d gün dayanır"%roundi(left/24.) if left>=36. else "%d saat dayanır"%maxi(1,roundi(left)))
 	match i.id:
 		"salt":parts.append("et ve balık saklar")
+		"seeds":parts.append("şimdi ekilir" if life.farm.in_season(i.about,life.time) else "mevsimi değil")
+		"potato":parts.append("közle, pişir ya da dördünü ek")
+		"wheat":parts.append("un öğüt ya da ek")
+		"onion":parts.append("dördü bir yatağa ekilir")
+		"drybean":parts.append("tencerede pişer ya da ekilir")
+		"flour":parts.append("ateşte bazlama olur")
+		"bucket":parts.append("on litre su taşır")
+		"manure":parts.append("toprağı besler")
 		"bone":parts.append("tencerede çorba olur")
 		"hide","pelt":parts.append("giysi dikilir")
 		"feather":parts.append("oku düz uçurur")
@@ -198,6 +221,7 @@ func uses(i:Dictionary)->Array:
 	elif d.has("litres") and d.get("kcal",0.)<200:out.append(["İÇ" if i.id=="soda" else "YE","eat",i])
 	elif d.has("kcal"):out.append(["YE","eat",i])
 	if i.id in ["antibiotic","painkiller","syrup","charcoal"]:out.append(["KULLAN","dose",i])
+	if i.id=="book" and not life.skills.finished(i.about):out.append(["OKU","read",i])
 	if i.id=="torch" and life.flare<=0.:out.append(["YAK","kindle",null])
 	if i.id=="cologne" and life.body.needy("clean")>=0:out.append(["YARAYA SÜR","clean",null])
 	if i.id in ["bandage","rag"] and life.body.needy("wrap")>=0:out.append(["YARAYI SAR","wrap",null])
@@ -302,7 +326,7 @@ func tap(p:Vector2):
 	if open=="list" and not list.is_empty() and Rect2(box.end.x-196,box.position.y,140,40).has_point(p):
 		for i in list.duplicate():
 			if not life.take_from(list,i):break
-		if list.is_empty():close()
+		if list.is_empty() and holds<0.:close()
 		return
 	if p.y<box.position.y+42:return
 	var y=box.position.y+44-scroll
@@ -332,7 +356,8 @@ func tap(p:Vector2):
 		elif tapped and l.get("tap")!=null:
 			if l.tap[0]=="take":
 				life.take_from(list,l.tap[1])
-				if list.is_empty():close()
+				if list.is_empty() and holds<0.:close()
+			elif l.tap[0]=="put":life.put_into(list,l.tap[1],holds)
 			else:
 				close()
 				life.start(l.tap[1],l.tap[2],l.text)
@@ -711,6 +736,34 @@ func thing(i:Dictionary,c:Vector2):
 		hud.draw_line(c+Vector2(-9,10),c+Vector2(6,-9),Color("8a7a68"),1.4,true)
 	elif i.id=="worm":
 		hud.draw_polyline(PackedVector2Array([c+Vector2(-9,3),c+Vector2(-5,-3),c+Vector2(-1,2),c+Vector2(3,-3),c+Vector2(8,2)]),Color("c4837a"),3.,true)
+	elif i.id=="book":
+		var col=Color.from_hsv(fposmod(hash(i.about)*.618,1.),.45,.62)
+		hud.box(Rect2(c-Vector2(8,9),Vector2(16,18)),col,3)
+		hud.draw_rect(Rect2(c.x+5,c.y-7,2,14),Color("eee7d6"))
+		hud.draw_rect(Rect2(c.x-5,c.y-4,7,2),Color(1.,1.,1.,.55))
+	elif i.id=="bucket":
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-8,-6),c+Vector2(8,-6),c+Vector2(6,9),c+Vector2(-6,9)]),Color("8a6238"))
+		hud.draw_arc(c+Vector2(0,-6),7.5,PI,TAU,12,ink,1.6,true)
+		if i.get("water",0.)>.2:hud.draw_rect(Rect2(c.x-7,c.y-6,14,3),Color("6fb7c9"))
+	elif i.id=="seeds":
+		hud.box(Rect2(c-Vector2(7,9),Vector2(14,18)),Color("e6dcc0"),2)
+		hud.draw_rect(Rect2(c.x-7,c.y-9,14,5),Color("4f8061"))
+		hud.draw_circle(c+Vector2(0,3),3.6,Color({"carrot":"e07b2c","cabbage":"8dbb6c","tomato":"d23a26","pumpkin":"e0862b"}.get(i.about,"d9b25a")),true,-1,true)
+	elif i.id in ["wheat","flour","drybean","manure"]:
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-7,-5),c+Vector2(-3,-9),c+Vector2(3,-9),c+Vector2(7,-5),c+Vector2(8,9),c+Vector2(-8,9)]),Color({"wheat":"d9b25a","flour":"efe8d8","drybean":"b98a5a","manure":"5a4331"}[i.id]))
+		hud.draw_line(c+Vector2(-5,-5),c+Vector2(5,-5),Color("8a6238"),2.)
+	elif i.id in ["carrot","cabbage","onion","tomato","potato","baked_potato","pumpkin","baked_pumpkin"]:
+		var col=Color({"carrot":"e07b2c","cabbage":"9cc47c","onion":"d9a860","tomato":"d23a26","potato":"b98f5c","baked_potato":"7d5432","pumpkin":"e0862b","baked_pumpkin":"a85f22"}[i.id])
+		if i.id=="carrot":
+			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(1,-7),c+Vector2(7,-1),c+Vector2(-8,9)]),col)
+			for k in 3:hud.draw_line(c+Vector2(4,-4),c+Vector2(4+k*3,-11+k*2),Color("5f9a3f"),1.8,true)
+		else:
+			hud.draw_circle(c+Vector2(0,1),8. if i.id!="tomato" else 7.,col,true,-1,true)
+			hud.draw_arc(c+Vector2(0,1),4.5,-1.2,1.2,8,col.darkened(.25),1.6,true)
+			if i.id in ["tomato","onion","pumpkin"]:hud.draw_line(c+Vector2(0,-6),c+Vector2(1,-11),Color("5f8a3f"),2.2,true)
+	elif i.id=="stew":
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-9,-2),c+Vector2(9,-2),c+Vector2(5,8),c+Vector2(-5,8)]),Color("b9c0c0"))
+		hud.draw_rect(Rect2(c.x-8,c.y-4,16,3),Color("b8602c"))
 	elif i.id=="fat":hud.box(Rect2(c-Vector2(8,6),Vector2(16,12)),Color("ece0bd"),4)
 	elif i.id=="salt":
 		hud.box(Rect2(c-Vector2(6,8),Vector2(12,17)),Color("e8ecec"),3)
@@ -743,6 +796,7 @@ func draw_panel():
 	if open=="bag":
 		var kg=Items.stowed(life.bag)
 		hud.label(r.position+Vector2(110,27),"%.1f / %d kg"%[kg,life.room()],12,RED if kg>life.room() else hud.WHITE)
+	if open=="list" and holds>=0.:hud.label(r.position+Vector2(110,27),"%.0f / %d kg"%[Items.weight(list),holds],12)
 	if open=="list" and not list.is_empty():
 		var all=Rect2(r.end.x-196,r.position.y+6,140,29)
 		hud.box(all,hud.TEAL,14)
@@ -777,6 +831,18 @@ func fade_line(l:Dictionary,p:Vector2,_w:float,top:float,bottom:float):
 func draw_line_of(l:Dictionary,p:Vector2,w:float,out:bool):
 	if l.has("head"):
 		hud.label(p+Vector2(0,18),l.head,10,hud.GOLD)
+		return
+	if l.has("skill"):
+		var n=life.skills.level(l.skill)
+		var some=life.skills.hours.get(l.skill,0.)>0.
+		hud.label(p+Vector2(0,16),l.text,13,hud.WHITE if some else FADED)
+		hud.label(p+Vector2(0,30),life.skills.WHAT[l.skill][1],10,FADED)
+		for k in 10:
+			var r=Rect2(p.x+w-176+k*15,p.y+7,12,8)
+			hud.draw_rect(r,Color(1.,1.,1.,.12))
+			if k<n:hud.draw_rect(r,hud.TEAL)
+			elif k==n:hud.draw_rect(Rect2(r.position,Vector2(r.size.x*life.skills.along(l.skill),r.size.y)),Color(hud.TEAL,.55))
+		hud.label(p+Vector2(w-hud.font.get_string_size(str(n),HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,16),str(n),12,hud.GOLD if n>0 else FADED)
 		return
 	if l.has("bars"):
 		draw_bars(p,w)
