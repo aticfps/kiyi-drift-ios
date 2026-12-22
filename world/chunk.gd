@@ -14,6 +14,7 @@ const Street=preload("res://world/street.gd")
 const Avenue=preload("res://world/avenue.gd")
 const Lots=preload("res://world/lots.gd")
 const Civic=preload("res://world/civic.gd")
+const Relics=preload("res://world/relics.gd")
 const Yard=preload("res://world/yard.gd")
 const Parcels=preload("res://world/parcels.gd")
 const Station=preload("res://world/station.gd")
@@ -87,6 +88,7 @@ func build(k:Vector2i)->Dictionary:
 	neighbourhood()
 	stations()
 	Roads.town_signs(self)
+	Relics.along(self)
 	roadside()
 	Roads.bridges(self)
 	Roads.markings(self)
@@ -234,6 +236,7 @@ func neighbourhood():
 			if made!=before:occupied.append(last)
 			before=made
 			last=p
+			if Civic.at(town,i,j).has("scene") and not occupied.has(p):occupied.append(p)
 			if not inside(p):continue
 			var road=L.road_at(p)
 			var setback:float=lot.set
@@ -557,7 +560,7 @@ func scatter():
 			if not town.is_empty() and p.distance_to(town.p)<town.radius:
 				var lot=(p-town.p).rotated(-town.angle)/13.
 				var delta=(lot-lot.round()).abs()
-				if delta.length()<.49:continue
+				if delta.length()<.49 or occupied.any(func(o):return o.distance_squared_to(p)<44.):continue
 				if town.size==3 and minf(delta.x,delta.y)<.43:continue
 			var chill=s[2]
 			if settled:

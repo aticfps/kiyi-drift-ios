@@ -155,6 +155,7 @@ static func raise(s:Dictionary,p:Vector2,yaw:float,chill:float)->Dictionary:
 	roof(b,s,rng,top)
 	features(b,s,rng,top)
 	Decay.dress(b,p,s.w*.5,s.d*.5,[top],0.,1. if s.use!="public" else .7)
+	scars(b,s,p,top)
 	Props.finish_surfaces(b)
 	s.p=p
 	s.yaw=yaw
@@ -429,6 +430,108 @@ static func roof(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 			for side in 4:
 				if side==1 and s.right or side==3 and s.left:continue
 				block(b,s,side,0.,top+.32,-.08,s.w if side%2==0 else s.d,.75,.2,s.trim if s.use!="flat" else s.wall)
+
+# By what happened to the town (world/identity.gd).
+const LAST_WORDS={"orderly":["GİTTİK","BOŞ","KÖYE GİTTİK","SATILIK","SU YOK","HAKKINI HELAL ET"],"panic":["YARDIM","ANNE GEL","BEKLEDİK","AFFET","NEREDESİN","DÖNMEYİN"],
+	"siege":["GİRMEYİN","BURADAYIZ","SU YOK","EKMEK YOK","İÇERDE VAR","ATEŞ ETMEYİN"],"fire":["KAÇIN","DÖNMEYİN","GİTTİK","DUMAN VAR"],"flood":["SU GELDİ","ÇATIDAYIZ","YARDIM","DAĞA GİTTİK"],
+	"reclaimed":["GİTTİK","BOŞ","KÖYE GİTTİK","UNUTMA"],"unfinished":["PARA YOK","SATILIK","İŞ YOK","BOŞ"],"silent":["HASTA VAR","GİRMEYİN","UZAK DUR","SES YAPMA","KİMSE KALMADI"]}
+
+# What the years did to the roof, and what the last ones wrote on the wall.
+static func scars(b,s:Dictionary,p:Vector2,top:float):
+	if b.wear<.5:return
+	var rng=RandomNumberGenerator.new()
+	rng.seed=hash(Vector3i(roundi(p.x),roundi(p.y),L.SEED+3511))
+	b.tag=Vector2(7.,0.)
+	if s.top in ["hip","gable","ridge"] and rng.randf()<(b.wear-.45)*1.5:
+		var tilt={"hip":.52,"ridge":.5,"gable":.62}[s.top]
+		var alongx=s.w>=s.d or s.top=="ridge"
+		var half=(s.d if alongx else s.w)*.5+.45
+		var long=(s.w if alongx else s.d)*.5
+		for n in (2 if b.wear>.85 else 1):
+			var side=1. if rng.randf()<.62 else -1.
+			var l=rng.randf_range(-.45,.45)*long
+			var c=rng.randf_range(.38,.62)*half
+			var at=func(dl:float,dc:float,up:float):
+				var q=c+dc
+				var y=top+tilt*(half-q)+up
+				return Vector3((l+dl)*side,y,q*side) if alongx else Vector3(q*side,y,-(l+dl)*side)
+			var r=rng.randf_range(1.05,1.75)*clampf(half/4.,.7,1.15)
+			var ring=[]
+			for k in 13:
+				var a=k*TAU/13.
+				var m=r*rng.randf_range(.72,1.12)
+				ring.append(Vector2(cos(a)*m*1.2,sin(a)*m*.85))
+			for k in 13:
+				var e=ring[k]
+				var f=ring[(k+1)%13]
+				b.tri(at.call(f.x,f.y,.05),at.call(e.x,e.y,.05),at.call(0.,0.,.05),Color("17130f"))
+			# Rafters over the dark, and tiles that slid down below it.
+			for k in 3:
+				var x=(k-1)*r*.55+rng.randf_range(-.1,.1)
+				var low=r*(rng.randf_range(.1,.35) if k==1 else .5)
+				b.quad(at.call(x-.08,low,.08),at.call(x+.08,low,.08),at.call(x+.08,-r*.55,.08),at.call(x-.08,-r*.55,.08),Color("8a6a48")*rng.randf_range(.8,1.1))
+			b.quad(at.call(-r*.75,.07,.1),at.call(r*.3,.13,.1),at.call(r*.3,-.02,.1),at.call(-r*.75,-.07,.1),Color("7a5d40"))
+			for k in 9:
+				var x=rng.randf_range(-1.,1.)*r*1.2
+				var y=minf(r*rng.randf_range(.85,1.4),half-c-.3)
+				b.quad(at.call(x-.17,y+.2,.09),at.call(x+.17,y+.14,.13),at.call(x+.13,y-.16,.12),at.call(x-.2,y-.1,.08),s.roof*rng.randf_range(.8,1.1))
+	elif s.top=="flat" and rng.randf()<(b.wear-.5)*1.2:
+		# Birch and fig start in the gutter mud of a flat roof.
+		b.tag.x=8.
+		var c=Vector3(rng.randf_range(-.6,.6)*s.w*.5,top+.1,rng.randf_range(.1,.7)*s.d*.5)
+		for k in rng.randi_range(2,4):
+			var foot=c+Vector3(rng.randf_range(-.7,.7),0,rng.randf_range(-.6,.6))
+			var high=rng.randf_range(.8,2.1)
+			b.rod(foot,foot+Vector3(rng.randf_range(-.2,.2),high,0),.035,Color("5a4a38"),4)
+			for j in 9:
+				var q=foot+Vector3(rng.randf_range(-.5,.5),high*rng.randf_range(.4,1.1),rng.randf_range(-.5,.5))
+				var u=Vector3(rng.randf_range(-.4,.4),rng.randf_range(-.1,.3),rng.randf_range(-.4,.4))
+				b.quad(q-u,q+Vector3(-u.z,.25,u.x),q+u,q-Vector3(-u.z,.25,u.x),Decay.IVY[rng.randi_range(0,4)])
+	b.tag=Vector2(7.,0.)
+	var town=L.nearest_node(p)
+	var fate:String=Decay.Identity.of(town).fate if not town.is_empty() and p.distance_to(town.p)<town.radius+20. else "orderly"
+	if fate in ["panic","siege","silent","flood"] and s.use in ["house","hut"] and rng.randf()<.4:
+		# Searched by whoever came last: a cross by the door and how many were found.
+		var o=Plans.outs(s)[0]
+		if o.n.dot(Vector2.DOWN)>.5 and absf(o.x)+1.6<s.w*.5:
+			var x:float=o.x+(1.15 if o.x<0. else -1.15)
+			var z:float=s.d*.5+.034
+			var ink=Color("a33420")
+			for sg in [-1.,1.]:
+				b.quad(Vector3(x-.34,1.6-.34*sg-.05,z),Vector3(x+.34,1.6+.34*sg-.05,z),Vector3(x+.34,1.6+.34*sg+.05,z),Vector3(x-.34,1.6-.34*sg+.05,z),ink)
+			Sign.text(b,x,1.08,z,str(rng.randi_range(0,4)),.05,ink)
+	if rng.randf()<.34:
+		# In red or black paint, on whatever piece of the ground floor wall has no window.
+		var word:String=LAST_WORDS[fate][rng.randi_range(0,LAST_WORDS[fate].size()-1)]
+		var panes=Plans.windows(s,Plans.rooms(s,0))
+		var ways=Plans.outs(s)
+		var first=1 if rng.randf()<.5 else 3
+		for side in [0,first,4-first]:
+			if side==1 and s.right or side==3 and s.left or side==0 and (s.shops[0]!="" or s.shops[1]!=""):continue
+			var wide=s.w if side%2==0 else s.d
+			var size=.11 if word.length()<9 else .09
+			var need=word.length()*4*size+.5
+			var spots=[]
+			var u=-wide*.5+need*.5+.4
+			while u<wide*.5-need*.5-.4:
+				var ok=true
+				for w in panes:
+					if w.side==side and absf(w.u-u)<(w.w+need)*.5+.35:ok=false
+				for o in ways:
+					# Side doors have no place along the front: keep clear of them all.
+					var face=N[side]
+					if o.n.dot(Vector2(face.x,face.z))>.5 and (side%2==1 or absf(o.x-u)<(o.w+need)*.5+.3):ok=false
+				if ok:spots.append(u)
+				u+=.5
+			if spots.is_empty():continue
+			var from=b.verts.size()
+			var pick=spots[rng.randi_range(0,spots.size()-1)]
+			var col=Color("d8d0be") if s.wall.v<.5 else (Color("7d1f18") if rng.randf()<.6 else Color("23201d"))
+			Sign.text(b,pick,rng.randf_range(1.5,1.9)+.3,(s.d if side%2==0 else s.w)*.5+.03,word,size,col)
+			for k in 4:Sign.panel(b,pick+rng.randf_range(-.42,.42)*need,1.35,(s.d if side%2==0 else s.w)*.5+.028,.035,rng.randf_range(.3,.8),col)
+			b.place(from,Vector3.ZERO,Basis(Vector3.UP,side*PI*.5),Vector3.ZERO)
+			break
+	b.tag=Vector2.ZERO
 
 static func features(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 	var hw=s.w*.5

@@ -114,6 +114,7 @@ func world_part():
 	nature_tests()
 	ground_tests()
 	plan_tests()
+	relic_tests()
 	climate_tests()
 	aftermath_tests()
 	rural_tests()
@@ -1111,6 +1112,119 @@ func plan_tests():
 	print("Village yards ",village.name," ",stuffs)
 	test(stuffs.size()>=2 and c.shadow.parts.size()>=12,"a village has fences and household things")
 
+# What was left along the roads, the line of cars out of a town, and how neglect looks.
+func relic_tests():
+	var Relics=load("res://world/relics.gd")
+	var Identity=load("res://world/identity.gd")
+	var kinds={}
+	var some=[]
+	var blocked=0
+	var wet=0
+	var near=0
+	var km=0.
+	var seen={}
+	for i in range(-5,6):
+		for j in range(-5,6):
+			for e in L.trunks_of(i,j):
+				if seen.has(e.id):continue
+				seen[e.id]=true
+				var arc=0.
+				for k in e.pts.size()-1:
+					var a:Vector2=e.pts[k]
+					var d=e.pts[k+1]-a
+					var t=ceilf(arc/Relics.EVERY)*Relics.EVERY
+					while t<arc+d.length():
+						var o=Relics.choose(a+d.normalized()*(t-arc),d.normalized(),e.kind,Vector4i(e.id.x,e.id.y,e.id.z,roundi(t/Relics.EVERY)))
+						t+=Relics.EVERY
+						if o.is_empty():continue
+						if not kinds.has(o[2]):some.append(o)
+						kinds[o[2]]=kinds.get(o[2],0)+1
+						if L.dist(o[0])<6.:wet+=1
+						var town=L.nearest_node(o[0])
+						if not town.is_empty() and o[0].distance_to(town.p)<town.radius+15.:near+=1
+					arc+=d.length()
+				km+=arc*.001
+	print("Relics on ",km," km ",kinds)
+	test(kinds.size()>=13 and km/maxf(1.,kinds.values().reduce(func(x,y):return x+y,0))<1.,"many kinds of things left by the roads, at least one to a kilometre")
+	test(wet==0 and near==0,"none in the water or inside a town")
+	var solid=0
+	for o in some:
+		var c=Chunk.new()
+		c.build(Vector2i((o[0]/Chunk.SIZE).floor()))
+		var there=c.solids.filter(func(s):return Vector2(s.x,s.y).distance_to(o[0])<Relics.KINDS[o[2]][0]+3.).size()+c.shadow.parts.filter(func(q):return q.solids.any(func(s):return Vector2(s.x,s.y).distance_to(o[0])<Relics.KINDS[o[2]][0]+3.)).size()
+		if there>0:solid+=1
+		else:print("nothing solid at ",o)
+		# Some way past it is always left: a strip 2 m wide along the road.
+		var all=c.solids.duplicate()
+		for q in c.shadow.parts:all.append_array(q.solids)
+		var open=false
+		for lane in range(-4,5):
+			var free=true
+			for m in range(-6,7):
+				var at=L.road_at(o[0])
+				var q=o[0]-o[1].orthogonal()*o[5]*Relics.KINDS[o[2]][1]+o[1]*m+o[1].orthogonal()*lane
+				for s in all:
+					if Vector2(s.x,s.y).distance_to(q)<s.z+1.:free=false
+			if free:open=true
+		if not open:
+			blocked+=1
+			print("blocked by ",o)
+	test(solid==some.size(),"every one of them can be bumped into")
+	test(blocked==0,"a car gets past all of them")
+	# The road everybody took.
+	var lines=0
+	var cars=0
+	var clear=true
+	for r in 9:
+		for i in range(-r,r+1):
+			for j in range(-r,r+1):
+				if maxi(absi(i),absi(j))!=r or lines>=3:continue
+				var town=L.node(i,j)
+				if town.is_empty() or town.size>3 or town.size<2:continue
+				var id=Identity.of(town)
+				if id.edge.z==0 or not id.fate in ["panic","siege","flood","fire"]:continue
+				lines+=1
+				for e in L.trunks_of(id.edge.x,id.edge.y):
+					if e.id!=id.edge:continue
+					var pts=e.pts.duplicate()
+					if pts[0].distance_to(town.p)>pts[-1].distance_to(town.p):pts.reverse()
+					var chunks={}
+					var run=0.
+					for k in pts.size()-1:
+						if run>75.:break
+						run+=pts[k].distance_to(pts[k+1])
+						var key=Vector2i((pts[k]/Chunk.SIZE).floor())
+						if not chunks.has(key):
+							chunks[key]=Chunk.new()
+							chunks[key].build(key)
+					run=0.
+					for k in pts.size()-1:
+						if run>75.:break
+						var d=pts[k+1]-pts[k]
+						run+=d.length()
+						var way=d.normalized()
+						for c in chunks.values():
+							for q in c.places:
+								if q[0]=="car" and q[1].distance_to(pts[k]+d*.5+Vector2(-way.y,way.x)*3.5)<d.length()*.5+1.:cars+=1
+							for s in c.solids:
+								if Vector2(s.x,s.y).distance_to(pts[k]-Vector2(-way.y,way.x)*1.3)<s.z+.95:clear=false
+	print("Lines of cars ",lines," cars ",cars)
+	test(lines==3 and cars>=6,"cars stand in line on the way out of towns people fled")
+	test(clear,"the other lane is open")
+	# Neglect: worn everywhere, not the same everywhere.
+	var low=1.
+	var high=0.
+	for i in 40:
+		for j in 40:
+			var f=L.forsaken(Vector2(i,j)*47.)
+			low=minf(low,f)
+			high=maxf(high,f)
+	test(low<.1 and high>.9,"roads are overgrown in some stretches and bare in others")
+	var worn=[]
+	for i in 400:worn.append(load("res://world/decay.gd").condition_at(Vector2(i*31.7,i*-17.3)))
+	worn.sort()
+	test(worn[0]>.2 and worn[200]>.5 and worn[200]<.85,"no house looks as if somebody still lived there")
+
 func street_tests(g):
 	var town=L.node(8,-8)
 	var dir=Vector2.from_angle(town.angle)
@@ -1702,8 +1816,8 @@ func ground_tests():
 	for k in by.meadow.size()/Meadow.STRIDE:
 		var q=Vector2(by.meadow[k*Meadow.STRIDE+3],by.meadow[k*Meadow.STRIDE+11])
 		if q.x<by.key.x*Chunk.SIZE-1.:q+=Vector2(by.key)*Chunk.SIZE
-		if absf(L.road_at(q)[0])<2.4 or L.dist(q)<0.:clear=false
-	test(clear,"none on the roads or in the water")
+		if L.dist(q)<0. or absf(L.road_at(q)[0])<2.4 and by.meadow[k*Meadow.STRIDE+5]>.5:clear=false
+	test(clear,"none in the water, and only low grass on the roads")
 
 func dust_tests(g):
 	g.on_action("free")

@@ -10,7 +10,7 @@ static func condition_at(p):
 	var lot=L.hash2(roundi(p.x),roundi(p.y),872)
 	var wet=smoothstep(-.31,.32,L.n_moist.get_noise_2dv(p))
 	wet=maxf(wet,.78*(1.-smoothstep(50.,260.,L.shore_distance(p))))
-	return clampf(.07+area*.22+wet*.18+smoothstep(.19,.86,lot)*.61,.09,1.)
+	return clampf(.2+area*.24+wet*.2+smoothstep(.14,.82,lot)*.52,.22,1.)
 
 static func dress(b,p,w,d,tops,overhang=0.,cap:=1.):
 	b.wear=minf(condition_at(p),cap)
@@ -20,8 +20,8 @@ static func dress(b,p,w,d,tops,overhang=0.,cap:=1.):
 		var local=(p-town.p)/town.radius
 		var radius=local.distance_to(Vector2.from_angle(id.escape)*.28)
 		match id.fate:
-			"silent":b.wear=minf(.16,b.wear)
-			"orderly":b.wear=minf(.49,b.wear)
+			"silent":b.wear=minf(.36,b.wear)
+			"orderly":b.wear=minf(.62,b.wear)
 			"reclaimed":b.wear=maxf(.89,b.wear)
 			"fire":
 				if radius<.56:
@@ -38,10 +38,10 @@ static func dress(b,p,w,d,tops,overhang=0.,cap:=1.):
 					for x in [-w*.56,w*.56]:
 						for h in [1.17,1.69]:
 							b.box(Vector3(x,h,d+.19),Vector3(w*.62,.24,.09),Color("74563e"),Basis(Vector3.BACK,.16 if h>1.4 else -.16))
-	if b.wear<.44:return
+	if b.wear<.4:return
 	var rng=RandomNumberGenerator.new()
 	rng.seed=hash(Vector3i(roundi(p.x),roundi(p.y),L.SEED+407))
-	if b.wear>.57:windows(b,rng)
+	windows(b,rng)
 	for half in tops.size():
 		var width=w/tops.size()
 		var center=-w+(half*2+1)*width

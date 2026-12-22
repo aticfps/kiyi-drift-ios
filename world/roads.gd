@@ -174,6 +174,8 @@ static func arms(paved:Array,x:Vector2)->int:
 			if out.all(func(d):return d.dot(dir)<.95):out.append(dir)
 	return out.size()
 
+const ASPHALT:=Color("5a5a5c")
+
 static func markings(chunk):
 	var paved=[]
 	for s in chunk.road_segments():
@@ -185,7 +187,7 @@ static func markings(chunk):
 	var dirs=[]
 	var junctions=crossings(chunk,paved,dirs)
 	var wear=Decay.condition_at(chunk.origin+Vector2.ONE*32.)
-	var paint=PAINT.lerp(Color("5a5a5c"),wear*.45)
+	var paint=PAINT.lerp(ASPHALT,.12+wear*.45)
 	for s in paved:
 		var a=Vector2(s[0],s[1])
 		var e=Vector2(s[2],s[3])
@@ -203,7 +205,7 @@ static func markings(chunk):
 			var n=int(roundf(t/8.))
 			t+=8.
 			if not chunk.inside(p):continue
-			if L.hash2(n,int(s[9]*31.+s[10]*7.+s[11]),900)<wear*.5:continue
+			if L.hash2(n,int(s[9]*31.+s[10]*7.+s[11]),900)<wear*.45+.3*L.forsaken(p):continue
 			var near=false
 			for x in junctions:
 				if x.distance_to(p)<(10. if wide<1.1 else 13.):near=true
@@ -256,14 +258,18 @@ static func markings(chunk):
 				if twice:continue
 				placed.append(c)
 				var road=L.road_at(c)
-				if absf(road[0])>.8 or absf(Vector2(road[4],road[5]).dot(dir))<.95:continue
+				if int(road[1])!=L.PAVING or absf(road[0])>.8 or absf(Vector2(road[4],road[5]).dot(dir))<.95:continue
 				b.chill=chunk.near(c)[2]
 				var side=dir.orthogonal()
 				var bars=8 if s[12]==1. else 14
+				var gone=clampf(L.forsaken(c)*.7+wear*.4,0.,1.)
 				for k in bars:
 					var off=k-(bars-1)*.5
-					if L.hash2(int(c.x*3.)+k,int(c.y*3.),903)<wear*.35:continue
-					decal(b,c+side*off,dir*1.4,side*.24,paint)
+					# Tyres and frost took the paint in pieces.
+					var bit=L.hash2(int(c.x*3.)+k,int(c.y*3.),903)
+					if bit<wear*.35+gone*.2:continue
+					var rest=lerpf(1.4,.5,gone*L.hash2(int(c.x*3.)+k,int(c.y*3.),904))
+					decal(b,c+side*off+dir*(1.4-rest)*(1. if bit<.7 else -1.),dir*rest,side*lerpf(.24,.17,gone),paint.lerp(ASPHALT,.18+.42*gone*L.hash2(int(c.x*3.)+k,int(c.y*3.),905)))
 	b.tag=old
 	# Dead traffic lights on two opposite corners of each crossing.
 	for n in junctions.size():

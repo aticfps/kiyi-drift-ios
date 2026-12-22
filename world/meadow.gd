@@ -82,7 +82,10 @@ static func sow(chunk)->PackedFloat32Array:
 		var s=grid[(gj+1)*side+gi+1]
 		var road=absf(s[7])
 		var water=minf(s[1],s[10])
-		if water<1.1 or road<(3.3 if s[8]<1.5 else 5.4) or s[2]>430.:continue
+		if water<1.1 or s[2]>430.:continue
+		if road<(3.3 if s[8]<1.5 else 5.4):
+			reclaim(chunk,out,rng,p,s,road,roll,die)
+			continue
 		var at=gj*(chunk.N+1)+gi
 		if up[at].y<.8:continue
 		if s[1]<26. and roll>smoothstep(lerpf(9.,.8,lane[at*4+3]),lerpf(27.,4.,lane[at*4+3]),s[1]):continue
@@ -186,6 +189,27 @@ static func sow(chunk)->PackedFloat32Array:
 		tone=tone*rng.randf_range(.88,1.1)
 		out.append_array(PackedFloat32Array([c,0.,z,p.x,0.,high,0.,foot.y,-z,0.,c,p.y,tone.r,tone.g,tone.b,1.,s[2],green,die,0.]))
 	return out
+
+# Nobody drives here any more: grass comes through the cracks, along the kerb and between
+# the ruts, more in some stretches than in others (the shader paints the same).
+static func reclaim(chunk,out:PackedFloat32Array,rng:RandomNumberGenerator,p:Vector2,s:PackedFloat32Array,road:float,roll:float,die:float):
+	var lost=L.forsaken(p)
+	var share=0.
+	var high=.3
+	if s[8]>2.5:
+		share=.012+.1*lost
+		if road>3.7 and road<4.75:share=.1+.5*lost
+		high=.16+.3*die*(.4+.6*lost)
+	else:
+		var strip=road<.5 or road>(2.1 if s[8]<1.5 else 3.7)
+		share=(.12+.6*lost) if strip else .015+.05*lost
+		high=.13+.3*lost*die
+	if roll>share or L.on_bridge(p) or chunk.on_forecourt(p) and s[8]>2.5:return
+	var foot=chunk.floor_at(p)
+	var a=die*41.
+	var wide=rng.randf_range(.5,.85)
+	var tone=GREEN.lerp(OLIVE if die<.6 else STRAW,die)*rng.randf_range(.86,1.06)
+	out.append_array(PackedFloat32Array([cos(a)*wide,0.,sin(a)*wide,p.x,0.,high,0.,foot.y,-sin(a)*wide,0.,cos(a)*wide,p.y,tone.r,tone.g,tone.b,1.,s[2],.7,die,0.]))
 
 static func mark(taken:Dictionary,c:Vector2,r:float):
 	for x in range(floori(c.x-r),floori(c.x+r)+1):

@@ -50,6 +50,10 @@ static var built:={}
 static var edges_done:={}
 static var edge_cache:={}
 
+# How far nature has taken the roads back here, 0..1. The same sum as in coast.gdshader.
+static func forsaken(p:Vector2)->float:
+	return smoothstep(-.7,1.5,sin(p.x*.021+1.7*sin(p.y*.0131))+sin(p.y*.0243-1.3*sin(p.x*.0117)+2.1))
+
 static func _noise(k:int,f:float,octaves:int,ridged:=false,gain:=.5)->FastNoiseLite:
 	var n=FastNoiseLite.new()
 	n.seed=SEED*31+k

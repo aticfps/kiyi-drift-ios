@@ -122,6 +122,7 @@ func chair(x,z,color):
 	loose(from,"bag",x,z,[[x,z,.28]],.5)
 
 func yard(kind):
+	b.tag.y=.58
 	match kind:
 		"school":
 			box(0,-.14,0,11.9,.35,11.9,Color("64635d"))

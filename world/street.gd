@@ -120,6 +120,10 @@ static func place(chunk,at,yaw,start,half_run,radius,steps,high:=99.):
 
 # rich 0..1: wealthy streets park SUVs, poor ones old pickups and faded paint.
 static func vehicle(b,rng,service,rich:=.5):
+	var from=b.verts.size()
+	# Nothing that stood outside for years shines any more.
+	var fresh=b.tag
+	if b.tag.x==5.:b.tag.y=maxf(b.tag.y,rng.randf_range(.52,.8))
 	var van=rng.randf()<(.43 if service else .15)
 	var body="van" if van else "car"
 	var roll=rng.randf()
@@ -181,6 +185,39 @@ static func vehicle(b,rng,service,rich:=.5):
 			var axle=Vector3(x,.34+up*.4,.94*s)
 			b.rod(axle,axle-Vector3(0,0,.22*s),.35+up*.4,TYRE,9)
 			b.rod(axle,axle+Vector3(0,0,.02*s),.19,STEEL,7)
+	settle(b,rng,from)
+	b.tag=fresh
+
+# Years on the spot: tyres gone flat on one side, leaves and moss where the rain leaves them,
+# glass starred or gone.
+static func settle(b,rng,from:int):
+	var end=b.verts.size()
+	var roll=rng.randf()
+	var flat=Vector2(rng.randf_range(-1.,1.),rng.randf_range(-1.,1.))*(.075 if roll<.7 else .035)
+	for i in range(from,end):
+		var v=b.verts[i]
+		v.y=maxf(.0,v.y-.05-flat.x*v.x*.45-flat.y*v.z)
+		b.verts[i]=v
+	var gone=rng.randf()
+	if gone<.45:
+		# The windscreens are dark holes now.
+		for i in range(from,end):
+			if b.colors[i].is_equal_approx(GLASS):b.colors[i]=Color("1c2022") if gone<.25 else Color("7f8885")
+	var old=b.tag
+	b.tag=Vector2(6.,rng.randf())
+	for k in 9:
+		var bonnet=k<6
+		var q=Vector3(rng.randf_range(1.15,1.95) if bonnet else rng.randf_range(-1.1,.6),(1.0 if bonnet else 1.57)-.03,rng.randf_range(-.75,.75))
+		if not bonnet and rng.randf()<.5:continue
+		b.box(q,Vector3(rng.randf_range(.12,.42),.03,rng.randf_range(.1,.34)),Color(["6b5a35","5c6636","7a6844"][rng.randi_range(0,2)])*rng.randf_range(.8,1.1),Basis(Vector3.UP,rng.randf()*TAU))
+	# Grass grew through the sills.
+	b.tag=Vector2(4.,rng.randf())
+	for k in 14:
+		var side=1. if k%2 else -1.
+		var q=Vector3(rng.randf_range(-2.2,2.2),0,side*rng.randf_range(.88,1.05))
+		var u=Vector3(rng.randf_range(.08,.16),0,rng.randf_range(-.06,.06))
+		b.tri(q-u,q+u,q+Vector3(rng.randf_range(-.12,.12),rng.randf_range(.22,.6),side*.08),Color(["55642f","6c7636","84803f"][rng.randi_range(0,2)])*rng.randf_range(.85,1.1))
+	b.tag=old
 
 static func dumpster(b,rng):
 	var paint=Color("4d7361") if rng.randf()<.5 else Color("798788")

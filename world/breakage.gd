@@ -31,6 +31,7 @@ const STUFF:={
 	"shed":{"need":4.4,"mass":230.,"way":"boards","bits":14,"sound":"wood"},
 	"drum":{"need":.8,"mass":34.,"way":"along","bits":1,"sound":"iron"},
 	"log":{"need":1.6,"mass":95.,"way":"boards","bits":10,"sound":"wood"},
+	"trunk":{"need":7.5,"mass":420.,"way":"boards","bits":6,"sound":"wood"},
 	"tyres":{"need":.8,"mass":40.,"way":"boards","bits":5,"sound":"leaves"},
 	"barrier":{"need":.8,"mass":48.,"way":"along","bits":1,"sound":"leaves","heavy":true},
 	"bin":{"need":1.1,"mass":170.,"way":"along","bits":1,"sound":"iron","heavy":true},

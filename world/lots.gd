@@ -54,7 +54,8 @@ static func build(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,kind:Strin
 				var x=-3.6+k*1.8
 				b.box(Vector3(x,.1,-1.),Vector3(1.1,.2,7.),Color("6a4a32"))
 				for z in range(-4,3):
-					if rng.randf()<.7:b.box(Vector3(x,.32,z+.5),Vector3(.5,.3+rng.randf()*.3,.5),Color("4f7238")*rng.randf_range(.85,1.15))
+					if rng.randf()<.25:b.box(Vector3(x,.32,z+.5),Vector3(.5,.3+rng.randf()*.3,.5),Color("4f7238")*rng.randf_range(.85,1.15))
+					weeds(b,rng,Vector3(x,.15,z+.5),4)
 			shed(b,Vector3(3.6,0,-3.8),rng)
 			fence(b,4.8,rng,wear)
 		"parking":
@@ -119,6 +120,17 @@ static func low_of(highs:Dictionary,r:float)->float:
 	for k in highs:
 		if is_equal_approx(k,r):return highs[k]
 	return 99.
+
+# What comes up where nobody hoes: a tuft of tall weeds, green or gone to straw.
+static func weeds(b,rng:RandomNumberGenerator,c:Vector3,n:int,spread:=.6):
+	var old=b.tag
+	b.tag=Vector2(4.,rng.randf())
+	for k in n:
+		var q=c+Vector3(rng.randf_range(-spread,spread),0,rng.randf_range(-spread,spread))
+		var a=rng.randf()*TAU
+		var u=Vector3(cos(a),0,sin(a))*rng.randf_range(.07,.16)
+		b.tri(q-u,q+u,q+Vector3(rng.randf_range(-.2,.2),rng.randf_range(.35,1.),rng.randf_range(-.2,.2)),Color(["55702f","6f7f38","9a8f4c","476128"][rng.randi_range(0,3)])*rng.randf_range(.85,1.1))
+	b.tag=old
 
 static func bench(b,c:Vector3):
 	var wood=Color("8a5d3a")
