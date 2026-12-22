@@ -745,37 +745,74 @@ func handling_tests():
 	test(pinned_speed(mud)<pinned_speed(open)-1.,"swamp mud bogs the car down")
 	audio_tests()
 
+# What is heard where and when.
+func ambience_tests():
+	var A=preload("res://world/ambience.gd")
+	var e={"woods":1.,"marsh":0.,"farm":0.,"dry":0.,"mountain":0.,"height":9.,"shore":400.,"pool":60.,"salty":false,"town":0.,"sun":.7,"morning":false,"season":0,"air":26.,"wind":.4,"rain":0.,"storm":0.}
+	var with=func(change:Dictionary)->Dictionary:
+		var out=e.duplicate()
+		out.merge(change,true)
+		return out
+	var noon=A.mix(e)
+	var bare=A.mix(with.call({"season":2,"air":-4.}))
+	test(noon.leaves>.1 and bare.leaves<noon.leaves*.2 and A.mix(with.call({"wind":1.2})).leaves>noon.leaves*2.,"leaves rustle with the wind, bare trees hardly")
+	test(noon.cicadas>.05 and bare.cicadas==0. and A.mix(with.call({"sun":-.4,"air":17.})).cicadas<.001,"cicadas sing in the heat of a summer day")
+	var dark=A.mix(with.call({"sun":-.5,"season":3,"air":14.,"marsh":.9}))
+	test(dark.frogs>.2 and dark.crickets>.2 and A.mix(with.call({"marsh":.9,"season":3})).frogs<.01 and A.mix(with.call({"sun":-.5,"season":2,"air":-3.,"marsh":.9})).frogs==0. and A.mix(with.call({"sun":-.5,"season":2,"air":-3.})).crickets==0.,"frogs and crickets on warm nights, a silent winter")
+	var sunrise=with.call({"sun":.05,"morning":true,"season":3,"air":12.})
+	test(A.mix(sunrise).dawn>.35 and A.mix(with.call({"sun":.05,"morning":false,"season":3})).dawn==0. and A.mix(with.call({"sun":.05,"morning":true,"season":3,"rain":.7})).dawn<.01,"birds greet the morning unless it rains")
+	var lake=A.mix(with.call({"shore":2.}))
+	var coast=A.mix(with.call({"shore":2.,"salty":true}))
+	test(lake.lap>.2 and lake.sea==0. and coast.sea>.5 and coast.lap==0.,"a lake laps, the sea breaks")
+	test(A.mix(with.call({"town":1.,"woods":0.,"wind":1.})).scrap>.25 and noon.scrap==0. and bare.howl>=0. and A.mix(with.call({"height":120.,"wind":1.1})).howl>.35,"loose iron in a windy town, wind on the heights")
+	var v=A.voices(sunrise)
+	var n=A.voices(with.call({"sun":-.5,"season":3,"air":12.}))
+	test(v.blackbird>.5 and v.cuckoo>.3 and v.owl<.2 and n.owl>.5 and n.nightingale>.5 and n.blackbird<.05,"day birds by day, owls by night")
+	test(A.voices(with.call({"season":2,"town":1.,"woods":0.})).crow>.5 and A.voices(with.call({"shore":5.,"salty":true})).gull>1. and A.voices(e).gull==0. and A.voices(with.call({"storm":1.})).blackbird==0.,"crows in winter towns, gulls by the sea, nothing in a storm")
+	# A day in the woods: how often something calls.
+	var dice=RandomNumberGenerator.new()
+	dice.seed=5
+	var time=0.
+	var calls={}
+	while time<1200.:
+		var next=A.choose(sunrise,dice)
+		time+=next[1]
+		calls[next[0]]=calls.get(next[0],0)+1
+	print("Calls in twenty minutes of a spring morning in the woods: ",calls)
+	test(calls.size()>=4 and calls.values().reduce(func(a,b):return a+b)>60 and calls.values().reduce(func(a,b):return a+b)<200,"many voices, none all the time")
+
 func audio_tests():
+	ambience_tests()
 	var audio=preload("res://drive/engine_audio.gd").new()
 	root.add_child(audio)
 	var probe=Handling.new()
 	probe.reset(kind_spot(L.SAND),0.)
 	probe.rpm=800.
-	audio.tick(dt,probe,0.,0.,false)
+	audio.tick(dt,probe,0.,false)
 	var idling=audio.level[audio.loops["idle"]]>audio.level[audio.loops["drive"]]
 	probe.rpm=3000.
-	for i in 60:audio.tick(dt,probe,1.,0.,false)
+	for i in 60:audio.tick(dt,probe,1.,false)
 	var pulling=[audio.level[audio.loops["drive"]],audio.filter.cutoff_hz,audio.loops["drive"].pitch_scale]
-	for i in 60:audio.tick(dt,probe,0.,0.,false)
+	for i in 60:audio.tick(dt,probe,0.,false)
 	probe.rpm=4500.
-	audio.tick(dt,probe,0.,0.,false)
+	audio.tick(dt,probe,0.,false)
 	var follows=idling and pulling[0]>audio.level[audio.loops["drive"]] and pulling[1]>audio.filter.cutoff_hz+800. and audio.loops["drive"].pitch_scale>pulling[2] and audio.loops["drive"].pitch_scale<1.7
 	test(follows and pulling[0]<.4,"engine idles, opens up on throttle and follows rpm gently")
 	probe.v=Vector2(0,-12.)
 	probe.slip=.7
 	probe.ground_kind=L.PAVING
-	for i in 120:audio.tick(dt,probe,1.,0.,false)
+	for i in 120:audio.tick(dt,probe,1.,false)
 	var squealing=audio.level[audio.squeal]
 	probe.ground_kind=L.SAND
-	for i in 120:audio.tick(dt,probe,1.,0.,false)
+	for i in 120:audio.tick(dt,probe,1.,false)
 	test(squealing>.2 and audio.level[audio.squeal]<.02 and audio.level[audio.roll]>.1,"tyres squeal on paving and scrub on sand")
 	probe.ground_kind=L.MUD
-	for i in 120:audio.tick(dt,probe,1.,0.,false)
+	for i in 120:audio.tick(dt,probe,1.,false)
 	test(audio.level[audio.squeal]<.02 and audio.level[audio.roll]>.05,"mud has its own rolling sound")
 	probe.air=.5
 	probe.contact=0.
-	audio.tick(dt,probe,1.,1.,false)
-	test(audio.level[audio.roll]<.001 and audio.level[audio.crickets]>.3,"airborne wheels fall silent, crickets at night")
+	audio.tick(dt,probe,1.,false)
+	test(audio.level[audio.roll]<.001,"airborne wheels fall silent")
 	# Each kind of car: its own recordings, driven off, up through the gears, braked and reversed.
 	var heard={}
 	var rows=[]
@@ -785,35 +822,35 @@ func audio_tests():
 		probe.reset(kind_spot(L.GRASS),0.)
 		probe.make(kind)
 		audio.said.clear()
-		audio.tick(dt,probe,0.,0.,false)
+		audio.tick(dt,probe,0.,false)
 		heard[audio.loops["idle"].stream]=true
 		heard[audio.loops["drive"].stream]=true
 		var still=audio.loops["idle"].pitch_scale
 		var tones=[]
 		for i in 420:
 			probe.step(dt,1.,0.,false)
-			audio.tick(dt,probe,1.,0.,false)
+			audio.tick(dt,probe,1.,false)
 			if i%60==59:tones.append(audio.loops["drive"].pitch_scale)
 		var fast=[probe.v.length(),audio.filter.cutoff_hz,audio.said.size()]
 		var rub=0.
 		var stood=0
 		while probe.v.dot(Vector2.UP.rotated(probe.yaw))>.4 and stood<900:
 			probe.step(dt,-1.,0.,false)
-			audio.tick(dt,probe,-1.,0.,false)
+			audio.tick(dt,probe,-1.,false)
 			rub=maxf(rub,audio.level[audio.rub])
 			stood+=1
 		var before=audio.level[audio.whine]
 		for i in 90:
 			probe.step(dt,-1.,0.,false)
-			audio.tick(dt,probe,-1.,0.,false)
+			audio.tick(dt,probe,-1.,false)
 		var astern=[audio.level[audio.whine],audio.whine.pitch_scale,audio.level[audio.rub]]
 		rows.append([kind,snappedf(still,.01),snappedf(tones.min(),.01),snappedf(tones.max(),.01),snappedf(fast[0],.1),roundi(fast[1]),snappedf(rub,.01),snappedf(astern[0],.01),snappedf(astern[1],.01),audio.said.size()])
 		good[0]=good[0] and tones.max()>tones.min()+.12 and tones.max()<=2.05
 		good[1]=good[1] and fast[2]>0 and rub>.12
 		good[2]=good[2] and before<.03 and astern[0]>.06 and astern[2]<.06
 		audio.said.clear()
-		audio.tick(dt,probe,0.,0.,false,true)
-		audio.tick(dt,probe,0.,0.,false,true)
+		audio.tick(dt,probe,0.,false,true)
+		audio.tick(dt,probe,0.,false,true)
 		good[3]=good[3] and audio.said.count("handbrake")==1
 	print("Cars heard (idle, running low and high, speed, filter, brakes, reverse, its pitch, clunks): ",rows)
 	test(heard.size()==6,"every kind of car has an engine of its own")
@@ -1339,7 +1376,9 @@ func view_tests(g,h):
 	g.on_action("home")
 	test(not g.walker.active and not g.walker.visible and not g.pixel.visible and h.mode=="home","clean return home")
 	test(L.dist(g.sim.p)>2. and L.dist(g.sim.p)<8.,"home screen on a beach")
-	test(g.sea.stream.loop and g.gull.stream.get_length()>10. and g.distant.stream.get_length()>10.,"recorded coastal ambience")
+	var Sounds=preload("res://world/ambience.gd")
+	test(Sounds.BEDS.values().all(func(s):return s.loop and s.get_length()>8.) and g.ambience.beds.size()==Sounds.BEDS.size(),"every bed of the ambience is a long loop")
+	test(Sounds.CALLS.values().all(func(c):return c[0].all(func(s):return not s.loop and s.get_length()>.8)),"and every call plays once")
 	test(ProjectSettings.get_setting("display/window/handheld/orientation")==2,"opposite landscape")
 
 # Doughnuts on an open field.

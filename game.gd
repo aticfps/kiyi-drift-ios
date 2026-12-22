@@ -42,20 +42,17 @@ var best=0.
 var distance=0.
 var config=ConfigFile.new()
 var engine_audio
-var sea:AudioStreamPlayer
+var ambience
 var snow_start=false
 var walker=preload("res://drive/walker.gd").new()
 var pixel=ColorRect.new()
 var pixel_style=true
 var total_slide=0.
-var distant
 var wind
 var rainfall
 var thunder
 var veil=ColorRect.new()
-var gull
 var crackle
-var call_timer=.8
 var fx=preload("res://drive/effects.gd").new()
 var shake=0.
 var parts=[]
@@ -133,13 +130,12 @@ func _ready():
 	veil.hide()
 	engine_audio=preload("res://drive/engine_audio.gd").new()
 	add_child(engine_audio)
-	sea=player(preload("res://art/field_145213.ogg"),-35)
+	ambience=preload("res://world/ambience.gd").new()
+	add_child(ambience)
 	rainfall=player(preload("res://art/field_rain.ogg"),-80)
 	thunder=player(preload("res://art/field_thunder.ogg"),0)
 	crackle=player(preload("res://art/fire_loop.ogg"),-80)
 	wind=player(preload("res://art/field_wind.ogg"),-60)
-	distant=player(preload("res://art/field_bird.ogg"),0)
-	gull=player(preload("res://art/field_gulls.ogg"),0)
 	var batch=preload("res://world/batch.gd")
 	for i in 20:
 		var b=batch.new()
@@ -396,7 +392,7 @@ func _physics_process(dt):
 		life.cars.drive(dt,gas,velocity)
 		life.ride(dt)
 		if walker.active:return
-	engine_audio.tick(dt,sim,gas,night(),false,braking)
+	engine_audio.tick(dt,sim,gas,false,braking)
 	if sim.hit>.45:
 		var object=scene.settlement.entries.get(sim.struck)
 		var kind=object.kind if object!=null else ("wood" if sim.struck.z<.25 else "solid")
@@ -498,7 +494,6 @@ func _process(dt):
 	if paused:meter.pause()
 	else:meter.frame()
 	place_camera()
-	var near=1.-smoothstep(2.,43.,L.dist(here()))
 	# Walls keep some of it out.
 	var muffled=.4 if life.hidden() else (1.-.55*life.indoors if life.on else 1.)
 	crackle.volume_db=linear_to_db(maxf(.00001,maxf(life.fire_near()*.8,life.blaze.loud(here())*1.5 if life.on else 0.)*muffled))
@@ -506,14 +501,10 @@ func _process(dt):
 	rainfall.volume_db=linear_to_db(.00001+.49*weather.rain*muffled)
 	wind.volume_db=linear_to_db(.00001+muffled*minf(1.1,.29*weather.gust+.59*maxf(smoothstep(12.,55.,aim.y),smoothstep(6.,-6.,climate.air_at(felt_chill)))))
 	wind.pitch_scale=1.+.16*minf(1.,weather.shove.length())
-	sea.volume_db=linear_to_db(maxf(.00001,.66*near))
-	gull.volume_db=linear_to_db(maxf(.00001,.62*near))
-	distant.volume_db=linear_to_db(maxf(.00001,.49*near))
-	call_timer-=dt
-	if call_timer<=0. and weather.storm<.42 and climate.omen<.1 and climate.sun>-.05 and near>.25 and (not paused or hud.mode=="home"):
-		var birdsound=gull if randf()<.50 else distant
-		if DisplayServer.get_name()!="headless":birdsound.play()
-		call_timer=randf_range(23.,38.)
+	if fx.bang:
+		fx.bang=false
+		ambience.hush=dt+24.
+	ambience.tick(dt,here(),climate,weather,muffled,not paused or hud.mode=="home")
 	if not paused:
 		lights.casts.begin()
 		walker.draw(dt,self)
@@ -528,7 +519,7 @@ func _process(dt):
 
 	if preview and sim.elapsed>13.9:
 		var gain=linear_to_db(maxf(.0001,(14.12-sim.elapsed)/.22))
-		for stream in engine_audio.players()+[sea]:
+		for stream in engine_audio.players()+ambience.beds.values():
 			stream.volume_db+=gain
 			if sim.elapsed>=14.12 and stream.playing:stream.stop()
 	if preview and sim.elapsed>=14.4:get_tree().quit()
@@ -980,7 +971,8 @@ func shutdown():
 	cutaway.clear()
 	paused=true
 	engine_audio.stop()
-	for stream in [sea,wind,distant,gull,rainfall,thunder,crackle]:
+	ambience.stop()
+	for stream in [wind,rainfall,thunder,crackle]:
 		if is_instance_valid(stream):stream.stop()
 	await get_tree().create_timer(.12).timeout
 	get_tree().quit()
@@ -991,7 +983,8 @@ func _exit_tree():
 		life.save()
 		save_prefs()
 	if is_instance_valid(engine_audio):engine_audio.stop()
-	for s in [sea,wind,distant,gull,rainfall,thunder,crackle]:
+	if is_instance_valid(ambience):ambience.stop()
+	for s in [wind,rainfall,thunder,crackle]:
 		if is_instance_valid(s):s.stop()
 
 const FOOT_VIEW:=11.6

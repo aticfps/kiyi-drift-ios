@@ -86,7 +86,10 @@ func reset():
 	last_force=0.
 	window_broken=false
 
+# Set by a shot; the birds near by fall silent.
+var bang:=false
 func play_sound(key:String,gain:float,rate:=1.):
+	if key.begins_with("report") and key!="report_soft" and gain>.2:bang=true
 	if DisplayServer.get_name()=="headless":return
 	var free_voice=voices[0]
 	for voice in voices:

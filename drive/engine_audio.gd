@@ -1,5 +1,5 @@
 extends Node
-# Engine, gearbox, brake, tyre and night sounds driven by the handling model.
+# Engine, gearbox, brake and tyre sounds driven by the handling model.
 # Every kind of car has an engine of its own: an idle loop and a running loop, both long
 # recordings so the repeat is not heard. Pitch follows rpm and a low-pass filter opens with
 # throttle, which carries the load instead of a harsher sample.
@@ -35,7 +35,6 @@ var astern:=false
 # Fastest since it last stood, and the wait until the brakes may squeak again.
 var pace:=0.
 var quiet:=0.
-var crickets:AudioStreamPlayer
 var throttle:=0.
 var surface:=[1.,0.,0.,0.,0.,0.]
 var live:=false
@@ -54,7 +53,6 @@ func _ready():
 	loops={"idle":make(VOICES.coupe.idle,"KiyiEngine"),"drive":make(VOICES.coupe.drive,"KiyiEngine")}
 	roll=make(preload("res://art/tyre_gravel.ogg"))
 	squeal=make(preload("res://art/tyre_squeal.ogg"))
-	crickets=make(preload("res://art/night_crickets.ogg"))
 	whine=make(preload("res://art/gear_whine.ogg"),"KiyiEngine")
 	rub=make(preload("res://art/brake_rub.ogg"))
 	for i in 2:
@@ -75,7 +73,7 @@ func make(stream,target:="Master")->AudioStreamPlayer:
 	return p
 
 func players()->Array:
-	return loops.values()+[roll,squeal,crickets,whine,rub]
+	return loops.values()+[roll,squeal,whine,rub]
 
 # The engine under the bonnet changes with the car.
 func become(what:String):
@@ -107,8 +105,7 @@ func set_gain(p:AudioStreamPlayer,gain:float):
 	level[p]=gain
 	p.volume_db=linear_to_db(maxf(gain,.00001))
 
-func tick(dt:float,sim,gas:float,night:float,on_foot:bool,hand:=false):
-	set_gain(crickets,.36*night)
+func tick(dt:float,sim,gas:float,on_foot:bool,hand:=false):
 	if on_foot:
 		silence()
 		return

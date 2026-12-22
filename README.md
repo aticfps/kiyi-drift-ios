@@ -92,6 +92,31 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 - [soundman9826 – car stop muffler 2](https://freesound.org/people/soundman9826/sounds/410142/) kontak kapanması (`engine_off`)
 - [sengjinn – AMBIENCE NIGHT FIELD CRICKET 01](https://freesound.org/people/sengjinn/sounds/175020/) gece cırcır böcekleri (`night_crickets`)
 
+### Ortam kayıtları
+
+Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) ile paylaşılmıştır. Yüksek kaliteli önizlemelerden kesitler alındı, dip gürültüsü azaltıldı, düzeyleri eşitlendi.
+
+- [kvgarlic – Summer Wind Through Oak Leaves](https://freesound.org/people/kvgarlic/sounds/435206/) yaprak hışırtısı (`amb_leaves`)
+- [robotjay – Small Waves Lapping on Lake Ontario](https://freesound.org/people/robotjay/sounds/518467/) göl kıyısı (`amb_lap`)
+- [spiritvegetable – Frogs at night](https://freesound.org/people/spiritvegetable/sounds/391437/) kurbağalar (`amb_frogs`)
+- [harryScary – cicadas](https://freesound.org/people/harryScary/sounds/268964/) ağustos böcekleri (`amb_cicadas`)
+- [SamsterBirdies – Coniferous forest dawn chorus](https://freesound.org/people/SamsterBirdies/sounds/745273/) sabah korosu (`amb_dawn`)
+- [kvgarlic – Wind howl mix Two](https://freesound.org/people/kvgarlic/sounds/846102/) uğultu (`amb_howl`)
+- [gropkcor – Giant Covered Scaffold](https://freesound.org/people/gropkcor/sounds/392241/) gevşek saclar (`amb_scrap`)
+- [richwise – Blackbird (isolated)](https://freesound.org/people/richwise/sounds/811988/) karatavuk (`call_blackbird0`–`2`)
+- [Breviceps – Owl Hoot](https://freesound.org/people/Breviceps/sounds/465697/) baykuş (`call_owl`)
+- [JKata – Courtship Drumming Of Woodpecker](https://freesound.org/people/JKata/sounds/620236/) ağaçkakan (`call_peck0`)
+- [naturenotesuk – Great Spotted Woodpecker](https://freesound.org/people/naturenotesuk/sounds/428146/) ağaçkakan (`call_peck1`)
+- [Mish7913 – Hooded Crow: Cawing](https://freesound.org/people/Mish7913/sounds/741366/) leş kargası (`call_crow0`, `1`)
+- [IENBA – Distant Dogs](https://freesound.org/people/IENBA/sounds/820267/) uzak köpekler (`call_dog0`, `1`)
+- [hoshisato – Nightingale Singing](https://freesound.org/people/hoshisato/sounds/853566/) bülbül (`call_nightingale0`, `1`)
+- [Artemis_R_Swann – Cuckoo Call](https://freesound.org/people/Artemis_R_Swann/sounds/517480/) guguk (`call_cuckoo`)
+- [straget – House sparrow](https://freesound.org/people/straget/sounds/404663/) serçe (`call_sparrow0`, `1`)
+- [TRP – Red Tailed Hawk, isolated calls](https://freesound.org/people/TRP/sounds/616926/) şahin (`call_hawk0`, `1`)
+- [JoMungus – Ducks quacking](https://freesound.org/people/JoMungus/sounds/717648/) ördek (`call_duck`)
+- [naturenotesuk – Eurasian Magpie Calling](https://freesound.org/people/naturenotesuk/sounds/555096/) saksağan (`call_magpie0`, `1`)
+- [Department64 – tree_creak_05](https://freesound.org/people/Department64/sounds/95263/) dal gıcırtısı (`call_creak0`, `1`)
+
 ### Hayatta kalma kayıtları
 
 Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) ile paylaşılmıştır. Yüksek kaliteli önizlemelerden kesitler alındı, düzeyleri eşitlendi ve Ogg Vorbis olarak paketlendi.

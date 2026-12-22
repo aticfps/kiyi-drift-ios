@@ -5,7 +5,7 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18 TestFlight’ta aktif.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 1272 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 1282 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
@@ -23,6 +23,15 @@
 ### Üçüncü liste — Build 18 notları (Güncelleme 23–28)
 
 Oyuncunun 22 Aralık listesi: ışık ve gölge (23), köprüler (24), araç sesleri (25), ortam sesleri (26), doğa (27), yaratıcı mod (28). Sırayla, sormadan yapılır; main ve TestFlight için onay gerekir. Ayrıntı: `YOL_HARITASI.md`, "Üçüncü liste".
+
+### Güncelleme 26 — Ortam sesleri
+
+- **`world/ambience.gd` (yeni):** iki tür ses. *Yataklar* hiç bitmeden çalar, düzeyi yere göre değişir: deniz, göl çırpıntısı, yaprak hışırtısı, kurbağa, gece cırcırları, ağustos böceği, sabah korosu, uğultu, boş kasabada gevşek saclar. *Çağrılar* tek tek, bir yandan ve bir uzaklıktan gelir: martı, karatavuk, serçe, guguk, saksağan, karga, şahin, ördek, ağaçkakan, baykuş, bülbül, uzak köpek, dal gıcırtısı.
+- **Ne belirler:** `survey()` yarım saniyede bir orman, bataklık, tarla, bozkır, dağ, kıyı (tuzlu mu), kasaba, güneş, mevsim, sıcaklık, rüzgâr ve yağmura bakar; `mix()` ve `voices()` yalnız hesap yapar, testler onları sorar. Yağmurda ve fırtınada kuşlar susar. Silah sesinden sonra 24 saniye sessizlik.
+- **Düzeltilen hata:** cırcır böcekleri yalnız arabadayken çalıyordu ve kışın da ötüyordu; artık ortam sesinin parçası.
+- **Başarım:** duyulmayan yatak durdurulur (`stream_paused`). Yeni sesler 1,5 MB.
+- **Yük altında test:** "ground is ready ahead of the car" on beş parça aynı anda koşarken bir kez kaldı, tek başına geçti; zamana bakan bir testtir.
+- **Kaynak:** hepsi CC0, `README.md` içinde. **Denenmedi:** telefon hoparlörü.
 
 ### Güncelleme 25 — Araç sesleri
 
