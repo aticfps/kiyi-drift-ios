@@ -1,126 +1,728 @@
-Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
-Biomes { "dağ": 262, "ova": 400, "bozkır": 31, "bataklık": 89, "yayla": 34, "orman": 362, "kıyı": 43 } water 379/1600
-PASS every biome appears within 6 km
-PASS sea and lakes cover a fair share, not most
-PASS hamlets, villages and towns
-Road network: 143 of 147 linked cells reachable, steepest 0.3
-PASS roads join settlements into one network
-PASS road grades stay drivable
-PASS road layout is cached and stable
-PASS chunks are deterministic
-PASS the world goes on 25 km out
-PASS towns and their countryside are named
-PASS snow on the heights, winter brings it down
-Ground spots grass (18.0, 0.0) sand (101.8234, -101.8234) dirt (-423.6992, -84.27899) gravel (-363.8699, -503.2293) paving (-387.6335, 596.038) mud (-794.1125, 464.527)
-PASS all six ground types exist
-PASS a long gravel road near the start
-PASS acceleration
-PASS lateral slide
-PASS handbrake
-PASS water edge holds the car
-PASS obstacle collision
-PASS front corner clips a post and turns the car
-PASS corner hit bends that corner only
-Top speed healthy 19.3 hurt 14.8
-PASS engine damage caps speed and stutters
-PASS bent rear corners loosen the tail
-PASS hard landing bends the suspension
-PASS reset straightens the car
-PASS automatic gearbox climbs through the gears
-Road drive hops 0 widest 1.1 m
-PASS a gravel road can be driven end to end
-PASS gear held through a drift
-Ground grip slide/speed: paving 5.6/21.0 grass 8.1/17.4 mud 13.5
-PASS paving grips and grass drags
-PASS swamp mud bogs the car down
-PASS engine idles, opens up on throttle and follows rpm gently
-PASS tyres squeal on paving and scrub on sand
-PASS mud has its own rolling sound
-PASS airborne wheels fall silent, crickets at night
-Generator and handling checks 4062 ms
-SCENE_READY ms=244 solids=168
-PASS minor bump uses single recorded panel impact
-PASS chatter suppressed
-PASS pole break with crunch and delayed glass
-PASS broken glass stays broken
-PASS glancing contact uses metal friction
-PASS reset cancels audio tails
-PASS landscape menu
-PASS sandbox menu: free and snow
-PASS free drive
-PASS start on a gravel road with the ground around it
-Streaming: 25 chunks, 848 solids, 0 breakables, jump 1289 ms, avg chunk 45 ms
-PASS chunks load around the car and unload behind
-PASS unloading removes exactly its solids and objects
-PASS the car collides with streamed solids
-Drove 268.0 m, frames without ground 60 m ahead: 0
-PASS ground is ready ahead of the car
-PASS steering with throttle
-PASS three finger handbrake
-PASS reverse
-PASS release
-PASS inspection
-PASS resume
-PASS no stepping out at speed
-PASS step out anywhere
-Walked 5.3 m in 1 s
-PASS walk away from the car
-PASS walk anywhere with nearby solids only
-PASS water stops the walker
-PASS car waits where it was left
-PASS ARACA DÖN boards the car
-PASS houses and poles stand in a village
-PASS impact deforms nose and harms engine
-PASS impact changes wall mesh
-PASS no repeated damage at rest
-PASS ARACI TOPARLA repairs the car and the house
-PASS pole breaks and falls
-PASS pole restored
-PASS saplings line forest tracks
-PASS sapling topples
-PASS log piles by forest tracks
-PASS log pile collapses
-PASS log pile restored
-PASS objects unload with their chunk
-Breakables before jump 19 after 0
-Braking from 14 m/s, sand 5.37 m, snow 7.76 m
-PASS snow braking
-Slip 0.5 s after steering, sand 9.00, snow 14.78, snow with countersteer 9.28
-PASS progressive rear breakaway on sand and snow
-PASS opposite lock arrests slide
-PASS snow mode starts on a snowy road
-PASS snow falls up high
-PASS no snow on the coast
-PASS an open snowfield to drive into
-Powder run 15.8 m/s frost 1.0 damage 0.0
-PASS clear run into powder
-PASS snow chunks replace spray
-Printed depth 1.0 center 0.0 residual 0.18
-PASS four wheels compress snow and reduce resistance on retrace
-PASS track texture aligned with physics
-PASS restart restores fresh powder
-PASS storm snow builds up below the snow line
-PASS fresh snow melts after the storm
-PASS storms come and go
-PASS falling snow fills the ruts
-PASS snow settles on the parked car and blows off
-PASS weather reaches the shaders
-PASS restart clears the car
-PASS winter follows autumn
-PASS night
-PASS disable pixel style
-PASS restore pixel style
-PASS camera blends the last two physics steps after a slow frame
-PASS pixel view renders 3D at filter resolution
-PASS clean return home
-PASS home screen on a beach
-PASS recorded coastal ambience
-PASS opposite landscape
-PASS an open field for doughnuts
-Doughnuts: puffs 1712 marks 612 distance 139.0 best drift 130.8 damage 0.0
-PASS tyre and dust emission
-PASS bounded particle and trail counts
-PASS one draw call per trail stretch
-PASS drift and distance tracking
-PASS clean reset
-FAILURES=0
+world  PASS every biome appears within 6 km
+world  PASS sea and lakes cover a fair share, not most
+world  PASS hamlets, villages and towns
+world  PASS roads join settlements into one network
+world  PASS road grades stay drivable
+world  PASS road layout is cached and stable
+world  PASS regional architecture and different street layouts
+world  PASS varied building types across settlements
+world  PASS neighbouring buildings are separate and roads are clear
+world  PASS flats, houses, a school, a market and a mosque are generated
+world  PASS nearly every building can be entered
+world  PASS stone, tiled roofs, glazing and shutters have material data
+world  PASS both heavily weathered and sheltered buildings occur
+world  PASS cracks, ivy and weathering persist on return
+world  PASS revisiting a lot reproduces its geometry
+world  PASS dead ends stay clear of roads from neighbouring towns
+world  PASS streets are cut back where they would brush a road between towns
+world  PASS no tree stands in front of a sign or a bus stop
+world  PASS bends in a street get no zebra crossings
+world  PASS wide leftover paving is planted with solid beds, trees and benches
+world  PASS planted pieces leave the road and the front doors open
+world  PASS chunks are deterministic
+world  PASS the world goes on 25 km out
+world  PASS towns and their countryside are named
+world  PASS winter snow lies everywhere, deepest on the heights
+world  PASS in summer snow lies on the highest peaks at most
+world  PASS every region gets snow in every winter
+world  PASS summers are warm and winters freeze
+world  PASS winter nights are long and summer nights short
+world  PASS every severe storm announces itself first
+world  PASS fronts come and go through the year
+world  PASS a date always brings the same weather and snow
+world  PASS playing to a moment and skipping to it agree
+world  PASS the heights are colder, and cold decides between rain and snow
+world  PASS the calendar turns with the days
+world  PASS one emergency scene per service per town
+world  PASS evacuation follows a connected road
+world  PASS persistent geometry and collision for school
+world  PASS persistent geometry and collision for market
+world  PASS persistent geometry and collision for health
+world  PASS persistent geometry and collision for wedding
+world  PASS persistent geometry and collision for train
+world  PASS persistent geometry and collision for camp
+world  PASS persistent geometry and collision for picnic
+world  PASS persistent geometry and collision for frame
+world  PASS abandoned family car and luggage
+world  PASS queue on the selected fuel forecourt
+world  PASS three outbound wrecks leave opposing lane clear
+world  PASS camp beside the exit road
+world  PASS deterministic rural parcel (1, 2)
+world  PASS farm solids clear roads, water and tile edges wheat
+world  PASS wheat tracks stay driveable
+world  PASS deterministic rural parcel (-7, 3)
+world  PASS farm solids clear roads, water and tile edges harvest
+world  PASS deterministic rural parcel (1, 5)
+world  PASS farm solids clear roads, water and tile edges orchard
+world  PASS deterministic rural parcel (-9, 5)
+world  PASS farm solids clear roads, water and tile edges wheat
+world  PASS wheat tracks stay driveable
+world  PASS court footprint and collision pen
+world  PASS court footprint and collision vine
+world  PASS court footprint and collision coop
+world  PASS court footprint and collision garage
+world  PASS stable vehicle geometry and footprint tractor
+world  PASS stable vehicle geometry and footprint combine
+world  PASS stable vehicle geometry and footprint loader
+world  PASS stable vehicle geometry and footprint semi
+world  PASS stable vehicle geometry and footprint truck
+world  PASS stable vehicle geometry and footprint tow
+world  PASS stable vehicle geometry and footprint fire
+world  PASS stable vehicle geometry and footprint city
+world  PASS stable vehicle geometry and footprint police
+world  PASS stable vehicle geometry and footprint camper
+world  PASS stable vehicle geometry and footprint bike
+world  PASS stable vehicle geometry and footprint moto
+world  PASS stable vehicle geometry and footprint fishing
+world  PASS stable vehicle geometry and footprint launch
+world  PASS a jam on the way out of some town
+world  PASS exit traffic remains on one side of a real road
+world  PASS unrelated routes never inherit the queue
+world  PASS every room of every kind of building can be walked into
+world  PASS cupboards and shelves can be stood in front of
+world  PASS a city takes a quarter of an hour to walk through
+world  PASS every street has buildings that can be entered
+world  PASS centre, outer blocks, estates, works and the edge
+world  PASS a block of the city is the same on every visit
+world  PASS all six ground types exist
+world  PASS a long gravel road near the start
+world  PASS acceleration
+world  PASS lateral slide
+world  PASS handbrake
+world  PASS water edge holds the car
+world  PASS obstacle collision
+world  PASS front corner clips a post and turns the car
+world  PASS corner hit bends that corner only
+world  PASS engine damage caps speed and stutters
+world  PASS bent rear corners loosen the tail
+world  PASS hard landing bends the suspension
+world  PASS reset straightens the car
+world  PASS automatic gearbox climbs through the gears
+world  PASS a gravel road can be driven end to end
+world  PASS gear held through a drift
+world  PASS paving grips and grass drags
+world  PASS swamp mud bogs the car down
+world  PASS engine idles, opens up on throttle and follows rpm gently
+world  PASS tyres squeal on paving and scrub on sand
+world  PASS mud has its own rolling sound
+world  PASS airborne wheels fall silent, crickets at night
+world  FAILURES=0
+game  PASS minor bump uses single recorded panel impact
+game  PASS chatter suppressed
+game  PASS pole break with crunch and delayed glass
+game  PASS broken glass stays broken
+game  PASS glancing contact uses metal friction
+game  PASS reset cancels audio tails
+game  PASS landscape menu
+game  PASS menu: survival, free and snow
+game  PASS free drive
+game  PASS start on a gravel road with the ground around it
+game  PASS chunks load around the car and unload behind
+game  PASS unloading removes exactly its solids and objects
+game  PASS the car collides with streamed solids
+game  PASS ground is ready ahead of the car
+game  PASS the car's local solids match the whole world
+game  PASS a half-built chunk adds no solids
+game  PASS unloading a half-built chunk cancels it
+game  PASS a rebuilt chunk brings back the same solids
+game  PASS the menu can order a chunk ahead
+game  PASS a chunk prepared in the menu is used once and is the same
+game  PASS unused menu chunks are dropped
+game  PASS no mesh upload exceeds one slice
+game  PASS time in menus is not counted as a frame
+game  PASS the meter keeps the first minute beside the latest
+game  PASS steering with throttle
+game  PASS three finger handbrake
+game  PASS reverse
+game  PASS release
+game  PASS inspection
+game  PASS resume
+game  PASS no stepping out at speed
+game  PASS step out anywhere
+game  PASS walk away from the car
+game  PASS walk anywhere with nearby solids only
+game  PASS water stops the walker
+game  PASS car waits where it was left
+game  PASS ARACA DÖN boards the car
+game  PASS cars, bins, garden walls and bus stops have collision shapes
+game  PASS drive down a built-up street past parked vehicles
+game  PASS walk the pavement past the street furniture
+game  PASS streamed utility poles connect
+game  PASS a broken pole drops its wires
+game  PASS repair restores the power span
+game  PASS unloading a pole removes its spans
+game  PASS reloading a tile reconnects wires exactly once
+game  PASS houses and poles stand in a village
+game  PASS impact deforms nose and harms engine
+game  PASS impact changes wall mesh
+game  PASS no repeated damage at rest
+game  PASS ARACI TOPARLA repairs the car and the house
+game  PASS pole breaks and falls
+game  PASS pole restored
+game  PASS saplings line forest tracks
+game  PASS sapling topples
+game  PASS log piles by forest tracks
+game  PASS log pile collapses
+game  PASS log pile restored
+game  PASS objects unload with their chunk
+game  PASS an open field for doughnuts
+game  PASS tyre and dust emission
+game  PASS bounded particle and trail counts
+game  PASS one draw call per trail stretch
+game  PASS drift and distance tracking
+game  PASS clean reset
+game  FAILURES=0
+sky  PASS landscape menu
+sky  PASS menu: survival, free and snow
+sky  PASS free drive
+sky  PASS start on a gravel road with the ground around it
+sky  PASS snow braking
+sky  PASS progressive rear breakaway on sand and snow
+sky  PASS opposite lock arrests slide
+sky  PASS snow mode starts on a snowy road in winter
+sky  PASS a front is snow in the cold and rain in the warm
+sky  PASS an open snowfield to drive into
+sky  PASS clear run into powder
+sky  PASS snow chunks replace spray
+sky  PASS four wheels compress snow and reduce resistance on retrace
+sky  PASS track texture aligned with physics
+sky  PASS restart restores fresh powder
+sky  PASS a front leaves snow that melts from the warm places first
+sky  PASS falling snow fills the ruts
+sky  PASS snow settles on the parked car and blows off
+sky  PASS weather reaches the shaders
+sky  PASS restart clears the car
+sky  PASS distant lightning precedes thunder
+sky  PASS one delayed rumble per strike
+sky  PASS warm rain soaks the road
+sky  PASS mixed precipitation shares the same front
+sky  PASS snow suppresses rain without instant drying
+sky  PASS dry air clears puddles and fog
+sky  PASS humid sunrise produces mist even without a storm
+sky  PASS changing zoom alone cannot move precipitation
+sky  PASS new game clears weather effects
+sky  PASS recorded rain loops and thunder plays once
+sky  PASS rain rendering and wet road follow local weather
+sky  PASS rain on foot
+sky  PASS menu clears the veil, drops and thunder
+sky  PASS gusts and a warning come before a severe storm, nothing pushes yet
+sky  PASS a severe storm blows hard and shuts the view
+sky  PASS a storm pushes a moving car; a parked one stays
+sky  PASS wind and deep snow slow the walker, never to a stop
+sky  PASS a storm finds a tree to break
+sky  PASS it would not fall on the player
+sky  PASS the broken tree is the tree that stood there
+sky  PASS it lands once and is not solid while someone stands there
+sky  PASS the trunk then blocks the way
+sky  PASS a car hits the fallen trunk
+sky  PASS a tree hurts only the car it lands on
+sky  PASS the trunk leaves with its chunk
+sky  PASS the tree is still down when the chunk returns
+sky  PASS snow mode leaves the free drive's date and fallen trees alone
+sky  PASS the date and the fallen trees are saved
+sky  PASS a save from an older build keeps its season and hour
+sky  PASS another tree grows after eight days
+sky  PASS a severe storm brings trees down one at a time
+sky  PASS old fallen trees are forgotten beyond the limit
+sky  PASS the pause screen skips to later, to the next season and to the next storm
+sky  PASS winter follows autumn
+sky  PASS night
+sky  PASS disable pixel style
+sky  PASS restore pixel style
+sky  PASS camera blends the last two physics steps after a slow frame
+sky  PASS pixel view renders 3D at filter resolution
+sky  PASS clean return home
+sky  PASS home screen on a beach
+sky  PASS recorded coastal ambience
+sky  PASS opposite landscape
+sky  PASS a hit on the left corner breaks the left headlight only
+sky  PASS a hit on the right corner breaks the right headlight only
+sky  PASS a hard frontal crash breaks both headlights, not the tail lights
+sky  PASS a light tap leaves both headlights working
+sky  PASS backing into something breaks a tail light
+sky  PASS mending the car mends its lamps
+sky  PASS a cracked headlight flickers, a broken one is dark
+sky  PASS the middle of the night is pitch dark
+sky  PASS only the working headlight shines
+sky  PASS an obstacle shades only its own part of a beam
+sky  PASS skipping squares outside the beams changes no shadow
+sky  PASS the light switch changes the beam without lifting the throttle
+sky  PASS headlights can be switched off
+sky  PASS no lamp work by day
+sky  FAILURES=0
+life  PASS a winter night without clothes makes ill, then kills
+life  PASS fire and dry clothes bring them back
+life  PASS winter clothes keep a person warm
+life  PASS a T-shirt is enough in summer
+life  PASS walking warms
+life  PASS without water a person lasts two or three days
+life  PASS rain soaks a T-shirt, a raincoat keeps most of it out
+life  PASS a fire dries clothes in a few hours
+life  PASS a neglected cold becomes pneumonia
+life  PASS antibiotics and rest in the warm cure it
+life  PASS running takes the breath for a while
+life  PASS a saved body lives on unchanged
+life  PASS a hurt leg limps
+life  PASS a dirty wound festers and kills
+life  PASS a clean bandage prevents it
+life  PASS bad food comes up again and passes
+life  PASS every trouble says why and what helps
+life  PASS every thing named anywhere exists
+life  PASS sticks lie together, matchboxes do not
+life  PASS taking what is there
+life  PASS an empty matchbox is gone
+life  PASS bread goes stale, then bad
+life  PASS a house always holds the same things
+life  PASS about half the houses are locked, most hold a little
+life  PASS whatever a person does, the lowest part is on the ground
+life  PASS feet do not skate (0.11 m in a step)
+life  PASS every life begins deep in the woods
+life  PASS finds follow from the seed and lie on dry ground
+life  PASS sticks, dry grass, stones and flint are near
+life  PASS water within a few minutes' walk of a start
+life  PASS no car is found ready to go: 4.1 things lack
+life  PASS a whole car starts
+life  PASS without key, battery, charge or fuel it does not: { "key": true, "none": true, "click": true, "dry": true }
+life  PASS cold makes starting hard, a warm engine helps
+life  PASS with a weak battery a rolling start works
+life  PASS half an hour and 6 km: warm, fuel down to 13.1
+life  PASS a torn belt boils the water: ["belt", "hot"]
+life  PASS without oil the engine wears itself out
+life  PASS it stops when the tank is empty
+life  PASS lamps left on empty the battery in 4.0 h
+life  PASS plain water bursts the radiator in frost, antifreeze does not
+life  PASS a year of standing: battery, air and fuel suffer
+life  PASS a hard blow bursts a tyre
+life  PASS no engine no drive, a missing wheel drags
+life  PASS checks do not touch the player's survivor
+life  PASS menu: survive, free, snow
+life  PASS a life begins on foot without a car
+life  PASS in the woods on a summer morning
+life  PASS things lie about
+life  PASS the ring walks
+life  PASS beyond the ring runs
+life  PASS walking is slow, running costs breath
+life  PASS it begins with nothing but clothes
+life  PASS and with a hint what to look for
+life  PASS a stone knife from flint
+life  PASS a fire drill from sticks and string
+life  PASS what was picked is gone
+life  PASS a fire without matches before dark
+life  PASS a stone axe from flint, wood and string
+life  PASS a tree at hand can be felled
+life  PASS boughs broken off by hand
+life  PASS swinging the axe, time runs on
+life  PASS a cut stays in the trunk
+life  PASS it falls after the time it was said to take
+life  PASS away from the axe
+life  PASS cutting it up leaves a stump
+life  PASS logs, sticks and boughs lie there
+life  PASS a trunk goes on the shoulder
+life  PASS nobody runs with it
+life  PASS and into the fire
+life  PASS a young tree grows in its place
+life  PASS a frame for a lean-to
+life  PASS its mouth is towards the fire, its back is solid
+life  PASS boughs for a roof and a bed
+life  PASS in out of the rain, still to be seen
+life  PASS a soft bed with the fire's warmth
+life  PASS a storm thins the roof
+life  PASS walking off leaves it
+life  PASS a torch in the hand lights the way
+life  PASS put out, the rest of it is kept
+life  PASS it warms close by only
+life  PASS nobody walks through it
+life  PASS its light reaches the ground at night
+life  PASS trunks and people throw shadows from it
+life  PASS without wood it goes out
+life  PASS heavy rain beats it down
+life  PASS the bag shows what is worn and carried
+life  PASS putting on a sweater takes the T-shirt off, and it shows
+life  PASS eating fills
+life  PASS drinking from a bottle leaves the rest in it
+life  PASS what is dropped lies on the ground
+life  PASS and can be looked through
+life  PASS taking everything empties the heap
+life  PASS pockets only hold so much
+life  PASS a rucksack holds more
+life  PASS signs open the body's panel with what can be done
+life  PASS cologne and a bandage
+life  PASS nobody sleeps who is not tired
+life  PASS a night passes in half a minute and rests
+life  PASS waking by hand
+life  PASS resting lets time run
+life  PASS walking ends it
+life  PASS houses, shops and cars can be searched
+life  PASS a shut door keeps one out
+life  PASS the door opens
+life  PASS and one walks in under a roof
+life  PASS it does not rain in there, and shutting the door keeps the draught out
+life  PASS the stairs lead to the floor above
+life  PASS a cupboard can be looked through
+life  PASS and stays looked through
+life  PASS a real bed under a roof, saved as standing beside it
+life  PASS and up again beside it
+life  PASS a life goes on upstairs, with the doors as they were
+life  PASS and out again
+life  PASS flat open ground to build on
+life  PASS a wall is tried out in front of him
+life  PASS it turns with him
+life  PASS set out with pegs, and on to the next
+life  PASS not twice in one place
+life  PASS done placing
+life  PASS no roof without a wall
+life  PASS no tower in a tree
+life  PASS pegs stop nobody
+life  PASS says what is missing
+life  PASS two logs up, one after the other, in more than half an hour
+life  PASS the rest comes from the heap
+life  PASS what is left over stays there
+life  PASS now it stops him
+life  PASS and is to be seen
+life  PASS taken down, most of it comes back
+life  PASS four walls and a roof make a room
+life  PASS outside there is none
+life  PASS the roof over his head opens
+life  PASS and shuts when he is out
+life  PASS neither rain nor much wind inside
+life  PASS a shut door is a wall
+life  PASS open it lets him through, and the wind
+life  PASS a fire in the hearth
+life  PASS rain does not reach it
+life  PASS it warms the house by 20 degrees
+life  PASS three hours after the fire it still holds 8
+life  PASS wattle keeps it less long
+life  PASS clay on the walls keeps more in
+life  PASS a storm tears at the roof more than at the logs
+life  PASS boughs mend it
+life  PASS a tree falls on the house
+life  PASS left alone the roof comes down, the logs stay
+life  PASS clay is found at the water's edge
+life  PASS a spade lifts plenty of it
+life  PASS stones broken off a boulder
+life  PASS a stump can be dug out
+life  PASS its place is free
+life  PASS a bunk to lie on
+life  PASS off the ground, better than the ground
+life  PASS and up again
+life  PASS up the tower
+life  PASS and down
+life  PASS a house is kept with the life
+life  PASS villages hide a few cars that can be repaired
+life  PASS the same car every time
+life  PASS the car stands there, one wheel short
+life  PASS it is solid and offers bonnet and seat
+life  PASS without tools and parts nothing can be done
+life  PASS a battery is carried in both arms
+life  PASS the battery goes in and takes time
+life  PASS every part goes in through the bonnet
+life  PASS parts are used up, the empty canister stays
+life  PASS a part taken out keeps its state
+life  PASS things go into the boot
+life  PASS he sits at the wheel
+life  PASS with the engine off it goes nowhere
+life  PASS the starter button starts it
+life  PASS it drives, burns fuel and takes him along
+life  PASS the lamps have current
+life  PASS a car breaks a fence
+life  PASS a palisade stands
+life  PASS crashes hurt
+life  PASS the save knows where the car is
+life  PASS he gets out beside it
+life  PASS lamps left on overnight: the battery is empty
+life  PASS a loaded car stands with its engine off
+life  PASS the pause screen of a life cannot skip time
+life  PASS the menu offers to go on
+life  PASS the free drive keeps its own date and trees
+life  PASS the free drive has its car
+life  PASS a life goes on exactly where it stopped
+life  PASS a damaged save falls back to the one before
+life  PASS dying leaves the body and its things
+life  PASS someone new wakes in the same world
+life  PASS on another morning, somewhere else
+life  PASS starting over asks first
+life  PASS and then does it
+life  PASS who wakes in winter is dressed for it
+life  FAILURES=0
+wild  PASS every recipe, dish and find is a known thing: []
+wild  PASS every animal stands on the ground, is lifesize and light to draw
+wild  PASS frost keeps food, heat spoils it
+wild  PASS fish keep their own size and name
+wild  PASS a dried one is called so
+wild  PASS herds follow from the place and keep out of water and houses
+wild  PASS game is about but not everywhere, wolves are rare
+wild  PASS they wander
+wild  PASS each has its hours
+wild  PASS lake and sea are told apart
+wild  PASS what bites changes with water, season and hour
+wild  PASS no sea fish in lakes; catfish bite on summer nights
+wild  PASS icy water chills through in minutes, summer water hardly
+wild  PASS standing still hides, running is heard far off
+wild  PASS the wind carries his scent
+wild  PASS creeping up from behind works: 8 of 8
+wild  PASS running at them, the whole herd bolts
+wild  PASS birds take off
+wild  PASS nothing appears in plain sight
+wild  PASS a place just scared empty stays empty
+wild  PASS bow, shafts and fletching are made by hand: [true, true, true]
+wild  PASS the bow is taken in hand
+wild  PASS close shots hit, far ones often miss
+wild  PASS one arrow from close by mostly brings a deer down
+wild  PASS a trunk 15 m off stops the arrow
+wild  PASS held and let go, the arrow flies
+wild  PASS it hits or sticks in the ground
+wild  PASS a hit deer runs, bleeds and drops 19 m off
+wild  PASS it can be skinned
+wild  PASS meat, hide and bone, after more than an hour's work
+wild  PASS a short press stabs what is close
+wild  PASS a long press throws it
+wild  PASS it sticks in the ground
+wild  PASS and is picked up again
+wild  PASS a charging boar gores him
+wild  PASS wolves circle first and bite when bold
+wild  PASS they keep around him
+wild  PASS fire keeps them off, the nearest at 22 m
+wild  PASS one hit and the pack runs
+wild  PASS a pack finds who sleeps in the open, after 2 h
+wild  PASS a deer hit by the car is dead, and the car dented
+wild  PASS a snare wants a place where rabbits run
+wild  PASS the snare is set
+wild  PASS about one rabbit a night or two
+wild  PASS the catch is taken out
+wild  PASS a rabbit gives meat and fur
+wild  PASS prints lead the way the herd went
+wild  PASS he reads them: Tavşan izi, taze: yukarı gitmiş
+wild  PASS and a blood trail: Kan izi, taze: sağ üste gidiyor
+wild  PASS at the shore the rod is offered
+wild  PASS the line goes out over the water
+wild  PASS something takes the worm
+wild  PASS pulled in time it is on the hook
+wild  PASS giving and taking line lands it
+wild  PASS a big one is lost by brute force or by doing nothing
+wild  PASS a basket goes into the water
+wild  PASS and holds a fish after 16 h
+wild  PASS he wades in, then swims; the matches are spoilt
+wild  PASS swimming is slow, wet and tiring: 3.0 m in 3 s
+wild  PASS and wades out again
+wild  PASS a load and cold water drown him sooner
+wild  PASS the shore gets the body back
+wild  PASS bridges and water are kept apart (6 looked at)
+wild  PASS everything raw goes over the fire
+wild  PASS bones make a soup
+wild  PASS a portion is eaten, the rest stays
+wild  PASS raw meat makes ill, roasted hardly ever
+wild  PASS a rack is built
+wild  PASS it stands in the way
+wild  PASS meat and fish are hung
+wild  PASS it dries in a day or two, faster in smoke, rots in the rain
+wild  PASS four kilos become one, and keep for weeks
+wild  PASS salt keeps it too
+wild  PASS four days in frost it is fresh, in heat rotten
+wild  PASS a new world is empty
+wild  PASS racks, traps, the dead and thinned herds are saved
+wild  PASS an older save still loads
+wild  PASS free driving is as it was
+wild  FAILURES=0
+undead  PASS every weapon is a known thing that wears out: []
+undead  PASS every movement is kept whole, every body is lifesize
+undead  PASS crowds in the city, hardly one in the woods
+undead  PASS the same place always holds the same number
+undead  PASS they go through a weak one
+undead  PASS they go around a strong wall
+undead  PASS from everywhere a way leads there: 20 of 20
+undead  PASS by day it sees him twelve metres off
+undead  PASS not behind its back
+undead  PASS darkness hides him, a torch gives him away
+undead  PASS a noise turns it around
+undead  PASS a shot brings 1 of 8 from 200 m off
+undead  PASS they arrive when the time has passed
+undead  PASS it walks up to him in 9.6 s
+undead  PASS it takes hold and bites: 32 wounds in 5 x 10 s
+undead  PASS thick clothes keep some teeth out: 14 against 32
+undead  PASS he outwalks the slow one, not the quick one: 9.6 and 1.8 m
+undead  PASS he does not go on resting while one comes
+undead  PASS nobody falls asleep with one near
+undead  PASS held, he hardly gets away
+undead  PASS the button pushes it off
+undead  PASS he is free
+undead  PASS now and then one goes down: 14 of 40
+undead  PASS one that lies can be trodden on
+undead  PASS after 3 kicks it is over
+undead  PASS an axe takes one or two blows, a stone knife four or so
+undead  PASS the axe is taken in hand
+undead  PASS the blow takes time to land
+undead  PASS holding the button goes on striking till it falls
+undead  PASS the body can be searched
+undead  PASS and is, once
+undead  PASS a club is whittled
+undead  PASS arrows bring one down: 3
+undead  PASS the pistol is loaded, shoots and kills
+undead  PASS the shotgun is loaded, shoots and kills
+undead  PASS aim, let go, and everyone hears it
+undead  PASS they beat on what keeps them out
+undead  PASS the weakest wall gives way, after 60 s
+undead  PASS and they come through the gap
+undead  PASS a house in the test town
+undead  PASS who is in the house follows from the place: 1
+undead  PASS somebody waits in every second or third home
+undead  PASS he stands inside behind a shut door
+undead  PASS the door holds two of them for 63 s
+undead  PASS then they are in the room
+undead  PASS a broken door can be mended
+undead  PASS and shuts again
+undead  PASS a car runs one down and feels it: 11.0 to 10.0 m/s
+undead  PASS slowly it only knocks it over
+undead  PASS they do not stand in one another: 0
+undead  PASS the first ones have him
+undead  PASS the save keeps them
+undead  PASS every one of them is drawn: 61
+undead  PASS five of them kill him in 7 s: Zombiler
+undead  PASS the free drive is as it was
+undead  FAILURES=0
+farm  PASS skills climb in ten steps
+farm  PASS the sixth step takes 63% of the time
+farm  PASS every kind of work teaches a known skill
+farm  PASS crops, pots and finds are known things: []
+farm  PASS no bed feeds him for more than a few days
+farm  PASS sown in season everything ripens
+farm  PASS tomatoes sown in autumn never do
+farm  PASS autumn wheat stands the winter, ripe after 24 days
+farm  PASS an hour of work is an hour of practice
+farm  PASS a master is quicker: 5.4 against 6.6 s
+farm  PASS a book is read from the bag
+farm  PASS an hour of reading takes an hour
+farm  PASS the whole book makes no farmer, but a beginning
+farm  PASS and is not read twice
+farm  PASS all skills are on the body panel
+farm  PASS no bed without a spade
+farm  PASS a bed is placed like a wall
+farm  PASS dug over with the shovel
+farm  PASS one can walk over it
+farm  PASS no wild grass in it
+farm  PASS four old potatoes make a bed of new ones
+farm  PASS watered from the bucket
+farm  PASS weeds pulled
+farm  PASS dung feeds the soil
+farm  PASS harvested
+farm  PASS 38 potatoes, what does not fit lies beside it
+farm  PASS and something learned
+farm  PASS an old field still bears: 9 places to pick
+farm  PASS two summer days: 25% grown
+farm  PASS without water it withers
+farm  PASS weeds and poor soil hold it back
+farm  PASS weeds come by themselves
+farm  PASS rain waters it
+farm  PASS frost kills it
+farm  PASS what died is only cleared away
+farm  PASS a fence keeps the rabbits out: 0 of 60 nights against 9
+farm  PASS a fence with a gate closes a yard
+farm  PASS outside is open land, and a yard is no room
+farm  PASS an open gate opens it
+farm  PASS wheat ground to flour
+farm  PASS four breads out of it
+farm  PASS a pot of vegetables
+farm  PASS 4 helpings of 396 kcal, nothing lost
+farm  PASS the water went into it
+farm  PASS and it warms
+farm  PASS six potatoes in the embers at a time, the seed is kept
+farm  PASS what a good cook makes keeps longer
+farm  PASS a chest opens
+farm  PASS a tap puts things in
+farm  PASS another takes them out
+farm  PASS no more than it holds
+farm  PASS builders take from it as well
+farm  PASS taken down, its things lie there
+farm  PASS a trough catches the rain: 36 litres
+farm  PASS bucket and bottles filled from it
+farm  PASS a full bucket is heavy
+farm  PASS fields and skills are in the save
+farm  PASS an older save opens as well
+farm  PASS the next one inherits the field but not the skill
+farm  PASS hens and sheep ran off from the villages
+farm  PASS grain is held out to them
+farm  PASS and they come
+farm  PASS a hen is caught and carried
+farm  PASS let go it is his
+farm  PASS a sheep is roped
+farm  PASS it follows him: 13.0 m
+farm  PASS and stays where it is let go
+farm  PASS four hens lay 8 eggs in three summer days
+farm  PASS the yard feeds them in summer, the trough gives 14 litres
+farm  PASS there is dung
+farm  PASS eggs are taken out
+farm  PASS shorn: 5 balls of wool
+farm  PASS milked
+farm  PASS and drunk
+farm  PASS eggs left under a hen with a cock hatch
+farm  PASS the ewe has a lamb and gives milk after 7 animals
+farm  PASS the wool grows again
+farm  PASS in winter a sheep finds nothing
+farm  PASS hay goes into the rack: 10.0 kg
+farm  PASS and brings it through
+farm  PASS they are in the save
+farm  PASS a sheaf of hay is cut
+farm  PASS the same place needs days to grow again
+farm  PASS a pen and a coop keep wolves and foxes off
+farm  PASS he hears of it when he is back
+farm  PASS they graze about inside the fence: 30 m
+farm  PASS the hen goes into the coop at dusk
+farm  PASS and comes out in the morning
+farm  PASS a generator is a load for the shoulder
+farm  PASS set down like a building
+farm  PASS with what is in its tank
+farm  PASS filled from the canister
+farm  PASS a pull or two and it runs
+farm  PASS what is within sixteen metres has current
+farm  PASS at night it lights the ground, and is seen from afar
+farm  PASS switched off it is dark
+farm  PASS ten hours with 170 W take 4.9 litres
+farm  PASS and everybody hears it
+farm  PASS meat keeps in the fridge
+farm  PASS out of petrol it stops
+farm  PASS and the fridge with it
+farm  PASS a battery is hung on it
+farm  PASS full after five hours
+farm  PASS two heaters are more than it can give
+farm  PASS looked after with a wrench
+farm  PASS saved with the rest
+farm  PASS taken down it is a thing again
+farm  PASS a generator in a closed house
+farm  PASS the air goes bad within the hour
+farm  PASS who stays dies of it
+farm  PASS outside it warms the house by 17 degrees
+farm  PASS a radio can be listened to
+farm  PASS by day it gives the weather
+farm  PASS and drains
+farm  PASS no line is wider than the panel
+farm  PASS a severe storm is announced the day before
+farm  PASS 12 of 12 forecasts right
+farm  PASS in the evening a voice names a village
+farm  PASS the way there is told: Derya'nın köyü Karabel: sağ üste, 710 m
+farm  PASS spot is on dry ground
+farm  PASS relay is on dry ground
+farm  PASS shore is on dry ground
+farm  PASS the mast stands level, off the road
+farm  PASS and there is water for a plane
+farm  PASS a bag lies where one can walk
+farm  PASS with a valve and a note
+farm  PASS the note leads to the mast
+farm  PASS no tree grows through the hut
+farm  PASS a mast and a hut stand there
+farm  PASS and somebody who came before
+farm  PASS what is missing is told: Verici için gereken: 2 kablo, 5 L benzin, anahtar takımı
+farm  PASS not without it
+farm  PASS mended with all of it
+farm  PASS the island answers
+farm  PASS a plane in 2.8 days
+farm  PASS saved with the rest
+farm  PASS without a fire it does not find him, and can be called again
+farm  PASS a fire on the shore brings it down
+farm  PASS to go or to stay
+farm  PASS who stays gets a crate
+farm  PASS and one more every season
+farm  PASS who leaves is saved, no body stays behind
+farm  PASS for the next one it begins anew
+farm  PASS a mended mast stays mended
+farm  PASS pages of others
+farm  FAILURES=0
+TOPLAM 720 PASS, FAILURES=0

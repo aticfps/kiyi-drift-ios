@@ -6,6 +6,7 @@ const Skills=preload("res://life/skills.gd")
 const Builds=preload("res://life/builds.gd")
 const Stock=preload("res://life/stock.gd")
 const Climate=preload("res://world/climate.gd")
+const Story=preload("res://life/story.gd")
 
 func run(tree:SceneTree):
 	var t0=Time.get_ticks_msec()
@@ -99,6 +100,7 @@ func played(tree:SceneTree):
 	dangers()
 	electricity()
 	exhaust()
+	radio()
 	print("Played farming ",Time.get_ticks_msec()-t0," ms")
 	g.hud=null
 	g.queue_free()
@@ -687,3 +689,127 @@ func exhaust():
 		s.builds.tick(.25,s.here())
 		s.power.hours(.25)
 	t.test(s.builds.warmth(s.here())>8. and s.over=="" and s.power.fumes==0.,"outside it warms the house by %.0f degrees"%s.builds.warmth(s.here()))
+
+# --- The radio and where it leads -------------------------------------------------------
+
+func at_day(when:float):
+	g.climate.jump(when)
+	s.time=when
+
+func words()->String:
+	var out=PackedStringArray()
+	for l in h.life_screen.pages:out.append(l.text)
+	return " ".join(out)
+
+func pass_hours(n:int):
+	for i in n*2:
+		g.climate.advance(.5*s.HOUR)
+		s.time=g.climate.time
+		s.story.hours(.5)
+
+func radio():
+	on_grid(5.5)
+	var y=s.story
+	s.bag=[Items.make("radio",1,{"charge":.5})]
+	h.life_screen.show("bag")
+	t.test(h.life_screen.uses(s.bag[0]).any(func(u):return u[0]=="DİNLE"),"a radio can be listened to")
+	h.life_screen.close()
+	s.start("tune",s.bag[0])
+	by.play(g,3.)
+	t.test(h.life_screen.open=="page" and "Bugün" in words() and "Yarın" in words() and y.state.step==y.SILENT,"by day it gives the weather")
+	t.test(s.bag[0].charge<.5,"and drains")
+	var wide=h.life_screen.panel().size.x-28
+	t.test(h.life_screen.pages.all(func(l):return h.font.get_string_size(l.text,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x<=wide),"no line is wider than the panel")
+	# The forecast is what then happens.
+	var storm=Climate.next_wild(5.5)
+	at_day(floorf(storm)-.6)
+	t.test("FIRTINA" in " ".join(y.forecast()),"a severe storm is announced the day before")
+	var right=0
+	for d in 12:
+		at_day(3.+d*2.6)
+		var text=y.forecast()[1]
+		var wet=false
+		for k in 48:wet=wet or g.climate.sky_at(floorf(s.time)+1.+k/48.)[0]>.12
+		if wet==("yağmur" in text or "kar" in text):right+=1
+	t.test(right==12,"%d of 12 forecasts right"%right)
+	# The voice in the evening.
+	at_day(6.+19./24.)
+	y.listen(s.bag[0])
+	t.test(y.state.step==y.VOICE and "Derya" in words() and y.state.town in words(),"in the evening a voice names a village")
+	t.test(y.state.town in s.goal() and ("km" in s.goal() or " m" in s.goal()),"the way there is told: "+s.goal())
+	for k in ["spot","relay","shore"]:t.test(L.dist(y.state[k])>1.,k+" is on dry ground")
+	t.test(L.slope(y.state.relay).length()<.32 and absf(L.road_at(y.state.relay)[0])>20.,"the mast stands level, off the road")
+	t.test(L.dist(y.float_at())<-4.,"and there is water for a plane")
+	# The village.
+	g.walker.hero.p=y.state.spot
+	g.view_on_foot(0.,true)
+	g.scene.finish()
+	y.look=0.
+	y.tick(.1)
+	t.test(y.state.has("bag") and g.walker.safe(y.state.bag).distance_to(y.state.bag)<.6,"a bag lies where one can walk")
+	var heap=s.piles.filter(func(q):return q.p.distance_to(y.state.bag)<.1)[0].things
+	for i in heap.duplicate():s.take_from(heap,i)
+	t.test(s.has("valve") and s.has("letter"),"with a valve and a note")
+	s.start("letter",s.find("letter"))
+	t.test(y.state.step==y.NOTE and "verici" in s.goal(),"the note leads to the mast")
+	# The mast.
+	s.bag=[Items.make("radio",1,{"charge":.5}),Items.make("valve")]
+	h.life_screen.close()
+	g.walker.hero.p=y.state.relay+Vector2(1.,1.6)
+	g.view_on_foot(0.,true)
+	g.scene.finish()
+	y.look=0.
+	y.tick(.1)
+	t.test(g.scene.solids_near(y.state.relay,12.).all(func(o):return Vector2(o.x,o.y).distance_to(y.state.relay)>o.z+3.),"no tree grows through the hut")
+	g.walker.hero.p=y.state.relay+Vector2(1.,1.6)
+	t.test(y.tower!=null and y.discs(y.state.relay).size()==7,"a mast and a hut stand there")
+	t.test(s.piles.any(func(q):return q.has("who") and q.p.distance_to(y.state.relay)<6.),"and somebody who came before")
+	t.test("kablo" in s.goal() and "benzin" in s.goal() and not "lambası" in s.goal(),"what is missing is told: "+s.goal())
+	y.repair()
+	t.test(not y.state.get("fixed",false),"not without it")
+	s.bag.append_array([Items.make("wire",2),Items.make("wrench"),Items.make("canister",1,{"petrol":7.})])
+	s.offers=s.find_offers()
+	t.test(by.take_offer(g,h,"relay") and y.state.fixed and s.find("canister").petrol<2.1 and not s.has("valve") and not s.has("wire"),"mended with all of it")
+	s.offers=s.find_offers()
+	t.test(by.take_offer(g,h,"call") and y.state.step==y.CALLED and "ada" in words(),"the island answers")
+	var days=y.state.due-s.time
+	t.test(days>2. and days<=3.8,"a plane in %.1f days"%days)
+	var data=bytes_to_var(var_to_bytes(s.pack()))
+	s.unpack(data)
+	t.test(y.state.step==y.CALLED and y.state.due>s.time,"saved with the rest")
+	# Missed without a fire, then met.
+	h.life_screen.close()
+	g.walker.hero.p=y.state.shore
+	s.fires.clear()
+	at_day(y.state.due+.01)
+	pass_hours(5)
+	t.test(y.state.step==y.MAST,"without a fire it does not find him, and can be called again")
+	y.call_out()
+	at_day(y.state.due+.01)
+	s.fires.start(y.state.shore+L.shore_normal(y.state.shore)*3.,2.)
+	s.fires.list[-1].lit=true
+	pass_hours(1)
+	y.look=0.
+	y.tick(.1)
+	t.test(y.state.step==y.LANDED and y.plane!=null,"a fire on the shore brings it down")
+	h.life_screen.close()
+	s.offers=s.find_offers()
+	t.test(s.offers.any(func(o):return o.do=="aboard") and s.offers.any(func(o):return o.do=="stay"),"to go or to stay")
+	data=bytes_to_var(var_to_bytes(s.pack()))
+	y.stay()
+	t.test(s.over=="" and y.state.step==y.STAYED and s.piles.any(func(q):return q.p==y.state.crate and Items.count(q.things,"antibiotic")>0),"who stays gets a crate")
+	var crates=s.piles.size()
+	at_day(y.state.next+.01)
+	pass_hours(1)
+	t.test(s.piles.size()==crates+1,"and one more every season")
+	s.unpack(data)
+	y.aboard()
+	t.test(s.over==y.GONE and not s.piles.any(func(q):return q.has("who") and q.p.distance_to(y.state.shore)<8.),"who leaves is saved, no body stays behind")
+	var town=y.state.town
+	s.create()
+	t.test(s.over=="" and y.state.step==y.SILENT and not y.state.has("relay"),"for the next one it begins anew")
+	# One who dies halfway leaves a mended mast.
+	y.state={"step":y.CALLED,"town":town,"spot":Vector2.ZERO,"relay":Vector2(9,9),"shore":Vector2(5,5),"fixed":true,"letters":[1],"due":3.}
+	s.create()
+	t.test(y.state.step==y.SILENT and y.state.fixed and y.state.relay==Vector2(9,9) and not y.state.has("due"),"a mended mast stays mended")
+	t.test(Story.LETTERS.size()==8 and Story.letter(3).name==Story.LETTERS[3][0],"pages of others")

@@ -81,9 +81,11 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 - Yakın dövüş, az sayıda silah, yorgunluk ve yaralanma.
 - Isırık varsayılanı: kesin ölüm değil, çok kirli bir yara. Yıkanır, kolonya sürülür, gerekirse antibiyotik ister. Oyuncu onaylamadı.
 
-### 9. Derinlik  ← sıradaki
+### 9. Derinlik  ✔ bitti (22 Aralık 2026, telefonda henüz denenmedi)
 
 - Tarım, hayvancılık, jeneratör, telsiz, beceri seviyeleri ve hikâye.
+
+Yol haritasının yazılı maddeleri bitti. Sıradaki iş telefonda denemek ve dengeyi oynayarak ayarlamak; yeni içerik için oyuncuyla yeni bir liste çıkarılmalı.
 
 ## İstek nereye gitti
 
@@ -98,6 +100,7 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 | Araba bulma ve çalıştırma zorluğu | 6 |
 | Av, balık | 7 |
 | Zombiler | 8 |
+| Tarım, hayvan, elektrik, telsiz, hikâye | 9 |
 
 ## Açık kararlar
 

@@ -650,7 +650,7 @@ func yard_at(p:Vector2)->Dictionary:
 		if cells.size()>YARD_MOST:
 			for n in cells:yards[n]={}
 			return {}
-	var out={"cells":cells,"shut":shut}
+	var out={"cells":cells,"shut":shut,"has":seen}
 	for c in cells:yards[c]=out
 	return out
 
@@ -736,6 +736,10 @@ func discs(p:Vector2)->Array:
 
 func touch(k:Vector3i):
 	version+=1
+	stale[k]=true
+
+# Only what lies in it changed: drawn anew, but it stands and closes off as before.
+func redraw(k:Vector3i):
 	stale[k]=true
 
 static func block_of(k:Vector3i)->Vector2i:

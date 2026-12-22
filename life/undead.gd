@@ -366,7 +366,7 @@ func survey(p:Vector2):
 	var entries=game.scene.settlement.entries
 	var own=[]
 	for f in life.fires.list:own.append(Vector3(f.p.x,f.p.y,.38))
-	for o in game.scene.solids_near(p,46.)+own+life.shelters.discs()+life.cars.discs(p)+life.larder.discs():
+	for o in game.scene.solids_near(p,46.)+own+life.shelters.discs()+life.cars.discs(p)+life.larder.discs()+life.story.discs(p):
 		if life.house.replaces(o):continue
 		stop(o)
 		if entries.has(o):walls[Vector2i(floori(o.x),floori(o.y))]=true
@@ -1111,7 +1111,7 @@ func indoors():
 
 # --- What the dead still have on them ---------------------------------------------------
 
-const POCKETS:={"rag":9,"paper":7,"lighter":5,"matches":5,"cologne":2,"painkiller":3,"bandage":3,"chocolate":2,"biscuits":2,"flashlight":2,"knife":2,"bottle":4,"gloves":3,"scarf":3,"beanie":2,"cap":3,"rounds":2,"shells":1,"pistol":.35}
+const POCKETS:={"rag":9,"paper":7,"lighter":5,"matches":5,"cologne":2,"painkiller":3,"bandage":3,"chocolate":2,"biscuits":2,"flashlight":2,"knife":2,"bottle":4,"gloves":3,"scarf":3,"beanie":2,"cap":3,"rounds":2,"shells":1,"pistol":.35,"letter":1.5}
 func body_at(p:Vector2,reach:=1.3):
 	var best=null
 	var floor_=life.house.floor_ if life.house.inside else -1

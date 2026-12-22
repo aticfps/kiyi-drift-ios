@@ -41,6 +41,25 @@ func open_list(things:Array,name:String):
 	list=things
 	reset()
 
+# Something to read: a voice on the radio, a letter.
+var pages=[]
+func open_page(name:String,text:Array):
+	open="page"
+	title=name
+	pages=[]
+	var wide=panel().size.x-34
+	for part in text:
+		var line=""
+		for word in part.split(" "):
+			var longer=word if line=="" else line+" "+word
+			if hud.font.get_string_size(longer,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x>wide:
+				pages.append({"h":19,"text":line})
+				line=word
+			else:line=longer
+		pages.append({"h":19,"text":line})
+		pages.append({"h":9,"text":""})
+	reset()
+
 func show_car(c:Dictionary):
 	var again=open=="car" and is_same(machine,c)
 	open="car"
@@ -130,6 +149,7 @@ func lines()->Array:
 				out.append({"h":26,"head":"SIRADA:  "+life.L.upper(lack) if lack!="" else "YOLA HAZIR"})
 			for r in life.cars.rows(machine):out.append({"h":38,"item":r.token,"text":r.text,"sub":r.sub,"weightless":true,"col":hud.WHITE if not r.acts.is_empty() else FADED,"buttons":r.acts})
 			if out.size()<2:out.append({"h":30,"text":"İşe yarar bir şey kalmamış","col":FADED})
+		"page":out=pages
 		"make":
 			for c in life.crafts():
 				if c.has("head"):
@@ -194,6 +214,9 @@ func worth(i:Dictionary)->String:
 		"seeds":parts.append("şimdi ekilir" if life.farm.in_season(i.about,life.time) else "mevsimi değil")
 		"potato":parts.append("közle, pişir ya da dördünü ek")
 		"wheat":parts.append("un öğüt ya da ek")
+		"radio":parts.append("hava raporu; akşam 18-21 arası canlı yayın")
+		"valve":parts.append("tepedeki vericinin yedeği")
+		"letter":parts.append("okunmamış" if not i.about in life.story.state.letters and i.about>=0 else "")
 		"generator":parts.append("YAP menüsünden kurulur, benzin yakar")
 		"coolbox","heater","bulb","wire":parts.append("jeneratörle çalışır")
 		"hen":parts.append("çitli bir yerde sal")
@@ -227,6 +250,8 @@ func uses(i:Dictionary)->Array:
 	elif d.has("kcal"):out.append(["YE","eat",i])
 	if i.id in ["antibiotic","painkiller","syrup","charcoal"]:out.append(["KULLAN","dose",i])
 	if i.id=="book" and not life.skills.finished(i.about):out.append(["OKU","read",i])
+	if i.id=="radio":out.append(["DİNLE","tune",i])
+	if i.id=="letter":out.append(["OKU","letter",i])
 	if i.id=="hen":out.append(["SAL","release",i])
 	if i.id=="torch" and life.flare<=0.:out.append(["YAK","kindle",null])
 	if i.id=="cologne" and life.body.needy("clean")>=0:out.append(["YARAYA SÜR","clean",null])
@@ -761,6 +786,18 @@ func thing(i:Dictionary,c:Vector2):
 	elif i.id=="heater":
 		hud.box(Rect2(c-Vector2(10,6),Vector2(20,13)),Color("c9c3b2"),2)
 		for k in 3:hud.draw_line(c+Vector2(-7,-3+k*4),c+Vector2(7,-3+k*4),Color("e8662a"),1.8)
+	elif i.id=="radio":
+		hud.box(Rect2(c-Vector2(6,6),Vector2(12,17)),Color("3d4a45"),2)
+		hud.draw_line(c+Vector2(4,-6),c+Vector2(4,-13),ink,1.8)
+		hud.draw_rect(Rect2(c.x-4,c.y-4,8,4),Color("9fd08a"))
+		for k in 3:hud.draw_line(c+Vector2(-3,3+k*2.4),c+Vector2(3,3+k*2.4),Color("8b979c"),1.)
+	elif i.id=="letter":
+		hud.box(Rect2(c-Vector2(7,9),Vector2(14,18)),Color("e9e0c6"),1)
+		for k in 4:hud.draw_line(c+Vector2(-4,-5+k*3.4),c+Vector2(4 if k<3 else 0,-5+k*3.4),Color("7a6f5a"),1.)
+	elif i.id=="valve":
+		hud.box(Rect2(c-Vector2(5,9),Vector2(10,14)),Color(.8,.9,.9,.55),4)
+		hud.draw_line(c+Vector2(0,-5),c+Vector2(0,3),hud.GOLD,2.)
+		hud.draw_rect(Rect2(c.x-5,c.y+5,10,4),Color("5a4636"))
 	elif i.id=="bulb":
 		hud.draw_circle(c+Vector2(0,-3),6.,Color("f2e3a2"),true,-1,true)
 		hud.draw_rect(Rect2(c.x-3,c.y+3,6,6),Color("8a9096"))
@@ -825,7 +862,7 @@ func thing(i:Dictionary,c:Vector2):
 func draw_panel():
 	var r=panel()
 	hud.box(r,Color(.03,.085,.115,.95),14)
-	hud.label(r.position+Vector2(16,27),{"bag":"ÇANTA","body":"VÜCUT","make":"YAP","car":"KAPUT","list":life.L.upper(title)}[open],15,hud.GOLD)
+	hud.label(r.position+Vector2(16,27),{"bag":"ÇANTA","body":"VÜCUT","make":"YAP","car":"KAPUT","list":life.L.upper(title),"page":life.L.upper(title)}[open],15,hud.GOLD)
 	if open=="bag":
 		var kg=Items.stowed(life.bag)
 		hud.label(r.position+Vector2(110,27),"%.1f / %d kg"%[kg,life.room()],12,RED if kg>life.room() else hud.WHITE)
@@ -950,10 +987,11 @@ func draw_end():
 	var a=smoothstep(.6,2.6,life.since)
 	hud.draw_rect(Rect2(Vector2.ZERO,hud.size),Color(.012,.016,.02,.86*a))
 	var m=hud.size*.5
-	hud.label(m+Vector2(0,-70),"ÖLDÜN",46,Color(RED,a),true)
+	var saved=life.over==life.Story.GONE
+	hud.label(m+Vector2(0,-70),"KURTULDUN" if saved else "ÖLDÜN",46,Color(hud.TEAL if saved else RED,a),true)
 	hud.label(m+Vector2(0,-34),life.over,18,Color(hud.GOLD,a),true)
 	hud.label(m+Vector2(0,-6),"%s dayandın"%life.lasted(),14,Color(hud.WHITE,a),true)
-	hud.label(m+Vector2(0,20),"Cesedin ve eşyaların dünyada kaldı",12,Color(1.,1.,1.,.6*a),true)
+	hud.label(m+Vector2(0,20),"Evin ve tarlan bu kıyıda, bir sonraki gelene kaldı" if saved else "Cesedin ve eşyaların dünyada kaldı",12,Color(1.,1.,1.,.6*a),true)
 	if life.since<2.2:return
 	for i in 2:
 		hud.box(end_button(i),hud.GOLD if i==0 else hud.DARK,14)

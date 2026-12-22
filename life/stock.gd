@@ -62,6 +62,7 @@ func clear():
 	mown={}
 	luring=0.
 	owed=0.
+	queue=[]
 	known=[-1,-1]
 	seen=Vector2(1e9,1e9)
 
@@ -106,7 +107,7 @@ func ring(p:Vector2)->Dictionary:
 # Same fenced ground, or close by where there is no fence.
 func beside(a:Vector2,b:Vector2)->bool:
 	var y=ring(a)
-	if not y.is_empty():return Builds.cell_of(b) in y.cells
+	if not y.is_empty():return y.has.has(Builds.cell_of(b))
 	return a.distance_to(b)<16.
 
 # The nearest finished piece of this kind it can walk to.
@@ -127,36 +128,48 @@ static func dark_hour(hour:float)->bool:
 
 # --- By the hour ------------------------------------------------------------------------
 
+# Every quarter of an hour each of them once, a few at a time: thirty at once are felt.
+var queue=[]
+var share_of:=0.
 func hours(h:float):
 	owed+=h
-	if owed<.25:return
+	if owed<.25:
+		serve(maxi(1,ceili(list.size()*h/.2)))
+		return
+	serve(queue.size())
 	h=owed
 	owed=0.
-	var hour=game.climate.hour_of(life.time)
-	var night=dark_hour(hour)
-	for a in list.duplicate():
-		if list.has(a):pass_time(a,h,night)
+	share_of=h
+	queue=list.duplicate()
+	# A long time in one go is not spread.
+	serve(queue.size() if h>.3 else 2)
 	for k in life.builds.pieces:
 		if life.builds.pieces[k].kind=="coop":brood(k,life.builds.pieces[k],h)
 
-func green(p:Vector2)->float:
+func serve(n:int):
+	var night=dark_hour(game.climate.hour_of(life.time))
+	for i in mini(n,queue.size()):
+		var a=queue.pop_back()
+		if list.has(a):pass_time(a,share_of,night)
+
+func green(chill:float)->float:
 	var c=game.climate
-	var chill=L.cold(p)
 	return smoothstep(3.,11.,c.mean_air(life.time)-(chill-c.MIDDLE)/c.DEGREE)*(1.-smoothstep(1.,5.,c.snow_over(chill)))
 
 func pass_time(a:Dictionary,h:float,night:bool):
 	var w=WAY[a.kind]
 	var day=h/24.
 	var yard=ring(a.p)
-	var air=game.climate.air_at(L.cold(a.p))
+	var chill=L.cold(a.p)
+	var air=game.climate.air_at(chill)
 	# What it finds itself, shared with the others on the same ground.
 	var share=1.
 	if not yard.is_empty():
 		var mouths=0.
 		for b in list:
-			if Builds.cell_of(b.p) in yard.cells:mouths+=WAY[b.kind].cells
+			if yard.has.has(Builds.cell_of(b.p)):mouths+=WAY[b.kind].cells
 		share=clampf(yard.cells.size()/maxf(1.,mouths),0.,1.)
-	a.food+=day/w.lasts*(w.grazes*share*green(a.p)-1.)
+	a.food+=day/w.lasts*(w.grazes*share*green(chill)-1.)
 	var bulk=lerpf(.4,1.,a.grow)
 	if a.food<.9:
 		var k=piece(a.p,"feeder",func(q):return q.get("feed",0.)>.01)
@@ -165,9 +178,9 @@ func pass_time(a:Dictionary,h:float,night:bool):
 			var want=minf(q.feed,(1.-maxf(0.,a.food))*w.lasts*w.eats*bulk)
 			q.feed=snappedf(q.feed-want,.001)
 			a.food=maxf(0.,a.food)+want/(w.lasts*w.eats*bulk)
-			life.builds.touch(k)
+			life.builds.redraw(k)
 	a.water-=day/w.thirst*(.6+.6*smoothstep(5.,28.,air))
-	if game.climate.snow_over(L.cold(a.p))>2.:a.water=maxf(a.water,.6)
+	if game.climate.snow_over(chill)>2.:a.water=maxf(a.water,.6)
 	elif yard.is_empty() and L.dist(a.p)<40.:a.water=1.
 	else:a.water+=day/w.thirst*game.weather.rain*2.
 	if a.water<.8:
@@ -177,7 +190,7 @@ func pass_time(a:Dictionary,h:float,night:bool):
 			var want=minf(q.water,(1.-maxf(0.,a.water))*w.thirst*w.drinks*bulk)
 			q.water=snappedf(q.water-want,.01)
 			a.water=maxf(0.,a.water)+want/(w.thirst*w.drinks*bulk)
-			life.builds.touch(k)
+			life.builds.redraw(k)
 	var coop=roost(a) if a.kind==HEN else null
 	var harm=0.
 	if a.food<=0.:harm+=.35
@@ -207,7 +220,7 @@ func pass_time(a:Dictionary,h:float,night:bool):
 				var q=life.builds.pieces[coop]
 				if q.get("eggs",0)<EGGS:
 					q.eggs=q.get("eggs",0)+1
-					life.builds.touch(coop)
+					life.builds.redraw(coop)
 	perils(a,h,night,yard,coop)
 
 func k_dung(p:Vector2):
@@ -255,7 +268,7 @@ func brood(k:Vector3i,q:Dictionary,h:float):
 	var n=life.dice.randi_range(2,3)
 	q.eggs=some-n
 	for i in n:newborn(HEN,p+Vector2.from_angle(i*2.4)*.9,life.dice.randf_range(.88,1.1))
-	life.builds.touch(k)
+	life.builds.redraw(k)
 	tell("%d civciv çıktı"%n,p)
 
 # Wolves, foxes and open gates.
@@ -317,7 +330,7 @@ func step(dt:float):
 		var from=a.p
 		life.wild.go({"solids":a.hard,"list":[a],"kind":a.kind,"bold":0.},a,dt)
 		# No gap in a fence is meant for them.
-		if not a.yard.is_empty() and a.yard.shut and not a.led and not Builds.cell_of(a.p) in a.yard.cells:
+		if not a.yard.is_empty() and a.yard.shut and not a.led and not a.yard.has.has(Builds.cell_of(a.p)):
 			a.p=from
 			a.goal=from
 	chatter-=dt
@@ -640,7 +653,7 @@ func finish(what:String,arg):
 # Whether there is grass to cut here: "" or what is wrong.
 func no_grass(p:Vector2)->String:
 	if not life.home.is_empty() or life.house.inside or L.dist(p)<1.5:return "Otluk yer"
-	if green(p)<.25:return "Ot yok, mevsimi değil"
+	if green(L.cold(p))<.25:return "Ot yok, mevsimi değil"
 	var c=Builds.cell_of(p)
 	if mown.has(c) and life.time-mown[c]<6.:return "Burası biçildi"
 	var s=L.sample(p)

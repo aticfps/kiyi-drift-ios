@@ -1,6 +1,6 @@
 extends Node3D
 # Electricity of one's own: a generator that burns petrol, roars and draws the dead, and
-# what hangs on it - lamps, a fridge, a heater, a battery on charge, the radio mast. They
+# what hangs on it - lamps, a fridge, a heater, a battery or a radio on charge. They
 # stand on the building grid (life/builds.gd); whatever is within REACH of one that runs
 # has current. Run behind closed walls its fumes kill.
 const L=preload("res://world/land.gd")
@@ -10,7 +10,7 @@ const REACH:=16.
 const TANK:=12.
 # What one gives, and what each thing takes, watts.
 const GIVES:=2200.
-const TAKES:={"lamp":60.,"fridge":110.,"heater":1400.,"mast":350.}
+const TAKES:={"lamp":60.,"fridge":110.,"heater":1400.}
 const CHARGER:=120.
 # Litres an hour without load and at full load.
 const IDLE:=.42
@@ -150,7 +150,6 @@ static func thing_of(q:Dictionary)->Array:
 		"fridge":out.append(Items.make("coolbox"))
 		"heater":out.append(Items.make("heater"))
 		"lamp":out.append(Items.make("bulb"))
-		"mast":out.append(Items.make("radio_set"))
 	if q.kind!="generator":out.append(Items.make("wire"))
 	return out
 
@@ -177,6 +176,9 @@ func hours(h:float):
 			var before=c.charge
 			c.charge=minf(1.,snappedf(c.charge+h/5.,.001))
 			if before<1. and c.charge>=1.:tell("Akü doldu",k)
+		# A hand radio is on the cable while he is about.
+		for i in life.bag:
+			if i.id=="radio" and i.charge<1. and life.here().distance_to(Builds.middle(k))<REACH:i.charge=minf(1.,snappedf(i.charge+h*.5,.001))
 		life.sound(Builds.middle(k),MUFFLED if closed(k)>.6 else ROAR)
 		if q.petrol<=0.:halt(k,"Jeneratörün yakıtı bitti")
 		elif q.motor<.3 and life.dice.randf()<h*.1*(1.-q.motor/.3):halt(k,"Jeneratör tekleyip durdu, bakım istiyor")

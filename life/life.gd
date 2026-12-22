@@ -24,6 +24,7 @@ const Skills=preload("res://life/skills.gd")
 const Farm=preload("res://life/farm.gd")
 const Stock=preload("res://life/stock.gd")
 const Power=preload("res://life/power.gd")
+const Story=preload("res://life/story.gd")
 # Real seconds in a game hour.
 const HOUR:=150.
 # Morning of the first day of summer.
@@ -65,6 +66,8 @@ var farm=Farm.new()
 var stock=Stock.new()
 # A generator and what hangs on it.
 var power=Power.new()
+# The radio, and where it leads.
+var story=Story.new()
 # What the hands have learned.
 var skills=Skills.new()
 # Hours left in the torch in hand, 0 without one, and where its flame is.
@@ -121,7 +124,7 @@ func setup(to):
 	house.setup(self)
 	add_child(cars)
 	cars.setup(self)
-	for part in [wild,hunt,angling,larder,undead,farm,stock,power]:
+	for part in [wild,hunt,angling,larder,undead,farm,stock,power,story]:
 		add_child(part)
 		part.setup(self)
 	fight.setup(self)
@@ -227,7 +230,7 @@ func enter(fresh:bool)->Vector2:
 	swimming=false
 	under=0.
 	game.walker.room=house
-	game.walker.extra.assign(builds.discs(at)+cars.discs(at)+larder.discs())
+	game.walker.extra.assign(builds.discs(at)+cars.discs(at)+larder.discs()+story.discs(at))
 	return at
 
 # A world nobody has been in yet.
@@ -247,7 +250,7 @@ func blank():
 	builds.clear()
 	house.clear()
 	cars.clear()
-	for part in [wild,hunt,angling,larder,undead,fight,skills,stock,power]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,fight,skills,stock,power,story]:part.clear()
 	upstairs=-1
 
 func leave():
@@ -263,7 +266,7 @@ func leave():
 	builds.clear()
 	house.clear()
 	cars.leave()
-	for part in [wild,hunt,angling,larder,undead,fight,stock,power]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,fight,stock,power,story]:part.clear()
 	swimming=false
 	game.walker.reach=.5
 	game.walker.swims=false
@@ -290,6 +293,7 @@ func create():
 	works.cuts={}
 	fight.clear()
 	skills.clear()
+	story.fresh()
 	undead.list=[]
 	undead.coming=[]
 	undead.siege_day=-1.
@@ -329,6 +333,19 @@ func die(cause:String):
 	bury()
 	save()
 
+# Leaves this coast alive: the end of a life, but not a death.
+func depart(how:String):
+	if over!="":return
+	over=how
+	since=0.
+	stop()
+	hunt.arm=""
+	haste=1.
+	flare=0.
+	at=game.walker.hero.p
+	bag=[]
+	save()
+
 # How long this one has lasted.
 func lasted()->String:
 	var hours=int((time-began)*24.)
@@ -341,7 +358,7 @@ func pack()->Dictionary:
 	return {"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"home":home,"body":body.pack(),"bag":bag,
 		"fires":fires.list,"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,
-		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"numb":snappedf(numb,.01),"doors":house.doors,"floor":house.floor_ if house.inside else -1}
+		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"story":story.pack(),"numb":snappedf(numb,.01),"doors":house.doors,"floor":house.floor_ if house.inside else -1}
 
 func unpack(from:Dictionary):
 	time=from.time
@@ -373,6 +390,7 @@ func unpack(from:Dictionary):
 	undead.unpack(from.get("undead",{}))
 	fight.killed=from.get("killed",0)
 	skills.unpack(from.get("skills",{}))
+	story.unpack(from.get("story",{}))
 	numb=from.get("numb",0.)
 	upstairs=from.get("floor",-1)
 
@@ -713,6 +731,7 @@ func find_offers()->Array:
 			out.append(offer("drink","İÇ","Pınar","spring"))
 			if has("bottle") or Items.count(bag,"dirty_water")>0 or room_in_bucket():out.append(offer("fill","DOLDUR","Şişe","spring"))
 		else:out.append(offer("pick","TOPLA",Forage.WHAT[f[0]].name,f))
+	out.append_array(story.offers(p))
 	out.append_array(hunt.offers(p))
 	out.append_array(house.offers(p))
 	var hearth=fires.nearest(p,1.9)
@@ -796,7 +815,10 @@ func spark()->String:
 
 # What to do next, for the first days of a life. "" when there is nothing to tell.
 func goal()->String:
-	if time-began>6. or over!="":return ""
+	if over!="":return ""
+	var told=story.goal()
+	if told!="":return told
+	if time-began>6.:return ""
 	if time-began>3.:return "" if not builds.pieces.is_empty() or works.power("axe")<=0. else "YAP: kalıcı bir ev için duvar yeri seç"
 	var knife=works.power("knife")>0.
 	var burning=fires.list.any(func(f):return f.lit and f.p.distance_to(here())<60.)
@@ -912,7 +934,7 @@ func crafts()->Array:
 const WORK:={"frisk":[2.6,"kneel"],"fix":[7.,""],"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
 	"search":[4.,""],"force":[5.,""],"boil":[10.,"kneel"],"tea":[9.,"kneel"],"roast":[7.,"kneel"],"broth":[9.,"kneel"],"boil_salt":[10.,"kneel"],"stew":[11.,"kneel"],"bake":[8.,"kneel"],"water":[2.4,""],"pour":[1.8,""],"grab":[.9,"kneel"],"noose":[1.4,""],"slay":[2.4,"kneel"],"fodder":[2.,""],"pull":[1.5,""],"refuel":[2.6,"kneel"],"cell":[2.4,"kneel"],"eggs":[1.8,"kneel"],"muck":[3.,""],"salt":[5.,"kneel"],
 	"hang":[4.,""],"unhang":[3.,""],"unrack":[4.,""],"empty":[1.6,"kneel"],"unset":[2.,"kneel"],"pluck":[.6,""],"trap":[4.,"kneel"],"dressing":[8.,"kneel"],
-	"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"wash":[3.,"kneel"],"clean":[2.4,""],"wrap":[3.6,""],"tear":[2.4,""]}
+	"tune":[2.6,""],"call":[3.,""],"aboard":[1.6,""],"stay":[1.2,""],"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"wash":[3.,"kneel"],"clean":[2.4,""],"wrap":[3.6,""],"tear":[2.4,""]}
 
 # Starts something. Quick things happen at once.
 func start(what:String,arg=null,text:=""):
@@ -961,6 +983,9 @@ func start(what:String,arg=null,text:=""):
 			return
 		"haul":
 			haul(arg)
+			return
+		"letter":
+			story.read_letter(arg)
 			return
 		"switch","flick":
 			stop()
@@ -1147,6 +1172,10 @@ func finish():
 		"water":farm.water(arg)
 		"pour":farm.pour(arg)
 		"pull","refuel","cell":power.call(what,arg)
+		"tune":story.listen(arg)
+		"call":story.call_out()
+		"aboard":story.aboard()
+		"stay":story.stay()
 		"grab","noose","slay","fodder","eggs","muck":stock.call(what,arg)
 		"broth":
 			Items.take(bag,"bone")
@@ -1731,6 +1760,7 @@ func step(dt:float,stick:Vector2,quick:bool):
 	wild.step(dt)
 	stock.step(dt)
 	power.step(dt)
+	story.tick(dt)
 	undead.step(dt)
 	if over!="":return
 	hunt.step(dt)
@@ -1772,6 +1802,7 @@ func ride(dt:float):
 	wild.step(dt)
 	stock.step(dt)
 	power.step(dt)
+	story.tick(dt)
 	wild.run_over()
 	undead.step(dt)
 	undead.run_over()
@@ -1798,6 +1829,7 @@ func ride(dt:float):
 		hard.append_array(builds.discs(here()))
 		hard.append_array(cars.discs(here(),cars.driving))
 		hard.append_array(larder.discs())
+		hard.append_array(story.discs(here()))
 		game.sim.extra=hard
 	unsaved+=dt
 	if unsaved>=SAVE_EVERY:save()
@@ -1822,6 +1854,7 @@ func feel():
 	cars.show_near(here())
 	game.walker.extra.append_array(cars.discs(here()))
 	game.walker.extra.append_array(larder.discs())
+	game.walker.extra.append_array(story.discs(here()))
 	dry=0. if up_high() else (1. if house.inside else builds.cover_at(here()))
 	var walls=builds.room_at(here())
 	indoors=0. if walls.is_empty() or up_high() else walls.closed*walls.roofed
@@ -1840,6 +1873,7 @@ func live(h:float):
 	stock.hours(h)
 	power.hours(h)
 	if over!="":return
+	story.hours(h)
 	wild.night(h)
 	undead.hours(h)
 	if body.asleep:body.rest(h,bed())

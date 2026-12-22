@@ -5,9 +5,9 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 16 TestFlight’ta aktif.** 22 Aralık 2026 saat 02.28’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #14](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50921564820), `macos-26`, tek deneme. Kaynak `main` dalındaki `d581808`; 1–8. aşamaların hepsi içinde. Build 16'yı tekrar gönderme, sonraki numara 17.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 575 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead` (hepsi ~60 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 720 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
-- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), `YOL_HARITASI.md`. Hepsi aşağıda.
+- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 16'dan sonra main'de, TestFlight'a henüz gönderilmedi:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
@@ -16,7 +16,24 @@
 
 1. **Build 17 (onay gerekir).** Gelince oyuncudan ilk dakikanın "en uzun" değerini tekrar iste. Build 16'da 231 ms idi.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
-3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–8 bitti, sıradaki Güncelleme 9 (derinlik).
+3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–9 bitti; yazılı liste tükendi. Sıradaki iş telefonda denemek, dengeyi oynayarak ayarlamak ve oyuncuyla yeni bir liste çıkarmak.
+
+### Güncelleme 9 — Derinlik
+
+Hepsi yalnız hayatta kalma modunda.
+
+- **Beceriler (`life/skills.gd`):** on dal, on basamak (`STEPS` saat). `JOB` ve `DEED` hangi işin neyi öğrettiğini söyler; yeni iş eklersen buraya da ekle. Kitap dört saatte okunur, altı saatlik iş kadar öğretir ve sonrasını 1,4 kat hızlandırır. Karakterle ölür.
+- **Tarım (`life/farm.gd`):** `CROP` tablosunda sekiz ürün; büyüme sıcaklığa, suya, gübreye ve ota bağlı. Ürün 6–13 günde, güzlük buğday yaklaşık 24 günde olur. Metrekare verimleri benim tahminim.
+- **Yer yapıları (`builds.GROUND`):** tarla, yalak, sandık, korkuluk, kümes, yemlik, jeneratör, lamba, buzdolabı, soba. Hepsi inşa ızgarasındaki `STAND` yerine kurulur. `yard_at` çitle kapalı mı diye bakar.
+- **Hayvanlar (`life/stock.gd`):** koyun ve tavuk. Köy çevresinde başıboş gezerler (`wild.draw_up`), yemle alıştırılır, koyuna ip takılır. Açıkta bırakılan geceleri kurt ve tilkiye gider: denemede üç gecede 30 hayvandan açıkta 10'u kayboldu, çitli yerde hiçbiri.
+- **Elektrik (`life/power.gd`):** 2200 W, menzil 16 m, depo 12 L, saatte 0,42–1,25 L. Lamba 60, buzdolabı 110, soba 1400, şarj 120 W; iki soba fazladır, sustururlar. Lambalar ateşlerle aynı iki ışık yuvasını paylaşır (`lights.near_fires`), yani **aynı anda en yakın iki ışık yeri aydınlatır**. Kapalı yerde `fumes` artar, bir saatte baş döndürür, iki üç saatte öldürür.
+- **Telsiz ve hikâye (`life/story.gd`):** telsiz karakolda, itfaiyede, teknede, nadiren evde bulunur. Hava raporu takvimin kendisinden okunur, hep doğrudur. Akşam 18–21 arası ses gelir ve adımlar başlar: köydeki çanta, tepedeki verici (lamba, 2 kablo, 5 L benzin, anahtar takımı), üç gün sonra 17:00'de kıyıya inen deniz uçağı. Kıyıda ateş yanmıyorsa uçak döner, yeniden çağrılır. **UÇAĞA BİN** hayatı kurtuluşla bitirir; **KAL** her mevsim bir erzak sandığı getirir. Yerler sesin ilk duyulduğu noktadan hesaplanır (`places`, ~0,1–0,2 sn, iş parçacığında) ve kayda girer.
+- **Ölen ne bırakır:** tarla, hayvan, yapılar ve onarılmış verici bir sonrakine kalır; beceriler ve hikâyenin geri kalanı baştan başlar. Bu bir varsayılandır, oyuncu onaylamadı.
+- **Kayıt:** `skills`, `stock`, `story`; parçaların hâli `builds` içinde. Eski kayıtlar açılır.
+- **Testler (`tests/farm.gd`, `PART=farm`):** 145 kontrol; hikâye telsizden uçağa kadar baştan sona denenir (oyuncu yerden yere taşınarak, yürünerek değil).
+- **Ölçüm (masaüstü):** kare p95 2,4–2,6 ms, en uzun 5,0 ms, bellek 88–91 MB, parmak izi 1863876281, değişmedi (sürüş ölçümü, tarla ve hayvan olmadan). 30 hayvan, 58 çit parçası, jeneratör ve altı lambayla hızlandırılmış zamanda bir oyun adımı ortanca 1,3 ms, p99 2,6 ms, en uzun 3,5 ms. İçeriği değişen parçada `builds.touch` yerine `builds.redraw` çağır; `touch` bütün çit ve oda hesabını tazeler. **Telefonda denenmedi.**
+- **Bilinen sınırlar:** hikâyenin bütünü ve tarlayla kışı çıkarmak gerçek süresiyle oynanmadı. Uçağın inişi canlandırılmaz, sesiyle birlikte suda belirir.
+- **Kaynaklar:** ekim ve don [Colorado State](https://extension.colostate.edu/resource/vegetable-planting-guide), [Minnesota](https://extension.umn.edu/planting-and-growing-guides/planting-vegetables-midsummer-fall-harvest); tavuk [Alabama Extension](https://www.aces.edu/wp-content/uploads/2022/09/ANR-2913_FeedingtheLayingHen_080822L-G.pdf); jeneratör [Kärcher PGG 3/1](https://www.kaercher.com/int/professional/outdoor-power-equipment/pgg-3-1-10422070.html), [Yamaha EF2800i](https://global.yamaha-motor.com/business/pp/generator/lineup/120v-60hz/1-3/ef2800i/).
 
 ### Güncelleme 8 — Zombiler
 
