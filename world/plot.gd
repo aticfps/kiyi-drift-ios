@@ -25,12 +25,17 @@ func _init(owner,at:Vector2,angle:float,height=null):
 
 func finish():
 	b.place(start,Vector3.ZERO,Basis(Vector3.UP,-yaw),Vector3(p.x,base,p.y))
+	chunk.take()
 	b.tag=saved
 	b.chill=cold
 
 func hit(x,z,r,high:=1.3):
 	var q=p+Vector2(x,z).rotated(yaw)
 	chunk.low(Vector3(q.x,q.y,r),high)
+
+# What was built since `from` gives way when a car hits it (world/breakage.gd). discs: [x, z, radius].
+func loose(from:int,stuff:String,x,z,discs:Array,high:=1.2,joints:=[]):
+	b.part(from,stuff,Vector3(x,0,z),discs,high,joints)
 
 func box(x,y,z,w,h,d,color,rot=Basis.IDENTITY):
 	b.box(Vector3(x,y,z),Vector3(w,h,d),color,rot)

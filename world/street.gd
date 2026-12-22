@@ -35,7 +35,7 @@ static func populate(chunk,spec,yaw,town,i,j):
 			if clear_span(at,dir,2.02,6.9):
 				var start=b.verts.size()
 				wall(b,rich,rng)
-				place(chunk,at,yaw,start,1.85,.21,10,1.05)
+				place(chunk,at,yaw,start,1.85,.21,-1)
 	if road[1]!=L.PAVING and Identity.of(town).fate in ["silent","orderly"]:
 		b.tag=old
 		return
@@ -67,7 +67,8 @@ static func populate(chunk,spec,yaw,town,i,j):
 	if stop and clear_span(slot,dir,2.25,6.59):
 		var start=b.verts.size()
 		shelter(b)
-		place(chunk,slot,yaw,start,1.82,.39,6)
+		b.part(start,"shelter",Vector3.ZERO,[-1.82,-1.21,-.6,0.,.6,1.21,1.82].map(func(x):return [x,0.,.39]),2.6)
+		place(chunk,slot,yaw,start,1.82,.39,-1)
 		if roll<.74 and clear_span(curb,dir,5.34,4.3):Fleet.park(chunk,curb,yaw,"city",spec.batch.wear)
 	else:
 		if rng.randf()<(.78 if service else .6):
@@ -89,7 +90,7 @@ static func populate(chunk,spec,yaw,town,i,j):
 			if clear_span(bin_at,dir,.94,6.59):
 				var start=b.verts.size()
 				dumpster(b,rng)
-				place(chunk,bin_at,yaw,start,.37,.48,2,1.15)
+				place(chunk,bin_at,yaw,start,.37,.48,-1)
 				chunk.places.append(["bin",bin_at,[Vector3(bin_at.x,bin_at.y,.7)]])
 	b.tag=old
 
@@ -107,10 +108,12 @@ static func clear_span(at,dir,span,minimum):
 		if L.dist(q)<3. or absf(L.road_at(q)[0])<minimum or absf(L.y(q)-y)>.31:return false
 	return true
 
+# steps -1: it is made of parts, which bring discs of their own.
 static func place(chunk,at,yaw,start,half_run,radius,steps,high:=99.):
 	var dir=Vector2.from_angle(yaw)
 	var slope=atan2(L.y(at+dir*half_run)-L.y(at-dir*half_run),half_run*2.)
 	chunk.shadow.place(start,Vector3.ZERO,Basis(Vector3.UP,-yaw)*Basis(Vector3.BACK,slope),L.xyz(at))
+	chunk.take()
 	for k in steps+1:
 		var q=at+dir*lerpf(-half_run,half_run,float(k)/steps)
 		chunk.low(Vector3(q.x,q.y,radius),high)
@@ -181,45 +184,67 @@ static func vehicle(b,rng,service,rich:=.5):
 
 static func dumpster(b,rng):
 	var paint=Color("4d7361") if rng.randf()<.5 else Color("798788")
+	var from=b.verts.size()
 	b.box(Vector3(0,.71,0),Vector3(1.51,1.05,.96),paint)
 	b.box(Vector3(0,1.27,0),Vector3(1.62,.16,1.06),paint*.6)
 	for x in [-.56,.56]:
 		b.box(Vector3(x,.94,0),Vector3(.19,.24,.98),LIGHT)
 		b.box(Vector3(x,.94,0),Vector3(.17,.1,1.),Color("a42e23"))
 		for z in [-.31,.31]:b.box(Vector3(x,.14,z),Vector3(.18,.28,.17),TYRE)
+	b.part(from,"bin",Vector3.ZERO,[[-.37,0.,.48],[0.,0.,.48],[.37,0.,.48]],1.15)
 
 # Front garden wall, 4 m, by the street's wealth: wire mesh or bare block on poor
 # streets, plastered wall with railing in between, dressed stone and hedge on rich ones.
 static func wall(b,rich:=.5,rng:RandomNumberGenerator=null):
 	var pick=rng.randf() if rng else .5
+	var from=b.verts.size()
+	var discs=func(x:float,run:float):
+		var out=[]
+		for k in 3:out.append([x+(k-1)*run*.36,0.,.21])
+		return out
 	if rich<.36 and pick<.5:
 		# Chain-link on steel posts, sagging.
 		for x in [-1.9,-.63,.63,1.9]:b.box(Vector3(x,.7,0),Vector3(.06,1.4,.06),Color("5d6266"))
 		b.box(Vector3(0,.7,0),Vector3(3.8,1.2,.04),Color("4c5356"),Basis(Vector3.BACK,.02))
 		b.box(Vector3(0,1.33,0),Vector3(3.84,.05,.06),Color("8a9091"))
+		b.part(from,"wire",Vector3.ZERO,range(-5,6).map(func(k):return [k*.37,0.,.17]),1.05)
 		b.box(Vector3(0,.12,0),Vector3(3.8,.24,.2),Color("8e8c86"))
 	elif rich<.36:
 		# Unrendered breeze block, courses left unfinished.
 		var block=Color("8e8c86")
-		b.box(Vector3(0,.4,0),Vector3(4.,.8,.2),block)
 		for k in 5:
-			if pick*7.+k*1.3>3.5 and k%2==0:continue
-			b.box(Vector3(-1.6+k*.8,.95,0),Vector3(.78,.3,.2),block*(.92+.03*k))
+			from=b.verts.size()
+			var x=-1.6+k*.8
+			for j in 3:
+				for s in [-1.,1.]:b.box(Vector3(x+s*(.2-.05*(j%2)*s),.133+j*.267,0),Vector3(.4+.1*(j%2)*s,.267,.2),block)
+			if pick*7.+k*1.3<=3.5 or k%2==1:b.box(Vector3(x,.95,0),Vector3(.78,.3,.2),block*(.92+.03*k))
+			b.part(from,"block",Vector3(x,0,0),discs.call(x,.8),1.)
 	elif rich>.68:
 		# Dressed stone with a clipped hedge behind it.
-		b.box(Vector3(0,.4,0),Vector3(4.,.8,.42),Color("b7a68a"))
-		b.box(Vector3(0,.84,0),Vector3(4.1,.1,.5),Color("cdbf9f"))
-		b.tag.x=0.
-		b.box(Vector3(0,1.15,-.45),Vector3(3.9,.95,.6),Color("3f5f32"))
-		b.tag.x=5.
+		for k in 3:
+			from=b.verts.size()
+			var x=(k-1)*1.333
+			b.masonry(Vector3(x,0,0),1.334,.8,.42,Color("b7a68a"))
+			b.box(Vector3(x,.84,0),Vector3(1.367,.1,.5),Color("cdbf9f"))
+			b.part(from,"stone",Vector3(x,0,0),discs.call(x,1.333),.9)
+			from=b.verts.size()
+			b.tag.x=0.
+			b.box(Vector3(x,1.15,-.45),Vector3(1.3,.95,.6),Color("3f5f32"))
+			b.tag.x=5.
+			b.part(from,"hedge",Vector3(x,0,-.45),[[x,-.45,.4]],1.05)
 	else:
-		b.box(Vector3(0,.32,0),Vector3(4.,1.04,.28),Color("b69c83"))
-		b.box(Vector3(0,.84,0),Vector3(4.06,.12,.37),Color("d8c5a3"))
-		for x in [-1.86,1.86]:
-			b.box(Vector3(x,.47,0),Vector3(.38,1.34,.4),Color("917964"))
-			b.box(Vector3(x,1.16,0),Vector3(.47,.12,.49),LIGHT)
-		for x in 11:b.box(Vector3((x-5)*.31,1.06,0),Vector3(.05,.38,.05),TYRE)
-		b.box(Vector3(0,1.25,0),Vector3(3.72,.06,.07),TYRE)
+		for k in 4:
+			from=b.verts.size()
+			var x=-1.5+k
+			b.masonry(Vector3(x,-.2,0),1.,1.04,.28,Color("b69c83"))
+			b.box(Vector3(x,.84,0),Vector3(1.015,.12,.37),Color("d8c5a3"))
+			if k in [0,3]:
+				var end=signf(x)*1.86
+				b.box(Vector3(end,.47,0),Vector3(.38,1.34,.4),Color("917964"))
+				b.box(Vector3(end,1.16,0),Vector3(.47,.12,.49),LIGHT)
+			for i in 3:b.box(Vector3(x+(i-1)*.31,1.06,0),Vector3(.05,.38,.05),TYRE)
+			b.box(Vector3(x,1.25,0),Vector3(.93 if k in [1,2] else .86,.06,.07),TYRE)
+			b.part(from,"block",Vector3(x,0,0),discs.call(x,1.),1.05)
 
 static func shelter(b):
 	var blue=Color("156678")

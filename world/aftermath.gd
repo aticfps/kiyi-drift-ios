@@ -11,12 +11,14 @@ const BLUE=Color("387fa6")
 const MOSS=Color("687549")
 
 func bag(x,z,color,y=0.):
+	var from=b.verts.size()
 	box(x,y+.27,z,.68,.54,.39,color)
 	box(x,y+.55,z,.27,.11,.09,INK)
 	box(x,y+.23,z,.41,.29,.46,color.lightened(.14))
 	box(x,y+.32,z,.41,.04,.47,IVORY)
 	for s in [-.21,.21]:box(x+s,y+.27,z,.055,.55,.41,INK)
-	hit(x,z,.29)
+	if y==0.:loose(from,"bag",x,z,[[x,z,.29]],.55)
+	else:hit(x,z,.29)
 
 func car(x,z,paint,kind="",angle=0.):
 	var van=kind in ["bus","med"]
@@ -112,10 +114,11 @@ func tent(x,z,color,fallen=false):
 	if fallen:hit(x+1.3,z,.7)
 
 func chair(x,z,color):
+	var from=b.verts.size()
 	box(x,.26,z,.55,.54,.075,color)
 	box(x+.28,.09,z,.08,.14,.68,color)
 	for s in [-.25,.25]:box(x-.28,.06,z+s,.62,.07,.07,INK)
-	hit(x,z,.28)
+	loose(from,"bag",x,z,[[x,z,.28]],.5)
 
 func yard(kind):
 	match kind:
@@ -145,18 +148,20 @@ func yard(kind):
 			for i in 9:
 				var x=sin(i*7.2)*3.9
 				var z=.26+i*.52
+				var from=b.verts.size()
 				box(x,.22,z,.86,.44,.65,WOOD,Basis(Vector3.UP,i))
 				box(x,.46,z,.65,.09,.49,[RED,MOSS,GOLD][i%3],Basis(Vector3.UP,i))
-				hit(x,z,.4)
+				loose(from,"crate",x,z,[[x,z,.4]],.5)
 		"wedding":
 			car(0,4.38,IVORY,"bride")
 			for i in 7:
 				var x=cos(i*TAU/7.)*3.94
 				var z=sin(i*TAU/7.)*3.36-1.38
+				var from=b.verts.size()
 				b.rod(Vector3(x,0,z),Vector3(x,.8,z),.86,IVORY,12)
 				box(x,.94,z,.35,.29,.35,RED)
 				for j in 4:box(x+cos(j*PI*.5)*.56,.83,z+sin(j*PI*.5)*.56,.25,.05,.25,IVORY*.69)
-				hit(x,z,.86)
+				loose(from,"seat",x,z,[[x,z,.8]],.9)
 				chair(x+1.14,z+.43,IVORY)
 				chair(x-.64,z-.97,IVORY)
 		"picnic":
@@ -165,9 +170,10 @@ func yard(kind):
 			for i in 5:box(i*.74-2.5,.083,-1,.15,.02,2.65,IVORY)
 			chair(1.45,-1.,GOLD)
 			chair(-2.,1.,BLUE)
+			var from=b.verts.size()
 			box(-3.8,.42,-1.,.82,.84,.59,INK)
 			box(-3.8,.86,-1.,.75,.05,.5,IVORY*.54)
-			hit(-3.8,-1.,.4)
+			loose(from,"crate",-3.8,-1.,[[-3.8,-1.,.4]],.9)
 			box(-3.,2.,-3.5,.56,4.,.54,WOOD)
 			hit(-3.,-3.5,.36)
 			for i in 10:
@@ -179,10 +185,13 @@ func yard(kind):
 				car(2.,-3.63+i*3.47,IVORY,"bus")
 				tent(-3.28,-3.52+i*3.73,MOSS,i==1)
 				var x=-3.+i*6
-				box(x,.58,4.63,3.6,1.16,.58,IVORY)
-				for j in 5:
-					box(x-1.42+j*.71,.86,4.63,.34,.38,.62,RED)
-					hit(x-1.42+j*.71,4.63,.38)
+				# Plastic barriers, empty: they slide.
+				for k in 2:
+					var from=b.verts.size()
+					var at=x-.9+k*1.8
+					box(at,.58,4.63,1.78,1.16,.58,IVORY)
+					for j in 2:box(at-.44+j*.88,.86,4.63,.34,.38,.62,RED)
+					loose(from,"barrier",at,4.63,[[at-.6,4.63,.32],[at,4.63,.32],[at+.6,4.63,.32]],1.16)
 			box(-2.,.51,2.69,1.55,1.02,.82,GOLD)
 			box(-2.,.55,2.69,.96,.64,.85,INK)
 			hit(-2.,2.69,.65)
@@ -285,8 +294,9 @@ static func curb(owner,town,spec,at,angle,roll):
 		var s=new(owner,at,a)
 		s.car(.88,0,BLUE,"boot")
 		s.bag(-2.84,-.42,RED)
+		var from=s.b.verts.size()
 		s.box(-1.91,.36,.43,.74,.72,.76,WOOD)
-		s.hit(-1.91,.43,.39)
+		s.loose(from,"crate",-1.91,.43,[[-1.91,.43,.39]],.7)
 		s.finish()
 		return true
 	if not near or roll>.66:return false
@@ -298,8 +308,9 @@ static func curb(owner,town,spec,at,angle,roll):
 		"siege":
 			for i in 6:
 				var x=i*.84-2.1
+				var from=s.b.verts.size()
 				for j in 3:s.box(x,.18+j*.35,0,.81,.34,.7,WOOD if j%2 else MOSS)
-				s.hit(x,0,.44)
+				s.loose(from,"sandbags",x,0,[[x,0.,.4]],1.05)
 			for x in [-1.5,1.5]:s.box(x,1.39,0,3.12,.22,.26,WOOD,Basis(Vector3.BACK,x*.19))
 		"flood":
 			s.box(0,.03,0,6.,.07,2.8,Color("80644a"))
@@ -326,8 +337,9 @@ static func fuel(owner,town,site,h):
 	s.car(-3.,0,RED,"open")
 	s.car(2.12,0,IVORY,"open")
 	for i in 2:
+		var from=s.b.verts.size()
 		s.box(-.58+i*.57,.18,-1.1,.41,.36,.61,GOLD,Basis(Vector3.UP,i))
-		s.hit(-.58+i*.57,-1.1,.26)
+		s.loose(from,"bag",-.58+i*.57,-1.1,[[-.58+i*.57,-1.1,.26]],.4)
 	s.finish()
 
 static func jam(owner,at,dir,edge):

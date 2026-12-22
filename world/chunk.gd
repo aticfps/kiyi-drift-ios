@@ -22,6 +22,7 @@ const Roads=preload("res://world/roads.gd")
 const Forage=preload("res://life/forage.gd")
 const City=preload("res://world/city.gd")
 const Building=preload("res://world/building.gd")
+const Breakage=preload("res://world/breakage.gd")
 const SIZE:=64.
 # Cells of 4 m where nothing wild may stand: what a survivor built there is older than the
 # plants (life/life.gd). Set while no chunk is being made.
@@ -61,6 +62,16 @@ var views=[]
 # What can be searched: [kind, point, the discs of its walls or sides].
 var places=[]
 var ground={}
+# How many of the breakable things in the shadow batch have their discs already.
+var taken:=0
+
+# Call after placing breakable things: their discs join the solids.
+func take():
+	for i in range(taken,shadow.parts.size()):
+		var o=shadow.parts[i]
+		o.solids=o.solids.map(func(d):return Vector3(d[0].x,d[0].z,d[1]))
+		for s in o.solids:low(s,o.high)
+	taken=shadow.parts.size()
 
 func build(k:Vector2i)->Dictionary:
 	key=k
@@ -77,10 +88,18 @@ func build(k:Vector2i)->Dictionary:
 	Fleet.shore(self)
 	Rural.plant(self,Rural.field(self))
 	scatter()
+	take()
 	left_behind()
+	var stems=[]
+	for i in trees.size():
+		if trees[i][3]<Breakage.SLIM:stems.append([Vector3(trees[i][0].x,trees[i][0].y,0.),i])
+	for stem in stems:
+		for s in solids:
+			if s.x==stem[0].x and s.y==stem[0].y:stem[0]=s
+	stems=stems.filter(func(o):return o[0].z>0.)
 	for spec in props:
 		if spec.kind=="house" and spec.plan!="stop" and not spec.has("build"):places.append([spec.get("label","") if spec.get("label","")!="" else spec.plan,spec.p,spec.solids])
-	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees,"places":places,"rocks":rocks,"tops":tops,"finds":Forage.list(self)}
+	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees,"places":places,"rocks":rocks,"tops":tops,"finds":Forage.list(self),"stems":stems,"parts":shadow.parts.map(func(o):return Breakage.pack(shadow,o))}
 
 # In villages and small towns a car that could run again stands on the verge now and then.
 # Draws no dice of its own, so nothing else in the chunk depends on it.
@@ -913,6 +932,7 @@ func bale(p:Vector2,chill:float):
 	var a=rng.randf_range(0,PI)
 	var dir=Vector3(cos(a),0,sin(a))*.6
 	var c=L.xyz(p,.62)
+	var from=b.verts.size()
 	b.rod(c-dir,c+dir,.65,Color("d4b26a"),10)
 	b.rod(c+dir,c+dir*1.01,.5,Color("b8964e"),10)
-	low(Vector3(p.x,p.y,.7),1.28)
+	b.part(from,"hay",L.xyz(p),[[p.x,p.y,.7]],1.28)

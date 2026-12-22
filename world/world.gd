@@ -17,6 +17,7 @@ var coast=ShaderMaterial.new()
 var mat=ShaderMaterial.new()
 var settlement=preload("res://world/settlement.gd").new()
 var windfall=preload("res://world/windfall.gd").new()
+var breakage=preload("res://world/breakage.gd").new()
 var obstacles:Array[Vector3]=[]
 # Raised when obstacles change near the camera, so the car and the walker look again.
 # Chunks come and go far outside that range during a normal drive.
@@ -45,6 +46,7 @@ func build(parent:Node3D):
 	mat.shader=preload("res://world/objects.gdshader")
 	settlement.init(root,mat)
 	windfall.world=self
+	breakage.world=self
 
 func key_of(p:Vector2)->Vector2i:
 	return Vector2i(floori(p.x/Chunk.SIZE),floori(p.y/Chunk.SIZE))
@@ -200,9 +202,10 @@ func apply(data:Dictionary):
 
 func start(data:Dictionary)->Array:
 	# meshes: the shadow batch's slices, so a tree in them can be taken out later.
-	var entry={"nodes":[],"solids":[],"items":[],"trees":data.trees,"meshes":[],"places":data.places,"rocks":data.rocks,"finds":data.finds,"down":{},"done":false}
+	var entry={"nodes":[],"solids":[],"items":[],"trees":data.trees,"meshes":[],"places":data.places,"rocks":data.rocks,"finds":data.finds,"parts":data.parts,"stems":data.stems,"heaps":{},"down":{},"done":false}
 	chunks[data.key]=entry
 	windfall.patch(data,SLICE)
+	breakage.patch(data,SLICE)
 	var job=[data,0,entry]
 	jobs.append(job)
 	return job
@@ -249,6 +252,8 @@ func advance(job:Array)->bool:
 	tops.merge(data.tops)
 	for item in entry.items:entry.solids.append_array(item.solids)
 	for s in entry.solids:obstacles.append(s)
+	for i in data.wrecked:breakage.fall(data.key,entry,i,true)
+	breakage.learn(data.key,entry)
 	entry.done=true
 	jobs=jobs.filter(func(j):return not is_same(j,job))
 	if distance_to(data.key,center)<NEAR:version+=1
@@ -267,6 +272,7 @@ func unload_all(keys:Array):
 		chunks.erase(k)
 		for n in c.nodes:n.queue_free()
 		items.append_array(c.items)
+		breakage.unlearn(c)
 		for s in c.solids:
 			gone[s]=true
 			broken.erase(s)
@@ -294,14 +300,19 @@ func solids_near(p:Vector2,reach:float)->Array:
 # Folds vertices of the shadow batch into one point, which draws nothing. Positions come
 # first in a surface's vertex buffer, 12 bytes each.
 func collapse(entry:Dictionary,from:int,count:int,point:Vector3):
+	var folded=PackedVector3Array()
+	folded.resize(count)
+	folded.fill(point)
+	unfold(entry,from,folded)
+
+# Puts vertices of the shadow batch where they are told to be.
+func unfold(entry:Dictionary,from:int,verts:PackedVector3Array):
+	var count=verts.size()
 	for j in entry.meshes.size():
 		var a=maxi(from-j*SLICE,0)
 		var b=mini(from+count-j*SLICE,SLICE)
 		if a>=b:continue
-		var folded=PackedVector3Array()
-		folded.resize(b-a)
-		folded.fill(point)
-		entry.meshes[j].surface_update_vertex_region(0,a*12,folded.to_byte_array())
+		entry.meshes[j].surface_update_vertex_region(0,a*12,verts.slice(a+j*SLICE-from,b+j*SLICE-from).to_byte_array())
 
 func add_solids(entry:Dictionary,list:Array):
 	entry.solids.append_array(list)

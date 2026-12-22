@@ -129,7 +129,6 @@ static func yard(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,kind:String
 	var start=b.verts.size()
 	var old=b.tag
 	b.tag=Vector2(5.,0.)
-	var solids=[]
 	# Basketball court, asphalt with faded lines, a hoop at each end.
 	b.box(Vector3(0,.035,-.5),Vector3(12.,.07,9.),Color("4a4d4f"))
 	var line=Color("d8d4c4")*(1.-wear*.5)
@@ -138,20 +137,20 @@ static func yard(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,kind:String
 	b.box(Vector3(0,.08,-.5),Vector3(.08,.02,8.8),line)
 	for s in [-1.,1.]:
 		var x=s*5.2
+		var from=b.verts.size()
 		b.box(Vector3(x,1.6,-.5),Vector3(.12,3.2,.12),Color("3d6f8f"))
 		b.box(Vector3(x-s*.3,3.,-.5),Vector3(.06,1.,1.6),Color("e8e4da")*(1.-wear*.3))
 		b.box(Vector3(x-s*.55,2.85,-.5),Vector3(.4,.04,.4),Color("d9822b"))
-		solids.append(Vector3(x,-.5,.3))
+		b.part(from,"frame",Vector3(x,0,-.5),[[x,-.5,.25]],3.4)
 	# High wire fence on the street side with a gate gap.
 	for x in [-5.4,-3.6,-1.8,1.8,3.6,5.4]:
+		var from=b.verts.size()
 		b.box(Vector3(x,1.,5.6),Vector3(1.8,2.,.04),Color("4c5356"))
 		b.box(Vector3(x+.9,1.,5.6),Vector3(.07,2.1,.07),Color("6a7070"))
-		solids.append(Vector3(x,5.6,.4))
+		b.part(from,"wire",Vector3(x,0,5.6),[[x-.6,5.6,.3],[x,5.6,.3],[x+.6,5.6,.3]],2.)
 	# A school bag dropped on the court.
 	if wear>.4:
 		b.box(Vector3(rng.randf_range(-3.,3.),.15,rng.randf_range(-3.,2.)),Vector3(.35,.3,.2),Color(["c4302b","2e6e9e","e0b13a"][rng.randi_range(0,2)]),Basis(Vector3.UP,rng.randf()*TAU))
 	b.tag=old
 	b.place(start,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
-	for q in solids:
-		var w=p+Vector2(q.x,q.y).rotated(yaw)
-		chunk.solids.append(Vector3(w.x,w.y,q.z))
+	chunk.take()

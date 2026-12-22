@@ -96,6 +96,10 @@ var searched={}
 # Put down on the ground: {"p","things","day"} and for a dead person "who" (outfit), "turn".
 var piles=[]
 var felled={}
+# What a car has broken: fences, walls, bins (world/breakage.gd). Its things are known by
+# their number too; raise STANDING when the chunks set other ones up.
+var wrecked={}
+const STANDING:=1
 # Cells of 4 m kept free of trees and rocks (world/chunk.gd), for what stood there before
 # the plants of the world were drawn anew in update 27.
 var yard={}
@@ -279,6 +283,7 @@ func blank():
 	searched={}
 	piles=[]
 	felled={}
+	wrecked={}
 	yard={}
 	home={}
 	flare=0.
@@ -501,7 +506,7 @@ func lasted()->String:
 func pack()->Dictionary:
 	forage.prune()
 	return {"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"home":home,"body":body.pack(),"bag":bag,
-		"fires":fires.list.filter(func(f):return not f.has("camp")),"folk":folk.pack(),"blaze":blaze.pack(),"events":events.pack(),"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,"yard":yard,"planted":PLANTED,
+		"fires":fires.list.filter(func(f):return not f.has("camp")),"folk":folk.pack(),"blaze":blaze.pack(),"events":events.pack(),"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,"wrecked":wrecked,"standing":STANDING,"yard":yard,"planted":PLANTED,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,"wick":wick,
 		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"creative":creative.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1}
 
@@ -520,6 +525,7 @@ func unpack(from:Dictionary):
 	searched=from.searched
 	piles=from.piles
 	felled=from.felled
+	wrecked=from.get("wrecked",{}) if from.get("standing",0)==STANDING else {}
 	shelters.load_from(from.get("shelters",[]))
 	works.cuts=from.get("cuts",{})
 	works.stripped=from.get("stripped",{})

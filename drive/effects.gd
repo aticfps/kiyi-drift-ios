@@ -109,12 +109,35 @@ func layer(key:String,gain:float,rate:float,delay:=0.):
 
 func tick(dt:float):
 	cooldown=maxf(0.,cooldown-dt)
+	gave=maxf(0.,gave-dt)
 	for i in range(pending.size()-1,-1,-1):
 		var cue=pending[i]
 		cue[3]-=dt
 		if cue[3]<=0.:
 			play_sound(cue[0],cue[1],cue[2])
 			pending.remove_at(i)
+
+# Something broke before the car: what it was made of is what one hears.
+var gave:=0.
+func give_way(kind:String,speed:float):
+	if gave>0.:return
+	gave=.09
+	var weight=clampf(speed/16.,.12,1.)
+	last_event=[]
+	match kind:
+		"wood":
+			layer("wood",.22+.5*weight,randf_range(.95,1.25))
+			layer("snap",.16+.42*weight,randf_range(.85,1.2),.012)
+		"tree":
+			layer("snap",.3+.5*weight,.8)
+			layer("rustle",.3+.4*weight,.8,.1)
+		"iron":
+			layer("panel",.25+.45*weight,1.2)
+			layer("grind",.1+.2*weight,1.25,.05)
+		"stone":
+			layer("knap",.3+.5*weight,.62)
+			layer("thud",.4+.55*weight,.8,.03)
+		_:layer("rustle",.25+.5*weight,.85)
 
 func collide(speed:float,across:float,kind:String):
 	# The normal component drives the thump, the tangential component drives the scrape.

@@ -367,7 +367,7 @@ static func kerb(chunk,town:Dictionary,o:Dictionary,spec:Dictionary,p:Vector2,ya
 			b.tag=Vector2(5.,0.)
 			var start=b.verts.size()
 			Street.dumpster(b,rng)
-			Street.place(chunk,bin_at,yaw,start,.37,.48,2,1.15)
+			Street.place(chunk,bin_at,yaw,start,.37,.48,-1)
 			chunk.places.append(["bin",bin_at,[Vector3(bin_at.x,bin_at.y,.7)]])
 	b.tag=old
 

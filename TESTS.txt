@@ -950,7 +950,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 202 ms
+map    PASS a sheet of coast is drawn the same twice, 269 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.016
 map    PASS and roads are on it
@@ -968,8 +968,8 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 70 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 46 squares
-map    PASS far from a tower, less at night: 260, 62, 28 m
+map    PASS a new survivor knows nothing but the place he woke at: 18 squares
+map    PASS far from a tower, less at night: 260, 37, 22 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1329,7 +1329,7 @@ creative PASS down to the last one
 creative PASS coupe comes ready to drive
 creative PASS pickup comes ready to drive
 creative PASS van comes ready to drive
-creative PASS or with parts missing: Akü yok
+creative PASS or with parts missing: Akü marşa yetmez
 creative PASS the one beside him
 creative PASS is mended and filled
 creative PASS he gets in
@@ -1351,7 +1351,7 @@ creative PASS Tavuk stands before him
 creative PASS Ayı stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 5 after him
+creative PASS until he shows himself: 1 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
@@ -1380,20 +1380,20 @@ creative PASS grass burns
 creative PASS field: YAZIÇAY OVASI, 0 m, found in 0 ms
 creative PASS camp: DEĞİRMENTEPE ORMANI, 2134 m, found in 0 ms
 creative PASS village: KARABEL, 1101 m, found in 0 ms
-creative PASS town: CEVİZÇAY, 2224 m, found in 9 ms
-creative PASS big: PINARDERE, 4310 m, found in 44 ms
-creative PASS city: YILDIZŞEHİR, 6970 m, found in 219 ms
+creative PASS town: CEVİZÇAY, 2224 m, found in 34 ms
+creative PASS big: PINARDERE, 4310 m, found in 55 ms
+creative PASS city: YILDIZŞEHİR, 6970 m, found in 231 ms
 creative PASS road: YAZIÇAY ORMANI, 516 m, found in 0 ms
-creative PASS bridge: KARABEL SAHİLİ, 704 m, found in 1 ms
+creative PASS bridge: KARABEL SAHİLİ, 704 m, found in 0 ms
 creative PASS river: YAZIÇAY ORMANI, 225 m, found in 0 ms
 creative PASS lake: YAZIÇAY SAHİLİ, 315 m, found in 0 ms
-creative PASS kıyı: YAZIÇAY SAHİLİ, 420 m, found in 18 ms
-creative PASS orman: YAZIÇAY, 210 m, found in 2 ms
-creative PASS dağ: YAZIÇAY DAĞLARI, 630 m, found in 25 ms
-creative PASS yayla: KIZILSU YAYLASI, 1190 m, found in 97 ms
-creative PASS bataklık: YAZIÇAY BATAKLIĞI, 210 m, found in 1 ms
-creative PASS bozkır: YAZIÇAY BOZKIRI, 350 m, found in 8 ms
-creative PASS ova: YAZIÇAY OVASI, 210 m, found in 0 ms
+creative PASS kıyı: YAZIÇAY SAHİLİ, 420 m, found in 17 ms
+creative PASS orman: YAZIÇAY, 210 m, found in 1 ms
+creative PASS dağ: YAZIÇAY DAĞLARI, 630 m, found in 17 ms
+creative PASS yayla: KIZILSU YAYLASI, 1190 m, found in 83 ms
+creative PASS bataklık: YAZIÇAY BATAKLIĞI, 210 m, found in 2 ms
+creative PASS bozkır: YAZIÇAY BOZKIRI, 350 m, found in 9 ms
+creative PASS ova: YAZIÇAY OVASI, 210 m, found in 1 ms
 creative PASS a pin on the map can be gone to
 creative PASS and he is there
 creative PASS a house is near
@@ -1425,3 +1425,47 @@ creative PASS starting it over asks first
 creative PASS then all is new
 creative PASS the free drive is as before
 creative PASS and the survivor waits
+breakage PASS a picket fence hardly slows a car
+breakage PASS a block wall gives way and takes speed: 0.64 of it left
+breakage PASS at a crawl the wall holds
+breakage PASS a heavy van breaks what a light car does not
+breakage PASS the harder the thing, the more the car suffers
+breakage PASS knocks add up
+breakage PASS scraping along a fence does not break it
+breakage PASS a car can lean on a picket until it gives
+breakage PASS a part moves with what it is built in
+breakage PASS it is kept upright and unturned, around its foot
+breakage PASS what is cut off takes its mark along
+breakage PASS there is a picket to be found
+breakage PASS its discs can give way
+breakage PASS the picket breaks
+breakage PASS and is no longer in the way
+breakage PASS its pieces lie on the ground
+breakage PASS flat, not in the air: 0.17 m
+breakage PASS a chunk takes its entries along
+breakage PASS the chunk no longer draws it
+breakage PASS it still lies there when the chunk returns
+breakage PASS in the same place
+breakage PASS ARACI TOPARLA puts it up again
+breakage PASS there is a rail to be found
+breakage PASS its discs can give way
+breakage PASS the rail breaks
+breakage PASS and is no longer in the way
+breakage PASS its pieces lie on the ground
+breakage PASS flat, not in the air: 0.35 m
+breakage PASS a chunk takes its entries along
+breakage PASS the chunk no longer draws it
+breakage PASS it still lies there when the chunk returns
+breakage PASS in the same place
+breakage PASS ARACI TOPARLA puts it up again
+breakage PASS a bin or a bale stands somewhere
+breakage PASS what is heavy is shoved and stays an obstacle
+breakage PASS by 0.7 m
+breakage PASS and can be shoved again
+breakage PASS young trees can be run down
+breakage PASS the taller the tree, the more it takes: 3.5 and 12.8 m/s
+breakage PASS a grown tree stands
+breakage PASS it comes down as a storm would bring it down
+breakage PASS its thin stem does not stop the car
+breakage PASS survival has broken things of its own
+breakage PASS they are saved

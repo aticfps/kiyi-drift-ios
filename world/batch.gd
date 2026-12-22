@@ -13,6 +13,16 @@ var uvs:=PackedVector2Array()
 var chill:=0.
 var uv2s:=PackedVector2Array()
 
+# Things in here that can be broken off (world/breakage.gd): first corner, how many, foot,
+# how it is turned, what it is made of, the discs that stand for it and how high they are.
+var parts:=[]
+# Everything added since `from` is one such thing. discs: [x, z, radius] around the origin
+# of the frame it is built in, foot likewise. joints: corners at which a new piece begins, if
+# it is not all boxes.
+func part(from:int,stuff:String,foot:Vector3,discs:Array,high:=1.2,joints:=[]):
+	if verts.size()<=from:return
+	parts.append({"from":from,"count":verts.size()-from,"at":foot,"basis":Basis.IDENTITY,"stuff":stuff,"high":high,"joints":joints.map(func(j):return j-from),"solids":discs.map(func(d):return [Vector3(d[0],foot.y,d[1]),d[2]])})
+
 func tri(a:Vector3,b:Vector3,c:Vector3,col:Color):
 	var n=(b-a).cross(c-a).normalized()
 	var color=col*tint
@@ -39,6 +49,15 @@ func box(p:Vector3,s:Vector3,c:Color,rot:=Basis.IDENTITY):
 	quad(p+a-b-d,p-a-b-d,p-a+b-d,p+a+b-d,c)
 	quad(p+a-b+d,p+a-b-d,p+a+b-d,p+a+b+d,c)
 	quad(p-a-b-d,p-a-b+d,p-a+b+d,p-a+b-d,c)
+
+# A stretch of wall in courses, two stones each, so that a car leaves a heap of them.
+func masonry(c:Vector3,run:float,h:float,thick:float,color:Color,turn:=Basis.IDENTITY):
+	var rows=maxi(2,roundi(h/.45))
+	for j in rows:
+		var split=.12*run*(1. if j%2 else -1.)
+		for s in [-1.,1.]:
+			var w=run*.5+s*split
+			box(c+Vector3(0,(j+.5)*h/rows,0)+turn*Vector3(s*(run-w)*.5,0,0),Vector3(w,h/rows,thick),color,turn)
 
 func rod(a:Vector3,b:Vector3,r:float,c:Color,n:=8,r2:=-1.0,cap:=true):
 	var u=(b-a).normalized()
@@ -101,9 +120,16 @@ func cut(from:int):
 	colors.resize(from)
 	uvs.resize(from)
 	uv2s.resize(from)
+	while not parts.is_empty() and parts.back().from>=from:parts.pop_back()
 
 # Rotate and move everything added since `from` about `pivot` (a local build frame).
 func place(from:int,pivot:Vector3,basis:Basis,at:Vector3):
 	for i in range(from,verts.size()):
 		verts[i]=basis*(verts[i]-pivot)+at
 		normals[i]=basis*normals[i]
+	for k in range(parts.size()-1,-1,-1):
+		var o=parts[k]
+		if o.from<from:break
+		o.at=basis*(o.at-pivot)+at
+		o.basis=basis*o.basis
+		for d in o.solids:d[0]=basis*(d[0]-pivot)+at

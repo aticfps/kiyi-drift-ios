@@ -1,0 +1,233 @@
+extends RefCounted
+# Checks of what gives way before a car (PART=breakage): world/breakage.gd and the part of
+# drive/handling.gd that goes through things.
+const L=preload("res://world/land.gd")
+const Batch=preload("res://world/batch.gd")
+const Breakage=preload("res://world/breakage.gd")
+const Handling=preload("res://drive/handling.gd")
+const FILE:="user://check_breakage.save"
+var t
+var g
+var s
+
+func _init(to):
+	t=to
+
+# A car of this kind meets one thing of this stuff. Returns [share of the speed left, broken,
+# damage].
+func meet(stuff:String,speed:float,make:="coupe",angle:=0.,times:=1)->Array:
+	var kind=Breakage.STUFF[stuff]
+	var from=flat
+	var dir=Vector2.UP
+	var car=Handling.new()
+	car.make(make)
+	var o=from+dir*(car.body.y+.4)
+	var disc=Vector3(o.x,o.y,.3)
+	car.surfaces=[disc]
+	car.frail={disc:[kind.need,kind.mass,"part",Vector2i.ZERO,0,[disc]]}
+	var broken=false
+	var left=speed
+	for n in times:
+		car.reset(from,Vector2.UP.angle_to(dir)+angle)
+		car.v=dir*speed
+		for i in 60:
+			var before=maxf(.01,car.v.dot(dir))
+			car.step(1./120.,0.,0.,false)
+			if not car.broke.is_empty():broken=true
+			if broken or car.hit>0.:
+				left=car.v.dot(dir)/before
+				break
+		if broken:break
+	return [left,broken,car.damage]
+
+var flat:=Vector2.ZERO
+
+func run(tree:SceneTree):
+	flat=L.find(Vector2(2212,-1549),20.,90,func(q):return absf(L.road_at(q)[0])>20. and L.slope(q).length()<.05 and L.dist(q)>40.)
+	forces()
+	marks()
+	g=load("res://coast.tscn").instantiate()
+	tree.root.add_child(g)
+	g.set_physics_process(false)
+	g.set_process(false)
+	await tree.process_frame
+	for name in [FILE,FILE+".old"]:DirAccess.remove_absolute(name)
+	g.life.file=FILE
+	g.on_action("free")
+	s=g.scene
+	world_tests()
+	trees()
+	saving()
+	g.hud=null
+	g.queue_free()
+	await tree.process_frame
+
+func forces():
+	var through=meet("picket",10.)
+	t.test(through[1] and through[0]>.95 and through[2]<.02,"a picket fence hardly slows a car")
+	var wall=meet("block",10.)
+	t.test(wall[1] and wall[0]<.76 and wall[0]>.2,"a block wall gives way and takes speed: %.2f of it left"%wall[0])
+	var crawl=meet("block",4.)
+	t.test(not crawl[1] and crawl[0]<.1,"at a crawl the wall holds")
+	t.test(meet("block",5.3,"van")[1] and not meet("block",5.3,"coupe")[1],"a heavy van breaks what a light car does not")
+	var slow=meet("stone",12.)[2]
+	t.test(slow>0. and meet("stone",24.)[2]>=slow and meet("picket",24.)[2]<slow,"the harder the thing, the more the car suffers")
+	t.test(not meet("rail",2.)[1] and meet("rail",2.,"coupe",0.,3)[1],"knocks add up")
+	# Along the fence, not into it.
+	var car=Handling.new()
+	var o=flat+Vector2(car.body.x+.34,-1.)
+	var disc=Vector3(o.x,o.y,.3)
+	car.surfaces=[disc]
+	car.frail={disc:[2.2,26.,"part",Vector2i.ZERO,0,[disc]]}
+	car.reset(flat,0.)
+	car.v=Vector2(.8,-9.)
+	var broke=false
+	for i in 100:
+		car.step(1./120.,0.,0.,false)
+		broke=broke or not car.broke.is_empty()
+	t.test(not broke,"scraping along a fence does not break it")
+	# Pushing from a standstill.
+	car=Handling.new()
+	car.reset(flat,0.)
+	car.surfaces=[Vector3(flat.x,flat.y-2.7,.3)]
+	car.frail={car.surfaces[0]:[.8,9.,"part",Vector2i.ZERO,0,[car.surfaces[0]]]}
+	for i in 360:
+		car.step(1./120.,1.,0.,false)
+		if not car.broke.is_empty():broke=true
+	t.test(broke,"a car can lean on a picket until it gives")
+
+func marks():
+	var b=Batch.new()
+	b.box(Vector3(9,0,0),Vector3.ONE,Color.RED)
+	var from=b.verts.size()
+	b.box(Vector3(1,.5,0),Vector3(1,1,.1),Color.RED)
+	b.part(from,"picket",Vector3(1,0,0),[[1.,0.,.3]])
+	b.place(0,Vector3.ZERO,Basis(Vector3.UP,PI*.5),Vector3(10,2,20))
+	var part=b.parts[0]
+	t.test(part.at.distance_to(Vector3(10,2,19))<.001 and part.solids[0][0].distance_to(Vector3(10,2,19))<.001,"a part moves with what it is built in")
+	part.solids=[]
+	var kept=Breakage.pack(b,part)
+	t.test(kept.count==36 and Array(kept.verts).all(func(v):return absf(v.x)<.51 and absf(v.z)<.06 and v.y>-.01 and v.y<1.01),"it is kept upright and unturned, around its foot")
+	b.cut(from)
+	t.test(b.parts.is_empty(),"what is cut off takes its mark along")
+
+# The nearest standing thing of this stuff that has room before it: [key, entry, number, direction].
+func seek(stuffs:Array)->Array:
+	var towns=[]
+	for i in range(-3,4):
+		for j in range(-3,4):
+			var n=L.node(i,j)
+			if not n.is_empty() and n.size>0:towns.append(n.p)
+	towns.sort_custom(func(a,b):return a.length()<b.length())
+	for p in towns:
+		t.teleport(g,p)
+		for k in s.chunks:
+			var e=s.chunks[k]
+			for i in e.parts.size():
+				var part=e.parts[i]
+				if not part.stuff in stuffs or part.solids.size()<2 or s.breakage.wrecks.get(k,{}).has(i):continue
+				var q=Vector2(part.at.x,part.at.z)
+				if L.slope(q).length()>.15 or s.distance_to(k,p)>90.:continue
+				var about=s.solids_near(q,9.)
+				for a in 24:
+					var d=Vector2.from_angle(a*TAU/24.)
+					var clear=L.dist(q-d*7.)>4.
+					# Across the fence, not along it.
+					var line=Vector2(part.solids.back().x-part.solids[0].x,part.solids.back().y-part.solids[0].y)
+					if line.length()>.2 and absf(line.normalized().cross(d))<.7:clear=false
+					for o in about:
+						var rel=Vector2(o.x,o.y)-(q-d*3.)
+						if not s.breakage.frail.has(o) and absf(rel.cross(d))<o.z+1.2 and rel.dot(d)>-6. and rel.dot(d)<3.6+o.z:
+							clear=false
+							break
+					if clear:return [k,e,i,d]
+	return []
+
+func drive_at(q:Vector2,d:Vector2,speed:float,frames:=200):
+	g.sim.reset(q-d*7.,Vector2.UP.angle_to(d))
+	g.sim.v=d*speed
+	g.aim=L.xyz(q)
+	for i in frames:g._physics_process(1./120.)
+
+func world_tests():
+	var tops=0
+	for stuff in ["picket","rail"]:
+		var found=seek([stuff])
+		t.test(not found.is_empty(),"there is a %s to be found"%stuff)
+		if found.is_empty():continue
+		var part=found[1].parts[found[2]]
+		var q=Vector2(part.at.x,part.at.z)
+		t.test(part.solids.all(func(o):return s.breakage.frail.has(o)),"its discs can give way")
+		drive_at(q,found[3],12.)
+		t.test(s.breakage.wrecks.get(found[0],{}).has(found[2]),"the %s breaks"%stuff)
+		if not s.breakage.wrecks.get(found[0],{}).has(found[2]):
+			print(part.at," ",part.solids," ",g.sim.p," ",g.sim.v," ",found[3]," ",s.breakage.wrecks," ",g.paused," ",g.hud.mode)
+			continue
+		t.test(part.solids.all(func(o):return s.broken.has(o) and not s.obstacles.has(o)),"and is no longer in the way")
+		t.test(found[1].heaps.has(found[2]) and s.breakage.moving.is_empty(),"its pieces lie on the ground")
+		var node=found[1].heaps.get(found[2])
+		if node!=null:
+			var box=node.mesh.get_aabb()
+			t.test(box.size.y<.9 and box.position.y>-.4,"flat, not in the air: %.2f m"%box.size.y)
+		# Away and back.
+		var before=s.breakage.wrecks[found[0]][found[2]].duplicate()
+		s.unload(found[0])
+		t.test(part.solids.all(func(o):return not s.breakage.frail.has(o)),"a chunk takes its entries along")
+		var data=s.generate(found[0])
+		s.apply(data)
+		var verts=data.pieces[part.from/s.SLICE][0][Mesh.ARRAY_VERTEX]
+		t.test(verts[part.from%s.SLICE].distance_to(part.at)<.01,"the chunk no longer draws it")
+		var again=s.chunks[found[0]]
+		t.test(again.heaps.has(found[2]) and s.breakage.wrecks[found[0]][found[2]]==before and part.solids.all(func(o):return not s.obstacles.has(o)),"it still lies there when the chunk returns")
+		if node!=null and again.heaps.has(found[2]):t.test(again.heaps[found[2]].position.is_equal_approx(part.at),"in the same place")
+		s.breakage.use({})
+		t.test(s.breakage.wrecks.is_empty() and part.solids.all(func(o):return s.obstacles.has(o)) and again.heaps.is_empty(),"ARACI TOPARLA puts it up again")
+	# Something heavy is pushed along and stays in the way.
+	var bin=seek(["bin","hay"])
+	t.test(not bin.is_empty(),"a bin or a bale stands somewhere")
+	if bin.is_empty():return
+	var part=bin[1].parts[bin[2]]
+	var at=Vector2(part.at.x,part.at.z)
+	var first=s.breakage.strike(part.solids[0],bin[3],6.)
+	for i in 240:s.breakage.tick(1./120.)
+	var lies=s.breakage.frail.keys().filter(func(o):return s.breakage.frail[o][3]==bin[0] and s.breakage.frail[o][4]==bin[2] and s.breakage.frail[o][2]=="part")
+	t.test(first!="" and lies.size()==part.solids.size() and lies.all(func(o):return s.obstacles.has(o)),"what is heavy is shoved and stays an obstacle")
+	var gone=Vector2(lies[0].x,lies[0].y).distance_to(Vector2(part.solids[0].x,part.solids[0].y))
+	t.test(gone>.2 and gone<3.,"by %.1f m"%gone)
+	s.breakage.strike(lies[0],bin[3],6.)
+	for i in 240:s.breakage.tick(1./120.)
+	var later=s.breakage.frail.keys().filter(func(o):return s.breakage.frail[o][3]==bin[0] and s.breakage.frail[o][4]==bin[2] and s.breakage.frail[o][2]=="part")
+	t.test(later.size()==lies.size() and Vector2(later[0].x,later[0].y).distance_to(at)>gone and not s.obstacles.has(lies[0]),"and can be shoved again")
+
+func trees():
+	var wood=L.find(Vector2(900,400),30.,90,func(q):return L.sample(q)[3]>.6 and L.slope(q).length()<.12 and L.dist(q)>60. and absf(L.road_at(q)[0])>12.)
+	t.teleport(g,wood)
+	var small=[]
+	var large=[]
+	for o in s.breakage.frail:
+		var row=s.breakage.frail[o]
+		if row[2]!="tree":continue
+		var tree=s.chunks[row[3]].trees[row[4]]
+		if tree[3]<4. and small.is_empty():small=[o,row,tree]
+		if tree[3]>6. and large.is_empty():large=[o,row,tree]
+	t.test(not small.is_empty() and not large.is_empty(),"young trees can be run down")
+	if small.is_empty() or large.is_empty():return
+	t.test(small[1][0]<6. and large[1][0]>11.,"the taller the tree, the more it takes: %.1f and %.1f m/s"%[small[1][0],large[1][0]])
+	var tall=0
+	for k in s.chunks:
+		for tree in s.chunks[k].trees:
+			if tree[3]>Breakage.SLIM and s.breakage.frail.has(Vector3(tree[0].x,tree[0].y,.3)):tall+=1
+	t.test(tall==0,"a grown tree stands")
+	var key=small[1][3]
+	t.test(s.breakage.strike(small[0],Vector2.RIGHT,8.)=="tree" and s.windfall.felled[key].has(small[1][4]) and s.chunks[key].down.has(small[1][4]),"it comes down as a storm would bring it down")
+	for i in 400:s.windfall.tick(1./60.,g.climate,Vector2.ZERO,Vector2.ZERO,[])
+	var stem=s.chunks[key].down[small[1][4]].solids
+	t.test(stem.all(func(o):return s.breakage.frail.has(o)),"its thin stem does not stop the car")
+
+func saving():
+	g.on_action("life")
+	t.test(is_same(s.breakage.wrecks,g.life.wrecked),"survival has broken things of its own")
+	g.life.wrecked[Vector2i(3,4)]={2:[1.,5.,9.]}
+	var packed=g.life.pack()
+	t.test(packed.get("wrecked",{}).has(Vector2i(3,4)) and packed.get("standing",0)==g.life.STANDING,"they are saved")
+	for name in [FILE,FILE+".old"]:DirAccess.remove_absolute(name)

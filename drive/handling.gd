@@ -27,6 +27,11 @@ var lamps:=[1.,1.]
 var tails:=[1.,1.]
 var lamp_bend:=[0.,0.]
 var smashed:=[]
+# What gives way when it is hit (world/breakage.gd): disc -> [speed needed by a car of a ton,
+# mass, ..., all discs of the same thing]. Listed in `broke` as [disc, direction, speed].
+var frail:={}
+var broke:=[]
+var passed:={}
 var struck:=Vector3.ZERO
 # Snow lying per band of cold, cm (world/climate.gd). Empty means none.
 var snow:=PackedFloat32Array()
@@ -460,6 +465,8 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		v-=n*minf(0.,v.dot(n))*1.08
 	struck=Vector3.ZERO
 	smashed=[]
+	broke.clear()
+	passed.clear()
 	for obj in (close_solids() if extra.is_empty() else close_solids()+extra):
 		var reach=obj.z+body.y+CORNER
 		if abs(obj.x-p.x)>reach or abs(obj.y-p.y)>reach:continue
@@ -484,6 +491,27 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 		var arm=core-p-normal*CORNER
 		var lever=arm.cross(normal)
 		var impact=maxf(-v.dot(normal)-turn*lever,0.)
+		var weak=frail.get(obj)
+		if weak!=null:
+			if passed.has(obj):continue
+			var held=weak[0]*sqrt(1000./kg)
+			if impact>held or (weak[0]<=.12 and gas>.2):
+				# It breaks: that costs the work of breaking it, and it is carried along.
+				var left=sqrt(maxf(0.,impact*impact-held*held))*kg/(kg+weak[1])
+				var lost=(impact-left)/(1.+lever*lever*.52)
+				for s in weak[5]:passed[s]=true
+				broke.append([obj,(v.normalized()*.7-normal*.5).normalized(),impact])
+				if lost+impact*.05>hit:
+					hit=lost+impact*.05
+					struck=obj
+					point=arm.rotated(-yaw)
+					inward=normal.rotated(-yaw)
+				v+=normal*lost
+				turn=clampf(turn+lever*lost*.52,-4.,4.)
+				continue
+			# It holds, but the next knock finds it weaker; leaning on it does the rest.
+			if impact>.8:weak[0]*=1.-.55*pow(impact/held,2.)
+			elif gas>.2 and weak[0]<4.4:weak[0]=maxf(.1,weak[0]-dt*9.*gas)
 		if impact>hit:
 			struck=obj
 			point=arm.rotated(-yaw)

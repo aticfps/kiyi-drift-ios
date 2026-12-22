@@ -41,20 +41,27 @@ func post(x,z,h):
 	box(x,h*.5-.12,z,.16,h+.24,.16,WOOD)
 	hit(x,z,.15)
 
+# Each post goes with the rails that lead on from it.
 func rail(a:Vector2,c:Vector2):
 	var span=a.distance_to(c)
 	var count=ceili(span/2.2)
 	for i in count+1:
 		var q=a.lerp(c,float(i)/count)
-		post(q.x,q.y,r.randf_range(1.08,1.31))
-		if i==count:continue
-		var v=a.lerp(c,float(i+1)/count)
-		for h in [.42,.92]:
-			if h>.8 and r.randf()<.15:continue
-			b.rod(Vector3(q.x,h,q.y),Vector3(v.x,h-.08,v.y),.075,BOARD,4)
-		for j in range(1,4):
-			var w=q.lerp(v,j*.25)
-			hit(w.x,w.y,.18)
+		var from=b.verts.size()
+		var h=r.randf_range(1.08,1.31)
+		box(q.x,h*.5-.12,q.y,.16,h+.24,.16,WOOD)
+		var discs=[[q.x,q.y,.15]]
+		var joints=[from]
+		if i<count:
+			var v=a.lerp(c,float(i+1)/count)
+			for y in [.42,.92]:
+				if y>.8 and r.randf()<.15:continue
+				joints.append(b.verts.size())
+				b.rod(Vector3(q.x,y,q.y),Vector3(v.x,y-.08,v.y),.075,BOARD,4)
+			for j in range(1,4):
+				var w=q.lerp(v,j*.25)
+				discs.append([w.x,w.y,.18])
+		loose(from,"rail",q.x,q.y,discs,1.1,joints)
 
 # Ridged metal roof with mismatched salvaged panels.
 func sheet(x,y,z,w,d,tilt,col):
@@ -67,9 +74,10 @@ func sheet(x,y,z,w,d,tilt,col):
 		for s in [-1,0,1]:box(u+s*w/(3*n),y+.06,z,.046,.052,d,c.lightened(.13),rot)
 
 func hay(x,z):
+	var from=b.verts.size()
 	box(x,.38,z,1.22,.85,.88,HAY)
 	for dx in [-.37,.37]:box(x+dx,.42,z,.05,.82,.91,WOOD)
-	hit(x,z,.58)
+	loose(from,"hay",x,z,[[x,z,.58]],.85)
 
 func pen():
 	# Open feeding shelter against a stone back wall, split fence at the gate.
@@ -300,11 +308,12 @@ func rows(left,standing):
 			var z=r.randf_range(-6.,5.)
 			var c=point(x,z,.74)
 			var a=Vector3.RIGHT*.78
+			var from=b.verts.size()
 			b.rod(c-a,c+a,.82,HAY,12)
 			for s in [-1,1]:
 				b.rod(c+a*s,c+a*s*1.03,.61,Color("be934b"),10)
 				b.rod(c+a*s*.58,c+a*s*.66,.84,WOOD,12,.84,false)
-			hit(x,z,.86)
+			b.part(from,"hay",Vector3(x,c.y-.8,z),[[x,z,.8]],1.55)
 
 func orchard(left):
 	for i in range(int(left)+2,15,5):
@@ -314,8 +323,8 @@ func orchard(left):
 			var z=j+r.randf_range(-.25,.25)
 			var c=point(x,z,-.12)
 			b.tag=Vector2(5.,.26)
+			var from=b.verts.size()
 			b.rod(c,c+Vector3.UP*2.12,.19,WOOD,6,.11)
-			hit(x,z,.24)
 			var tone=Color("648135")*r.randf_range(.84,1.08)
 			b.tag=Vector2(Flora.LEAVES,r.randf())
 			for m in 4:
@@ -324,6 +333,7 @@ func orchard(left):
 				if m<3:
 					var t=q+Vector3(cos(m*2.1)*.85,.37,sin(m*2.1)*.85)
 					b.box(t,Vector3.ONE*.24,Color("d88731"))
+			b.part(from,"fruit",c,[[x,z,.24]],99.)
 			for m in 4:
 				var fruit=point(x+r.randf_range(-1.,1.),z+r.randf_range(-1.,1.),.1)
 				b.box(fruit,Vector3.ONE*.19,Color("c86c2b"))
@@ -392,13 +402,16 @@ func boundary(left):
 			continue
 		var c=point(i,-9.7)
 		var tip=c+Vector3(r.randf_range(-.14,.14),r.randf_range(.81,1.25),.04)
+		var from=b.verts.size()
 		b.rod(c-Vector3.UP*.14,tip,.11,WOOD,5,.083)
-		hit(i,-9.7,.16)
+		var discs=[[c.x,c.z,.16]]
+		var joints=[from,b.verts.size()]
 		if last!=null:
 			b.rod(last-Vector3.UP*.16,tip-Vector3.UP*.16,.068,BOARD,4)
 			for j in range(1,8):
 				var w=last.lerp(tip,j/8.)
-				hit(w.x,w.z,.18)
+				discs.append([w.x,w.z,.18])
+		b.part(from,"rail",c,discs,1.1,joints)
 		last=tip
 	b.tag=Vector2(Flora.GRASS,.42)
 	for i in 92:

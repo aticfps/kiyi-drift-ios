@@ -102,6 +102,7 @@ func _ready():
 	scene.coast.set_shader_parameter("tracks",sim.pack.texture)
 	sim.surfaces=scene.obstacles
 	sim.world=scene
+	sim.frail=scene.breakage.frail
 	add_child(car)
 	car.build(scene.mat)
 	add_child(birds)
@@ -282,6 +283,7 @@ func start_life(fresh:bool):
 	var p=life.enter(fresh)
 	set_date(life.time)
 	scene.windfall.use(life.felled,life.yard)
+	scene.breakage.use(life.wrecked)
 	weather.reset(climate)
 	sim.pack.clear()
 	stand_at(p)
@@ -350,6 +352,7 @@ func restart(beach=false):
 	# Snow mode is a morning in the middle of winter; the free drive keeps its own date.
 	set_date(WINTER_DRIVE if snow_start else kept_time)
 	scene.windfall.use({} if snow_start else kept_felled)
+	scene.breakage.use({})
 	weather.reset(climate)
 	car_snow=0.
 	for part in parts:
@@ -414,6 +417,7 @@ func _physics_process(dt):
 		look_wait=.3
 		atlas().look(self)
 	scene.settlement.tick(dt)
+	scene.breakage.tick(dt)
 	fx.tick(dt)
 	stream()
 	storm_damage(dt)
@@ -429,6 +433,10 @@ func _physics_process(dt):
 		life.ride(dt)
 		if walker.active:return
 	engine_audio.tick(dt,sim,gas,false,braking)
+	for b in sim.broke:
+		var sound=scene.breakage.strike(b[0],b[1],b[2])
+		if sound!="":fx.give_way(sound,b[2])
+		if b[2]>4.:scatter_parts(Vector3(b[0].x,L.y(Vector2(b[0].x,b[0].y))+.5,b[0].y),mini(8,int(b[2]*.5)))
 	if sim.hit>.45:
 		var object=scene.settlement.entries.get(sim.struck)
 		var kind=object.kind if object!=null else ("wood" if sim.struck.z<.25 else "solid")

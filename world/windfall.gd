@@ -86,6 +86,7 @@ func lay(key:Vector2i,entry:Dictionary,tree:Array,dir:Vector2,down:bool,index:=-
 		var q=tree[0]+dir*reach*sin(target)
 		solids.append(Vector3(q.x,q.y,.22))
 		world.tops[solids.back()]=.5
+		if tree[3]<world.breakage.SLIM:world.breakage.frail[solids.back()]=[.9,18.,"trunk",key,index,[solids.back()]]
 		reach+=.7
 	if down:node.basis=Basis(axis,target)
 	for n in [node,stump]:n.reset_physics_interpolation()

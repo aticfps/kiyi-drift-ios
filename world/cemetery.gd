@@ -71,10 +71,12 @@ static func build(chunk,rng:RandomNumberGenerator,c:Vector2,yaw:float,wear:float
 			if side==0 and absf(t)<1.6:continue
 			if rng.randf()<wear*.25:continue
 			var h=rng.randf_range(1.,1.25)
-			b.box(at.call(x,z,h*.5),Vector3(2.02,h,.35) if long else Vector3(.35,h,2.02),stone*rng.randf_range(.9,1.05),turn)
+			var from=b.verts.size()
+			b.masonry(at.call(x,z,0.),2.02,h,.35,stone*rng.randf_range(.9,1.05),turn if long else turn*Basis(Vector3.UP,PI*.5))
 			b.box(at.call(x,z,h+.05),Vector3(2.1,.1,.45) if long else Vector3(.45,.1,2.1),stone*.85,turn)
 			var q=c+Vector2(x,z).rotated(yaw)
-			chunk.low(Vector3(q.x,q.y,.6),1.15)
+			var way=Vector2(1. if long else 0.,0. if long else 1.).rotated(yaw)*.68
+			b.part(from,"stone",at.call(x,z,0.),[[q.x-way.x,q.y-way.y,.36],[q.x,q.y,.36],[q.x+way.x,q.y+way.y,.36]],1.15)
 	# Gate piers and a rusted iron gate standing open.
 	for s in [-1.,1.]:
 		b.box(at.call(s*1.7,HALF.y,.9),Vector3(.5,1.8,.5),stone*.95,turn)
@@ -101,6 +103,7 @@ static func build(chunk,rng:RandomNumberGenerator,c:Vector2,yaw:float,wear:float
 			if rng.randf()<.5+wear*.4:b.box(pos+Vector3(0,.2,0)+turn*Vector3(0,0,.8),Vector3(.6,.25+wear*.3,1.4),Color("5d7a3c")*rng.randf_range(.8,1.1),turn)
 			b.tag.x=5.
 	b.tag=old
+	chunk.take()
 	# Cypresses along the wall: narrow stacked crowns.
 	for k in 6:
 		var x=-HALF.x+1.2+k*(HALF.x*2.-2.4)/5.

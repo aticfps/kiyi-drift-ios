@@ -126,22 +126,32 @@ static func build(chunk,rng:RandomNumberGenerator,site:Array,chill:float):
 		var sunk=-.22 if rng.randf()<.6 else 0.
 		b.place(start,Vector3.ZERO,Basis(Vector3.UP,PI*.5+rng.randf_range(-.25,.25))*Basis(Vector3.FORWARD,rng.randf_range(-.05,.05)),c+Vector3(0,sunk,0))
 		for z in [-1.4,0.,1.4]:solids.append(Vector3(c.x,c.z+z,.95))
+	# Tyres and drums are loose: they go with the chunk, where a car can knock them about.
+	ground=g.verts.size()
+	g.tag=Vector2(5.,.5)
 	for k in 5:
 		var c=Vector3(rng.randf_range(-12.5,12.5),0,rng.randf_range(6.,7.2))
 		if absf(c.x-12.)<2.5:continue
 		c.y=lift.call(c.x,c.z)
 		var n=rng.randi_range(2,5)
+		var from=g.verts.size()
+		var joints=[]
 		for j in n:
-			b.rod(c+Vector3(rng.randf_range(-.05,.05),j*.26,0),c+Vector3(0,j*.26+.24,0),.36,Color("232322"),8)
-		solids.append(Vector3(c.x,c.z,.45))
+			joints.append(g.verts.size())
+			g.rod(c+Vector3(rng.randf_range(-.05,.05),j*.26,0),c+Vector3(0,j*.26+.24,0),.36,Color("232322"),8)
+		g.part(from,"tyres",c,[[c.x,c.z,.4]],n*.26,joints)
 	for k in 4:
 		var c=Vector3(rng.randf_range(-12.,12.),0,rng.randf_range(.5,1.2))
 		c.y=lift.call(c.x,c.z)
 		if recovery or (loaded and c.x<3.5):continue
 		var drum=[Color("2e5a8a"),Color("8a2e24"),rust][rng.randi_range(0,2)]
-		if rng.randf()<.3:b.rod(c+Vector3(0,.3,-.45),c+Vector3(0,.3,.45),.3,drum,8)
-		else:b.rod(c,c+Vector3(0,.9,0),.3,drum,8)
-		solids.append(Vector3(c.x,c.z,.4))
+		var from=g.verts.size()
+		if rng.randf()<.3:g.rod(c+Vector3(0,.3,-.45),c+Vector3(0,.3,.45),.3,drum,8)
+		else:g.rod(c,c+Vector3(0,.9,0),.3,drum,8)
+		g.part(from,"drum",c,[[c.x,c.z,.36]],.9)
+	g.tag=old
+	g.place(ground,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
+	chunk.take()
 	b.box(Vector3(10.,1.6,8.4),Vector3(.18,3.2,.18),Color("6b6f70"))
 	b.box(Vector3(14.,1.6,8.4),Vector3(.18,3.2,.18),Color("6b6f70"))
 	Avenue.signboard(b,12.,3.5,8.52,"SANAYI",1.)

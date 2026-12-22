@@ -79,7 +79,7 @@ func start_on(sim,pts:PackedVector2Array,at:=2):
 
 # --- Run ------------------------------------------------------------------------------
 
-# PART=world, game, sky, life, wild, undead, farm, craft, map, person, folk, events, garage, arsenal, living or creative runs one part, so that
+# PART=world, game, sky, life, wild, undead, farm, craft, map, person, folk, events, garage, arsenal, living, creative or breakage runs one part, so that
 # they can run at the same time; several with commas between them run one after the other,
 # as all of them do on the build machine.
 func run():
@@ -97,7 +97,7 @@ func run():
 	if part=="" or "world" in parts:world_part()
 	if part=="" or "game" in parts:await game_part(true,false)
 	if part=="" or "sky" in parts:await game_part(false,true)
-	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative"]:
+	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage"]:
 		if part!="" and not name in parts:continue
 		# A script that does not load would leave the run hanging.
 		var set=load("res://tests/%s.gd"%name)

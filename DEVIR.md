@@ -5,14 +5,15 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18 TestFlight’ta aktif.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 1427 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 1471 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
 - **Main'de (22 Aralık 2026, oyuncu onayıyla), TestFlight'a gönderilmedi (Build 19 için ayrı onay gerekir):** Güncelleme 12 (malzeme ve eşya çeşidi), 13 (harita), 14 (seviye kilitleri ve mantık hataları), 15 (gizlilik ve ev güçlendirme), 16 (ruh hâli), 17 (karakter oluşturma), 18 (başka insanlar), 19 (olaylar), 20 (araç çeşidi), 21 (beslenme ve silahlar) ve 22 (yaşayan dünya), aşağıda.
 - **Main'de (22 Aralık 2026, `1ce2e29`, oyuncu onayıyla) ayrıca:** Güncelleme 23–28.
-- **Build 19 TestFlight'a çıkmadı.** Actions #18 doğrulama adımında durdu: bütün testler tek süreçte koşunca `tests/creative.gd` "then all is new" kontrolü kalıyordu. Hata oyunda değil testteydi (liste kaydırılmışken düğmenin yeri yanlış ölçülüyordu); Güncelleme 30 ile çalışma dalında düzeltildi. Yeni derleme için önce bu dalın main'e alınması gerekir; ikisi için de oyuncunun onayı şart. **Derlemeden önce** en az bir kez `PART` vermeden, Mac'in yaptığı gibi tek süreçte koş.
-- **Çalışma dalında, main'de değil:** Güncelleme 29'dan sonrası.
+- **Main'de (22 Aralık 2026, `acb745a`, oyuncu onayıyla) ayrıca:** Güncelleme 29 ve 30.
+- **Build 19** (Güncelleme 12–30) için oyuncunun onayı var, kaynak `acb745a`. Actions #18 bir test hatasıyla durdu (`tests/creative.gd`, düzeltildi; temiz kopyada tek süreçte 1427 kontrol geçti). Actions #19'da GitHub 15 dakika boş Mac makinesi bulamadı, iş hiç başlamadı; #20 aynı commit'le sıraya alındı. Sonucu Actions sayfasından denetle. **Her derlemeden önce** en az bir kez `PART` vermeden, Mac'in yaptığı gibi tek süreçte koş.
+- **Çalışma dalında, main'de değil:** Güncelleme 31'den sonrası.
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 17'nin içinde ayrıca:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
@@ -26,6 +27,18 @@
 ### Dördüncü liste — gerçekçilik, fizik ve çevre (Güncelleme 29–36)
 
 Oyuncunun 22 Aralık belgesi ("Bitene kadar bunu yap"): kamera (29), araç fiziği ve hasarı (30), çarpışma ve çevre (31), kar (32), yeryüzü (33), şehirler (34), terk edilmişlik (35), genel denetim (36). Sırayla, sormadan yapılır; main ve TestFlight için onay gerekir. Ayrıntı: `YOL_HARITASI.md`, "Dördüncü liste".
+
+### Güncelleme 31 — Çarpışma ve çevre
+
+- **Kırılan eşya (`world/breakage.gd`, yeni):** bahçe ve otlak çitleri, tel örgü, duvar, çalı, bank, masa, tezgâh, kulübe, salıncak, durak, varil, lastik yığını, balya, çöp kutusu, mezarlık duvarı, kum torbası ve plastik bariyer çarpınca tepki verir. `STUFF` tablosu her malzemenin ne kadar hız istediğini, kütlesini ve nasıl dağıldığını tutar: parçalanır, devrilir, sürüklenir ya da ezilir.
+- **Kural (`drive/handling.gd`, çarpışma döngüsü):** yalnız dik gelen hız sayılır; çite sürtünmek onu kırmaz. Gereken hız aracın ağırlığına göre değişir (1000 kg temel). Kırmak enerji alır, kütle aracı yavaşlatır, hasar kaybedilen hıza göredir. Yetmeyen darbe eşyayı zayıflatır; hafif çite gazla yaslanınca da kırılır.
+- **Ağaç:** 7,4 metreden kısa ağaçlar çarpınca devrilir (boyuna göre 2–18 m/sn ister), ince gövdesi yolu kesmez. Büyük ağaç durdurur. Levha ve direkler dayanımına göre devrilir.
+- **Kurucular** eşyayı `Batch.part(...)` ile işaretler, `chunk.take()` disklerini çarpışmaya katar. Yeni çit ya da eşya eklerken bunu kullan; `Plot` içinde `loose(...)`.
+- **Kalıcılık:** kırılanlar parça numarasıyla saklanır; hayatta kalma kaydında `wrecked`. Parçaların sırası değişirse `Life.STANDING` artırılmalı. "Aracı toparla" serbest sürüşte hepsini geri diker.
+- **Bahçe çitinin** ortası eskiden çarpışmasızdı ve kapısından ray geçiyordu; ikisi de düzeldi.
+- **Ölçüm:** bir kırılma 0,4–1,9 ms; sürüşte en yavaş yüzde bir 2,7–2,9 ms (önce 2,6–2,7), şehirde 3,4 ms (önce 2,7).
+- **Bilinen sınır:** uçan parçalar birbirine ve arabaya çarpmaz; bina, köprü korkuluğu ve otobüs durağı binası kırılmaz.
+- **Denenmedi:** telefonda.
 
 ### Güncelleme 30 — Araç fiziği ve hasarı
 
