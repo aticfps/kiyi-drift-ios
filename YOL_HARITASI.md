@@ -79,7 +79,7 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 - Ses ve ışığa gelirler: motor, far, ateş, balta sesi. Gece daha tehlikeli.
 - Sürüler, kuşatma, kapı ve sur kırma.
 - Yakın dövüş, az sayıda silah, yorgunluk ve yaralanma.
-- Isırık varsayılanı: kesin ölüm değil, çok kirli bir yara. Yıkanır, kolonya sürülür, gerekirse antibiyotik ister. Oyuncu onaylamadı.
+- Isırık varsayılanı: kesin ölüm değil, çok kirli bir yara. Yıkanır, kolonya sürülür, gerekirse antibiyotik ister. Oyuncu onayladı.
 
 ### 9. Derinlik  ✔ bitti (22 Aralık 2026, telefonda henüz denenmedi)
 
@@ -105,5 +105,5 @@ Yol haritasının yazılı maddeleri bitti. Sıradaki iş telefonda denemek ve d
 ## Açık kararlar
 
 - ~~Gün ve mevsim uzunluğu.~~ Karar: 60 dakika ve 8 gün.
-- Ölünce ne olur. Önerilen hâli yapıldı, oyuncu onaylamadı: karakter gider, cesedi, eşyaları, dünya ve yapılanlar kalır; ertesi sabah başka ormanda yeni biri uyanır.
-- "Gerçekçi" görünüm. Öneri: piksel tarz kalır; oranlar, ayrıntı ve hareket gerçekçi olur. Tarz tümden değişirse önceki çizimlerin çoğu yeniden yapılır.
+- ~~Ölünce ne olur.~~ Karar (oyuncu, 22 Aralık 2026): karakter ve becerileri gitmez, ertesi sabah uyanır; çantası düştüğü yerde kalır.
+- ~~"Gerçekçi" görünüm.~~ Karar: piksel tarz kalır; oranlar, ayrıntı ve hareket gerçekçi olur.

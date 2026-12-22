@@ -14,7 +14,7 @@ Bir tam gün 60 dakika, bir mevsim 8 gündür. Yazın hiçbir yerde kar olmaz, k
 
 ## Hayatta kalma
 
-- Karakter kendi tarihinde, kendi kaydıyla yaşar (`user://life.save`); serbest sürüşün tarihine ve ağaçlarına karışmaz. Oyun dakikada bir, uyanınca, arka plana geçince ve çıkarken kaydeder. Ölünce karakter gider, cesedi ve eşyaları dünyada kalır, ertesi sabah başka bir ormanda yeni biri uyanır.
+- Karakter kendi tarihinde, kendi kaydıyla yaşar (`user://life.save`); serbest sürüşün tarihine ve ağaçlarına karışmaz. Oyun dakikada bir, uyanınca, arka plana geçince ve çıkarken kaydeder. Ölünce karakter gitmez: ertesi sabah halsiz ama becerileri ve kıyafetiyle kendi yatağında, barınağında ya da düştüğü yerin yakınında uyanır; çantası düştüğü yerde kalır ve yönü ekranda yazar. Menüdeki **YENİ** ile baştan biri başlatılabilir.
 - `life/body.gd` bedeni hesaplar: iç sıcaklık, üşüme ve terleme, giysi ıslaklığı, su, kalori, uykusuzluk, nefes, yaralar, soğuk algınlığı, zatürre, zehirlenme ve yara iltihabı. Her derdin nedeni ve çaresi VÜCUT panelinde yazar.
 - Karakter eşyasız başlar. `life/works.gd` uzun el işlerini yürütür: çakmaktaşından bıçak ve balta yontma, ottan ip, ateş yayı, meşale, ağaç kesme ve doğrama, dal kırma, eğreti barınak. İş oyun saatiyle ölçülür (20 cm'lik gövde taş baltayla yarım saatten uzun sürer), sürerken zaman hızlanır; yarım kalan kesik gövdede durur. Kesilen ağacın kütüğü kalır, on gün sonra yerinde fidan çıkar, otuz dört günde büyür.
 - `life/shelter.gd` barınağı kurar: çatısı kapandıkça yağmur ve rüzgâr kesilir, önündeki ateşin ısısını geri yansıtır, zamanla ve fırtınada seyrelir.
@@ -22,7 +22,7 @@ Bir tam gün 60 dakika, bir mevsim 8 gündür. Yazın hiçbir yerde kar olmaz, k
 - `life/cars.gd` ve `drive/mechanic.gd` arabaları yürütür. Çoğu hurdadır ve parça verir; çok azı onarılabilir. Akü, kayış, yağ, su, yakıt, dört lastik ve farlar **KAPUT** panelinden tek tek sökülür ve takılır, her biri ayrı eskir. Soğukta marş zor basar, açık unutulan far aküyü bitirir.
 - `life/wild.gd` ve `life/beasts.gd` geyik, tavşan, yaban domuzu, kurt, keklik ve ördek sürülerini tohumdan üretir. Hayvan görür, duyar ve rüzgârla gelen kokuyu alır; ürkünce kaçar, yaralanınca kan izi bırakır. Domuz yakınına girene saldırır, kurtlar gece cesaretlenir, ateşten çekinir. İzleri yerde görünür ve **İZE BAK** ile okunur.
 - `life/undead.gd` zombileri tohumdan dağıtır: şehir merkezinde kalabalık, köyde birkaç, ormanda yok denecek kadar az. Sese ve ışığa gelirler, evlerin içinde de bulunurlar; kapıyı, çiti ve suru vura vura kırarlar. `life/fight.gd` yakın dövüşü ve ateşli silahları yürütür: **VUR**, **İT**, yerdekine **EZ**. Vuruş nefes harcar ve aleti yıpratır, silah sesi yüzlerce metreden sürü çeker, kalın giysi ısırığın bir kısmını tutar.
-- `life/skills.gd` becerileri tutar: on dal, her biri on basamak. İş yaptıkça ve kitap okudukça ilerler, işi hızlandırır; karakterle birlikte biter.
+- `life/skills.gd` becerileri tutar: on dal, her biri on basamak. İş yaptıkça ve kitap okudukça ilerler, işi hızlandırır; ölünce kaybolmaz.
 - `life/farm.gd` tarlayı yürütür: sekiz ürün, ekim mevsimi, sulama, gübre, ot, don. Çiti olmayan tarlayı hayvanlar yer. Buğday un olur, un bazlama; tencerede yemek pişer.
 - `life/stock.gd` kümes hayvanı ve koyunu yürütür: köy yakınındaki başıboş hayvanlar yakalanır, çitli yerde beslenir; yumurta, süt, yün ve gübre verirler.
 - `life/power.gd` elektriği yürütür: jeneratör benzin yakar, 16 metre içindeki lambayı, buzdolabını ve sobayı besler, akü ve telsiz doldurur. Sesi zombi çeker, kapalı yerde egzozu öldürür.

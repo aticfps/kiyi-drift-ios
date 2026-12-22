@@ -437,11 +437,18 @@ life  PASS the free drive keeps its own date and trees
 life  PASS the free drive has its car
 life  PASS a life goes on exactly where it stopped
 life  PASS a damaged save falls back to the one before
-life  PASS dying leaves the body and its things
-life  PASS someone new wakes in the same world
-life  PASS on another morning, somewhere else
+life  PASS dying leaves the bag where he fell
+life  PASS the same one comes round in the same world
+life  PASS in the morning, somewhere else
+life  PASS on his feet, clear of everything
+life  PASS with all he has learned, and dressed
+life  PASS and is told where his things are: Eşyaların: sola, 230 m
+life  PASS also after loading
+life  PASS once picked up it is no longer told
+life  PASS falling again with nothing does not make him forget them
+life  PASS with a bed of his own he wakes there
 life  PASS starting over asks first
-life  PASS and then does it
+life  PASS and then does it, with someone who knows nothing yet
 life  PASS who wakes in winter is dressed for it
 life  FAILURES=0
 wild  PASS every recipe, dish and find is a known thing: []
@@ -725,4 +732,4 @@ farm  PASS for the next one it begins anew
 farm  PASS a mended mast stays mended
 farm  PASS pages of others
 farm  FAILURES=0
-TOPLAM 720 PASS, FAILURES=0
+TOPLAM 727 PASS, FAILURES=0

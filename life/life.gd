@@ -215,7 +215,8 @@ func enter(fresh:bool)->Vector2:
 		saved=read()
 	on=true
 	if not saved.is_empty():unpack(saved)
-	if fresh or lives==0 or over!="":create()
+	if fresh or lives==0 or over==Story.GONE:create()
+	elif over!="":revive()
 	since=0.
 	owed=0.
 	unsaved=0.
@@ -238,6 +239,7 @@ func blank():
 	time=START
 	lives=0
 	over=""
+	fell=Vector2.INF
 	fires.clear()
 	forage.taken={}
 	searched={}
@@ -277,7 +279,7 @@ func leave():
 
 func create():
 	if lives>0:
-		if over=="":bury()
+		if over!=Story.GONE:bury()
 		# The world goes on without them; the next one wakes some morning.
 		time=ceilf(time)+START
 	lives+=1
@@ -298,19 +300,93 @@ func create():
 	undead.coming=[]
 	undead.siege_day=-1.
 	undead.clock=0.
+	dressed()
+	fell=Vector2.INF
+	at=SPOTS[dice.randi()%SPOTS.size()]
+	say("Ormanda uyandın. Üstündekilerden başka hiçbir şeyin yok.",8.)
+
+# Clothes for the season wherever he wears none.
+func dressed():
 	var mean=game.climate.mean_air(time)
 	var wear=["tee","jeans","sneakers"]
 	if mean<5.:wear=["sweater","parka","thermal","boots","beanie","gloves"]
 	elif mean<14.:wear=["shirt","jacket","jeans","boots"]
-	for id in wear:body.worn[Items.DEF[id].slot]=Items.make(id)
-	at=SPOTS[dice.randi()%SPOTS.size()]
-	say("Ormanda uyandın. Üstündekilerden başka hiçbir şeyin yok.",8.)
+	for id in wear:
+		var slot=Items.DEF[id].slot
+		if body.worn.get(slot)==null:body.worn[slot]=Items.make(id)
+
+# Death is not the end of him: the same person comes round the next morning, weak, with
+# everything he has learned and what he wears. His bag lies where he fell.
+var fell:=Vector2.INF
+func revive():
+	var morning=floorf(time)+START
+	time=morning if morning-time>.15 else morning+1.
+	over=""
+	home={}
+	var old=body
+	body=Body.new(dice.randi())
+	body.limit=old.limit
+	body.worn=old.worn
+	for slot in body.worn:
+		if body.worn[slot]!=null and body.worn[slot].has("wet"):body.worn[slot].wet=0.
+	body.health=.6
+	body.food=900.
+	body.water=.8
+	body.tired=.25
+	dressed()
+	var killed=fight.killed
+	fight.clear()
+	fight.killed=killed
+	hunt.arm=""
+	numb=0.
+	flare=0.
+	undead.list=[]
+	undead.coming=[]
+	undead.siege_day=-1.
+	undead.clock=0.
+	var base=lair(at)
+	at=base if base!=Vector2.INF else aside(at)
+	var where="Barınağında kendine geldin" if base!=Vector2.INF else "Kendine geldin"
+	say(where+(". Eşyaların düştüğün yerde" if fell!=Vector2.INF else ". Halsizsin"),9.)
+
+# The nearest bed or shelter of his own, INF without one.
+func lair(from:Vector2)->Vector2:
+	var best=Vector2.INF
+	for k in builds.pieces:
+		var q=builds.pieces[k]
+		if q.kind!="bunk" or q.n<Builds.steps("bunk"):continue
+		var p=Builds.middle(k)
+		if p.distance_to(from)<best.distance_to(from):best=p
+	if best!=Vector2.INF:return best
+	for q in shelters.list:
+		if q.p.distance_to(from)<best.distance_to(from):best=q.p
+	return best
+
+# Dry open land a few minutes from where he fell, away from houses.
+func aside(from:Vector2)->Vector2:
+	for ring in 12:
+		for k in 16:
+			var p=from+Vector2.from_angle(TAU*(k+.5*(ring%2))/16.)*(170.+60.*ring)
+			if L.drive_dist(p)<8. or L.slope(p).length()>.45:continue
+			var town=L.nearest_node(p)
+			if not town.is_empty() and p.distance_to(town.p)<town.radius+70.:continue
+			return p
+	var best=SPOTS[0]
+	for p in SPOTS:
+		if p.distance_to(from)<best.distance_to(from):best=p
+	return best
 
 # What a person leaves behind: the body and all it had.
 func bury():
 	var things=bag.duplicate()
 	for slot in body.worn:things.append(body.worn[slot])
 	piles.append({"p":at,"y":snappedf(house.height,.01),"things":things,"day":snappedf(time,.001),"who":Items.outfit(body.worn),"turn":game.walker.heading})
+	bag=[]
+
+func drop_bag():
+	if bag.is_empty():return
+	fell=at.snappedf(.01)
+	piles.append({"p":fell,"y":snappedf(house.height,.01),"things":bag.duplicate(),"day":snappedf(time,.001)})
 	bag=[]
 
 func die(cause:String):
@@ -330,7 +406,8 @@ func die(cause:String):
 		# The water gives him back at the nearest shore.
 		at=ashore(at)
 		swimming=false
-	bury()
+	drop_bag()
+	redraw_heaps()
 	save()
 
 # Leaves this coast alive: the end of a life, but not a death.
@@ -358,7 +435,7 @@ func pack()->Dictionary:
 	return {"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"home":home,"body":body.pack(),"bag":bag,
 		"fires":fires.list,"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,
-		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"story":story.pack(),"numb":snappedf(numb,.01),"doors":house.doors,"floor":house.floor_ if house.inside else -1}
+		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"story":story.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"floor":house.floor_ if house.inside else -1}
 
 func unpack(from:Dictionary):
 	time=from.time
@@ -391,6 +468,7 @@ func unpack(from:Dictionary):
 	fight.killed=from.get("killed",0)
 	skills.unpack(from.get("skills",{}))
 	story.unpack(from.get("story",{}))
+	fell=from.get("fell",Vector2.INF)
 	numb=from.get("numb",0.)
 	upstairs=from.get("floor",-1)
 
@@ -436,7 +514,7 @@ func read()->Dictionary:
 # For the menu: "" without a living character, else how long it has lasted.
 func waiting()->String:
 	var saved=read()
-	if saved.is_empty() or saved.over!="":return ""
+	if saved.is_empty() or saved.over==Story.GONE:return ""
 	return "%s %d. gün"%[game.climate.SEASONS[game.climate.season_of(saved.time)],int(fmod(fposmod(saved.time,32.),8.))+1]
 
 # --- What is around ---------------------------------------------------------------------
@@ -816,6 +894,9 @@ func spark()->String:
 # What to do next, for the first days of a life. "" when there is nothing to tell.
 func goal()->String:
 	if over!="":return ""
+	if fell!=Vector2.INF:
+		if not piles.any(func(q):return q.p.distance_to(fell)<.1 and not q.things.is_empty()):fell=Vector2.INF
+		elif here().distance_to(fell)>3.:return "Eşyaların: %s"%story.way_to(fell)
 	var told=story.goal()
 	if told!="":return told
 	if time-began>6.:return ""

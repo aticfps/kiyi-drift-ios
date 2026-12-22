@@ -268,7 +268,7 @@ func touch(id:int,p:Vector2,down:bool,drag:bool)->bool:
 	if life.over!="":
 		if down and not drag and life.since>2.2:
 			for i in 2:
-				if end_button(i).has_point(p):hud.action.emit(["life_new","home"][i])
+				if end_button(i).has_point(p):hud.action.emit(["life","home"][i])
 		return true
 	if life.body.asleep:
 		if down and not drag and wake_button().grow(8).has_point(p) and not life.fainted:life.wake()
@@ -991,8 +991,8 @@ func draw_end():
 	hud.label(m+Vector2(0,-70),"KURTULDUN" if saved else "ÖLDÜN",46,Color(hud.TEAL if saved else RED,a),true)
 	hud.label(m+Vector2(0,-34),life.over,18,Color(hud.GOLD,a),true)
 	hud.label(m+Vector2(0,-6),"%s dayandın"%life.lasted(),14,Color(hud.WHITE,a),true)
-	hud.label(m+Vector2(0,20),"Evin ve tarlan bu kıyıda, bir sonraki gelene kaldı" if saved else "Cesedin ve eşyaların dünyada kaldı",12,Color(1.,1.,1.,.6*a),true)
+	hud.label(m+Vector2(0,20),"Evin ve tarlan bu kıyıda, bir sonraki gelene kaldı" if saved else ("Çantan düştüğün yerde kaldı, becerilerin seninle" if life.fell!=Vector2.INF else "Becerilerin seninle"),12,Color(1.,1.,1.,.6*a),true)
 	if life.since<2.2:return
 	for i in 2:
 		hud.box(end_button(i),hud.GOLD if i==0 else hud.DARK,14)
-		hud.label(end_button(i).get_center()+Vector2(0,6),["YENİ KARAKTER","ANA MENÜ"][i],15,hud.INK if i==0 else hud.WHITE,true)
+		hud.label(end_button(i).get_center()+Vector2(0,6),["YENİ KARAKTER" if saved else "UYAN","ANA MENÜ"][i],15,hud.INK if i==0 else hud.WHITE,true)

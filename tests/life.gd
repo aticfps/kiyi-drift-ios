@@ -889,24 +889,47 @@ func save_tests(g,h,date:float):
 	f.close()
 	t.test(not s.read().is_empty() and s.read().lives==1,"a damaged save falls back to the one before")
 	s.save()
-	# The end, and someone new in the same world.
+	# He falls, and comes round again.
+	s.skills.hours={"wood":12.}
+	s.bag=[Items.make("stick",2),Items.make("matches")]
 	var where=g.walker.hero.p
 	s.body.core=26.
 	s.body.health=.0005
 	play(g,1.)
-	t.test(s.over=="Donma" and s.piles.size()==1 and s.piles[0].has("who") and g.walker.motion.stance=="fall","dying leaves the body and its things")
+	t.test(s.over=="Donma" and s.piles.size()==1 and not s.piles[0].has("who") and s.bag.is_empty() and g.walker.motion.stance=="fall","dying leaves the bag where he fell")
 	play(g,2.)
 	g.paint()
 	press(h,9,u.end_button(0).get_center())
-	t.test(s.over=="" and s.lives==2 and s.body.dead=="" and s.piles[0].p.distance_to(where)<1. and not s.searched.is_empty(),"someone new wakes in the same world")
-	t.test(s.time>1. and absf(fposmod(s.time,1.)-Life.START)<.01 and g.walker.hero.p.distance_to(where)>100.,"on another morning, somewhere else")
+	t.test(s.over=="" and s.lives==1 and s.body.dead=="" and s.body.health>.5 and s.piles[0].p.distance_to(where)<1. and not s.searched.is_empty(),"the same one comes round in the same world")
+	t.test(s.time>1. and absf(fposmod(s.time,1.)-Life.START)<.01 and g.walker.hero.p.distance_to(where)>100.,"in the morning, somewhere else")
+	t.test(g.walker.motion.stance!="fall" and not g.walker.inside(g.walker.hero.p,.3),"on his feet, clear of everything")
+	t.test(s.skills.level("wood")==3 and not s.body.worn.is_empty(),"with all he has learned, and dressed")
+	t.test(s.goal().begins_with("Eşyaların"),"and is told where his things are: "+s.goal())
+	var data=bytes_to_var(var_to_bytes(s.pack()))
+	s.unpack(data)
+	t.test(s.fell.distance_to(where)<1.,"also after loading")
+	for i in s.piles[0].things.duplicate():s.take_from(s.piles[0].things,i)
+	t.test(s.has("matches") and not s.goal().begins_with("Eşyaların"),"once picked up it is no longer told")
+	s.fell=where
+	s.bag=[]
+	s.drop_bag()
+	t.test(s.fell==where,"falling again with nothing does not make him forget them")
+	# At home, if he has one.
+	var bunk=Vector3i(40,40,3)
+	s.builds.pieces[bunk]={"kind":"bunk","at":bunk,"n":s.Builds.steps("bunk"),"hp":1.,"daub":0,"level":0.,"open":false,"turn":0,"day":0.}
+	t.test(s.lair(where)==s.Builds.middle(bunk),"with a bed of his own he wakes there")
+	s.builds.pieces.erase(bunk)
+	for spot in s.SPOTS:
+		var p=s.aside(spot)
+		if L.drive_dist(p)<4. or p.distance_to(spot)<100.:t.test(false,"he wakes on dry land")
+	s.unpack(data)
 	# Giving up the living one is asked twice.
 	press(h,9,Vector2(83,43))
 	press(h,9,h.menu_rect(1).get_center())
 	press(h,9,h.anew_rect().get_center())
 	t.test(h.mode=="home" and h.sure,"starting over asks first")
 	press(h,9,h.anew_rect().get_center())
-	t.test(s.on and s.lives==3 and s.piles.size()==2,"and then does it")
+	t.test(s.on and s.lives==2 and s.piles.any(func(q):return q.has("who")) and s.skills.level("wood")==0,"and then does it, with someone who knows nothing yet")
 	# Winter clothes for who begins in winter.
 	s.time=19.5
 	g.climate.jump(19.5)

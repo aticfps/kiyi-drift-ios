@@ -1,6 +1,6 @@
 extends RefCounted
 # What the hands have learned. Every piece of work teaches by the hours that go into it,
-# books show the beginning, and all of it dies with the person.
+# books show the beginning, and none of it is lost when he falls.
 # id -> [name, what it is good for]
 const WHAT:={
 	"wood":["Odunculuk","Ağaç çabuk kesilir, balta az yıpranır"],
