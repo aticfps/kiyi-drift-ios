@@ -3,11 +3,11 @@ extends RefCounted
 # itself. from: used up, [what, how many]; "water" is counted in litres, salt in pinches.
 # need: only has to be there. tool: kinds of tool, each worn a little. bench: only at a
 # workbench. fire: beside one that burns. forge: at the smith's fire. turns: the drink in one
-# vessel becomes the thing made. level: what the hands must have learned first.
+# vessel becomes the thing made. RANK below: what the hands must have learned first.
 # hours are game hours, after what the same work takes in life.
 const ALL:={
 	# --- Material ---
-	"cord":{"head":"MALZEME","text":"Ot ipi bük","from":[["grass",3]],"hours":.2,"note":"Bağlamak için: balta, ateş yayı, barınak"},
+	"cord":{"head":"MALZEME","text":"Ot ipi bük","from":[["grass",3]],"hours":.2,"note":"Bağlamak için: balta, ateş çubuğu, barınak"},
 	"cord_nettle":{"head":"MALZEME","text":"Isırgandan ip bük","gives":"cord","n":2,"from":[["nettle",3]],"hours":.3,"note":"Isırgan lifi ottan sağlamdır, iki ip çıkar"},
 	"thread":{"head":"MALZEME","text":"Isırgandan iplik eğir","n":4,"from":[["nettle",2]],"hours":.4,"note":"Dikiş için ince iplik"},
 	"thread_wool":{"head":"MALZEME","text":"Yünden iplik eğir","gives":"thread","n":8,"from":[["wool",1]],"need":["stick"],"hours":.6,"note":"Bir yün sekiz iplik verir"},
@@ -26,7 +26,7 @@ const ALL:={
 	"scrap_can":{"head":"MALZEME","text":"Tenekeleri döv","gives":"scrap","from":[["can",5]],"tool":["hammer"],"hours":.2,"note":"Beş boş teneke bir hurda demir"},
 	# --- Tools ---
 	"stone_knife":{"head":"ALET","text":"Taş bıçak yont","from":[["flint",1]],"need":["stone"],"hours":.3,"knap":true,"fails":[.12,"Çakmaktaşı yanlış kırıldı, bir daha dene"],"note":"Dal yontar, ağaçtan çıra çıkarır"},
-	"fire_drill":{"head":"ALET","text":"Ateş yayı yap","from":[["stick",2],["tie",1]],"tool":["knife"],"hours":.5,"note":"Kibritsiz ateş: yavaş ve yorucu, kuru havada tutar"},
+	"fire_drill":{"head":"ALET","text":"Ateş çubuğu yap","from":[["stick",2],["tie",1]],"tool":["knife"],"hours":.5,"note":"İki dalı sürterek ateş: yavaş, yorucu, kuru havada tutar"},
 	"stone_axe":{"head":"ALET","text":"Taş balta yap","from":[["flint",1],["stick",1],["tie",2]],"need":["stone"],"tool":["knife"],"hours":1.,"knap":true,"note":"Ağaç keser; on kadar ağaçta kırılır"},
 	"pitch_axe":{"head":"ALET","bench":true,"text":"Ziftli taş balta yap","from":[["flint",1],["stick",1],["lace",2],["pitch",1]],"need":["stone"],"tool":["knife"],"hours":1.6,"knap":true,"note":"Sırım ve zift başı oynatmaz: iki kat dayanır"},
 	"stone_hammer":{"head":"ALET","text":"Taş çekiç yap","from":[["stone",1],["stick",1],["tie",2]],"hours":.5,"note":"Çivi çakar, demir döver, eşya söker"},
@@ -95,15 +95,29 @@ const ALL:={
 	# --- Iron ---
 	"nail":{"head":"DEMİR","forge":true,"text":"Çivi döv","n":16,"from":[["scrap",1],["coal",1]],"tool":["hammer"],"hours":.6,"note":"Tahta duvar ve çivili sopa ister"},
 	"needle":{"head":"DEMİR","forge":true,"text":"İğne çek","from":[["scrap",1],["coal",1]],"tool":["hammer"],"hours":.4,"note":"Kemik iğneden çok daha uzun dayanır"},
-	"hammer":{"head":"DEMİR","forge":true,"text":"Çekiç döv","from":[["scrap",3],["stick",1],["coal",3]],"tool":["hammer"],"level":["craft",1],"hours":1.2,"note":"Demir işini ve çivi çakmayı hızlandırır"},
-	"iron_knife":{"head":"DEMİR","forge":true,"text":"Bıçak döv","from":[["scrap",1],["stick",1],["lace",1],["coal",2]],"tool":["hammer"],"level":["craft",2],"hours":1.4,"note":"Taş bıçaktan keskin, bilenir"},
-	"sickle":{"head":"DEMİR","forge":true,"text":"Orak döv","from":[["scrap",2],["stick",1],["coal",2]],"tool":["hammer"],"level":["craft",2],"hours":1.4,"note":"Hasat ve ot biçmek yarı zamanda biter"},
-	"crowbar":{"head":"DEMİR","forge":true,"text":"Levye döv","from":[["scrap",5],["coal",4]],"tool":["hammer"],"level":["craft",2],"hours":1.6,"note":"Kapı zorlar, eşya söker, kafa kırar"},
-	"arrow_iron":{"head":"DEMİR","forge":true,"text":"6 demir uçlu ok yap","n":6,"gives":"iron_arrow","from":[["stick",2],["scrap",1],["feather",6],["thread",2],["coal",1]],"tool":["hammer","knife"],"level":["craft",2],"hours":1.2,"note":"Düz uçar, derin saplanır"},
-	"spear_iron":{"head":"DEMİR","forge":true,"text":"Demir uçlu mızrak yap","gives":"spear","from":[["stick",1],["scrap",2],["tie",2],["coal",2]],"tool":["hammer","knife"],"level":["craft",2],"hours":1.4,"extra":{"left":260,"name":"Demir mızrak","sharp":1.3},"note":"Taş uçludan dört kat uzun dayanır"},
-	"iron_axe":{"head":"DEMİR","forge":true,"text":"Balta döv","from":[["scrap",4],["stick",1],["coal",5]],"tool":["hammer"],"level":["craft",3],"hours":2.4,"note":"Taş baltadan üç kat hızlı keser"},
-	"iron_hoe":{"head":"DEMİR","forge":true,"text":"Çapa döv","gives":"hoe","from":[["scrap",3],["stick",1],["coal",4]],"tool":["hammer"],"level":["craft",3],"hours":1.8,"note":"Tarla taş çapadan iki kat çabuk açılır"},
-	"saw":{"head":"DEMİR","forge":true,"text":"Testere döv","from":[["scrap",3],["stick",1],["coal",4]],"tool":["hammer"],"level":["craft",4],"hours":2.6,"note":"Bir tomruktan dört düzgün tahta"}}
+	"hammer":{"head":"DEMİR","forge":true,"text":"Çekiç döv","from":[["scrap",3],["stick",1],["coal",3]],"tool":["hammer"],"hours":1.2,"note":"Demir işini ve çivi çakmayı hızlandırır"},
+	"iron_knife":{"head":"DEMİR","forge":true,"text":"Bıçak döv","from":[["scrap",1],["stick",1],["lace",1],["coal",2]],"tool":["hammer"],"hours":1.4,"note":"Taş bıçaktan keskin, bilenir"},
+	"sickle":{"head":"DEMİR","forge":true,"text":"Orak döv","from":[["scrap",2],["stick",1],["coal",2]],"tool":["hammer"],"hours":1.4,"note":"Hasat ve ot biçmek yarı zamanda biter"},
+	"crowbar":{"head":"DEMİR","forge":true,"text":"Levye döv","from":[["scrap",5],["coal",4]],"tool":["hammer"],"hours":1.6,"note":"Kapı zorlar, eşya söker, kafa kırar"},
+	"arrow_iron":{"head":"DEMİR","forge":true,"text":"6 demir uçlu ok yap","n":6,"gives":"iron_arrow","from":[["stick",2],["scrap",1],["feather",6],["thread",2],["coal",1]],"tool":["hammer","knife"],"hours":1.2,"note":"Düz uçar, derin saplanır"},
+	"spear_iron":{"head":"DEMİR","forge":true,"text":"Demir uçlu mızrak yap","gives":"spear","from":[["stick",1],["scrap",2],["tie",2],["coal",2]],"tool":["hammer","knife"],"hours":1.4,"extra":{"left":260,"name":"Demir mızrak","sharp":1.3},"note":"Taş uçludan dört kat uzun dayanır"},
+	"iron_axe":{"head":"DEMİR","forge":true,"text":"Balta döv","from":[["scrap",4],["stick",1],["coal",5]],"tool":["hammer"],"hours":2.4,"note":"Taş baltadan üç kat hızlı keser"},
+	"iron_hoe":{"head":"DEMİR","forge":true,"text":"Çapa döv","gives":"hoe","from":[["scrap",3],["stick",1],["coal",4]],"tool":["hammer"],"hours":1.8,"note":"Tarla taş çapadan iki kat çabuk açılır"},
+	"saw":{"head":"DEMİR","forge":true,"text":"Testere döv","from":[["scrap",3],["stick",1],["coal",4]],"tool":["hammer"],"hours":2.6,"note":"Bir tomruktan dört düzgün tahta"}}
+
+# From which step on a thing can be made; what is not here anybody can do. The first ones of
+# each step are named when it is reached.
+const RANK:={
+	"fire_drill":1,"stone_axe":1,"torch":1,"bone_needle":1,"thread":1,"thread_wool":1,"cloth":1,"plank":1,"plank_axe":1,"scraped":1,"whetstone":1,"stone_hoe":1,"candle":1,"raw_lamp":1,"oil_lamp":1,"raw_jug":1,"snare":1,"spear_bone":1,"rod":1,"reed_cape":1,
+	"bow":2,"arrow":2,"spear":2,"lace":2,"pitch":2,"raw_pot":2,"torch_pitch":2,"bucket":2,"arrow_bone":2,"sling":2,"basket":2,"moccasins":2,"cloth_bag":2,"pack_basket":2,"beanie":2,"scarf":2,"gloves":2,"fur":2,"armguard":2,"nail":2,"needle":2,"hammer":2,"nailed_bat":2,
+	"pitch_axe":3,"flint_saw":3,"fletched":3,"sweater":3,"iron_knife":3,"raw_brick":3,"raw_jar":3,"flask":3,"snowshoes":3,"blanket":3,"sewn_shirt":3,"sewn_pants":3,"fur_vest":3,"sickle":3,"crowbar":3,
+	"spear_iron":4,"arrow_iron":4,"leather_bag":4,"hide_coat":4,"fur_boots":4,"leather_pants":4,"iron_hoe":4,
+	"iron_axe":5,"saw":5,"leather_jacket":5,
+	"yogurt":1,"pickles":1,"cheese_made":2,"jam":2,"wort_oil":1,"soap":1}
+
+# The skill a thing is made with, and which it teaches.
+static func skill(id:String)->String:
+	return {"OCAK":"cook","İLAÇ":"care"}.get(ALL[id].head,"craft")
 
 static func gives(id:String)->String:
 	return ALL[id].get("gives",id)

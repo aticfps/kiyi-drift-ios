@@ -18,7 +18,7 @@ Solda yuvarlak bir harita durur; dokununca bütün ekranı kaplar ve oyun bekler
 
 - Karakter kendi tarihinde, kendi kaydıyla yaşar (`user://life.save`); serbest sürüşün tarihine ve ağaçlarına karışmaz. Oyun dakikada bir, uyanınca, arka plana geçince ve çıkarken kaydeder. Ölünce karakter gitmez: ertesi sabah halsiz ama becerileri ve kıyafetiyle kendi yatağında, barınağında ya da düştüğü yerin yakınında uyanır; çantası düştüğü yerde kalır ve yönü ekranda yazar. Menüdeki **YENİ** ile baştan biri başlatılabilir.
 - `life/body.gd` bedeni hesaplar: iç sıcaklık, üşüme ve terleme, giysi ıslaklığı, su, kalori, uykusuzluk, nefes, yaralar, soğuk algınlığı, zatürre, zehirlenme ve yara iltihabı. Her derdin nedeni ve çaresi VÜCUT panelinde yazar.
-- Karakter eşyasız başlar. `life/works.gd` uzun el işlerini yürütür: çakmaktaşından bıçak ve balta yontma, ottan ip, ateş yayı, meşale, ağaç kesme ve doğrama, dal kırma, eğreti barınak. İş oyun saatiyle ölçülür (20 cm'lik gövde taş baltayla yarım saatten uzun sürer), sürerken zaman hızlanır; yarım kalan kesik gövdede durur. Kesilen ağacın kütüğü kalır, on gün sonra yerinde fidan çıkar, otuz dört günde büyür.
+- Karakter eşyasız başlar. `life/works.gd` uzun el işlerini yürütür: çakmaktaşından bıçak ve balta yontma, ottan ip, ateş çubuğu, meşale, ağaç kesme ve doğrama, dal kırma, eğreti barınak. İş oyun saatiyle ölçülür (20 cm'lik gövde taş baltayla yarım saatten uzun sürer), sürerken zaman hızlanır; yarım kalan kesik gövdede durur. Kesilen ağacın kütüğü kalır, on gün sonra yerinde fidan çıkar, otuz dört günde büyür.
 - `life/shelter.gd` barınağı kurar: çatısı kapandıkça yağmur ve rüzgâr kesilir, önündeki ateşin ısısını geri yansıtır, zamanla ve fırtınada seyrelir.
 - `life/cards.gd` YAP ve ÇANTA ekranlarıdır: sayfalar, liste ve seçilenin kartı. Bazı tarifler çalışma masası ister; masa başında yakındaki sandık ve yığınlar da sayılır. Yapıların küçük resimleri `art/builds.png` içindedir, `tests/icons.gd` onları oyunun modellerinden çizer.
 - `life/recipes.gd` bütün tarifleri, `life/stations.gd` kendi başına süren işleri (sepi teknesi, kömür çukuru, çömlek fırını) ve demirci ocağını tutar. `life/salvage.gd` mobilyadan ne çıkacağını yazar. Giysi yırtılır ve yamanır, demir aletler bilenir; şifalı otlardan lapa, çay ve yağ yapılır.
@@ -26,7 +26,7 @@ Solda yuvarlak bir harita durur; dokununca bütün ekranı kaplar ve oyun bekler
 - `life/cars.gd` ve `drive/mechanic.gd` arabaları yürütür. Çoğu hurdadır ve parça verir; çok azı onarılabilir. Akü, kayış, yağ, su, yakıt, dört lastik ve farlar **KAPUT** panelinden tek tek sökülür ve takılır, her biri ayrı eskir. Soğukta marş zor basar, açık unutulan far aküyü bitirir.
 - `life/wild.gd` ve `life/beasts.gd` geyik, tavşan, yaban domuzu, kurt, keklik ve ördek sürülerini tohumdan üretir. Hayvan görür, duyar ve rüzgârla gelen kokuyu alır; ürkünce kaçar, yaralanınca kan izi bırakır. Domuz yakınına girene saldırır, kurtlar gece cesaretlenir, ateşten çekinir. İzleri yerde görünür ve **İZE BAK** ile okunur.
 - `life/undead.gd` zombileri tohumdan dağıtır: şehir merkezinde kalabalık, köyde birkaç, ormanda yok denecek kadar az. Sese ve ışığa gelirler, evlerin içinde de bulunurlar; kapıyı, çiti ve suru vura vura kırarlar. `life/fight.gd` yakın dövüşü ve ateşli silahları yürütür: **VUR**, **İT**, yerdekine **EZ**. Vuruş nefes harcar ve aleti yıpratır, silah sesi yüzlerce metreden sürü çeker, kalın giysi ısırığın bir kısmını tutar.
-- `life/skills.gd` becerileri tutar: on dal, her biri on basamak. İş yaptıkça ve kitap okudukça ilerler, işi hızlandırır; ölünce kaybolmaz.
+- `life/skills.gd` becerileri tutar: on dal, her biri on basamak. İş yaptıkça ve kitap okudukça ilerler, işi hızlandırır, yeni tarif ve yapıların kilidini açar; ölünce kaybolmaz.
 - `life/farm.gd` tarlayı yürütür: sekiz ürün, ekim mevsimi, sulama, gübre, ot, don. Çiti olmayan tarlayı hayvanlar yer. Buğday un olur, un bazlama; tencerede yemek pişer.
 - `life/stock.gd` kümes hayvanı ve koyunu yürütür: köy yakınındaki başıboş hayvanlar yakalanır, çitli yerde beslenir; yumurta, süt, yün ve gübre verirler.
 - `life/power.gd` elektriği yürütür: jeneratör benzin yakar, 16 metre içindeki lambayı, buzdolabını ve sobayı besler, akü ve telsiz doldurur. Sesi zombi çeker, kapalı yerde egzozu öldürür.
@@ -92,7 +92,7 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 - [Kinoton – Big Tree Fall in Forest](https://freesound.org/people/Kinoton/sounds/494071/) devrilen ağaç (`tree_fall`)
 - [kyles – branch break snap crunch nice.wav](https://freesound.org/people/kyles/sounds/452109/) kırılan dal (`snap`)
 - [Za-Games – Flint Strike](https://freesound.org/people/Za-Games/sounds/539973/) taş yontma (`knap`)
-- [dvandevorst – rubbed wood on wood.wav](https://freesound.org/people/dvandevorst/sounds/568914/) ateş yayı (`rub`)
+- [dvandevorst – rubbed wood on wood.wav](https://freesound.org/people/dvandevorst/sounds/568914/) ateş çubuğu (`rub`)
 
 - [NaturesTemper – Wolf howl](https://freesound.org/people/NaturesTemper/sounds/398430/) kurt uluması (`howl`)
 - [sofial1224 – 32-Perro gruñido-consolidated-02.wav](https://freesound.org/people/sofial1224/sounds/446928/) hırlama (`growl`)

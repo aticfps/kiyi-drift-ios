@@ -5,11 +5,11 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18 TestFlight’ta aktif.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 861 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 885 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
-- **Yalnız çalışma dalında, main'de ve TestFlight'ta değil:** Güncelleme 12 (malzeme ve eşya çeşidi) ve Güncelleme 13 (harita), aşağıda.
+- **Yalnız çalışma dalında, main'de ve TestFlight'ta değil:** Güncelleme 12 (malzeme ve eşya çeşidi) Güncelleme 13 (harita) ve Güncelleme 14 (seviye kilitleri ve mantık hataları), aşağıda.
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 17'nin içinde ayrıca:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
@@ -18,7 +18,19 @@
 
 1. **Build 18'in telefonda denenmesi.** Oyuncudan ilk dakikanın "en uzun" değerini (Build 16'da 231 ms) ve sık ormanda, gece zombili şehir merkezinde ve fırtınada kare sürelerini iste. Ayak seslerini, bina diplerini ve yeni HUD'u da sor.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
-3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–13 bitti; yazılı liste tükendi. Sıradaki iş telefonda denemek, dengeyi oynayarak ayarlamak ve oyuncuyla yeni bir liste çıkarmak.
+3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–14 bitti; yazılı liste tükendi. Sıradaki iş telefonda denemek, dengeyi oynayarak ayarlamak ve oyuncuyla yeni bir liste çıkarmak.
+
+### Güncelleme 14 — Seviye kilitleri ve mantık hataları
+
+Oyuncunun isteği (22 Aralık 2026): "Oyundaki mantık hatalarını düzelt, mesela yap dediğimde seviye seviye kilitli olmalı bazı şeyler".
+
+- **Kilit tabloları:** `recipes.gd` `RANK` (tarif → basamak; becerisi `Recipes.skill`: OCAK aşçılık, İLAÇ ilk yardım, gerisi el işi), `builds.gd` `RANK` (yapı → [beceri, basamak]), `cars.gd` `RANK` (düz kontak 1, radyatör 2, motor bakımı 3). Yeni tarif ya da yapı eklersen buraya da yaz; tabloda olmayan herkese açıktır.
+- **Baştan açık el işi:** ip, bezden iplik, taş bıçak, taş çekiç, sopa, teneke alarm, tenekeden hurda, hasır şapka. Ateş çubuğu, taş balta ve meşale 1; yay, mızrak ve çivi 2; demir bıçak 3; demir balta ve testere 5. Yapıda masa, çit, taş ocak, korkuluk ve tarla açık; örme duvar, kapı, çatı 1; kütük 2; sur, kule, demirci ocağı 3; tuğla 4.
+- **Öğrenme:** ilk kez yapılan her şey 0,3 saat fazladan öğretir (`FIRST`); aynı şey 5. yapımdan sonra yarım, 15.'den sonra çeyrek öğretir (`worth`). Yapım sayıları kayıtta `skills.made`. Seviye atlayınca ne açıldığı yazar (`life.learned`).
+- **Ekran (`cards.gd`):** kilitliler altta, en yakın basamak önce; kilit simgesi, ilerleme çubuğu, nasıl öğrenileceği. Sayfanın altında o sayfanın becerisi.
+- **Eski kayıt:** `skills.made` yoksa `life.credit` elindeki alet ve yapıların basamağını verir.
+- **Düzeltilen mantık hataları:** "Ateş yayı" silah sanılıyordu, adı **ateş çubuğu** oldu (kimliği `fire_drill`). Soğuk demirci ocağı bedava ateş sayılıyordu; artık kıvılcım ister, sonra 2,5 saat sıcak kalır (`hot`). Yemek ve ilaç el işi öğretiyordu. Çukur ve fırın ateş çubuğunu yıpratmıyordu. Karanlıkta iğne işi yapılabiliyordu; artık ışık ister, diğer el işleri 1,5 kat uzar. Ağır yapılar çıplak elle sökülüyordu; çekiç ya da balta ister. Yapıyı söküp yeniden kurmak ders veriyordu, sökülen ottan yapraklı dal çıkıyordu. Eğreti barınak yalnız çantadaki dalı sayıyordu; artık yakındaki yığını da sayar.
+- **Deneme:** dört mevsimde ilk gece atlatılıyor. Ateş yazın ve güzün iki saat kadar geç, yağmurlu baharda karanlıktan sonra yanıyor. **Basamak saatleri oynanarak ayarlanmadı, telefonda denenmedi.**
 
 ### Güncelleme 13 — Harita
 

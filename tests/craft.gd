@@ -154,6 +154,7 @@ func played(tree:SceneTree):
 	counted()
 	vessels()
 	places()
+	locks()
 	mending()
 	lights()
 	herbs()
@@ -216,7 +217,7 @@ func everything():
 	var bench=put("bench",Vector2(0,-1.5))
 	g.walker.hero.p=Builds.seat(s.builds.pieces[bench])+Vector2(0,1.)
 	s.fires.start(s.here()+Vector2(1.6,.6),8.)
-	s.skills.hours={"craft":200.}
+	s.skills.hours={"craft":200.,"cook":200.,"care":200.}
 	s.body.worn={"hands":Items.make("gloves")}
 	var forge=s.builds.pieces[bench].duplicate()
 	var bad=[]
@@ -235,6 +236,7 @@ func everything():
 		for f in r.from:give(one.call(f[0]),f[1])
 		if r.has("turns"):give(r.turns[0],1)
 		for f in r.get("need",[]):give(one.call(f),1)
+		if r.has("forge"):give("lighter",1)
 		for k in r.get("tool",[]):
 			for i in Items.DEF:
 				if Items.DEF[i].get("tool","")==k:
@@ -261,10 +263,21 @@ func everything():
 	s.skills.hours={}
 	s.builds.pieces[bench].kind="forge"
 	s.builds.pieces[bench].n=Builds.steps("forge")
-	s.bag=[Items.make("scrap",4),Items.make("stick",1),Items.make("coal",5),Items.make("stone_hammer")]
+	s.bag=[Items.make("scrap",4),Items.make("stick",1),Items.make("coal",5),Items.make("stone_hammer"),Items.make("lighter")]
 	var need=s.works.needs("iron_axe").filter(func(n):return not n[1])
 	t.test(need.size()==1 and need[0][2].has("skill"),"an axe of iron wants a practised hand")
-	s.bag=[Items.make("scrap"),Items.make("coal"),Items.make("stone_hammer")]
+	# A cold forge is no fire: it cooks nothing and wants a spark, then it burns on.
+	s.fires.clear()
+	s.skills.hours={"craft":6.}
+	s.builds.pieces[bench].erase("hot")
+	s.bag=[Items.make("scrap",2),Items.make("coal",2),Items.make("stone_hammer")]
+	t.test(not s.works.by_fire() and not s.works.needs("nail")[-1][1],"a cold forge is no fire")
+	s.start("craft","nail","")
+	t.test(s.doing.is_empty(),"and iron does not get hot without one")
+	s.bag.append(Items.make("matches"))
+	s.works.craft("nail")
+	s.bag=s.bag.filter(func(i):return not i.id in ["matches","nail"])
+	t.test(s.works.by_fire() and s.works.needs("nail")[-1][1],"once lit it burns on for the next piece")
 	s.start("craft","nail","")
 	t.test(s.doing.get("sound","")=="panel" and s.works.in_hand()=="stone_hammer","the hammer is in his hand at the anvil")
 	var din=0.
@@ -304,6 +317,99 @@ func counted():
 		if r.get("do","")=="craft" and str(s.works.needs(r.arg))!=str(r.needs):odd.append(r.arg)
 		if r.get("do","")=="plan" and str(s.builds.needs_of(r.arg,s.here()))!=str(r.needs):odd.append(r.arg)
 	t.test(odd.is_empty() and s.works.tally==null,"the list and the single recipe agree on what is there: %s"%[odd])
+
+func row(what:String,arg)->Dictionary:
+	return s.crafts().filter(func(r):return r.get("do","")==what and r.arg==arg)[0]
+
+# Bare hands know little; the rest opens step by step.
+func locks():
+	stand(1.45)
+	var cards=h.life_screen.cards
+	var open=Recipes.ALL.keys().filter(func(id):return Recipes.RANK.get(id,0)==0)
+	var first=open.filter(func(id):return Recipes.skill(id)=="craft")
+	t.test(first.size()<12 and not "fire_drill" in open and not "stone_axe" in open and "stone_knife" in open and "cord" in open,"%d things to begin with: %s"%[first.size(),first])
+	t.test(Recipes.RANK.keys().all(func(id):return Recipes.ALL.has(id)) and Builds.RANK.keys().all(func(id):return Builds.KIND.has(id)) and s.skills.HOW.has("motor"),"only things there are have a lock")
+	# Whatever a thing is made of is not locked deeper than the thing itself.
+	var odd=[]
+	for id in Recipes.ALL:
+		var r=Recipes.ALL[id]
+		for f in r.from+r.get("need",[]).map(func(o):return [o,1]):
+			for one in ([f[0]] if not Builds.EITHER.has(f[0]) else [Builds.EITHER[f[0]][0]]):
+				var from=Recipes.maker(one)
+				if from!="" and Recipes.skill(from)==Recipes.skill(id) and Recipes.RANK.get(from,0)>Recipes.RANK.get(id,0):odd.append([id,from])
+	t.test(odd.is_empty(),"nothing opens before what it is made of: %s"%[odd])
+	s.skills.clear()
+	s.bag=[Items.make("stick",30),Items.make("cord",9),Items.make("knife"),Items.make("hammer"),Items.make("log",2)]
+	var drill=row("craft","fire_drill")
+	t.test(not drill.ok and cards.rank(drill)==1 and cards.standing(drill)[0].contains("1. seviye"),"a fire drill is locked though all is at hand")
+	s.start("craft","fire_drill","")
+	t.test(s.doing.is_empty() and not s.has("fire_drill"),"and cannot be begun")
+	by.press(h,9,h.life_screen.make_button().get_center())
+	by.press(h,9,cards.page_box(2).get_center())
+	var ranks=cards.rows().map(func(r):return cards.rank(r))
+	var sorted=ranks.duplicate()
+	sorted.sort()
+	t.test(ranks==sorted and ranks[0]==0 and ranks[-1]>=3,"what is open stands first, then the nearest step: %s"%[ranks])
+	cards.picked.make=["craft","fire_drill"]
+	by.press(h,9,cards.go_box().get_center())
+	t.test(s.doing.is_empty() and h.life_screen.open=="make","the locked button does nothing")
+	h.life_screen.close()
+	s.notes.clear()
+	s.skills.practise("craft",2.)
+	t.test(row("craft","fire_drill").ok and s.notes.any(func(n):return n[0].contains("Açıldı") and n[0].contains("ateş çubuğu")),"two hours of work open it, and he is told: %s"%[s.notes.map(func(n):return n[0])])
+	# The same thing over and over teaches less and less.
+	s.skills.clear()
+	s.skills.made_one("cord")
+	var gain=s.skills.hours.craft
+	for i in 20:s.skills.made_one("cord")
+	t.test(is_equal_approx(gain,.3) and is_equal_approx(s.skills.hours.craft,gain) and s.skills.worth("cord")==.25 and s.skills.worth("club")==1.,"the first string teaches most, the twentieth little")
+	# Cooking teaches cooking.
+	s.skills.clear()
+	s.skills.job("craft",.5,"soup")
+	t.test(s.skills.hours.get("cook",0.)>.4 and not s.skills.hours.has("craft"),"soup makes a cook, no craftsman")
+	# Buildings.
+	t.test(not row("plan","logs").ok and not row("plan","roof").ok and row("plan","bench").ok and row("plan","fence").ok,"walls and roofs wait, a bench and a fence do not")
+	s.start("plan","logs")
+	t.test(s.builds.placing=="","a locked wall is not marked out")
+	s.skills.at_least("build",2)
+	t.test(row("plan","logs").ok and not row("plan","bricks").ok and not row("plan","generator").ok,"logs at the second step, bricks later, a generator by another skill")
+	var c=Builds.cell_of(s.here())
+	var k=Vector3i(c.x,c.y,Builds.ALONG)
+	s.builds.pieces[k]={"kind":"bricks","at":k,"n":4,"hp":1.,"daub":0,"level":0.,"open":false,"turn":0,"day":0.}
+	s.bag=[]
+	var bare=s.crafts().filter(func(r):return r.get("do","")=="raze")[0].ok
+	s.bag=[Items.make("stone_hammer")]
+	t.test(not bare and s.crafts().filter(func(r):return r.get("do","")=="raze")[0].ok,"a wall of bricks is not taken down with bare hands")
+	# Cars.
+	var car={"act":"fit","part":"key"}
+	s.skills.clear()
+	var shut=s.cars.locked(car)
+	s.skills.at_least("motor",1)
+	t.test(shut==1 and s.cars.locked(car)==0 and s.cars.locked({"act":"weld","part":"engine"})==3 and s.cars.locked({"act":"off","part":"battery"})==0,"a car is not hot-wired by a beginner")
+	# By night.
+	stand(1.98)
+	s.skills.hours={"craft":200.}
+	s.bag=[Items.make("needle"),Items.make("thread",9),Items.make("cloth",9),Items.make("rag",9),Items.make("grass",9)]
+	var slow=s.works.hours_of("craft","cord")
+	var coat=Items.make("jacket",1,{"hole":.5})
+	var blind=not row("craft","cloth_bag").ok and s.works.cannot_sew(coat)!=""
+	s.flare=1.
+	t.test(blind and row("craft","cloth_bag").ok and s.works.cannot_sew(coat)=="" and s.works.hours_of("craft","cord")<slow*.8,"no needlework in the dark, and all else is slower without a light")
+	s.flare=0.
+	# A life saved before the locks keeps what it could do.
+	stand(1.45)
+	s.skills.clear()
+	s.bag=[Items.make("bow")]
+	put("forge",Vector2(0,-1.5))
+	var told=s.pack()
+	told.skills={"hours":{"craft":.5},"read":{}}
+	s.unpack(bytes_to_var(var_to_bytes(told)))
+	t.test(s.skills.level("craft")==2 and s.skills.level("build")==3,"an older life keeps the bow and the forge it had")
+	told=s.pack()
+	told.skills={"hours":{"craft":.5},"read":{},"made":{"cord":2}}
+	s.unpack(bytes_to_var(var_to_bytes(told)))
+	t.test(s.skills.level("craft")==0 and s.skills.made.cord==2,"a newer one is read as it is")
+	s.skills.clear()
 
 func vessels():
 	stand(1.45)

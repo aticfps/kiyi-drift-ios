@@ -16,36 +16,45 @@ const WHAT:={
 # Hours of practice behind each step.
 const STEPS:=[2.,5.,9.,15.,23.,33.,46.,62.,80.,100.]
 # Which work teaches what.
-const JOB:={"fell":"wood","limb":"wood","strip":"wood","grub":"wood","craft":"craft","drill":"craft","camp":"build","roof":"build","build":"build","mend":"build","daub":"build","raze":"build","quarry":"build","dig":"build",
+const JOB:={"fell":"wood","limb":"wood","strip":"wood","grub":"wood","craft":"craft","drill":"craft","camp":"build","roof":"build","build":"build","mend":"build","daub":"build","quarry":"build","dig":"build",
 	"mechanic":"motor","skin":"hunt","rack":"cook","till":"farm","sow":"farm","weed":"farm","water":"farm","reap":"farm","manure":"farm","grind":"cook","trough":"build","shear":"farm","milk":"farm","mow":"farm","service":"motor","relay":"motor","sew":"craft","hone":"craft","unmake":"craft"}
 # Quick things, in hours of practice.
 const DEED:={"roast":["cook",.3],"broth":["cook",.4],"tea":["cook",.1],"boil":["cook",.05],"salt":["cook",.3],"stew":["cook",.6],"bake":["cook",.6],
-	"trap":["hunt",.3],"empty":["hunt",.3],"wash":["care",.4],"clean":["care",.5],"wrap":["care",.7],"dressing":["care",.2],"dose":["care",.2],"poultice":["care",.4],"oil":["care",.3],"splint":["care",.6],"charge":["craft",.3]}
+	"trap":["hunt",.3],"empty":["hunt",.3],"wash":["care",.4],"clean":["care",.5],"wrap":["care",.7],"dressing":["care",.2],"dose":["care",.2],"poultice":["care",.4],"oil":["care",.3],"splint":["care",.6],"fix":["build",.3],"charge":["craft",.3]}
 # A book takes this long, and gives as much as this many hours would.
 const PAGES:=4.
 const LESSON:=6.
 # Once read, practice counts for more.
 const TAUGHT:=1.4
+# The first of a kind teaches this many hours more; the tenth of the same hardly anything.
+const FIRST:=.3
+# How each is learned, for whoever meets a lock.
+const HOW:={"craft":"Farklı şeyler yap, kitap oku","build":"Barınak, masa, ocak, çit kur","cook":"Yemek pişir, kitap oku","care":"Yara sar, ilaç hazırla","motor":"Arabalardan parça sök"}
+const Recipes=preload("res://life/recipes.gd")
 
 var life
 # id -> hours
 var hours={}
 # Books that were read to the end, and how far the others are.
 var read={}
+# Recipe -> how often it was made.
+var made={}
 
 func setup(to):life=to
 
 func clear():
 	hours={}
 	read={}
+	made={}
 
 func pack()->Dictionary:
 	for k in hours:hours[k]=snappedf(hours[k],.0001)
-	return {"hours":hours,"read":read}
+	return {"hours":hours,"read":read,"made":made}
 
 func unpack(from:Dictionary):
 	hours=from.get("hours",{})
 	read=from.get("read",{})
+	made=from.get("made",{})
 
 static func step_of(h:float)->int:
 	var n=0
@@ -64,6 +73,14 @@ func along(id:String)->float:
 	var from=0. if n==0 else STEPS[n-1]
 	return (hours.get(id,0.)-from)/(STEPS[n]-from)
 
+# How far from nothing to step n, 0..1.
+func towards(id:String,n:int)->float:
+	return clampf(hours.get(id,0.)/STEPS[n-1],0.,1.)
+
+# At least as good as this; for a life that was saved before there were locks.
+func at_least(id:String,n:int):
+	if n>0:hours[id]=maxf(hours.get(id,0.),STEPS[n-1])
+
 # 0 for a beginner, 1 for a master.
 func share(id:String)->float:
 	return level(id)/float(STEPS.size())
@@ -76,11 +93,24 @@ func practise(id:String,h:float):
 	if h<=0.:return
 	var before=level(id)
 	hours[id]=hours.get(id,0.)+h*(TAUGHT if read.get(id,0.)>=PAGES else 1.)
-	if level(id)>before:life.say("%s: %d. seviye"%[WHAT[id][0],level(id)],6.)
+	if level(id)>before:life.learned(id,level(id))
+
+func worth(recipe:String)->float:
+	var n=made.get(recipe,0)
+	return 1. if n<5 else (.5 if n<15 else .25)
+
+func made_one(recipe:String):
+	made[recipe]=made.get(recipe,0)+1
+	if made[recipe]==1:practise(Recipes.skill(recipe),FIRST)
+
+# The skill a job asks for and teaches, "" for none.
+static func skill_of(what:String,arg=null)->String:
+	return Recipes.skill(arg) if what=="craft" and arg!=null else JOB.get(what,"")
 
 # An hour of a long job, as it goes.
-func job(what:String,h:float):
-	if JOB.has(what):practise(JOB[what],h)
+func job(what:String,h:float,arg=null):
+	if what=="craft" and arg!=null:practise(Recipes.skill(arg),h*worth(arg))
+	elif JOB.has(what):practise(JOB[what],h)
 
 func deed(what:String):
 	if DEED.has(what):practise(DEED[what][0],DEED[what][1])
@@ -107,5 +137,5 @@ func leaf(id:String,h:float)->bool:
 	var gain=LESSON*part/PAGES*(1.-smoothstep(3.,7.,float(level(id))))
 	var before=level(id)
 	hours[id]=hours.get(id,0.)+gain
-	if level(id)>before:life.say("%s: %d. seviye"%[WHAT[id][0],level(id)],6.)
+	if level(id)>before:life.learned(id,level(id))
 	return finished(id)

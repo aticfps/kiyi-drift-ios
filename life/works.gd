@@ -260,17 +260,36 @@ func shelter_offers(p:Vector2)->Array:
 func needs(what:String)->Array:
 	var r=RECIPES[what]
 	var out=[]
+	var rank=Recipes.RANK.get(what,0)
+	if life.skills.level(Recipes.skill(what))<rank:out.append(lock(Recipes.skill(what),rank))
 	for f in r.from:
 		var n=stock(f[0])
 		out.append([name_of(f[0]),n>=f[1],{"id":f[0],"have":n,"want":f[1]}])
 	if r.has("turns"):out.append(["Süt" if "milk" in r.turns else "Şişede su",not source(r).is_empty(),{"id":r.turns[0]}])
 	for f in r.get("need",[]):out.append([name_of(f),stock(f)>0,{"id":f,"have":stock(f),"want":1,"kept":true}])
 	for k in r.get("tool",[]):out.append([TOOL[k],power(k)>0.,{"tool":k}])
-	if r.has("level"):out.append(["%s %d. seviye"%[Skills.WHAT[r.level[0]][0],r.level[1]],life.skills.level(r.level[0])>=r.level[1],{"skill":r.level[0]}])
 	if r.has("fire"):out.append(["Yanan ateş",by_fire(),{"fire":true}])
 	if r.has("bench"):out.append(["Çalışma masası",at_bench(),{"bench":true,"piece":"bench"}])
-	if r.has("forge"):out.append(["Demirci ocağı",at_forge(),{"piece":"forge"}])
+	if r.has("forge"):
+		out.append(["Demirci ocağı",at_forge(),{"piece":"forge"}])
+		out.append(["Kibrit, çakmak ya da ateş çubuğu",by_fire() or life.has_spark(),{"id":"fire_drill"}])
+	if fine_work(r) and in_dark():out.append(["Işık: iğne işi karanlıkta olmaz",false])
 	return out
+
+# A row that says what must be learned first.
+static func lock(skill:String,n:int)->Array:
+	return ["%s %d. seviye"%[Skills.WHAT[skill][0],n],false,{"skill":skill,"rank":n}]
+
+static func fine_work(r:Dictionary)->bool:
+	return "needle" in r.get("tool",[]) or r.from.any(func(f):return f[0]=="thread")
+
+# Too dark to see his own hands.
+func in_dark()->bool:
+	if tally==null:return look_dark()
+	if not tally.has("#dark"):tally["#dark"]=look_dark()
+	return tally["#dark"]
+func look_dark()->bool:
+	return game.lights.dark>.45 and not life.lamplit()
 
 static func name_of(id:String)->String:
 	if id=="water":return "Su, litre"
@@ -288,7 +307,7 @@ func by_fire()->bool:
 	if not tally.has("#fire"):tally["#fire"]=look_fire()
 	return tally["#fire"]
 func look_fire()->bool:
-	return not life.hidden() and (life.fires.nearest(life.here(),2.9 if life.in_lean() else 2.2,true)>=0 or at_forge())
+	return not life.hidden() and (life.fires.nearest(life.here(),2.9 if life.in_lean() else 2.2,true)>=0 or forge_lit())
 
 # At a bench of his own, or at a table in some house.
 func at_bench()->bool:
@@ -306,6 +325,11 @@ func at_forge()->bool:
 	return tally["#forge"]
 func look_forge()->bool:
 	return not life.hidden() and not life.house.inside and not life.builds.piece_near("forge",life.here()).is_empty()
+
+# Lit for the first piece, the smith's fire burns on for some hours.
+const EMBERS:=2.5
+func forge_lit()->bool:
+	return at_forge() and life.builds.piece_near("forge",life.here()).get("hot",0.)>life.time
 
 # Where he has what lies about at his elbow.
 func at_place()->bool:
@@ -442,6 +466,8 @@ func craft_hours(what:String)->float:
 	var r=RECIPES[what]
 	var k=1.35 if at_place() and not r.has("bench") and not r.has("forge") else 1.
 	for t in r.get("tool",[]):k*=1.+.28*clampf(power(t)-1.,0.,1.)
+	# By feel it takes half as long again.
+	if in_dark():k/=1.5
 	return r.hours/k
 
 func missing(k:int)->int:
@@ -463,9 +489,12 @@ func start(what:String,arg,text:String):
 		if not miss.is_empty():
 			life.say("Gereken: %s"%miss[0][0])
 			return
+	if what=="mechanic" and life.cars.locked(arg)>0:
+		life.say("Önce Motorculuk %d. seviye"%life.cars.locked(arg))
+		return
 	again=0
 	var job=JOBS[what]
-	var hours=hours_of(what,arg)/life.body.grip()*(life.skills.ease(Skills.JOB[what]) if Skills.JOB.has(what) else 1.)
+	var hours=hours_of(what,arg)/life.body.grip()*(life.skills.ease(Skills.skill_of(what,arg)) if Skills.JOB.has(what) else 1.)
 	var secs=2.4+9.5*sqrt(hours)
 	var m=game.walker.motion
 	life.doing={"do":what,"arg":arg,"text":text,"secs":secs,"left":secs,"job":true,"pace":maxf(1.,hours*life.HOUR/secs),"watts":job[2],"beat":0.,"every":job[3]}
@@ -515,7 +544,7 @@ func target(what:String,arg)->Vector2:
 func step(dt:float):
 	var d=life.doing
 	d.left-=dt*life.haste/d.pace
-	life.skills.job(d.do,dt*life.haste/life.HOUR)
+	life.skills.job(d.do,dt*life.haste/life.HOUR,d.arg)
 	if d.every>0.:
 		var before=d.beat/d.every-Motion.HIT
 		d.beat+=dt
@@ -582,7 +611,10 @@ func finish(what:String,arg):
 		"strip":strip(arg)
 		"craft":craft(arg)
 		"camp":
-			if not Items.take(life.bag,"stick",Shelter.STICKS) or not Items.take(life.bag,"cord"):return
+			var p=life.here()
+			if life.builds.stock("stick",p)<Shelter.STICKS or life.builds.stock("cord",p)<1:return
+			life.builds.spend("stick",Shelter.STICKS,p)
+			life.builds.spend("cord",1,p)
 			life.shelters.add({"p":arg.p.snappedf(.01),"turn":snappedf(arg.turn,.001),"cover":0.,"bed":0.,"day":snappedf(life.time,.01)})
 			settle_walker()
 			life.say("İskelet hazır. Şimdi yapraklı dalla ört",7.)
@@ -747,6 +779,9 @@ func craft(what:String):
 		life.say(r.fails[1])
 		again=0
 		return
+	if r.has("forge"):
+		if not by_fire() and life.strike()=="":return
+		life.builds.piece_near("forge",life.here())["hot"]=snappedf(life.time+EMBERS/24.,.001)
 	for f in r.from:spend(f[0],f[1])
 	for k in r.get("tool",[]):wear_out(k,3)
 	var id=Recipes.gives(what)
@@ -761,7 +796,7 @@ func craft(what:String):
 		if Items.DEF[id].has("days") or Items.DEF[id].has("dries"):made.born=snappedf(life.time,.01)
 		if not life.gain(made):life.leave_at(life.here(),[made])
 		life.say("%s hazır"%Items.DEF[id].name if not Items.DEF[id].has("dries") else "%s kurumaya bırakıldı"%Items.DEF[id].name)
-	if r.head in ["OCAK","İLAÇ"]:life.skills.practise("cook" if r.head=="OCAK" else "care",r.hours)
+	life.skills.made_one(what)
 	if r.has("knap") and life.body.worn.get("hands")==null and life.dice.randf()<.07:
 		life.body.hurt("arm_l","scratch",.25)
 		life.say("Yonga elini çizdi")
@@ -787,6 +822,7 @@ static func patch_of(item:Dictionary)->Array:
 # "" when it can be sewn, otherwise what is lacking.
 func cannot_sew(item:Dictionary)->String:
 	if power("needle")<=0.:return "İğne"
+	if in_dark():return "ışık"
 	if stock("thread")<2:return "2 iplik"
 	var p=patch_of(item)
 	return "" if stock(p[0])>=p[1] else "%d %s"%[p[1],Items.DEF[p[0]].name.to_lower()]

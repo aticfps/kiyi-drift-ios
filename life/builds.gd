@@ -50,6 +50,12 @@ const KIND:={
 	"forge":{"name":"Demirci ocağı","on":"cell","steps":[[["stone",8]],[["stone",4],["clay",3]],[["log",1],["stone",2]],[["leather",1],["stick",3]]],"hours":.6,"tall":1.,"tight":0.,"leak":0.,"mass":0.,"wear":.001,"torn":0.,"tool":"","sound":"knap","note":"Körüklü ocak ve örs: kömürle hurda demiri döver"},
 	"planks":{"name":"Tahta duvar","on":"edge","steps":[[["stick",4],["nail",4]],[["plank",3],["nail",6]],[["plank",3],["nail",6]]],"hours":.3,"tall":2.2,"tight":.86,"leak":5.5,"mass":1.,"wear":.0012,"torn":.014,"tool":"hammer","sound":"wood","note":"Çabuk yükselir, rüzgâr geçirmez, kütükten hafif"},
 	"bricks":{"name":"Tuğla duvar","on":"edge","steps":[[["brick",8],["clay",1]],[["brick",8],["clay",1]],[["brick",8],["clay",1]],[["brick",8],["clay",1]]],"hours":.5,"tall":2.2,"tight":.95,"leak":4.2,"mass":4.8,"wear":.0002,"torn":.001,"tool":"","sound":"knap","note":"En sağlam ev duvarı: fırtına işlemez, ısıyı tutar"}}
+# What has to be learned before a site of it can be marked out: [skill, step].
+const RANK:={"wattle":["build",1],"door":["build",1],"roof":["build",1],"bunk":["build",1],"chest":["build",1],"stone":["build",1],"pit":["build",1],"vat":["build",1],"trough":["build",1],"feeder":["build",1],
+	"logs":["build",2],"planks":["build",2],"kiln":["build",2],"coop":["build",2],"palisade":["build",3],"forge":["build",3],"tower":["build",3],"bricks":["build",4],
+	"generator":["motor",1],"lamp":["motor",1],"fridge":["motor",2],"heater":["motor",2]}
+# Nobody takes these down with bare hands.
+const FAST:=["logs","stone","palisade","bricks","planks","door","tower","forge","kiln","chest","trough","coop","vat"]
 const YARD:=["bed","trough","chest","scarecrow","coop","feeder"]
 const Stock=preload("res://life/stock.gd")
 const Power=preload("res://life/power.gd")
@@ -473,7 +479,8 @@ func raze(k:Vector3i,share:float):
 	var back={}
 	for i in q.n:
 		for f in KIND[q.kind].steps[i]:
-			var id=EITHER.get(f[0],[f[0]])[0]
+			# The poorest of what it may have been.
+			var id=EITHER.get(f[0],[f[0]])[-1]
 			back[id]=back.get(id,0.)+f[1]*share*(.4+.6*q.hp)
 	pieces.erase(k)
 	touch(k)
@@ -720,11 +727,15 @@ func piece_near(kind:String,p:Vector2)->Dictionary:
 	return {} if found.is_empty() else pieces[found[0]]
 
 # All a piece takes: rows of [name, enough, {"id","have","want"}].
+func learned(kind:String)->bool:
+	return not RANK.has(kind) or life.skills.level(RANK[kind][0])>=RANK[kind][1]
+
 func needs_of(kind:String,p:Vector2)->Array:
 	var sum={}
 	for s in KIND[kind].steps:
 		for f in s:sum[f[0]]=sum.get(f[0],0)+f[1]
 	var out=[]
+	if not learned(kind):out.append(life.works.lock(RANK[kind][0],RANK[kind][1]))
 	for id in sum:
 		var have=stock(id,p)
 		out.append([L.upper(name_of(id).left(1))+name_of(id).substr(1),have>=sum[id],{"id":id,"have":have,"want":sum[id]}])

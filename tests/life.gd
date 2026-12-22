@@ -413,9 +413,15 @@ func first_day(g,h):
 		make(g,h,"Taş bıçak")
 	t.test(ok and s.works.power("knife")==1.,"a stone knife from flint")
 	print("Knife at ",g.climate.clock(),", ",roundi(walked)," m walked")
-	ok=fetch(g,h,Forage.GRASS,8)
+	ok=fetch(g,h,Forage.GRASS,14)
 	make(g,h,"Ot ipi")
-	ok=ok and s.has("cord") and fetch(g,h,Forage.STICK,5) and make(g,h,"Ateş yayı")
+	ok=ok and s.has("cord") and fetch(g,h,Forage.STICK,5)
+	t.test(ok and not make(g,h,"Ateş çubuğu") and not s.has("fire_drill"),"no fire drill from hands that have made nothing yet")
+	t.test(s.goal().contains("sopa"),"he is told what to practise on: "+s.goal())
+	practise(g,h)
+	t.test(s.skills.level("craft")==1,"a knife, string, a club and a hammer teach the first step: %.2f hours, %s"%[s.skills.hours.craft,g.climate.clock()])
+	s.bag=s.bag.filter(func(i):return i.id!="stick")
+	ok=ok and s.has("cord") and fetch(g,h,Forage.STICK,5) and make(g,h,"Ateş çubuğu")
 	t.test(ok and s.spark()=="fire_drill" and Items.count(s.bag,"stick")==3,"a fire drill from sticks and string")
 	var picked=s.forage.taken.keys()[0]
 	var number=s.forage.taken[picked].keys()[0]
@@ -424,7 +430,7 @@ func first_day(g,h):
 	while s.fires.list.is_empty() and tries<14:
 		tries+=1
 		if s.spark()=="":
-			ok=fetch(g,h,Forage.GRASS,3) and make(g,h,"Ot ipi") and fetch(g,h,Forage.STICK,5) and make(g,h,"Ateş yayı")
+			ok=fetch(g,h,Forage.GRASS,3) and make(g,h,"Ot ipi") and fetch(g,h,Forage.STICK,5) and make(g,h,"Ateş çubuğu")
 		if Items.count(s.bag,"stick")<3 or s.kindling()=="":
 			fetch(g,h,Forage.STICK,3)
 			fetch(g,h,Forage.GRASS,2)
@@ -432,6 +438,25 @@ func first_day(g,h):
 	print("Fire at ",g.climate.clock()," after ",tries," tries")
 	t.test(s.fires.list.size()==1 and s.fires.list[0].lit and g.climate.sun>0.,"a fire without matches before dark")
 	felling_tests(g,h)
+
+# A club, a hammer and string until the first step is reached.
+func practise(g,h):
+	var s=g.life
+	for n in 12:
+		if s.skills.level("craft")>0:break
+		if s.skills.made.get("club",0)<1:
+			fetch(g,h,Forage.STICK,2)
+			make(g,h,"Sopa yont")
+		elif s.skills.made.get("stone_hammer",0)<1 and Items.count(s.bag,"cord")>=2:
+			fetch(g,h,Forage.STONE,1)
+			fetch(g,h,Forage.STICK,1)
+			make(g,h,"Taş çekiç")
+		else:
+			fetch(g,h,Forage.GRASS,3)
+			make(g,h,"Ot ipi")
+	if not s.has("cord"):
+		fetch(g,h,Forage.GRASS,3)
+		make(g,h,"Ot ipi")
 
 func felling_tests(g,h):
 	var s=g.life
@@ -514,8 +539,9 @@ func shelter_tests(g,h,fire:Vector2):
 	walk_to(g,fire+Vector2(1.6,1.))
 	s.bag.append(Items.make("stick",9))
 	s.bag.append(Items.make("cord"))
+	var had=[s.builds.stock("stick",s.here()),s.builds.stock("cord",s.here())]
 	make(g,h,"Eğreti barınak")
-	t.test(s.shelters.list.size()==1 and not s.has("cord") and Items.count(s.bag,"stick")<3,"a frame for a lean-to")
+	t.test(s.shelters.list.size()==1 and s.builds.stock("cord",s.here())==had[1]-1 and s.builds.stock("stick",s.here())==had[0]-9,"a frame for a lean-to, from the bag or what lies near")
 	if s.shelters.list.is_empty():return
 	var lean=s.shelters.list[0]
 	var front=s.Shelter.front(lean)

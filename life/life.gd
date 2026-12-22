@@ -475,6 +475,7 @@ func unpack(from:Dictionary):
 	undead.unpack(from.get("undead",{}))
 	fight.killed=from.get("killed",0)
 	skills.unpack(from.get("skills",{}))
+	if from.has("skills") and not from.skills.has("made"):credit()
 	story.unpack(from.get("story",{}))
 	fell=from.get("fell",Vector2.INF)
 	atlas.unpack(from.get("map",{}))
@@ -918,7 +919,8 @@ func goal()->String:
 	if told!="":return told
 	if time-began>6.:return ""
 	var walls=builds.pieces.keys().any(func(k):return k.z<=Builds.ACROSS)
-	if time-began>3.:return "" if walls or works.power("axe")<=0. else "YAP: kalıcı bir ev için duvar yeri seç"
+	var wall="YAP: kalıcı bir ev için duvar yeri seç" if skills.level("build")>0 else "Duvar için İnşaat 1. seviye: barınak, masa, çit kur (%%%d)"%roundi(skills.towards("build",1)*100.)
+	if time-began>3.:return "" if walls or works.power("axe")<=0. else wall
 	var knife=works.power("knife")>0.
 	var burning=fires.list.any(func(f):return f.lit and f.p.distance_to(here())<60.)
 	if body.water>1. and not Items.DEF.keys().any(func(id):return Items.DEF[id].get("litres",0.)>0. and has(id)):
@@ -929,8 +931,13 @@ func goal()->String:
 	if not knife:return "YAP: taş bıçak yont"
 	if not has_spark():
 		if not has("cord"):return "Kuru ot topla, YAP: ot ipi bük"
-		if Items.count(bag,"stick")<2:return "Ateş yayı için 2 dal topla"
-		return "YAP: ateş yayı"
+		if skills.level("craft")<Works.Recipes.RANK.fire_drill:
+			var far="El işi %%%d"%roundi(skills.towards("craft",1)*100.)
+			if skills.made.get("club",0)<1:return "YAP: sopa yont (2 dal). Elin alıştıkça yenileri açılır"
+			if skills.made.get("stone_hammer",0)<1:return "YAP: taş çekiç (taş, dal, 2 ip). %s"%far
+			return "YAP: bir iki alet ya da ip daha. %s"%far
+		if Items.count(bag,"stick")<2:return "Ateş çubuğu için 2 dal topla"
+		return "YAP: ateş çubuğu"
 	if not burning:
 		if Items.count(bag,"stick")<3 or kindling()=="":return "Ateş için 3 dal ve kuru ot topla"
 		if spark()=="fire_drill" and chance("fire_drill",kindling())<.2:return "Hava ıslak: çıra bul ya da yağmurun dinmesini bekle"
@@ -945,8 +952,27 @@ func goal()->String:
 		if builds.pieces[k].kind=="bench":bench=builds.pieces[k]
 	if bench.is_empty():return "YAP: çalışma masası. Meşale, yay ve olta orada yapılır"
 	if bench.n<Builds.steps("bench"):return "Masa için: %s"%builds.wanting(bench) if builds.wanting(bench)!="" else "Masanın yapımını bitir"
-	if not walls:return "YAP: kalıcı bir ev için duvar yeri seç"
+	if not walls:return wall
 	return ""
+
+# A new step of a skill, and what can be made from now on.
+func learned(id:String,n:int):
+	var new=[]
+	for what in Works.Recipes.RANK:
+		if Works.Recipes.RANK[what]==n and Works.Recipes.skill(what)==id:new.append(Items.DEF[Works.Recipes.gives(what)].name.to_lower())
+	for kind in Builds.RANK:
+		if Builds.RANK[kind][0]==id and Builds.RANK[kind][1]==n:new.append(Builds.KIND[kind].name.to_lower())
+	say("%s: %d. seviye"%[Skills.WHAT[id][0],n]+("" if new.is_empty() else ". Açıldı: "+", ".join(new.slice(0,2))+(" ve %d şey daha"%(new.size()-2) if new.size()>2 else "")),8.)
+
+# A life from before there were locks can do what it has already done.
+func credit():
+	for q in builds.pieces.values():
+		if Builds.RANK.has(q.kind) and q.n>0:skills.at_least(Builds.RANK[q.kind][0],Builds.RANK[q.kind][1])
+	var all=[bag]
+	for q in builds.pieces.values():all.append(q.get("store",[]))
+	for things in all:
+		for i in things:
+			if i.id in ["fire_drill","stone_axe","torch","stone_hoe","snare","rod","bow","arrow","spear","basket","pitch_axe","flint_saw","fletched","snowshoes"]:skills.at_least("craft",Works.Recipes.RANK[Works.Recipes.maker(i.id)])
 
 # Which way on the screen a spring is heard, within some thirty metres.
 func trickle()->String:
@@ -1004,6 +1030,7 @@ func list_crafts()->Array:
 	var water=["Şişede su",has("dirty_water") or has("clean_water"),{"id":"dirty_water"}]
 	var open=["Açık yer",home.is_empty()]
 	var part=func(id,n):return [Items.DEF[id].name,Items.count(bag,id)>=n,{"id":id,"have":Items.count(bag,id),"want":n}]
+	var near=func(id,n):return [Items.DEF[id].name,builds.stock(id,here())>=n,{"id":id,"have":builds.stock(id,here()),"want":n}]
 	var out=[]
 	var add=func(what,text,needs,note,icon,arg=null):
 		out.append({"do":what,"text":text,"needs":needs,"note":note,"ok":needs.all(func(n):return n[1]),"icon":icon,"arg":arg})
@@ -1015,15 +1042,15 @@ func list_crafts()->Array:
 	var plans=func(list):
 		for id in list:
 			var needs=builds.needs_of(id,here())
-			var may=id!="bed" or works.power("spade")>0.
+			var may=(id!="bed" or works.power("spade")>0.) and builds.learned(id)
 			out.append({"do":"plan","text":Builds.KIND[id].name,"needs":needs,"note":Builds.KIND[id].note,"ok":may,"icon":id,"arg":id})
 	out.append({"head":"KAMP"})
-	add.call("fire","Ateş yak",[["Kibrit, çakmak ya da ateş yayı",has_spark(),{"id":"fire_drill"}],["Kuru ot ya da çıra",kindling()!="",{"id":"grass"}],part.call("stick",3),open],
-		"Ateş yayıyla %d dk sürer, yağmurda zor tutuşur"%roundi(Works.DRILL_HOURS*60.) if spark()=="fire_drill" else "Isıtır, kurutur, geceyi aydınlatır","matches")
+	add.call("fire","Ateş yak",[["Kibrit, çakmak ya da ateş çubuğu",has_spark(),{"id":"fire_drill"}],["Kuru ot ya da çıra",kindling()!="",{"id":"grass"}],part.call("stick",3),open],
+		"Ateş çubuğuyla %d dk sürer, yağmurda zor tutuşur"%roundi(Works.DRILL_HOURS*60.) if spark()=="fire_drill" else "Isıtır, kurutur, geceyi aydınlatır","matches")
 	for id in Works.LIGHTS:
 		if id!="torch" and has(id) and flare<=0.:add.call("kindle","%s yak"%Items.DEF[id].name,[["Yanan ateş, kibrit ya da çakmak",by_fire or spark() in ["lighter","matches"],{"fire":true}]],"Kapalı yerde saatlerce yanar, rüzgâr söndürür",id,id)
 	if has("torch"):add.call("kindle","Meşale yak",[["Yanan ateş, kibrit ya da çakmak",by_fire or spark() in ["lighter","matches"],{"fire":true}]],"Elinde taşırsın, yağmurda çabuk biter","torch")
-	add.call("camp","Eğreti barınak kur",[part.call("stick",Shelter.STICKS),part.call("cord",1),open],"Çatısını yapraklı dalla örtersin, ağzı ateşe bakar","bough")
+	add.call("camp","Eğreti barınak kur",[near.call("stick",Shelter.STICKS),near.call("cord",1),open],"Çatısını yapraklı dalla örtersin, ağzı ateşe bakar","bough")
 	if home.is_empty() and shelters.nearest(here())>=0:add.call("strike","Barınağı sök",[],"Dalların bir kısmını geri alırsın","stick")
 	add.call("rest","Dinlen",[],"Zaman hızlı akar, ateş başında kurursun","@tired")
 	add.call("sleep","Uyu",[["Uykun gelmiş olmalı",body.tired>.3]],"Üşüyen iyi uyuyamaz","@tired")
@@ -1061,7 +1088,7 @@ func list_crafts()->Array:
 	out.append({"head":"YAPI"})
 	plans.call(Builds.ORDER)
 	var mine=builds.at_hand(here(),func(_q):return true)
-	if not mine.is_empty():add.call("raze","Sök: %s"%Builds.KIND[builds.pieces[mine[0]].kind].name,[],"Malzemenin yarısından çoğu geri gelir",builds.pieces[mine[0]].kind,mine[0])
+	if not mine.is_empty():add.call("raze","Sök: %s"%Builds.KIND[builds.pieces[mine[0]].kind].name,[["Çekiç ya da balta",works.power("hammer")+works.power("axe")>0.,{"tool":"hammer"}]] if builds.pieces[mine[0]].kind in Builds.FAST and builds.pieces[mine[0]].n>0 else [],"Malzemenin yarısından çoğu geri gelir",builds.pieces[mine[0]].kind,mine[0])
 	out.append({"head":"ÇİFTLİK"})
 	plans.call(Builds.YARD)
 	add.call("mow","Ot biç",[["Bıçak ya da orak",works.power("knife")>0. or works.power("sickle")>0.,{"tool":"knife"}],[stock.no_grass(here()) if stock.no_grass(here())!="" else "Otluk yer",stock.no_grass(here())==""]],"Bir demet kuru ot: hayvana yem, çatıya örtü","grass")
@@ -1138,6 +1165,9 @@ func start(what:String,arg=null,text:=""):
 			return
 		"plan":
 			stop()
+			if not builds.learned(arg):
+				say("Önce %s %d. seviye"%[Skills.WHAT[Builds.RANK[arg][0]][0],Builds.RANK[arg][1]])
+				return
 			if house.inside:
 				say("Burada yapı kuramazsın")
 				return
@@ -1792,7 +1822,7 @@ func strike()->String:
 	if with=="torch":return with
 	if with!="" and Items.use(bag,with):
 		if with!="fire_drill":game.fx.play_sound("match",.5)
-		elif not has(with):say("Ateş yayın kırıldı")
+		elif not has(with):say("Ateş çubuğun kırıldı")
 		return with
 	return ""
 

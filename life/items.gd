@@ -106,7 +106,7 @@ const DEF:={
 	"milk":{"name":"Koyun sütü","kg":1.05,"litres":.9,"kcal":1000,"days":1.6,"empties":"bottle"},
 	"wool":{"name":"Yün","kg":.35},
 	"clay":{"name":"Kil","kg":1.6},
-	"fire_drill":{"name":"Ateş yayı","kg":.4,"uses":14,"tool":"drill"},
+	"fire_drill":{"name":"Ateş çubuğu","kg":.4,"uses":14,"tool":"drill"},
 	"torch":{"name":"Meşale","kg":.55},
 	"pot":{"name":"Tencere","kg":.9},
 	"blanket":{"name":"Battaniye","kg":1.4,"clo":1.1},

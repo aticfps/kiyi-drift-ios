@@ -303,6 +303,7 @@ func aim_at(p:Vector2,seconds:float,drag:=true):
 
 func bow():
 	stand(field,3.3)
+	s.skills.hours.craft=9.
 	s.bag=[Items.make("stick",4),Items.make("cord",8),Items.make("stone_knife"),Items.make("flint",2),Items.make("stone"),Items.make("feather",3)]
 	var at=Builds.cell_of(s.here())
 	var desk=Vector3i(at.x,at.y,Builds.STAND)

@@ -71,7 +71,7 @@ func needs(kind:String)->Array:
 	for f in w.each+w.with:
 		var have=life.works.held(life.builds.around(p),f[0])
 		out.append([life.works.name_of(f[0]),have>=f[1],{"id":f[0],"have":have,"want":f[1]}])
-	if w.has("spark"):out.append(["Kibrit, çakmak ya da ateş yayı",life.has_spark(),{"id":"fire_drill"}])
+	if w.has("spark"):out.append(["Kibrit, çakmak ya da ateş çubuğu",life.has_spark(),{"id":"fire_drill"}])
 	out.append([Builds.KIND[kind].name,not q.is_empty(),{"piece":kind}])
 	if not q.is_empty() and loaded(q):out.append(["Boş olmalı",false])
 	return out
@@ -108,7 +108,7 @@ func charge(k:Vector3i):
 	if n<1:return
 	if w.has("spark"):
 		var with=life.spark()
-		if with in ["lighter","matches"]:life.use_up(life.find(with))
+		if with!="torch":Items.use(life.bag,with)
 	var all=life.builds.around(p)
 	var things=[]
 	if w.takes=="raw":

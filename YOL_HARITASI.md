@@ -101,6 +101,10 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 
 - Küçük harita, dokununca tam ekran harita, gezilmeyen yerde sis, kendi yerlerinin işaretleri.
 
+## Güncelleme 14 — Seviye kilitleri ve mantık hataları (yapıldı, telefonda henüz denenmedi)
+
+- Tarifler, yapılar ve araba işleri becerinin basamağıyla açılır; yapım ekranı neyin ne zaman açılacağını gösterir.
+
 Yol haritasının yazılı maddeleri bitti. Sıradaki iş telefonda denemek ve dengeyi oynayarak ayarlamak; yeni içerik için oyuncuyla yeni bir liste çıkarılmalı.
 
 ## İstek nereye gitti

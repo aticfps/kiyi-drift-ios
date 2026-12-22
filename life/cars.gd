@@ -13,6 +13,8 @@ const PAINTS:=["fff8e9","c9563f","4f7d8c","d8b45a","6f8a5c","8c8f96"]
 const SHOWN:=95.
 const COPIES:=2
 const CAN:=10.
+# What a beginner cannot do: "part act" -> step of the motor skill.
+const RANK:={"key fit":1,"water weld":2,"engine weld":3}
 const TOOLS:={"wrench":"anahtar takımı","jack":"kriko","hose":"hortum","pump":"pompa","canister":"bidon"}
 
 var life
@@ -309,6 +311,11 @@ func tank_of(place:Array)->float:
 
 # --- Work on them -----------------------------------------------------------------------
 
+# The step a piece of work still wants, 0 when he knows how.
+func locked(arg:Dictionary)->int:
+	var n=RANK.get("%s %s"%[arg.get("part",""),arg.get("act","")],0)
+	return n if life.skills.level("motor")<n else 0
+
 # Everything that can be done to a car, by part, for the panel:
 # {"part","text","sub","acts":[[label,act]]}. The sub text says what is lacking.
 func rows(c:Dictionary)->Array:
@@ -318,6 +325,10 @@ func rows(c:Dictionary)->Array:
 	var row=func(part:String,icon:String,text:String,sub:String,acts:Array):
 		if not tokens.has(part):tokens[part]={"id":icon,"n":1}
 		tokens[part].id=icon
+		for a in acts:
+			var n=locked({"part":part,"act":a[1]})
+			if n>0:sub="önce Motorculuk %d. seviye: parça sök"%n
+		acts=acts.filter(func(a):return locked({"part":part,"act":a[1]})==0)
 		out.append({"token":tokens[part],"text":text,"sub":sub,"acts":acts.map(func(a):return [a[0],"mechanic",{"act":a[1],"car":c,"part":part}])})
 	var need="" if tool else "anahtar takımı gerek"
 	# Battery.

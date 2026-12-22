@@ -307,6 +307,9 @@ life   PASS out of breath he settles into a walk (1 changes of pace)
 life   PASS it begins with nothing but clothes
 life   PASS and with a hint what to look for
 life   PASS a stone knife from flint
+life   PASS no fire drill from hands that have made nothing yet
+life   PASS he is told what to practise on: YAP: sopa yont (2 dal). Elin alıştıkça yenileri açılır
+life   PASS a knife, string, a club and a hammer teach the first step: 2.88 hours, 10:59
 life   PASS a fire drill from sticks and string
 life   PASS what was picked is gone
 life   PASS a fire without matches before dark
@@ -323,7 +326,7 @@ life   PASS a trunk goes on the shoulder
 life   PASS nobody runs with it
 life   PASS and into the fire
 life   PASS a young tree grows in its place
-life   PASS a frame for a lean-to
+life   PASS a frame for a lean-to, from the bag or what lies near
 life   PASS its mouth is towards the fire, its back is solid
 life   PASS boughs for a roof and a bed
 life   PASS in out of the rain, still to be seen
@@ -763,6 +766,9 @@ craft  PASS wet clay bursts in the kiln, dry clay seldom does
 craft  PASS a jug holds water like a bottle
 craft  PASS all 91 recipes give what they say and use what they ask: []
 craft  PASS an axe of iron wants a practised hand
+craft  PASS a cold forge is no fire
+craft  PASS and iron does not get hot without one
+craft  PASS once lit it burns on for the next piece
 craft  PASS the hammer is in his hand at the anvil
 craft  PASS sixteen nails, and the blows are heard far off
 craft  PASS eleven pages, and what is missing leads to where it is made: []
@@ -775,7 +781,7 @@ craft  PASS the jar only after the last bite
 craft  PASS willow bark takes the pain away for some hours
 craft  PASS no tanning without bark and water
 craft  PASS two hides, eight barks and six litres go in
-craft  PASS after twenty hours there is as much to go: 25.9
+craft  PASS after twenty hours there is as much to go: 26.0
 craft  PASS frozen liquor tans nothing
 craft  PASS leather, two pieces to a hide
 craft  PASS the pit is stepped over
@@ -786,14 +792,32 @@ craft  PASS dry and wet clay are told apart
 craft  PASS 3 of three dry jugs come out whole, 1 of three wet ones
 craft  PASS a dead fire leaves ash and a little charcoal
 craft  PASS raked out once
+craft  PASS 9 things to begin with: ["cord", "cord_nettle", "thread_rag", "scrap_can", "stone_knife", "stone_hammer", "club", "alarm", "straw_hat"]
+craft  PASS only things there are have a lock
+craft  PASS nothing opens before what it is made of: []
+craft  PASS a fire drill is locked though all is at hand
+craft  PASS and cannot be begun
+craft  PASS what is open stands first, then the nearest step: [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 3, 3, 3, 3]
+craft  PASS the locked button does nothing
+craft  PASS two hours of work open it, and he is told: ["El işi: 1. seviye. Açıldı: ateş çubuğu, taş balta ve 18 şey daha"]
+craft  PASS the first string teaches most, the twentieth little
+craft  PASS soup makes a cook, no craftsman
+craft  PASS walls and roofs wait, a bench and a fence do not
+craft  PASS a locked wall is not marked out
+craft  PASS logs at the second step, bricks later, a generator by another skill
+craft  PASS a wall of bricks is not taken down with bare hands
+craft  PASS a car is not hot-wired by a beginner
+craft  PASS no needlework in the dark, and all else is slower without a light
+craft  PASS an older life keeps the bow and the forge it had
+craft  PASS a newer one is read as it is
 craft  PASS teeth find the holes
 craft  PASS leather keeps most of them out
 craft  PASS no patch without a needle
 craft  PASS the bag offers to patch it
-craft  PASS patched with thread and cloth: 0.17
+craft  PASS patched with thread and cloth: 0.18
 craft  PASS shoes wear out first: 0.07 in a hundred hours
 craft  PASS iron can be whetted, stone cannot
-craft  PASS each time a little less comes back: 538, then 778 of 900
+craft  PASS each time a little less comes back: 515, then 778 of 900
 craft  PASS 65 of 167 clothes found have holes
 craft  PASS a candle in the hand
 craft  PASS blown out it is kept
@@ -815,7 +839,7 @@ craft  PASS taken down again
 craft  PASS mushrooms and apples dry too
 craft  PASS kept in the save
 craft  PASS 25 pieces of furniture on the floor
-craft  PASS a till became 2 plank, 1 scrap, 4 nail
+craft  PASS a till became 1 plank, 1 scrap, 4 nail
 craft  PASS and the room is drawn without it
 craft  PASS 2 more in a row are gone too
 craft  PASS and stay gone when he comes back
@@ -827,7 +851,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 61 ms
+map    PASS a sheet of coast is drawn the same twice, 93 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.016
 map    PASS and roads are on it
@@ -845,7 +869,7 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 70 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 38 squares
+map    PASS a new survivor knows nothing but the place he woke at: 36 squares
 map    PASS far from a tower, less at night: 260, 56, 25 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land

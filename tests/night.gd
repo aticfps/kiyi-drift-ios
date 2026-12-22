@@ -71,14 +71,16 @@ func go():
 	note("knife")
 	want(Forage.GRASS,8)
 	p.make(g,h,"Ot ipi")
+	p.practise(g,h)
+	note("practised")
 	want(Forage.STICK,5)
-	p.make(g,h,"Ateş yayı")
+	p.make(g,h,"Ateş çubuğu")
 	note("fire drill")
 	var tries=0
 	while s.fires.list.is_empty() and tries<25 and s.over=="":
 		tries+=1
 		if s.spark()=="":
-			want(Forage.GRASS,4);p.make(g,h,"Ot ipi");want(Forage.STICK,5);p.make(g,h,"Ateş yayı")
+			want(Forage.GRASS,4);p.make(g,h,"Ot ipi");want(Forage.STICK,5);p.make(g,h,"Ateş çubuğu")
 		want(Forage.STICK,3);want(Forage.GRASS,2)
 		p.make(g,h,"Ateş yak")
 	note("fire after %d tries"%tries)
@@ -113,6 +115,10 @@ func go():
 			s.put_down_logs()
 			if q.p.distance_to(fire)<3.:break
 	feed(fire,3.)
+	# What is not needed now lies by the fire, as anybody would leave it.
+	p.walk_to(g,fire+Vector2(1.5,.8))
+	for i in s.bag.duplicate():
+		if i.id in ["club","stone_hammer","stone","flint"]:s.drop(i)
 	# The lean-to.
 	want(Forage.GRASS,3);p.make(g,h,"Ot ipi");want(Forage.STICK,9)
 	p.walk_to(g,fire+Vector2(1.6,1.))
@@ -135,6 +141,7 @@ func go():
 	want(Forage.STICK,12)
 	feed(fire,8.5)
 	note("evening, wood %.1f"%s.fires.list[0].wood)
+	print("   carries ",", ".join(s.bag.map(func(i):return Items.label(i)))," of ",s.room()," kg, lit ",s.fires.list[0].lit)
 	var low=99.
 	var guard=0
 	while s.time<end and s.over=="" and guard<4000:
@@ -180,6 +187,6 @@ func feed(fire,upto):
 		if not from_heap and Items.count(s.bag,"stick")<1:want(Forage.STICK,6)
 		if Items.count(s.bag,"stick")+Items.count(s.bag,"log")<1:break
 		p.walk_to(g,fire+Vector2(1.1,.6));p.play(g,.1)
-		if not f.lit:
+		if not f.lit and f.wood>.05:
 			if not p.take_offer(g,h,"relight"):break
 		if not p.take_offer(g,h,"feed"):break

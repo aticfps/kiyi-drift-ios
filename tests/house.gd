@@ -273,6 +273,7 @@ func go():
 	h=g.hud
 	b=s.builds
 	s.file=""
+	s.skills.hours={"craft":2.}
 	s.dice.seed=3
 	g.on_action("life")
 	var day=float(OS.get_environment("DAY")) if OS.has_environment("DAY") else 2.

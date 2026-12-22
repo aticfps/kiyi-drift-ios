@@ -123,6 +123,7 @@ func practice():
 	on_grid(3.4)
 	s.works.power("axe")
 	s.bag=[Items.make("grass",9)]
+	s.skills.made={"cord":1}
 	var slow=s.works.hours_of("craft","cord")
 	by.make(g,h,"Ot ipi")
 	t.test(s.skills.hours.get("craft",0.)>slow*.8 and s.skills.hours.get("craft",0.)<slow*1.3,"an hour of work is an hour of practice")
@@ -159,6 +160,7 @@ func workbench():
 	on_grid(1.45)
 	var c=h.life_screen.cards
 	var works=s.works
+	s.skills.hours.craft=2.
 	s.bag=[Items.make("stick",2),Items.make("grass",12),Items.make("cira",3),Items.make("knife")]
 	var row=func(what):return s.crafts().filter(func(r):return r.get("do","")=="craft" and r.arg==what)[0]
 	t.test(not works.at_bench() and not row.call("torch").ok and row.call("cord").ok,"a torch wants a workbench, string does not")
@@ -654,6 +656,7 @@ func electricity():
 	s.stock.clear()
 	s.dice.seed=2
 	var c=Builds.cell_of(s.here())
+	s.skills.hours.motor=9.
 	s.bag=[Items.make("generator",1,{"petrol":1.,"wear":.8}),Items.make("canister",1,{"petrol":8.}),Items.make("wrench")]
 	t.test(Items.burden(s.bag)>2.,"a generator is a load for the shoulder")
 	by.press(h,9,h.life_screen.make_button().get_center())

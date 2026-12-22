@@ -8,6 +8,9 @@ const Builds=preload("res://life/builds.gd")
 const PIECES=preload("res://art/builds.png")
 const PAGES:=["KAMP","MALZEME","ALET","AV","GİYSİ","OCAK","İLAÇ","DEMİR","YAPI","ÇİFTLİK","ELEKTRİK"]
 const PAGE_SIGN:=["matches","cord","stone_axe","bow","sweater","stew","poultice","hammer","#logs","#trough","bulb"]
+# The skill each page asks for.
+const PAGE_SKILL:=["build","craft","craft","craft","craft","cook","care","craft","build","build","motor"]
+const Skills=preload("res://life/skills.gd")
 const POUCHES:=["HEPSİ","GİYSİ","YİYECEK","SAĞLIK","ALET","MALZEME"]
 const POUCH_SIGN:=["bag","sweater","apple","bandage","knife","stick"]
 const RED:=Color("f07a62")
@@ -23,7 +26,7 @@ const FOUND:={"stick":"Yerden topla ya da ağaçtan kır","grass":"Açık çayı
 	"withy":"Ağaçtan dal kır","clay":"Su kıyısında kürekle kaz","hide":"Geyik, domuz ve kurttan yüzülür","pelt":"Tavşandan yüzülür","feather":"Kuş avla","wool":"Koyun kırkılır",
 	"wheat":"Tarlada yetişir","bone":"Avdan çıkar","meat":"Avlan ya da balık tut","potato":"Tarladan, evlerden","salt":"Mutfaklarda; deniz suyundan da kaynar","tea_bag":"Mutfaklarda ara",
 	"pot":"Mutfaklarda ara","rag":"Tişört ya da gömlek yırt","dirty_water":"Şişeyi pınardan doldur","generator":"Depo ve garajlarda","bulb":"Evlerde ara","wire":"Garaj ve depolarda",
-	"coolbox":"Evlerde ara","heater":"Evlerde ara","fire_drill":"Ateş yayı yap ya da evlerde kibrit ara",
+	"coolbox":"Evlerde ara","heater":"Evlerde ara","fire_drill":"Ateş çubuğu yap ya da evlerde kibrit ara",
 	"bark":"Yapraklı ağaçtan bıçakla soy, devrilenden çıkar","willow_bark":"Dere kıyısındaki söğütten soy","resin":"Çamdan bıçakla kazı","reed":"Göl ve dere kıyısında biter","nettle":"Baharda ve yazın dere boyunda",
 	"yarrow":"Yazın çayırda, beyaz çiçekli","wort":"Yazın güneşli yamaçta, sarı çiçekli","thyme":"Kıraç yamaçta, mor çiçekli","scrap":"Hurda arabadan, dolaptan sök","can":"Konserve yiyince kalır",
 	"tie":"Ot ipi bük ya da sırım kes","kettle":"Mutfakta ara ya da çömlek pişir","bludgeon":"Sopa yont","coal":"Kömür çukurunda yakılır, sönen ateşten çıkar","ash":"Sönen ateşin külünü al","leather":"Sepi teknesinde olur",
@@ -59,7 +62,7 @@ func box()->Rect2:
 	return Rect2(hud.size.x-60-508,12,508,hud.size.y-36)
 func list_box()->Rect2:
 	var b=box()
-	return Rect2(b.position.x+6,b.position.y+TOP,LIST,b.size.y-TOP-(30 if screen.open=="bag" else 6))
+	return Rect2(b.position.x+6,b.position.y+TOP,LIST,b.size.y-TOP-30)
 func card()->Rect2:
 	var b=box()
 	return Rect2(b.position.x+LIST+16,b.position.y+TOP,b.size.x-LIST-28,b.size.y-TOP-10)
@@ -104,13 +107,32 @@ func find_rows(what:String,k:int)->Array:
 		for c in life.crafts():
 			if c.has("head"):here=c.head
 			elif here==PAGES[k]:out.append(c)
-		return out
+		# What he cannot do yet stands below, the nearest first.
+		var steps=[]
+		steps.resize(11)
+		for i in 11:steps[i]=[]
+		for r in out:steps[rank(r)].append(r)
+		return steps.reduce(func(a,b):return a+b,[])
 	for slot in Items.SLOTS:
 		var w=life.body.worn.get(slot)
 		if w!=null and k<2:out.append({"item":w,"text":Items.label(w,life.time),"worn":true,"uses":[["ÇIKAR","off",slot]]+screen.mending(w)})
 	for i in life.bag:
 		if k==0 or pouch(i)==POUCHES[k]:out.append({"item":i,"text":Items.label(i,life.time),"uses":screen.uses(i)})
 	return out
+
+# The step a row still waits for, 0 when it is open.
+static func rank(r:Dictionary)->int:
+	for n in r.get("needs",[]):
+		if n.size()>2 and n[2].has("rank"):return n[2].rank
+	return 0
+static func skill_of(r:Dictionary)->String:
+	for n in r.get("needs",[]):
+		if n.size()>2 and n[2].has("rank"):return n[2].skill
+	return ""
+
+func lock_sign(c:Vector2,k:float,col:Color):
+	hud.draw_arc(c-Vector2(0,2.5)*k,3.4*k,PI,TAU,12,col,1.7*k,true)
+	hud.box(Rect2(c+Vector2(-5,-2.5)*k,Vector2(10,8)*k),col,int(2*k))
 
 static func pouch(i:Dictionary)->String:
 	var d=Items.DEF[i.id]
@@ -344,9 +366,11 @@ func draw_list():
 		picture(id,Vector2(at.position.x+21,at.get_center().y),31. if id.begins_with("#") else 25.,1. if state[2] else .5,r.get("item"))
 		hud.label(at.position+Vector2(40,17),short(r.text,12,at.size.x-46),12,hud.WHITE if state[2] else Color("a9b3b5"))
 		hud.label(at.position+Vector2(40,31),short(state[0],9,at.size.x-46),9,state[1])
+		if rank(r)>0:lock_sign(Vector2(at.position.x+32,at.end.y-9),.95,AMBER)
 	if far()>0.:
 		var k=l.size.y/(all.size()*ROW)
 		hud.draw_rect(Rect2(l.end.x+2,l.position.y+(l.size.y-l.size.y*k)*screen.scroll/far(),2,l.size.y*k),Color(1.,1.,1.,.3))
+	if screen.open=="make":draw_step(Rect2(l.position.x+4,l.end.y+4,l.size.x-6,20),PAGE_SKILL[page.make])
 	if screen.open=="bag":
 		var kg=Items.stowed(life.bag)
 		var share=clampf(kg/life.room(),0.,1.)
@@ -355,11 +379,21 @@ func draw_list():
 		hud.draw_rect(Rect2(l.position.x+4,y+8,(l.size.x-84)*share,5),RED if share>.95 else hud.TEAL)
 		right(l.end.x-2,y+15,"%.1f / %d kg"%[kg,life.room()],11,RED if kg>life.room() else hud.WHITE)
 
+# How far he has come in the skill of this page.
+func draw_step(at:Rect2,id:String):
+	var n=life.skills.level(id)
+	var word="%s %d"%[Skills.WHAT[id][0],n]
+	hud.label(at.position+Vector2(0,14),word,11,hud.GOLD)
+	var from=at.position.x+width(word,11)+8
+	hud.draw_rect(Rect2(from,at.position.y+8,at.end.x-from,5),Color(1.,1.,1.,.14))
+	hud.draw_rect(Rect2(from,at.position.y+8,(at.end.x-from)*life.skills.along(id),5),hud.GOLD)
+
 # How a row stands: [words, colour, bright].
 func standing(r:Dictionary)->Array:
 	if r.has("item"):
 		if r.get("worn",false):return ["Üzerinde",hud.TEAL,true]
 		return ["%.2f kg"%Items.weight([r.item]),FADED,true]
+	if rank(r)>0:return ["%s %d. seviyede açılır"%[Skills.WHAT[skill_of(r)][0],rank(r)],AMBER.lerp(FADED,.35),false]
 	var miss=r.needs.filter(func(n):return not n[1])
 	if miss.is_empty():return ["Malzeme tamam" if r.do=="plan" else "Hazır",hud.TEAL,true]
 	if only_place(r):return ["Masa başında yapılır" if place_missing(r)=="bench" else "Yeri: %s"%Builds.KIND[place_missing(r)].name.to_lower(),AMBER,true]
@@ -382,7 +416,7 @@ func draw_make(r:Dictionary,c:Rect2):
 	var y=need_top()
 	if not r.needs.is_empty():hud.label(Vector2(c.position.x,y-6),"GEREKENLER",9,hud.GOLD)
 	var hours=0.
-	if r.do=="craft":hours=life.works.hours_of("craft",r.arg)/life.body.grip()*life.skills.ease("craft")
+	if r.do=="craft":hours=life.works.hours_of("craft",r.arg)/life.body.grip()*life.skills.ease(Skills.skill_of("craft",r.arg))
 	elif r.do=="plan":hours=Builds.KIND[r.arg].hours*Builds.steps(r.arg)*life.skills.ease("build")
 	if hours>0.:right(c.end.x,y-6,span(hours),10,FADED)
 	var tall=need_tall(r)
@@ -405,6 +439,11 @@ func draw_make(r:Dictionary,c:Rect2):
 	elif table!="":
 		hud.box(go,AMBER,13)
 		hud.label(go.get_center()+Vector2(0,5),("ÇALIŞMA MASASI KUR" if not has_piece("bench") else "MASANIN BAŞINA GEÇ") if table=="bench" else (life.L.upper(Builds.KIND[table].name)+(" KUR" if not has_piece(table) else ": YANINA GEÇ")),13,hud.INK,true)
+	elif rank(r)>0:
+		hud.box(go,Color(AMBER,.16),13)
+		var word_="%s %d. SEVİYE GEREK"%[life.L.upper(Skills.WHAT[skill_of(r)][0]),rank(r)]
+		lock_sign(go.get_center()-Vector2(width(word_,13)*.5+4,0),1.3,AMBER)
+		hud.label(go.get_center()+Vector2(9,5),word_,13,AMBER,true)
 	else:
 		hud.box(go,Color(1.,1.,1.,.07),13)
 		hud.label(go.get_center()+Vector2(0,5),"MALZEME EKSİK",13,FADED,true)
@@ -417,6 +456,9 @@ func draw_need(n:Array,at:Rect2):
 	var mid=at.get_center().y
 	hud.draw_line(at.position,Vector2(at.end.x,at.position.y),LINE,1.)
 	var id="#"+more.piece if more.has("piece") else ("matches" if more.has("fire") else (TOOLS[more.tool][0] if more.has("tool") else more.get("id","")))
+	if more.has("rank"):
+		draw_lock(n,at)
+		return
 	if id!="":picture(id,Vector2(at.position.x+13,mid),24. if id.begins_with("#") else 21.,1. if n[1] else .75)
 	var hint=""
 	if not n[1]:
@@ -425,8 +467,7 @@ func draw_need(n:Array,at:Rect2):
 		elif more.has("fire"):hint="Önce ateş yak"
 		else:hint=FOUND.get(more.get("id",""),"")
 		var how=Works.Recipes.maker(more.get("id",""))
-		if more.has("skill"):hint="İş yaptıkça ve kitapla gelişir"
-		elif hint=="" and how!="":hint=", ".join(Works.RECIPES[how].from.slice(0,2).map(func(f):return "%d %s"%[f[1],Works.life_names(f[0]).to_lower()]))+" ister"
+		if hint=="" and how!="":hint=", ".join(Works.RECIPES[how].from.slice(0,2).map(func(f):return "%d %s"%[f[1],Works.life_names(f[0]).to_lower()]))+" ister"
 	var x=at.position.x+(30 if id!="" else 4)
 	var room=at.size.x-(x-at.position.x)-56
 	# Many needs, low rows: the hint goes behind the name instead of under it.
@@ -444,6 +485,20 @@ func draw_need(n:Array,at:Rect2):
 	elif n[1]:hud.draw_polyline(PackedVector2Array([Vector2(end-12,mid),Vector2(end-8,mid+4),Vector2(end,mid-5)]),hud.TEAL,2.4,true)
 	else:
 		for s in [-1.,1.]:hud.draw_line(Vector2(end-9,mid-4*s),Vector2(end-1,mid+4*s),RED,2.2,true)
+
+# What has to be learned first, how far he is, and how it is learned.
+func draw_lock(n:Array,at:Rect2):
+	var more=n[2]
+	var mid=at.get_center().y
+	lock_sign(Vector2(at.position.x+13,mid),1.25,AMBER)
+	var low=at.size.y<26.
+	hud.label(Vector2(at.position.x+30,mid+(4 if low else -1)),n[0],12,AMBER)
+	if not low:hud.label(Vector2(at.position.x+30,mid+11),short(Skills.HOW[more.skill],9,at.size.x-108),9,FADED)
+	var share=life.skills.towards(more.skill,more.rank)
+	var bar=Rect2(at.end.x-72,mid-2 if low else mid+3,68,5)
+	right(bar.position.x-7 if low else at.end.x-4,mid+4 if low else mid-2,"%%%d"%int(share*100.),11,AMBER)
+	hud.draw_rect(bar,Color(1.,1.,1.,.14))
+	hud.draw_rect(Rect2(bar.position,Vector2(bar.size.x*share,5)),AMBER)
 
 func near_piece(kind:String)->String:
 	var best=1e9

@@ -78,6 +78,7 @@ func run():
 	g.weather.rain=0.
 	g.weather.gust=0.
 	t.test(clear_place(),"flat open ground to build on")
+	s.skills.hours.build=20.
 	placing()
 	raising()
 	rooms()
