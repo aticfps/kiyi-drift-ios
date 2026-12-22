@@ -1,6 +1,14 @@
 shader_type spatial;
+#ifdef CAST
+// Drawn once more as a lamp sees it: drive/casts.gd.
+render_mode unshaded, cull_disabled;
+varying vec3 pos;
+uniform float dark=0.;
+#include "res://world/cast.gdshaderinc"
+#else
 render_mode specular_disabled, ambient_light_disabled;
 #include "res://world/light.gdshaderinc"
+#endif
 // Many of the dead at once (life/husk.gd). film holds the joints of every moment, one row
 // each; an instance says which two rows it is between, how far, and who it is.
 uniform sampler2D film:filter_nearest,repeat_disable;
@@ -38,9 +46,17 @@ void vertex(){
 	VERTEX=v;
 	NORMAL=normalize(m);
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+#ifdef CAST
+	vec3 spot;
+	POSITION=cast(pos,MODEL_MATRIX[3].xyz,spot);
+	cast_at=spot;
+#endif
 	facing=normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz);
 }
 void fragment(){
+#ifdef CAST
+	ALBEDO=cast_show(cast_at);
+#else
 	// Alpha tells what it is: 1 cloth, .8 gear, .6 skin, .4 the head, .2 loose hair.
 	vec3 c=COLOR.rgb;
 	float kind=COLOR.a;
@@ -93,4 +109,5 @@ void fragment(){
 	float cover=snow_on*smoothstep(.45,.8,facing.y);
 	c=mix(c,vec3(.88,.92,.98),cover);
 	ALBEDO=c;
+#endif
 }

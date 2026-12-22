@@ -247,10 +247,15 @@ sky    PASS a cracked headlight flickers, a broken one is dark
 sky    PASS the middle of the night is pitch dark
 sky    PASS only the working headlight shines
 sky    PASS an obstacle shades only its own part of a beam
+sky    PASS light passes over a low stone and stops at the house behind it
+sky    PASS who stands before a headlight throws an outline
+sky    PASS and the sheet of outlines is drawn
+sky    PASS who stands behind the car does not, and nothing is drawn for it
 sky    PASS skipping squares outside the beams changes no shadow
 sky    PASS the light switch changes the beam without lifting the throttle
 sky    PASS headlights can be switched off
 sky    PASS no lamp work by day
+sky    PASS and no outlines either
 life   PASS a winter night without clothes makes ill, then kills
 life   PASS fire and dry clothes bring them back
 life   PASS winter clothes keep a person warm
@@ -899,7 +904,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 112 ms
+map    PASS a sheet of coast is drawn the same twice, 156 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.016
 map    PASS and roads are on it

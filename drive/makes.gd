@@ -8,14 +8,15 @@ extends RefCounted
 # are, "rear": the tail lights, "back": how high and far to the side they sit.
 # "pull": engine for its weight, "top": top speed, "hold": grip, "soft": what loose ground
 # and snow cost it, "lean": how far it rolls. "boot": kilograms, "logs": trunks that fit in.
+# "high": top of the bonnet and of the roof.
 # "drags": how well it tows. "voice": pitch of its engine.
 const KINDS:={
 	"coupe":{"name":"Araba","half":Vector2(1.,2.4),"fore":1.46,"aft":1.42,"track":.953,"nose":2.37,"lens":.78,"side":.62,"rear":2.36,
-		"pull":1.,"top":1.,"hold":1.,"soft":1.,"lean":1.,"kg":1050.,"boot":160.,"logs":0,"fuel":45.,"thirst":1.,"voice":1.,"store":"Bagaj"},
+		"pull":1.,"top":1.,"hold":1.,"soft":1.,"lean":1.,"kg":1050.,"high":[1.02,1.42],"boot":160.,"logs":0,"fuel":45.,"thirst":1.,"voice":1.,"store":"Bagaj"},
 	"pickup":{"name":"Kamyonet","half":Vector2(1.02,2.56),"fore":1.6,"aft":1.52,"track":.965,"nose":2.52,"lens":.95,"side":.7,"rear":2.54,
-		"pull":.88,"top":.86,"hold":.9,"soft":.55,"lean":1.35,"kg":1500.,"boot":420.,"logs":14,"fuel":65.,"thirst":1.35,"voice":.82,"store":"Kasa"},
+		"pull":.88,"top":.86,"hold":.9,"soft":.55,"lean":1.35,"kg":1500.,"high":[1.2,1.75],"boot":420.,"logs":14,"fuel":65.,"thirst":1.35,"voice":.82,"store":"Kasa"},
 	"van":{"name":"Minibüs","half":Vector2(1.04,2.72),"fore":1.78,"aft":1.5,"track":.96,"nose":2.68,"lens":.86,"side":.72,"rear":2.69,
-		"pull":.74,"top":.76,"hold":.8,"soft":1.05,"lean":1.75,"kg":1750.,"boot":300.,"logs":4,"fuel":70.,"thirst":1.25,"voice":.76,"store":"Arka bölme"}}
+		"pull":.74,"top":.76,"hold":.8,"soft":1.05,"lean":1.75,"kg":1750.,"high":[1.5,2.05],"boot":300.,"logs":4,"fuel":70.,"thirst":1.25,"voice":.76,"store":"Arka bölme"}}
 
 static func of(c:Dictionary)->Dictionary:
 	return KINDS[c.get("kind","coupe")]

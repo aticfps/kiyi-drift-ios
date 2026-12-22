@@ -367,7 +367,7 @@ static func kerb(chunk,town:Dictionary,o:Dictionary,spec:Dictionary,p:Vector2,ya
 			b.tag=Vector2(5.,0.)
 			var start=b.verts.size()
 			Street.dumpster(b,rng)
-			Street.place(chunk,bin_at,yaw,start,.37,.48,2)
+			Street.place(chunk,bin_at,yaw,start,.37,.48,2,1.15)
 			chunk.places.append(["bin",bin_at,[Vector3(bin_at.x,bin_at.y,.7)]])
 	b.tag=old
 
@@ -384,7 +384,7 @@ static func vehicle(chunk,town:Dictionary,rng:RandomNumberGenerator,at:Vector2,y
 	elif fate in ["panic","flood","siege"] and state<.16:Street.overturn(b,start)
 	elif state<.4:Street.flatten(b,start)
 	b.tag.y=0.
-	Street.place(chunk,at,yaw,start,1.39,.87,4)
+	Street.place(chunk,at,yaw,start,1.39,.87,4,1.4)
 	chunk.places.append(["car",at,Fleet.flank(at,yaw,Vector2(2.2,.9))])
 	b.tag=old
 

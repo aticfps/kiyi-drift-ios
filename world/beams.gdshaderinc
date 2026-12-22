@@ -10,36 +10,67 @@ uniform float dark=0.;
 uniform vec4 beam_at[BEAMS];
 // Direction on the ground, reach, half width per metre.
 uniform vec4 beam_to[BEAMS];
-// Rise of the beam per metre, height it still lights above that line.
+// Rise of the beam per metre, height it still lights above that line, height in the world
+// that shadows are thrown from: above the lens, or they would never end.
 uniform vec4 beam_lift[BEAMS];
 uniform vec3 beam_tint[BEAMS];
-// Distance to the first thing in the way, per direction (columns) and beam (rows). The
-// rows after the beams belong to the fires, once around from +X towards +Z.
+// What stands in the way, per direction (columns) and lamp (rows): distance and rise of the
+// top of the nearest thing, then of the tallest. The rows after the beams belong to the
+// fires, once around from +X towards +Z.
 uniform sampler2D beam_stop : filter_nearest, repeat_disable;
-// Small lamps: position, strength / colour, radius / direction (0 shines all round).
+// Small lamps: position, strength / colour, radius / direction (0 shines all round), and for
+// fires the height they throw shadows from.
 uniform vec4 glow_at[GLOWS];
 uniform vec4 glow_tint[GLOWS];
 uniform vec4 glow_to[GLOWS];
 
-float beam_clear(int i,float t,float ahead){
+// People, the dead and animals as each lamp sees them (drive/casts.gd): distances. And
+// between which directions there are any at all; z is 0 where there are none.
+uniform sampler2D cast_map : filter_nearest, repeat_disable;
+uniform vec4 cast_box[BEAMS+GLOWS-FIRES];
+
+// One direction: whether the light passes over what stands there.
+float stop_clear(ivec2 at,float ahead,float rise,float soft){
+	vec4 s=texelFetch(beam_stop,at,0);
+	float a=smoothstep(.05,soft,ahead-s.x)*(1.-smoothstep(s.y-.03,s.y+.03,rise));
+	float b=smoothstep(.05,soft,ahead-s.z)*(1.-smoothstep(s.w-.03,s.w+.03,rise));
+	return 1.-max(a,b);
+}
+
+float beam_clear(int i,float t,float ahead,float rise){
 	float n=float(textureSize(beam_stop,0).x);
 	float x=(t*.5+.5)*n-.5;
 	int a=int(clamp(floor(x),0.,n-1.));
 	int b=min(a+1,int(n)-1);
-	float near_edge=1.-smoothstep(.05,.45,ahead-texelFetch(beam_stop,ivec2(a,i),0).r);
-	float next_edge=1.-smoothstep(.05,.45,ahead-texelFetch(beam_stop,ivec2(b,i),0).r);
-	return mix(near_edge,next_edge,clamp(x-float(a),0.,1.));
+	return mix(stop_clear(ivec2(a,i),ahead,rise,.45),stop_clear(ivec2(b,i),ahead,rise,.45),clamp(x-float(a),0.,1.));
 }
 
-float ring_clear(int row,vec2 rel,float len){
+float ring_clear(int row,float turn,float len,float rise){
 	int n=textureSize(beam_stop,0).x;
-	float x=(atan(rel.y,rel.x)/TAU+.5)*float(n)-.5;
+	float x=(turn*.5+.5)*float(n)-.5;
 	float at=floor(x);
 	int a=int(at+float(n))%n;
 	int b=(a+1)%n;
-	float near_edge=1.-smoothstep(.1,.7,len-texelFetch(beam_stop,ivec2(a,row),0).r);
-	float next_edge=1.-smoothstep(.1,.7,len-texelFetch(beam_stop,ivec2(b,row),0).r);
-	return mix(near_edge,next_edge,x-at);
+	return mix(stop_clear(ivec2(a,row),len,rise,.7),stop_clear(ivec2(b,row),len,rise,.7),x-at);
+}
+
+float cast_hit(ivec2 at,float far,float reach){
+	vec2 c=texelFetch(cast_map,at,0).rg;
+	return step((c.r*255.+c.g)/254.*reach,far);
+}
+// The outline of a body between the lamp and here. x -1..1 across the lamp's field.
+float cast_clear(int i,float x,float rise,float far,float reach){
+	if(cast_box[i].z<.5||x<cast_box[i].x||x>cast_box[i].y)return 1.;
+	// The cells of world/cast.gdshaderinc.
+	vec4 cell=i<BEAMS?vec4(i==1?256.:0.,i==2?256.:0.,256.,256.):vec4(0.,512.+192.*float(i-BEAMS),512.,192.);
+	float v=(rise+5.)/5.4;
+	if(v<=0.||v>=1.)return 1.;
+	vec2 px=vec2(x*.5+.5,v)*cell.zw-.5;
+	ivec2 at=ivec2(cell.xy+clamp(floor(px),vec2(0.),cell.zw-2.));
+	vec2 k=fract(px);
+	float low=mix(cast_hit(at,far,reach),cast_hit(at+ivec2(1,0),far,reach),k.x);
+	float up=mix(cast_hit(at+ivec2(0,1),far,reach),cast_hit(at+ivec2(1,1),far,reach),k.x);
+	return 1.-smoothstep(.25,.75,mix(low,up,k.y));
 }
 
 // p and n in world space. flat_ground 1 for terrain: always reached by the lower beam.
@@ -69,7 +100,11 @@ vec3 beams(vec3 p,vec3 n,float flat_ground){
 			f*=.42+.8*max(dot(n,to),0.);
 		}
 		if(f<=.002)continue;
-		sum+=beam_tint[i]*(power*f*beam_clear(i,t,ahead));
+		float rise=(p.y-beam_lift[i].z)/(ahead*beam_to[i].w+.12);
+		f*=beam_clear(i,t,ahead,rise);
+		// A body does not lie in its own shadow; the ground at its feet does.
+		if(f>.002)f*=cast_clear(i,t,rise,ahead-(flat_ground>.5?.06:.5),reach);
+		sum+=beam_tint[i]*(power*f);
 	}
 	for(int i=0;i<GLOWS;i++){
 		float power=glow_at[i].w;
@@ -82,7 +117,12 @@ vec3 beams(vec3 p,vec3 n,float flat_ground){
 		if(i>=FIRES){
 			// Low and wide: it lights the sides that face it, and the ground beyond.
 			f=f*1.25+.06*(1.-len/glow_tint[i].w);
-			f*=ring_clear(BEAMS+i-FIRES,rel.xz,length(rel.xz));
+			float way=length(rel.xz);
+			float turn=atan(rel.z,rel.x)/PI;
+			float rise=(p.y-glow_to[i].w)/max(way,.02);
+			int row=BEAMS+i-FIRES;
+			f*=ring_clear(row,turn,way,rise);
+			if(f>.002)f*=cast_clear(row,turn,rise,way-(flat_ground>.5?.06:.5),glow_tint[i].w);
 			if(flat_ground<.5)f*=.35+.9*max(dot(n,-rel/max(len,.01)),0.);
 		}
 		if(glow_to[i].z>.5)f*=smoothstep(-.1,.55,dot(rel.xz,glow_to[i].xy)/max(len,.01));

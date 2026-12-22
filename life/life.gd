@@ -260,7 +260,7 @@ func enter(fresh:bool)->Vector2:
 	swimming=false
 	under=0.
 	game.walker.room=house
-	game.walker.extra.assign(builds.discs(at)+cars.discs(at)+larder.discs()+story.discs(at))
+	game.walker.extra.assign(builds.discs(at)+cars.discs(at)+short(larder.discs(),1.5)+story.discs(at))
 	return at
 
 # A world nobody has been in yet.
@@ -2203,10 +2203,12 @@ func ride(dt:float):
 		cars.look_out()
 		var hard=[]
 		for f in fires.list:hard.append(Vector3(f.p.x,f.p.y,.3))
-		hard.append_array(shelters.discs())
+		lows.clear()
+		short(hard,.35)
+		hard.append_array(short(shelters.discs(),1.2))
 		hard.append_array(builds.discs(here()))
 		hard.append_array(cars.discs(here(),cars.driving))
-		hard.append_array(larder.discs())
+		hard.append_array(short(larder.discs(),1.5))
 		hard.append_array(story.discs(here()))
 		game.sim.extra=hard
 		cars.show_near(here())
@@ -2221,21 +2223,29 @@ func jolted(energy:float):
 	body.health-=.32*maxf(0.,energy-.4)
 	say("Çarpmada yaralandın",5.)
 
+# Things a lamp shines over, and how tall they are (drive/lights.gd).
+var lows={}
+func short(list:Array,high:float)->Array:
+	for d in list:lows[d]=high
+	return list
+
 # What is around him: plants, things to do, things in the way, a roof.
 func feel():
 	forage.refresh(here())
 	offers=find_offers()
 	game.walker.extra.clear()
+	lows.clear()
 	for f in fires.list:game.walker.extra.append(Vector3(f.p.x,f.p.y,.38))
-	game.walker.extra.append_array(shelters.discs())
+	short(game.walker.extra,.35)
+	game.walker.extra.append_array(short(shelters.discs(),1.2))
 	game.walker.extra.append_array(builds.discs(here()))
 	cars.look_out()
 	cars.show_near(here())
 	game.walker.extra.append_array(cars.discs(here()))
-	game.walker.extra.append_array(larder.discs())
+	game.walker.extra.append_array(short(larder.discs(),1.5))
 	game.walker.extra.append_array(story.discs(here()))
-	game.walker.extra.append_array(folk.discs(here()))
-	game.walker.extra.append_array(events.discs(here()))
+	game.walker.extra.append_array(short(folk.discs(here()),1.5))
+	game.walker.extra.append_array(short(events.discs(here()),1.15))
 	dry=0. if up_high() else (1. if house.inside else builds.cover_at(here()))
 	var walls=builds.room_at(here())
 	indoors=0. if walls.is_empty() or up_high() else walls.closed*walls.roofed

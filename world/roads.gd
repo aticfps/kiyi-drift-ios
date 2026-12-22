@@ -130,7 +130,7 @@ static func bridges(chunk):
 					slab(b,post+u-o,post+u+o,post_end+u-o,post_end+u+o,y[2],rail)
 				for k in 2:
 					var w=p.lerp(q,k*.5)+start[1].lerp(finish[1],k*.5)*sg*RAIL
-					chunk.solids.append(Vector3(w.x,w.y,.28))
+					chunk.low(Vector3(w.x,w.y,.28),1.1)
 			var top=Vector3(p.x,hp,p.y)
 			# Piers down into the water every 12 m.
 			if n%4==0:

@@ -1107,6 +1107,7 @@ func draw(dt:float):
 		if not hostile(z):z.motion.aim=0.
 		z.motion.limp=.5 if z.hp<.6 else 0.
 		z.motion.tick(dt)
+		life.game.lights.casts.person(z.fig,z.node.global_transform)
 		z.fig.material.set_shader_parameter("soak",game.walker.soak)
 
 # Words over their heads.

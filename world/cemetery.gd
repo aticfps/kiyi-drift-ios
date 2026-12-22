@@ -74,12 +74,12 @@ static func build(chunk,rng:RandomNumberGenerator,c:Vector2,yaw:float,wear:float
 			b.box(at.call(x,z,h*.5),Vector3(2.02,h,.35) if long else Vector3(.35,h,2.02),stone*rng.randf_range(.9,1.05),turn)
 			b.box(at.call(x,z,h+.05),Vector3(2.1,.1,.45) if long else Vector3(.45,.1,2.1),stone*.85,turn)
 			var q=c+Vector2(x,z).rotated(yaw)
-			chunk.solids.append(Vector3(q.x,q.y,.6))
+			chunk.low(Vector3(q.x,q.y,.6),1.15)
 	# Gate piers and a rusted iron gate standing open.
 	for s in [-1.,1.]:
 		b.box(at.call(s*1.7,HALF.y,.9),Vector3(.5,1.8,.5),stone*.95,turn)
 		var q=c+Vector2(s*1.7,HALF.y).rotated(yaw)
-		chunk.solids.append(Vector3(q.x,q.y,.4))
+		chunk.low(Vector3(q.x,q.y,.4),1.8)
 	b.box(at.call(-1.,HALF.y+.6,.75),Vector3(1.4,1.4,.05),Color("4a3a30"),turn*Basis(Vector3.UP,1.1))
 	# Rows of headstones, a path down the middle; some lean, some have fallen.
 	for row in range(-3,4):

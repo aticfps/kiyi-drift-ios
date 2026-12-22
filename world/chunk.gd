@@ -33,6 +33,8 @@ var grid=[]
 var shadow=Batch.new()
 var flat=Batch.new()
 var solids=[]
+# How tall the low ones among them are: lamps shine over those (drive/lights.gd).
+var tops={}
 var props=[]
 var forecourts=[]
 var crops=[]
@@ -75,7 +77,7 @@ func build(k:Vector2i)->Dictionary:
 	left_behind()
 	for spec in props:
 		if spec.kind=="house" and spec.plan!="stop" and not spec.has("build"):places.append([spec.get("label","") if spec.get("label","")!="" else spec.plan,spec.p,spec.solids])
-	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees,"places":places,"rocks":rocks,"finds":Forage.list(self)}
+	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees,"places":places,"rocks":rocks,"tops":tops,"finds":Forage.list(self)}
 
 # In villages and small towns a car that could run again stands on the verge now and then.
 # Draws no dice of its own, so nothing else in the chunk depends on it.
@@ -570,6 +572,10 @@ func wild(p:Vector2,s:PackedFloat32Array,road:float,water:float,steep:float,town
 			if roll<.2:fern(p+Vector2(rng.randf_range(-1.2,1.2),rng.randf_range(-1.2,1.2)),chill)
 		else:tuft(p,rng.randf_range(.45,1.1),chill,s[6])
 
+func low(disc:Vector3,high:float):
+	solids.append(disc)
+	tops[disc]=high
+
 func plant(p:Vector2,height:float,kind:int,chill:float,sort:int):
 	grow(p,height,kind,chill,sort)
 	solids.append(Vector3(p.x,p.y,.23 if height<9. else .3))
@@ -585,9 +591,11 @@ func boulder(p:Vector2,s:PackedFloat32Array,steep:float,chill:float):
 		if absf(near(q)[7])<5.5+r:continue
 		var b=shadow if r>.5 else flat
 		b.chill=chill
-		Flora.rock(b,rng,q,r,grey*rng.randf_range(.94,1.06),1 if r>.5 else 0,rng.randf_range(.7,1.15) if crag else rng.randf_range(.5,.85))
+		var tone=grey*rng.randf_range(.94,1.06)
+		var squash=rng.randf_range(.7,1.15) if crag else rng.randf_range(.5,.85)
+		Flora.rock(b,rng,q,r,tone,1 if r>.5 else 0,squash)
 		if r>.6:
-			solids.append(Vector3(q.x,q.y,r*.88))
+			low(Vector3(q.x,q.y,r*.88),r*squash*1.25)
 			rocks.append([q,r])
 
 func shrub(p:Vector2,size:float,sort:int,chill:float):
@@ -607,7 +615,7 @@ func log_at(p:Vector2,road:float,chill:float):
 	Flora.fallen(shadow,rng,p,dir,length,r)
 	for k in int(length/.5)+1:
 		var q=p+dir*k*.5
-		solids.append(Vector3(q.x,q.y,r+.04))
+		low(Vector3(q.x,q.y,r+.04),r*2.)
 	logs.append([p,dir,length])
 
 # Between the houses of a city: weeds through the paving, now and then a young tree.
@@ -775,4 +783,4 @@ func bale(p:Vector2,chill:float):
 	var c=L.xyz(p,.62)
 	b.rod(c-dir,c+dir,.65,Color("d4b26a"),10)
 	b.rod(c+dir,c+dir*1.01,.5,Color("b8964e"),10)
-	solids.append(Vector3(p.x,p.y,.7))
+	low(Vector3(p.x,p.y,.7),1.28)

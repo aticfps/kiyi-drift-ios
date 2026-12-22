@@ -1,6 +1,14 @@
 shader_type spatial;
+#ifdef CAST
+// Drawn once more as a lamp sees it: drive/casts.gd.
+render_mode unshaded, cull_disabled;
+varying vec3 pos;
+uniform float dark=0.;
+#include "res://world/cast.gdshaderinc"
+#else
 render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 #include "res://world/light.gdshaderinc"
+#endif
 // Animals, many at a time (life/beasts.gd). UV.x says which part a vertex belongs to:
 // 0 trunk, 1 neck and head, 2..5 legs (left fore, right fore, left hind, right hind),
 // 6 and 7 wings, 8 tail. UV.y: 1 below the knee, 2 an eye.
@@ -87,8 +95,16 @@ void vertex(){
 	VERTEX=v;
 	NORMAL=normalize(n);
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+#ifdef CAST
+	vec3 spot;
+	POSITION=cast(pos,MODEL_MATRIX[3].xyz,spot);
+	cast_at=spot;
+#endif
 }
 void fragment(){
+#ifdef CAST
+	ALBEDO=cast_show(cast_at);
+#else
 	vec3 c=COLOR.rgb;
 	float grain=fract(sin(dot(floor(rest*26.),vec3(12.99,78.23,37.71)))*43758.55);
 	c*=.93+.14*grain;
@@ -100,4 +116,5 @@ void fragment(){
 	ALBEDO=c;
 	// Eyes throw lamp light back.
 	if(eye>.5&&dark>.4)EMISSION=vec3(.62,.75,.3)*(dark-.4);
+#endif
 }

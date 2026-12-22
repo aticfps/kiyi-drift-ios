@@ -353,8 +353,32 @@ func lamp_tests(g,h):
 	g.lights.block(1,Vector3(post.x,post.y,.5))
 	var shaded=0
 	for k in range(96,192):
-		if g.lights.stops[k]<12.:shaded+=1
+		if g.lights.stops[k*4]<12.:shaded+=1
 	test(shaded>2 and shaded<30,"an obstacle shades only its own part of a beam")
+	# A knee-high stone before a house: the light goes over the one and not the other.
+	g.lights.stops.fill(99.)
+	var stone=g.sim.p+ahead*8.
+	var house=g.sim.p+ahead*16.
+	g.lights.block(1,Vector3(house.x,house.y,2.))
+	g.lights.block(1,Vector3(stone.x,stone.y,.5),g.L.y(stone)+.5)
+	var both=0
+	for k in range(96,192):
+		var n=k*4
+		if g.lights.stops[n]<7. and g.lights.stops[n+1]<0. and g.lights.stops[n+2]>12. and g.lights.stops[n+3]==99.:both+=1
+	test(both>2,"light passes over a low stone and stops at the house behind it")
+	# Who stands in a beam is drawn as the lamp sees him.
+	var casts=g.lights.casts
+	casts.begin()
+	var spot=g.sim.p+ahead*9.
+	casts.person(g.walker.figure,Transform3D(Basis(),g.L.xyz(spot)))
+	casts.flush(g.lights)
+	test(casts.drawn==1 and casts.box[1].z==1. and casts.box[0].z==0. and casts.box[1].x<casts.box[1].y,"who stands before a headlight throws an outline")
+	test(casts.render_target_update_mode!=SubViewport.UPDATE_DISABLED,"and the sheet of outlines is drawn")
+	casts.begin()
+	casts.person(g.walker.figure,Transform3D(Basis(),g.L.xyz(g.sim.p-ahead*9.)))
+	casts.flush(g.lights)
+	test(casts.drawn==0 and casts.box[1].z==0. and casts.render_target_update_mode==SubViewport.UPDATE_DISABLED,"who stands behind the car does not, and nothing is drawn for it")
+	casts.begin()
 	var same=true
 	for turn in 8:
 		g.sim.yaw=turn*TAU/8.
@@ -364,7 +388,7 @@ func lamp_tests(g,h):
 		var quick=g.lights.stops.duplicate()
 		g.lights.stops.fill(99.)
 		for i in 2:
-			for disc in g.scene.solids_near(g.sim.p,54.):g.lights.block(i,disc)
+			for disc in g.scene.solids_near(g.sim.p,54.):g.lights.block(i,disc,g.lights.top_of(disc,[g.scene.tops]))
 		if quick!=g.lights.stops:same=false
 	test(same,"skipping squares outside the beams changes no shadow")
 	g.sim.lamps=[0.,1.]
@@ -379,6 +403,8 @@ func lamp_tests(g,h):
 	g.set_date(4.5)
 	g.paint()
 	test(g.lights.dark<.05,"no lamp work by day")
+	casts.person(g.walker.figure,Transform3D(Basis(),g.L.xyz(spot)))
+	test(casts.bodies.is_empty(),"and no outlines either")
 	g.set_date(kept[0])
 	g.sim.lamps=kept[1]
 	g.lights.state=kept[2]

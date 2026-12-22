@@ -35,7 +35,7 @@ static func populate(chunk,spec,yaw,town,i,j):
 			if clear_span(at,dir,2.02,6.9):
 				var start=b.verts.size()
 				wall(b,rich,rng)
-				place(chunk,at,yaw,start,1.85,.21,10)
+				place(chunk,at,yaw,start,1.85,.21,10,1.05)
 	if road[1]!=L.PAVING and Identity.of(town).fate in ["silent","orderly"]:
 		b.tag=old
 		return
@@ -82,14 +82,14 @@ static func populate(chunk,spec,yaw,town,i,j):
 				elif fate in ["panic","flood"] and state<.19:overturn(b,start)
 				elif fate not in ["silent","orderly"] and state<.41:flatten(b,start)
 				b.tag.y=0.
-				place(chunk,car_at,yaw+(PI if rng.randf()<.5 else 0.),start,1.39,.87,4)
+				place(chunk,car_at,yaw+(PI if rng.randf()<.5 else 0.),start,1.39,.87,4,1.4)
 				chunk.places.append(["car",car_at,Fleet.flank(car_at,yaw,Vector2(2.2,.9))])
 		if rng.randf()<.37:
 			var bin_at=slot+dir*(3.54 if rng.randf()<.5 else -3.54)
 			if clear_span(bin_at,dir,.94,6.59):
 				var start=b.verts.size()
 				dumpster(b,rng)
-				place(chunk,bin_at,yaw,start,.37,.48,2)
+				place(chunk,bin_at,yaw,start,.37,.48,2,1.15)
 				chunk.places.append(["bin",bin_at,[Vector3(bin_at.x,bin_at.y,.7)]])
 	b.tag=old
 
@@ -107,13 +107,13 @@ static func clear_span(at,dir,span,minimum):
 		if L.dist(q)<3. or absf(L.road_at(q)[0])<minimum or absf(L.y(q)-y)>.31:return false
 	return true
 
-static func place(chunk,at,yaw,start,half_run,radius,steps):
+static func place(chunk,at,yaw,start,half_run,radius,steps,high:=99.):
 	var dir=Vector2.from_angle(yaw)
 	var slope=atan2(L.y(at+dir*half_run)-L.y(at-dir*half_run),half_run*2.)
 	chunk.shadow.place(start,Vector3.ZERO,Basis(Vector3.UP,-yaw)*Basis(Vector3.BACK,slope),L.xyz(at))
 	for k in steps+1:
 		var q=at+dir*lerpf(-half_run,half_run,float(k)/steps)
-		chunk.solids.append(Vector3(q.x,q.y,radius))
+		chunk.low(Vector3(q.x,q.y,radius),high)
 
 # rich 0..1: wealthy streets park SUVs, poor ones old pickups and faded paint.
 static func vehicle(b,rng,service,rich:=.5):

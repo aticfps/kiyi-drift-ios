@@ -146,13 +146,19 @@ func nearest(p:Vector2,reach:float):
 
 # What the walker runs into.
 # A towed one follows the car that is driven, so it is not in its way.
+# Height of bonnet and roof, for the lamps.
+var tops={}
+
 func discs(p:Vector2,but=null)->Array:
 	var out=[]
+	if tops.size()>400:tops.clear()
 	for c in all():
 		if is_same(c,but) or but!=null and is_same(but,tow.first) and is_same(c,tow.second) or c.p.distance_squared_to(p)>900.:continue
 		var way=Vector2.UP.rotated(c.yaw)
 		var far=Makes.reach(Makes.of(c))
-		for t in [-far,-far*.5,0.,far*.5,far]:out.append(Vector3((c.p+way*t).x,(c.p+way*t).y,Makes.of(c).half.x-.06))
+		for t in [-far,-far*.5,0.,far*.5,far]:
+			out.append(Vector3((c.p+way*t).x,(c.p+way*t).y,Makes.of(c).half.x-.06))
+			tops[out.back()]=Makes.of(c).high[0 if t==far else 1]
 	return out
 
 # --- Showing them -----------------------------------------------------------------------

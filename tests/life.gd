@@ -712,14 +712,18 @@ func played(tree:SceneTree):
 	var day=g.climate.time
 	g.climate.jump(floorf(day)+1.03)
 	g.paint()
+	# He is seen from the fire in the next picture.
+	g.lights.casts.begin()
+	g.walker.draw(.01,g)
+	g.paint()
 	var spark=g.lights.glow_at[g.lights.FIRES]
 	var far=g.walker.hero.p+(g.walker.hero.p-s.fires.list[0].p).normalized()*2.5
 	t.test(spark.w>.5 and g.lights.dark>.9,"its light reaches the ground at night")
 	var row=(3)*g.lights.BINS
 	var stopped=0
 	for i in g.lights.BINS:
-		if g.lights.stops[row+i]<9.:stopped+=1
-	t.test(stopped>0 and stopped<g.lights.BINS,"trunks and people throw shadows from it")
+		if g.lights.stops[(row+i)*g.lights.LAYERS]<9.:stopped+=1
+	t.test(stopped<g.lights.BINS and g.lights.casts.box[3].z==1. and g.lights.casts.drawn>=1,"trunks and people throw shadows from it")
 	g.climate.jump(day)
 	s.time=day
 	# Rain puts it out in the end; wood keeps it going.

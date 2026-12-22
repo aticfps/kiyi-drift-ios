@@ -1,6 +1,14 @@
 shader_type spatial;
+#ifdef CAST
+// Drawn once more as a lamp sees it: drive/casts.gd.
+render_mode unshaded, cull_disabled;
+varying vec3 pos;
+uniform float dark=0.;
+#include "res://world/cast.gdshaderinc"
+#else
 render_mode specular_disabled, ambient_light_disabled;
 #include "res://world/light.gdshaderinc"
+#endif
 // A person (life/figure.gd). Each vertex follows one or two of thirteen joints: UV holds
 // their numbers and UV2.x how much of the first. Three rows per joint.
 uniform vec4 bones[39];
@@ -27,9 +35,17 @@ void vertex(){
 	VERTEX=mix(bend(b,p),bend(a,p),UV2.x);
 	NORMAL=normalize(mix(bend(b,n),bend(a,n),UV2.x));
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+#ifdef CAST
+	vec3 spot;
+	POSITION=cast(pos,MODEL_MATRIX[3].xyz,spot);
+	cast_at=spot;
+#endif
 	facing=normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz);
 }
 void fragment(){
+#ifdef CAST
+	ALBEDO=cast_show(cast_at);
+#else
 	// Alpha tells what it is: 1 cloth, .8 gear, .6 skin, .4 the head.
 	vec3 c=COLOR.rgb;
 	float kind=COLOR.a;
@@ -73,4 +89,5 @@ void fragment(){
 	float cover=snow_on*smoothstep(.45,.8,facing.y)*step(.35,kind);
 	c=mix(c,vec3(.88,.92,.98),cover);
 	ALBEDO=c;
+#endif
 }

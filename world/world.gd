@@ -23,6 +23,8 @@ var obstacles:Array[Vector3]=[]
 var version:=0
 const NEAR:=125.
 # Solids of broken poles and log piles, until they are repaired.
+# Height of the solids a lamp shines over.
+var tops={}
 var broken={}
 var chunks={}
 var pending={}
@@ -242,6 +244,7 @@ func advance(job:Array)->bool:
 		data.solids.append_array(windfall.lay(data.key,entry,fallen[0],fallen[1],true,fallen[2],fallen[3]).solids)
 	if step<data.pieces.size()+data.props.size()+data.fallen.size():return false
 	entry.solids.append_array(data.solids)
+	tops.merge(data.tops)
 	for item in entry.items:entry.solids.append_array(item.solids)
 	for s in entry.solids:obstacles.append(s)
 	entry.done=true
@@ -265,6 +268,7 @@ func unload_all(keys:Array):
 		for s in c.solids:
 			gone[s]=true
 			broken.erase(s)
+			tops.erase(s)
 		if distance_to(k,center)<NEAR:version+=1
 	jobs=jobs.filter(func(j):return chunks.has(j[0].key))
 	settlement.forget(items)

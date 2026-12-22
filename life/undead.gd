@@ -1404,7 +1404,9 @@ func draw(dt:float):
 
 func place(k:int,i:int,at:Vector3,yaw:float,size:float,who:int,how:Color):
 	var thin=.94+.12*fposmod(who*.317,1.)
-	sheets[k].set_instance_transform(i,Transform3D(Basis(Vector3.UP,-yaw).scaled_local(Vector3(thin,1.,thin)*size),at))
+	var stand=Transform3D(Basis(Vector3.UP,-yaw).scaled_local(Vector3(thin,1.,thin)*size),at)
+	sheets[k].set_instance_transform(i,stand)
+	game.lights.casts.put(sheets[k].get_meta("cast"),stand,how,.95)
 	var a=.8+.3*fposmod(who*.713,1.)
 	sheets[k].set_instance_color(i,Color(a*(.94+.12*fposmod(who*.219,1.)),a,a*(.92+.16*fposmod(who*.541,1.)),1.))
 	sheets[k].set_instance_custom_data(i,how)

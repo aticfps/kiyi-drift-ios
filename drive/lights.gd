@@ -2,7 +2,8 @@ extends RefCounted
 # Headlights, tail lights and the walker's torch at night. The shaders light the ground
 # and objects (world/beams.gdshaderinc); this script says where each lamp is, how healthy
 # it is, and what stands in its way. Obstacles are the same discs the car collides with,
-# so a house or a trunk throws a shadow without another shadow pass.
+# so a house or a trunk throws a shadow without another shadow pass; low ones let the light
+# pass over them. Who walks throws a true outline: drive/casts.gd.
 const L=preload("res://world/land.gd")
 const BINS:=96
 # Each lamp looks slightly to its own side, so two pools show near the car.
@@ -12,6 +13,14 @@ const Makes=preload("res://drive/makes.gd")
 const LOW=[27.,.46,.0,.25]
 const HIGH=[42.,.34,.03,.8]
 const TORCH=[14.,.5,.0,.8]
+# Shadows fall as if a lamp hung this much higher than it does. From the height of a lens
+# the light passes a person at the belt, and the ground behind only ever shows two legs
+# without an end; from here head and shoulders lie on it as well.
+const HUNG:=2.6
+const HELD:=1.9
+const BURNS:=2.3
+# Taller than any lamp shines.
+const TALL:=99.
 const HALOGEN=Vector3(1.,.83,.56)
 const HAND=Vector3(.86,.94,1.)
 const RED=Vector3(1.,.1,.06)
@@ -36,6 +45,12 @@ var lens:=Vector4.ZERO
 var stops=PackedFloat32Array()
 var strip:Image
 var texture:ImageTexture
+# Where the light stops: distance and rise of the nearest thing, then of the tallest.
+const LAYERS:=4
+var casts=preload("res://drive/casts.gd").new()
+# Height in the world of the top of a disc, for those that are not tall.
+var tops={}
+var tops_of:=-1
 var clock:=0.
 var gathered:=Vector2(1e9,1e9)
 var gathered_version:=-1
@@ -48,9 +63,9 @@ func _init():
 	for list in [at,to,lift]:list.resize(3)
 	tint=PackedVector3Array([HALOGEN,HALOGEN,HAND])
 	for list in [glow_at,glow_tint,glow_to]:list.resize(GLOWS)
-	stops.resize(BINS*ROWS)
-	stops.fill(99.)
-	strip=Image.create_from_data(BINS,ROWS,false,Image.FORMAT_RF,stops.to_byte_array())
+	stops.resize(BINS*ROWS*LAYERS)
+	stops.fill(TALL)
+	strip=Image.create_from_data(BINS,ROWS,false,Image.FORMAT_RGBAF,stops.to_byte_array())
 	texture=ImageTexture.create_from_image(strip)
 
 func cycle():
@@ -66,15 +81,15 @@ static func output(health:float,time:float,seed:float)->float:
 	return weak*(.08 if shiver>1.02-.35*(1.-health) else 1.)
 
 # Feeds one beam. Returns whether it is lit at all.
-func aim_beam(i:int,p:Vector2,y:float,dir:Vector2,shape:Array,power:float,slope:float):
+func aim_beam(i:int,p:Vector2,y:float,dir:Vector2,shape:Array,power:float,slope:float,hung:=HUNG):
 	at[i]=Vector4(p.x,y,p.y,power)
 	to[i]=Vector4(dir.x,dir.y,shape[0],shape[1])
-	lift[i]=Vector4(slope+shape[2],shape[3],0.,0.)
+	lift[i]=Vector4(slope+shape[2],shape[3],y+hung,0.)
 
 func set_glow(i:int,p:Vector3,power:float,col:Vector3,radius:float,dir:=Vector2.ZERO):
 	glow_at[i]=Vector4(p.x,p.y,p.z,power)
 	glow_tint[i]=Vector4(col.x,col.y,col.z,radius)
-	glow_to[i]=Vector4(dir.x,dir.y,0. if dir==Vector2.ZERO else 1.,0.)
+	glow_to[i]=Vector4(dir.x,dir.y,0. if dir==Vector2.ZERO else 1.,p.y+BURNS)
 
 func tick(dt:float,game):
 	clock+=dt
@@ -113,9 +128,10 @@ func tick(dt:float,game):
 	set_glow(3,L.xyz(self_at,1.1+up),0. if game.life.hidden() else .62 if on_foot else .12,Vector3(.8,.87,1.),2.9 if on_foot else 3.6)
 	var facing=game.walker.hero.aim if on_foot else Vector2.UP
 	var hand=self_at+facing*.42
-	aim_beam(2,hand,L.y(self_at)+1.15+up,facing,TORCH,1.5 if on_foot and torch and game.has_lamp() and not game.life.hidden() else 0.,0.)
+	aim_beam(2,hand,L.y(self_at)+1.15+up,facing,TORCH,1.5 if on_foot and torch and game.has_lamp() and not game.life.hidden() else 0.,0.,HELD)
 	near_fires(game,self_at)
 	if dark>.001:shade(game,on_foot)
+	casts.flush(self)
 
 # A torch in the hand, and the nearest fires that burn.
 func near_fires(game,eye:Vector2):
@@ -158,17 +174,26 @@ func shade(game,on_foot:bool):
 		gathered=eye
 		gathered_version=game.scene.version
 		in_house=housed
+		tops.clear()
 		var near=game.scene.solids_near(eye,54.) if game.sim.streamed() else []
 		sort_out(near if housed==null else near.filter(func(o):return not game.life.house.replaces(o)))
-	stops.fill(99.)
+	if tops_of!=game.life.builds.version or tops.size()>2000:
+		tops_of=game.life.builds.version
+		tops.clear()
+	stops.fill(TALL)
 	var extra=[]
 	if on_foot and not game.life.hidden():
 		var axis=Vector2.UP.rotated(game.sim.yaw)
-		var hero=game.walker.hero.p
-		extra=[[Vector3(hero.x,hero.y,.27),0,1]]
 		for k in ([] if game.life.on else [-1.4,0.,1.4]):
 			var q=game.sim.p+axis*k
 			extra.append([Vector3(q.x,q.y,.9),2,2])
+			tops[extra.back()[0]]=game.car.position.y+Makes.KINDS[game.sim.kind].high[0 if k>0. else 1]
+	# What stands about that is not part of the world: fences and walls, cars, crates.
+	var about=game.walker.extra if on_foot else game.sim.extra
+	var heights=[game.scene.tops,game.life.builds.tops,game.life.cars.tops,game.life.lows]
+	for i in 3:
+		if at[i].w<=.001:continue
+		for disc in about:block(i,disc,top_of(disc,heights))
 	for i in 3:
 		if at[i].w<=.001:continue
 		var dir=to[i]
@@ -178,24 +203,21 @@ func shade(game,on_foot:bool):
 			var ahead=dx*dir.x+dz*dir.y
 			if ahead<-6.7 or ahead>dir.z+6.7:continue
 			if absf(-dx*dir.y+dz*dir.x)>maxf(ahead,0.)*dir.w+8.:continue
-			for disc in square[1]:block(i,disc)
-		# The hand torch stops at walls that were built.
+			for disc in square[1]:block(i,disc,top_of(disc,heights))
 		if i==2 and on_foot:
-			for disc in game.life.builds.solid:block(i,disc)
-			for disc in walls:block(i,disc)
+			for disc in walls:block(i,disc,TALL)
 		for e in extra:
-			if i>=e[1] and i<=e[2]:block(i,e[0])
+			if i>=e[1] and i<=e[2]:block(i,e[0],tops[e[0]])
 	for i in range(FIRES,GLOWS):
 		if glow_at[i].w<=.001:continue
 		var reach=glow_tint[i].w
 		var c=Vector2(glow_at[i].x,glow_at[i].z)
 		for square in squares:
 			if square[0].distance_to(c)>reach+6.:continue
-			for disc in square[1]:block_ring(i,disc,reach)
-		for disc in game.walker.extra:block_ring(i,disc,reach)
-		for disc in walls:block_ring(i,disc,reach)
-		if on_foot and not game.life.hidden():block_ring(i,Vector3(eye.x,eye.y,.21),reach)
-	strip.set_data(BINS,ROWS,false,Image.FORMAT_RF,stops.to_byte_array())
+			for disc in square[1]:block_ring(i,disc,reach,top_of(disc,heights))
+		for disc in game.walker.extra:block_ring(i,disc,reach,top_of(disc,heights))
+		for disc in walls:block_ring(i,disc,reach,TALL)
+	strip.set_data(BINS,ROWS,false,Image.FORMAT_RGBAF,stops.to_byte_array())
 	texture.update(strip)
 
 var in_house=null
@@ -211,7 +233,19 @@ func sort_out(discs:Array):
 	squares.clear()
 	for cell in cells:squares.append([(Vector2(cell)+Vector2(.5,.5))*SQUARE,cells[cell]])
 
-func block(i:int,disc:Vector3):
+# Where the top of an obstacle is, TALL for a trunk or a house.
+func top_of(disc:Vector3,heights:Array)->float:
+	var known=tops.get(disc)
+	if known!=null:return known
+	for h in heights:
+		var high=h.get(disc)
+		if high!=null:
+			known=L.y(Vector2(disc.x,disc.y))+high
+			tops[disc]=known
+			return known
+	return TALL
+
+func block(i:int,disc:Vector3,top:=TALL):
 	var dx=disc.x-at[i].x
 	var dz=disc.y-at[i].z
 	var dir=to[i]
@@ -225,22 +259,28 @@ func block(i:int,disc:Vector3):
 	if a==b:
 		if disc.z<.1:return
 		b=mini(a+1,BINS)
-	var row=i*BINS
-	for k in range(row+a,row+b):
-		if stops[k]>ahead:stops[k]=ahead
+	mark(i*BINS,a,b,ahead,TALL if top==TALL else (top-lift[i].z)/width)
+
+# Nearest and tallest are kept, whatever order they come in.
+func mark(row:int,a:int,b:int,far:float,rise:float):
+	for j in range(a,b):
+		var k=(row+posmod(j,BINS))*LAYERS
+		if far<stops[k] or far==stops[k] and rise>stops[k+1]:
+			stops[k]=far
+			stops[k+1]=rise
+		if stops[k+2]==TALL or rise>stops[k+3] or rise==stops[k+3] and far<stops[k+2]:
+			stops[k+2]=far
+			stops[k+3]=rise
 
 # The same all round a fire.
-func block_ring(i:int,disc:Vector3,reach:float):
+func block_ring(i:int,disc:Vector3,reach:float,top:=TALL):
 	var dx=disc.x-glow_at[i].x
 	var dz=disc.y-glow_at[i].z
 	var d=sqrt(dx*dx+dz*dz)
 	if d>reach or d<disc.z+.3:return
 	var middle=(atan2(dz,dx)/TAU+.5)*BINS
 	var half=asin(minf(1.,disc.z/d))/TAU*BINS
-	var row=(3+i-FIRES)*BINS
-	for k in range(roundi(middle-half),maxi(roundi(middle-half)+1,roundi(middle+half))):
-		var at=row+posmod(k,BINS)
-		if stops[at]>d:stops[at]=d
+	mark((3+i-FIRES)*BINS,roundi(middle-half),maxi(roundi(middle-half)+1,roundi(middle+half)),d,TALL if top==TALL else (top-glow_to[i].w)/d)
 
 # Whether a point is in a lit beam, for rain and snow drawn over the view. 0..1.
 func lit(x:float,z:float)->float:
@@ -270,3 +310,5 @@ func feed(material:ShaderMaterial):
 	material.set_shader_parameter("glow_at",glow_at)
 	material.set_shader_parameter("glow_tint",glow_tint)
 	material.set_shader_parameter("glow_to",glow_to)
+	material.set_shader_parameter("cast_map",casts.get_texture())
+	material.set_shader_parameter("cast_box",casts.box)

@@ -108,14 +108,21 @@ static func build(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,kind:Strin
 	b.tag=old
 	if b.verts.size()>start:
 		b.place(start,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
+	# Benches, garden fences, parked cars and broken walls are low.
+	var highs={"garden":{.25:1.1},"parking":{.9:1.4},"ruin":{.6:1.3}}.get(kind,{.55:.85})
 	for s in solids:
 		var q=p+Vector2(s.x,s.y).rotated(yaw)
-		chunk.solids.append(Vector3(q.x,q.y,s.z))
+		chunk.low(Vector3(q.x,q.y,s.z),low_of(highs,s.z))
 	for t in trees:
 		var q=p+t.rotated(yaw)
 		if absf(L.road_at(q)[0])>7.:
 			Flora.broadleaf(b,rng,q,rng.randf_range(4.,6.5))
 			chunk.solids.append(Vector3(q.x,q.y,.3))
+
+static func low_of(highs:Dictionary,r:float)->float:
+	for k in highs:
+		if is_equal_approx(k,r):return highs[k]
+	return 99.
 
 static func bench(b,c:Vector3):
 	var wood=Color("8a5d3a")

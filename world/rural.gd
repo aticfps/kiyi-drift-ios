@@ -368,7 +368,7 @@ static func margin(owner,q,chill,roll):
 		b.rod(a.lerp(c,.4),a.lerp(c,.6)+Vector3.UP*.57,.09,WOOD,5,.04)
 		for i in 7:
 			var w=q+v*(i-3)*.54
-			owner.solids.append(Vector3(w.x,w.y,.28))
+			owner.low(Vector3(w.x,w.y,.28),.5)
 	else:
 		b.tag=Vector2(Flora.GRASS,.32)
 		var tone=Color("e8c253") if roll<.6 else Color("dfddc7")

@@ -749,10 +749,13 @@ func needs_of(kind:String,p:Vector2)->Array:
 var solid=[]
 var solid_at:=Vector2(1e9,1e9)
 var solid_version:=-1
+# Height of those that are not as tall as a wall.
+var tops={}
 func discs(p:Vector2)->Array:
 	if solid_version==version and solid_at.distance_squared_to(p)<9.:return solid
 	solid_at=p
 	solid_version=version
+	tops.clear()
 	solid=discs_within(p,20.)
 	return solid
 
@@ -768,6 +771,7 @@ func discs_within(p:Vector2,far:float)->Array:
 			for i in ([0.,.11,.89,1.] if q.kind=="door" and q.open else [0.,.2,.4,.6,.8,1.]):
 				var at=e[0].lerp(e[1],i)
 				out.append(Vector3(at.x,at.y,.2))
+				tops[out.back()]=1.05 if q.kind=="fence" else 2.3
 		elif q.kind=="tower" and q.n>0:
 			for x in [-.85,.85]:
 				for z in [-.85,.85]:
@@ -776,12 +780,14 @@ func discs_within(p:Vector2,far:float)->Array:
 		elif s==STAND and q.n>0:
 			var at=seat(q)
 			if q.kind in ["bed","pit"]:continue
+			var from=out.size()
 			if q.kind in ["scarecrow","lamp"]:out.append(Vector3(at.x,at.y,.12))
 			elif q.kind in ["hearth","kiln"]:out.append(Vector3(at.x,at.y,.46 if q.kind=="hearth" else .62))
 			elif q.kind in ELECTRIC:out.append(Vector3(at.x,at.y,.36))
 			else:
 				var along=Vector2(NEXT[q.turn]).orthogonal()
 				for t in ([-.6,0.,.6] if q.kind!="chest" else [-.3,.3]):out.append(Vector3((at+along*t).x,(at+along*t).y,.34))
+			for i in range(from,out.size()):tops[out[i]]=1.7 if q.kind in ["scarecrow","fridge"] else .9
 	return out
 
 # --- Drawing ----------------------------------------------------------------------------

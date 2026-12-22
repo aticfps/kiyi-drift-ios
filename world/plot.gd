@@ -28,9 +28,9 @@ func finish():
 	b.tag=saved
 	b.chill=cold
 
-func hit(x,z,r):
+func hit(x,z,r,high:=1.3):
 	var q=p+Vector2(x,z).rotated(yaw)
-	chunk.solids.append(Vector3(q.x,q.y,r))
+	chunk.low(Vector3(q.x,q.y,r),high)
 
 func box(x,y,z,w,h,d,color,rot=Basis.IDENTITY):
 	b.box(Vector3(x,y,z),Vector3(w,h,d),color,rot)

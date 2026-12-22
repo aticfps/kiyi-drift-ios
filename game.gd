@@ -107,6 +107,7 @@ func _ready():
 	car.build(scene.mat)
 	add_child(birds)
 	birds.build(scene.mat)
+	add_child(lights.casts)
 	add_child(dust)
 	add_child(fx)
 	add_child(walker)
@@ -514,6 +515,7 @@ func _process(dt):
 		if DisplayServer.get_name()!="headless":birdsound.play()
 		call_timer=randf_range(23.,38.)
 	if not paused:
+		lights.casts.begin()
 		walker.draw(dt,self)
 		life.draw(dt)
 	if not paused:paint()

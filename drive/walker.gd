@@ -231,6 +231,7 @@ func draw(dt:float,game):
 	else:figure.hold("lamp" if motion.weight.hold>.3 and lamp else "")
 	motion.load=1. if carry in ["log","logs","tyre"] else 0.
 	motion.tick(dt)
+	if not game.life.hidden():game.lights.casts.person(figure,hero.body.get_global_transform_interpolated(),true)
 	figure.material.set_shader_parameter("soak",soak)
 	figure.material.set_shader_parameter("snow_on",dusted)
 

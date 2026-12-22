@@ -89,6 +89,8 @@ func sheet(mesh:Mesh,material,shadow:bool,many:int)->MultiMesh:
 	node.multimesh=m
 	node.material_override=material
 	node.custom_aabb=AABB(Vector3(-1e5,-1e3,-1e5),Vector3(2e5,2e3,2e5))
+	# Night lamps throw their shadow as well.
+	if shadow and material is ShaderMaterial:m.set_meta("cast",game.lights.casts.register(mesh,material))
 	if not shadow:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	return m
@@ -950,3 +952,4 @@ func put(k:int,i:int,at:Transform3D,tone:Color,how:Color):
 	sheets[k].set_instance_transform(i,at)
 	sheets[k].set_instance_color(i,tone)
 	sheets[k].set_instance_custom_data(i,how)
+	game.lights.casts.put(sheets[k].get_meta("cast"),at,how,Beasts.WHAT[k/2].body.x*.8+.3)
