@@ -31,9 +31,7 @@ const HOUR:=150.
 # Morning of the first day of summer.
 const START:=.36
 # Deep in the woods, at least 600 m from any road or town. tests/check.gd keeps them honest.
-const SPOTS:=[Vector2(2461,-2142),Vector2(-1785,-5643),Vector2(-4576,916),Vector2(-3298,-3426),Vector2(3862,-1319),
-	Vector2(-5514,5700),Vector2(3440,5654),Vector2(-6524,3806),Vector2(-4419,2070),Vector2(2212,-1549),
-	Vector2(-6728,-163),Vector2(-3397,-6741),Vector2(-2540,1687),Vector2(-2017,-1042),Vector2(6670,-260)]
+const SPOTS:=L.CAMPS
 # How fast time runs while resting and asleep.
 const REST_PACE:=14.
 const SLEEP_PACE:=70.
@@ -96,6 +94,10 @@ var searched={}
 # Put down on the ground: {"p","things","day"} and for a dead person "who" (outfit), "turn".
 var piles=[]
 var felled={}
+# Cells of 4 m kept free of trees and rocks (world/chunk.gd), for what stood there before
+# the plants of the world were drawn anew in update 27.
+var yard={}
+const PLANTED:=27
 var at:=Vector2.ZERO
 # Inside something: {"kind","p","at"}, "at" being where to step out.
 var home={}
@@ -274,6 +276,7 @@ func blank():
 	searched={}
 	piles=[]
 	felled={}
+	yard={}
 	home={}
 	flare=0.
 	shelters.clear()
@@ -487,7 +490,7 @@ func lasted()->String:
 func pack()->Dictionary:
 	forage.prune()
 	return {"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"home":home,"body":body.pack(),"bag":bag,
-		"fires":fires.list.filter(func(f):return not f.has("camp")),"folk":folk.pack(),"blaze":blaze.pack(),"events":events.pack(),"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,
+		"fires":fires.list.filter(func(f):return not f.has("camp")),"folk":folk.pack(),"blaze":blaze.pack(),"events":events.pack(),"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,"yard":yard,"planted":PLANTED,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,"wick":wick,
 		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1}
 
@@ -513,6 +516,24 @@ func unpack(from:Dictionary):
 	wick=from.get("wick","torch")
 	builds.unpack(from.get("builds",{}))
 	works.chipped=from.get("chipped",{})
+	yard=from.get("yard",{})
+	if from.get("planted",0)<PLANTED:
+		# Trees and rocks are known by their number, and those have changed.
+		felled={}
+		works.cuts={}
+		works.stripped={}
+		works.chipped={}
+		# A river may run now where he stood.
+		if L.river(at)<4.:
+			var bank=L.find(at,4.,40,func(q):return L.dist(q)>6. and L.slope(q).length()<.5)
+			if bank!=Vector2.INF:at=bank
+		var spots=[at]
+		for k in builds.pieces:spots.append(builds.middle(k))
+		for s in shelters.list:spots.append(s.p)
+		if not home.is_empty():spots.append(home.p)
+		for p in spots:
+			for x in [-2.6,0.,2.6]:
+				for y in [-2.6,0.,2.6]:yard[Vector2i(((p+Vector2(x,y))/4.).floor())]=true
 	house.doors=from.get("doors",{})
 	house.fits=from.get("fits",{})
 	cars.unpack(from.get("cars",{}))

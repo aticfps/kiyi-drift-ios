@@ -992,6 +992,17 @@ func save_tests(g,h,date:float):
 	var data=bytes_to_var(var_to_bytes(s.pack()))
 	s.unpack(data)
 	t.test(s.fell.distance_to(where)<1.,"also after loading")
+	# Saved before the plants of the world were drawn anew: what he built stays clear of them.
+	var old=bytes_to_var(var_to_bytes(data))
+	old.erase("yard")
+	old.erase("planted")
+	old.felled={Vector2i(1,1):{0:[0.,0.,1]}}
+	old.shelters=[{"p":Vector2(900,-700),"turn":0.,"cover":0.,"bed":0.,"day":0.}]
+	var wet=L.find(Vector2(1400,900),25.,160,func(q):return L.river(q)<-3. and L.still_distance(q)>60.)
+	old.at=wet
+	s.unpack(old)
+	t.test(wet!=Vector2.INF and L.dist(s.at)>4. and s.at.distance_to(wet)<120.,"an old save does not wake in a new river")
+	t.test(s.felled.is_empty() and s.yard.has(Vector2i(225,-175)) and s.yard.has(Vector2i((s.at/4.).floor())) and s.pack().yard==s.yard,"and keeps its yard free of new trees")
 	for i in s.piles[0].things.duplicate():s.take_from(s.piles[0].things,i)
 	t.test(s.has("matches") and not s.goal().begins_with("Eşyaların"),"once picked up it is no longer told")
 	s.fell=where

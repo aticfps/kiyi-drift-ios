@@ -23,6 +23,8 @@ const MUD:=5
 
 # How high the crests of the mountains stand above their valleys.
 const WALLS:=210.
+# From one shelf of a cliffy mountain side to the next.
+const STEP_HIGH:=19.
 
 static var n_cont:=_noise(1,1./2600.,3)
 static var n_lake:=_noise(2,1./650.,2)
@@ -34,6 +36,7 @@ static var n_temp:=_noise(7,1./3400.,2)
 static var n_moist:=_noise(8,1./1500.,3)
 static var n_pool:=_noise(9,1./38.,2)
 static var n_wiggle:=_noise(10,1./260.,2)
+static var n_river:=_noise(11,1./1500.,2,false,.3)
 
 static var region_lock:=Mutex.new()
 static var lock:=Mutex.new()
@@ -61,24 +64,80 @@ static func hash2(i:int,j:int,k:int)->float:
 
 # --- Natural ground ---------------------------------------------------------------
 
-# Distance-like value to the sea or a lake, in metres; negative in water.
+# Distance-like value to open water, in metres; negative in it.
 static func shore_distance(p:Vector2)->float:
-	var sea=(n_cont.get_noise_2dv(p)+.2)*1500.
+	return minf(still_distance(p),river(p))
+
+static func sea_distance(p:Vector2)->float:
+	return (n_cont.get_noise_2dv(p)+.2)*1500.
+
+# To the sea or a lake, whatever runs into them.
+static func still_distance(p:Vector2)->float:
 	var lake=(.62-n_lake.get_noise_2dv(p))*700.+maxf(0.,n_mtn.get_noise_2dv(p))*400.
-	return minf(sea,lake)
+	return minf(sea_distance(p),lake)
+
+# Where the game begins the land has no rivers and no cliffs: people have built there.
+# The camps are where a survivor's life can start (life/life.gd).
+const OLD_LAND:=650.
+const CAMPS:=[Vector2(2461,-2142),Vector2(-1785,-5643),Vector2(-4576,916),Vector2(-3298,-3426),Vector2(3862,-1319),
+	Vector2(-5514,5700),Vector2(3440,5654),Vector2(-6524,3806),Vector2(-4419,2070),Vector2(2212,-1549),
+	Vector2(-6728,-163),Vector2(-3397,-6741),Vector2(-2540,1687),Vector2(-2017,-1042),Vector2(6670,-260)]
+static func wilds(p:Vector2)->float:
+	var out=smoothstep(OLD_LAND,OLD_LAND+350.,p.length())
+	# Camps by squares of 1000 m, each listed in all it reaches into.
+	for c in camp_squares.get(Vector2i((p*.001).floor()),[]):out=minf(out,smoothstep(240.,460.,c.distance_to(p)))
+	return out
+static var camp_squares:=squares_of(CAMPS)
+static func squares_of(list:Array)->Dictionary:
+	var out={}
+	for c in list:
+		for x in [-460.,460.]:
+			for y in [-460.,460.]:
+				var k=Vector2i(((c+Vector2(x,y))*.001).floor())
+				if not out.has(k):out[k]=[]
+				if not out[k].has(c):out[k].append(c)
+	return out
+
+# To the bank of a river. They follow the line where a slow field is zero, so they never
+# end but in the sea, a lake, or as a brook among the mountains. Cities have none.
+static func river(p:Vector2)->float:
+	var v=absf(n_river.get_noise_2dv(p))
+	var far=v*1150.
+	if v<.085:
+		# Close by, the true distance: the banks run even.
+		var fall=Vector2(n_river.get_noise_2d(p.x+4.,p.y)-n_river.get_noise_2d(p.x-4.,p.y),n_river.get_noise_2d(p.x,p.y+4.)-n_river.get_noise_2d(p.x,p.y-4.)).length()/8.
+		far=lerpf(minf(v/maxf(fall,.00025),200.),far,smoothstep(.045,.085,v))
+	if far>420.:return far
+	var width=4.6+4.4*n_wiggle.get_noise_2dv(p*.42)
+	width-=230.*smoothstep(-.02,.3,n_mtn.get_noise_2dv(p))+500.*(1.-wilds(p))
+	var city=city_of(floori(p.x/CELL),floori(p.y/CELL))
+	if not city.is_empty():width-=500.*(1.-smoothstep(city.radius+60.,city.radius+420.,p.distance_to(city.p)))
+	return far-width
+
+# 1 where the nearest water is a lake or a river, 0 at the sea.
+static func fresh(p:Vector2)->float:
+	return smoothstep(4.,45.,sea_distance(p)-shore_distance(p))
+
+# Which way the water of a river runs here and how much of a river it is: length 0..1.
+static func stream(p:Vector2)->Vector2:
+	var d=river(p)
+	if d>9. or still_distance(p)<d:return Vector2.ZERO
+	var fall=Vector2(n_river.get_noise_2d(p.x+3.,p.y)-n_river.get_noise_2d(p.x-3.,p.y),n_river.get_noise_2d(p.x,p.y+3.)-n_river.get_noise_2d(p.x,p.y-3.))
+	return fall.orthogonal().normalized()*(1.-smoothstep(4.,9.,d))*smoothstep(-6.,18.,still_distance(p)-d)
 
 # Whether the nearest open water is the sea.
 static func salty(p:Vector2)->bool:
-	var sea=(n_cont.get_noise_2dv(p)+.2)*1500.
+	var sea=sea_distance(p)
 	return sea<8. and sea<=shore_distance(p)+.01
 
 static func mountains(p:Vector2)->float:
 	return smoothstep(.1,.45,n_mtn.get_noise_2dv(p))
 
 # Elevation of the land before roads and settlements level it, plus the fields it uses.
-# Returns [height, shore distance, mountain, swamp, moisture].
-static func natural(p:Vector2)->PackedFloat32Array:
-	var d=shore_distance(p)
+# Returns [height, shore distance, mountain, swamp, moisture, distance to sea or lake].
+static func natural(p:Vector2,rivers:=true)->PackedFloat32Array:
+	var still=still_distance(p)
+	var d=minf(still,river(p)) if rivers else still
 	var m=n_moist.get_noise_2dv(p)
 	var mtn=mountains(p)
 	var lift=(n_lift.get_noise_2dv(p)+1.)*14.
@@ -90,7 +149,15 @@ static func natural(p:Vector2)->PackedFloat32Array:
 	ridge=(ridge*WALLS+30.)*tall*smoothstep(-40.,520.,d)
 	var inland=smoothstep(0.,160.,d)
 	var h=.075*clampf(d,-.12,11.)+inland*(lift*(1.-.6*swamp)+n_hill.get_noise_2dv(p)*7.*(1.-.85*swamp)+ridge)
-	return PackedFloat32Array([h,d,mtn,swamp,m])
+	# Mountain sides break into steps: a cliff, then a shelf, then the next cliff.
+	if mtn>.12 and rivers:
+		# Not at the water: there it lies as flat as before.
+		var broken=mtn*wilds(p)*smoothstep(12.,110.,d)*smoothstep(-.32,.02,n_wiggle.get_noise_2dv(p*.5+Vector2(1900.,-700.)))
+		if broken>.01:
+			var step=h/STEP_HIGH+n_pool.get_noise_2dv(p*.3)*.7
+			var part=step-floorf(step)
+			h+=STEP_HIGH*broken*((part*3. if part<.2 else .6+(part-.2)*.5)-part)
+	return PackedFloat32Array([h,d,mtn,swamp,m,still])
 
 # --- Settlements --------------------------------------------------------------------
 
@@ -117,14 +184,15 @@ static func find_city(m:Vector2i)->Dictionary:
 	for k in 16:
 		var c=m*CITY_GRID+Vector2i(1+int(hash2(m.x,m.y,700+k)*5.),1+int(hash2(m.x,m.y,720+k)*5.))
 		var p=(Vector2(c)+Vector2(.4+.2*hash2(m.x,m.y,740+k),.4+.2*hash2(m.x,m.y,760+k)))*CELL
-		var f=natural(p)
+		# Rivers keep away from cities, so they must not ask where one is.
+		var f=natural(p,false)
 		if f[1]<150. or f[2]>.2 or f[3]>.3:continue
 		var wet=0
 		var steep=0
 		var sum=f[0]
 		for a in 8:
 			for r in [.35,.7,1.]:
-				var g=natural(p+Vector2.from_angle(a*TAU/8.+r)*Cityplan.RADIUS*r)
+				var g=natural(p+Vector2.from_angle(a*TAU/8.+r)*Cityplan.RADIUS*r,false)
 				sum+=maxf(g[0],0.)
 				if g[1]<20. or g[3]>.6:wet+=1
 				if g[2]>.4:steep+=1
@@ -147,7 +215,7 @@ static func node(i:int,j:int)->Dictionary:
 	var city=city_of(i,j)
 	if not city.is_empty() and city.cell==key:found=city
 	var beside=not city.is_empty() and maxi(absi(city.cell.x-i),absi(city.cell.y-j))==1
-	for k in 8:
+	for k in 14:
 		if not found.is_empty():break
 		var p=Vector2(i+.2+.6*hash2(i,j,k*2+1),j+.2+.6*hash2(i,j,k*2+2))*CELL
 		var draw=hash2(i,j,40)
@@ -160,9 +228,13 @@ static func node(i:int,j:int)->Dictionary:
 			if off.length()<least:p=city.p+off.normalized()*least
 		var f=natural(p)
 		if f[1]<60. or f[2]>.45 or f[3]>.55:continue
-		if f[1]<220. and size==0 and hash2(i,j,43)<.25:size=1
+		# A town stands beside a river, not across it, if there is room.
+		if k<10 and river(p)<65.+45.*size:continue
+		# And far from where a survivor starts alone in the woods.
+		if CAMPS.any(func(c):return c.distance_to(p)<620.+45.*size):continue
+		if f[5]<220. and size==0 and hash2(i,j,43)<.25:size=1
 		var name=PREFIX[int(hash2(i,j,41)*PREFIX.size())]+SUFFIX[int(hash2(i,j,42)*SUFFIX.size())]
-		var style="coast" if f[1]<225. else ("highland" if chill_at(p,f[0],f[1])>268. else ("timber" if f[4]>.05 else "plain"))
+		var style="coast" if f[5]<225. else ("highland" if chill_at(p,f[0],f[5])>268. else ("timber" if f[4]>.05 else "plain"))
 		found={"style":style,"angle":hash2(i,j,91)*PI,"layout":int(hash2(i,j,92)*3.),"p":p,"h":f[0],"size":size,"name":name,"cell":key,"radius":50.+45.*size}
 		break
 	lock.lock()
@@ -768,8 +840,8 @@ static func sample(p:Vector2)->PackedFloat32Array:
 	var pool=(.22-n_pool.get_noise_2dv(p))*30.+(1.-swamp)*60.
 	var forest=smoothstep(-.12,.14,m)*(1.-.75*swamp)
 	var dry=smoothstep(-.29,-.43,m)
-	var farm=smoothstep(-.08,-.24,m)*(1.-f[2])*smoothstep(50.,120.,d)*(1.-dry)
-	var chill=chill_at(p,h,d)
+	var farm=smoothstep(-.08,-.24,m)*(1.-f[2])*smoothstep(50.,120.,f[5])*smoothstep(14.,40.,d)*(1.-dry)
+	var chill=chill_at(p,h,f[5])
 	var town=urban(p)
 	if town>0.:
 		forest*=1.-town*.85
@@ -830,7 +902,7 @@ static func shore_normal(p:Vector2)->Vector2:
 
 # How cold a place is, whatever the season: higher, further inland and further north.
 static func cold(p:Vector2,road:=PackedFloat32Array())->float:
-	return chill_at(p,y(p,road),shore_distance(p))
+	return chill_at(p,y(p,road),still_distance(p))
 
 # The heights: bare rock, highland villages, the first and the last snow.
 static func alpine(p:Vector2)->float:
@@ -861,7 +933,9 @@ static func ground_weights(p:Vector2,road:=PackedFloat32Array())->PackedFloat32A
 	var off=1.-lane
 	if off<=0.:return w
 	var d=shore_distance(p)
-	var beach=1.-smoothstep(14.,26.,d)
+	# The sea has beaches; the banks of lakes and rivers are green almost to the water.
+	var soft=fresh(p) if d<26. else 1.
+	var beach=1.-smoothstep(lerpf(14.,1.2,soft),lerpf(26.,5.,soft),d)
 	w[SAND]+=off*beach
 	var f=natural(p)
 	var pool=(.22-n_pool.get_noise_2dv(p))*30.+(1.-f[3])*60.

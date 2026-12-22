@@ -220,7 +220,7 @@ func advance(job:Array)->bool:
 	job[1]+=1
 	if step==0:
 		var mesh=ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data.land,[],{},Mesh.ARRAY_CUSTOM_R_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data.land,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		var land=MeshInstance3D.new()
 		land.mesh=mesh
 		land.material_override=coast

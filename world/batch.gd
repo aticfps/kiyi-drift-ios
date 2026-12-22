@@ -78,6 +78,22 @@ func put(parent:Node,mat:Material,shadow:=true) -> MeshInstance3D:
 	parent.add_child(node)
 	return node
 
+# Everything in it as a mould that can be pressed many times: [verts, normals, colours,
+# uvs, uv2s], made around the origin.
+func mould()->Array:
+	return [verts,normals,colors,uvs,uv2s]
+
+# A mould set down here. `turned` is for the normals, which need no length of their own.
+# Whole arrays are moved by the engine: a tree costs what a few triangles did.
+func press(m:Array,at:Transform3D,turned:Basis):
+	verts.append_array(at*m[0])
+	normals.append_array(Transform3D(turned,Vector3.ZERO)*m[1])
+	if tint==Color.WHITE:colors.append_array(m[2])
+	else:
+		for c in m[2]:colors.append(Color(c.r*tint.r,c.g*tint.g,c.b*tint.b,c.a))
+	uvs.append_array(m[3])
+	uv2s.append_array(Transform2D(Vector2.RIGHT,Vector2.DOWN,Vector2(chill,0.))*m[4])
+
 # Drop everything added since `from`.
 func cut(from:int):
 	verts.resize(from)

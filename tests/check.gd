@@ -107,6 +107,7 @@ func world_part():
 	var t0=Time.get_ticks_msec()
 	generator_tests()
 	bridge_tests()
+	nature_tests()
 	climate_tests()
 	aftermath_tests()
 	rural_tests()
@@ -118,6 +119,104 @@ func world_part():
 	print("Generator and handling checks ",Time.get_ticks_msec()-t0," ms")
 
 # Loads the game; then driving and the streets, or the weather and the lamps.
+# Trees, stones, rivers and cliffs.
+func nature_tests():
+	var Flora=load("res://world/flora.gd")
+	var Batch=load("res://world/batch.gd")
+	var Chunk=load("res://world/chunk.gd")
+	# Every kind of tree: as tall as asked, not too heavy, and no two alike.
+	var good=true
+	var shapes={}
+	for sort in Flora.ROWAN+1:
+		var b=Batch.new()
+		var dice=RandomNumberGenerator.new()
+		dice.seed=7
+		var p=Vector2(-80,538)
+		Flora.tree(b,dice,p,7.,Flora.PINE if sort in Flora.EVERGREEN else Flora.BROAD,sort)
+		var top=0.
+		var wide=0.
+		for v in b.verts:
+			top=maxf(top,v.y-L.y(p))
+			wide=maxf(wide,Vector2(v.x,v.z).distance_to(p))
+		good=good and top>4.8 and top<9. and b.verts.size()/3<900 and b.uv2s.size()==b.verts.size() and b.normals.size()==b.verts.size()
+		shapes[Vector2i(roundi(wide*10.),b.verts.size())]=true
+	test(good and shapes.size()==Flora.ROWAN+1,"eighteen kinds of trees, each with a shape of its own")
+	var stones=true
+	for sort in 4:
+		for r in [.3,1.,2.6]:
+			var b=Batch.new()
+			var dice=RandomNumberGenerator.new()
+			dice.seed=11+sort
+			var p=Vector2(-80,538)
+			Flora.rock(b,dice,L.xyz(p),r,.8,sort)
+			var top=0.
+			var low=9.
+			for v in b.verts:
+				top=maxf(top,v.y-L.y(p))
+				low=minf(low,v.y-L.y(p))
+			stones=stones and top>r*.4 and top<r*2.1 and low<0. and b.verts.size()/3<260
+	test(stones,"four sorts of stone stand in the ground, none too heavy")
+	# What grows where. Two chunks of the same place are the same.
+	var kinds=func(p:Vector2):
+		var made={}
+		for d in [Vector2.ZERO,Vector2(64,0),Vector2(0,64),Vector2(-64,0)]:
+			for t in Chunk.new().build(Vector2i(((p+d)/Chunk.SIZE).floor())).trees:made[t[7] if t[5]!=Flora.DEAD else -1]=made.get(t[7] if t[5]!=Flora.DEAD else -1,0)+1
+		return made
+	var mixed=kinds.call(Vector2(37,-425))
+	var cold=kinds.call(Vector2(91,-802))
+	var warm=kinds.call(Vector2(134,-482))
+	test(mixed.size()>7 and warm.has(Flora.RED_PINE) and cold.get(Flora.USUAL,0)+cold.get(Flora.FIR,0)>cold.get(Flora.OAK,0)+cold.get(Flora.OLIVE,0),"a mixed wood has many kinds, the cold one mostly spruce and fir")
+	var one=Chunk.new().build(Vector2i(0,-7))
+	var two=Chunk.new().build(Vector2i(0,-7))
+	test(one.shadow.verts==two.shadow.verts and one.flat.verts==two.flat.verts,"the same place grows the same twice")
+	# What a survivor built long ago is not overgrown.
+	var t=one.trees[0][0]
+	Chunk.yard={Vector2i((t/4.).floor()):true}
+	var kept=Chunk.new().build(Vector2i(0,-7))
+	Chunk.yard={}
+	test(kept.trees.all(func(o):return Vector2i((o[0]/4.).floor())!=Vector2i((t/4.).floor())),"nothing grows in a yard that was there before")
+	# Rivers: level, fresh, unbroken from bank to bank, none at the old start or in a city.
+	var found=[]
+	for i in 40000:
+		var q=Vector2.from_angle(i*2.39996)*(700.+20.*sqrt(i))
+		if L.river(q)<-2.5 and L.still_distance(q)>60. and found.all(func(o):return o.distance_to(q)>500.):found.append(q)
+		if found.size()>=12:break
+	var level=true
+	var runs=0
+	for q in found:
+		level=level and L.natural(q)[0]<.2 and not L.salty(q) and L.dist(q)<-2.
+		# Follow the current for 300 m.
+		var at=q
+		for k in 150:
+			var way=L.stream(at)
+			if way==Vector2.ZERO:break
+			at+=way.normalized()*2.
+			var side=way.orthogonal().normalized()
+			at+=side*(L.river(at-side*2.)-L.river(at+side*2.))*.25
+		if at.distance_to(q)>150. or L.still_distance(at)<20.:runs+=1
+	test(found.size()>=8 and level,"rivers of fresh water run level through the country")
+	test(runs>=found.size()*.8,"and go on until they reach a lake, the sea or the mountains")
+	var dry=true
+	for i in 2000:
+		dry=dry and L.river(Vector2.from_angle(i*2.4)*14.*sqrt(i))>0.
+	var town=L.node(8,-8)
+	for i in 1500:dry=dry and L.river(town.p+Vector2.from_angle(i*2.4)*town.radius*sqrt(i/1500.))>0.
+	test(dry,"none where the game begins nor through a city")
+	# Mountain sides break off in cliffs with shelves between them.
+	var sheer=0
+	var shelf=0
+	var some=0
+	for i in 30000:
+		var q=Vector2.from_angle(i*2.39996)*(1100.+26.*sqrt(i))
+		if L.mountains(q)<.8 or L.river(q)<40. or L.still_distance(q)<200.:continue
+		var g=Vector2(L.natural(q+Vector2(1,0))[0]-L.natural(q-Vector2(1,0))[0],L.natural(q+Vector2(0,1))[0]-L.natural(q-Vector2(0,1))[0]).length()*.5
+		some+=1
+		if g>1.:sheer+=1
+		elif g<.3:shelf+=1
+		if some>1500:break
+	print("Mountain sides: %d looked at, %d sheer, %d gentle"%[some,sheer,shelf])
+	test(some>500 and sheer>some*.03 and sheer<some*.3 and shelf>some*.3,"mountains have cliffs, and shelves to walk on")
+
 # Every crossing within a few kilometres, walked metre by metre.
 func bridge_tests():
 	var Bridge=preload("res://world/bridge.gd")
@@ -147,7 +246,8 @@ func bridge_tests():
 							if not inside:unmarked+=1
 							least=minf(least,L.y(c)-L.base_height(c))
 							grade=maxf(grade,absf(e.hs[k+1]-e.hs[k])/length)
-							if place==null and L.shore_distance(c)<-25.:place=[c,dir]
+							var local=c.posmod(Chunk.SIZE)
+							if place==null and L.shore_distance(c)<-25. and minf(local.x,local.y)>18. and maxf(local.x,local.y)<46.:place=[c,dir]
 						if not inside:continue
 						for w in [-4.,0.,4.]:
 							if L.sample(c+dir.orthogonal()*w)[0]>L.y(c)+.12:buried+=1
@@ -571,7 +671,13 @@ func neighbourhood_tests():
 	var preserved=0
 	var stable_wear=false
 	var surfaces={}
-	for cell in [Vector2i(1,0),Vector2i(-1,0),Vector2i(2,0),Vector2i(3,-1),Vector2i(0,0),Vector2i(3,1)]:
+	var cells=[Vector2i(1,0),Vector2i(-1,0),Vector2i(2,0),Vector2i(3,-1),Vector2i(0,0),Vector2i(3,1)]
+	for i in 169:
+		var n=L.node(i%13-6,i/13-6)
+		if not n.is_empty() and n.size>0 and n.style=="timber":
+			cells.append(n.cell)
+			break
+	for cell in cells:
 		var town=L.node(cell.x,cell.y)
 		var center=Vector2i((town.p/Chunk.SIZE).floor())
 		for dx in range(-1,2):
@@ -764,6 +870,8 @@ func ambience_tests():
 	var lake=A.mix(with.call({"shore":2.}))
 	var coast=A.mix(with.call({"shore":2.,"salty":true}))
 	test(lake.lap>.2 and lake.sea==0. and coast.sea>.5 and coast.lap==0.,"a lake laps, the sea breaks")
+	var brook=A.mix(with.call({"shore":3.,"river":3.}))
+	test(brook.brook>.3 and brook.lap<lake.lap*.5 and lake.brook==0. and A.mix(with.call({"shore":3.,"river":3.,"season":2,"air":-14.})).brook==0.,"a river babbles until it freezes")
 	test(A.mix(with.call({"town":1.,"woods":0.,"wind":1.})).scrap>.25 and noon.scrap==0. and bare.howl>=0. and A.mix(with.call({"height":120.,"wind":1.1})).howl>.35,"loose iron in a windy town, wind on the heights")
 	var v=A.voices(sunrise)
 	var n=A.voices(with.call({"sun":-.5,"season":3,"air":12.}))
@@ -1251,19 +1359,23 @@ func snow_tests(g,h):
 	var field=Vector2.INF
 	var heading=Vector2.UP
 	var q0=road[0]
-	for tries in 12:
+	for tries in 40:
 		var q=spot(func(q):return L.cold(q)>334. and absf(L.road_at(q)[0])>14. and L.slope(q).length()<.2 and L.dist(q)>20.,q0,14.,60)
-		if q==Vector2.INF:break
+		q0=road[0]+Vector2.from_angle(tries*2.4)*(90.+tries*30.)
+		if q==Vector2.INF:continue
 		teleport(g,q)
-		heading=-L.slope(q).normalized() if L.slope(q).length()>.01 else Vector2.UP
-		var clear=true
-		for s in g.scene.obstacles:
-			var d=Vector2(s.x,s.y)-q
-			if d.length()<38. and d.dot(heading)>-3. and absf(d.cross(heading))<s.z+2.:clear=false
+		var clear=false
+		for turn in [0.,.4,-.4,.8,-.8]:
+			heading=(-L.slope(q).normalized() if L.slope(q).length()>.01 else Vector2.UP).rotated(turn)
+			clear=true
+			for s in g.scene.obstacles:
+				var d=Vector2(s.x,s.y)-q
+				if d.length()<38. and d.dot(heading)>-3. and absf(d.cross(heading))<s.z+2.:clear=false
+			if clear:break
 		if clear and L.cold(q+heading*40.)>330. and L.dist(q+heading*40.)>5.:
 			field=q
 			break
-		q0=q+Vector2(150,90)
+	print("Snowfield at ",field," last looked ",q0)
 	test(field!=Vector2.INF,"an open snowfield to drive into")
 	if field==Vector2.INF:return
 	g.sim.reset(field,Vector2.UP.angle_to(heading))

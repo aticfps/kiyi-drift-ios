@@ -30,7 +30,7 @@ func settle(p:Vector2):
 	look-=1.
 	if look>0.:return
 	look=240.
-	if L.shore_distance(p)>60.:return
+	if L.sea_distance(p)>60.:return
 	for g in flock:
 		if g[3]!=-2.:continue
 		for k in 12:

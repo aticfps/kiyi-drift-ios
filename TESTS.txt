@@ -30,6 +30,15 @@ world  PASS and all can be driven over
 world  PASS rails stand along both sides
 world  PASS its piers go down into the water
 world  PASS the deck is dry, the water beside it is not
+world  PASS eighteen kinds of trees, each with a shape of its own
+world  PASS four sorts of stone stand in the ground, none too heavy
+world  PASS a mixed wood has many kinds, the cold one mostly spruce and fir
+world  PASS the same place grows the same twice
+world  PASS nothing grows in a yard that was there before
+world  PASS rivers of fresh water run level through the country
+world  PASS and go on until they reach a lake, the sea or the mountains
+world  PASS none where the game begins nor through a city
+world  PASS mountains have cliffs, and shelves to walk on
 world  PASS in summer snow lies on the highest peaks at most
 world  PASS every region gets snow in every winter
 world  PASS summers are warm and winters freeze
@@ -89,6 +98,7 @@ world  PASS every room of every kind of building can be walked into
 world  PASS cupboards and shelves can be stood in front of
 world  PASS a wall he stands before is left alone, one that hides him gives way []
 world  PASS it sinks to a low wall with its rooms in view and rises again
+world  PASS one that is unloaded meanwhile is let go
 world  PASS a city takes a quarter of an hour to walk through
 world  PASS every street has buildings that can be entered
 world  PASS centre, outer blocks, estates, works and the edge
@@ -116,6 +126,7 @@ world  PASS cicadas sing in the heat of a summer day
 world  PASS frogs and crickets on warm nights, a silent winter
 world  PASS birds greet the morning unless it rains
 world  PASS a lake laps, the sea breaks
+world  PASS a river babbles until it freezes
 world  PASS loose iron in a windy town, wind on the heights
 world  PASS day birds by day, owls by night
 world  PASS crows in winter towns, gulls by the sea, nothing in a storm
@@ -337,7 +348,7 @@ life   PASS and with a hint what to look for
 life   PASS a stone knife from flint
 life   PASS no fire drill from hands that have made nothing yet
 life   PASS he is told what to practise on: YAP: sopa yont (2 dal). Elin alıştıkça yenileri açılır
-life   PASS a knife, string, a club and a hammer teach the first step: 2.88 hours, 10:59
+life   PASS a knife, string, a club and a hammer teach the first step: 2.88 hours, 11:49
 life   PASS a fire drill from sticks and string
 life   PASS what was picked is gone
 life   PASS a fire without matches before dark
@@ -478,6 +489,8 @@ life   PASS on his feet, clear of everything
 life   PASS with all he has learned, and dressed
 life   PASS and is told where his things are: Eşyaların: sola, 230 m
 life   PASS also after loading
+life   PASS an old save does not wake in a new river
+life   PASS and keeps its yard free of new trees
 life   PASS once picked up it is no longer told
 life   PASS falling again with nothing does not make him forget them
 life   PASS with a bed of his own he wakes there
@@ -512,7 +525,7 @@ wild   PASS one arrow from close by mostly brings a deer down
 wild   PASS a trunk 15 m off stops the arrow
 wild   PASS held and let go, the arrow flies
 wild   PASS it hits or sticks in the ground
-wild   PASS a hit deer runs, bleeds and drops 19 m off
+wild   PASS a hit deer runs, bleeds and drops 18 m off
 wild   PASS it can be skinned
 wild   PASS meat, hide and bone, after more than an hour's work
 wild   PASS a short press stabs what is close
@@ -579,7 +592,7 @@ undead PASS they arrive when the time has passed
 undead PASS it walks up to him in 9.6 s
 undead PASS it takes hold and bites: 33 wounds in 5 x 10 s
 undead PASS thick clothes keep some teeth out: 18 against 33
-undead PASS he outwalks the slow one, not the quick one: 9.6 and 1.8 m
+undead PASS he outwalks the slow one, not the quick one: 9.7 and 1.8 m
 undead PASS he does not go on resting while one comes
 undead PASS nobody falls asleep with one near
 undead PASS held, he hardly gets away
@@ -691,7 +704,7 @@ farm   PASS dung feeds the soil
 farm   PASS harvested
 farm   PASS 38 potatoes, what does not fit lies beside it
 farm   PASS and something learned
-farm   PASS an old field still bears: 4 places to pick
+farm   PASS an old field still bears: 3 places to pick
 farm   PASS two summer days: 25% grown
 farm   PASS without water it withers
 farm   PASS weeds and poor soil hold it back
@@ -899,7 +912,7 @@ craft  PASS blown out it is kept
 craft  PASS a lamp burns out and can be filled again
 craft  PASS herbs grow around
 craft  PASS nettles in spring, wort at midsummer, reeds all year
-craft  PASS 52 reeds along the shore
+craft  PASS 50 reeds along the shore
 craft  PASS nettles sting bare hands
 craft  PASS a sling throws stones
 craft  PASS one flies
@@ -926,7 +939,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 256 ms
+map    PASS a sheet of coast is drawn the same twice, 387 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.016
 map    PASS and roads are on it
@@ -944,8 +957,8 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 70 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 47 squares
-map    PASS far from a tower, less at night: 260, 62, 28 m
+map    PASS a new survivor knows nothing but the place he woke at: 37 squares
+map    PASS far from a tower, less at night: 260, 56, 25 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1001,7 +1014,7 @@ folk   PASS they own and want things there are
 folk   PASS everything has a price: []
 folk   PASS worn things are worth less, rotten ones nothing
 folk   PASS friends pay less
-folk   PASS camps stand dry and off the road: { "robbers": 10, "loner": 34, "pair": 18, "trader": 9 }
+folk   PASS camps stand dry and off the road: { "robbers": 10, "loner": 36, "pair": 17, "trader": 9 }
 folk   PASS who is who follows from the place
 folk   PASS two of them at a fire
 folk   PASS the tent stands clear of trees
@@ -1012,7 +1025,7 @@ folk   PASS he says something: Günaydın. Buralarda konuşacak insan kalmadı.
 folk   PASS six things to do, side by side
 folk   PASS a wound dressed is remembered
 folk   PASS so is a gift
-folk   PASS news: Haydutlar var, yolcuyu soyuyorlar: yukarı, 940 m. O yana gitme. Haritana işaretledim.
+folk   PASS news: Haydutlar var, yolcuyu soyuyorlar: sağ üste, 930 m. O yana gitme. Haritana işaretledim.
 folk   PASS once a day
 folk   PASS closed again
 folk   PASS two bandages asked for, nothing given yet
@@ -1071,7 +1084,7 @@ events PASS it is hot there
 events PASS seen, heard, and it gives light
 events PASS who stands in it is burnt
 events PASS so are the dead
-events PASS nothing is left to gather: 51, 2
+events PASS nothing is left to gather: 44, 2
 events PASS burnt trees have no leaves
 events PASS black ground is drawn
 events PASS and costs nothing without fire
@@ -1097,7 +1110,7 @@ events PASS down, it can be opened
 events PASS what was in it lies there
 events PASS a rumble first
 events PASS 30 of them walk
-events PASS all one way: 9.1 m in 10 s
+events PASS all one way: 9.2 m in 10 s
 events PASS and are gone
 events PASS nothing in the first days
 events PASS the radio warns: Duyuru: yarın bölge üzerinde keşif uçuşu yapılacak. Açıkta kalmayın, ses sürüleri çeker.
@@ -1189,7 +1202,7 @@ arsenal PASS on a strap it weighs less
 arsenal PASS the silencer wears, and few hear it
 arsenal PASS until it falls apart
 arsenal PASS off again, and in the bag
-arsenal PASS a choke tells at 20 m: 2.4 shots, not 3.6
+arsenal PASS a choke tells at 20 m: 2.9 shots, not 3.5
 arsenal PASS he sees farther the way he aims
 arsenal PASS and back
 arsenal PASS forty shots leave dirt: 0.44
@@ -1223,7 +1236,7 @@ arsenal PASS guns and body are kept in the save
 living PASS there is a bear, the biggest of them
 living PASS a bear is nobody's livestock
 living PASS every kind knows the dead: []
-living PASS bears are rare: 68 of 2760
+living PASS bears are rare: 74 of 2906
 living PASS deer run from one of the dead
 living PASS and get well away from it
 living PASS then they calm down: ["alert", "alert", "alert"]
@@ -1240,7 +1253,7 @@ living PASS and it leaves them
 living PASS a boar runs one of the dead over
 living PASS a bear strikes it dead
 living PASS a pack goes after a deer
-living PASS and pulls down a weak one, after 6 s
+living PASS and pulls down a weak one, after 5 s
 living PASS then they eat
 living PASS and do not think of him
 living PASS who comes near their kill has them to deal with

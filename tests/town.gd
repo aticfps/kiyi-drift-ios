@@ -116,9 +116,16 @@ func cut():
 	for k in 40:
 		c.tick(.05,stage,[Vector3(behind.x,3.,behind.y)],[],toward)
 		OS.delay_msec(4)
-	var low=c.down.has(it) and c.down[it].cut<s.y+1.2 and c.down[it].fill==0. and c.lit().size()==1
+	var low=c.down.has(s.p) and c.down[s.p].cut<s.y+1.2 and c.down[s.p].fill==0. and c.lit().size()==1
 	for k in 60:c.tick(.05,stage,[Vector3(200,3,200)],[],toward)
 	t.test(low and c.down.is_empty(),"it sinks to a low wall with its rooms in view and rises again")
+	# Unloaded while it is down: forgotten, not looked for in vain.
+	c.tick(.25,stage,[Vector3(behind.x,3.,behind.y)],[],toward)
+	var held=c.down.size()==1
+	it.gone=true
+	c.feed([])
+	c.tick(.05,stage,[Vector3(behind.x,3.,behind.y)],[],toward)
+	t.test(held and c.down.is_empty(),"one that is unloaded meanwhile is let go")
 	c.clear()
 	root.free()
 

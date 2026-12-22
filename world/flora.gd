@@ -28,32 +28,77 @@ enum {USUAL,RED_PINE,POPLAR,BIRCH,WILLOW,BEECH,OAK,PLANE,MAPLE,ALDER,OLIVE,FRUIT
 # Those with needles or scales: they stay green.
 const EVERGREEN:=[RED_PINE,CYPRESS,STONE_PINE,CEDAR,FIR,JUNIPER]
 
+# --- Moulds -----------------------------------------------------------------------------
+
+# Trees, bushes, stones and grass are made once in a few shapes and then pressed into the
+# land, turned and stretched. Building every one by itself made a wood slow to appear.
+const Batch=preload("res://world/batch.gd")
+static var moulds:={}
+static var lock:=Mutex.new()
+static func mould(key:Vector4i,make:Callable)->Array:
+	lock.lock()
+	var known=moulds.get(key)
+	lock.unlock()
+	if known!=null:return known
+	var b=Batch.new()
+	var rng=RandomNumberGenerator.new()
+	rng.seed=hash(key)
+	make.call(b,rng)
+	var made=b.mould()
+	lock.lock()
+	moulds[key]=made
+	lock.unlock()
+	return made
+
+const SHAPES:=9
+# Heights the moulds of trees are made at: young ones are not small old ones.
+const YOUNG:=3.6
+const GROWN:=8.
+enum {TREE,BUSH,STONE,BLADES}
+
 static func tree(b,rng:RandomNumberGenerator,p:Vector2,height:float,kind:int,sort:=USUAL):
-	var old=b.tag
-	if kind==DEAD:dead_tree(b,rng,p,height)
-	else:
-		match sort:
-			RED_PINE:red_pine(b,rng,p,height)
-			POPLAR:poplar(b,rng,p,height)
-			BIRCH:birch(b,rng,p,height)
-			WILLOW:willow(b,rng,p,height)
-			BEECH:beech(b,rng,p,height)
-			OAK:oak(b,rng,p,height)
-			PLANE:plane(b,rng,p,height)
-			MAPLE:maple(b,rng,p,height)
-			ALDER:alder(b,rng,p,height)
-			OLIVE:olive(b,rng,p,height)
-			FRUIT:fruit(b,rng,p,height)
-			CYPRESS:cypress(b,rng,p,height)
-			STONE_PINE:stone_pine(b,rng,p,height)
-			CEDAR:cedar(b,rng,p,height)
-			FIR:fir(b,rng,p,height)
-			JUNIPER:juniper(b,rng,p,height)
-			ROWAN:rowan(b,rng,p,height)
-			_:
-				if kind==PINE:pine(b,rng,p,height)
-				else:broadleaf(b,rng,p,height)
-	b.tag=old
+	var young=height<4.6
+	var size=YOUNG if young else GROWN
+	var look=sort if kind!=DEAD else -1
+	if kind==PINE and sort==USUAL:look=-2
+	var m=mould(Vector4i(TREE,look,int(young),rng.randi()%SHAPES),func(o,dice):shape(o,dice,size,kind,sort))
+	var k=height/size
+	var wide=k*rng.randf_range(.9,1.12)
+	var turn=Basis(Vector3.UP,rng.randf()*TAU)
+	b.press(m,Transform3D(turn*Basis.from_scale(Vector3(wide,k,wide)),L.xyz(p)),turn)
+
+static func broadleaf(b,rng:RandomNumberGenerator,p:Vector2,height:float):
+	tree(b,rng,p,height,BROAD)
+
+static func pine(b,rng:RandomNumberGenerator,p:Vector2,height:float):
+	tree(b,rng,p,height,PINE)
+
+static func shape(b,rng:RandomNumberGenerator,height:float,kind:int,sort:int):
+	var p=Vector3.ZERO
+	if kind==DEAD:
+		dead_tree(b,rng,p,height)
+		return
+	match sort:
+		RED_PINE:red_pine(b,rng,p,height)
+		POPLAR:poplar(b,rng,p,height)
+		BIRCH:birch(b,rng,p,height)
+		WILLOW:willow(b,rng,p,height)
+		BEECH:beech(b,rng,p,height)
+		OAK:oak(b,rng,p,height)
+		PLANE:plane(b,rng,p,height)
+		MAPLE:maple(b,rng,p,height)
+		ALDER:alder(b,rng,p,height)
+		OLIVE:olive(b,rng,p,height)
+		FRUIT:fruit(b,rng,p,height)
+		CYPRESS:cypress(b,rng,p,height)
+		STONE_PINE:stone_pine(b,rng,p,height)
+		CEDAR:cedar(b,rng,p,height)
+		FIR:fir(b,rng,p,height)
+		JUNIPER:juniper(b,rng,p,height)
+		ROWAN:rowan(b,rng,p,height)
+		_:
+			if kind==PINE:spruce(b,rng,p,height)
+			else:elm(b,rng,p,height)
 
 # The last two triangles are a spray of leaves: the shader cuts its edge into lobes. Along
 # it runs UV2.y from 1 to 2, across it the alpha of the colour from 0 to 1.
@@ -146,8 +191,8 @@ static func limbs(b,rng:RandomNumberGenerator,pts:Array,n:int,low:float,high:flo
 	return out
 
 # The common broadleaf of hedges and gardens: elm, hornbeam, linden.
-static func broadleaf(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.25)
+static func elm(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.25
 	b.tag=Vector2(0.,rng.randf())
 	var bark=Color("5a4636").lerp(Color("6b5847"),rng.randf())
 	var top=base+Vector3(rng.randf_range(-.05,.05)*height,height*.62,rng.randf_range(-.05,.05)*height)
@@ -159,8 +204,8 @@ static func broadleaf(b,rng:RandomNumberGenerator,p:Vector2,height:float):
 	crown(b,rng,top+Vector3.UP*height*.16,Vector3(1.,.92,1.)*height*rng.randf_range(.2,.24),leaf,24)
 
 # Oak: a short, thick trunk and heavy limbs that reach out far, open between them.
-static func oak(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.3)
+static func oak(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.3
 	b.tag=Vector2(0.,rng.randf())
 	var bark=Color("4a3d31").lerp(Color("5c4d3d"),rng.randf())
 	var top=base+Vector3(rng.randf_range(-.08,.08)*height,height*.5,rng.randf_range(-.08,.08)*height)
@@ -172,8 +217,8 @@ static func oak(b,rng:RandomNumberGenerator,p:Vector2,height:float):
 	crown(b,rng,top+Vector3.UP*height*.2,Vector3(1.15,.7,1.15)*height*.21,leaf,22)
 
 # Oriental plane of streams and squares: pale, flaking bark and a wide, light crown.
-static func plane(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.3)
+static func plane(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.3
 	b.tag=Vector2(0.,rng.randf())
 	var bark=Color("a39d86").lerp(Color("b8b29a"),rng.randf())
 	var top=base+Vector3(rng.randf_range(-.05,.05)*height,height*.6,rng.randf_range(-.05,.05)*height)
@@ -191,8 +236,8 @@ static func plane(b,rng:RandomNumberGenerator,p:Vector2,height:float):
 	crown(b,rng,top+Vector3.UP*height*.24,Vector3(1.,.8,1.)*height*.21,leaf,22,.4,1.1)
 
 # Maple: an even, dense dome that burns red in autumn.
-static func maple(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.25)
+static func maple(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.25
 	b.tag=Vector2(0.,rng.randf())
 	var bark=Color("6a5c50")
 	var top=base+Vector3(0,height*.5,0)+Vector3(rng.randf_range(-.03,.03),0,rng.randf_range(-.03,.03))*height
@@ -204,8 +249,8 @@ static func maple(b,rng:RandomNumberGenerator,p:Vector2,height:float):
 	crown(b,rng,top+Vector3.UP*height*.27,Vector3(1.,1.05,1.)*height*.21,leaf*1.03,24)
 
 # Alder beside the water: several stems from one stool, dark and narrow.
-static func alder(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.25)
+static func alder(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.25
 	var tag=Vector2(LEAVES,rng.randf_range(0.,.3))
 	var leaf=Color("3f5c33").lerp(Color("4d6c39"),rng.randf())
 	var spin=rng.randf()*TAU
@@ -223,8 +268,8 @@ static func alder(b,rng:RandomNumberGenerator,p:Vector2,height:float):
 			crown(b,rng,(base+lean*.12).lerp(top,t),Vector3(1.,1.15,1.)*height*[.13,.12,.085][i]*rng.randf_range(.9,1.12),leaf*rng.randf_range(.92,1.08),16)
 
 # Olive: a thick, twisted, often split trunk and small silvery crowns.
-static func olive(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.25)
+static func olive(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.25
 	b.tag=Vector2(0.,rng.randf())
 	var bark=Color("756c5e").lerp(Color("877c6a"),rng.randf())
 	var spin=rng.randf()*TAU
@@ -242,8 +287,8 @@ static func olive(b,rng:RandomNumberGenerator,p:Vector2,height:float):
 	for c in ends:crown(b,rng,c,Vector3(1.05,.78,1.05)*height*rng.randf_range(.14,.19),leaf*rng.randf_range(.88,1.08),13,.1,.95)
 
 # Wild apple, plum and almond: small, round, low; in blossom before its leaves.
-static func fruit(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.25)
+static func fruit(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.25
 	b.tag=Vector2(0.,rng.randf())
 	var bark=Color("4e4038")
 	var top=base+Vector3(rng.randf_range(-.08,.08)*height,height*.42,rng.randf_range(-.08,.08)*height)
@@ -262,8 +307,8 @@ static func fruit(b,rng:RandomNumberGenerator,p:Vector2,height:float):
 		b.box(q,Vector3.ONE*.11,ripe,Basis(Vector3.UP,a))
 
 # Rowan of the cold slopes: a slim small tree with bunches of red berries.
-static func rowan(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.25)
+static func rowan(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.25
 	b.tag=Vector2(0.,rng.randf())
 	var bark=Color("7d7468")
 	var top=base+Vector3(rng.randf_range(-.06,.06)*height,height*.78,rng.randf_range(-.06,.06)*height)
@@ -279,8 +324,8 @@ static func rowan(b,rng:RandomNumberGenerator,p:Vector2,height:float):
 		b.box(c+Vector3(cos(a),.35,sin(a))*height*.12,Vector3(.2,.13,.2),Color("c23f26"),Basis(Vector3.UP,a))
 
 # Poplar: a tall narrow column.
-static func poplar(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.25)
+static func poplar(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.25
 	b.tag=Vector2(0.,rng.randf())
 	b.rod(base,base+Vector3(0,height*.85,0),.13+height*.012,Color("8d8672"),6,.05,false)
 	b.tag=Vector2(LEAVES,rng.randf_range(.7,1.))
@@ -291,8 +336,8 @@ static func poplar(b,rng:RandomNumberGenerator,p:Vector2,height:float):
 		crown(b,rng,base+Vector3(rng.randf_range(-.1,.1),y,rng.randf_range(-.1,.1)),Vector3(r,height*.125,r),leaf*rng.randf_range(.94,1.06),20,-.1,.95)
 
 # Birch of the cold edge: thin white stems with dark marks and a light, loose crown.
-static func birch(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.25)
+static func birch(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.25
 	var stems=2 if rng.randf()<.35 else 1
 	var ends=[]
 	b.tag=Vector2(0.,rng.randf())
@@ -317,8 +362,8 @@ static func birch(b,rng:RandomNumberGenerator,p:Vector2,height:float):
 	for c in ends:crown(b,rng,c-Vector3.UP*height*.02,Vector3(1.,1.3,1.)*height*rng.randf_range(.07,.1),leaf*rng.randf_range(.9,1.08),13,.75,1.05)
 
 # Willow of the wet ground: short, wide, with leaves hanging down like a curtain.
-static func willow(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.25)
+static func willow(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.25
 	b.tag=Vector2(0.,rng.randf())
 	var bark=Color("5b4a38")
 	var fork=base+Vector3(rng.randf_range(-.3,.3),height*.42,rng.randf_range(-.3,.3))
@@ -346,8 +391,8 @@ static func willow(b,rng:RandomNumberGenerator,p:Vector2,height:float):
 		for m in range(k,b.normals.size()):b.normals[m]=(out+Vector3.UP*.5).normalized()
 
 # Beech of the deep, damp woods: a tall grey trunk that only branches high up.
-static func beech(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.3)
+static func beech(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.3
 	b.tag=Vector2(0.,rng.randf())
 	var bark=Color("756f66").lerp(Color("86796a"),rng.randf())
 	var top=base+Vector3(rng.randf_range(-.3,.3),height*.68,rng.randf_range(-.3,.3))
@@ -398,8 +443,8 @@ static func whorls(b,rng:RandomNumberGenerator,base:Vector3,lean:Vector3,height:
 	for m in range(from,from+18):b.normals[m]=Vector3.UP*.4
 
 # Spruce of the cold woods.
-static func pine(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.3)
+static func spruce(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.3
 	var lean=Vector3(rng.randf_range(-.04,.04),1.,rng.randf_range(-.04,.04)).normalized()
 	b.tag=Vector2(0.,rng.randf())
 	b.rod(base,base+lean*height*.9,.1+height*.016,Color("4d3a2c"),5,.03,false)
@@ -408,8 +453,8 @@ static func pine(b,rng:RandomNumberGenerator,p:Vector2,height:float):
 	whorls(b,rng,base,lean,height,rng.randf_range(.1,.17),7 if height<5.5 else 10,10,height*rng.randf_range(.25,.29),.34,func(k):return lerpf(1.,.13,pow(k,.86)),green)
 
 # Fir: darker, narrower and denser, its branches level.
-static func fir(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.3)
+static func fir(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.3
 	b.tag=Vector2(0.,rng.randf())
 	b.rod(base,base+Vector3.UP*height*.92,.1+height*.017,Color("6a6258"),5,.03,false)
 	b.tag=Vector2(NEEDLES,rng.randf())
@@ -417,8 +462,8 @@ static func fir(b,rng:RandomNumberGenerator,p:Vector2,height:float):
 	whorls(b,rng,base,Vector3.UP,height,.08,8 if height<5.5 else 12,9,height*rng.randf_range(.18,.21),.06,func(k):return lerpf(1.,.16,pow(k,1.25)),green,1.15)
 
 # Cedar of the southern heights: wide level shelves with sky between them, a flat top.
-static func cedar(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.3)
+static func cedar(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.3
 	b.tag=Vector2(0.,rng.randf())
 	var bark=Color("5b4f44")
 	var top=base+Vector3(rng.randf_range(-.05,.05)*height,height*.92,rng.randf_range(-.05,.05)*height)
@@ -435,8 +480,8 @@ static func cedar(b,rng:RandomNumberGenerator,p:Vector2,height:float):
 	crown(b,rng,top+Vector3.UP*height*.03,Vector3(1.2,.3,1.2)*height*.12,green*1.06,16,-.2,1.1)
 
 # Red pine of the warm coasts and dry hills: a bare, bent, reddish trunk and loose crowns.
-static func red_pine(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.3)
+static func red_pine(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.3
 	b.tag=Vector2(0.,rng.randf())
 	var bark=Color("7d4c30").lerp(Color("96603c"),rng.randf())
 	var a=rng.randf_range(0.,TAU)
@@ -457,8 +502,8 @@ static func red_pine(b,rng:RandomNumberGenerator,p:Vector2,height:float):
 			crown(b,rng,ends[i]+Vector3(cos(turn)*r*1.1,r*rng.randf_range(-.2,.5),sin(turn)*r*1.1),Vector3(1.2,.6,1.2)*r*.7,green*rng.randf_range(.86,1.04),8,-.25,1.15)
 
 # Stone pine: the umbrella of the southern shores.
-static func stone_pine(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.3)
+static func stone_pine(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.3
 	b.tag=Vector2(0.,rng.randf())
 	var bark=Color("7a5842").lerp(Color("8c6a4e"),rng.randf())
 	var top=base+Vector3(rng.randf_range(-.1,.1)*height,height*.66,rng.randf_range(-.1,.1)*height)
@@ -470,8 +515,8 @@ static func stone_pine(b,rng:RandomNumberGenerator,p:Vector2,height:float):
 	crown(b,rng,top+Vector3.UP*height*.24,Vector3(1.25,.42,1.25)*height*.2,green*1.05,20,-.25)
 
 # Cypress: a dark flame.
-static func cypress(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.25)
+static func cypress(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.25
 	b.tag=Vector2(0.,rng.randf())
 	b.rod(base,base+Vector3.UP*height*.5,.1+height*.01,Color("6a5a4a"),5,.06,false)
 	b.tag=Vector2(NEEDLES,rng.randf())
@@ -481,8 +526,8 @@ static func cypress(b,rng:RandomNumberGenerator,p:Vector2,height:float):
 		crown(b,rng,base+Vector3(rng.randf_range(-.03,.03),height*[.17,.35,.54,.72,.89][i],rng.randf_range(-.03,.03)),Vector3(r,height*.13,r),green*rng.randf_range(.92,1.08),17,-.6,1.)
 
 # Juniper of the steppe and the bare slopes: a dense, crooked, grey-green heap.
-static func juniper(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.25)
+static func juniper(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.25
 	b.tag=Vector2(0.,rng.randf())
 	var bark=Color("7a6452")
 	var top=base+Vector3(rng.randf_range(-.12,.12)*height,height*.55,rng.randf_range(-.12,.12)*height)
@@ -494,8 +539,8 @@ static func juniper(b,rng:RandomNumberGenerator,p:Vector2,height:float):
 	crown(b,rng,top+Vector3.UP*height*.2,Vector3(.9,1.2,.9)*height*.2,green,20,-.4,.85)
 
 # Standing dead wood: grey, its top often gone, no two alike.
-static func dead_tree(b,rng:RandomNumberGenerator,p:Vector2,height:float):
-	var base=L.xyz(p,-.2)
+static func dead_tree(b,rng:RandomNumberGenerator,p:Vector3,height:float):
+	var base=p-Vector3.UP*.2
 	b.tag=Vector2(0.,rng.randf())
 	var bark=Color("4a4038").lerp(Color("857b6e"),rng.randf())
 	var broken=rng.randf()<.45
@@ -530,11 +575,89 @@ static func clump(b,rng:RandomNumberGenerator,c:Vector3,r:float,tall:float,leaf:
 		var out=(a+d+e)/3.-c
 		face(b,a,d,e,leaf*lerpf(.7,1.12,out.normalized().y*.5+.5)*rng.randf_range(.92,1.07),out)
 
+# Small green things, one bunch at a time. dry: how much of it is straw, in four steps.
+enum {TUFT,SWARD,FERN,SEDGE,PLUME}
+static func blades(b,rng:RandomNumberGenerator,at:Vector3,size:float,sort:int,dry:=0.):
+	var straw=clampi(roundi(dry*3.),0,3)
+	var m=mould(Vector4i(BLADES,sort,straw,rng.randi()%SHAPES),func(o,dice):bunch(o,dice,sort,straw/3.))
+	var turn=Basis(Vector3.UP,rng.randf()*TAU)
+	b.press(m,Transform3D(turn*size,at),turn)
+
+static func bunch(b,rng:RandomNumberGenerator,sort:int,dry:float):
+	b.tag=Vector2(GRASS,rng.randf())
+	match sort:
+		TUFT:
+			var rich=rng.randf_range(.69,1.1)
+			for i in 9:
+				var a=rng.randf_range(0,TAU)
+				var v=Vector3(cos(a),0,sin(a))
+				var start=v*rng.randf_range(.01,.19)
+				var k=rng.randf_range(.21,.91)
+				var tip=start+v*k*.6+Vector3.UP*(1.-k*.55)
+				var side=v.cross(Vector3.UP)*rng.randf_range(.023,.077)
+				var mid=start.lerp(tip,.6)+Vector3.UP*.13
+				var c=Color("7f9a4f").lerp(Color("c7b062"),dry*.8+rng.randf()*.3)*rich
+				b.quad(start-side,start+side,mid+side*.52,mid-side*.52,c*.79)
+				b.tri(mid-side*.52,mid+side*.52,tip,c)
+			return
+		FERN:
+			var green=Color("4f6a37").lerp(Color("6b7d3a"),rng.randf())
+			for j in 8:
+				var a=j*TAU/8.+rng.randf_range(-.2,.2)
+				var dir=Vector3(cos(a),0,sin(a))
+				var side=dir.cross(Vector3.UP)*.1
+				var long=rng.randf_range(.75,1.1)
+				var mid=(dir*.45+Vector3.UP*.44)*long
+				var tip=(dir+Vector3.UP*.16)*long
+				b.tri(-side*.3,side*.3,mid,green*.76)
+				# Leaflets on both sides of the frond.
+				for k in 3:
+					var at=mid.lerp(tip,k*.3)
+					var w=side*(1.9-.5*k)
+					b.tri(at-dir*.06,at+dir*.12,at+w+dir*.1,green*rng.randf_range(.88,1.1))
+					b.tri(at-dir*.06,at-w+dir*.1,at+dir*.12,green*rng.randf_range(.8,1.))
+				b.tri(mid-side*.3,mid+side*.3,tip,green)
+			return
+		SEDGE:
+			# A dense dome of narrow blades on its own little mound.
+			var green=Color("66763a").lerp(Color("9a944f"),rng.randf())
+			for j in 13:
+				var a=j*TAU/13.+rng.randf_range(-.2,.2)
+				var dir=Vector3(cos(a),0,sin(a))
+				var side=Vector3(-dir.z,0,dir.x)*.075
+				var out=rng.randf_range(.3,1.)
+				b.tri(-side,side,dir*out+Vector3.UP*(1.15-out*.75),green*rng.randf_range(.7,1.12))
+		PLUME:
+			# Feather grass: thin stalks whose pale plumes lean over.
+			var straw=Color("cdb878").lerp(Color("a39b5c"),rng.randf())
+			for j in 8:
+				var a=rng.randf_range(0.,TAU)
+				var out=Vector3(cos(a),0,sin(a))
+				var root=out*rng.randf_range(0.,.22)
+				var side=Vector3(-out.z,0,out.x)*.05
+				var tip=root+out*rng.randf_range(.2,.75)+Vector3.UP*rng.randf_range(.7,1.05)
+				b.tri(root-side*1.5,root+side*1.5,tip,(Color("e6d9b0") if j%4==0 else straw)*rng.randf_range(.74,1.08))
+		SWARD:
+			var green=Color("6f8f45").lerp(Color("8ba04e"),rng.randf()).lerp(Color("bfa960"),dry*.75)*rng.randf_range(.88,1.08)
+			for i in 7:
+				var a=i*2.4+rng.randf_range(-.4,.4)
+				var out=Vector3(cos(a),0,sin(a))
+				var side=Vector3(-out.z,0,out.x)*.115
+				var root=out*rng.randf_range(.02,.3)
+				b.tri(root-side,root+side,root+out*rng.randf_range(.15,.6)+Vector3.UP,green*rng.randf_range(.76,1.16))
+	# Thin blades are lit like the ground they grow from, not each by its own side.
+	for i in b.normals.size():b.normals[i]=Vector3.UP
+
 # A bush, about `size` metres high.
 enum {HAZEL,MAQUIS,LOW_JUNIPER,THORN,ROSEBAY,BROOM,HEATHER}
 static func bush(b,rng:RandomNumberGenerator,p:Vector2,size:float,sort:int):
-	var base=L.xyz(p,-.12)
-	var old=b.tag
+	var m=mould(Vector4i(BUSH,sort,0,rng.randi()%SHAPES),func(o,dice):thicket(o,dice,sort))
+	var turn=Basis(Vector3.UP,rng.randf()*TAU)
+	b.press(m,Transform3D(turn*Basis.from_scale(Vector3(size,size*rng.randf_range(.85,1.15),size)),L.xyz(p,-.1)),turn)
+
+static func thicket(b,rng:RandomNumberGenerator,sort:int):
+	var base=Vector3.ZERO
+	var size=1.
 	b.tag=Vector2([LEAVES,NEEDLES,NEEDLES,LAWN,BLOSSOM,BLOSSOM,LAWN][sort],rng.randf())
 	var col=[Color("5a7636"),Color("4f6338"),Color("3f5a48"),Color("8b8a58"),Color("3f5c33"),Color("6a7a3a"),Color("6b5a5e")][sort].lerp([Color("6f8a3e"),Color("66743f"),Color("4d6a50"),Color("a09a68"),Color("4b6a3a"),Color("7d8a42"),Color("86667a")][sort],rng.randf())
 	var tall=[1.05,.8,.55,.62,.95,1.,.5][sort]
@@ -554,7 +677,6 @@ static func bush(b,rng:RandomNumberGenerator,p:Vector2,size:float,sort:int):
 			var r=size*.085
 			face(b,q+Vector3(-r,0,-r),q+Vector3(r,0,-r),q+Vector3(0,r*.8,r),bloom*rng.randf_range(.85,1.15),Vector3.UP)
 			face(b,q+Vector3(-r,0,r),q+Vector3(r,0,r),q+Vector3(0,r*.9,-r),bloom*rng.randf_range(.85,1.15),Vector3.UP)
-	b.tag=old
 
 # What a feller or a storm left: a stump, its cut face pale or already grey.
 static func stump(b,rng:RandomNumberGenerator,p:Vector2,r:float):
@@ -688,23 +810,33 @@ static func planes_of(rng:RandomNumberGenerator,n:int,low:float,high:float)->Arr
 	out.append([Vector3.DOWN,.9])
 	return out
 
-# A stone of about `r` metres. squash: how tall it is for its width.
-static func rock(b,rng:RandomNumberGenerator,p:Vector2,r:float,col:Color,level:=1,squash:=.68,sort:=GRANITE,lift:=0.):
-	var base=L.xyz(p)+Vector3.UP*lift
+# A stone of about `r` metres at a point of the ground. squash: how tall it is for its width.
+static func rock(b,rng:RandomNumberGenerator,at:Vector3,r:float,squash:=.68,sort:=GRANITE):
+	var size=0 if r<=.45 else (1 if r<=.9 else 2)
+	var m=mould(Vector4i(STONE,sort,size,rng.randi()%SHAPES),func(o,dice):hew(o,dice,size,sort))
+	var turn=Basis(Vector3.UP,rng.randf()*TAU)
+	var big=Vector3(rng.randf_range(.88,1.14),squash/.7,rng.randf_range(.88,1.14))
+	b.press(m,Transform3D(turn*Basis.from_scale(big*r),at),turn*Basis.from_scale(Vector3.ONE/big))
+
+# size: 0 a pebble, 1 a stone, 2 a boulder.
+static func hew(b,rng:RandomNumberGenerator,size:int,sort:int):
+	var base=Vector3.ZERO
+	var r=1.
+	var squash=.7
+	var level=mini(size,1)
+	var col=STONES[sort][0].lerp(STONES[sort][1],rng.randf())*rng.randf_range(.86,1.1)
 	var yaw=rng.randf_range(0.,TAU)
 	var turn=Basis(Vector3.UP,yaw)
 	var wide=Vector3(rng.randf_range(.85,1.25),squash*rng.randf_range(.85,1.15),rng.randf_range(.85,1.25))*r
-	var old=b.tag
 	b.tag=Vector2(ROCK,(sort+rng.randf_range(.1,.9))*.25)
 	var at=base+Vector3.UP*wide.y*.5
 	if level==0:
 		hewn(b,planes_of(rng,7,.7,.95),at,wide,turn,col,rng,base.y-wide.y*.3,wide.y*1.4)
-		b.tag=old
 		return
 	match sort:
 		LIME,SAND:
 			# Beds lying on each other, each a little smaller and turned, the lowest in the ground.
-			var beds=2 if r<1. else 3
+			var beds=2 if size<2 else 3
 			var y=-.35*wide.y
 			for i in beds:
 				var h=wide.y*[.8,.55,.42][i]*rng.randf_range(.85,1.15)*(1.25 if beds==2 else 1.)
@@ -721,7 +853,7 @@ static func rock(b,rng:RandomNumberGenerator,p:Vector2,r:float,col:Color,level:=
 		SLATE:
 			# Leaves of stone standing on edge, side by side.
 			var tilt=Basis(turn.z,rng.randf_range(.18,.5)*(1. if rng.randf()<.5 else -1.))
-			var n=3 if r<1. else 4
+			var n=3 if size<2 else 4
 			for i in n:
 				var x=(i-(n-1)*.5)/n*1.7
 				var tall=wide.y*rng.randf_range(.75,1.45)*(1.-.35*absf(x))
@@ -732,8 +864,7 @@ static func rock(b,rng:RandomNumberGenerator,p:Vector2,r:float,col:Color,level:=
 		_:
 			hewn(b,planes_of(rng,15,.74,.97),at,wide,Basis(Vector3.RIGHT.rotated(Vector3.UP,yaw),rng.randf_range(-.2,.2))*turn,col,rng,base.y-wide.y*.2,wide.y*1.4)
 			# A piece that came off it.
-			if r>.8:
+			if size==2:
 				var q=base+Vector3(cos(yaw*3.),0,sin(yaw*3.))*r*rng.randf_range(.85,1.05)
 				var s=r*rng.randf_range(.26,.42)
 				hewn(b,planes_of(rng,9,.72,.96),q+Vector3.UP*s*.25,Vector3(s,s*.8,s*1.1),Basis(Vector3.UP,yaw*2.),col*.96,rng,q.y-s*.3,s*1.4)
-	b.tag=old

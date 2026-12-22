@@ -294,6 +294,8 @@ static func shore(owner):
 		for i in range(4,29,2):
 			var s=owner.at(i,j)
 			var diff=absf(s[1]-target)
+			# Rivers are too narrow for boats.
+			if kind!="camper" and s[1]<L.still_distance(owner.origin+Vector2(i,j)*owner.STEP)-.5:continue
 			if diff>=best or absf(s[7])<14. or s[10]<6.:continue
 			var q=owner.origin+Vector2(i,j)*owner.STEP
 			var town=L.nearest_node(q)

@@ -23,6 +23,9 @@ const Forage=preload("res://life/forage.gd")
 const City=preload("res://world/city.gd")
 const Building=preload("res://world/building.gd")
 const SIZE:=64.
+# Cells of 4 m where nothing wild may stand: what a survivor built there is older than the
+# plants (life/life.gd). Set while no chunk is being made.
+static var yard:={}
 const N:=32
 const STEP:=SIZE/N
 
@@ -111,6 +114,23 @@ func sample_grid():
 func at(i:int,j:int)->PackedFloat32Array:
 	return grid[(j+1)*(N+3)+i+1]
 
+# The ground as it is drawn, for what is small: asking the land itself takes far longer.
+func floor_at(p:Vector2,lift:=0.)->Vector3:
+	var q=(p-origin)/STEP
+	var i=clampi(floori(q.x),-1,N)
+	var j=clampi(floori(q.y),-1,N)
+	var f=(q-Vector2(i,j)).clamp(Vector2.ZERO,Vector2.ONE)
+	var a=at(i,j)[0]
+	var d=at(i+1,j+1)[0]
+	var h=0.
+	if f.x>f.y:
+		var b=at(i+1,j)[0]
+		h=a+(b-a)*f.x+(d-b)*f.y
+	else:
+		var c=at(i,j+1)[0]
+		h=a+(c-a)*f.y+(d-c)*f.x
+	return Vector3(p.x,h+lift,p.y)
+
 # Nearest grid sample to a point inside the chunk.
 func near(p:Vector2)->PackedFloat32Array:
 	var q=((p-origin)/STEP).round()
@@ -136,6 +156,11 @@ func make_ground():
 			var water=minf(s[1],maxf(s[10],-1.8))
 			uv.append(Vector2(water,minf(absf(s[7]),60.)))
 			lane.append(clampf(s[7],-60.,60.))
+			# Which way the water runs, and whether it is fresh.
+			var run=L.stream(p) if s[1]<12. else Vector2.ZERO
+			lane.append(run.x)
+			lane.append(run.y)
+			lane.append(L.fresh(p) if s[1]<30. else 1.)
 			uv2.append(Vector2(s[2],s[8]))
 			colors.append(Color(s[3],s[4],s[5],s[6]))
 			if i<N and j<N:
@@ -478,6 +503,7 @@ func scatter():
 		for i in count:
 			var p=origin+(Vector2(i,j)+Vector2(rng.randf(),rng.randf()))*cell
 			if on_forecourt(p):continue
+			if not yard.is_empty() and yard.has(Vector2i((p/4.).floor())):continue
 			if not crops.is_empty():
 				var v=(p-crops[0]).rotated(-crops[1]).abs()
 				if v.x<16.5 and v.y<12.:continue
@@ -525,6 +551,9 @@ func wild(p:Vector2,s:PackedFloat32Array,road:float,water:float,steep:float,town
 				for k in (2 if s[10]<4.5 else 1):reeds(p+Vector2(rng.randf_range(-1.4,1.4),rng.randf_range(-1.4,1.4))*k,chill)
 			else:tussock(p,chill)
 			return
+	if s[1]<9. and road>5.5 and L.stream(p)!=Vector2.ZERO:
+		bank(p,s,roll,chill)
+		if s[1]<2.5:return
 	if water<2.5 or road<5.5:
 		if water>0. and water<14. and roll<.25 and (road>5.5 or s[1]>16.):tuft(p,rng.randf_range(.5,1.1),chill)
 		return
@@ -532,8 +561,10 @@ func wild(p:Vector2,s:PackedFloat32Array,road:float,water:float,steep:float,town
 	var treeline=1.-smoothstep(296.,338.,chill)
 	# Fields and steppe stay open: room to drift.
 	var open=maxf(s[5],s[6])
-	var tree=(woods*lerpf(.3,.84,thick)*treeline+.013+.05*s[9]*treeline)*(1.-.92*open)
+	var tree=(woods*lerpf(.26,.72,thick)*treeline+.013+.05*s[9]*treeline)*(1.-.92*open)
 	if marsh:tree=.13
+	# Rivers draw a line of trees through open country.
+	elif s[1]<24. and s[1]<s[10] and open<.9 and L.fresh(p)>.5:tree=maxf(tree,.2*treeline)
 	if steep>1.1:tree*=.25
 	if roll<tree:
 		if hides_view(p):return
@@ -548,9 +579,10 @@ func wild(p:Vector2,s:PackedFloat32Array,road:float,water:float,steep:float,town
 	var strewn=smoothstep(-.05,.5,L.n_pool.get_noise_2dv(p*.4+Vector2(-377.,641.)))
 	var rock=(.012+(.02+.2*strewn)*s[9]+.1*smoothstep(.75,1.2,steep)+.05*smoothstep(.1,.45,strewn)*woods)*(1.-.55*s[6])*(1.-.95*s[5])
 	# On mountain sides the rock comes through in bands that follow the slope.
-	if s[9]>.35 and steep>.34 and road>13.:
-		var band=fposmod(s[0]/17.+L.n_pool.get_noise_2dv(p*.35)*.8,1.)
-		if band<.2 and L.n_pool.get_noise_2dv(p*.6+Vector2(55.,-831.))>-.12:
+	if s[9]>.2 and steep>.34 and road>13.:
+		var old=L.wilds(p)<.5
+		var band=fposmod(s[0]/17.+L.n_pool.get_noise_2dv(p*.35)*.8,1.) if old else .45-.4*smoothstep(.62,1.05,steep)
+		if band<.2 and L.n_pool.get_noise_2dv(p*.6+Vector2(55.,-831.))>(-.12 if old else -.3):
 			ledge(p,s,chill)
 			return
 		if band<.42 and roll<.5:
@@ -666,14 +698,27 @@ func boulder(p:Vector2,s:PackedFloat32Array,steep:float,chill:float):
 
 func stone(q:Vector2,r:float,squash:float,sort:int,chill:float,lift:=0.):
 	if absf(near(q)[7])<5.5+r:return
-	var own=dice(q)
-	var tone=Flora.STONES[sort][0].lerp(Flora.STONES[sort][1],own.randf())*own.randf_range(.86,1.1)
 	var b=shadow if r>.5 else flat
 	b.chill=chill
-	Flora.rock(b,own,q,r,tone,1 if r>.45 else 0,squash,sort,lift)
+	Flora.rock(b,dice(q),floor_at(q,lift),r,squash,sort)
 	if r>.6:
 		low(Vector3(q.x,q.y,r*.88),r*squash*1.25)
 		rocks.append([q,r])
+
+# Beside and in running water: worn stones, gravel bars, reeds, drowned branches.
+func bank(p:Vector2,s:PackedFloat32Array,roll:float,chill:float):
+	if s[1]<.8:
+		if s[1]>-3.5 and roll<.16:
+			for k in rng.randi_range(1,3):
+				var q=p+Vector2(rng.randf_range(-1.6,1.6),rng.randf_range(-1.6,1.6))*k*.7
+				stone(q,rng.randf_range(.3,.95) if k==0 else rng.randf_range(.2,.55),rng.randf_range(.45,.7),Flora.stone_at(p,s[6],chill),chill)
+		elif s[1]>-1.6 and roll<.3 and s[2]<300.:reeds(p,chill)
+		return
+	if roll<.24:pebbles(p,chill,roll<.1)
+	elif roll<.42 and chill<300.:reeds(p,chill)
+	elif roll<.62:tussock(p,chill)
+	elif roll<.8:fern(p,chill)
+	elif roll<.83:twigs(p,chill)
 
 # A step of living rock along the slope: blocks side by side, half in the hillside.
 func ledge(p:Vector2,s:PackedFloat32Array,chill:float):
@@ -724,61 +769,19 @@ func grow(p:Vector2,height:float,kind:int,chill:float,sort:=Flora.USUAL):
 	trees.append([p,from,shadow.verts.size()-from,height,state,kind,chill,sort])
 
 func tuft(p:Vector2,size:float,chill:float,dry:=0.):
-	var b=flat
-	b.chill=chill
-	b.tag=Vector2(Flora.GRASS,0.)
-	var a=L.xyz(p,-.055)
-	var h=rng.randf_range(.57,1.1)*size
-	var rich=rng.randf_range(.69,1.1)
-	for i in 9:
-		var ang=rng.randf_range(0,TAU)
-		var v=Vector3(cos(ang),0,sin(ang))
-		var start=a+v*rng.randf_range(.01,.19)*size
-		var k=rng.randf_range(.21,.91)
-		var tip=start+(v*k*.66+Vector3.UP*(1.18-k*.65)+Vector3(.18,0,0))*h
-		var side=v.cross(Vector3.UP)*rng.randf_range(.023,.077)*size
-		var mid=start.lerp(tip,.6)+Vector3.UP*.13*size
-		var c=Color("7f9a4f").lerp(Color("c7b062"),dry*.8+rng.randf()*.3)*rich
-		b.quad(start-side,start+side,mid+side*.52,mid-side*.52,c*.79)
-		b.tri(mid-side*.52,mid+side*.52,tip,c)
-	b.tag=Vector2.ZERO
+	flat.chill=chill
+	Flora.blades(flat,rng,floor_at(p,-.055),size*rng.randf_range(.8,1.15),Flora.TUFT,dry)
 
 func fern(p:Vector2,chill:float):
-	var b=flat
-	b.chill=chill
-	b.tag=Vector2(Flora.GRASS,rng.randf())
-	var base=L.xyz(p,-.05)
-	var size=rng.randf_range(.45,.95)
-	var green=Color("4f6a37").lerp(Color("6b7d3a"),rng.randf())
-	for j in 7:
-		var a=j*TAU/7.+rng.randf_range(-.2,.2)
-		var dir=Vector3(cos(a),0,sin(a))
-		var side=dir.cross(Vector3.UP)*.09*size
-		var mid=base+dir*.45*size+Vector3.UP*.42*size
-		var tip=base+dir*size+Vector3.UP*.18*size
-		b.tri(base-side,base+side,mid,green*.8)
-		b.quad(mid-side*1.4,mid+side*1.4,tip,tip,green)
-	b.tag=Vector2.ZERO
+	flat.chill=chill
+	Flora.blades(flat,rng,floor_at(p,-.05),rng.randf_range(.45,.95),Flora.FERN)
 
 # Long grass: several loose bunches of single blades, light at the tips.
 func sward(p:Vector2,size:float,chill:float,dry:float,bunches:int):
-	var b=flat
-	b.chill=chill
-	b.tag=Vector2(Flora.GRASS,rng.randf())
-	var from=b.normals.size()
-	var green=Color("6f8f45").lerp(Color("8ba04e"),rng.randf()).lerp(Color("bfa960"),clampf(dry,0.,1.)*.75)
+	flat.chill=chill
 	for k in bunches:
-		var base=L.xyz(p+(Vector2.from_angle(k*2.4+rng.randf())*rng.randf_range(.7,2.1) if k>0 else Vector2.ZERO),-.05)
-		var h=size*rng.randf_range(.75,1.25)
-		var tone=green*rng.randf_range(.86,1.1)
-		for i in 7:
-			var a=i*2.4+rng.randf_range(-.4,.4)
-			var out=Vector3(cos(a),0,sin(a))
-			var side=Vector3(-out.z,0,out.x)*.085*(.5+size)
-			var root=base+out*rng.randf_range(.02,.3)*size
-			b.tri(root-side,root+side,root+(out*rng.randf_range(.1,.55)+Vector3(.12,1.,.05))*h,tone*rng.randf_range(.76,1.16))
-	upright(from)
-	b.tag=Vector2.ZERO
+		var q=p+(Vector2.from_angle(k*2.4+rng.randf())*rng.randf_range(.7,2.1) if k>0 else Vector2.ZERO)
+		Flora.blades(flat,rng,floor_at(q,-.05),size*rng.randf_range(.75,1.25),Flora.SWARD,dry)
 
 # Flowers of one kind in a loose drift; which one changes from meadow to meadow.
 const BLOOMS:=[Color("d4402f"),Color("efe9dc"),Color("e8c53a"),Color("6f7fd0"),Color("a77cc4"),Color("e58fb0")]
@@ -790,7 +793,7 @@ func flowers(p:Vector2,chill:float,n:int):
 	b.tag=Vector2(Flora.GRASS,rng.randf())
 	var from=b.normals.size()
 	for i in n:
-		var root=L.xyz(p+Vector2(rng.randf_range(-1.7,1.7),rng.randf_range(-1.7,1.7)),-.03)
+		var root=floor_at(p+Vector2(rng.randf_range(-1.7,1.7),rng.randf_range(-1.7,1.7)),-.03)
 		var h=rng.randf_range(.22,.5)
 		var top=root+Vector3(rng.randf_range(-.06,.1),h,rng.randf_range(-.06,.06))
 		b.tri(root-Vector3.RIGHT*.035,root+Vector3.RIGHT*.035,top,Color("5f8038"))
@@ -815,7 +818,7 @@ func twigs(p:Vector2,chill:float):
 		var a=rng.randf()*TAU
 		var q=p+Vector2(rng.randf_range(-1.,1.),rng.randf_range(-1.,1.))
 		var d=Vector2.from_angle(a)*rng.randf_range(.25,.8)
-		b.rod(L.xyz(q,.03),L.xyz(q+d,.05),.028,Color("5e4c38").lerp(Color("85715a"),rng.randf()),3,.012,false)
+		b.rod(floor_at(q,.03),floor_at(q+d,.05),.028,Color("5e4c38").lerp(Color("85715a"),rng.randf()),3,.012,false)
 	b.tag=Vector2.ZERO
 
 # Next generation: knee-high, of a few sprays.
@@ -826,8 +829,8 @@ func seedling(p:Vector2,chill:float):
 	b.tag=Vector2(Flora.NEEDLES if needles else Flora.LEAVES,rng.randf())
 	var h=rng.randf_range(.5,1.2)
 	var own=dice(p)
-	if needles:Flora.whorls(b,own,L.xyz(p,-.05),Vector3.UP,h,.08,4,6,h*.38,.2,func(k):return lerpf(1.,.2,k),Color("3f6a48"))
-	else:Flora.crown(b,own,L.xyz(p,h*.6),Vector3(.34,.5,.34)*h,Color("6b8a40"),9,.3,1.2)
+	if needles:Flora.whorls(b,own,floor_at(p,-.05),Vector3.UP,h,.08,4,6,h*.38,.2,func(k):return lerpf(1.,.2,k),Color("3f6a48"))
+	else:Flora.crown(b,own,floor_at(p,h*.6),Vector3(.34,.5,.34)*h,Color("6b8a40"),9,.3,1.2)
 	b.tag=Vector2.ZERO
 
 # Thin blades are lit like the ground they grow from, not each by its own side.
@@ -836,21 +839,8 @@ func upright(from:int):
 
 # Sedge: a dense dome of narrow blades on its own little mound.
 func tussock(p:Vector2,chill:float):
-	var b=flat
-	b.chill=chill
-	b.tag=Vector2(Flora.GRASS,rng.randf())
-	var base=L.xyz(p,-.05)
-	var from=b.normals.size()
-	var size=rng.randf_range(.6,1.1)
-	var green=Color("66763a").lerp(Color("9a944f"),rng.randf())
-	for j in 13:
-		var a=j*TAU/13.+rng.randf_range(-.2,.2)
-		var dir=Vector3(cos(a),0,sin(a))
-		var side=Vector3(-dir.z,0,dir.x)*.075*size
-		var out=rng.randf_range(.3,1.)
-		b.tri(base-side,base+side,base+dir*out*size+Vector3.UP*size*(1.15-out*.75),green*rng.randf_range(.7,1.12))
-	upright(from)
-	b.tag=Vector2.ZERO
+	flat.chill=chill
+	Flora.blades(flat,rng,floor_at(p,-.05),rng.randf_range(.6,1.1),Flora.SEDGE)
 
 # Round leaves on the still water of a pool, now and then a white flower.
 func lilies(p:Vector2,chill:float):
@@ -876,22 +866,8 @@ func lilies(p:Vector2,chill:float):
 
 # Feather grass of the steppe: dense bunches of thin stalks whose pale plumes lean over.
 func plume(p:Vector2,chill:float):
-	var b=flat
-	b.chill=chill
-	b.tag=Vector2(Flora.GRASS,rng.randf())
-	var base=L.xyz(p,-.05)
-	var from=b.normals.size()
-	var size=rng.randf_range(.5,.95)
-	var straw=Color("cdb878").lerp(Color("a39b5c"),rng.randf())
-	for j in 8:
-		var a=rng.randf_range(0.,TAU)
-		var out=Vector3(cos(a),0,sin(a))
-		var root=base+out*rng.randf_range(0.,.22)*size
-		var side=Vector3(-out.z,0,out.x)*.05*size
-		var tip=root+(out*rng.randf_range(.2,.7)+Vector3(.2,0,.06)+Vector3.UP*rng.randf_range(.7,1.05))*size
-		b.tri(root-side*1.5,root+side*1.5,tip,(Color("e6d9b0") if j%4==0 else straw)*rng.randf_range(.74,1.08))
-	upright(from)
-	b.tag=Vector2.ZERO
+	flat.chill=chill
+	Flora.blades(flat,rng,floor_at(p,-.05),rng.randf_range(.5,.95),Flora.PLUME)
 
 # Milk-vetch cushions: low grey-green spiny domes.
 func cushion(p:Vector2,chill:float):
@@ -914,7 +890,7 @@ func reeds(p:Vector2,chill:float):
 	b.tag=Vector2(Flora.GRASS,rng.randf())
 	var tall=rng.randf_range(.8,1.15)
 	for k in rng.randi_range(3,4):
-		var at=L.xyz(p+Vector2(rng.randf_range(-1.5,1.5),rng.randf_range(-1.5,1.5)),-.1)
+		var at=floor_at(p+Vector2(rng.randf_range(-1.5,1.5),rng.randf_range(-1.5,1.5)),-.1)
 		var tone=Color("7d8a42").lerp(Color("b7a365"),rng.randf())
 		for i in 5:
 			var root=at+Vector3(rng.randf_range(-.32,.32),0,rng.randf_range(-.32,.32))

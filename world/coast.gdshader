@@ -5,6 +5,8 @@ render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 //   UV.x  distance to open water in metres (negative in the sea, lakes and pools)
 //   UV.y  absolute distance across the nearest road
 //   CUSTOM0.x the same with a sign per side, for paint near the centre line
+//   CUSTOM0.yz which way a river runs, its length how much of a river it is
+//   CUSTOM0.w 1 by lakes and rivers, 0 by the sea
 //   UV2.x chill: how cold the place is; decides how much snow lies (world/climate.gd)
 //   UV2.y road kind (1 dirt, 2 gravel, 3 paving)
 //   COLOR forest, swamp, farmland, dryness
@@ -34,6 +36,7 @@ uniform float sparkle=0.;
 varying float chill;
 varying float pack;
 varying float lane;
+varying vec3 fresh;
 
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 
@@ -43,6 +46,7 @@ void vertex(){
 	chill=UV2.x;
 	pack=snow_at(chill);
 	lane=CUSTOM0.x;
+	fresh=CUSTOM0.yzw;
 }
 
 void fragment(){
@@ -62,7 +66,16 @@ void fragment(){
 	vec3 sand=mix(vec3(.829,.616,.371),vec3(1.075,.865,.607),sandlight);
 	sand+=.0026*sin(p.x*15.+p.y*6.+15.*fine.r+6.*broad.r);
 	float wet=1.0-smoothstep(0.,2.3,d+0.35*fine.r);
-	sand=mix(sand,vec3(.83,.61,.38)+.09*(fine.g-.5),wet*.79*(1.-swamp));
+	// Lakes and rivers lie in gravel and dark earth instead.
+	float sweet=fresh.z*step(d,30.);
+	float river=min(length(fresh.xy),1.);
+	if(sweet>.01){
+		vec3 stones=texture(grains,p*.43).rgb;
+		vec3 gravel=mix(vec3(.4,.375,.32),vec3(.58,.56,.51),smoothstep(.35,.68,stones.g))+.1*(fine.r-.5);
+		gravel=mix(gravel,vec3(.33,.3,.2),smoothstep(.45,.65,broad.g)*.6);
+		sand=mix(sand,gravel,sweet);
+	}
+	sand=mix(sand,vec3(.83,.61,.38)+.09*(fine.g-.5),wet*.79*(1.-swamp)*(1.-.75*sweet));
 
 	// Grass, steppe, farmland and forest floor.
 	vec3 green=mix(vec3(.31,.435,.243),vec3(.345,.51,.205),spring);
@@ -117,7 +130,7 @@ void fragment(){
 	pasture=mix(pasture,stone,smoothstep(.88,.72,norm.y+.1*(fine.g-.5)));
 	// Swamp pools have muddy banks, not beaches.
 	sand=mix(sand,mud*.85,smoothstep(.15,.5,swamp));
-	vec3 land=mix(sand,pasture,smoothstep(14.,26.,d+4.*(broad.r-.5))*(1.-wet*(1.-swamp)));
+	vec3 land=mix(sand,pasture,smoothstep(mix(14.,1.6,sweet),mix(26.,4.6,sweet),d+mix(4.,3.2,sweet)*(broad.r-.5)+sweet*1.6*(fine.g-.5))*(1.-wet*(1.-swamp)));
 
 	// Roads.
 	// Far out, two roads may meet with opposite signs; only trust the sign on the road.
@@ -238,17 +251,41 @@ void fragment(){
 
 	// Water: the sea and lakes, and murky shallow pools in swamps.
 	if(d<1.45){
-		float surge=(0.58*sin(t*1.34+p.x*.31+0.7*sin(.75*p.x))+0.27*sin(t*2.34-p.x*0.76)+0.54*(broad.g-.5))*(1.-swamp*.85);
+		float surge=(0.58*sin(t*1.34+p.x*.31+0.7*sin(.75*p.x))+0.27*sin(t*2.34-p.x*0.76)+0.54*(broad.g-.5))*(1.-swamp*.85)*(1.-.72*sweet)*(1.-.7*river);
 		float depth=surge-d;
 		vec2 flow=vec2(.005*t,-.013*t);
 		vec3 a=texture(grains,p*vec2(.097,.178)+flow).rgb;
 		vec3 b=texture(grains,p*vec2(.123,.198)-flow.yx).rgb;
+		float rapid=0.;
+		if(river>.02){
+			// The pattern is carried along in two turns that take over from each other.
+			vec2 way=fresh.xy/max(length(fresh.xy),.001);
+			float ta=fract(t*.31);
+			float tb=fract(t*.31+.5);
+			vec3 ra=texture(grains,p*.21-way*ta*.62).rgb;
+			vec3 rb=texture(grains,p*.21+.37-way*tb*.62).rgb;
+			vec3 run=mix(ra,rb,abs(ta*2.-1.));
+			// Streaks lie along the current.
+			vec3 long_=texture(grains,vec2(dot(p,way)*.05-t*.11,dot(p,vec2(-way.y,way.x))*.34)).rgb;
+			a=mix(a,run,river);
+			b=mix(b,run.gbr,river);
+			rapid=river*smoothstep(.56,.74,run.g*.62+long_.r*.42+.12*smoothstep(-2.6,-.2,d));
+		}
 		float n=a.r+b.r-1.;
 		float k=depth+.84*n+1.4*(broad.r-.5);
 		vec3 sea=mix(vec3(.835,.782,.55),vec3(.511,.719,.648),smoothstep(-1.,7.2,k));
 		sea=mix(sea,vec3(.201,.355,.434),smoothstep(4.,21.,k+1.5*broad.r));
 		sea=mix(sea,vec3(.063,.211,.315),smoothstep(19.,43.,k));
 		sea+=.084*n+.05*(broad.g-.5)+.047*(a.g+b.g-1.);
+		if(sweet>.01){
+			// Fresh water is darker and greener than the sea, clear over the stones near the bank.
+			vec3 inland=mix(vec3(.47,.47,.36),vec3(.3,.42,.37),smoothstep(-.8,2.2,k));
+			inland=mix(inland,vec3(.155,.29,.31),smoothstep(1.6,8.,k+.8*broad.r));
+			inland=mix(inland,vec3(.07,.185,.245),smoothstep(14.,40.,k));
+			inland+=.1*n+.05*(broad.g-.5);
+			sea=mix(sea,inland,sweet);
+			sea=mix(sea,vec3(.8,.87,.86),rapid*.42);
+		}
 		vec3 murk=mix(vec3(.31,.33,.2),vec3(.16,.22,.17),smoothstep(-.3,1.5,depth))+.05*n;
 		sea=mix(sea,murk,swamp);
 		// Cold water freezes over.
@@ -256,7 +293,7 @@ void fragment(){
 		sea=mix(sea,ice,smoothstep(-14.,14.,chill-ice_line)*smoothstep(-.5,1.5,depth));
 		col=mix(col,sea,smoothstep(-.15,1.55,depth+.18*n));
 		float edge=abs(depth-.32+.41*n);
-		float foam=(1.-smoothstep(.04,1.1,edge))*(.48+.6*a.r+.35*b.r)*(1.-swamp);
+		float foam=(1.-smoothstep(.04,1.1,edge))*(.48+.6*a.r+.35*b.r)*(1.-swamp)*(1.-.45*sweet);
 		float lace=smoothstep(.924,1.17,foam+.74*(a.g+b.g-1.)+.38*(fine.g-.5));
 		float back=(1.-smoothstep(.05,.19,abs(depth-1.35+n*1.1)))*smoothstep(.51,.83,b.g)*(1.-swamp);
 		col=mix(col,vec3(1.19,1.13,.98),clamp(lace+back*.54,0.,1.)*(1.-frost));
@@ -264,7 +301,7 @@ void fragment(){
 		float shine=texture(grains,rip+flow*1.58).g*.73+texture(grains,rip*.82-flow.yx).g*.27+.083*n;
 		float sx=(SCREEN_UV.x-.47)*2.;
 		float glint=smoothstep(.637+sx*sx*.126-sparkle,.786+sx*sx*.156-sparkle,shine);
-		col+=smoothstep(.3,3.,depth)*glint*vec3(.89,.85,.79)*(1.-swamp*.7);
+		col+=smoothstep(.3,3.,depth)*glint*vec3(.89,.85,.79)*(1.-swamp*.7)*(1.-.75*river);
 	}
 	ALBEDO=col;
 	EMISSION=vec3(1.15,.36,.06)*ember;

@@ -6,6 +6,7 @@ const L=preload("res://world/land.gd")
 const BEDS:={
 	"sea":preload("res://art/field_145213.ogg"),
 	"lap":preload("res://art/amb_lap.ogg"),
+	"brook":preload("res://art/amb_brook.ogg"),
 	"leaves":preload("res://art/amb_leaves.ogg"),
 	"frogs":preload("res://art/amb_frogs.ogg"),
 	"crickets":preload("res://art/night_crickets.ogg"),
@@ -85,7 +86,7 @@ func stop():
 static func survey(p:Vector2,climate,weather)->Dictionary:
 	var s=L.sample(p)
 	return {"woods":s[3],"marsh":s[4],"farm":s[5],"dry":s[6],"mountain":s[9],"height":s[0],
-		"shore":s[1],"pool":s[10],"salty":L.salty(p),"town":L.urban(p),
+		"shore":s[1],"pool":s[10],"salty":L.salty(p),"river":L.river(p) if s[1]<60. else 999.,"town":L.urban(p),
 		"sun":climate.sun,"morning":climate.hour()<12.,"season":climate.season(),"air":climate.air_at(s[2]),
 		"wind":clampf(.18+.75*weather.gust+.35*weather.storm+.3*weather.wind.length(),0.,1.3),"rain":weather.rain,"storm":maxf(weather.storm,climate.severe)}
 
@@ -106,7 +107,9 @@ static func mix(e:Dictionary)->Dictionary:
 	var leafy=e.woods*FOLIAGE[e.season]
 	var out={}
 	out.sea=.66*(1.-smoothstep(2.,60.,e.shore))*float(e.salty)
-	out.lap=.42*fresh*(.45+.55*minf(1.,e.wind))*smoothstep(-9.,-1.,e.air)
+	# Running water is heard further than a lake that only laps, until it freezes.
+	out.brook=.5*(1.-smoothstep(3.,46.,e.get("river",999.)))*smoothstep(-12.,-3.,e.air)
+	out.lap=.42*fresh*(1.-.8*smoothstep(0.,.3,out.brook))*(.45+.55*minf(1.,e.wind))*smoothstep(-9.,-1.,e.air)
 	out.leaves=.8*(.08+.92*smoothstep(.12,1.,e.wind))*maxf(leafy,.22*FOLIAGE[e.season]*(1.-e.dry)*(1.-e.town*.6))
 	out.frogs=.34*maxf(smoothstep(.25,.7,e.marsh),.45*fresh)*dark*[.75,.15,0.,1.][e.season]*smoothstep(7.,14.,e.air)*(1.-smoothstep(.5,.9,e.storm))
 	out.crickets=.36*dark*smoothstep(5.,13.,e.air)*[1.,.55,0.,.7][e.season]*(1.-.7*smoothstep(.2,.7,e.rain))*(1.-smoothstep(.6,.95,e.storm))

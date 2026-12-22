@@ -126,7 +126,10 @@ func patch(data:Dictionary,slice:int):
 	if gone.is_empty():felled.erase(data.key)
 
 # Another set of fallen trees: the snow mode has its own. Changed chunks are built again.
-func use(other:Dictionary):
+func use(other:Dictionary,yard:={}):
+	if yard!=world.Chunk.yard:
+		world.clear()
+		world.Chunk.yard=yard
 	if is_same(other,felled):return
 	var redo=[]
 	for k in world.chunks:

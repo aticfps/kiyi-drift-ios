@@ -113,7 +113,7 @@ func draw(dt:float):
 		refresh(house.life.here())
 	var own=house.key_of(house.s) if house.ready_ else null
 	var low={}
-	for it in house.game.cutaway.down:low[house.key_of(it.build)]=true
+	for v in house.game.cutaway.down.values():low[house.key_of(v.it.build)]=true
 	for key in shown:
 		var m=shown[key][0].material_override
 		var here=house.inside and key==own

@@ -5,7 +5,7 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18 TestFlight’ta aktif.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 1282 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 1295 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
@@ -23,6 +23,17 @@
 ### Üçüncü liste — Build 18 notları (Güncelleme 23–28)
 
 Oyuncunun 22 Aralık listesi: ışık ve gölge (23), köprüler (24), araç sesleri (25), ortam sesleri (26), doğa (27), yaratıcı mod (28). Sırayla, sormadan yapılır; main ve TestFlight için onay gerekir. Ayrıntı: `YOL_HARITASI.md`, "Üçüncü liste".
+
+### Güncelleme 27 — Doğa
+
+- **Ağaçlar (`world/flora.gd`):** 18 tür (kızılçam, fıstık çamı, sedir, köknar, ladin, ardıç, servi, kayın, meşe, çınar, akçaağaç, kızılağaç, huş, söğüt, kavak, üvez, zeytin, meyve ağacı) ve kuru ağaç; hangisinin nerede büyüdüğünü `chunk.gd` `species()` söyler (soğuk, sıcak, kuru, dere kenarı). Yapraklar, iğneler, kışın çıplak dallar, baharda çiçek `objects.gdshader` içinde.
+- **Kalıplar:** her ağaç, çalı, taş ve ot dokuz biçimde bir kez yapılır (`Flora.mould`), sonra döndürülüp ölçeklenerek yere basılır (`Batch.press`). Parça kurma süresi ölçümde 85 ms'den 62 ms'ye indi. Yeni bitki eklerken aynı yolu kullan.
+- **Taşlar:** granit, kireçtaşı, arduvaz, kumtaşı; yere göre. Yedi tür çalı, ot öbekleri, çiçekler, düşmüş dal, kütük, fidan.
+- **Nehirler (`L.river`, `L.stream`, `L.fresh`):** gerçekten su; köprüler kendiliğinden kurulur, akıntı ve çakıllı kıyı `coast.gdshader` içinde, dere sesi `amb_brook`. Başlangıcın 650 m, kamp noktalarının (`L.CAMPS`) 240 m yakınında ve şehirlerde nehir yoktur.
+- **Uçurumlar:** dağ yamaçları 19 m basamaklarla kırılır (`STEP_HIGH`), su kenarında ve başlangıca yakın yerde yoktur.
+- **Eski kayıtlar:** ağaç numaraları değiştiği için kesilmiş ağaçlar bir kez sıfırlanır. Yapıların, barınakların, evin ve oyuncunun çevresi `life.yard` ile boş kalır; nehirde uyanan kıyıya alınır. **Açık kalan:** başlangıçtan uzakta, yeni nehrin tam üstünde kurulmuş bir yapı suyun içinde kalabilir. Bazı köylerin yeri de kaydı.
+- **Düzeltilen eski hata:** kamera için alçaltılan bina o sırada bellekten kalkarsa `cutaway.gd` her karede hata veriyordu; artık yerine göre tutuluyor.
+- **Ölçüm:** bellek tepe değeri 313 MB (önce 243). Ormanda çizilen üçgen yaklaşık 200 bin. **Denenmedi:** telefonda kare hızı.
 
 ### Güncelleme 26 — Ortam sesleri
 

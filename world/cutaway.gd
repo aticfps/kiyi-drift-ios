@@ -15,14 +15,15 @@ const PATIENCE:=.35
 
 var near=[]
 var scan:=0.
-# item -> {"cut": height left, "wait", "fill", "task", "box", "node"}
+# Where a building stands -> {"it": its item, "cut": height left, "wait", "fill", "task",
+# "box", "node"}. Not by the item: that is a dictionary, and it changes when it is unloaded.
 var down={}
 # Rooms still being made for a building that is up again.
 var stale=[]
 
 func clear():
 	near.clear()
-	for it in down.keys():raise(it)
+	for k in down.keys():raise(k)
 	for v in stale:WorkerThreadPool.wait_for_task_completion(v.task)
 	stale.clear()
 	scan=0.
@@ -30,15 +31,15 @@ func clear():
 func lower(it):
 	var s=it.build
 	var box={}
-	var v={"cut":top_of(s)+2.5,"wait":PATIENCE,"fill":1.,"box":box,"node":null}
+	var v={"it":it,"cut":top_of(s)+2.5,"wait":PATIENCE,"fill":1.,"box":box,"node":null}
 	v.task=WorkerThreadPool.add_task(func():box.arrays=Rooms.build(s,Plans.plan(s,0)).arrays(),false,"rooms")
-	down[it]=v
+	down[s.p]=v
 
-func raise(it):
-	var v=down[it]
+func raise(key:Vector2):
+	var v=down[key]
 	if v.node!=null:v.node.queue_free()
 	elif v.task>=0:stale.append(v)
-	down.erase(it)
+	down.erase(key)
 
 # The ground floor, seen over the sawn walls.
 func furnish(it,v,root):
@@ -112,7 +113,7 @@ func tick(dt:float,scene,must_see:Array,spots:Array,toward:Vector3,but=null):
 	for it in near:
 		if it.gone or is_same(it,but):continue
 		for q in must_see:
-			if hides(it.build,q,toward,.25 if down.has(it) else 0.):
+			if hides(it.build,q,toward,.25 if down.has(it.build.p) else 0.):
 				hidden=true
 				must.append(it)
 				break
@@ -124,18 +125,19 @@ func tick(dt:float,scene,must_see:Array,spots:Array,toward:Vector3,but=null):
 					must.append(it)
 					break
 	for it in must:
-		if not down.has(it):
+		if not down.has(it.build.p):
 			if down.size()>=MOST:continue
 			lower(it)
-		down[it].wait=PATIENCE
+		down[it.build.p].wait=PATIENCE
 	for k in range(stale.size()-1,-1,-1):
 		if WorkerThreadPool.is_task_completed(stale[k].task):
 			WorkerThreadPool.wait_for_task_completion(stale[k].task)
 			stale.remove_at(k)
-	for it in down.keys():
-		var v=down[it]
+	for key in down.keys():
+		var v=down[key]
+		var it=v.it
 		if it.gone or is_same(it,but):
-			raise(it)
+			raise(key)
 			continue
 		furnish(it,v,scene.settlement.root)
 		var low=it.build.y+STUB
@@ -146,7 +148,7 @@ func tick(dt:float,scene,must_see:Array,spots:Array,toward:Vector3,but=null):
 		else:
 			v.cut+=dt*maxf(6.,(v.cut-low)*7.)
 			if v.cut>=high:
-				raise(it)
+				raise(key)
 				continue
 		v.fill=move_toward(v.fill,0. if v.node!=null and v.wait>0. and v.cut<low+.4 else 1.,dt*(7. if v.wait>0. else 14.))
 		if v.node!=null:v.node.visible=v.fill<1.
@@ -155,12 +157,12 @@ func feed(materials:Array):
 	var at=PackedVector4Array()
 	var half=PackedVector2Array()
 	var fill=PackedFloat32Array()
-	for it in down:
+	for v in down.values():
 		if at.size()>=MOST:break
-		var s=it.build
-		at.append(Vector4(s.p.x,s.p.y,down[it].cut,s.yaw))
+		var s=v.it.build
+		at.append(Vector4(s.p.x,s.p.y,v.cut,s.yaw))
 		half.append(Vector2(s.w,s.d)*.5)
-		fill.append(down[it].fill)
+		fill.append(v.fill)
 	var n=at.size()
 	at.resize(MOST)
 	half.resize(MOST)

@@ -31,7 +31,7 @@ static func of(town:Dictionary)->Dictionary:
 	var founding=FOUNDING[town.style][int(r.call(1)*FOUNDING[town.style].size())]
 	var span=POPULATION[town.size]
 	var population=int(lerpf(span[0],span[1],pow(r.call(2),1.6)))
-	var shore=L.shore_distance(town.p)
+	var shore=L.still_distance(town.p)
 	var wet=shore<320. or L.natural(town.p)[3]>.25
 	var fates=FATES.duplicate()
 	if not wet:fates.erase("flood")

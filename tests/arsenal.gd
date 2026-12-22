@@ -216,8 +216,13 @@ func dead_field(tree:SceneTree):
 	dead.wild.g=g
 	dead.wild.h=h
 	dead.wild.s=s
-	dead.field=L.find(Vector2(1700,-1500),12.,120,func(q):return t.flat(q) and L.dist(q)>40. and absf(L.road_at(q)[0])>25.)
-	dead.stand(dead.field)
+	# Open ground with nothing in the line of fire.
+	var from=Vector2(1700,-1500)
+	for tries in 30:
+		dead.field=L.find(from,12.,120,func(q):return t.flat(q) and L.dist(q)>40. and absf(L.road_at(q)[0])>25.)
+		dead.stand(dead.field)
+		if g.scene.solids_near(dead.field+Vector2(14,0),17.).all(func(o):return absf(o.y-dead.field.y)>o.z+1.2):break
+		from=dead.field+Vector2(90,55)
 
 func ready_gun(id:String,extra:={}):
 	dead.stand(dead.field)

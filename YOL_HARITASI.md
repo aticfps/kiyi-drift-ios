@@ -128,7 +128,7 @@ Main birleştirmesi ve TestFlight gönderimi bu onayın içinde değildir.
 - **24 — Köprüler (yapıldı, telefonda henüz denenmedi):** hiçbir bölüm su altında değil; ahşap, taş kemer, çelik kafes ve beton köprüler, ayaklar, uçlarda duvar ve yola düzgün bağlantı.
 - **25 — Araç sesleri (yapıldı, telefonda henüz dinlenmedi):** araba, kamyonet ve minibüsün ayrı motoru; vites, fren, el freni, geri vites ve kontak sesleri; hız ve devirle değişir.
 - **26 — Ortam sesleri (yapıldı, telefonda henüz dinlenmedi):** orman, göl, deniz, bataklık, kasaba ve dağın kendi sesleri; saat, mevsim, rüzgâr ve yağmurla değişir; on üç tür tekil çağrı.
-- **27 — Doğa:** ağaç türleri, kaya, dağ, uçurum, nehir, göl, orman; daha dolu bir dünya.
+- **27 — Doğa (yapıldı, telefonda henüz denenmedi):** 18 ağaç türü, dört taş türü, yedi çalı türü, bölgeye göre bitki örtüsü, akan nehirler, dağlarda uçurumlar.
 - **28 — Yaratıcı mod:** menüde ayrı; sınırsız eşya, araç, nesne; test ortamı.
 
 ## İstek nereye gitti

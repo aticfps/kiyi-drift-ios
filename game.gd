@@ -278,7 +278,7 @@ func start_life(fresh:bool):
 	hud.reset_input()
 	var p=life.enter(fresh)
 	set_date(life.time)
-	scene.windfall.use(life.felled)
+	scene.windfall.use(life.felled,life.yard)
 	weather.reset(climate)
 	sim.pack.clear()
 	sim.reset(p,0.)
@@ -582,7 +582,8 @@ func feel(where:Vector2):
 	felt_chill=L.cold(where)
 	felt_damp=maxf(smoothstep(-.29,.29,L.n_moist.get_noise_2dv(where)),1.-smoothstep(8.,156.,L.shore_distance(where)))
 
-# Looks along the lower edge of the picture for ground higher than the line of sight.
+# Looks along the lower edge of the picture for ground, and rocks on it, higher than the
+# line of sight.
 func stand_off(dt:float,at_once:=false):
 	look_ahead-=dt
 	if look_ahead<=0. or at_once:
@@ -591,11 +592,11 @@ func stand_off(dt:float,at_once:=false):
 		if L.n_mtn.get_noise_2d(aim.x,aim.z)>-.02:
 			var z=camera.basis.z
 			var side=camera.basis.x
-			for edge in [-.8,0.,.8]:
+			for edge in [-1.05,-.5,0.,.5,1.05]:
 				var from=aim+side*edge*camera.size-camera.basis.y*camera.size*.5
-				for t in range(24,96,9):
+				for t in range(24,120,8):
 					var q=from+z*t
-					if L.base_height(Vector2(q.x,q.z))>q.y-1.5:back_goal=maxf(back_goal,t+34.)
+					if L.base_height(Vector2(q.x,q.z))>q.y-7.:back_goal=maxf(back_goal,t+34.)
 	back=back_goal if at_once else lerpf(back,back_goal,1.-exp(-dt*(6. if back_goal>back else .7)))
 	camera.far=back+71.
 	light.directional_shadow_max_distance=back+23.

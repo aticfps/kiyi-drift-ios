@@ -96,6 +96,7 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 
 Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) ile paylaşılmıştır. Yüksek kaliteli önizlemelerden kesitler alındı, dip gürültüsü azaltıldı, düzeyleri eşitlendi.
 
+- [OllieUsher1970 – Babbling Brook 1 Batford Springs](https://freesound.org/people/OllieUsher1970/sounds/757969/) dere (`amb_brook`)
 - [kvgarlic – Summer Wind Through Oak Leaves](https://freesound.org/people/kvgarlic/sounds/435206/) yaprak hışırtısı (`amb_leaves`)
 - [robotjay – Small Waves Lapping on Lake Ontario](https://freesound.org/people/robotjay/sounds/518467/) göl kıyısı (`amb_lap`)
 - [spiritvegetable – Frogs at night](https://freesound.org/people/spiritvegetable/sounds/391437/) kurbağalar (`amb_frogs`)

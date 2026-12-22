@@ -191,13 +191,14 @@ static func draw(t:Vector2i)->Image:
 			var m=f[4]
 			var dry=smoothstep(-.29,-.43,m)
 			var wood=smoothstep(-.12,.14,m)*(1.-.75*f[3])
-			var farm=smoothstep(-.08,-.24,m)*(1.-f[2])*smoothstep(50.,120.,f[1])*(1.-dry)
+			var farm=smoothstep(-.08,-.24,m)*(1.-f[2])*smoothstep(50.,120.,f[5])*smoothstep(14.,40.,f[1])*(1.-dry)
 			var town=L.urban(p)
 			wood*=1.-.85*town
 			farm*=1.-town
 			var c=GRASS.lerp(FIELD,farm*.8).lerp(STEPPE,dry).lerp(WOOD,wood*.85).lerp(BOG,f[3]*.8).lerp(ROCK,smoothstep(.3,.8,f[2])*.75)
-			c=c.lerp(PALE,smoothstep(262.,330.,L.chill_at(p,f[0],f[1]))*.8).lerp(TOWN,town*.7).lerp(SAND,1.-smoothstep(12.,28.,f[1]))
-			shore.append(f[1])
+			c=c.lerp(PALE,smoothstep(262.,330.,L.chill_at(p,f[0],f[5]))*.8).lerp(TOWN,town*.7).lerp(SAND,1.-smoothstep(12.,28.,f[5]))
+			# A river is drawn a little wider than it is, or it would break into dashes.
+			shore.append(minf(f[5],L.river(p)-3.5))
 			high.append(f[0])
 			woods.append(wood if f[1]>16. else 0.)
 			base.append(c)
