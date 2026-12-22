@@ -43,6 +43,8 @@ var courts=[]
 # Trees that can come down: [point, first vertex and count in the shadow batch, height,
 # random state before it was built, kind, chill]. world/windfall.gd builds the same one again.
 var trees=[]
+# Boulders: [point, size]. For who breaks stones off them.
+var rocks=[]
 # Signs and stops near this chunk: [point, half width]. Tall trees must not hide them.
 var views=[]
 # What can be searched: [kind, point, the discs of its walls or sides].
@@ -66,7 +68,7 @@ func build(k:Vector2i)->Dictionary:
 	scatter()
 	for spec in props:
 		if spec.kind=="house" and spec.plan!="stop":places.append([spec.get("label","") if spec.get("label","")!="" else spec.plan,spec.p,spec.solids])
-	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees,"places":places,"finds":Forage.list(self)}
+	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees,"places":places,"rocks":rocks,"finds":Forage.list(self)}
 
 # Samples on the vertex grid plus a one-vertex border for normals.
 func sample_grid():
@@ -429,7 +431,9 @@ func scatter():
 				var b=shadow if r>.5 else flat
 				b.chill=chill
 				Flora.rock(b,rng,p,r,grey,1 if r>.5 else 0,rng.randf_range(.5,.85))
-				if r>.6:solids.append(Vector3(p.x,p.y,r*.88))
+				if r>.6:
+					solids.append(Vector3(p.x,p.y,r*.88))
+					rocks.append([p,r])
 				continue
 			roll-=rock
 			if s[5]>.5 and not settled and roll<.006:

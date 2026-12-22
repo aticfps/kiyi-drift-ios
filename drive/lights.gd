@@ -162,6 +162,9 @@ func shade(game,on_foot:bool):
 			if ahead<-6.7 or ahead>dir.z+6.7:continue
 			if absf(-dx*dir.y+dz*dir.x)>maxf(ahead,0.)*dir.w+8.:continue
 			for disc in square[1]:block(i,disc)
+		# The hand torch stops at walls that were built.
+		if i==2 and on_foot:
+			for disc in game.life.builds.solid:block(i,disc)
 		for e in extra:
 			if i>=e[1] and i<=e[2]:block(i,e[0])
 	for i in range(FIRES,GLOWS):

@@ -193,7 +193,9 @@ func draw_snow():
 	if game.pixel.visible:texel=size.y/game.pixel.material.get_shader_parameter("lines")
 	var night_blind=game.pitch()
 	var glow=(.55+.45*(1.-game.night()))*(1.-.8*night_blind)
-	var ground=ground_map() if night_blind>.02 else []
+	# None falls under one's own roof.
+	var roofed=mode=="foot" and game.life.on and game.life.dry>.5
+	var ground=ground_map() if night_blind>.02 or roofed else []
 	var drift=game.weather.drift*70.*scale_px
 	for i in count:
 		var layer=FLAKE_LAYERS[i%3]
@@ -205,7 +207,8 @@ func draw_snow():
 		var col=Color(1.,1.,1.,layer[2]*(.75+.25*seed))*Color(glow,glow,glow*1.04,1.)
 		if not ground.is_empty():
 			var q=ground[0]+ground[1]*x0+ground[2]*y0
-			var hit=game.lights.lit(q.x,q.y)*night_blind
+			if roofed and game.life.builds.cover_at(q)>.5:continue
+			var hit=game.lights.lit(q.x,q.y)*night_blind if night_blind>.02 else 0.
 			if hit>.02:col=col.lerp(Color(1.,.95,.84,col.a),hit)
 		if texel>0.:
 			var side=texel*[1.,2.,2. if seed<.6 else 3.][i%3]
@@ -239,7 +242,8 @@ func streaks(count:int,pace:Vector2,lean:Vector2,tint:Color):
 	var texel=size.y/game.pixel.material.get_shader_parameter("lines") if game.pixel.visible else 1.
 	var night_blind=game.pitch()
 	var light=(.54+.46*(1.-game.night()))*(1.-.86*night_blind)
-	var ground=ground_map() if night_blind>.02 else []
+	var roofed=mode=="foot" and game.life.on and game.life.dry>.5
+	var ground=ground_map() if night_blind>.02 or roofed else []
 	var bright=PackedVector2Array()
 	for layer in 3:
 		var lines=PackedVector2Array()
@@ -257,7 +261,10 @@ func streaks(count:int,pace:Vector2,lean:Vector2,tint:Color):
 			lines[i*2+1]=(end/texel).floor()*texel
 			if not ground.is_empty():
 				var q=ground[0]+ground[1]*x+ground[2]*y
-				if game.lights.lit(q.x,q.y)*night_blind>.12:bright.append_array([lines[i*2],lines[i*2+1]])
+				if roofed and game.life.builds.cover_at(q)>.5:
+					lines[i*2+1]=lines[i*2]
+					continue
+				if night_blind>.02 and game.lights.lit(q.x,q.y)*night_blind>.12:bright.append_array([lines[i*2],lines[i*2+1]])
 		draw_multiline(lines,Color(tint.r*light,tint.g*light,tint.b*light,tint.a+.095*layer),maxf(1.,scale_px*(.86+layer*.29)))
 	if not bright.is_empty():draw_multiline(bright,Color(1.,.93,.78,.5),maxf(1.,scale_px*1.2))
 

@@ -12,16 +12,18 @@ const Motion=preload("res://life/motion.gd")
 const Windfall=preload("res://world/windfall.gd")
 # pose, gesture, watts, seconds of one stroke (0: none).
 const JOBS:={"fell":["","chop",460.,1.05],"limb":["","hew",400.,1.15],"strip":["","work",240.,0.],"craft":["kneel","knap",150.,.8],
+	"build":["","work",330.,0.],"mend":["","work",280.,0.],"daub":["","work",260.,0.],"raze":["","work",330.,0.],
+	"grub":["","hew",430.,1.2],"dig":["kneel","",300.,0.],"quarry":["","hew",400.,1.3],
 	"camp":["","work",280.,0.],"roof":["","work",230.,0.],"bedding":["kneel","",200.,0.],"strike":["","work",240.,0.],"drill":["kneel","drill",430.,1.7]}
 # Nobody does these with a trunk on the shoulder.
-const TWO_HANDS:=["fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","boil","tea","roast","dressing","wear","off","in","crawl"]
+const TWO_HANDS:=["fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
 const DRILL_HOURS:=.3
 # from: used up. need: only has to be there. tool: worn a little.
 const RECIPES:={
 	"cord":{"text":"Ot ipi bük","from":[["grass",3]],"need":[],"tool":"","hours":.2,"knap":false,"note":"Bağlamak için: balta, ateş yayı, barınak"},
 	"stone_knife":{"text":"Taş bıçak yont","from":[["flint",1]],"need":["stone"],"tool":"","hours":.3,"knap":true,"note":"Dal yontar, ağaçtan çıra çıkarır"},
 	"fire_drill":{"text":"Ateş yayı yap","from":[["stick",2],["cord",1]],"need":[],"tool":"knife","hours":.5,"knap":false,"note":"Kibritsiz ateş: yavaş ve yorucu, kuru havada tutar"},
-	"stone_axe":{"text":"Taş balta yap","from":[["flint",1],["stick",1],["cord",2]],"need":["stone"],"tool":"knife","hours":1.,"knap":true,"note":"Ağaç keser; beş altı ağaçta kırılır"},
+	"stone_axe":{"text":"Taş balta yap","from":[["flint",1],["stick",1],["cord",2]],"need":["stone"],"tool":"knife","hours":1.,"knap":true,"note":"Ağaç keser; on kadar ağaçta kırılır"},
 	"torch":{"text":"Meşale sar","from":[["stick",1],["cira",1],["grass",2]],"need":[],"tool":"","hours":.1,"knap":false,"extra":{"fuel":1.4},"note":"Çıralı uç bir buçuk saat yanar"}}
 const TREE:=["Çam","Yapraklı ağaç","Kuru ağaç"]
 # Times boughs can be broken off one tree, and days until it has them again.
@@ -35,6 +37,8 @@ var game
 var cuts={}
 # chunk -> {number: [times, day]}
 var stripped={}
+# chunk -> {boulder: loads of stones taken off it}
+var chipped={}
 var brand:Node3D
 var stake:MeshInstance3D
 var flame:MeshInstance3D
@@ -91,6 +95,7 @@ func cool():
 func clear():
 	cuts={}
 	stripped={}
+	chipped={}
 	brand.hide()
 	chips.visible_instance_count=0
 	for f in flying:f[2]=0.
@@ -126,6 +131,35 @@ func trunk_at(p:Vector2,reach:=1.25)->Array:
 				reach=d
 				best=[k,i,entry.trees[i]]
 	return best
+
+# The nearest stump of a tree that was cut up.
+func stump_at(p:Vector2,reach:=1.15)->Array:
+	var best=[]
+	for k in game.scene.chunks:
+		if game.scene.distance_to(k,p)>2.:continue
+		var entry=game.scene.chunks[k]
+		for i in entry.down:
+			if entry.down[i].node!=null or entry.down[i].stump==null:continue
+			var d=entry.trees[i][0].distance_to(p)
+			if d<reach:
+				reach=d
+				best=[k,i,entry.trees[i]]
+	return best
+
+# A boulder at hand that still has stones to give: [chunk, number, row].
+func rock_at(p:Vector2)->Array:
+	for k in game.scene.chunks:
+		if game.scene.distance_to(k,p)>4.:continue
+		var rocks=game.scene.chunks[k].rocks
+		for i in rocks.size():
+			if rocks[i][0].distance_to(p)<rocks[i][1]*.88+.95 and chipped.get(k,{}).get(i,0)<maxi(2,int(rocks[i][1]*5.)):return [k,i,rocks[i]]
+	return []
+
+# Wet ground at a spring or a shore, not frozen.
+func clay_here(p:Vector2)->bool:
+	if game.climate.air_at(game.felt_chill)<-1.5:return false
+	var shore=L.dist(p)
+	return (shore>.2 and shore<3.) or life.at_spring()
 
 static func id(tree:Array)->Vector3i:
 	return Vector3i(tree[0].x,tree[0].y,tree[1])
@@ -173,9 +207,14 @@ func strips_left(tree:Array)->int:
 func tree_offers(p:Vector2)->Array:
 	var out=[]
 	var axe=power("axe")
+	var root=stump_at(p)
 	var lying=trunk_at(p)
 	if not lying.is_empty() and axe>0.:
 		out.append(life.offer("limb","DOĞRA",words(limb_hours(lying[2])/axe),lying))
+	if not root.is_empty() and axe>0.:out.append(life.offer("grub","KÜTÜĞÜ SÖK",words((.35+.5*fell_hours(root[2]))/sqrt(axe)),root))
+	var rock=rock_at(p)
+	if not rock.is_empty() and life.has("stone"):out.append(life.offer("quarry","TAŞ KIR","Kaya",rock))
+	if clay_here(p):out.append(life.offer("dig","KİL KAZ","Islak toprak"))
 	var tree=tree_at(p)
 	if tree.is_empty():return out
 	var row=tree[2]
@@ -221,6 +260,10 @@ func hours_of(what:String,arg)->float:
 		"bedding":return .15
 		"strike":return .25
 		"drill":return DRILL_HOURS
+		"grub":return (.35+.5*fell_hours(arg[2]))/sqrt(maxf(1.,power("axe")))
+		"dig":return .3/maxf(1.,power("spade"))
+		"quarry":return .3
+		"build","mend","daub","raze":return life.builds.hours_of(what,arg)
 	return .1
 
 func missing(k:int)->int:
@@ -238,18 +281,26 @@ func start(what:String,arg,text:String):
 	var m=game.walker.motion
 	life.doing={"do":what,"arg":arg,"text":text,"secs":secs,"left":secs,"job":true,"pace":maxf(1.,hours*life.HOUR/secs),"watts":job[2],"beat":0.,"every":job[3]}
 	if what=="craft" and not RECIPES[arg].knap:life.doing.every=0.
+	var gesture=job[1]
+	if what=="build":
+		var sound=life.builds.KIND[life.builds.pieces[arg].kind].sound
+		life.doing.sound=sound
+		if sound=="chop":
+			gesture="hew"
+			life.doing.every=1.15
 	if life.home.is_empty():
 		m.stance=job[0]
 		var to=target(what,arg)
 		if to!=Vector2.INF:game.walker.face((to-game.walker.hero.p).normalized())
-	m.act("work" if what=="craft" and not RECIPES[arg].knap else job[1],99.)
+	m.act("work" if what=="craft" and not RECIPES[arg].knap else gesture,99.)
 	m.stroke=0.
 	match what:
 		"strip","roof","bedding","camp":game.fx.play_sound("rustle",.35,.85)
 
 func target(what:String,arg)->Vector2:
 	match what:
-		"fell","strip":return arg[2][0]
+		"fell","strip","grub","quarry":return arg[2][0]
+		"build","mend","daub","raze":return life.builds.middle(arg)
 		"limb":
 			var f=game.scene.chunks[arg[0]].down[arg[1]]
 			return Geometry2D.get_closest_point_to_segment(game.walker.hero.p,f.from,f.to)
@@ -266,11 +317,16 @@ func step(dt:float):
 		d.beat+=dt
 		game.walker.motion.stroke=fposmod(d.beat/d.every,1.)
 		if floorf(d.beat/d.every-Motion.HIT)!=floorf(before):strike(d)
-	elif d.do in ["strip","camp","roof","bedding","strike","craft"]:
+	elif d.do in ["strip","camp","roof","bedding","strike","craft","build","mend","daub","raze","dig"]:
 		var before=d.beat
 		d.beat+=dt
-		if floorf(d.beat/2.2)!=floorf(before/2.2):game.fx.play_sound("rustle" if d.do!="camp" or int(d.beat/2.2)%2 else "snap",.26,.9)
+		if floorf(d.beat/2.2)!=floorf(before/2.2):game.fx.play_sound(noise(d),.26,.9)
 	if d.left<=0.:life.finish()
+
+func noise(d:Dictionary)->String:
+	if d.has("sound"):return d.sound
+	if d.do in ["mend","raze"]:return "wood"
+	return "snap" if d.do=="camp" and int(d.beat/2.2)%2==0 else "rustle"
 
 # The blade or the stone lands.
 func strike(d:Dictionary):
@@ -278,7 +334,10 @@ func strike(d:Dictionary):
 	var walker=game.walker
 	var ahead=walker.hero.aim
 	match d.do:
-		"fell","limb":
+		"quarry":
+			game.fx.play_sound("knap",.5,.75+.04*(blow%4))
+			for i in 4:throw(L.xyz(walker.hero.p+ahead*.55,.5),Vector3(-ahead.x,1.3,-ahead.y),Color("85847c"))
+		"fell","limb","grub","build":
 			game.fx.play_sound("chop%d"%(blow%2),.62,1.12 if d.do=="limb" else .98)
 			var to=target(d.do,d.arg)
 			var y=.85 if d.do=="fell" else .35
@@ -333,6 +392,29 @@ func finish(what:String,arg):
 			var p=s.p
 			life.shelters.remove(k)
 			life.leave_at(p,back)
+		"build","mend","daub","raze":life.builds.finish(what,arg)
+		"grub":
+			game.scene.windfall.grub(arg[0],arg[1])
+			life.gain(Items.make("stick",2))
+			if arg[2][5]==Flora.PINE and life.gain(Items.make("cira")):life.say("Kökten çıra çıktı")
+			wear_out("axe",maxi(3,roundi(fell_hours(arg[2])*8.)))
+			game.walker.gathered=Vector2(1e9,1e9)
+		"dig":
+			var n=2 if power("spade")<=0. else 4
+			wear_out("spade",2)
+			for i in n:
+				if not life.fits(Items.make("clay")):
+					life.leave_at(life.here()+Vector2(.4,.2),[Items.make("clay",n-i)])
+					break
+				Items.put(life.bag,Items.make("clay"))
+			game.fx.play_sound("rustle",.4,.6)
+		"quarry":
+			if not chipped.has(arg[0]):chipped[arg[0]]={}
+			chipped[arg[0]][arg[1]]=chipped[arg[0]].get(arg[1],0)+1
+			var got=[Items.make("stone",3)]
+			if life.dice.randf()<.2:got.append(Items.make("flint"))
+			for i in got:
+				if not life.gain(i):life.leave_at(life.here()+Vector2(.4,.2),[i])
 		"drill":
 			if arg[0]=="fire":life.make_fire()
 			else:life.light_fire(arg[1])
@@ -366,9 +448,11 @@ func fell(tree:Array):
 static func timber(row:Array)->Array:
 	var h=row[3]
 	var logs=clampi(roundi(h*(.36 if row[5]==Flora.PINE else .3)),1,4)
-	var out=[[Items.make("log",logs)],[Items.make("stick",maxi(2,roundi(h*.9)))]]
+	var out=[[Items.make("log",logs)],[Items.make("stick",maxi(2,roundi(h*1.4)))]]
 	if row[5]!=Flora.DEAD:out[1].append(Items.make("bough",maxi(3,roundi(h*1.5))))
-	if row[5]!=Flora.BROAD:out[1].append(Items.make("cira",1 if h<6. and row[5]==Flora.PINE else 2))
+	# Strips of the inner bark tie as well as twisted grass.
+	if row[5]==Flora.BROAD:out[1].append(Items.make("cord",1 if h<6. else 2))
+	else:out[1].append(Items.make("cira",1 if h<6. and row[5]==Flora.PINE else 2))
 	return out
 
 func limb(tree:Array):
@@ -448,6 +532,7 @@ func find_ground()->Dictionary:
 
 func settle_walker():
 	life.game.walker.extra.append_array(life.shelters.discs())
+	life.game.walker.extra.append_array(life.builds.discs(life.here()))
 	var walker=game.walker
 	if walker.inside(walker.hero.p,.3):
 		walker.hero.p=walker.safe(walker.hero.p)
@@ -476,8 +561,8 @@ func torch(light:bool):
 func burn(hours:float):
 	if life.flare<=0.:return
 	var w=game.weather
-	life.flare-=hours*(1.+1.6*w.rain*(1.-.5*life.canopy)+.5*minf(1.,w.gust))
-	if life.flare>0. and not (game.climate.severe>.45 and not life.hidden()):return
+	life.flare-=hours*(1.+(1.6*w.rain*(1.-.5*life.canopy)+.5*minf(1.,w.gust))*(1.-life.dry))
+	if life.flare>0. and not (game.climate.severe>.45 and not life.hidden() and life.dry<.5):return
 	life.flare=0.
 	life.say("Meşalen söndü",6.)
 
@@ -485,7 +570,10 @@ func burn(hours:float):
 func in_hand()->String:
 	if life.hidden() or life.body.asleep or life.over!="":return ""
 	match life.doing.get("do",""):
-		"fell","limb":return tool("axe").get("id","")
+		"fell","limb","grub":return tool("axe").get("id","")
+		"quarry":return "stone"
+		"dig":return tool("spade").get("id","")
+		"build":return tool("axe").get("id","") if life.doing.get("sound","")=="chop" else ""
 		"strip","strike":return tool("knife").get("id","")
 		"craft":
 			if RECIPES[life.doing.arg].knap:return "stone"

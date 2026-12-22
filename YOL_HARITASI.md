@@ -47,13 +47,13 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 - Kesilen ağaç kesik kalır, zamanla yenisi büyür.
 - Biten iş: hiç eşyası olmayan oyuncu ilk geceyi kendi ateşinin başında atlatabilir.
 
-### 4. İnşaat  ← sıradaki
+### 4. İnşaat  ✔ bitti (22 Aralık 2026, telefonda henüz denenmedi)
 
 - Çit, duvar, kapı, çatı, ev; en sonunda sur ve kule.
 - Zor ve yavaş: çok malzeme, doğru alet ve zaman ister. Fırtına ve hasar yapıyı yıpratır, onarım gerekir.
 - Biten iş: oyuncu malzemesini kendi topladığı kapalı bir evde uyuyabilir, ev ısıyı tutar.
 
-### 5. Gerçekçi dünya
+### 5. Gerçekçi dünya  ← sıradaki
 
 - Şehirler az, birbirinden uzak ve çok daha büyük. Bugün en büyüğü yaklaşık 370 m ve en yakın yerleşim ortalama 860 m ötede.
 - Bitişik binalar, yoğun merkez, seyrek kenar mahalle, gerçek oranlar.

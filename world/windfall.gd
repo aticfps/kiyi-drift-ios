@@ -10,7 +10,8 @@ const REGROW:=8.
 # What an axe took is a stump for so long, then a young tree that is full grown in the end.
 const STUMP:=10.
 const GROWN:=34.
-enum {BLOWN,CUT,CLEARED}
+# GONE: the stump was dug out too, nothing grows there again.
+enum {BLOWN,CUT,CLEARED,GONE}
 const LIMIT:=200
 # Felled by hand: these are kept far longer than what a storm did.
 const OWN_LIMIT:=1500
@@ -58,12 +59,17 @@ static func model(tree:Array)->Array:
 func lay(key:Vector2i,entry:Dictionary,tree:Array,dir:Vector2,down:bool,index:=-1,state:=BLOWN)->Dictionary:
 	var parts=model(tree)
 	var pivot=L.xyz(tree[0],BREAK)
+	if state==GONE:
+		entry.down[index]={"node":null,"stump":null,"solids":[],"from":tree[0],"to":tree[0]}
+		var root=entry.solids.filter(func(s):return absf(s.x-tree[0].x)+absf(s.y-tree[0].y)<.02)
+		if not root.is_empty():world.break_solids(root)
+		return entry.down[index]
 	if state==CLEARED:
 		var left=parts[1].put(world.root,world.mat)
 		left.position=pivot
 		left.reset_physics_interpolation()
 		entry.nodes.append(left)
-		entry.down[index]={"node":null,"solids":[],"from":tree[0],"to":tree[0]}
+		entry.down[index]={"node":null,"stump":left,"solids":[],"from":tree[0],"to":tree[0]}
 		return entry.down[index]
 	var span=tree[3]*SPAN
 	var end=tree[0]+dir*span
@@ -83,7 +89,7 @@ func lay(key:Vector2i,entry:Dictionary,tree:Array,dir:Vector2,down:bool,index:=-
 	if down:node.basis=Basis(axis,target)
 	for n in [node,stump]:n.reset_physics_interpolation()
 	# No reference back to the entry: the two would keep each other alive.
-	entry.down[index]={"key":key,"index":index,"node":node,"axis":axis,"angle":0.,"speed":.1,"target":target,"solids":solids,"from":tree[0],"to":end,"height":tree[3]}
+	entry.down[index]={"key":key,"index":index,"node":node,"stump":stump,"axis":axis,"angle":0.,"speed":.1,"target":target,"solids":solids,"from":tree[0],"to":end,"height":tree[3]}
 	return entry.down[index]
 
 # Called on a finished chunk before it is uploaded: takes the fallen trees out of its mesh
@@ -95,13 +101,13 @@ func patch(data:Dictionary,slice:int):
 	for i in gone.keys():
 		var state=gone[i][2] if gone[i].size()>2 else BLOWN
 		var age=today-gone[i][1]
-		if age>(REGROW if state==BLOWN else GROWN) or i>=data.trees.size():
+		if (state!=GONE and age>(REGROW if state==BLOWN else GROWN)) or i>=data.trees.size():
 			gone.erase(i)
 			continue
 		var tree=data.trees[i]
 		var root=L.xyz(tree[0])
 		# How much of the full size stands here: nothing, or a young tree.
-		var size=0. if state==BLOWN or age<STUMP else lerpf(.28,1.,(age-STUMP)/(GROWN-STUMP))
+		var size=0. if state==BLOWN or state==GONE or age<STUMP else lerpf(.28,1.,(age-STUMP)/(GROWN-STUMP))
 		var j=0
 		for piece in data.pieces:
 			if not piece[1]:continue
@@ -154,6 +160,18 @@ func clear_trunk(key:Vector2i,index:int):
 	lying.solids=[]
 	var row=felled[key][index]
 	felled[key][index]=[row[0],row[1],CLEARED]
+
+# The stump out of the ground, and its place free.
+func grub(key:Vector2i,index:int):
+	var entry=world.chunks[key]
+	var lying=entry.down[index]
+	if lying.node!=null:clear_trunk(key,index)
+	if lying.stump!=null:
+		entry.nodes.erase(lying.stump)
+		lying.stump.queue_free()
+	var row=felled[key][index]
+	felled[key][index]=[row[0],row[1],GONE]
+	lay(key,entry,entry.trees[index],Vector2.from_angle(row[0]),true,index,GONE)
 
 func trim():
 	var count=0

@@ -8,6 +8,8 @@ render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 varying vec3 up_normal;
 varying float pack;
 uniform vec2 breeze=vec2(0.);
+// How far in front of a walker's chest things start to open up. Less for what survivors build.
+uniform float open_from=.9;
 void vertex(){
 	// Leaves and grass only. Trunks, buildings and collision shapes stay fixed.
 	if(UV.x==1. || UV.x==2. || UV.x==4.){
@@ -21,7 +23,7 @@ void vertex(){
 	up_normal=normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz);
 }
 void fragment(){
-	if(!IN_SHADOW_PASS && opened(pos,FRAGCOORD.xy,UV.x==1.||UV.x==2.?-1.7:.9))discard;
+	if(!IN_SHADOW_PASS && opened(pos,FRAGCOORD.xy,UV.x==1.||UV.x==2.?-1.7:open_from))discard;
 	vec3 c=COLOR.rgb;
 	float kind=UV.x;
 	if(kind>.5){

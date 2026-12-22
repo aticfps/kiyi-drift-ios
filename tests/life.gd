@@ -652,6 +652,7 @@ func played(tree:SceneTree):
 	bag_tests(g,h)
 	sleep_tests(g,h)
 	house_tests(g,h)
+	load("res://tests/builds.gd").new(t,self,g).run()
 	save_tests(g,h,date)
 	for name in [FILE,FILE+".old",FILE+".new"]:DirAccess.remove_absolute(name)
 	print("Played life ",Time.get_ticks_msec()-t0," ms")

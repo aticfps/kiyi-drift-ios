@@ -5,9 +5,9 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 16 TestFlight’ta aktif.** 22 Aralık 2026 saat 02.28’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #14](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50921564820), `macos-26`, tek deneme. Kaynak `main` dalındaki `d581808`; 1–8. aşamaların hepsi içinde. Build 16'yı tekrar gönderme, sonraki numara 17.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 350 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için dört parçayı aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life` (en uzunu ~25 sn). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 394 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için dört parçayı aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life` (en uzunu ~25 sn). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
-- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), `YOL_HARITASI.md`. Hepsi aşağıda.
+- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 16'dan sonra main'de, TestFlight'a henüz gönderilmedi:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
@@ -16,7 +16,21 @@
 
 1. **Build 17 (onay gerekir).** Gelince oyuncudan ilk dakikanın "en uzun" değerini tekrar iste. Build 16'da 231 ms idi.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
-3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1, 2 ve 3 bitti, sıradaki Güncelleme 4 (inşaat).
+3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–4 bitti, sıradaki Güncelleme 5 (gerçekçi dünya).
+
+### Güncelleme 4 — İnşaat
+
+YAP panelindeki **İNŞAAT** bölümünden bir yapı seçilir, karakterin önünde saydam hâli görünür, **KOY** kazıkları çakar. Malzeme çantadan ve 6 m içindeki yığınlardan harcanır; yapı adım adım, gözle görülür biçimde yükselir.
+
+- **`life/builds.gd` (`life.builds`):** `KIND` bütün yapıların tablosudur (adımlar, saat, sızdırmazlık, ısı kaybı, yıpranma, gereken alet). Yapılar 2 m'lik, dünya eksenlerine paralel bir ızgarada durur; anahtar `Vector3i(x, y, tür)`, tür 0 ve 1 kenar, 2 çatı ya da kule, 3 ocak ya da sedir. Yeni yapı eklemek için: `KIND`, `ORDER`, `model()` içinde bir çizim.
+- **Yapılar:** çit, örme duvar, kütük duvar, kapı (açılır), çatı, taş ocak, sedir, taş duvar, kazık sur, gözcü kulesi. Duvar kille sıvanır (**SIVA**, iki kat).
+- **Zemin işi:** `KÜTÜĞÜ SÖK` kökü çıkarır (`Windfall.GONE`, orada bir daha ağaç bitmez), `TAŞ KIR` kayadan taş, `KİL KAZ` su kenarından kil verir. Kürek evlerden ve atölyelerden çıkar. Yapraklı ağaç doğranınca ip olarak kullanılan kabuk da verir.
+- **Oda ve ısı:** `room_at()` duvarların çevrelediği gözleri bulur (en çok 30). Ocak odayı ısıtır, ısı odanın kendisinde saklanır (`heat`), kayda girer. Testte iki göze iki göz kütük ev, 0° civarı kış gecesinde dışarıdan 20° sıcak oldu; ateş söndükten üç saat sonra 8° kaldı. Örme duvar daha az tutar, sıva kaybı azaltır. Çatı altında ateş yalnız ocakta yanar, yağmurdan sönmez.
+- **Yıpranma:** her yapının sağlamlığı günle ve fırtına saatiyle azalır (en çok çatı), sıfırda çöker ve malzemesinin bir kısmı yere kalır. **ONAR** son adımın malzemesinden bir pay ister. Üstüne ağaç devrilen yapı hasar görür.
+- **Görünüm:** duvarlar 16 m'lik öbeklerde, çatılar bitişik oldukları sürece tek parça çizilir. Karakter içerideyken çatı yalnız gölge düşürür. Çatılı gözün zemini topraktır, kar tutmaz, içeride yağmur çizilmez. Duvarlar ateşin ve el fenerinin ışığını keser.
+- **Denge denemesi (`tests/house.gd`, denetimlere dahil değil):** taş baltası, bıçağı ve ateş yayı olan biri iki gözlü örme evi 4,2, kütük evi 5,2 oyun gününde tek başına bitirdi ve gecesini içinde geçirdi. Yazın geçerli: sonbaharda barınaksız ve ateşsiz çalışan denek ev bitmeden öldü.
+- **Ölçüm (masaüstü):** 88 parçalık yerleşim 34.784 üçgen, 9 çizim; bir duvar adımı 2,3 ms, 20 gözlü çatıda bir adım 6,2 ms, kayıttan ilk çizim 75 ms (menü sırasında). Boş kare 0,001 ms. Telefonda ölçülmedi.
+- **Bilinen sınırlar:** zemindeki eğreltiler evin içinde kalıyor. Aynı göze ocak ve sedir birlikte sığmaz, uyumak için en az iki göz gerekir. Arabanın yapılara çarpması Güncelleme 6'da gelecek (hayatta kalmada henüz araba yok).
 
 ### Güncelleme 3 — İlk gün
 

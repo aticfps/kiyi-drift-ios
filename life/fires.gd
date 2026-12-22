@@ -93,7 +93,8 @@ static func flame()->MeshInstance3D:
 func burn(hours:float,rain:float,wind:float):
 	for k in range(list.size()-1,-1,-1):
 		var f=list[k]
-		f.damp=clampf(f.damp+hours*(rain*2.6-.3-(.9*f.heat if f.lit else 0.)),0.,1.)
+		# A roof keeps the rain off, walls the wind (life/builds.gd).
+		f.damp=clampf(f.damp+hours*(rain*(1.-f.get("roof",0.))*2.6-.3-(.9*f.heat if f.lit else 0.)),0.,1.)
 		if not f.lit:
 			f.heat=maxf(0.,f.heat-hours*1.5)
 			f.ash+=hours
@@ -105,7 +106,7 @@ func burn(hours:float,rain:float,wind:float):
 			continue
 		var goal=clampf(.3+f.wood*.32,.3,1.3)*(1.-.85*f.damp)
 		f.heat=move_toward(f.heat,goal,hours*(5. if goal>f.heat else 2.2))
-		f.wood-=hours*(.55+.5*f.heat+.35*wind)
+		f.wood-=hours*(.55+.5*f.heat+.35*wind*(1.-f.get("calm",0.)))
 		if f.wood<=0. or f.heat<.14:
 			f.lit=false
 			f.wood=maxf(0.,f.wood)

@@ -33,6 +33,8 @@ var sunk=0.
 var foot=0
 var heading:=0.
 var velocity:=Vector2.ZERO
+# Above the ground: on a bunk, up a tower.
+var lift:=0.
 # Real speed over the ground, a little behind, for the legs.
 var going:=0.
 # What a survivor has in hand or on the shoulder: a name figure.hold() knows.
@@ -110,6 +112,7 @@ func start(game,at:=Vector2.INF):
 	hero.p=safe(car_pos+side*1.74 if has_car else at)
 	face(Vector2.DOWN)
 	velocity=Vector2.ZERO
+	lift=0.
 	going=0.
 	motion.stance=""
 	motion.gesture=""
@@ -126,7 +129,7 @@ func face(dir:Vector2):
 	heading=-Vector2.UP.angle_to(dir)
 
 func pose():
-	hero.body.position=L.xyz(hero.p,.0)
+	hero.body.position=L.xyz(hero.p,lift)
 	hero.body.rotation.y=heading
 
 func move(by:Vector2):

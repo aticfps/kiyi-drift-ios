@@ -121,6 +121,8 @@ func worth(i:Dictionary)->String:
 	elif d.has("burn"):parts.append("ateşi besler")
 	if i.id=="log":parts.append("omuzda taşınır, en çok iki")
 	if i.id=="flint":parts.append("keskin taş olur")
+	if i.id=="clay":parts.append("duvar sıvar")
+	if d.get("tool","")=="spade":parts.append("kili üç kat hızlı kazar")
 	if d.get("tool","")=="axe":parts.append("ağaç keser" if d.power<2. else "taş baltadan dört kat hızlı")
 	if i.id=="dirty_water":parts.append("kaynatmadan içme")
 	if i.id=="mushroom":parts.append("zehirli olabilir, közle")
@@ -269,9 +271,13 @@ func draw():
 		hud.label(r.position+Vector2(33,37),"%d DK"%ceili(life.flare*60.) if on else "MEŞALE",10,hud.GOLD if on else Color("8b979c"),true)
 	if not life.home.is_empty():
 		hud.box(Rect2(117,70,200,24),hud.DARK,10)
-		hud.label(Vector2(129,86),{"house":"İçeridesin, rüzgâr girmiyor","car":"Arabadasın, rüzgâr girmiyor","tent":"Çadırdasın","lean":"Barınaktasın, çatının %%%d'i kapalı"%roundi(life.roof().get("cover",0.)*100.)}[life.home.kind],11,hud.TEAL)
+		hud.label(Vector2(129,86),{"house":"İçeridesin, rüzgâr girmiyor","car":"Arabadasın, rüzgâr girmiyor","tent":"Çadırdasın","lean":"Barınaktasın, çatının %%%d'i kapalı"%roundi(life.roof().get("cover",0.)*100.),"tower":"Kuledesin, uzaklar görünüyor"}[life.home.kind],11,hud.TEAL)
 	else:
 		var goal=life.goal()
+		var walls=life.builds.room_at(life.here())
+		if life.builds.placing!="":goal=life.builds.why_not(life.builds.spot,life.builds.placing)
+		if life.builds.placing!="" and goal=="":goal="Yürü ve dön: yapı önünde belirir"
+		elif not walls.is_empty() and walls.roofed>.5:goal="Evindesin, içerisi %d°"%roundi(life.around().air)
 		if goal!="":
 			var w=hud.font.get_string_size(goal,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x
 			hud.box(Rect2(117,70,w+24,24),Color(.04,.11,.15,.6),10)
@@ -426,6 +432,12 @@ func thing(i:Dictionary,c:Vector2):
 	elif i.id=="log":
 		hud.draw_line(c+Vector2(-9,4),c+Vector2(7,-4),Color("6b4c33"),10.,true)
 		hud.draw_circle(c+Vector2(7,-4),5.,Color("c79a63"),true,-1,true)
+	elif i.id=="clay":
+		hud.draw_circle(c+Vector2(-2,2),8.,Color("9a8462"),true,-1,true)
+		hud.draw_circle(c+Vector2(5,4),5.,Color("8a7455"),true,-1,true)
+	elif d.get("tool","")=="spade":
+		hud.draw_line(c+Vector2(-7,-9),c+Vector2(2,2),Color("8a6238"),3.,true)
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(0,3),c+Vector2(4,-1),c+Vector2(9,5),c+Vector2(9,10),c+Vector2(4,9)]),Color("9aa3a8"))
 	elif i.id in ["stone","flint"]:
 		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-9,4),c+Vector2(-6,-5),c+Vector2(2,-8),c+Vector2(9,-1),c+Vector2(6,7),c+Vector2(-4,8)]),Color("9a988e") if i.id=="stone" else Color("52606b"))
 		hud.draw_line(c+Vector2(-6,-5),c+Vector2(1,1),Color(1.,1.,1.,.3),1.6,true)

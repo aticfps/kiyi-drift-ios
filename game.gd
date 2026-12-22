@@ -470,7 +470,7 @@ func _process(dt):
 	place_camera()
 	var near=1.-smoothstep(2.,43.,L.dist(here()))
 	# Walls keep some of it out.
-	var muffled=.4 if life.hidden() else 1.
+	var muffled=.4 if life.hidden() else (1.-.55*life.indoors if life.on else 1.)
 	crackle.volume_db=linear_to_db(maxf(.00001,life.fire_near()*.8*muffled))
 	rainfall.stream_paused=weather.rain<.005
 	rainfall.volume_db=linear_to_db(.00001+.49*weather.rain*muffled)
@@ -714,9 +714,9 @@ func paint():
 	# Crowns, walls and roofs between the walker and the camera open up around him.
 	var seek=Vector4.ZERO
 	if walker.active and not life.hidden():
-		var chest=L.xyz(walker.hero.p,1.)
+		var chest=L.xyz(walker.hero.p,1.+walker.lift)
 		seek=Vector4(chest.x,chest.y,chest.z,1.9)
-	for m in [scene.mat,scene.settlement.intact]+scene.settlement.damaged:
+	for m in [scene.mat,life.builds.mat,scene.settlement.intact]+scene.settlement.damaged:
 		m.set_shader_parameter("seek",seek)
 		m.set_shader_parameter("toward",camera.basis.z)
 	# The driver knows where the car is: its body keeps a hint of light of its own.
@@ -725,7 +725,7 @@ func paint():
 	car.panels.material.set_shader_parameter("lens",lights.lens)
 
 func lit():
-	return [scene.mat,scene.coast,car.panels.material,scene.settlement.intact,walker.figure.material]+scene.settlement.damaged+life.lit()
+	return [scene.mat,life.builds.mat,scene.coast,car.panels.material,scene.settlement.intact,walker.figure.material]+scene.settlement.damaged+life.lit()
 
 func inspect_car():
 	camera.size=8.2
@@ -860,10 +860,10 @@ func _exit_tree():
 
 const FOOT_VIEW:=11.6
 func view_on_foot(dt,instant=false):
-	var target=L.xyz(here(),.81)
+	var target=L.xyz(here(),.81+walker.lift*.8)
 	aim=target if instant else aim.lerp(target,1.-exp(-dt*8.))
 	camera.rotation=Vector3(deg_to_rad(-44.),walker.YAW,0.)
-	camera.size=FOOT_VIEW
+	camera.size=FOOT_VIEW if instant else lerpf(camera.size,FOOT_VIEW*life.outlook(),1.-exp(-dt*3.))
 	camera.position=aim+camera.basis.z*53.
 	if instant:jump_camera()
 
