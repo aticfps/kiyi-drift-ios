@@ -721,6 +721,13 @@ Yapılanlar (aşama 1'in ilk kısmı, `world/props.gd` ve `world/chunk.gd`):
 - Build 14 bu daldan başarıyla gönderildi. Başka bir daldan imzalama dosyası almaya gerek yok. Geçici sertifika ve anahtar zincirini otomatik temizleyen adımları koru. Apple anahtarlarını veya oturum bilgilerini depoya yazma.
 - GitHub’ın yeşil sonucuna ek olarak `Add the build to the internal group` günlüğünde ilgili derleme için `RESULT ok`, `IN_BETA_TESTING` ve doğru dahili grup adını doğrula. `not_ready` durumunda aynı numarayı tekrar yüklemeden önce Apple’ın işleme durumunu kontrol et.
 
+### Projeyi koruma
+- `LICENSE` (tüm hakları saklıdır) main'de. Depo hâlâ herkese açık; gizliye almak yalnız oyuncunun GitHub ayarlarından yapılır ve karar onundur. Gizli depoda Mac dakikaları kotadan düşer, build'leri biriktir.
+- `ci/seal.py`: uygulamanın içindeki bütün oyun dosyaları ve dosya listesi AES-256 ile şifrelenir. Anahtar her derlemede rastgele üretilir, hiçbir yere yazılmaz ve depo sırlarına da gerek yoktur. Resmî iOS kütüphanesinde anahtar ayrı bir nesne dosyasındadır; aynı adlı tanım uygulamanın `dummy.cpp` dosyasına yazılınca bağlayıcı önce onu bulur, motor derlenmez. Godot sürümü değişirse bunu yeniden denetle.
+- Arşivden sonra `seal.py check` anahtarın uygulamada olduğunu, paketi açtığını ve bütün dosyaların şifreli olduğunu kanıtlar; `KIYI_SEALED` yazmazsa yükleme durur. Linux'ta iOS dışa aktarımı, gerçek kütüphaneyle bağlama ve şifreli paketten açılış denendi; Mac derlemesinde ve telefonda **henüz denenmedi**.
+- Kesin koruma değildir: uygulama anahtarı içinde taşımak zorunda.
+- App Store'dan önce: Godot'un şablonu `ITSAppUsesNonExemptEncryption` değerini `false` yazar. Apple'ın tablosu, işletim sisteminden gelmeyen standart algoritmalar için Fransa'da satışta Fransız şifreleme beyanı ister. Yayından önce oyuncuyla netleştir. Godot'un MIT lisans metni de oyunun içinde bir yerde görünmeli.
+
 ### İmzalama geçmişi
 - Apple'ın imzası takım adındaki "ö", "ç" yüzünden geçersiz oluyordu: tasarlanan gereksinim (designated requirement) adı ayrıştırılmış Unicode ile yazıyor, sertifikadaki adla eşleşmiyor. Apple hatası, FB24633162.
 - Çözüm: `ci/resign_upload.sh` ve `ci/temp_signing.py`. Her derlemede API ile geçici dağıtım sertifikası ve App Store profili oluşturulur, uygulama adı sertifikadaki baytlarla yazılmış açık bir gereksinimle imzalanır, `altool` ile yüklenir. "Remove the temporary certificate and keychain" adımı ikisini de her durumda siler.

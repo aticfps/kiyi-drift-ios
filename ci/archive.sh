@@ -11,4 +11,5 @@ xcodebuild -project "$project" -scheme KiyiDrift -configuration Release -destina
     exit 1
   }
 test -d "$archive/Products/Applications"
+python3 ci/seal.py check "build/ios-$BUILD_NUMBER" "$archive/Products/Applications"
 xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$opts" -exportPath "$PWD/build/ipa"

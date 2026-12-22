@@ -22,7 +22,11 @@ if grep -Eq "SCRIPT ERROR|Parse Error|^ERROR:" "$stage/import.log"; then exit 1;
 "$GODOT" --headless --path "$stage" --script res://tests/check.gd 2>&1 | tee "$stage/tests.log"
 grep -Fxq FAILURES=0 "$stage/tests.log"
 if grep -Eq "SCRIPT ERROR|Parse Error|^ERROR:" "$stage/tests.log"; then exit 1; fi
+# The game files go in encrypted, with a random key that only this build knows.
+python3 ci/seal.py preset "$stage/export_presets.cfg"
+export GODOT_SCRIPT_ENCRYPTION_KEY="$(openssl rand -hex 32)"
 "$GODOT" --headless --path "$stage" --export-release iOS "$out/KiyiDrift.ipa"
 test -d "$out/KiyiDrift.xcodeproj"
 echo "$out/KiyiDrift.xcodeproj"
 python3 ci/offline.py "$out"
+python3 ci/seal.py key "$out"
