@@ -9,7 +9,14 @@ var brake=false
 var stick=Vector2.ZERO
 var stick_center=Vector2.ZERO
 var stick_id=-1
+# Pushed all the way: running.
+var sprint=false
 var game
+var life_screen=preload("res://life/screen.gd").new()
+# When the saved survivor is, for the menu; empty without one.
+var waiting:=""
+# Asked once whether the living one shall be given up.
+var sure:=false
 var font=ThemeDB.fallback_font
 const INK=Color("102631")
 const WHITE=Color("fff7e6")
@@ -23,11 +30,13 @@ func _ready():
 	font=FontVariation.new()
 	font.base_font=ThemeDB.fallback_font
 	font.variation_embolden=.6
+	life_screen.setup(self,game.life)
 
 func reset_input():
 	fingers.clear()
 	stick=Vector2.ZERO
 	stick_id=-1
+	sprint=false
 	read()
 
 func read():
@@ -39,12 +48,16 @@ func read():
 
 func options():
 	match mode:
-		"home":return [["free","SERBEST SÜRÜŞ"],["snow","KARDA SÜRÜŞ"]]
-		"pause":return [["play","DEVAM ET"],["restart","ARACA DÖN" if game.walker.active else "ARACI TOPARLA"],["home","ANA MENÜ"]]
+		"home":return [["life","HAYATTA KAL" if waiting=="" else "DEVAM  "+game.L.upper(waiting)],["free","SERBEST SÜRÜŞ"],["snow","KARDA SÜRÜŞ"]]
+		"pause":return [["play","DEVAM ET"],["home","ANA MENÜ"]] if game.life.on else [["play","DEVAM ET"],["restart","ARACA DÖN" if game.walker.active else "ARACI TOPARLA"],["home","ANA MENÜ"]]
 	return []
 
 func menu_rect(i):
 	return Rect2(66,size.y*.5+18+i*55,256,45)
+
+# Beside the first line of the menu: give up the living one and begin again.
+func anew_rect():
+	return Rect2(332,size.y*.5+18,112,45)
 
 func positions():
 	return {"left":Vector2(100,size.y-67),"right":Vector2(193,size.y-67),"reverse":Vector2(size.x-191,size.y-67),"gas":Vector2(size.x-98,size.y-76),"brake":Vector2(size.x-191,size.y-146)}
@@ -79,7 +92,12 @@ func at(p):
 	else:
 		if Rect2(size.x-301,16,130,53).has_point(p):return "pixel"
 		if Rect2(size.x-166,16,116,53).has_point(p):return "sound"
-		if mode=="pause":
+		if mode=="home" and waiting!="" and anew_rect().has_point(p):
+			if sure:return "life_new"
+			sure=true
+			return ""
+		sure=false
+		if mode=="pause" and not game.life.on:
 			for i in SKIPS.size():
 				if skip_rect(i).has_point(p):return SKIPS[i][0]
 		for i in options().size():
@@ -261,6 +279,7 @@ func draw_calendar():
 	box(Rect2(size.x-294,70,235,44),DARK)
 	label(Vector2(size.x-280,88),"%s   %s"%[c.date(),c.clock()],13)
 	label(Vector2(size.x-280,105),game.outlook(),11,ALARM if c.omen>.12 or c.severe>.3 else GOLD)
+	if game.life.on:return
 	for i in SKIPS.size():
 		box(skip_rect(i),DARK)
 		label(skip_rect(i).position+Vector2(49,23),SKIPS[i][1],11,TEAL,true)
@@ -292,13 +311,16 @@ func _draw():
 			label(Vector2(68,h+2),"KIYIDAN DAĞLARA, UCU YOK",12)
 		else:
 			label(Vector2(65,h-76),"MOLA",36)
-			label(Vector2(68,h-39),game.L.region(game.sim.p),16,GOLD)
-			label(Vector2(68,h-10),"Yürüyorsun" if game.walker.active else "HASAR  %d%%     /     DRİFT  %d m" % [game.sim.damage*100,game.total_slide],13)
+			label(Vector2(68,h-39),game.L.region(game.here()),16,GOLD)
+			label(Vector2(68,h-10),game.life.lasted()+" hayattasın" if game.life.on else "Yürüyorsun" if game.walker.active else "HASAR  %d%%     /     DRİFT  %d m" % [game.sim.damage*100,game.total_slide],13)
 		for i in options().size():
 			var rect=menu_rect(i)
 			box(rect,GOLD if i==0 else DARK)
 			label(rect.position+Vector2(18,29),options()[i][1],16,INK if i==0 else (TEAL if options()[i][0]=="snow" else WHITE))
 			arrow(rect.end-Vector2(24,22),0.,INK if i==0 else WHITE,.65)
+		if mode=="home" and waiting!="":
+			box(anew_rect(),Color("8d3324") if sure else DARK)
+			label(anew_rect().get_center()+Vector2(0,5),"EMİN MİSİN?" if sure else "YENİ",13,WHITE,true)
 		if mode=="pause":
 			draw_calendar()
 			var rows=game.meter.lines()
@@ -354,17 +376,24 @@ func _draw():
 			label(pos+Vector2(0,16),"GERİ",10,col,true)
 		else:label(pos+Vector2(0,5),"EL FRENİ",12,col,true)
 
+const RUN_AT:=.97
+# A survivor's breath is short: there the finger has to leave the ring.
+const RUN_OUTSIDE:=1.42
 func foot_input(id,p,down,dragged):
+	if game.life.on and id!=stick_id and life_screen.touch(id,p,down,dragged):
+		queue_redraw()
+		return
 	if not down:
 		if id==stick_id:
 			stick=Vector2.ZERO
 			stick_id=-1
+			sprint=false
 		return
 	if not dragged:
 		if p.distance_to(Vector2(83,43))<30:
 			action.emit("pause")
 			return
-		if torch_rect().grow(4).has_point(p):
+		if game.has_lamp() and torch_rect().grow(4).has_point(p):
 			action.emit("torch")
 			return
 		if p.x<size.x*.48 and stick_id<0:
@@ -373,7 +402,10 @@ func foot_input(id,p,down,dragged):
 		elif p.distance_to(Vector2(size.x-119,size.y-89))<67 and game.walker.can_board():
 			action.emit("board")
 			return
-	if id==stick_id:stick=((p-stick_center)/44.).limit_length(1.)
+	if id==stick_id:
+		var push=(p-stick_center)/44.
+		stick=push.limit_length(1.)
+		sprint=push.length()>(RUN_OUTSIDE if game.life.on else RUN_AT)
 	queue_redraw()
 
 func foot_draw():
@@ -385,10 +417,20 @@ func foot_draw():
 	label(Vector2(129,40),game.L.region(a.hero.p),12)
 	var now=status()
 	label(Vector2(129,56),now[0],11,now[1])
-	var hand=torch_rect()
-	box(hand,DARK)
-	lamp_icon(hand.position+Vector2(25,15),WHITE if game.lights.torch else Color("55646b"),3 if game.lights.torch else 0)
-	label(hand.position+Vector2(33,37),"FENER",10,GOLD if game.lights.torch else Color("8b979c"),true)
+	if game.has_lamp():
+		var hand=torch_rect()
+		box(hand,DARK)
+		lamp_icon(hand.position+Vector2(25,15),WHITE if game.lights.torch else Color("55646b"),3 if game.lights.torch else 0)
+		label(hand.position+Vector2(33,37),"FENER",10,GOLD if game.lights.torch else Color("8b979c"),true)
+	if game.life.on:
+		draw_stick()
+		var body=game.life.body
+		if body.breath<.97:
+			var pad=stick_center if stick_id>=0 else Vector2(136,size.y-91)
+			var full=body.breath/maxf(.2,body.lung_room())
+			draw_arc(pad,66,PI*.75,PI*.75+PI*1.5*full,48,Color("e2482f") if body.winded else Color(TEAL,.8),3.5,true)
+		life_screen.draw()
+		return
 	var head=c.unproject_position(game.L.xyz(a.hero.p,2.07))
 	draw_colored_polygon(PackedVector2Array([head+Vector2(-5,-6),head+Vector2(5,-6),head]),TEAL)
 	var point=c.unproject_position(game.L.xyz(a.car_pos,1.4))
@@ -396,11 +438,14 @@ func foot_draw():
 	if point!=clamped and not a.can_board():
 		draw_circle(clamped,17,DARK)
 		arrow(clamped,(point-size*.5).angle(),GOLD,.76)
-	var pad=stick_center if stick_id>=0 else Vector2(136,size.y-91)
-	draw_circle(pad,56,Color(.031,.075,.11,.49),true,-1,true)
-	draw_arc(pad,55,0,TAU,64,Color(1,1,1,.4),1.5,true)
-	draw_circle(pad+stick*39,23,Color(.89,.97,.95,.84),true,-1,true)
+	draw_stick()
 	if not a.can_board():return
 	var door=Vector2(size.x-119,size.y-89)
 	draw_circle(door,50,TEAL,true,-1,true)
 	label(door+Vector2(0,6),"BİN",18,INK,true)
+
+func draw_stick():
+	var pad=stick_center if stick_id>=0 else Vector2(136,size.y-91)
+	draw_circle(pad,56,Color(.031,.075,.11,.49),true,-1,true)
+	draw_arc(pad,55,0,TAU,64,Color(GOLD,.75) if sprint else Color(1,1,1,.4),2.5 if sprint else 1.5,true)
+	draw_circle(pad+stick*39,23,Color(GOLD,.9) if sprint else Color(.89,.97,.95,.84),true,-1,true)

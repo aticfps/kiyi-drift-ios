@@ -19,6 +19,10 @@ const HALOGEN=Vector3(1.,.83,.56)
 const HAND=Vector3(.86,.94,1.)
 const RED=Vector3(1.,.1,.06)
 enum {OFF,LOW_BEAM,HIGH_BEAM}
+# Slots of the small lamps from here on belong to camp fires (life/fires.gd).
+const FIRES:=4
+const GLOWS:=6
+const ROWS:=5
 
 var state:=LOW_BEAM
 var torch:=true
@@ -46,10 +50,10 @@ var squares:Array=[]
 func _init():
 	for list in [at,to,lift]:list.resize(3)
 	tint=PackedVector3Array([HALOGEN,HALOGEN,HAND])
-	for list in [glow_at,glow_tint,glow_to]:list.resize(4)
-	stops.resize(BINS*3)
+	for list in [glow_at,glow_tint,glow_to]:list.resize(GLOWS)
+	stops.resize(BINS*ROWS)
 	stops.fill(99.)
-	strip=Image.create_from_data(BINS,3,false,Image.FORMAT_RF,stops.to_byte_array())
+	strip=Image.create_from_data(BINS,ROWS,false,Image.FORMAT_RF,stops.to_byte_array())
 	texture=ImageTexture.create_from_image(strip)
 
 func cycle():
@@ -83,7 +87,8 @@ func tick(dt:float,game):
 	var slope=tan(game.car.tilt)
 	var y=game.car.position.y+LENS_HEIGHT
 	var shape=HIGH if state==HIGH_BEAM else LOW
-	var on=0. if state==OFF else 1.
+	# A survivor has no car.
+	var on=0. if state==OFF or game.life.on else 1.
 	for i in 2:
 		var power=on*output(sim.lamps[i],clock,float(i)*3.1)
 		lens[i]=power if sim.lamps[i]>.25 else -1.
@@ -105,11 +110,26 @@ func tick(dt:float,game):
 	set_glow(2,Vector3(back.x,y,back.y),1.4 if backing and maxf(sim.tails[0],sim.tails[1])>.25 else 0.,Vector3(1.,.95,.84),7.5,-ahead)
 	# The walker, or the cabin's own faint light: just enough to find yourself.
 	var self_at=game.walker.hero.p if on_foot else sim.p
-	set_glow(3,L.xyz(self_at,1.1),.62 if on_foot else .12,Vector3(.8,.87,1.),2.9 if on_foot else 3.6)
+	set_glow(3,L.xyz(self_at,1.1),0. if game.life.hidden() else .62 if on_foot else .12,Vector3(.8,.87,1.),2.9 if on_foot else 3.6)
 	var facing=game.walker.hero.aim if on_foot else Vector2.UP
 	var hand=self_at+facing*.42
-	aim_beam(2,hand,L.y(self_at)+1.02,facing,TORCH,1.5 if on_foot and torch else 0.,0.)
+	aim_beam(2,hand,L.y(self_at)+1.15,facing,TORCH,1.5 if on_foot and torch and game.has_lamp() and not game.life.hidden() else 0.,0.)
+	near_fires(game,self_at)
 	if dark>.001:shade(game,on_foot)
+
+# The two nearest fires that burn.
+func near_fires(game,eye:Vector2):
+	for i in range(FIRES,GLOWS):glow_at[i].w=0.
+	var fires=game.life.fires
+	var order=[]
+	for k in fires.list.size():
+		if fires.bright.size()>k and fires.bright[k]>.02:order.append([fires.list[k].p.distance_squared_to(eye),k])
+	order.sort_custom(func(a,b):return a[0]<b[0])
+	for i in mini(order.size(),GLOWS-FIRES):
+		if order[i][0]>1600.:break
+		var f=fires.list[order[i][1]]
+		var power=fires.bright[order[i][1]]
+		set_glow(FIRES+i,L.xyz(f.p,.55),power*2.3,fires.GLOW,5.5+5.5*minf(1.,f.heat))
 
 # Marks, for every direction of every lit beam, how far the light gets.
 func shade(game,on_foot:bool):
@@ -120,11 +140,11 @@ func shade(game,on_foot:bool):
 		sort_out(game.scene.solids_near(eye,54.) if game.sim.streamed() else [])
 	stops.fill(99.)
 	var extra=[]
-	if on_foot:
+	if on_foot and not game.life.hidden():
 		var axis=Vector2.UP.rotated(game.sim.yaw)
 		var hero=game.walker.hero.p
 		extra=[[Vector3(hero.x,hero.y,.27),0,1]]
-		for k in [-1.4,0.,1.4]:
+		for k in ([] if game.life.on else [-1.4,0.,1.4]):
 			var q=game.sim.p+axis*k
 			extra.append([Vector3(q.x,q.y,.9),2,2])
 	for i in 3:
@@ -139,7 +159,15 @@ func shade(game,on_foot:bool):
 			for disc in square[1]:block(i,disc)
 		for e in extra:
 			if i>=e[1] and i<=e[2]:block(i,e[0])
-	strip.set_data(BINS,3,false,Image.FORMAT_RF,stops.to_byte_array())
+	for i in range(FIRES,GLOWS):
+		if glow_at[i].w<=.001:continue
+		var reach=glow_tint[i].w
+		var c=Vector2(glow_at[i].x,glow_at[i].z)
+		for square in squares:
+			if square[0].distance_to(c)>reach+6.:continue
+			for disc in square[1]:block_ring(i,disc,reach)
+		if on_foot and not game.life.hidden():block_ring(i,Vector3(eye.x,eye.y,.21),reach)
+	strip.set_data(BINS,ROWS,false,Image.FORMAT_RF,stops.to_byte_array())
 	texture.update(strip)
 
 func sort_out(discs:Array):
@@ -172,6 +200,19 @@ func block(i:int,disc:Vector3):
 	for k in range(row+a,row+b):
 		if stops[k]>ahead:stops[k]=ahead
 
+# The same all round a fire.
+func block_ring(i:int,disc:Vector3,reach:float):
+	var dx=disc.x-glow_at[i].x
+	var dz=disc.y-glow_at[i].z
+	var d=sqrt(dx*dx+dz*dz)
+	if d>reach or d<disc.z+.3:return
+	var middle=(atan2(dz,dx)/TAU+.5)*BINS
+	var half=asin(minf(1.,disc.z/d))/TAU*BINS
+	var row=(3+i-FIRES)*BINS
+	for k in range(roundi(middle-half),maxi(roundi(middle-half)+1,roundi(middle+half))):
+		var at=row+posmod(k,BINS)
+		if stops[at]>d:stops[at]=d
+
 # Whether a point is in a lit beam, for rain and snow drawn over the view. 0..1.
 func lit(x:float,z:float)->float:
 	var best=0.
@@ -185,6 +226,8 @@ func lit(x:float,z:float)->float:
 		if ahead<.2 or ahead>dir.z:continue
 		var t=absf(-dx*dir.y+dz*dir.x)/(ahead*dir.w+.12)
 		if t<1.:best=maxf(best,power*(1.-t)*(1.-ahead/dir.z)*1.6)
+	for i in range(FIRES,GLOWS):
+		if glow_at[i].w>.001:best=maxf(best,glow_at[i].w*.6*(1.-Vector2(x-glow_at[i].x,z-glow_at[i].z).length()/glow_tint[i].w))
 	return minf(best,1.)
 
 func feed(material:ShaderMaterial):

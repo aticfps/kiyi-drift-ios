@@ -274,6 +274,7 @@ static func park(owner,at,angle,kind,wear=.35,lift=0.):
 	var slope=atan2(front-back,2.*size.x)
 	var pivot=Vector3(at.x,h+lift,at.y)
 	owner.shadow.place(k,pivot,Basis(Vector3(-dir.y,0,dir.x),slope),pivot)
+	owner.places.append(["bin" if kind=="bike" else ("boat" if kind in ["fishing","launch"] else "car"),at,flank(at,angle,size)])
 	# Reserve the footprint for lamps, bollards and signs generated later.
 	if kind in ["city","police","fire","bike","moto","loader","tow"]:
 		for dx in range(-floori(size.x),floori(size.x)+1):

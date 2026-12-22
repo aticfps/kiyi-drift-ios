@@ -1,0 +1,534 @@
+extends RefCounted
+# What survival shows over the world and how it is touched: signs of the body along the
+# top, one large button for what is at hand, and panels for the bag, the body, things to
+# make and things found. Drawn on drive/touch.gd's canvas.
+const Items=preload("res://life/items.gd")
+const RED=Color("e2482f")
+const AMBER=Color("e9a13b")
+const FADED=Color("8b979c")
+const LINE=Color(1.,1.,1.,.09)
+var hud
+var life
+# "", "bag", "body", "make", "list"
+var open:=""
+var title:=""
+var list=[]
+var scroll:=0.
+var tall:=0.
+# The row whose buttons are out.
+var chosen=null
+# A finger on the panel: [id, where it began, scroll then, moved].
+var finger=[]
+var sure:=false
+
+func setup(to,with):
+	hud=to
+	life=with
+
+func open_list(things:Array,name:String):
+	open="list"
+	title=name
+	list=things
+	reset()
+
+func show(what:String):
+	open="" if open==what else what
+	reset()
+
+func reset():
+	scroll=0.
+	chosen=null
+	finger=[]
+
+func close():
+	open=""
+	reset()
+
+# --- Places on the screen ---------------------------------------------------------------
+
+func main_button()->Vector2:
+	return Vector2(hud.size.x-114,hud.size.y-88)
+func side_button(i:int)->Rect2:
+	return Rect2(hud.size.x-304,hud.size.y-72-48*i,130,40)
+func bag_button()->Rect2:
+	return Rect2(hud.size.x-152,hud.size.y-188,92,38)
+func make_button()->Rect2:
+	return Rect2(hud.size.x-152,hud.size.y-234,92,38)
+func sign_at(i:int)->Rect2:
+	return Rect2(hud.size.x-60-39*(i+1),22,35,35)
+func panel()->Rect2:
+	return Rect2(hud.size.x-486,64,428,hud.size.y-64-12)
+func wake_button()->Rect2:
+	return Rect2(hud.size.x*.5-70,hud.size.y-92,140,46)
+func end_button(i:int)->Rect2:
+	return Rect2(hud.size.x*.5-214+i*222,hud.size.y*.5+64,206,48)
+
+# --- Contents of the panels -------------------------------------------------------------
+
+# Every line of the open panel, top down: {"h","text","sub","col","item","tap","buttons"}.
+func lines()->Array:
+	var out=[]
+	match open:
+		"bag":
+			out.append({"h":26,"head":"ÜZERİNDE"})
+			for slot in Items.SLOTS:
+				var w=life.body.worn.get(slot)
+				if w!=null:out.append({"h":38,"item":w,"text":Items.label(w,life.time),"sub":worth(w),"buttons":[["ÇIKAR","off",slot]]})
+			out.append({"h":26,"head":"YANINDA"})
+			if life.bag.is_empty():out.append({"h":30,"text":"Boş","col":FADED})
+			for i in life.bag:out.append({"h":38,"item":i,"text":Items.label(i,life.time),"sub":worth(i),"buttons":uses(i)})
+		"list":
+			if list.is_empty():out.append({"h":30,"text":"Boş","col":FADED})
+			for i in list:out.append({"h":38,"item":i,"text":Items.label(i,life.time),"sub":worth(i),"tap":["take",i]})
+		"make":
+			for c in life.crafts():
+				out.append({"h":56,"text":c.text,"sub":c.note,"col":hud.WHITE if c.ok else FADED,"needs":c.needs,"tap":["make",c.do] if c.ok else null})
+		"body":
+			out.append({"h":66,"bars":true})
+			var b=life.body
+			var care=[]
+			var tending=[["YARA YIKA","wash",b.needy("wash")>=0 and (life.has("clean_water") or life.at_spring() or life.water_at_hand(life.here())=="fresh")],
+				["KOLONYA SÜR","clean",b.needy("clean")>=0 and life.has("cologne")],["SAR","wrap",b.needy("wrap")>=0 and (life.has("bandage") or life.has("rag"))]]
+			for t in tending:
+				if t[2]:care.append([t[0],t[1],null])
+			if not care.is_empty():out.append({"h":44,"care":care})
+			var all=b.troubles()
+			if all.is_empty():out.append({"h":30,"text":"Bir şeyin yok","col":hud.TEAL})
+			for t in all:out.append({"h":76,"sign":t})
+			for w in b.wounds:
+				if b.open(w) or w.depth>.1:out.append({"h":24,"text":"%s: %s%s"%[PLACE[w.at],WOUND[w.kind],["",", sarılı",", kirli bezle sarılı"][w.band]],"col":FADED,"small":true})
+	return out
+
+const PLACE={"head":"Baş","chest":"Gövde","arm_l":"Sol kol","arm_r":"Sağ kol","leg_l":"Sol bacak","leg_r":"Sağ bacak"}
+const WOUND={"scratch":"çizik","cut":"kesik","deep":"derin yara","burn":"yanık","bruise":"morluk","sprain":"burkulma"}
+
+# What it is good for, in a few words.
+func worth(i:Dictionary)->String:
+	var d=Items.DEF[i.id]
+	var parts=[]
+	if d.has("clo"):
+		parts.append("sıcaklık %d"%roundi(d.clo*20.))
+		if d.get("rain",0.)>=.3:parts.append("yağmur %d"%roundi(d.rain*10.))
+	if d.has("room"):parts.append("%d kg taşır"%d.room)
+	if d.has("kcal") and not d.has("full"):parts.append("%d kcal"%d.kcal)
+	if d.has("kindle"):parts.append("alevi tutuşturur")
+	elif d.has("burn"):parts.append("ateşi besler")
+	if i.id=="dirty_water":parts.append("kaynatmadan içme")
+	if i.id=="mushroom":parts.append("zehirli olabilir, közle")
+	return "   ".join(parts)
+
+func uses(i:Dictionary)->Array:
+	var d=Items.DEF[i.id]
+	var out=[]
+	if d.has("slot"):out.append(["GİY","wear",i])
+	if i.has("full"):out.append(["İÇ","sip",i])
+	elif d.has("litres") and d.get("kcal",0.)<200:out.append(["İÇ" if i.id=="soda" else "YE","eat",i])
+	elif d.has("kcal"):out.append(["YE","eat",i])
+	if i.id in ["antibiotic","painkiller","syrup","charcoal"]:out.append(["KULLAN","dose",i])
+	if i.id=="cologne" and life.body.needy("clean")>=0:out.append(["YARAYA SÜR","clean",null])
+	if i.id in ["bandage","rag"] and life.body.needy("wrap")>=0:out.append(["YARAYI SAR","wrap",null])
+	if i.id in ["tee","shirt","shorts"]:out.append(["YIRT","tear",i])
+	out.append(["BIRAK","drop",i])
+	return out
+
+# --- Touch ------------------------------------------------------------------------------
+
+# True when the finger was meant for survival's own screen.
+func touch(id:int,p:Vector2,down:bool,drag:bool)->bool:
+	if life.over!="":
+		if down and not drag and life.since>2.2:
+			for i in 2:
+				if end_button(i).has_point(p):hud.action.emit(["life_new","home"][i])
+		return true
+	if life.body.asleep:
+		if down and not drag and wake_button().grow(8).has_point(p) and not life.fainted:life.wake()
+		return down and not drag and p.distance_to(Vector2(83,43))>=30
+	if not finger.is_empty() and finger[0]==id:
+		if not down:
+			var tapped=not finger[3]
+			var where=finger[1]
+			finger=[]
+			if tapped:tap(where)
+		elif drag:
+			var by=finger[1].y-p.y
+			if absf(by)>9.:finger[3]=true
+			if finger[3]:scroll=clampf(finger[2]+by,0.,maxf(0.,tall-panel().size.y+84.))
+		return true
+	if not down or drag:return false
+	if open!="" and panel().has_point(p):
+		finger=[id,p,scroll,false]
+		return true
+	var signs=life.body.troubles()
+	for i in mini(7,signs.size()):
+		if sign_at(i).grow(3).has_point(p):
+			show("body")
+			return true
+	if open!="":
+		# A tap beside the panel closes it; the stick still works.
+		if p.x>hud.size.x*.48:
+			close()
+			return true
+		return false
+	if bag_button().grow(4).has_point(p):
+		show("bag")
+		return true
+	if make_button().grow(4).has_point(p):
+		show("make")
+		return true
+	if p.distance_to(main_button())<56:
+		if not life.doing.is_empty() or life.resting:life.stop()
+		elif not life.offers.is_empty():do_offer(0)
+		return true
+	for i in mini(3,life.offers.size()-1):
+		if side_button(i).grow(4).has_point(p):
+			do_offer(i+1)
+			return true
+	return false
+
+func do_offer(i:int):
+	var o=life.offers[i]
+	if o.do=="look":open_list(o.arg,o.name)
+	else:life.start(o.do,o.arg,o.text)
+
+func tap(p:Vector2):
+	var box=panel()
+	if Rect2(box.end.x-52,box.position.y,52,40).has_point(p):
+		close()
+		return
+	if open=="list" and not list.is_empty() and Rect2(box.end.x-196,box.position.y,140,40).has_point(p):
+		for i in list.duplicate():
+			if not life.take_from(list,i):break
+		if list.is_empty():close()
+		return
+	if p.y<box.position.y+42:return
+	var y=box.position.y+44-scroll
+	for l in lines():
+		var tapped=Rect2(box.position.x,y,box.size.x,l.h+(44 if l.has("buttons") and is_same(chosen,l.item) else 0)).has_point(p)
+		if l.has("care") and tapped:
+			for k in l.care.size():
+				if Rect2(box.position.x+14+k*134,y+2,126,38).has_point(p):
+					close()
+					life.start(l.care[k][1])
+			return
+		if l.has("buttons"):
+			if is_same(chosen,l.item):
+				for k in l.buttons.size():
+					if Rect2(box.position.x+48+k*122,y+38,114,36).has_point(p):
+						var b=l.buttons[k]
+						chosen=null
+						life.start(b[1],b[2],b[0])
+						return
+				if tapped:
+					chosen=null
+					return
+				y+=44
+			elif tapped:
+				chosen=l.item
+				return
+		elif tapped and l.get("tap")!=null:
+			if l.tap[0]=="take":
+				life.take_from(list,l.tap[1])
+				if list.is_empty():close()
+			else:
+				close()
+				life.start(l.tap[1],null,l.text)
+			return
+		y+=l.h
+
+# --- Drawing ----------------------------------------------------------------------------
+
+func draw():
+	if life.over!="":
+		draw_end()
+		return
+	if life.body.asleep:
+		draw_sleep()
+		return
+	draw_signs()
+	draw_notes()
+	if not life.home.is_empty():
+		hud.box(Rect2(117,70,200,24),hud.DARK,10)
+		hud.label(Vector2(129,86),{"house":"İçeridesin, rüzgâr girmiyor","car":"Arabadasın, rüzgâr girmiyor","tent":"Çadırdasın"}[life.home.kind],11,hud.TEAL)
+	if open!="":
+		draw_panel()
+		return
+	for q in [[bag_button(),"ÇANTA"],[make_button(),"YAP"]]:
+		hud.box(q[0],hud.DARK,19)
+		hud.label(q[0].get_center()+Vector2(0,5),q[1],13,hud.WHITE,true)
+	# A thin line under the bag shows how full it is.
+	var share=clampf(Items.weight(life.bag)/life.room(),0.,1.2)/1.2
+	var b=bag_button()
+	hud.draw_rect(Rect2(b.position.x+16,b.end.y-7,(b.size.x-32)*share,2),RED if share>.83 else hud.TEAL)
+	var at=main_button()
+	if not life.doing.is_empty() or life.resting:
+		hud.draw_circle(at,48,hud.DARK,true,-1,true)
+		if life.resting:hud.label(at+Vector2(0,-3),"DİNLENİYOR",11,hud.TEAL,true)
+		else:
+			hud.draw_arc(at,46,-PI*.5,-PI*.5+TAU*(1.-life.doing.left/life.doing.secs),48,hud.GOLD,5.,true)
+			hud.label(at+Vector2(0,-3),life.doing.text,11,hud.GOLD,true)
+		hud.label(at+Vector2(0,15),"BIRAK" if not life.resting else "KALK",13,hud.WHITE,true)
+		return
+	if life.offers.is_empty():return
+	var o=life.offers[0]
+	hud.draw_circle(at,48,hud.TEAL,true,-1,true)
+	hud.label(at+Vector2(0,2 if o.name!="" else 6),o.text,16 if o.text.length()<7 else 13,hud.INK,true)
+	if o.name!="":hud.label(at+Vector2(0,19),o.name,10,hud.INK,true)
+	for i in mini(3,life.offers.size()-1):
+		var r=side_button(i)
+		var s=life.offers[i+1]
+		hud.box(r,hud.DARK,19)
+		hud.label(r.get_center()+Vector2(0,-2),s.text,12,hud.TEAL,true)
+		hud.label(r.get_center()+Vector2(0,12),s.name,9,hud.WHITE,true)
+
+func draw_notes():
+	var y=hud.size.y-26-(life.notes.size()-1)*22
+	var x=hud.size.x*.5-(60. if open=="" else 214.)
+	for n in life.notes:
+		var a=minf(1.,n[1]*2.)
+		var w=hud.font.get_string_size(n[0],HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
+		hud.box(Rect2(x-w*.5-10,y-15,w+20,21),Color(.04,.11,.15,snappedf(.72*a,.1)),8)
+		hud.label(Vector2(x,y),n[0],13,Color(hud.WHITE,a),true)
+		y+=22
+
+func level_colour(level:int)->Color:
+	return [hud.TEAL,Color("d9c06a"),AMBER,Color("e8743a"),RED][level]
+
+func draw_signs():
+	var all=life.body.troubles()
+	for i in mini(7,all.size()):
+		var r=sign_at(i)
+		var col=level_colour(all[i].level)
+		hud.box(r,hud.DARK,9)
+		if all[i].level>=3 and fposmod(life.game.weather.clock,.9)<.45:hud.box(r,Color(RED,.35),9)
+		icon(all[i].id,r.get_center(),col)
+		for k in all[i].level:hud.draw_rect(Rect2(r.position.x+6+k*6,r.end.y-4,4,2),col)
+
+# Signs of trouble, about 20 px across.
+func icon(id:String,c:Vector2,col:Color):
+	c.y-=1
+	match id:
+		"blood","wet":
+			for q in ([Vector2.ZERO] if id=="blood" else [Vector2(-5,-2),Vector2(5,-2),Vector2(0,5)]):
+				var s=1.25 if id=="blood" else .7
+				hud.draw_circle(c+q+Vector2(0,3)*s,5*s,col,true,-1,true)
+				hud.draw_colored_polygon(PackedVector2Array([c+q+Vector2(-4.6,1.4)*s,c+q+Vector2(0,-8)*s,c+q+Vector2(4.6,1.4)*s]),col)
+		"cold":
+			for k in 3:
+				var d=Vector2.from_angle(k*PI/3.+PI*.5)*10.
+				hud.draw_line(c-d,c+d,col,2.,true)
+				for s in [-1.,1.]:
+					var tip=c+d*s*.62
+					hud.draw_line(tip,tip+(d*s).rotated(.8)*.36,col,1.6,true)
+					hud.draw_line(tip,tip+(d*s).rotated(-.8)*.36,col,1.6,true)
+		"hot":
+			hud.draw_circle(c,5,col,true,-1,true)
+			for k in 8:
+				var d=Vector2.from_angle(k*PI/4.)
+				hud.draw_line(c+d*7.5,c+d*11,col,2.,true)
+		"thirst":
+			hud.draw_polyline(PackedVector2Array([c+Vector2(-6,-8),c+Vector2(-4.5,8),c+Vector2(4.5,8),c+Vector2(6,-8)]),col,2.,true)
+			hud.draw_rect(Rect2(c.x-4.4,c.y+3,8.8,4),col)
+		"hunger":
+			hud.draw_line(c+Vector2(-5,-9),c+Vector2(-5,9),col,2.,true)
+			for x in [-8,-2]:hud.draw_line(c+Vector2(x,-9),c+Vector2(x,-3),col,1.6,true)
+			hud.draw_line(c+Vector2(-8,-3),c+Vector2(-2,-3),col,1.6,true)
+			hud.draw_line(c+Vector2(6,-9),c+Vector2(6,9),col,2.,true)
+			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(6,-9),c+Vector2(9,-4),c+Vector2(8.5,1),c+Vector2(6,1)]),col)
+		"tired":
+			for q in [[Vector2(-3,2),6.],[Vector2(6,-6),4.]]:
+				var o=c+q[0]
+				var s=q[1]
+				hud.draw_polyline(PackedVector2Array([o+Vector2(-s,-s),o+Vector2(s,-s),o+Vector2(-s,s),o+Vector2(s,s)]),col,2.,true)
+		"flu":
+			hud.draw_circle(c+Vector2(-4,6),4.5,col,true,-1,true)
+			hud.draw_line(c+Vector2(-4,5),c+Vector2(5,-9),col,4.,true)
+			for k in 3:hud.draw_line(c+Vector2(4+k*-2.6,-1+k*3.6),c+Vector2(8+k*-2.6,2+k*3.6),col,1.4,true)
+		"lungs":
+			hud.draw_line(c+Vector2(0,-10),c+Vector2(0,-2),col,2.,true)
+			for s in [-1.,1.]:
+				hud.draw_colored_polygon(PackedVector2Array([c+Vector2(1.6*s,-3),c+Vector2(6*s,-6),c+Vector2(9*s,3),c+Vector2(8*s,9),c+Vector2(2*s,6)]),col)
+		"poison":
+			hud.draw_circle(c+Vector2(0,-2),7.5,col,true,-1,true)
+			hud.draw_rect(Rect2(c.x-4,c.y+4,8,5),col)
+			for s in [-1.,1.]:hud.draw_circle(c+Vector2(3*s,-2),2.2,hud.INK,true,-1,true)
+		"pus","wound":
+			hud.draw_set_transform(c,-.7)
+			hud.draw_rect(Rect2(-11,-4.5,22,9),col)
+			hud.draw_rect(Rect2(-3.5,-4.5,7,9),hud.INK)
+			hud.draw_set_transform(Vector2.ZERO)
+			if id=="pus":hud.draw_circle(c+Vector2(7,-7),3,RED,true,-1,true)
+		"health":
+			for s in [-1.,1.]:hud.draw_circle(c+Vector2(4*s,-3),4.6,col,true,-1,true)
+			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-8.4,-1),c+Vector2(8.4,-1),c+Vector2(0,9)]),col)
+
+# What kind of thing it is, 24 px.
+func thing(i:Dictionary,c:Vector2):
+	var d=Items.DEF[i.id]
+	var ink=Color(1.,1.,1.,.85)
+	if d.has("slot"):
+		var col=Color(i.get("tint",d.col)).lightened(.08)
+		match d.slot:
+			"top","coat":
+				hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-5,-8),c+Vector2(5,-8),c+Vector2(11,-3),c+Vector2(8,1),c+Vector2(6,-1),c+Vector2(6,9),c+Vector2(-6,9),c+Vector2(-6,-1),c+Vector2(-8,1),c+Vector2(-11,-3)]),col)
+				if d.slot=="coat":hud.draw_line(c+Vector2(0,-8),c+Vector2(0,9),col.darkened(.4),1.6)
+			"legs":hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-6,-9),c+Vector2(6,-9),c+Vector2(7,9),c+Vector2(1.6,9),c+Vector2(0,-1),c+Vector2(-1.6,9),c+Vector2(-7,9)]),col)
+			"feet":
+				hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-7,-7),c+Vector2(-1,-7),c+Vector2(0,0),c+Vector2(8,3),c+Vector2(8,7),c+Vector2(-7,7)]),col)
+			"back":
+				hud.box(Rect2(c-Vector2(7,8),Vector2(14,17)),col,4)
+				hud.draw_line(c+Vector2(-5,-1),c+Vector2(5,-1),col.darkened(.4),1.6)
+			_:
+				hud.draw_circle(c+Vector2(0,1),7,col,true,-1,true)
+				hud.draw_line(c+Vector2(-8,4),c+Vector2(8,4),col.darkened(.35),2.)
+		return
+	if d.has("holds") or i.has("full") or d.has("empties"):
+		var full=i.get("full",0.)
+		var col=Color("6fb7c9") if i.id!="dirty_water" else Color("8f8a55")
+		if i.id=="tea":col=Color("a4552a")
+		hud.draw_rect(Rect2(c.x-2,c.y-11,4,4),ink)
+		hud.draw_rect(Rect2(c.x-5,c.y-7,10,17),Color(1.,1.,1.,.25))
+		hud.draw_rect(Rect2(c.x-5,c.y+10-17*full,10,17*full),col)
+	elif d.has("tin"):
+		hud.draw_rect(Rect2(c.x-7,c.y-8,14,17),Color("b9c0c0"))
+		hud.draw_rect(Rect2(c.x-7,c.y-4,14,9),Color("b8483c") if i.id=="beans" else Color("3d7fa8"))
+	elif i.id in ["bandage","antibiotic","painkiller","syrup","charcoal","cologne"]:
+		hud.box(Rect2(c-Vector2(9,8),Vector2(18,16)),Color("eee7d6"),4)
+		hud.draw_rect(Rect2(c.x-1.8,c.y-5,3.6,10),RED)
+		hud.draw_rect(Rect2(c.x-5,c.y-1.8,10,3.6),RED)
+	elif i.id=="stick":
+		hud.draw_line(c+Vector2(-9,6),c+Vector2(9,-6),Color("8a6238"),4.,true)
+		hud.draw_line(c+Vector2(1,-1),c+Vector2(3,-8),Color("8a6238"),2.6,true)
+	elif i.id in ["matches","lighter"]:
+		hud.draw_rect(Rect2(c.x-4,c.y-2,8,12),Color("c9853a"))
+		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-3.6,-3),c+Vector2(0,-11),c+Vector2(3.6,-3)]),hud.GOLD)
+	elif d.has("kcal"):
+		var col=Color("c98a4a")
+		if i.id in ["berries"]:col=Color("6a3a72")
+		elif i.id in ["rosehip","apple"]:col=Color("cc4a34")
+		elif i.id=="chocolate":col=Color("6b4028")
+		hud.draw_circle(c+Vector2(0,1),7.5,col,true,-1,true)
+		hud.draw_circle(c+Vector2(-2,-1.5),2.2,col.lightened(.35),true,-1,true)
+	else:hud.box(Rect2(c-Vector2(8,7),Vector2(16,14)),Color("8d8a7a"),4)
+
+func draw_panel():
+	var r=panel()
+	hud.box(r,Color(.03,.085,.115,.95),14)
+	hud.label(r.position+Vector2(16,27),{"bag":"ÇANTA","body":"VÜCUT","make":"YAP","list":life.L.upper(title)}[open],15,hud.GOLD)
+	if open=="bag":
+		var kg=Items.weight(life.bag)
+		hud.label(r.position+Vector2(110,27),"%.1f / %d kg"%[kg,life.room()],12,RED if kg>life.room() else hud.WHITE)
+	if open=="list" and not list.is_empty():
+		var all=Rect2(r.end.x-196,r.position.y+6,140,29)
+		hud.box(all,hud.TEAL,14)
+		hud.label(all.get_center()+Vector2(0,5),"HEPSİNİ AL",12,hud.INK,true)
+	var x=r.end-Vector2(28,r.size.y-20)
+	hud.draw_line(x-Vector2(7,7),x+Vector2(7,7),hud.WHITE,3.,true)
+	hud.draw_line(x+Vector2(-7,7),x+Vector2(7,-7),hud.WHITE,3.,true)
+	var top=r.position.y+42
+	var bottom=r.end.y-4
+	hud.draw_line(Vector2(r.position.x+10,top),Vector2(r.end.x-10,top),LINE,1.)
+	var y=top+2-scroll
+	tall=0.
+	for l in lines():
+		var h=l.h
+		var out=l.has("buttons") and is_same(chosen,l.item)
+		if out:h+=44
+		if y>=top-1 and y+h<=bottom+1:draw_line_of(l,Vector2(r.position.x+14,y),r.size.x-28,out)
+		elif y+h>top and y<bottom:fade_line(l,Vector2(r.position.x+14,y),r.size.x-28,top,bottom)
+		y+=h
+		tall+=h
+	if tall>r.size.y-50:
+		var view=(r.size.y-50)/tall
+		hud.draw_rect(Rect2(r.end.x-6,top+4+(r.size.y-54)*scroll/tall,3,(r.size.y-54)*view),Color(1.,1.,1.,.3))
+
+# A line cut by the edge of the panel: only its name, faint, so nothing spills over.
+func fade_line(l:Dictionary,p:Vector2,_w:float,top:float,bottom:float):
+	var y=p.y+(24. if l.h>30 else 18.)
+	if y<top+14. or y>bottom-3.:return
+	var text=l.get("text",l.sign.name if l.has("sign") else l.get("head",""))
+	if text!="":hud.label(Vector2(p.x+(38 if l.has("item") else 0),y),text,13,Color(1.,1.,1.,.3))
+
+func draw_line_of(l:Dictionary,p:Vector2,w:float,out:bool):
+	if l.has("head"):
+		hud.label(p+Vector2(0,18),l.head,10,hud.GOLD)
+		return
+	if l.has("bars"):
+		draw_bars(p,w)
+		return
+	if l.has("care"):
+		for k in l.care.size():
+			var r=Rect2(p.x+k*134,p.y+2,126,38)
+			hud.box(r,hud.TEAL,14)
+			hud.label(r.get_center()+Vector2(0,5),l.care[k][0],12,hud.INK,true)
+		return
+	if l.has("sign"):
+		var t=l.sign
+		var col=level_colour(t.level)
+		icon(t.id,p+Vector2(13,16),col)
+		hud.label(p+Vector2(34,20),t.name,14,col)
+		hud.label(p+Vector2(34,36),"Neden: "+t.why,11,Color(1.,1.,1.,.72))
+		hud.label(p+Vector2(34,51),t.does,11,Color(1.,1.,1.,.72))
+		hud.label(p+Vector2(34,66),"Çare: "+t.cure,11,hud.TEAL)
+		return
+	if l.has("needs"):
+		hud.label(p+Vector2(0,18),l.text,14,l.col)
+		hud.label(p+Vector2(w,18)-Vector2(hud.font.get_string_size(l.sub,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x,0),l.sub,10,FADED)
+		var x=p.x
+		for n in l.needs:
+			var ok=n[1]
+			hud.draw_circle(Vector2(x+4,p.y+33),3,hud.TEAL if ok else RED,true,-1,true)
+			hud.label(Vector2(x+11,p.y+37),n[0],10,Color(1.,1.,1.,.8) if ok else Color("f0a08e"))
+			x+=21+hud.font.get_string_size(n[0],HORIZONTAL_ALIGNMENT_LEFT,-1,10).x
+		hud.draw_line(p+Vector2(0,l.h-6),p+Vector2(w,l.h-6),LINE,1.)
+		return
+	if l.has("item"):
+		if out:hud.box(Rect2(p-Vector2(6,0),Vector2(w+12,l.h+42)),Color(1.,1.,1.,.07),10)
+		thing(l.item,p+Vector2(13,18))
+		hud.label(p+Vector2(34,16 if l.sub!="" else 23),l.text,13)
+		if l.sub!="":hud.label(p+Vector2(34,31),l.sub,10,FADED)
+		var kg="%.2f kg"%Items.weight([l.item])
+		hud.label(p+Vector2(w-hud.font.get_string_size(kg,HORIZONTAL_ALIGNMENT_LEFT,-1,10).x,22),kg,10,FADED)
+		if out:
+			for k in l.buttons.size():
+				var r=Rect2(p.x+34+k*122,p.y+38,114,36)
+				hud.box(r,hud.TEAL if k==0 else hud.DARK,14)
+				hud.label(r.get_center()+Vector2(0,5),l.buttons[k][0],12,hud.INK if k==0 else hud.WHITE,true)
+		return
+	hud.label(p+Vector2(0,17 if l.get("small",false) else 20),l.text,11 if l.get("small",false) else 13,l.get("col",hud.WHITE))
+
+# How the body stands, as five bars.
+func draw_bars(p:Vector2,w:float):
+	var b=life.body
+	var all=[["CAN",b.health,hud.TEAL],["SU",1.-b.water/4.4,Color("6fb7c9")],["TOKLUK",1.-b.food/b.EMPTY,Color("d9a05a")],["DİNÇLİK",1.-b.tired/1.8,Color("b7a4e0")],["NEFES",b.breath,Color("d8e4e0")]]
+	var step=w/5.
+	for i in 5:
+		var x=p.x+step*i
+		var v=clampf(all[i][1],0.,1.)
+		hud.label(Vector2(x,p.y+15),all[i][0],10,FADED)
+		hud.draw_rect(Rect2(x,p.y+21,step-12,6),Color(1.,1.,1.,.14))
+		hud.draw_rect(Rect2(x,p.y+21,(step-12)*v,6),all[i][2] if v>.3 else RED)
+	hud.label(Vector2(p.x,p.y+50),"Beden %.1f°   Hava %d°   Giysi ısısı %d   Islaklık %%%d"%[b.core,life.game.temperature(),roundi(b.warmth()*20.),roundi(b.wetness()*100.)],12)
+
+func draw_sleep():
+	hud.draw_rect(Rect2(Vector2.ZERO,hud.size),Color(.01,.02,.04,.45))
+	var c=life.game.climate
+	hud.label(Vector2(hud.size.x*.5,66),c.clock(),38,hud.WHITE,true)
+	hud.label(Vector2(hud.size.x*.5,90),"%s   %d°"%[c.date(),life.game.temperature()],13,hud.GOLD,true)
+	hud.label(Vector2(hud.size.x*.5,112),"Baygınsın" if life.fainted else ("Soğukta dönüp duruyorsun" if life.body.cold>.45 else "Uyuyorsun"),12,Color(1.,1.,1.,.7),true)
+	draw_notes()
+	if life.fainted:return
+	hud.box(wake_button(),hud.TEAL,20)
+	hud.label(wake_button().get_center()+Vector2(0,6),"UYAN",16,hud.INK,true)
+
+func draw_end():
+	var a=smoothstep(.6,2.6,life.since)
+	hud.draw_rect(Rect2(Vector2.ZERO,hud.size),Color(.012,.016,.02,.86*a))
+	var m=hud.size*.5
+	hud.label(m+Vector2(0,-70),"ÖLDÜN",46,Color(RED,a),true)
+	hud.label(m+Vector2(0,-34),life.over,18,Color(hud.GOLD,a),true)
+	hud.label(m+Vector2(0,-6),"%s dayandın"%life.lasted(),14,Color(hud.WHITE,a),true)
+	hud.label(m+Vector2(0,20),"Cesedin ve eşyaların dünyada kaldı",12,Color(1.,1.,1.,.6*a),true)
+	if life.since<2.2:return
+	for i in 2:
+		hud.box(end_button(i),hud.GOLD if i==0 else hud.DARK,14)
+		hud.label(end_button(i).get_center()+Vector2(0,6),["YENİ KARAKTER","ANA MENÜ"][i],15,hud.INK if i==0 else hud.WHITE,true)

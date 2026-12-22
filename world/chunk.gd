@@ -19,6 +19,7 @@ const Cemetery=preload("res://world/cemetery.gd")
 const Estate=preload("res://world/estate.gd")
 const Decay=preload("res://world/decay.gd")
 const Roads=preload("res://world/roads.gd")
+const Forage=preload("res://life/forage.gd")
 const SIZE:=64.
 const N:=32
 const STEP:=SIZE/N
@@ -44,6 +45,8 @@ var courts=[]
 var trees=[]
 # Signs and stops near this chunk: [point, half width]. Tall trees must not hide them.
 var views=[]
+# What can be searched: [kind, point, the discs of its walls or sides].
+var places=[]
 var ground={}
 
 func build(k:Vector2i)->Dictionary:
@@ -61,7 +64,9 @@ func build(k:Vector2i)->Dictionary:
 	Fleet.shore(self)
 	Rural.plant(self,Rural.field(self))
 	scatter()
-	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees}
+	for spec in props:
+		if spec.kind=="house" and spec.plan!="stop":places.append([spec.get("label","") if spec.get("label","")!="" else spec.plan,spec.p,spec.solids])
+	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees,"places":places,"finds":Forage.list(self)}
 
 # Samples on the vertex grid plus a one-vertex border for normals.
 func sample_grid():

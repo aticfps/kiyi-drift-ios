@@ -83,12 +83,14 @@ static func populate(chunk,spec,yaw,town,i,j):
 				elif fate not in ["silent","orderly"] and state<.41:flatten(b,start)
 				b.tag.y=0.
 				place(chunk,car_at,yaw+(PI if rng.randf()<.5 else 0.),start,1.39,.87,4)
+				chunk.places.append(["car",car_at,Fleet.flank(car_at,yaw,Vector2(2.2,.9))])
 		if rng.randf()<.37:
 			var bin_at=slot+dir*(3.54 if rng.randf()<.5 else -3.54)
 			if clear_span(bin_at,dir,.94,6.59):
 				var start=b.verts.size()
 				dumpster(b,rng)
 				place(chunk,bin_at,yaw,start,.37,.48,2)
+				chunk.places.append(["bin",bin_at,[Vector3(bin_at.x,bin_at.y,.7)]])
 	b.tag=old
 
 static func clear_span(at,dir,span,minimum):

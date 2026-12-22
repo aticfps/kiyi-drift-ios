@@ -5,9 +5,9 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 16 TestFlight’ta aktif.** 22 Aralık 2026 saat 02.28’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #14](https://github.com/aticfps/kiyi-drift-ios/actions/runs/50921564820), `macos-26`, tek deneme. Kaynak `main` dalındaki `d581808`; 1–8. aşamaların hepsi içinde. Build 16'yı tekrar gönderme, sonraki numara 17.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 244 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için üç parçayı aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky` (en uzunu ~25 sn). `PART` verilmezse hepsi art arda koşar (~55 sn).
+- **Godot 4.8** ile 326 kontrol geçti (Build 16'da 189), `FAILURES=0`. Hızlı koşmak için dört parçayı aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life` (en uzunu ~25 sn). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
-- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), `YOL_HARITASI.md`. İkisi de aşağıda.
+- **Yalnız çalışma dalında, main'de değil:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 16'dan sonra main'de, TestFlight'a henüz gönderilmedi:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
@@ -16,7 +16,26 @@
 
 1. **Build 17 (onay gerekir).** Gelince oyuncudan ilk dakikanın "en uzun" değerini tekrar iste. Build 16'da 231 ms idi.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
-3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1 bitti, sıradaki Güncelleme 2 (karakter ve beden).
+3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1 ve 2 bitti, sıradaki Güncelleme 3 (ilk gün).
+
+### Güncelleme 2 — Karakter, beden ve hayatta kalma modu
+
+Menüde **HAYATTA KAL** (kayıt varsa **DEVAM** ve yanında **YENİ**, ikinci dokunuşla onay). Serbest sürüş ayrı durur.
+
+- **`life/life.gd` (`game.life`, yalnız `on` iken çalışır):** karakter, çanta, zaman, aranan yerler, yere bırakılanlar, ateşler. `around()` bedenin gördüğü havayı verir (ağaç altı, duvar dibi, ev içi, ateş). `find_offers()` ekrandaki düğmeleri, `crafts()` YAP listesini, `start/finish` süren işi yürütür. Dinlenirken zaman 14 kat, uyurken 70 kat akar (`haste`). Başlangıç yerleri `SPOTS`: yol ve kasabaya en az 600 m uzak 15 orman; dünya değişirse testte "every life begins deep in the woods" düşer.
+- **`life/body.gd`:** saatle çalışan beden. `tick(saat, çevre, watt)` olay listesi döndürür. Değerler gerçek ölçülerden: iki kütleli ısı modeli, giysi yalıtımı ıslanınca düşer, günde ~2400 kcal ve ~3 L su. Kış gecesi çıplak 3 saatte hastalanır, 5,7 saatte ölür; ateş ve kuru kıyafetle toparlanır, 19. saatte iyileşir (yol haritasındaki bitiş ölçütü, testte).
+- **`life/items.gd` ve `life/loot.gd`:** eşya tablosu ve yerlerin içi. Eşya `{id,n,...}` sözlüğüdür; tazelik `born`, kalan `left`, su `full`, ıslaklık `wet`. Bir yerin içi konumundan ve günden belirlenir, canlı zar yok. Yalnız arananlar ve alınanlar kayda girer.
+- **`life/forage.gd`:** `chunk` işçi iş parçacığında `finds` satırlarını kendi zarıyla üretir (dünyanın rastgeleliğine dokunmaz). Görüntü `MultiMesh`. **Uyumluluk çizicisinde `use_custom_data` açılırsa `use_colors` da açılmalı**, yoksa köşe renkleri bozuk çıkar.
+- **`life/fires.gd`, `life/flame.gdshader`:** ateşin odunu, ısısı, ıslaklığı; en parlak iki ateş `lights.glow_at` 4 ve 5'e yazılır ve `beam_stop` dokusunda kendi halkası olur, bu yüzden ağaçlar ve insan gölge yapar.
+- **`life/figure.gd` ve `life/motion.gd`:** tek ağ, 13 eklem, köşe gölgelendiricisinde bükülür. Duruş 27 eklem açısı. Kıyafet ağın içinde kurulur (`dress`). Yeni duruş eklersen "lowest part is on the ground" testi yere batmayı yakalar.
+- **`life/screen.gd` (`hud.life_screen`):** simgeler, ana düğme, ÇANTA, YAP, VÜCUT, arama listesi, uyku ve ölüm ekranı.
+- **Yer satırları:** `chunk.places` = `[tür, nokta, [Vector3(x,z,yarıçap)…]]`. Yeni bina türü eklenirse `Loot.PLACE`'e de yazılmalı.
+- **Kayıt:** `user://life.save`, başında SHA-256 özeti. Önce `.new` yazılır, eskisi `.old` olur; bozuk dosyada bir öncekine dönülür. Başsız çalışmada kayıt yapılmaz.
+- **Kamera önündeki ağaçlar** yayanın çevresinde seyrelir (`world/peek.gdshaderinc`).
+- **Koşma:** parmak halkanın dışına çıkınca (Shift). Nefes ~40 saniyede biter.
+- **Ölçüm (masaüstü):** `bench.gd` parmak izi aynı, kare p95 1,9 ms. Hayatta kalma karesinin işlemci süresi ortanca 0,23–0,43 ms, p95 en çok 1,03 ms. Telefonda ölçülmedi.
+- Derleme betiği `ci/export-ios.sh` artık `life` klasörünü de kopyalıyor. Kökte yeni klasör açılırsa oraya da eklenmeli.
+- Seçilen varsayılanlar (oyuncu değiştirebilir): ölünce karakter gider, dünya kalır; yeni karakter mevsimlik giysi ve bir kutu kibritle uyanır.
 
 ### Güncelleme 1 — Zaman, mevsim ve hava
 

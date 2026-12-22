@@ -13,7 +13,7 @@ if [[ -e "$out" ]]; then echo "Output exists, choose a new BUILD_NUMBER: $out"; 
 mkdir -p "$out"
 stage=$(mktemp -d)
 if [[ -z "${CM_BUILD_DIR:-}" ]]; then trap 'rm -rf "$stage"' EXIT; fi
-cp -R art drive world tests coast.tscn project.godot export_presets.cfg game.gd "$stage/"
+cp -R art drive life world tests coast.tscn project.godot export_presets.cfg game.gd "$stage/"
 sed -i '' -e "s|^application/app_store_team_id=.*|application/app_store_team_id=\"$APPLE_TEAM_ID\"|" \
  -e "s|^application/bundle_identifier=.*|application/bundle_identifier=\"$BUNDLE_ID\"|" \
  -e "s|^application/version=.*|application/version=\"$BUILD_NUMBER\"|" "$stage/export_presets.cfg"

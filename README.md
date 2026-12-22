@@ -4,11 +4,21 @@ Godot 4.8 Standard ile çalışan, çevrimdışı ve tek oyunculu bir açık dü
 
 Dünya sınırsızdır ve tamamı üretilir. Elle çizilmiş bir harita yoktur. Aynı tohum (`L.SEED`) her açılışta aynı dünyayı verir. Kıyılar, göller, ovalar, tarlalar, bozkır, ormanlar, bataklıklar, dağlar ve karlı yaylalar birbirine geçer. Köyler ve kasabalar 1,1 km'lik bir ızgaraya dağılır ve toprak, çakıl ve parke yollarla bağlanır. Sağ üstte bulunduğun yerin adı yazar, örneğin "KAVAKSU" ya da "YAZIÇAY BATAKLIĞI".
 
-Menüde **Serbest sürüş** ve **Karda sürüş** var. Araba neredeyse durduğunda sağ üstte **İN** düğmesi çıkar, arabadan inip her yerde yürüyebilirsin. Arabanın yanında **BİN** düğmesi çıkar. Duraklatma menüsündeki **Araca dön** seni doğrudan arabaya bindirir. **Aracı toparla** arabayı ve çevredeki kırılanları olduğun yerde onarır.
+Menüde **Hayatta kal**, **Serbest sürüş** ve **Karda sürüş** var. Hayatta kalma modunda ormanda arabasız uyanırsın; soğuk, ıslaklık, açlık, susuzluk, yorgunluk, yaralar ve hastalıklar gerçek saatlerle ilerler (aşağıya bak).
+
+Serbest sürüşte araba, yürüyüş ve onarım: Araba neredeyse durduğunda sağ üstte **İN** düğmesi çıkar, arabadan inip her yerde yürüyebilirsin. Arabanın yanında **BİN** düğmesi çıkar. Duraklatma menüsündeki **Araca dön** seni doğrudan arabaya bindirir. **Aracı toparla** arabayı ve çevredeki kırılanları olduğun yerde onarır.
 
 Hikâye modu ve Dereköy çatışması kaldırıldı, çünkü elle çizilmiş haritaya bağlıydılar. Eski hâli git geçmişinde `b22cfa8` commit'inde duruyor.
 
 Bir tam gün 60 dakika, bir mevsim 8 gündür. Yazın hiçbir yerde kar olmaz, kışın her yere yağar ve dağda daha çok birikir. Kış geceleri uzun, yaz geceleri kısadır; gece zifiri karanlıktır, yalnız farlar ve el feneri aydınlatır. Şiddetli fırtınadan önce hava sararır ve rüzgâr hamleleri başlar; fırtına görüşü kapatır, arabayı ve yayayı iter, ağaç ve direk devirir. Duraklatma ekranındaki **+6 saat**, **Mevsim** ve **Fırtına** düğmeleri zamanı ileri alır. Evlerde darbe noktasına yakın yüzey parçaları kırılır. Direkler ve fidanlar çarpışma yönüne göre devrilir, odun yığınları dağılır.
+
+## Hayatta kalma
+
+- Karakter kendi tarihinde, kendi kaydıyla yaşar (`user://life.save`); serbest sürüşün tarihine ve ağaçlarına karışmaz. Oyun dakikada bir, uyanınca, arka plana geçince ve çıkarken kaydeder. Ölünce karakter gider, cesedi ve eşyaları dünyada kalır, ertesi sabah başka bir ormanda yeni biri uyanır.
+- `life/body.gd` bedeni hesaplar: iç sıcaklık, üşüme ve terleme, giysi ıslaklığı, su, kalori, uykusuzluk, nefes, yaralar, soğuk algınlığı, zatürre, zehirlenme ve yara iltihabı. Her derdin nedeni ve çaresi VÜCUT panelinde yazar.
+- `life/forage.gd` yerdeki dalları, kuru otu, böğürtleni, kuşburnuyu, mantarı, fındığı ve su gözlerini tohumdan üretir; meyveler mevsimine göre çıkar, toplanan bir süre sonra yeniden biter. `life/loot.gd` evlerin, dükkânların, arabaların ve çöplerin içini belirler.
+- `life/fires.gd` ateşi yakar: odun yer, yağmurda söner, yakınını ısıtır ve kurutur, gece ağaçların gölgesini yere düşürür.
+- `life/figure.gd` ve `life/motion.gd` 13 eklemli insan modelini ve hareketlerini kurar: yürüme, koşma, nefes nefese kalma, titreme, topallama, oturma, yatma, düşme. Kıyafet modelde görünür.
 
 ## Dünya nasıl üretilir
 
@@ -47,6 +57,17 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 - [audible-edge – Chrysler LHS tire squeal 04](https://freesound.org/people/audible-edge/sounds/71739/) parkede kayma ciyaklaması (`tyre_squeal`)
 - [sengjinn – AMBIENCE NIGHT FIELD CRICKET 01](https://freesound.org/people/sengjinn/sounds/175020/) gece cırcır böcekleri (`night_crickets`)
 
+### Hayatta kalma kayıtları
+
+Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) ile paylaşılmıştır. Yüksek kaliteli önizlemelerden kesitler alındı, düzeyleri eşitlendi ve Ogg Vorbis olarak paketlendi.
+
+- [ahriik – fire ambience, flames, crackles, pops, burning](https://freesound.org/people/ahriik/sounds/508110/) kamp ateşi döngüsü (`fire_loop`)
+- [qubodup – Strong Double Cough](https://freesound.org/people/qubodup/sounds/743360/) öksürük (`cough`)
+- [Koolwhip – Gulping Water.](https://freesound.org/people/Koolwhip/sounds/328010/) içme (`gulp`)
+- [miekyj – Lighting A Match OWI.wav](https://freesound.org/people/miekyj/sounds/326463/) kibrit (`match`)
+- [Rookster – Apple Crunching](https://freesound.org/people/Rookster/sounds/723609/) yeme (`bite`)
+- [DDT197 – Rustling foliage.WAV](https://freesound.org/people/DDT197/sounds/445788/) toplama ve arama (`rustle`)
+
 ### Darbe ve çatışma kayıtları
 
 Aşağıdaki CC0 seslerin bölümleri seçildi, ses seviyeleri düzenlendi ve Ogg Vorbis olarak paketlendi. Araç sesi için darbe açısına, şiddetine ve malzemeye göre farklı kayıtlar çalınır. Cam kırılması onarıma kadar yalnızca bir defa tetiklenir.
@@ -70,7 +91,9 @@ Aşağıdaki CC0 seslerin bölümleri seçildi, ses seviyeleri düzenlendi ve Og
 | Geri | FREN düğmesine basılı tut | S veya aşağı ok |
 | Arabadan in | İN (araba dururken) | E |
 | Yürü | Sol yarıda sürükle | WASD veya oklar |
+| Koş (yayayken) | Parmağı halkanın dışına çek | Shift |
 | Arabaya bin | BİN | E veya Enter |
+| Hayatta kalmada işlem | Sağdaki yuvarlak düğme, ÇANTA, YAP, durum simgeleri | E, fare |
 | Duraklat | Sol üstteki simge | Esc |
 
 Bilgisayarda fareyi basılı tutarak da sürebilirsin. Dar dönüş için direksiyonu kırıp el frenine kısaca dokun. Arka taraf kaymaya başladığında ters yöne hafifçe düzelt. En uzun drift ve ses tercihi cihazda saklanır.
@@ -125,7 +148,7 @@ Son komut yaklaşık 14 saniyelik otomatik sürüşü açar. Normal açılışta
 - Yağan kar `drive/touch.gd` içinde ekrana düz taneler olarak çizilir. Taneler üç derinlikte düşer, rüzgârla salınır ve kamera kayınca dünyada yerinde kalır. Piksel görünümünde piksel ızgarasına oturur, gece sönükleşir.
 - `world/climate.gd` takvimi, güneşi, sıcaklığı, yağışları ve kar derinliğini tek bir tarihten hesaplar; aynı tarih hep aynı havayı verir. `world/weather.gd` bunun oyuncunun bulunduğu yerdeki etkisini yürütür: yağmur ya da kar, ıslak zemin, sis, rüzgâr, şimşek. Teker izleri dolar, park halindeki arabanın tavanı ve kaputu kar tutar, araba hızlanınca kar savrulur. Kar derinliği tutuşu ve izleri fizikte de değiştirir. `world/windfall.gd` fırtınada ağaç devirir; gövde yolda kalır ve kaydedilir.
 - `drive/cloud.gd` ön ve arka teker izleri ile iki ayrı toz kaynağını yönetir. Bellek kullanımı için eski izler sırayla silinir. Kum yüzeyi kalıcı olarak oyulmaz.
-- `tests/check.gd` 244 kontrol içerir. Yerleri sabit koordinatla değil, üretici sorgularıyla bulur: biyom dağılımı, yol ağı, parça yükleme ve silme, belirlenimcilik, zeminler, yürüyüş, kırılabilir nesneler ve hava. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
+- `tests/check.gd` ve `tests/life.gd` birlikte 326 kontrol içerir. Yerleri sabit koordinatla değil, üretici sorgularıyla bulur: biyom dağılımı, yol ağı, parça yükleme ve silme, belirlenimcilik, zeminler, yürüyüş, kırılabilir nesneler ve hava. Linux üzerinde Godot ile çalıştırıldı. Dokunma olayları yazılımla üretildi. Bu testler gerçek iPhone performansını ölçmez.
 
 ## Performans
 

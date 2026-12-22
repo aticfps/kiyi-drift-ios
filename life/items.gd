@@ -1,0 +1,148 @@
+extends RefCounted
+# Everything that can be carried, and what it is good for. A stack is a small dictionary:
+# {"id","n"} and, where it matters, "wet" 0..1, "born" (day it was made or opened), "left"
+# (uses), "tint" (colour of a garment). Weights in kilograms.
+#
+# slot/cut/col: worn, and how life/figure.gd draws it. clo: warmth. wind, rain: 0..1 kept out.
+# kcal, litres: eaten or drunk. days: until it spoils at 15 degrees. risk: chance of illness.
+# burn: game hours a fire lives on it. kindle: catches from a spark.
+const DEF:={
+	"tee":{"name":"Tişört","kg":.2,"slot":"top","cut":"tee","col":"b8483c","clo":.14},
+	"shirt":{"name":"Gömlek","kg":.3,"slot":"top","cut":"shirt","col":"8a6a4a","clo":.24},
+	"sweater":{"name":"Yün kazak","kg":.6,"slot":"top","cut":"sweater","col":"6d5a4a","clo":.46},
+	"jacket":{"name":"Mont","kg":1.1,"slot":"coat","cut":"jacket","col":"4e6272","clo":.62,"wind":.7,"rain":.4},
+	"parka":{"name":"Kaban","kg":2.1,"slot":"coat","cut":"parka","col":"4d5b3a","clo":1.15,"wind":.9,"rain":.55},
+	"raincoat":{"name":"Yağmurluk","kg":.6,"slot":"coat","cut":"rain","col":"d9b52c","clo":.26,"wind":.9,"rain":.95},
+	"vest":{"name":"Yelek","kg":.5,"slot":"coat","cut":"vest","col":"7a4a2e","clo":.34,"wind":.4,"rain":.2},
+	"shorts":{"name":"Şort","kg":.25,"slot":"legs","cut":"shorts","col":"7a6a4a","clo":.08},
+	"jeans":{"name":"Kot pantolon","kg":.6,"slot":"legs","cut":"jeans","col":"4a6484","clo":.22},
+	"cargo":{"name":"Kargo pantolon","kg":.6,"slot":"legs","cut":"cargo","col":"5a5340","clo":.27},
+	"thermal":{"name":"Kışlık pantolon","kg":.9,"slot":"legs","cut":"thermal","col":"3a3f46","clo":.5,"wind":.5,"rain":.3},
+	"sneakers":{"name":"Spor ayakkabı","kg":.6,"slot":"feet","cut":"sneakers","col":"8d9599","clo":.04},
+	"boots":{"name":"Bot","kg":1.3,"slot":"feet","cut":"boots","col":"4a3527","clo":.12,"rain":.6},
+	"rubber":{"name":"Lastik çizme","kg":1.4,"slot":"feet","cut":"rubber","col":"2f4a3a","clo":.07,"rain":1.},
+	"cap":{"name":"Şapka","kg":.1,"slot":"hat","cut":"cap","col":"3f6f8a","clo":.03},
+	"beanie":{"name":"Bere","kg":.1,"slot":"hat","cut":"beanie","col":"8c2f2b","clo":.12},
+	"fur":{"name":"Kalpak","kg":.3,"slot":"hat","cut":"fur","col":"5b4636","clo":.2,"wind":.2},
+	"gloves":{"name":"Eldiven","kg":.1,"slot":"hands","cut":"gloves","col":"33302c","clo":.08},
+	"scarf":{"name":"Atkı","kg":.2,"slot":"neck","cut":"scarf","col":"b98a3d","clo":.11},
+	"satchel":{"name":"Omuz çantası","kg":.5,"slot":"back","cut":"satchel","col":"6b4a30","room":5.},
+	"bag":{"name":"Sırt çantası","kg":.8,"slot":"back","cut":"bag","col":"4b4a38","room":11.},
+	"pack":{"name":"Kamp çantası","kg":1.8,"slot":"back","cut":"pack","col":"6a4a2c","room":20.},
+	"beans":{"name":"Kuru fasulye konservesi","kg":.45,"kcal":430,"litres":.15,"tin":1},
+	"tuna":{"name":"Ton balığı","kg":.2,"kcal":260,"tin":1},
+	"compote":{"name":"Şeftali kompostosu","kg":.8,"kcal":320,"litres":.5,"tin":1},
+	"biscuits":{"name":"Bisküvi","kg":.2,"kcal":480,"litres":-.05},
+	"chocolate":{"name":"Çikolata","kg":.1,"kcal":530},
+	"apricot":{"name":"Kuru kayısı","kg":.25,"kcal":420},
+	"honey":{"name":"Bal","kg":.45,"kcal":900},
+	"bread":{"name":"Ekmek","kg":.35,"kcal":850,"days":3.5},
+	"cheese":{"name":"Peynir","kg":.25,"kcal":520,"days":5.},
+	"apple":{"name":"Elma","kg":.15,"kcal":85,"litres":.1,"days":9.},
+	"walnut":{"name":"Ceviz","kg":.12,"kcal":240},
+	"chestnut":{"name":"Kestane","kg":.15,"kcal":230,"days":14.},
+	"berries":{"name":"Böğürtlen","kg":.15,"kcal":75,"litres":.12,"days":1.6},
+	"rosehip":{"name":"Kuşburnu","kg":.15,"kcal":140,"litres":.05,"days":12.},
+	"mushroom":{"name":"Mantar","kg":.2,"kcal":60,"days":1.8,"risk":.3,"bad":.9},
+	"bottle":{"name":"Su şişesi","kg":.05,"holds":1.},
+	"dirty_water":{"name":"Dere suyu","kg":1.05,"litres":1.,"risk":.16,"bad":.45,"empties":"bottle"},
+	"clean_water":{"name":"Temiz su","kg":1.05,"litres":1.,"empties":"bottle"},
+	"tea":{"name":"Sıcak çay","kg":1.05,"litres":1.,"kcal":40,"hot":1,"empties":"bottle"},
+	"grilled":{"name":"Közlenmiş mantar","kg":.15,"kcal":90,"days":1.5,"risk":.04,"bad":.5},
+	"roasted":{"name":"Közlenmiş kestane","kg":.12,"kcal":260,"days":4.},
+	"tea_bag":{"name":"Çay","kg":.05},
+	"soda":{"name":"Gazoz","kg":.35,"kcal":140,"litres":.33},
+	"bandage":{"name":"Sargı bezi","kg":.04},
+	"rag":{"name":"Bez parçası","kg":.05,"kindle":1,"burn":.15},
+	"cologne":{"name":"Kolonya","kg":.25,"uses":6,"kindle":1},
+	"antibiotic":{"name":"Antibiyotik","kg":.02,"uses":6},
+	"painkiller":{"name":"Ağrı kesici","kg":.02,"uses":8},
+	"syrup":{"name":"Öksürük şurubu","kg":.2,"uses":5},
+	"charcoal":{"name":"Aktif kömür","kg":.02,"uses":4},
+	"lighter":{"name":"Çakmak","kg":.03,"uses":40},
+	"matches":{"name":"Kibrit","kg":.02,"uses":18},
+	"paper":{"name":"Gazete","kg":.15,"kindle":1,"burn":.2},
+	"grass":{"name":"Kuru ot","kg":.05,"kindle":1,"burn":.1},
+	"stick":{"name":"Dal","kg":.45,"burn":.55},
+	"pot":{"name":"Tencere","kg":.9},
+	"blanket":{"name":"Battaniye","kg":1.4,"clo":1.1},
+	"flashlight":{"name":"El feneri","kg":.25},
+}
+const SLOTS:=["hat","neck","top","coat","legs","feet","hands","back"]
+# Pockets, without any bag.
+const POCKETS:=6.
+
+static func make(id:String,n:=1,extra:={})->Dictionary:
+	var out={"id":id,"n":n}
+	if DEF[id].has("uses"):out.left=DEF[id].uses
+	out.merge(extra,true)
+	return out
+
+static func label(item:Dictionary,today:=0.)->String:
+	var d=DEF[item.id]
+	var text=d.name
+	match rot(item,today):
+		1:text+=" (bayat)"
+		2:text+=" (bozuk)"
+	if item.get("wet",0.)>.6:text+=" (sırılsıklam)"
+	elif item.get("wet",0.)>.2:text+=" (ıslak)"
+	if item.n>1:text+=" x%d"%item.n
+	if item.has("left"):text+="  %d"%item.left
+	if item.has("full"):text+="  %.1f L"%item.full
+	return text
+
+# 0 good, 1 stale, 2 rotten.
+static func rot(item:Dictionary,today:float)->int:
+	var days=DEF[item.id].get("days",0.)
+	if days<=0. or not item.has("born"):return 0
+	var age=(today-item.born)/days
+	return 0 if age<.65 else (1 if age<1. else 2)
+
+static func weight(bag:Array)->float:
+	var kg=0.
+	for i in bag:kg+=(.05+i.full) if i.has("full") else DEF[i.id].kg*i.n
+	return kg
+
+static func count(bag:Array,id:String)->int:
+	var n=0
+	for i in bag:
+		if i.id==id:n+=i.n
+	return n
+
+# Things of one kind lie together unless their state differs.
+static func put(bag:Array,item:Dictionary):
+	for i in bag:
+		if i.id!=item.id or i.has("left") or i.has("full") or DEF[i.id].has("slot"):continue
+		if absf(i.get("born",0.)-item.get("born",0.))>.5:continue
+		i.n+=item.n
+		return
+	bag.append(item)
+
+static func take(bag:Array,id:String,n:=1)->bool:
+	if count(bag,id)<n:return false
+	for k in range(bag.size()-1,-1,-1):
+		if bag[k].id!=id:continue
+		var t=mini(n,bag[k].n)
+		bag[k].n-=t
+		n-=t
+		if bag[k].n<=0:bag.remove_at(k)
+		if n<=0:break
+	return true
+
+# One use of something that has several. The empty thing is gone.
+static func use(bag:Array,id:String)->bool:
+	for k in bag.size():
+		if bag[k].id!=id:continue
+		if not bag[k].has("left"):return take(bag,id)
+		bag[k].left-=1
+		if bag[k].left<=0:bag.remove_at(k)
+		return true
+	return false
+
+# What the figure wears, from what the person wears.
+static func outfit(worn:Dictionary)->Dictionary:
+	var out={}
+	for slot in worn:
+		var d=DEF[worn[slot].id]
+		out[slot]={"cut":d.cut,"col":Color(worn[slot].get("tint",d.col))}
+	return out

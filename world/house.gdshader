@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 #include "res://world/light.gdshaderinc"
+#include "res://world/peek.gdshaderinc"
 // Wall damage from up to ten hits. Each triangle moves rigidly by the pull of
 // the hits near its centre (CUSTOM0.xyz). Wall panels hit hard enough collapse
 // to a point and leave a hole, as settlement.gd used to do on the CPU.
@@ -47,6 +48,7 @@ float grain(vec2 cell){
 	return fract((v.x+v.y)*v.z);
 }
 void fragment(){
+	if(!IN_SHADOW_PASS && opened(pos,FRAGCOORD.xy,.9))discard;
 	vec3 col=paint;
 	float finish=UV2.y;
 	float fade=1.-smoothstep(.105,.34,length(fwidth(UV)));

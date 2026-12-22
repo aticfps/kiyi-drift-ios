@@ -11,7 +11,12 @@ const BANK={
 	"report_b":preload("res://art/report_b.ogg"),
 	"distant":preload("res://art/distant_shot.ogg"),
 	"step0":preload("res://art/step0.ogg"),
-	"step1":preload("res://art/step1.ogg")
+	"step1":preload("res://art/step1.ogg"),
+	"cough":preload("res://art/cough.ogg"),
+	"gulp":preload("res://art/gulp.ogg"),
+	"match":preload("res://art/match.ogg"),
+	"bite":preload("res://art/bite.ogg"),
+	"rustle":preload("res://art/rustle.ogg")
 }
 var voices=[]
 var pending=[]

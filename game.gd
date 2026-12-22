@@ -45,11 +45,13 @@ var rainfall
 var thunder
 var veil=ColorRect.new()
 var gull
+var crackle
 var call_timer=.8
 var fx=preload("res://drive/effects.gd").new()
 var shake=0.
 var parts=[]
 var lights=preload("res://drive/lights.gd").new()
+var life=preload("res://life/life.gd").new()
 var meter=preload("res://drive/meter.gd").new()
 
 func player(sample,vol):
@@ -100,6 +102,8 @@ func _ready():
 	add_child(fx)
 	add_child(walker)
 	walker.setup(self)
+	add_child(life)
+	life.setup(self)
 	var grade=CanvasLayer.new()
 	grade.layer=0
 	add_child(grade)
@@ -122,6 +126,7 @@ func _ready():
 	sea=player(preload("res://art/field_145213.ogg"),-35)
 	rainfall=player(preload("res://art/field_rain.ogg"),-80)
 	thunder=player(preload("res://art/field_thunder.ogg"),0)
+	crackle=player(preload("res://art/fire_loop.ogg"),-80)
 	wind=player(preload("res://art/field_wind.ogg"),-60)
 	distant=player(preload("res://art/field_bird.ogg"),0)
 	gull=player(preload("res://art/field_gulls.ogg"),0)
@@ -140,10 +145,10 @@ func _ready():
 		var layer=CanvasLayer.new()
 		add_child(layer)
 		hud=preload("res://drive/touch.gd").new()
+		hud.game=self
 		layer.add_child(hud)
 		hud.action.connect(on_action)
 		hud.music=sound
-		hud.game=self
 		pixel_style=config.get_value("driver","pixel",true)
 		read_world()
 		climate.jump(kept_time)
@@ -213,6 +218,10 @@ func warm_up():
 	speck.put(tiny,scene.settlement.intact)
 	speck.put(tiny,dust.ruts,false)
 	dust.warm(tiny)
+	life.warm(aim)
+	walker.show()
+	walker.hero.body.position=aim
+	walker.hero.body.scale=Vector3.ONE*.001
 	# Graphics drivers prepare each material per kind of target, and driving in pixel view
 	# draws without antialiasing at another size. Show that for a few covered frames.
 	var cover=CanvasLayer.new()
@@ -228,6 +237,9 @@ func warm_up():
 	for i in 3:await get_tree().process_frame
 	tiny.queue_free()
 	cover.queue_free()
+	walker.hero.body.scale=Vector3.ONE
+	if not walker.active:walker.hide()
+	life.cool()
 	if hud.mode=="home":veil.hide()
 	pixel.visible=pixel_style and hud.mode!="home"
 	fit_resolution()
@@ -236,8 +248,44 @@ func place_car(spot:Array):
 	sim.reset(spot[0],Vector2.UP.angle_to(spot[1]))
 	scene.update(spot[0],70.)
 
+# Where the person is, on foot or at the wheel.
+func here()->Vector2:
+	if life.on:return life.here()
+	return walker.hero.p if walker.active else sim.p
+
+func has_lamp()->bool:
+	return not life.on or life.has("flashlight")
+
+# Survival: on foot, without a car, with its own date and its own fallen trees.
+func start_life(fresh:bool):
+	fx.reset()
+	thunder.stop()
+	shake=0.
+	for part in parts:
+		part[0].hide()
+		part[2]=0.
+	scene.settlement.restore(scene)
+	dust.clear()
+	hud.reset_input()
+	var p=life.enter(fresh)
+	set_date(life.time)
+	scene.windfall.use(life.felled)
+	weather.reset(climate)
+	sim.pack.clear()
+	sim.reset(p,0.)
+	scene.update(p,70.)
+	car.hide()
+	walker.start(self,p)
+	walker.dusted=0.
+	life.dress()
+	walker.hero.body.visible=life.home.is_empty()
+	if life.body.asleep:life.body.asleep=false
+	view_on_foot(0.,true)
+	life.save()
+
 func restart(beach=false):
 	walker.exit()
+	car.show()
 	camera.rotation=Vector3(deg_to_rad(-53.),0.,0.)
 	fx.reset()
 	scene.settlement.restore(scene)
@@ -379,9 +427,9 @@ func _physics_process(dt):
 
 # What a severe storm breaks near the player, with its noise.
 func storm_damage(dt:float):
-	var eye=walker.hero.p if walker.active else sim.p
-	var keep=[sim.p]
-	if walker.active:keep.append(eye)
+	var eye=here()
+	# A survivor out in the storm is not spared, and hears it crack first.
+	var keep=[] if life.on else [sim.p,eye]
 	for e in scene.windfall.tick(dt,climate,weather.shove,eye,keep):
 		var near=1.-smoothstep(6.,58.,eye.distance_to(e[1]))
 		match e[0]:
@@ -391,7 +439,8 @@ func storm_damage(dt:float):
 				fx.play_sound("wood",.1+.55*near,.44)
 				fx.play_sound("panel",.05+.4*near*near,.42)
 				shake=maxf(shake,.1*near*near)
-				if not walker.active:crushed(e[1],e[3])
+				if life.on:life.struck(e[1],e[3])
+				elif not walker.active:crushed(e[1],e[3])
 
 # A trunk that comes down on the car. It cannot be aimed there, only driven under.
 func crushed(from:Vector2,to:Vector2):
@@ -418,10 +467,13 @@ func _process(dt):
 	if paused:meter.pause()
 	else:meter.frame()
 	place_camera()
-	var near=1.-smoothstep(2.,43.,L.dist(sim.p))
+	var near=1.-smoothstep(2.,43.,L.dist(here()))
+	# Walls keep some of it out.
+	var muffled=.4 if life.hidden() else 1.
+	crackle.volume_db=linear_to_db(maxf(.00001,life.fire_near()*.8*muffled))
 	rainfall.stream_paused=weather.rain<.005
-	rainfall.volume_db=linear_to_db(.00001+.49*weather.rain)
-	wind.volume_db=linear_to_db(.00001+minf(1.1,.29*weather.gust+.59*maxf(smoothstep(12.,55.,aim.y),smoothstep(6.,-6.,climate.air_at(felt_chill)))))
+	rainfall.volume_db=linear_to_db(.00001+.49*weather.rain*muffled)
+	wind.volume_db=linear_to_db(.00001+muffled*minf(1.1,.29*weather.gust+.59*maxf(smoothstep(12.,55.,aim.y),smoothstep(6.,-6.,climate.air_at(felt_chill)))))
 	wind.pitch_scale=1.+.16*minf(1.,weather.shove.length())
 	sea.volume_db=linear_to_db(maxf(.00001,.66*near))
 	gull.volume_db=linear_to_db(maxf(.00001,.62*near))
@@ -431,6 +483,9 @@ func _process(dt):
 		var birdsound=gull if randf()<.50 else distant
 		if DisplayServer.get_name()!="headless":birdsound.play()
 		call_timer=randf_range(23.,38.)
+	if not paused:
+		walker.draw(dt,self)
+		life.draw(dt)
 	if not paused:paint()
 	if not paused:scene.collect()
 	if paused or walker.active:
@@ -479,6 +534,7 @@ func set_date(t:float):
 # Skip ahead from the pause screen, or to the next season's fourth day, or to just before
 # the next severe storm. The weather there is the weather that would have come anyway.
 func skip(what:String):
+	if life.on:return
 	var t=climate.time
 	match what:
 		"later":t+=.25
@@ -502,8 +558,8 @@ func feel(where:Vector2):
 
 # The clock and the weather feed the tyre model, so they advance with physics.
 func advance(dt):
-	climate.advance(dt)
-	if not snow_start:kept_time=climate.time
+	climate.advance(dt*life.haste)
+	if not snow_start and not life.on:kept_time=climate.time
 	var where=Vector2(aim.x,aim.z)
 	feel(where)
 	weather.follow(where,camera.size)
@@ -654,13 +710,21 @@ func paint():
 		m.set_shader_parameter("fall",climate.fall)
 		m.set_shader_parameter("spring",climate.spring)
 		m.set_shader_parameter("snow_depth",climate.depth)
+	# Crowns, walls and roofs between the walker and the camera open up around him.
+	var seek=Vector4.ZERO
+	if walker.active and not life.hidden():
+		var chest=L.xyz(walker.hero.p,1.)
+		seek=Vector4(chest.x,chest.y,chest.z,1.9)
+	for m in [scene.mat,scene.settlement.intact]+scene.settlement.damaged:
+		m.set_shader_parameter("seek",seek)
+		m.set_shader_parameter("toward",camera.basis.z)
 	# The driver knows where the car is: its body keeps a hint of light of its own.
 	var hint=.42 if paused and not home else .1
 	car.panels.material.set_shader_parameter("daylight",sun.max(Vector3(.86,.93,1.1)*hint))
 	car.panels.material.set_shader_parameter("lens",lights.lens)
 
 func lit():
-	return [scene.mat,scene.coast,car.panels.material,scene.settlement.intact]+scene.settlement.damaged
+	return [scene.mat,scene.coast,car.panels.material,scene.settlement.intact,walker.figure.material]+scene.settlement.damaged+life.lit()
 
 func inspect_car():
 	camera.size=8.2
@@ -686,7 +750,16 @@ func on_action(what:String):
 			if can_walk():change_seat(false)
 		"board":
 			if walker.active and walker.can_board():change_seat(true)
+		"life","life_new":
+			snow_start=false
+			paused=false
+			hud.mode="foot"
+			start_life(what=="life_new")
+			scene.drop_stock.call_deferred()
 		"home":
+			life.leave()
+			hud.waiting=life.waiting()
+			hud.sure=false
 			snow_start=false
 			paused=true
 			hud.mode="home"
@@ -701,6 +774,7 @@ func on_action(what:String):
 			paused=true
 			hud.mode="pause"
 			if not walker.active:inspect_car()
+			life.save()
 			save_prefs()
 		"play":
 			camera.size=22.+sim.v.length()*.116
@@ -712,6 +786,7 @@ func on_action(what:String):
 				hud.mode="foot"
 				view_on_foot(0.,true)
 		"free","snow":
+			life.leave()
 			snow_start=what=="snow"
 			paused=false
 			hud.mode="drive"
@@ -730,7 +805,7 @@ func on_action(what:String):
 			hud.music=sound
 			save_prefs()
 	pixel.visible=pixel_style and hud.mode!="home"
-	pixel.material.set_shader_parameter("lines",234. if walker.active else 307.)
+	pixel.material.set_shader_parameter("lines",300. if walker.active else 307.)
 	fit_resolution()
 	pixel.material.set_shader_parameter("hurt",0.)
 	sky(0.)
@@ -768,23 +843,26 @@ func shutdown():
 	fx.reset()
 	paused=true
 	engine_audio.stop()
-	for stream in [sea,wind,distant,gull,rainfall,thunder]:
+	for stream in [sea,wind,distant,gull,rainfall,thunder,crackle]:
 		if is_instance_valid(stream):stream.stop()
 	await get_tree().create_timer(.12).timeout
 	get_tree().quit()
 
 func _exit_tree():
 	scene.shutdown()
-	if hud!=null:save_prefs()
+	if hud!=null:
+		life.save()
+		save_prefs()
 	if is_instance_valid(engine_audio):engine_audio.stop()
-	for s in [sea,wind,distant,gull,rainfall,thunder]:
+	for s in [sea,wind,distant,gull,rainfall,thunder,crackle]:
 		if is_instance_valid(s):s.stop()
 
+const FOOT_VIEW:=11.6
 func view_on_foot(dt,instant=false):
-	var target=L.xyz(walker.hero.p,.81)
+	var target=L.xyz(here(),.81)
 	aim=target if instant else aim.lerp(target,1.-exp(-dt*8.))
 	camera.rotation=Vector3(deg_to_rad(-44.),walker.YAW,0.)
-	camera.size=13.2
+	camera.size=FOOT_VIEW
 	camera.position=aim+camera.basis.z*53.
 	if instant:jump_camera()
 
@@ -792,8 +870,16 @@ func step_on_foot(dt):
 	var move=hud.stick
 	var keys=Input.get_vector("ui_left","ui_right","ui_up","ui_down")
 	keys+=Vector2(float(Input.is_key_pressed(KEY_D))-float(Input.is_key_pressed(KEY_A)),float(Input.is_key_pressed(KEY_S))-float(Input.is_key_pressed(KEY_W)))
-	if keys.length()>.01:move=keys
-	walker.step(dt,self,move)
+	var quick=hud.sprint
+	if keys.length()>.01:
+		move=keys.limit_length(1.)
+		quick=not Input.is_key_pressed(KEY_SHIFT)
+	walker.weather(dt,self)
+	if life.on:life.step(dt,move,quick)
+	else:
+		walker.step(dt,self,move,quick)
+		walker.shrug_off(self)
+	birds.tick(dt,walker.hero.p)
 	view_on_foot(dt)
 	hud.queue_redraw()
 

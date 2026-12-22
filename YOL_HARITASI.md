@@ -30,7 +30,7 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 - Şiddetli fırtına: önce belirtisi görülür, sonra vurur. Görüş kapanır, araba ve yaya savrulur, ağaç ve direk devrilir, yol kapanabilir.
 - Biten iş: bir yıl hızlandırılmış oynatıldığında yazın kar sıfır, kışın her bölgede kar görülür. Saat ve mevsim kaydedilir.
 
-### 2. Karakter ve beden  ← sıradaki
+### 2. Karakter ve beden  ✔ bitti (22 Aralık 2026, telefonda henüz denenmedi)
 
 - Gerçekçi oranlı insan modeli; yürüme, koşma, yorulma, üşüme ve yaralı duruşu.
 - Beden ısısı, ıslaklık ve kıyafet. Üşüyen karakter yavaşlar, elleri titrer; aşırı sıcakta su kaybeder.
@@ -39,7 +39,7 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 - Kayıt sistemi: karakter, eşyalar ve dünyada değişen her şey.
 - Biten iş: kışın gece dışarıda kıyafetsiz kalan karakter hastalanır, ateş ve kuru kıyafetle toparlanır.
 
-### 3. İlk gün
+### 3. İlk gün  ← sıradaki
 
 - Arabasız ve eşyasız, ormanda başlanır.
 - Ağaç kesme, taş ve dal toplama, çanta, ağırlık.
@@ -102,5 +102,5 @@ Soğuk, hastalık, av, tarım ve zombi gecesi buna bağlı. O yüzden ilk sırad
 ## Açık kararlar
 
 - ~~Gün ve mevsim uzunluğu.~~ Karar: 60 dakika ve 8 gün.
-- Ölünce ne olur. Öneri: Zomboid gibi karakter gider, dünya ve yaptıkların kalır.
+- Ölünce ne olur. Önerilen hâli yapıldı, oyuncu onaylamadı: karakter gider, cesedi, eşyaları, dünya ve yapılanlar kalır; ertesi sabah başka ormanda yeni biri uyanır.
 - "Gerçekçi" görünüm. Öneri: piksel tarz kalır; oranlar, ayrıntı ve hareket gerçekçi olur. Tarz tümden değişirse önceki çizimlerin çoğu yeniden yapılır.

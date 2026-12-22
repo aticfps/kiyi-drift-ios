@@ -83,11 +83,14 @@ func car(x,z,paint,kind="",angle=0.):
 		for s in [-1,1]:box(-.35,1.64,s*.46,2.88,.06,.14,RED)
 		for i in 7:box(1.7+cos(i)*.23,1.08,sin(i)*.28,.26,.26,.25,RED if i%2 else IVORY)
 	b.place(k,Vector3.ZERO,Basis(Vector3.UP,-angle),Vector3(x,0,z))
+	chunk.places.append(["car",p+Vector2(x,z).rotated(yaw),flank(p+Vector2(x,z).rotated(yaw),yaw+angle,Vector2(a,.95))])
 	for i in 5:
 		var t=(a-.78)*(i-2)*.5
 		hit(x+cos(angle)*t,z+sin(angle)*t,.91)
 
 func tent(x,z,color,fallen=false):
+	var at=p+Vector2(x,z).rotated(yaw)
+	chunk.places.append(["tent",at,[Vector3(at.x,at.y,1.2)]])
 	for dx in [-1.6,1.6]:
 		var h=.42 if fallen and dx>0 else 2.28
 		for dz in [-1.15,1.15]:

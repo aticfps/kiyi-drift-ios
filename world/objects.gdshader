@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 #include "res://world/light.gdshaderinc"
+#include "res://world/peek.gdshaderinc"
 // UV.x tags the surface (see world/flora.gd): 1 leaves, 2 needles, 3 rock, 4 grass, 5 street
 // objects, 6 lawns, weeds and hedges.
 // UV.y is a random value per object.
@@ -14,11 +15,13 @@ void vertex(){
 		float sway=.75+.36*sin(phase)+.22*sin(phase*1.81);
 		VERTEX.x+=breeze.y*sway*(UV.x==1.?.147:.067);
 	}
-	pack=snow_at(UV2.x);
+	// Plants drawn many at a time carry the cold of their place themselves.
+	pack=snow_at(UV2.x<0.?INSTANCE_CUSTOM.x:UV2.x);
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	up_normal=normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz);
 }
 void fragment(){
+	if(!IN_SHADOW_PASS && opened(pos,FRAGCOORD.xy,UV.x==1.||UV.x==2.?-1.7:.9))discard;
 	vec3 c=COLOR.rgb;
 	float kind=UV.x;
 	if(kind>.5){

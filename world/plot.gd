@@ -34,3 +34,12 @@ func hit(x,z,r):
 
 func box(x,y,z,w,h,d,color,rot=Basis.IDENTITY):
 	b.box(Vector3(x,y,z),Vector3(w,h,d),color,rot)
+
+# The sides of a vehicle as three discs, for who stands beside it.
+static func flank(at:Vector2,angle:float,half:Vector2)->Array:
+	var out=[]
+	var dir=Vector2.from_angle(angle)
+	for k in [-1.,0.,1.]:
+		var q=at+dir*k*maxf(0.,half.x-half.y)
+		out.append(Vector3(q.x,q.y,half.y))
+	return out

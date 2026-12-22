@@ -1,0 +1,361 @@
+extends RefCounted
+# How a person moves: fills the joint angles of life/figure.gd from what the body is doing.
+# Walking and running follow measured hip, knee and ankle angles over one stride.
+const F=preload("res://life/figure.gd")
+# Degrees at every tenth of a stride, from heel strike. Forward is positive.
+const WALK:=[[30.,25.,14.,3.,-6.,-11.,-4.,14.,28.,33.],[5.,17.,15.,8.,5.,11.,35.,60.,50.,18.],[0.,-4.,4.,8.,11.,8.,-15.,-10.,0.,2.]]
+const RUN:=[[36.,30.,14.,0.,-12.,-6.,14.,38.,50.,46.],[16.,36.,38.,25.,18.,44.,84.,100.,84.,40.],[4.,16.,22.,6.,-20.,-20.,-8.,0.,3.,5.]]
+
+# What the body is doing, set by whoever moves it.
+var speed:=0.
+# Strides since the start; whole numbers are a left heel on the ground.
+var stride:=0.
+# "", "kneel", "sit", "lie", "fall": what the legs do instead of standing.
+var stance:=""
+# 0..1 each: out of breath, weary, hugging itself, shivering, wading through deep snow.
+var winded:=0.
+var weary:=0.
+var cold:=0.
+var shiver:=0.
+var wade:=0.
+# Something held out in the right hand: a lamp or a torch.
+var holding:=0.
+# Warming the hands at a fire while sitting.
+var warming:=0.
+# A bad leg: -1 the left one, 1 the right one; and a bad arm.
+var limp:=0.
+var sling:=0.
+# "eat", "drink", "cough", "sick", "work": a gesture and the seconds it has left.
+var gesture:=""
+var left:=0.
+var clock:=0.
+
+var figure
+# How far each stance and gesture has taken over.
+var weight={"kneel":0.,"sit":0.,"lie":0.,"fall":0.,"winded":0.,"hold":0.,"hug":0.,"act":0.,"warm":0.}
+var last_gesture:=""
+
+func _init(to):
+	figure=to
+
+static func along(table:Array,x:float)->float:
+	var p=fposmod(x,1.)*10.
+	var i=int(p)
+	var t=p-i
+	var a=table[(i+9)%10]
+	var b=table[i%10]
+	var c=table[(i+1)%10]
+	var d=table[(i+2)%10]
+	return deg_to_rad(b+.5*t*(c-a+t*(2.*a-5.*b+4.*c-d+t*(3.*(b-c)+d-a))))
+
+# Metres covered by one stride (two steps) at this speed.
+static func stride_length(v:float)->float:
+	return lerpf(.55+.62*v,1.05+.44*v,smoothstep(2.6,3.4,v))
+
+func act(what:String,seconds:float):
+	gesture=what
+	left=seconds
+
+# Straight to the new stance, without the movement between.
+func snap():
+	for k in weight:weight[k]=target(k)
+
+func target(k:String)->float:
+	match k:
+		"kneel","sit","lie","fall":return 1. if stance==k else 0.
+		"winded":return winded if stance=="" and speed<.1 else 0.
+		"hold":return holding if stance in ["","kneel","sit"] else 0.
+		"hug":return cold if stance in ["","sit"] else 0.
+		"act":return 1. if left>0. else 0.
+		"warm":return warming if stance=="sit" else 0.
+	return 0.
+
+func tick(dt:float):
+	clock+=dt
+	left=maxf(0.,left-dt)
+	if gesture!="":last_gesture=gesture
+	if left<=0.:gesture=""
+	for k in weight:
+		weight[k]=lerpf(weight[k],target(k),1.-exp(-dt*(9. if k=="act" else (3.2 if k in ["lie","sit"] else 6.))))
+	var q=F.stand()
+	var floor_lift=-1.
+	if speed>.05:
+		walk(q)
+		var run=smoothstep(2.7,3.7,speed)
+		if run>0.:floor_lift=lerpf(-1.,-.062-.042*cos(TAU*2.*(stride-.15)),run)
+	else:idle(q)
+	bear(q)
+	for k in ["kneel","sit","lie","fall"]:
+		if weight[k]>.002:blend(q,call(k),weight[k])
+	hands(q)
+	figure.settle(q,floor_lift)
+
+static func blend(q:PackedFloat32Array,to:PackedFloat32Array,w:float):
+	for i in F.COUNT:q[i]=lerpf(q[i],to[i],w)
+
+func walk(q):
+	var run=smoothstep(2.7,3.7,speed)
+	var size=lerpf(clampf(speed/1.95,.42,1.12),clampf(speed/4.6,.8,1.1),run)
+	for side in 2:
+		var bad=limp*(-1. if side==0 else 1.)>.1
+		var x=fposmod(stride+side*.5,1.)
+		# A bad leg carries the weight as briefly as it can, and stays stiff.
+		if bad:x=pow(x,lerpf(1.,.72,absf(limp)))
+		var angles=[]
+		for j in 3:angles.append(lerpf(along(WALK[j],x),along(RUN[j],x),run)*size)
+		if bad:
+			angles[0]*=lerpf(1.,.55,absf(limp))
+			angles[1]=lerpf(angles[1],.12,.7*absf(limp))
+		if wade>0.:
+			var swing=smoothstep(.52,.72,x)*(1.-smoothstep(.84,.98,x))
+			angles[0]+=.55*wade*swing
+			angles[1]+=.75*wade*swing
+		var k=F.STEP_L+side*4
+		q[k]=angles[0]
+		q[k+2]=angles[1]
+		q[k+3]=angles[2]
+		q[k+1]=.015
+	var beat=cos(TAU*stride)
+	var arm=lerpf(deg_to_rad(21.)*size,deg_to_rad(42.),run)
+	q[F.SWING_L]=-arm*beat+lerpf(-.03,.1,run)
+	q[F.SWING_R]=arm*beat+lerpf(-.03,.1,run)
+	q[F.ELBOW_L]=lerpf(.3-.14*beat,1.55-.2*beat,run)
+	q[F.ELBOW_R]=lerpf(.3+.14*beat,1.55+.2*beat,run)
+	q[F.IN_L]=lerpf(.12,.42,run)
+	q[F.IN_R]=lerpf(.12,.42,run)
+	q[F.OUT_L]=lerpf(.08,.16,run)
+	q[F.OUT_R]=lerpf(.08,.16,run)
+	q[F.YAW]=-lerpf(.09,.13,run)*beat*size
+	q[F.TWIST]=lerpf(.17,.3,run)*beat*size
+	q[F.LOOK]=-lerpf(.08,.17,run)*beat*size
+	q[F.ROLL]=.045*sin(TAU*stride)*size
+	q[F.LEAN]=-.035*sin(TAU*stride)*size
+	q[F.PITCH]=-lerpf(.03,.1,run)-.12*wade
+	q[F.BEND]=-lerpf(.03,.13,run)
+	q[F.NOD]=lerpf(.04,.16,run)
+	if limp!=0.:
+		# The trunk falls over the bad leg while it stands on it.
+		var x=fposmod(stride+(0. if limp<0. else .5),1.)
+		var on=1.-smoothstep(.25,.5,x)
+		q[F.LEAN]+=-.2*limp*on
+		q[F.BEND]-=.14*absf(limp)*on
+		q[F.NOD]-=.05*absf(limp)
+
+func idle(q):
+	var breath=sin(clock*1.55)
+	q[F.BEND]=-.02+.012*breath
+	q[F.SHRUG]=.004*breath
+	var shift=sin(clock*.31)+.4*sin(clock*.83+1.)
+	q[F.ROLL]=.022*shift
+	q[F.LEAN]=-.03*shift
+	q[F.STEP_L]=.04
+	q[F.STEP_R]=-.03
+	q[F.WIDE_L]=.05
+	q[F.WIDE_R]=.05
+	q[F.KNEE_L]=.07+.04*maxf(0.,shift)
+	q[F.KNEE_R]=.07+.04*maxf(0.,-shift)
+	q[F.LOOK]=.42*smoothstep(.2,.8,sin(clock*.23))-.42*smoothstep(.3,.85,sin(clock*.17+2.))
+	q[F.TILT]=.03*sin(clock*.4)
+	q[F.SWING_L]=.05+.015*breath
+	q[F.SWING_R]=.02+.015*breath
+	flat(q)
+	if weight.winded>.002:
+		var gasp=sin(clock*4.1)
+		var w=F.stand()
+		w[F.PITCH]=-.28
+		w[F.BEND]=-.62+.05*gasp
+		w[F.NOD]=.12+.05*gasp
+		w[F.SHRUG]=.02+.014*gasp
+		for side in 2:
+			w[F.STEP_L+side*4]=.62
+			w[F.KNEE_L+side*4]=.5
+			w[F.WIDE_L+side*4]=.16
+			w[F.SWING_L+side*4]=1.12
+			w[F.ELBOW_L+side*4]=.22
+			w[F.OUT_L+side*4]=.12
+			w[F.IN_L+side*4]=.1
+		flat(w)
+		blend(q,w,weight.winded)
+
+# Soles flat on the ground whatever the legs do.
+static func flat(q):
+	for side in 2:
+		var k=F.STEP_L+side*4
+		q[k+3]=clampf(q[k+2]-q[k]-q[F.PITCH],-.7,.75)
+
+# Weariness bows the back and the head; cold pulls the shoulders up.
+func bear(q):
+	q[F.BEND]-=.17*weary
+	q[F.NOD]-=.24*weary
+	q[F.SWING_L]*=1.-.45*weary
+	q[F.SWING_R]*=1.-.45*weary
+	var c=weight.hug
+	if c<.002:return
+	q[F.SHRUG]+=.034*c
+	q[F.BEND]-=.13*c
+	q[F.NOD]-=.16*c
+	q[F.LOOK]*=1.-.7*c
+	var moving=.08*cos(TAU*stride) if speed>.05 else 0.
+	for side in 2:
+		var k=F.SWING_L+side*4
+		q[k]=lerpf(q[k],(.62 if side==0 else .5)+moving,c)
+		q[k+1]=lerpf(q[k+1],.04,c)
+		q[k+2]=lerpf(q[k+2],1.12 if side==0 else 1.02,c)
+		q[k+3]=lerpf(q[k+3],1.72 if side==0 else 1.9,c)
+
+func kneel()->PackedFloat32Array:
+	var q=F.stand()
+	var work=sin(clock*5.2)
+	q[F.PITCH]=-.2
+	q[F.BEND]=-.52
+	q[F.NOD]=.1
+	q[F.STEP_L]=1.72
+	q[F.KNEE_L]=1.98
+	q[F.STEP_R]=.38
+	q[F.KNEE_R]=1.95
+	q[F.WIDE_L]=.16
+	q[F.WIDE_R]=.12
+	q[F.ANKLE_L]=.46
+	q[F.ANKLE_R]=-.35
+	q[F.SWING_L]=1.08+.1*work
+	q[F.SWING_R]=1.12-.12*work
+	q[F.ELBOW_L]=.35-.12*work
+	q[F.ELBOW_R]=.38+.14*work
+	q[F.IN_L]=.45
+	q[F.IN_R]=.45
+	return q
+
+func sit()->PackedFloat32Array:
+	var q=F.stand()
+	var breath=sin(clock*1.4)
+	q[F.PITCH]=.2
+	q[F.BEND]=-.52+.012*breath
+	q[F.NOD]=-.05
+	for side in 2:
+		var k=F.STEP_L+side*4
+		q[k]=1.95
+		q[k+1]=.18
+		q[k+2]=1.86
+		q[k+3]=.08
+		var a=F.SWING_L+side*4
+		q[a]=.98
+		q[a+1]=.12
+		q[a+2]=.62
+		q[a+3]=.85+.06*side
+	var w=weight.warm
+	if w>.002:
+		for side in 2:
+			var a=F.SWING_L+side*4
+			q[a]=lerpf(q[a],1.3+.05*sin(clock*2.3+side*2.),w)
+			q[a+2]=lerpf(q[a+2],.2,w)
+			q[a+3]=lerpf(q[a+3],.42+.06*sin(clock*1.9+side),w)
+	return q
+
+# Asleep on one side, more curled up when it is cold.
+func lie()->PackedFloat32Array:
+	var q=F.stand()
+	var curl=.45+.55*cold
+	q[F.ROLL]=PI*.5
+	q[F.BEND]=-.12-.3*curl+.018*sin(clock*1.05)
+	q[F.NOD]=-.25*curl
+	q[F.TILT]=.12
+	q[F.STEP_L]=.55+.95*curl
+	q[F.KNEE_L]=.9+.9*curl
+	q[F.STEP_R]=.3+.9*curl
+	q[F.KNEE_R]=.7+1.*curl
+	q[F.ANKLE_L]=-.3
+	q[F.ANKLE_R]=-.3
+	q[F.SWING_L]=.8+.3*curl
+	q[F.SWING_R]=.9+.3*curl
+	q[F.ELBOW_L]=1.5+.5*curl
+	q[F.ELBOW_R]=1.8+.3*curl
+	q[F.IN_L]=.5
+	q[F.IN_R]=.35
+	return q
+
+# Face down where it dropped.
+func fall()->PackedFloat32Array:
+	var q=F.stand()
+	q[F.PITCH]=-PI*.5+.05
+	q[F.BEND]=.06
+	q[F.NOD]=.2
+	q[F.LOOK]=.9
+	q[F.STEP_L]=-.05
+	q[F.STEP_R]=.42
+	q[F.KNEE_R]=.75
+	q[F.WIDE_L]=.18
+	q[F.WIDE_R]=.3
+	q[F.ANKLE_L]=-.7
+	q[F.ANKLE_R]=-.6
+	q[F.SWING_L]=2.2
+	q[F.OUT_L]=.55
+	q[F.ELBOW_L]=1.1
+	q[F.SWING_R]=.3
+	q[F.OUT_R]=.7
+	q[F.ELBOW_R]=.5
+	return q
+
+# Arms last: what they hold, a sling, a gesture, and shivering on top of everything.
+func hands(q):
+	var up=weight.lie+weight.fall<.3
+	if weight.hold>.002 and up:
+		var w=weight.hold
+		q[F.SWING_R]=lerpf(q[F.SWING_R],.42+.04*sin(TAU*stride),w)
+		q[F.ELBOW_R]=lerpf(q[F.ELBOW_R],1.12,w)
+		q[F.IN_R]=lerpf(q[F.IN_R],.16,w)
+		q[F.OUT_R]=lerpf(q[F.OUT_R],.1,w)
+	if sling>.002 and up:
+		q[F.SWING_L]=lerpf(q[F.SWING_L],.3,sling)
+		q[F.ELBOW_L]=lerpf(q[F.ELBOW_L],1.75,sling)
+		q[F.IN_L]=lerpf(q[F.IN_L],1.05,sling)
+	var w=weight.act
+	if w>.002 and up:
+		var t=clock
+		match last_gesture:
+			"drink":
+				q[F.SWING_R]=lerpf(q[F.SWING_R],1.02,w)
+				q[F.ELBOW_R]=lerpf(q[F.ELBOW_R],2.2,w)
+				q[F.IN_R]=lerpf(q[F.IN_R],.62,w)
+				q[F.NOD]=lerpf(q[F.NOD],.3+.03*sin(t*5.),w)
+			"eat":
+				var bite=.5+.5*sin(t*3.4)
+				q[F.SWING_R]=lerpf(q[F.SWING_R],lerpf(.62,.98,bite),w)
+				q[F.ELBOW_R]=lerpf(q[F.ELBOW_R],lerpf(1.6,2.25,bite),w)
+				q[F.IN_R]=lerpf(q[F.IN_R],.6,w)
+				q[F.NOD]=lerpf(q[F.NOD],-.12+.04*sin(t*9.),w)
+			"work":
+				var stir=sin(t*6.2)
+				q[F.BEND]-=.16*w
+				q[F.NOD]=lerpf(q[F.NOD],-.3,w)
+				for side in 2:
+					var a=F.SWING_L+side*4
+					q[a]=lerpf(q[a],.92+.13*stir*(1. if side==0 else -1.),w)
+					q[a+2]=lerpf(q[a+2],.42,w)
+					q[a+3]=lerpf(q[a+3],1.02-.14*stir*(1. if side==0 else -1.),w)
+			"cough":
+				var burst=maxf(0.,sin(t*13.))
+				q[F.BEND]-=(.26+.12*burst)*w
+				q[F.NOD]-=(.14+.1*burst)*w
+				q[F.SWING_L]=lerpf(q[F.SWING_L],.95,w)
+				q[F.ELBOW_L]=lerpf(q[F.ELBOW_L],2.25,w)
+				q[F.IN_L]=lerpf(q[F.IN_L],.66,w)
+			"sick":
+				var heave=maxf(0.,sin(t*4.4))
+				q[F.PITCH]-=.32*w
+				q[F.BEND]-=(.55+.14*heave)*w
+				q[F.NOD]-=(.1+.18*heave)*w
+				for side in 2:
+					q[F.STEP_L+side*4]+=.5*w
+					q[F.KNEE_L+side*4]+=.42*w
+					q[F.SWING_L+side*4]=lerpf(q[F.SWING_L+side*4],.75,w)
+					q[F.ELBOW_L+side*4]=lerpf(q[F.ELBOW_L+side*4],1.5,w)
+					q[F.IN_L+side*4]=lerpf(q[F.IN_L+side*4],.9,w)
+				flat(q)
+	if shiver>.01:
+		var s=shiver*(.6+.4*sin(clock*1.7))
+		var a=sin(clock*61.)*.024*s
+		q[F.BEND]+=a*.6
+		q[F.NOD]+=sin(clock*67.+1.)*.026*s
+		q[F.SWING_L]+=sin(clock*73.)*.045*s
+		q[F.SWING_R]+=sin(clock*69.+2.)*.045*s
+		q[F.ROLL]+=a*.3

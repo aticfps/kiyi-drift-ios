@@ -1,0 +1,979 @@
+extends Node3D
+# Survival: one person, what they carry, and a world that remembers what was done to it.
+# game.gd runs it in place of the plain walk; life/screen.gd shows it and takes the taps.
+const L=preload("res://world/land.gd")
+const Items=preload("res://life/items.gd")
+const Body=preload("res://life/body.gd")
+const Loot=preload("res://life/loot.gd")
+const Forage=preload("res://life/forage.gd")
+const Figure=preload("res://life/figure.gd")
+const Motion=preload("res://life/motion.gd")
+const Batch=preload("res://world/batch.gd")
+# Real seconds in a game hour.
+const HOUR:=150.
+# Morning of the first day of summer.
+const START:=.36
+# Deep in the woods, at least 600 m from any road or town. tests/check.gd keeps them honest.
+const SPOTS:=[Vector2(-2516,1726),Vector2(-5535,5623),Vector2(-4490,933),Vector2(-3326,-3459),Vector2(2358,-2266),
+	Vector2(3976,-1286),Vector2(3692,5545),Vector2(-6430,3647),Vector2(-4319,2204),Vector2(2291,-1359),
+	Vector2(-6749,-129),Vector2(-3461,-6636),Vector2(-924,5517),Vector2(-6160,4280),Vector2(2940,-931)]
+# How fast time runs while resting and asleep.
+const REST_PACE:=14.
+const SLEEP_PACE:=70.
+const SAVE_EVERY:=60.
+const VERSION:=1
+
+var game
+var on:=false
+# Empty: nothing is written (checks).
+var file:=""
+var fires=preload("res://life/fires.gd").new()
+var forage=Forage.new()
+var body=Body.new()
+var bag=[]
+var time:=START
+var began:=START
+var lives:=0
+# Place -> {"things": what is left there, "open": the door is}.
+var searched={}
+# Put down on the ground: {"p","things","day"} and for a dead person "who" (outfit), "turn".
+var piles=[]
+var felled={}
+var at:=Vector2.ZERO
+# Inside something: {"kind","p","at"}, "at" being where to step out.
+var home={}
+# What is being done: {"do","text","secs","left","arg"}.
+var doing={}
+var resting:=false
+var fainted:=false
+# Why it ended, and the seconds since.
+var over:=""
+var since:=0.
+var haste:=1.
+# What can be done here, best first.
+var offers=[]
+var notes=[]
+var dice=RandomNumberGenerator.new()
+# Shelter around: crowns overhead, a wall against the wind.
+var canopy:=0.
+var lee:=0.
+var owed:=0.
+var look:=0.
+var sense:=0.
+var unsaved:=0.
+var stumble:=0.
+var heaps={}
+
+func setup(to):
+	game=to
+	add_child(fires)
+	fires.setup(game)
+	add_child(forage)
+	forage.setup(game)
+	dice.randomize()
+	if DisplayServer.get_name()!="headless":file="user://life.save"
+
+# Shown once, too small to see, while the menu covers it: see game.warm_up().
+func warm(aim:Vector3):
+	fires.start(Vector2(aim.x,aim.z),1.)
+	fires.nodes[0].scale=Vector3.ONE*.001
+	forage.show()
+	for m in forage.plants+forage.fruits:
+		if m==null:continue
+		m.set_instance_transform(0,Transform3D(Basis().scaled(Vector3.ONE*.001),aim))
+		m.visible_instance_count=1
+
+func cool():
+	if on:return
+	fires.clear()
+	forage.hide()
+
+# How loud the nearest fire is, 0..1.
+func fire_near()->float:
+	if not on:return 0.
+	var k=fires.nearest(here(),16.,true)
+	return 0. if k<0 else clampf(fires.list[k].heat,.2,1.)*(1.-smoothstep(1.5,16.,fires.list[k].p.distance_to(here())))
+
+func hidden()->bool:
+	return on and not home.is_empty()
+
+func has(id:String)->bool:
+	return Items.count(bag,id)>0
+
+func say(text:String,seconds:=4.):
+	for n in notes:
+		if n[0]==text:
+			n[1]=seconds
+			return
+	notes.append([text,seconds])
+	if notes.size()>4:notes.pop_front()
+
+# --- Beginning and end ------------------------------------------------------------------
+
+# fresh: someone new, in the same world. Returns where they stand.
+func enter(fresh:bool)->Vector2:
+	var saved={}
+	doing={}
+	resting=false
+	fainted=false
+	haste=1.
+	notes.clear()
+	if not on:
+		blank()
+		saved=read()
+	on=true
+	if not saved.is_empty():unpack(saved)
+	if fresh or lives==0 or over!="":create()
+	since=0.
+	owed=0.
+	unsaved=0.
+	forage.show()
+	forage.seen=Vector2(1e9,1e9)
+	redraw_heaps()
+	return at
+
+# A world nobody has been in yet.
+func blank():
+	time=START
+	lives=0
+	over=""
+	fires.clear()
+	forage.taken={}
+	searched={}
+	piles=[]
+	felled={}
+	home={}
+
+func leave():
+	if not on:return
+	save()
+	on=false
+	haste=1.
+	home={}
+	fires.clear()
+	forage.hide()
+	for h in heaps.values():h.queue_free()
+	heaps.clear()
+
+func create():
+	if lives>0:
+		if over=="":bury()
+		# The world goes on without them; the next one wakes some morning.
+		time=ceilf(time)+START
+	lives+=1
+	over=""
+	home={}
+	began=time
+	body=Body.new(dice.randi())
+	bag=[Items.make("matches")]
+	var mean=game.climate.mean_air(time)
+	var wear=["tee","jeans","sneakers"]
+	if mean<5.:wear=["sweater","parka","thermal","boots","beanie","gloves"]
+	elif mean<14.:wear=["shirt","jacket","jeans","boots"]
+	for id in wear:body.worn[Items.DEF[id].slot]=Items.make(id)
+	at=SPOTS[dice.randi()%SPOTS.size()]
+	say("Ormanda uyandın. Çevrende yol yok, ev yok.",7.)
+	say("Dal ve kuru ot topla, akşam olmadan ateşini yak.",10.)
+
+# What a person leaves behind: the body and all it had.
+func bury():
+	var things=bag.duplicate()
+	for slot in body.worn:things.append(body.worn[slot])
+	piles.append({"p":at,"things":things,"day":snappedf(time,.001),"who":Items.outfit(body.worn),"turn":game.walker.heading})
+	bag=[]
+
+func die(cause:String):
+	if over!="":return
+	over=cause
+	since=0.
+	doing={}
+	resting=false
+	haste=1.
+	if not home.is_empty():step_out()
+	at=game.walker.hero.p
+	game.walker.motion.stance="fall"
+	bury()
+	save()
+
+# How long this one has lasted.
+func lasted()->String:
+	var hours=int((time-began)*24.)
+	return "%d gün %d saat"%[hours/24,hours%24] if hours>=24 else "%d saat"%hours
+
+# --- Saving -----------------------------------------------------------------------------
+
+func pack()->Dictionary:
+	forage.prune()
+	return {"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"home":home,"body":body.pack(),"bag":bag,
+		"fires":fires.list,"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled}
+
+func unpack(from:Dictionary):
+	time=from.time
+	began=from.began
+	lives=from.lives
+	over=from.over
+	at=from.at
+	home=from.get("home",{})
+	body=Body.new()
+	body.unpack(from.body)
+	bag=from.bag
+	fires.load_from(from.fires)
+	forage.taken=from.taken
+	searched=from.searched
+	piles=from.piles
+	felled=from.felled
+
+# Written beside the old file first, so a crash leaves one of them whole.
+func save():
+	unsaved=0.
+	if not on or file=="":return
+	if over=="":at=game.walker.hero.p if home.is_empty() else home.at
+	var f=FileAccess.open(file+".new",FileAccess.WRITE)
+	if f==null:return
+	# Its own checksum first: a file cut short is then never taken for a life.
+	var data=var_to_bytes(pack())
+	f.store_buffer(digest(data))
+	f.store_buffer(data)
+	f.close()
+	var dir=DirAccess.open(file.get_base_dir())
+	if dir==null:return
+	if dir.file_exists(file.get_file()):dir.rename(file.get_file(),file.get_file()+".old")
+	dir.rename(file.get_file()+".new",file.get_file())
+
+static func digest(data:PackedByteArray)->PackedByteArray:
+	var h=HashingContext.new()
+	h.start(HashingContext.HASH_SHA256)
+	h.update(data)
+	return h.finish()
+
+func read()->Dictionary:
+	if file=="":return {}
+	for name in [file,file+".old"]:
+		if not FileAccess.file_exists(name):continue
+		var raw=FileAccess.get_file_as_bytes(name)
+		if raw.size()<40 or digest(raw.slice(32))!=raw.slice(0,32):continue
+		var data=bytes_to_var(raw.slice(32))
+		if data is Dictionary and data.get("version",0)==VERSION and data.has_all(["time","began","lives","over","at","body","bag","fires","taken","searched","piles","felled"]):return data
+	return {}
+
+# For the menu: "" without a living character, else how long it has lasted.
+func waiting()->String:
+	var saved=read()
+	if saved.is_empty() or saved.over!="":return ""
+	return "%s %d. gün"%[game.climate.SEASONS[game.climate.season_of(saved.time)],int(fmod(fposmod(saved.time,32.),8.))+1]
+
+# --- What is around ---------------------------------------------------------------------
+
+func here()->Vector2:
+	return game.walker.hero.p if home.is_empty() else home.p
+
+func around()->Dictionary:
+	var c=game.climate
+	var w=game.weather
+	var e=Body.calm()
+	e.air=c.air_at(game.felt_chill)
+	e.wind=clampf(.1+.22*absf(w.wind.x)+.5*w.gust+.45*w.shove.length(),0.,1.6)*(1.-.45*canopy)*(1.-.5*lee)
+	e.rain=w.rain*(1.-.4*canopy)
+	e.snow=w.snowfall*(1.-.3*canopy)
+	e.sun=clampf(c.sun*1.5,0.,1.)*(1.-.9*c.cloud)*(1.-.75*canopy)
+	e.fire=fires.warmth(here())
+	# Nobody sits closer than is pleasant, unless there are clothes to dry.
+	if body.asleep or resting:e.fire=minf(e.fire,maxf(0.,28.-7.*body.warmth()-e.air)+12.*body.wetness())
+	if not home.is_empty():
+		var room=ROOM.get(home.kind,ROOM.house)
+		e.shelter=room[0]
+		e.air=lerpf(e.air,c.mean_air(c.time)-(game.felt_chill-c.MIDDLE)/c.DEGREE+3.,room[1])
+		e.sun=0.
+	if body.asleep and has("blanket"):e.cover=Items.DEF.blanket.clo
+	return e
+
+# Shelter, how little it follows the weather, how good a bed it is.
+const ROOM:={"house":[1.,.75,.9],"car":[.92,.2,.4],"tent":[.8,.15,.5]}
+
+func bed()->float:
+	if not home.is_empty():return ROOM.get(home.kind,ROOM.house)[2]
+	return (.3 if has("blanket") else 0.)+(.15 if fires.warmth(here())>4. else 0.)
+
+func watts()->float:
+	if body.asleep:return Body.ASLEEP
+	if not doing.is_empty():return 170. if doing.do in ["eat","drink","wear","off","wrap","clean","wash","dose"] else 230.
+	if resting:return Body.REST
+	var v=game.walker.going
+	if v<.2:return Body.STAND
+	var effort=lerpf(Body.STAND,290.,minf(1.,v/2.3)) if v<2.9 else 820.*minf(1.1,v/5.2)
+	return effort*(1.+.5*game.walker.sunk+.35*load_share())
+
+func room()->float:
+	var back=body.worn.get("back")
+	return Items.POCKETS+(Items.DEF[back.id].room if back!=null else 0.)
+
+# 0 when light, 1 at what can just be carried.
+func load_share()->float:
+	return clampf((Items.weight(bag)/room()-.55)/.6,0.,1.)
+
+func fits(item:Dictionary)->bool:
+	return Items.weight(bag)+Items.weight([item])<=room()*1.2
+
+func gain(item:Dictionary)->bool:
+	if not fits(item):
+		say("Çantan dolu")
+		return false
+	Items.put(bag,item)
+	return true
+
+# Crowns overhead and walls to the side, looked at once a second.
+func look_around():
+	var p=here()
+	canopy=0.
+	lee=0.
+	var c=game.climate
+	var k=Vector2i(floori(p.x/64.),floori(p.y/64.))
+	for dx in range(-1,2):
+		for dy in range(-1,2):
+			var entry=game.scene.chunks.get(k+Vector2i(dx,dy))
+			if entry==null or game.scene.distance_to(k+Vector2i(dx,dy),p)>6.:continue
+			for t in entry.trees:
+				var d=t[0].distance_squared_to(p)
+				if d>16.:continue
+				var cover=(1. if t[5]==0 else (1.-.85*c.bare if t[5]==1 else .05))*(1.-smoothstep(1.5,4.,sqrt(d)))
+				canopy=maxf(canopy,cover)
+			for q in entry.places:
+				if q[0]=="bin":continue
+				for disc in q[2]:
+					if Vector2(disc.x,disc.y).distance_to(p)<disc.z+2.2:lee=1.
+
+static func key_of(place:Array)->Vector2i:
+	return Vector2i(roundi(place[1].x*2.),roundi(place[1].y*2.))
+
+func place_at_hand(p:Vector2,reach:=1.05)->Array:
+	var best=[]
+	for k in game.scene.chunks:
+		if game.scene.distance_to(k,p)>14.:continue
+		for q in game.scene.chunks[k].places:
+			if q[1].distance_squared_to(p)>420.:continue
+			for disc in q[2]:
+				var d=Vector2(disc.x,disc.y).distance_to(p)-disc.z
+				if d<reach:
+					reach=d
+					best=q
+	return best
+
+func pile_at_hand(p:Vector2)->int:
+	var best=-1
+	var reach=1.5
+	for k in piles.size():
+		var d=piles[k].p.distance_to(p)
+		if d<reach and not piles[k].things.is_empty():
+			reach=d
+			best=k
+	return best
+
+# "" when there is none in reach, else "fresh", "salt" or "ice".
+func water_at_hand(p:Vector2)->String:
+	if L.dist(p)>1.5:return ""
+	if L.salty(p):return "salt"
+	return "ice" if game.felt_chill>game.climate.ice else "fresh"
+
+# --- What can be done here --------------------------------------------------------------
+
+func offer(what:String,text:String,name:="",arg=null)->Dictionary:
+	return {"do":what,"text":text,"name":name,"arg":arg}
+
+func find_offers()->Array:
+	var out=[]
+	if over!="" or body.asleep:return out
+	if not home.is_empty():
+		out.append(offer("out","ÇIK",Loot.of(home.kind_of)[0]))
+		var kept=searched.get(home.key)
+		if kept!=null and not kept.things.is_empty():out.append(offer("look","BAK","%d eşya"%kept.things.size(),kept.things))
+		return out
+	var p=game.walker.hero.p
+	var f=forage.at_hand(p)
+	if not f.is_empty():
+		if f[0]==Forage.SPRING:
+			out.append(offer("drink","İÇ","Pınar","spring"))
+			if has("bottle") or Items.count(bag,"dirty_water")>0:out.append(offer("fill","DOLDUR","Şişe","spring"))
+		else:out.append(offer("pick","TOPLA",Forage.WHAT[f[0]].name,f))
+	var hearth=fires.nearest(p,1.9)
+	if hearth>=0:
+		var fire=fires.list[hearth]
+		if has("stick"):out.append(offer("feed","ODUN AT","%d dal"%Items.count(bag,"stick"),hearth))
+		if not fire.lit and fire.wood>.05 and has_spark():out.append(offer("relight","YAK","Sönmüş ateş",hearth))
+		if fire.lit:out.append(offer("rest","ISIN","Ateş başı"))
+	var heap=pile_at_hand(p)
+	if heap>=0:out.append(offer("look","BAK","Ceset" if piles[heap].has("who") else "Yerdekiler",piles[heap].things))
+	var place=place_at_hand(p)
+	if not place.is_empty():
+		var kind=Loot.of(place[0])
+		var state=searched.get(key_of(place))
+		if state==null:
+			if Loot.locked(place[0],place[1]):out.append(offer("force","ZORLA",kind[0]+" kilitli",place))
+			else:out.append(offer("search","ARA",kind[0],place))
+		else:
+			if not state.things.is_empty():out.append(offer("look","BAK",kind[0],state.things))
+			if place[0]!="bin" and place[0]!="boat":out.append(offer("in","GİR",kind[0],place))
+	match water_at_hand(p):
+		"fresh":
+			out.append(offer("drink","İÇ","Su bulanık","lake"))
+			if has("bottle"):out.append(offer("fill","DOLDUR","Şişe","lake"))
+		"ice":out.append(offer("drink","BUZU KIR","Donmuş su","ice"))
+	return out
+
+func has_spark()->bool:
+	return has("lighter") or has("matches")
+
+func kindling()->String:
+	for id in ["grass","paper","rag"]:
+		if has(id):return id
+	return ""
+
+func water_to_boil()->bool:
+	return has("dirty_water") or (has("bottle") and game.climate.snow_over(game.felt_chill)>3.)
+
+# Everything that can be made, with what it needs: [name, have it].
+func crafts()->Array:
+	var by_fire=fires.nearest(here(),2.2,true)>=0 and home.is_empty()
+	var pot=has("pot")
+	var out=[]
+	var add=func(what,text,needs,note):
+		var ok=true
+		for n in needs:ok=ok and n[1]
+		out.append({"do":what,"text":text,"needs":needs,"note":note,"ok":ok})
+	add.call("fire","Ateş yak",[["Kibrit ya da çakmak",has_spark()],["Kuru ot, kâğıt ya da bez",kindling()!=""],["3 dal",Items.count(bag,"stick")>=3],["Açık yer",home.is_empty()]],"Isıtır, kurutur, geceyi aydınlatır")
+	add.call("rest","Dinlen",[],"Zaman hızlı akar, ateş başında kurursun")
+	add.call("sleep","Uyu",[["Uykun gelmiş olmalı",body.tired>.3]],"Üşüyen iyi uyuyamaz")
+	add.call("boil","Su kaynat",[["Yanan ateş",by_fire],["Tencere",pot],["Şişede dere suyu ya da kar",water_to_boil()]],"Kaynamış su hasta etmez")
+	add.call("tea","Çay demle",[["Yanan ateş",by_fire],["Tencere",pot],["Çay",has("tea_bag")],["Şişede su",has("dirty_water") or has("clean_water")]],"İçini ısıtır, soğuk algınlığına iyi gelir")
+	add.call("roast","Közle",[["Yanan ateş",by_fire],["Mantar ya da kestane",has("mushroom") or has("chestnut")]],"Pişmiş mantar çok daha güvenli")
+	add.call("dressing","Temiz sargı hazırla",[["Yanan ateş",by_fire],["Tencere",pot],["Şişede su",has("dirty_water") or has("clean_water")],["Bez parçası",has("rag")]],"Kaynatılmış bez yarayı kirletmez")
+	return out
+
+# Seconds and pose of each piece of work.
+const WORK:={"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
+	"search":[4.,""],"force":[5.,""],"boil":[10.,"kneel"],"tea":[9.,"kneel"],"roast":[7.,"kneel"],"dressing":[8.,"kneel"],
+	"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"wash":[3.,"kneel"],"clean":[2.4,""],"wrap":[3.6,""],"tear":[2.4,""]}
+
+# Starts something. Quick things happen at once.
+func start(what:String,arg=null,text:=""):
+	if over!="" or body.asleep:return
+	match what:
+		"out":
+			step_out()
+			return
+		"in":
+			step_in(arg)
+			return
+		"rest":
+			rest()
+			return
+		"sleep":
+			sleep()
+			return
+		"drop":
+			drop(arg)
+			return
+	stop()
+	var how=WORK[what]
+	var secs=how[0]
+	if what=="pick":secs=Forage.WHAT[arg[0]].secs
+	elif what in ["search","force"]:secs=Loot.of(arg[0])[1]*(1.3 if what=="force" else 1.)
+	elif what=="eat" and Items.DEF[arg.id].has("tin"):secs=6.
+	secs/=body.grip()
+	doing={"do":what,"arg":arg,"text":text,"secs":secs,"left":secs}
+	resting=false
+	if home.is_empty():game.walker.motion.stance=how[1]
+	var m=game.walker.motion
+	match what:
+		"eat","dose":m.act("eat",secs)
+		"sip":m.act("drink",secs)
+		"drink":game.fx.play_sound("gulp",.5)
+		"search","force","wear","off","clean","wrap","tear":m.act("work",secs)
+	if what=="force":game.fx.play_sound("wood",.35,.8)
+
+func stop():
+	if doing.is_empty() and not resting:return
+	doing={}
+	resting=false
+	game.walker.motion.stance=""
+	game.walker.motion.left=0.
+
+func remove(item:Dictionary):
+	for k in bag.size():
+		if is_same(bag[k],item):
+			bag[k].n-=1
+			if bag[k].n<=0:bag.remove_at(k)
+			return
+
+func finish():
+	var what=doing.do
+	var arg=doing.arg
+	stop()
+	match what:
+		"pick":
+			var w=Forage.WHAT[arg[0]]
+			var item=Items.make("chestnut" if arg[0]==Forage.NUTS and arg[6]%2 else w.item,w.n)
+			if Items.DEF[item.id].has("days"):item.born=snappedf(time,.01)
+			if not gain(item):return
+			forage.take(arg)
+			game.fx.play_sound("rustle",.35)
+			if w.has("thorn") and body.worn.get("hands")==null and dice.randf()<w.thorn:
+				body.hurt("arm_r" if dice.randf()<.5 else "arm_l","scratch",.3)
+				say("Diken elini çizdi")
+		"drink":
+			var litres=clampf(body.water+.3,.2,1.2)
+			body.water-=litres
+			if arg=="lake" and dice.randf()<.14:body.gut.append([dice.randf_range(1.5,4.),dice.randf_range(.3,.5)])
+			if arg=="ice":body.core-=.15
+			say("Su içtin")
+		"fill":
+			var full=0
+			while Items.take(bag,"bottle"):
+				bag.append({"id":"clean_water" if arg=="spring" else "dirty_water","n":1,"full":1.})
+				full+=1
+			for i in bag:
+				if arg=="spring" and i.id=="dirty_water":
+					i.id="clean_water"
+					i.full=1.
+					full+=1
+			if full>0:say("%d şişe doldu"%full)
+		"feed":
+			if arg<fires.list.size() and Items.take(bag,"stick"):
+				fires.list[arg].wood=minf(9.,fires.list[arg].wood+Items.DEF.stick.burn)
+				game.fx.play_sound("wood",.1,1.7)
+		"relight":light_fire(arg)
+		"fire":make_fire()
+		"force":
+			var place=arg
+			game.fx.play_sound("shards",.3,1.1)
+			var gloves=body.worn.get("hands")!=null
+			if dice.randf()<(.07 if gloves else .3):
+				body.hurt("arm_r","cut" if dice.randf()<.6 else "scratch",.35)
+				say("Cam elini kesti")
+			open_place(place)
+		"search":open_place(arg)
+		"boil":
+			var n=0
+			for i in bag:
+				if i.id=="dirty_water":
+					i.id="clean_water"
+					n+=1
+			while game.climate.snow_over(game.felt_chill)>3. and Items.take(bag,"bottle"):
+				bag.append({"id":"clean_water","n":1,"full":1.})
+				n+=1
+			say("%d şişe temiz su"%n)
+		"tea":
+			Items.take(bag,"tea_bag")
+			for i in bag:
+				if i.id in ["dirty_water","clean_water"]:
+					i.id="tea"
+					i.born=snappedf(time,.01)
+					break
+			say("Çay hazır")
+		"roast":
+			for pair in [["mushroom","grilled"],["chestnut","roasted"]]:
+				var n=Items.count(bag,pair[0])
+				if n>0 and Items.take(bag,pair[0],n):Items.put(bag,Items.make(pair[1],n,{"born":snappedf(time,.01)}))
+			say("Közde pişti")
+		"dressing":
+			var n=mini(4,Items.count(bag,"rag"))
+			Items.take(bag,"rag",n)
+			Items.put(bag,Items.make("bandage",n))
+			say("%d temiz sargı"%n)
+		"eat":
+			body.eat(arg,time)
+			remove(arg)
+			game.fx.play_sound("bite",.3)
+		"sip":sip(arg)
+		"wear":wear(arg)
+		"off":take_off(arg)
+		"dose":
+			if body.dose(arg.id):use_up(arg)
+		"wash":
+			var k=body.needy("wash")
+			if k>=0:
+				body.wash(k)
+				say("Yarayı yıkadın")
+				if water_at_hand(here())!="fresh" and not at_spring():
+					for i in bag:
+						if i.id=="clean_water":
+							i.full-=.3
+							break
+					empty_bottles()
+		"clean":
+			var k=body.needy("clean")
+			if k>=0:
+				body.disinfect(k)
+				use_up(find("cologne"))
+				say("Yandı ama temizlendi")
+		"wrap":
+			var k=body.needy("wrap")
+			if k>=0:
+				var clean=has("bandage")
+				if Items.take(bag,"bandage" if clean else "rag"):
+					body.wrap(k,clean)
+					say("Yarayı sardın" if clean else "Kirli bezle sardın, değiştirmen gerek")
+		"tear":
+			remove(arg)
+			Items.put(bag,Items.make("rag",3))
+			game.fx.play_sound("rustle",.4,.7)
+
+func find(id:String)->Dictionary:
+	for i in bag:
+		if i.id==id:return i
+	return {}
+
+func use_up(item:Dictionary):
+	if item.is_empty():return
+	item.left=item.get("left",1)-1
+	if item.left<=0:remove(item)
+
+func at_spring()->bool:
+	var f=forage.at_hand(here())
+	return not f.is_empty() and f[0]==Forage.SPRING
+
+func sip(item:Dictionary):
+	var full=item.get("full",1.)
+	var litres=minf(full,maxf(.1,body.water+.3))
+	var d=Items.DEF[item.id]
+	if d.get("risk",0.)>0. and dice.randf()<d.risk*litres:body.gut.append([dice.randf_range(1.5,4.),dice.randf_range(.3,.5)])
+	body.water-=litres
+	body.food-=d.get("kcal",0.)*litres
+	if d.has("hot") and time-item.get("born",-9.)<.09:
+		body.cures.hot=3.5
+		body.core=minf(body.NORMAL+body.fever,body.core+.35)
+	item.full=snappedf(full-litres,.001)
+	empty_bottles()
+
+func empty_bottles():
+	for i in bag:
+		if i.has("full") and i.full<.04:
+			i.id="bottle"
+			i.erase("full")
+			i.erase("born")
+	# Empty ones lie together again.
+	var n=Items.count(bag,"bottle")
+	if n>1 and Items.take(bag,"bottle",n):Items.put(bag,Items.make("bottle",n))
+
+func wear(item:Dictionary):
+	var slot=Items.DEF[item.id].slot
+	var old=body.worn.get(slot)
+	for k in bag.size():
+		if is_same(bag[k],item):
+			bag.remove_at(k)
+			break
+	body.worn[slot]=item
+	if old!=null:bag.append(old)
+	dress()
+
+func take_off(slot:String):
+	var old=body.worn.get(slot)
+	if old==null:return
+	body.worn.erase(slot)
+	bag.append(old)
+	dress()
+
+func dress():
+	game.walker.wear(Items.outfit(body.worn))
+
+func drop(item:Dictionary):
+	var p=here() if home.is_empty() else home.at
+	var heap=-1
+	for k in piles.size():
+		if piles[k].p.distance_to(p)<1.6 and not piles[k].has("who"):heap=k
+	if heap<0:
+		piles.append({"p":p.snappedf(.01),"things":[],"day":snappedf(time,.01)})
+		heap=piles.size()-1
+	for k in bag.size():
+		if is_same(bag[k],item):
+			bag.remove_at(k)
+			break
+	Items.put(piles[heap].things,item)
+	redraw_heaps()
+
+# One thing, or as much of it as can be carried, out of a list into the bag.
+func take_from(list:Array,item:Dictionary)->bool:
+	var one=Items.DEF[item.id].kg
+	var spare=room()*1.2-Items.weight(bag)
+	var n=item.n
+	if item.n==1 or item.has("full"):
+		if not fits(item):
+			say("Çantan dolu")
+			return false
+	else:n=mini(item.n,floori(spare/maxf(.001,one)))
+	if n<=0:
+		say("Çantan dolu")
+		return false
+	if n<item.n:
+		item.n-=n
+		Items.put(bag,Items.make(item.id,n,{"born":item.born} if item.has("born") else {}))
+		return true
+	for k in list.size():
+		if is_same(list[k],item):
+			list.remove_at(k)
+			break
+	Items.put(bag,item)
+	for k in range(piles.size()-1,-1,-1):
+		if piles[k].things.is_empty() and not piles[k].has("who"):piles.remove_at(k)
+	redraw_heaps()
+	return true
+
+func open_place(place:Array):
+	var things=Loot.roll(place[0],place[1],time)
+	searched[key_of(place)]={"things":things,"day":snappedf(time,.01)}
+	if things.is_empty():say("Boş")
+	else:
+		offers=find_offers()
+		game.hud.life_screen.open_list(things,Loot.of(place[0])[0])
+	unsaved=SAVE_EVERY
+
+func step_in(place:Array):
+	stop()
+	var kind=place[0] if place[0] in ["car","tent"] else "house"
+	home={"kind":kind,"kind_of":place[0],"p":place[1],"at":game.walker.hero.p,"key":key_of(place)}
+	game.walker.hero.body.hide()
+	game.walker.velocity=Vector2.ZERO
+	game.fx.play_sound("panel",.12,.8)
+
+func step_out():
+	if home.is_empty():return
+	stop()
+	game.walker.hero.p=game.walker.safe(home.at)
+	home={}
+	game.walker.hero.body.show()
+	game.walker.pose()
+	game.walker.hero.body.reset_physics_interpolation()
+	game.fx.play_sound("panel",.12,.8)
+
+# --- Fire -------------------------------------------------------------------------------
+
+func strike()->bool:
+	for id in ["lighter","matches"]:
+		if Items.use(bag,id):
+			game.fx.play_sound("match",.5)
+			return true
+	return false
+
+# How likely it is to catch in this weather.
+func chance()->float:
+	var w=game.weather
+	return clampf(.97-.75*w.rain*(1.-.4*canopy)-.22*w.snowfall-.35*minf(1.,w.gust)*(1.-.5*lee)-.25*w.wetness,.05,.97)
+
+func make_fire():
+	var fuel=kindling()
+	if fuel=="" or Items.count(bag,"stick")<3 or not strike():return
+	if dice.randf()>chance():
+		if dice.randf()<.4:Items.take(bag,fuel)
+		say("Rüzgâr ve ıslaklık alevi söndürdü" if game.weather.rain+game.weather.snowfall+game.weather.gust>.3 else "Tutuşmadı, yeniden dene")
+		return
+	var p=game.walker.hero.p+game.walker.hero.aim*.95
+	if L.dist(p)<.8 or fires.nearest(p,1.4)>=0 or game.walker.inside(p,.3):
+		p=game.walker.safe(p+game.walker.hero.aim.orthogonal()*.8)
+	Items.take(bag,fuel)
+	Items.take(bag,"stick",3)
+	fires.start(p.snappedf(.01),3.*Items.DEF.stick.burn)
+	say("Ateş tuttu")
+	unsaved=SAVE_EVERY
+
+func light_fire(k:int):
+	if k>=fires.list.size() or not strike():return
+	if dice.randf()>chance()*(1.-.5*fires.list[k].damp):
+		say("Tutuşmadı, yeniden dene")
+		return
+	fires.list[k].lit=true
+	fires.list[k].heat=.3
+
+# --- Rest and sleep ---------------------------------------------------------------------
+
+func rest():
+	stop()
+	resting=true
+	if home.is_empty():
+		game.walker.motion.stance="sit"
+		var k=fires.nearest(here(),2.6)
+		if k>=0:game.walker.face((fires.list[k].p-here()).normalized())
+
+func sleep():
+	if body.tired<.3:
+		say("Uykun yok")
+		return
+	stop()
+	body.asleep=true
+	fainted=false
+	if home.is_empty():game.walker.motion.stance="lie"
+	unsaved=SAVE_EVERY
+
+func faint(why:String):
+	stop()
+	body.asleep=true
+	fainted=true
+	game.walker.motion.stance="fall"
+	say("Bayıldın" if why=="cold" else "Ayakta uyuyup yere yığıldın",7.)
+
+func wake(text:=""):
+	body.asleep=false
+	fainted=false
+	haste=1.
+	game.walker.motion.stance=""
+	say(text if text!="" else "Uyandın. Saat %s"%game.climate.clock(),6.)
+	unsaved=SAVE_EVERY
+
+func check_sleep():
+	if fainted:
+		if body.core>31.4 and body.tired<1.3:wake("Kendine geldin")
+		return
+	if body.tired<=.02:wake()
+	elif body.core<35. and body.cold>.5:wake("Üşüyerek uyandın")
+	elif game.climate.severe>.3 and home.is_empty():wake("Fırtına seni uyandırdı")
+	elif body.water>3.:wake("Susuzluktan uyandın")
+
+# --- Time -------------------------------------------------------------------------------
+
+func step(dt:float,stick:Vector2,quick:bool):
+	var walker=game.walker
+	var m=walker.motion
+	time=game.climate.time
+	for k in range(notes.size()-1,-1,-1):
+		notes[k][1]-=dt
+		if notes[k][1]<=0.:notes.remove_at(k)
+	if over!="":
+		since+=dt
+		walker.step(dt,game,Vector2.ZERO,false)
+		return
+	var goal=1.
+	if body.asleep:goal=SLEEP_PACE
+	elif resting:goal=REST_PACE
+	haste=move_toward(haste,goal,dt*45.) if goal>haste else goal
+	if stick.length()>.25 and not body.asleep and home.is_empty():stop()
+	var free=home.is_empty() and doing.is_empty() and not body.asleep and not resting and m.weight.lie+m.weight.sit<.4
+	var run=quick and not body.winded and body.breath>.02 and body.leg()<.55
+	var carried=load_share()
+	if home.is_empty():
+		walker.step(dt,game,stick if free else Vector2.ZERO,run,body.able()*(1.-.3*carried))
+		at=walker.hero.p
+	else:walker.going=0.
+	body.breathe(dt,walker.going>2.9,walker.going>.3,carried)
+	if not doing.is_empty():
+		doing.left-=dt
+		if doing.left<=0.:finish()
+	owed+=dt*haste
+	if owed>=.1 or haste>2.:
+		var h=owed/HOUR
+		owed=0.
+		live(h)
+	if over!="":return
+	look-=dt
+	if look<=0.:
+		look=1.
+		look_around()
+	sense-=dt
+	if sense<=0.:
+		sense=.12
+		forage.refresh(here())
+		offers=find_offers()
+		walker.extra.clear()
+		for f in fires.list:walker.extra.append(Vector3(f.p.x,f.p.y,.38))
+	unsaved+=dt
+	if unsaved>=SAVE_EVERY:save()
+	show_body(dt)
+
+func live(h:float):
+	var c=game.climate
+	fires.burn(h,game.weather.rain+.35*game.weather.snowfall,minf(1.,game.weather.gust))
+	if body.asleep:body.rest(h,bed())
+	for e in body.tick(h,around(),watts()):
+		match e[0]:
+			"die":
+				die(e[1])
+				return
+			"faint":faint(e[1])
+			"note":say(e[1])
+			"ill":say(ILL[e[1]],7.)
+			"well":say(WELL[e[1]],6.)
+			"cough":
+				if not body.asleep:game.walker.motion.act("cough",1.2)
+				game.fx.play_sound("cough",.25+.35*e[1],.97)
+			"sick":
+				if body.asleep and not fainted:wake("Miden bulanarak uyandın")
+				stop()
+				game.walker.motion.act("sick",3.4)
+				game.fx.play_sound("cough",.4,.72)
+				say("Kustun")
+	if body.asleep:check_sleep()
+	if c.severe>.3 and not body.asleep and home.is_empty():say("Fırtına: açıkta kalma",2.)
+
+const ILL:={"flu":"Burnun akıyor, boğazın ağrıyor: üşüttün","lungs":"Her nefes batıyor: zatürre oldun","poison":"Miden bulanıyor: yediğin ya da içtiğin dokundu","pus":"Yaran kızardı ve zonkluyor: iltihaplandı"}
+const WELL:={"flu":"Soğuk algınlığın geçti","lungs":"Zatürreyi atlattın","poison":"Miden düzeldi"}
+
+# A tree or pole came down here: [from, to].
+func struck(from:Vector2,to:Vector2):
+	if not on or over!="" or not home.is_empty():return
+	var p=game.walker.hero.p
+	if p.distance_to(Geometry2D.get_closest_point_to_segment(p,from,to))>.75:return
+	body.hurt("head" if dice.randf()<.3 else ("chest" if dice.randf()<.4 else "leg_l"),"deep",.4)
+	body.health-=.22
+	if body.asleep:wake()
+	say("Üstüne ağaç devrildi")
+
+const MARK:={"head":Vector3(.05,1.62,-.09),"chest":Vector3(.06,1.24,-.13),"arm_l":Vector3(-.21,1.26,-.03),"arm_r":Vector3(.21,1.26,-.03),"leg_l":Vector3(-.09,.7,-.08),"leg_r":Vector3(.09,.7,-.08)}
+func show_body(dt:float):
+	var m=game.walker.motion
+	m.cold=smoothstep(.35,.8,maxf(body.cold,smoothstep(36.2,34.6,body.core)))
+	m.shiver=body.shiver
+	m.winded=smoothstep(.45,.08,body.breath/maxf(.2,body.lung_room()))
+	m.weary=maxf(body.tired_out(),.8*smoothstep(1300.,2300.,body.food))
+	m.limp=body.limp()
+	m.sling=smoothstep(.45,.6,body.arm())
+	m.warming=1. if resting and fires.warmth(here())>3. else 0.
+	game.walker.soak=body.wetness()
+
+# Once per drawn frame.
+func draw(dt:float):
+	if not on:return
+	fires.draw(dt,game)
+	var marks=PackedVector4Array()
+	marks.resize(6)
+	for k in mini(6,body.wounds.size()):
+		var w=body.wounds[k]
+		var p=MARK[w.at]
+		marks[k]=Vector4(p.x,p.y,p.z,-.05 if w.band>0 else .02+.045*w.depth)
+	game.walker.figure.material.set_shader_parameter("marks",marks)
+
+# --- Heaps and the dead -----------------------------------------------------------------
+
+func redraw_heaps():
+	for k in heaps.keys():
+		var there=false
+		for q in piles:there=there or q.p==k
+		if there:continue
+		heaps[k].queue_free()
+		heaps.erase(k)
+	for q in piles:
+		if heaps.has(q.p):continue
+		var node=Node3D.new()
+		add_child(node)
+		node.position=L.xyz(q.p)
+		heaps[q.p]=node
+		if q.has("who"):
+			var f=Figure.new()
+			f.build(node,q.who)
+			node.rotation.y=q.get("turn",0.)
+			var m=Motion.new(f)
+			m.stance="fall"
+			m.snap()
+			m.tick(0.)
+			node.set_meta("figure",f)
+			continue
+		var b=Batch.new()
+		b.chill=L.cold(q.p)
+		b.tag=Vector2(5.,.2)
+		b.rod(Vector3(0,-.03,0),Vector3(0,.24,0),.3,Color("7a6242"),8,.17)
+		b.rod(Vector3(0,.22,0),Vector3(.02,.33,0),.07,Color("5d4a31"),6,.11)
+		b.box(Vector3(.33,.07,.12),Vector3(.24,.14,.18),Color("5a6350"),Basis(Vector3.UP,.5))
+		b.put(node,game.scene.mat)
+
+# Materials of the dead lit like everything else.
+func lit()->Array:
+	var out=[]
+	for h in heaps.values():
+		if h.has_meta("figure"):out.append(h.get_meta("figure").material)
+	return out

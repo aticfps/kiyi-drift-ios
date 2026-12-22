@@ -1,7 +1,9 @@
 // Lamps at night, shared by every lit shader. drive/lights.gd fills the uniforms.
 // Beams 0 and 1 are the left and right headlight, 2 is the walker's torch.
+// Glows from FIRES on are camp fires: they shine all round and throw shadows.
 const int BEAMS=3;
-const int GLOWS=4;
+const int GLOWS=6;
+const int FIRES=4;
 // How dark it is; at 0 (day) nothing here runs.
 uniform float dark=0.;
 // Lens position, strength.
@@ -11,7 +13,8 @@ uniform vec4 beam_to[BEAMS];
 // Rise of the beam per metre, height it still lights above that line.
 uniform vec4 beam_lift[BEAMS];
 uniform vec3 beam_tint[BEAMS];
-// Distance to the first thing in the way, per direction (columns) and beam (rows).
+// Distance to the first thing in the way, per direction (columns) and beam (rows). The
+// rows after the beams belong to the fires, once around from +X towards +Z.
 uniform sampler2D beam_stop : filter_nearest, repeat_disable;
 // Small lamps: position, strength / colour, radius / direction (0 shines all round).
 uniform vec4 glow_at[GLOWS];
@@ -26,6 +29,17 @@ float beam_clear(int i,float t,float ahead){
 	float near_edge=1.-smoothstep(.05,.45,ahead-texelFetch(beam_stop,ivec2(a,i),0).r);
 	float next_edge=1.-smoothstep(.05,.45,ahead-texelFetch(beam_stop,ivec2(b,i),0).r);
 	return mix(near_edge,next_edge,clamp(x-float(a),0.,1.));
+}
+
+float ring_clear(int row,vec2 rel,float len){
+	int n=textureSize(beam_stop,0).x;
+	float x=(atan(rel.y,rel.x)/TAU+.5)*float(n)-.5;
+	float at=floor(x);
+	int a=int(at+float(n))%n;
+	int b=(a+1)%n;
+	float near_edge=1.-smoothstep(.1,.7,len-texelFetch(beam_stop,ivec2(a,row),0).r);
+	float next_edge=1.-smoothstep(.1,.7,len-texelFetch(beam_stop,ivec2(b,row),0).r);
+	return mix(near_edge,next_edge,x-at);
 }
 
 // p and n in world space. flat_ground 1 for terrain: always reached by the lower beam.
@@ -65,6 +79,12 @@ vec3 beams(vec3 p,vec3 n,float flat_ground){
 		if(len>=glow_tint[i].w)continue;
 		float f=1.-len/glow_tint[i].w;
 		f*=f;
+		if(i>=FIRES){
+			// Low and wide: it lights the sides that face it, and the ground beyond.
+			f=f*1.25+.06*(1.-len/glow_tint[i].w);
+			f*=ring_clear(BEAMS+i-FIRES,rel.xz,length(rel.xz));
+			if(flat_ground<.5)f*=.35+.9*max(dot(n,-rel/max(len,.01)),0.);
+		}
 		if(glow_to[i].z>.5)f*=smoothstep(-.1,.55,dot(rel.xz,glow_to[i].xy)/max(len,.01));
 		sum+=glow_tint[i].rgb*(power*f);
 	}

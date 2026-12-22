@@ -1,58 +1,57 @@
 extends Node3D
 # On foot: the driver steps out once the car has nearly stopped, walks anywhere and
 # gets back in beside the car. Solids near the walker come from the streamed world.
+# life/figure.gd is the body, life/motion.gd moves it.
 const L=preload("res://world/land.gd")
-const B=preload("res://world/batch.gd")
+const Figure=preload("res://life/figure.gd")
+const Motion=preload("res://life/motion.gd")
 const YAW=-.55
+const WALK:=2.3
+const RUN:=5.25
+# What the driver of the free drive wears.
+const DRIVER:={"hat":{"cut":"cap","col":Color("24232a")},"top":{"cut":"shirt","col":Color("8a4b32")},
+	"coat":{"cut":"jacket","col":Color("f0a02c")},"legs":{"cut":"jeans","col":Color("3d5a78")},
+	"feet":{"cut":"boots","col":Color("4a3527")},"back":{"cut":"bag","col":Color("4b4a38")}}
 var active=false
 var gathered:=Vector2(1e9,1e9)
 var world_solids=[]
 var hero
+var figure=Figure.new()
+var motion=Motion.new(figure)
+var worn={}
 var car_pos:Vector2
 var car_axis:Vector2
+# False when there is no car to go back to.
+var has_car:=true
 var blocks=[]
-var walk_time=0.
+# Discs that come and go without the world: camp fires.
+var extra=[]
 var tread=0.
 var pace=1.
+# How deep the legs sink, 0..1, for the way they are lifted.
+var sunk=0.
 var foot=0
+var heading:=0.
+var velocity:=Vector2.ZERO
+# Real speed over the ground, a little behind, for the legs.
+var going:=0.
+# Wet clothes and snow on the shoulders, seen only; the body's own state is in life/.
+var soak:=0.
+var dusted:=0.
+var still:=0.
 
 func setup(game):
-	hero=body(self,game.scene.mat)
+	var root=Node3D.new()
+	add_child(root)
+	hero={"body":root,"p":Vector2.ZERO,"aim":Vector2.DOWN}
+	figure.build(root,DRIVER)
+	worn=DRIVER
 	hide()
 
-static func body(parent,mat)->Dictionary:
-	var root=Node3D.new()
-	parent.add_child(root)
-	var top=Node3D.new()
-	root.add_child(top)
-	var b=B.new()
-	var jacket=Color("f6a424")
-	var dark=Color("24232a")
-	var boots=Color("241f20")
-	var skin=Color("ce8856")
-	b.box(Vector3(0,.91,0),Vector3(.5,.61,.37),jacket)
-	b.box(Vector3(0,.68,0),Vector3(.53,.12,.405),boots)
-	b.box(Vector3(0,1.23,0),Vector3(.47,.14,.41),jacket*.69)
-	b.box(Vector3(0,1.491,-.045),Vector3(.407,.432,.412),skin)
-	b.box(Vector3(0,1.68,-.008),Vector3(.472,.196,.471),dark)
-	b.box(Vector3(0,1.54,.128),Vector3(.45,.195,.21),boots)
-	b.box(Vector3(0,1.535,-.255),Vector3(.417,.094,.056),Color("30353a"))
-	b.box(Vector3(0,1.633,-.267),Vector3(.43,.065,.21),dark)
-	b.box(Vector3(0,.974,.234),Vector3(.421,.49,.23),Color("474331"))
-	b.box(Vector3(0,1.077,.353),Vector3(.38,.165,.046),Color("776546"))
-	for s in [-1.,1.]:
-		b.box(Vector3(.3*s,.96,0),Vector3(.15,.55,.18),jacket*.88)
-		b.box(Vector3(.3*s,.62,0),Vector3(.13,.13,.13),skin)
-	b.put(top,mat)
-	var legs=[]
-	for s in [-1.,1.]:
-		b=B.new()
-		b.box(Vector3(0,-.283,0),Vector3(.197,.576,.238),Color("334c60"))
-		b.box(Vector3(0,-.555,-.044),Vector3(.207,.209,.31),boots)
-		var leg=b.put(root,mat)
-		leg.position=Vector3(.128*s,.66,0)
-		legs.append(leg)
-	return {"body":root,"top":top,"legs":legs,"p":Vector2.ZERO,"walk":0.,"aim":Vector2.DOWN}
+func wear(outfit:Dictionary):
+	if outfit==worn:return
+	worn=outfit.duplicate(true)
+	figure.dress(outfit)
 
 func exit():
 	active=false
@@ -60,8 +59,11 @@ func exit():
 
 func inside(p:Vector2,r:float,solids=blocks)->bool:
 	if L.drive_dist(p)<-.5:return true
-	var nearest=car_pos+car_axis*clampf((p-car_pos).dot(car_axis),-1.38,1.38)
-	if p.distance_squared_to(nearest)<(r+1.02)*(r+1.02):return true
+	if has_car:
+		var nearest=car_pos+car_axis*clampf((p-car_pos).dot(car_axis),-1.38,1.38)
+		if p.distance_squared_to(nearest)<(r+1.02)*(r+1.02):return true
+	for o in extra:
+		if p.distance_squared_to(Vector2(o.x,o.y))<(o.z+r)*(o.z+r):return true
 	for o in solids:
 		if p.distance_squared_to(Vector2(o.x,o.y))<(o.z+r)*(o.z+r):return true
 	return false
@@ -85,10 +87,12 @@ func gather(around:Vector2,version:=-1):
 	for o in (world.solids_near(around,30.) if world!=null else world_solids):
 		if absf(o.x-around.x)<30. and absf(o.y-around.y)<30.:blocks.append(o)
 
-func start(game):
+# Beside the car, or at a place of its own when there is none.
+func start(game,at:=Vector2.INF):
 	exit()
 	active=true
 	show()
+	has_car=at==Vector2.INF
 	car_pos=game.sim.p
 	car_axis=Vector2.UP.rotated(game.sim.yaw)
 	game.sim.v=Vector2.ZERO
@@ -98,53 +102,100 @@ func start(game):
 	game.sim.steering=0.
 	world_solids=game.sim.surfaces
 	world=game.scene if game.sim.streamed() else null
-	gather(car_pos,game.scene.version)
+	gather(car_pos if has_car else at,game.scene.version)
 	var side=Vector2.RIGHT.rotated(game.sim.yaw)
 	if side.x<0.:side=-side
-	hero.p=safe(car_pos+side*1.74)
-	hero.aim=Vector2.DOWN
+	hero.p=safe(car_pos+side*1.74 if has_car else at)
+	face(Vector2.DOWN)
+	velocity=Vector2.ZERO
+	going=0.
+	motion.stance=""
+	motion.gesture=""
+	motion.left=0.
 	hero.body.show()
-	pose(0.,false)
+	pose()
+	motion.snap()
+	motion.tick(0.)
 	hero.body.reset_physics_interpolation()
 	reset_physics_interpolation()
 
-func pose(dt,moving):
-	if moving:hero.walk+=dt*13.
-	var stride=sin(hero.walk) if moving else 0.
-	hero.body.position=L.xyz(hero.p,.03)
-	hero.body.rotation.y=-Vector2.UP.angle_to(hero.aim)
-	hero.top.position.y=absf(stride)*.066
-	hero.legs[0].rotation.x=stride*.58
-	hero.legs[1].rotation.x=-stride*.58
+func face(dir:Vector2):
+	hero.aim=dir
+	heading=-Vector2.UP.angle_to(dir)
 
-func move(velocity:Vector2):
+func pose():
+	hero.body.position=L.xyz(hero.p,.0)
+	hero.body.rotation.y=heading
+
+func move(by:Vector2):
 	var p=hero.p
 	for axis in 2:
 		var step=p
-		step[axis]+=velocity[axis]
+		step[axis]+=by[axis]
 		if not inside(step,.32):p=step
 	hero.p=p
 
 func can_board()->bool:
-	return hero.p.distance_to(car_pos)<3.2
+	return has_car and hero.p.distance_to(car_pos)<3.2
 
-func step(dt,game,stick:Vector2):
+# stick: direction on the screen, at most 1 long. quick: running, if it can.
+# able: how fast this body still is, 1 when healthy.
+func step(dt,game,stick:Vector2,quick:=true,able:=1.):
 	if hero.p.distance_squared_to(gathered)>144. or gathered_version!=game.scene.version:gather(hero.p,game.scene.version)
 	var walking=stick.length()>.12
 	var walk=stick.limit_length(1.).rotated(-YAW)
 	# Wading through deep snow is slow, and so is walking into a storm.
 	var shove=game.weather.shove
-	if shove!=Vector2.ZERO and (walking or shove.length()>.8):move(shove*dt*(1.5 if walking else .35))
+	if shove!=Vector2.ZERO and (walking or shove.length()>.8) and motion.stance=="":move(shove*dt*(1.5 if walking else .35))
+	var goal=Vector2.ZERO
 	if walking:
 		tread-=dt
 		if tread<=0.:
 			tread=.25
-			pace=1.-.5*smoothstep(8.,55.,L.snow_depth(hero.p,game.climate.depth))
-		move(walk*dt*5.25*pace*(1.-.42*maxf(0.,-walk.normalized().dot(shove))))
+			var deep=L.snow_depth(hero.p,game.climate.depth)
+			pace=1.-.5*smoothstep(8.,55.,deep)
+			sunk=smoothstep(6.,45.,deep)
+		goal=walk*(RUN if quick else WALK)*able*pace*(1.-.42*maxf(0.,-walk.normalized().dot(shove)))
 		hero.aim=walk.normalized()
-		walk_time-=dt
-		if walk_time<=0.:
-			foot=1-foot
-			game.fx.play_sound("step"+str(foot),.21)
-			walk_time=.286/pace
-	pose(dt,walking)
+	velocity=velocity.move_toward(goal,dt*(34. if walking else 26.))
+	var before=hero.p
+	if velocity!=Vector2.ZERO:move(velocity*dt)
+	going=lerpf(going,hero.p.distance_to(before)/maxf(dt,.0001),1.-exp(-dt*14.))
+	var turn=-Vector2.UP.angle_to(hero.aim)
+	heading=lerp_angle(heading,turn,1.-exp(-dt*(13. if walking else 5.)))
+	var was=motion.stride
+	motion.speed=going if going>.12 else 0.
+	if going>.12:motion.stride+=going*dt/Motion.stride_length(going)
+	# A heel comes down twice a stride.
+	if floorf(was*2.)!=floorf(motion.stride*2.):
+		foot=1-foot
+		game.fx.play_sound("step"+str(foot),.11+.1*smoothstep(2.,4.6,going),.92 if sunk>.1 else 1.)
+	still=0. if walking else still+dt
+	pose()
+
+# Rain soaks what is worn in a minute or so; snow stays on the shoulders of who stands still.
+func weather(dt:float,game):
+	soak=clampf(soak+dt*(game.weather.rain*.03-(.008 if game.weather.rain<.05 else 0.)),0.,1.)
+	dusted=clampf(dusted+dt*(game.weather.snowfall*.02-going*.012-.004),0.,.85)
+
+# Once per drawn frame: the joints, and what the shader needs to know.
+func draw(dt:float,game):
+	if not active:return
+	motion.wade=sunk if going>.2 else 0.
+	var lamp=game.lights.torch and game.has_lamp() and game.lights.dark>.25
+	motion.holding=1. if lamp else 0.
+	figure.hold("lamp" if motion.weight.hold>.3 and lamp else "")
+	motion.tick(dt)
+	figure.material.set_shader_parameter("soak",soak)
+	figure.material.set_shader_parameter("snow_on",dusted)
+
+# How the driver of the free drive takes the weather: he only shows it.
+func shrug_off(game):
+	var degrees=game.climate.air_at(game.felt_chill)
+	var chilly=smoothstep(3.,-7.,degrees-4.*soak-4.*game.weather.shove.length())
+	motion.cold=chilly*smoothstep(1.5,3.,still)
+	motion.shiver=chilly*.7
+	motion.winded=0.
+	motion.weary=0.
+	motion.limp=0.
+	motion.sling=0.

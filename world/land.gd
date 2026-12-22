@@ -62,6 +62,11 @@ static func shore_distance(p:Vector2)->float:
 	var lake=(.62-n_lake.get_noise_2dv(p))*700.+maxf(0.,n_mtn.get_noise_2dv(p))*400.
 	return minf(sea,lake)
 
+# Whether the nearest open water is the sea.
+static func salty(p:Vector2)->bool:
+	var sea=(n_cont.get_noise_2dv(p)+.2)*1500.
+	return sea<8. and sea<=shore_distance(p)+.01
+
 static func mountains(p:Vector2)->float:
 	return smoothstep(.1,.45,n_mtn.get_noise_2dv(p))
 

@@ -196,7 +196,7 @@ func apply(data:Dictionary):
 
 func start(data:Dictionary)->Array:
 	# meshes: the shadow batch's slices, so a tree in them can be taken out later.
-	var entry={"nodes":[],"solids":[],"items":[],"trees":data.trees,"meshes":[],"done":false}
+	var entry={"nodes":[],"solids":[],"items":[],"trees":data.trees,"meshes":[],"places":data.places,"finds":data.finds,"done":false}
 	chunks[data.key]=entry
 	windfall.patch(data,SLICE)
 	var job=[data,0,entry]

@@ -19,6 +19,12 @@ func touch(h,id:int,p:Vector2,pressed:bool):
 	e.pressed=pressed
 	h._input(e)
 
+# Where the menu shows this choice.
+func line_of(h,what:String)->Vector2:
+	for i in h.options().size():
+		if h.options()[i][0]==what:return h.menu_rect(i).get_center()
+	return Vector2.ZERO
+
 func drag(h,id:int,p:Vector2):
 	var e=InputEventScreenDrag.new()
 	e.index=id
@@ -73,12 +79,13 @@ func start_on(sim,pts:PackedVector2Array,at:=2):
 
 # --- Run ------------------------------------------------------------------------------
 
-# PART=world, game or sky runs one third, so all three can run at the same time.
+# PART=world, game, sky or life runs one part, so all four can run at the same time.
 func run():
 	var part=OS.get_environment("PART")
 	if part in ["","world"]:world_part()
 	if part in ["","game"]:await game_part(true,false)
 	if part in ["","sky"]:await game_part(false,true)
+	if part in ["","life"]:await load("res://tests/life.gd").new(self).run(self)
 	print("FAILURES=",faults)
 	quit(1 if faults>0 else 0)
 
@@ -104,8 +111,8 @@ func game_part(streets:bool,sky:bool):
 	var h=g.hud
 	if streets:impact_tests(g)
 	test(h.mode=="home" and g.paused and h.size.x>h.size.y,"landscape menu")
-	test(h.options().size()==2 and h.options()[0][0]=="free" and h.options()[1][0]=="snow","sandbox menu: free and snow")
-	touch(h,9,h.menu_rect(0).get_center(),true)
+	test(h.options().map(func(o):return o[0])==["life","free","snow"],"menu: survival, free and snow")
+	touch(h,9,line_of(h,"free"),true)
 	test(not g.paused and h.mode=="drive","free drive")
 	test(L.ground_kind(g.sim.p)==L.GRAVEL and g.scene.chunks.size()>=9,"start on a gravel road with the ground around it")
 	if streets:
@@ -927,9 +934,10 @@ func walk_tests(g,h):
 	for stick in [Vector2(0,1),Vector2(1,0),Vector2(-1,0),Vector2(0,-1)]:
 		a.hero.p=from
 		h.stick=stick
+		h.sprint=true
 		for i in 120:g._physics_process(dt)
 		walked=maxf(walked,a.hero.p.distance_to(from))
-	h.stick=Vector2.ZERO
+	h.reset_input()
 	print("Walked ",snappedf(walked,.1)," m in 1 s")
 	test(walked>4. and g.sim.p==parked,"walk away from the car")
 	a.hero.p=parked+Vector2(40,30)
@@ -1051,7 +1059,7 @@ func snow_tests(g,h):
 	test(slide>dry+5. and dry>4.,"progressive rear breakaway on sand and snow")
 	test(catch_angle<slide*.7,"opposite lock arrests slide")
 	g.on_action("home")
-	touch(h,4,h.menu_rect(1).get_center(),true)
+	touch(h,4,line_of(h,"snow"),true)
 	print("Snow mode ",g.climate.date()," ",g.climate.clock(),", ",snappedf(L.snow_depth(g.sim.p,g.climate.depth),.1)," cm on the road")
 	test(g.snow_start and not g.paused and g.climate.season()==2 and L.covered(L.snow_depth(g.sim.p,g.sim.snow))>.97 and absf(L.road_at(g.sim.p)[0])<3.,"snow mode starts on a snowy road in winter")
 	# The same front falls as snow in the cold and as rain where it is warm.
@@ -1482,6 +1490,7 @@ func storm_tests(g,h):
 		a.tread=0.
 		var from=a.hero.p
 		var stick=(Vector2.RIGHT*step[0]).rotated(a.YAW)
+		a.velocity=Vector2.RIGHT*step[0]*a.RUN
 		for i in 60:a.step(dt,g,stick)
 		walked.append((a.hero.p-from).dot(Vector2.RIGHT*step[0]))
 	c.jump(c.time)
