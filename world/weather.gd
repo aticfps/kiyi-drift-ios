@@ -92,8 +92,9 @@ func thunder(dt:float,climate)->bool:
 
 # Integrate displacement, not absolute coordinates multiplied by live zoom.
 # At distant towns even a small zoom change would fling drops across the view.
-func follow(eye:Vector2,zoom:float):
+# turn: how far the view is turned.
+func follow(eye:Vector2,zoom:float,turn:=0.):
 	if last_eye!=Vector2.INF:
-		var delta=eye-last_eye
+		var delta=(eye-last_eye).rotated(turn)
 		travel+=Vector2(delta.x,delta.y*.8)/maxf(zoom,1.)
 	last_eye=eye

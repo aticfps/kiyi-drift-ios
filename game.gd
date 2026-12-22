@@ -27,6 +27,8 @@ var look_ahead:=0.
 # Camera positions written by the last two physics steps, and the value last shown.
 var eye_from=Vector3.ZERO
 var eye_to=Vector3.ZERO
+var turn_from:=Vector2.ZERO
+var turn_to:=Vector2.ZERO
 var eye_shown=Vector3.INF
 var gas=0.
 var steer=0.
@@ -88,7 +90,7 @@ func _ready():
 	camera.near=20.
 	camera.far=124.
 	camera.size=22.
-	camera.rotation.x=deg_to_rad(-53.)
+	camera.rotation.x=CAR_PITCH
 	camera.current=true
 	# The view is interpolated by hand so it can be snapped to the pixel grid afterwards.
 	camera.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -156,6 +158,7 @@ func _ready():
 		hud.action.connect(on_action)
 		hud.music=sound
 		pixel_style=config.get_value("driver","pixel",true)
+		close_view=config.get_value("driver","close",true)
 		read_world()
 		climate.jump(kept_time)
 		AudioServer.set_bus_mute(0,not sound)
@@ -317,8 +320,7 @@ func move_to(p:Vector2):
 		life.cars.look_out()
 		car.pose(p,sim.yaw,0.,0.,0.,0.,.01,true)
 		car.reset_physics_interpolation()
-		aim=L.xyz(p)
-		stand_off(0.,true)
+		view_on_car(0.,true)
 	else:
 		life.stop()
 		if not life.home.is_empty():life.step_out()
@@ -338,7 +340,6 @@ func move_to(p:Vector2):
 func restart(beach=false):
 	walker.exit()
 	car.show()
-	camera.rotation=Vector3(deg_to_rad(-53.),0.,0.)
 	fx.reset()
 	scene.settlement.restore(scene)
 	total_slide=0.
@@ -353,7 +354,6 @@ func restart(beach=false):
 	for part in parts:
 		part[0].hide()
 		part[2]=0.
-	camera.size=22.
 	drift_length=0.
 	distance=0.
 	grace=0.
@@ -363,11 +363,8 @@ func restart(beach=false):
 	sky(0.)
 	dust.clear()
 	scene.coast.set_shader_parameter("track_corner",Vector2(9999.,9999.))
-	aim=L.xyz(sim.p)
-	stand_off(0.,true)
-	camera.position=aim+camera.basis.z*back
+	view_on_car(0.,true)
 	car.reset_physics_interpolation()
-	jump_camera()
 
 # Aracı toparla: the car is mended and set straight where it stands; the world stays.
 func recover():
@@ -476,13 +473,9 @@ func _physics_process(dt):
 	elif not sim.pack.last.is_empty():sim.pack.last.clear()
 	dust.tick(dt,car,sim,gas)
 	birds.tick(dt,sim.p)
-	var target=L.xyz(sim.p+sim.v*.11)
-	aim=aim.lerp(target,1.-exp(-dt*8.))
-	stand_off(dt)
-	camera.position=aim+camera.basis.z*back
+	view_on_car(dt)
 	shake=move_toward(shake,0.,dt*.91)
 	camera.position+=Vector3(sin(sim.elapsed*78.),0,cos(sim.elapsed*97.))*shake
-	camera.size=lerpf(camera.size,22.+sim.v.length()*.116,1.-exp(-dt*2.7))
 	if hud:hud.queue_redraw()
 	if preview and "trace" in args and Engine.get_physics_frames()%60==0:
 		print("%.2f | %6.2f,%6.2f | %.2f speed %.1f angle %.2f slip %.2f" % [sim.elapsed,sim.p.x,sim.p.y,L.dist(sim.p),sim.v.length(),sim.yaw,sim.slip])
@@ -566,6 +559,7 @@ func save_prefs():
 	config.set_value("driver","best",best)
 	config.set_value("driver","sound",sound)
 	config.set_value("driver","pixel",pixel_style)
+	config.set_value("driver","close",close_view)
 	write_world()
 	config.save("user://driver.cfg")
 
@@ -644,7 +638,7 @@ func advance(dt):
 	if not snow_start and not life.on:kept_time=climate.time
 	var where=Vector2(aim.x,aim.z)
 	feel(where)
-	weather.follow(where,camera.size)
+	weather.follow(where,camera.size,camera.rotation.y)
 	if weather.tick(dt,climate,felt_chill,felt_damp) and DisplayServer.get_name()!="headless" and sound:
 		thunder.volume_db=-4.+linear_to_db(weather.thunder_near)
 		thunder.play()
@@ -698,6 +692,8 @@ func jump_camera():
 	eye_from=camera.position
 	eye_to=camera.position
 	eye_shown=camera.position
+	turn_from=Vector2(camera.rotation.x,camera.rotation.y)
+	turn_to=turn_from
 
 # Runs after every other physics callback, so it sees the camera each step wrote.
 class EyeRecorder extends Node:
@@ -709,7 +705,10 @@ class EyeRecorder extends Node:
 func record_eye():
 	var written=camera.position!=eye_shown
 	eye_from=eye_to
-	if written:eye_to=camera.position
+	turn_from=turn_to
+	if written:
+		eye_to=camera.position
+		turn_to=Vector2(camera.rotation.x,camera.rotation.y)
 	if eye_from.distance_to(eye_to)>4.:eye_from=eye_to
 
 # Physics writes camera.position at 120 Hz. Each frame it is blended between the last two
@@ -718,6 +717,9 @@ func record_eye():
 func place_camera(fraction:=-1.):
 	if fraction<0.:fraction=Engine.get_physics_interpolation_fraction()
 	var eye=eye_from.lerp(eye_to,fraction)
+	if turn_from!=turn_to:
+		var look=turn_from.lerp(turn_to,fraction)
+		camera.rotation=Vector3(look.x,look.y,0.)
 	var shift=Vector2.ZERO
 	if pixel.visible:
 		var texel=camera.size/pixel.material.get_shader_parameter("grid").y
@@ -797,6 +799,10 @@ func paint():
 	if walker.active and not life.hidden():
 		var chest=L.xyz(walker.hero.p,1.+walker.lift)
 		seek=Vector4(chest.x,chest.y,chest.z,1.9)
+	elif not walker.active and not home:
+		# Round the car too, wider and a little ahead of where it goes.
+		var roof=L.xyz(sim.p+sim.v*.08,1.)
+		seek=Vector4(roof.x,roof.y,roof.z,3.1)
 	# The walls of the room he is in are cut low before him (world/rooms.gdshader).
 	for m in [scene.mat,life.builds.mat,life.house.mat]+life.house.fittings.lit():
 		m.set_shader_parameter("seek",seek)
@@ -808,7 +814,7 @@ func paint():
 	cutaway.feed(houses)
 	# Canopies open round him or the car like a crown does.
 	var wide=seek
-	if wide.w>0.:wide.w=2.6
+	if walker.active:wide.w=minf(wide.w*2.,2.6)
 	elif not home:
 		var roof=L.xyz(sim.p,.8)
 		wide=Vector4(roof.x,roof.y,roof.z,4.5)
@@ -870,12 +876,20 @@ func show_person():
 	jump_camera()
 
 func inspect_car():
+	camera.rotation=Vector3(CAR_PITCH,0.,0.)
 	camera.size=8.2
 	# To the right of the menu, below the calendar.
 	camera.position=L.xyz(sim.p,.8)+camera.basis.z*back-Vector3(2.8,0,.55)
 	jump_camera()
 func on_action(what:String):
 	# Switches that must not lift the fingers off the pedals.
+	if what=="view":
+		if hud.mode!="drive" or paused:return
+		close_view=not close_view
+		fx.play_sound("panel",.04,2.2)
+		save_prefs()
+		hud.queue_redraw()
+		return
 	if what=="lights" or what=="torch":
 		if what=="lights":lights.cycle()
 		else:lights.torch=not lights.torch
@@ -939,6 +953,7 @@ func on_action(what:String):
 			restart(true)
 			dress_driver()
 			car.pose(sim.p,sim.yaw,.42,0.,0.,0.,.01,true)
+			camera.rotation=Vector3(CAR_PITCH,0.,0.)
 			camera.size=7.6
 			camera.position=L.xyz(sim.p,.82)+camera.basis.z*back-Vector3(2.65,0,.35)
 			jump_camera()
@@ -960,9 +975,7 @@ func on_action(what:String):
 			life.save()
 			save_prefs()
 		"play":
-			camera.size=22.+sim.v.length()*.116
-			camera.position=aim+camera.basis.z*back
-			jump_camera()
+			view_on_car(0.,true)
 			paused=false
 			hud.mode="drive"
 			if walker.active:
@@ -979,11 +992,7 @@ func on_action(what:String):
 			paused=false
 			hud.mode="drive"
 			recover()
-			camera.size=22.
-			aim=L.xyz(sim.p)
-			stand_off(0.,true)
-			camera.position=aim+camera.basis.z*back
-			jump_camera()
+			view_on_car(0.,true)
 		"sound":
 			sound=not sound
 			hud.music=sound
@@ -1044,14 +1053,41 @@ func _exit_tree():
 	for s in [wind,rainfall,thunder,crackle]:
 		if is_instance_valid(s):s.stop()
 
+# Two views: the close one, the same on foot and at the wheel, and the high one for driving.
+# The way from one to the other is taken in a second or so.
 const FOOT_VIEW:=11.6
+const FOOT_PITCH:=-.768
+const CAR_VIEW:=22.
+const CAR_PITCH:=-.925
+var close_view:=true
+var nearness:=1.
+func turn_view(goal:float,dt:float,instant:bool):
+	nearness=goal if instant else move_toward(nearness,goal,dt*1.25)
+	var k=smoothstep(0.,1.,nearness)
+	camera.rotation=Vector3(lerpf(CAR_PITCH,FOOT_PITCH,k),walker.YAW*k,0.)
+
+# At speed the view draws back and looks further ahead; the close one more so, as it
+# shows less of the road.
+func view_on_car(dt:float,instant:=false):
+	turn_view(1. if close_view else 0.,dt,instant)
+	var k=smoothstep(0.,1.,nearness)
+	var speed=sim.v.length()
+	var size=lerpf(CAR_VIEW+speed*.116,FOOT_VIEW*(life.creative.view() if life.on else 1.)+maxf(0.,speed-2.)*.32,k)
+	var lead=sim.v*lerpf(.11,.36*smoothstep(2.,12.,speed),k)
+	var target=L.xyz(sim.p,.4*k)+Vector3(lead.x,0.,lead.y)
+	aim=target if instant else aim.lerp(target,1.-exp(-dt*lerpf(8.,5.,k)))
+	camera.size=size if instant else lerpf(camera.size,size,1.-exp(-dt*2.7))
+	stand_off(dt,instant)
+	camera.position=aim+camera.basis.z*back
+	if instant:jump_camera()
+
 func view_on_foot(dt,instant=false):
 	var target=L.xyz(here(),.81+walker.lift*(1. if life.house.inside else .8))
 	if life.on and not instant:
 		var lead=life.fight.look_ahead(dt)
 		target+=Vector3(lead.x,0.,lead.y)
 	aim=target if instant else aim.lerp(target,1.-exp(-dt*8.))
-	camera.rotation=Vector3(deg_to_rad(-44.),walker.YAW,0.)
+	turn_view(1.,dt,instant)
 	camera.size=FOOT_VIEW if instant else lerpf(camera.size,FOOT_VIEW*life.outlook(),1.-exp(-dt*3.))
 	stand_off(dt,instant)
 	camera.position=aim+camera.basis.z*back
@@ -1084,13 +1120,8 @@ func change_seat(boarding):
 	fx.reset()
 	paused=false
 	if boarding:
+		# The view goes over from him to the car by itself.
 		walker.exit()
-		camera.rotation=Vector3(deg_to_rad(-53.),0.,0.)
-		camera.size=22.
-		aim=L.xyz(sim.p)
-		stand_off(0.,true)
-		camera.position=aim+camera.basis.z*back
-		jump_camera()
 		hud.mode="drive"
 	else:
 		dust.clear()
@@ -1104,7 +1135,6 @@ func change_seat(boarding):
 			life.dress()
 			life.sense=0.
 		else:walker.start(self)
-		view_on_foot(0.,true)
 
 # Step out anywhere once the car has nearly stopped.
 func can_walk():

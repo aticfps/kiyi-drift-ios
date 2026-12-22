@@ -1204,7 +1204,22 @@ func controls_tests(g,h):
 	touch(h,2,Vector2(83,43),true)
 	test(g.paused and g.camera.size<10.,"inspection")
 	touch(h,3,h.menu_rect(0).get_center(),true)
-	test(not g.paused and g.camera.size>=22.,"resume")
+	test(not g.paused and g.camera.size<13. and absf(g.camera.rotation.y-g.walker.YAW)<.01,"resume, seen as on foot")
+	var before=g.camera.rotation.y
+	touch(h,2,h.view_rect().get_center(),true)
+	touch(h,2,h.view_rect().get_center(),false)
+	var jump=0.
+	var last=g.camera.position-g.aim
+	for i in 360:
+		g._physics_process(1./120.)
+		var now=g.camera.position-g.aim
+		jump=maxf(jump,now.normalized().angle_to(last.normalized()))
+		last=now
+	test(not g.close_view and g.camera.size>=21.5 and absf(g.camera.rotation.y)<.001 and jump<.02,"the high view is reached smoothly: %.3f rad a step"%jump)
+	touch(h,2,h.view_rect().get_center(),true)
+	touch(h,2,h.view_rect().get_center(),false)
+	for i in 360:g._physics_process(1./120.)
+	test(g.close_view and g.camera.size<13. and is_equal_approx(g.camera.rotation.y,before),"and the close one again")
 
 func walk_tests(g,h):
 	var a=g.walker

@@ -145,9 +145,9 @@ func to_screen(p:Vector2)->Vector2:
 	return mid+(p-place).rotated(turn)/spread
 func to_land(q:Vector2)->Vector2:
 	return place+((q-mid)*spread).rotated(-turn)
-# The screen's up is the map's up: on foot the view is turned a little.
+# The screen's up is the map's up: the close view is turned a little.
 func lie()->float:
-	return game.walker.YAW if game.walker.active else 0.
+	return game.walker.YAW*smoothstep(0.,1.,game.nearness)
 
 func reach()->float:
 	return (disc if disc>0. else hud.size.length()*.5)*spread

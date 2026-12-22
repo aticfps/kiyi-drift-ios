@@ -92,7 +92,11 @@ func lights_rect():
 
 # The creative mode's panel.
 func wand_rect():
-	return Rect2(420 if mode=="foot" else 371,22,42,42)
+	return Rect2(420,22,42,42)
+
+# Close or high view of the car.
+func view_rect():
+	return Rect2(371,22,42,42)
 
 func torch_rect():
 	return Rect2(322,22,42,42)
@@ -110,6 +114,7 @@ func at(p):
 		if p.distance_to(Vector2(83,43))<=27:return "pause"
 		if lights_rect().grow(4).has_point(p):return "lights"
 		if chart.hit(p):return "map"
+		if view_rect().grow(3).has_point(p):return "view"
 		if game.life.creative.on and wand_rect().grow(4).has_point(p):return "wand"
 		if game.can_walk() and exit_rect().has_point(p):return "leave"
 		if game.life.on and key_rect().has_point(p):return "key"
@@ -146,6 +151,7 @@ func _input(e):
 			if mode=="foot" and e.keycode in [KEY_E,KEY_ENTER] and game.walker.can_board():action.emit("board")
 			if mode=="drive" and e.keycode==KEY_R and game.life.on:action.emit("key")
 			if mode=="drive" and e.keycode==KEY_E and game.can_walk():action.emit("leave")
+			if e.keycode==KEY_C and mode=="drive":action.emit("view")
 			if e.keycode==KEY_F and mode in ["drive","foot"]:action.emit("lights" if mode=="drive" else "torch")
 		elif e.keycode==KEY_ENTER and mode not in ["drive","foot"]:action.emit(options()[0][0])
 		return
@@ -460,6 +466,20 @@ func wand_icon(c:Vector2,col:Color):
 	for k in 8:star.append(c+Vector2(4,-4)+Vector2.from_angle(k*PI/4.-PI*.5)*(8. if k%2==0 else 2.9))
 	draw_colored_polygon(star,col)
 
+# A frame around the car: wide for the high view, tight for the close one.
+func draw_view():
+	var c=view_rect().get_center()
+	disc(c,21)
+	var far=10.5 if game.close_view else 7.
+	var col=GOLD if game.close_view else WHITE
+	for x in [-1.,1.]:
+		for y in [-1.,1.]:
+			var q=c+Vector2(x*far,y*far*.8)
+			draw_polyline(PackedVector2Array([q-Vector2(x*4.5,0),q,q-Vector2(0,y*4.5)]),WHITE,1.8,true)
+	var s=1. if game.close_view else .55
+	draw_rect(Rect2(c-Vector2(4.,6.)*s,Vector2(8.,12.)*s),col)
+	draw_rect(Rect2(c-Vector2(2.6,2.4)*s,Vector2(5.2,2.4)*s),INK)
+
 func draw_wand():
 	var r=wand_rect()
 	disc(r.get_center(),21,GLASS,Color(GOLD,.7))
@@ -565,6 +585,7 @@ func face():
 			var lens=game.sim.lamps[i]
 			draw_circle(lamps.get_center()+Vector2(-4+i*8,15),2.8,TEAL if lens>=.75 else (GOLD if lens>.25 else RED),true,-1,true)
 	draw_gauge()
+	draw_view()
 	if game.life.creative.on:draw_wand()
 	if game.can_walk():
 		var door=exit_rect()
@@ -577,6 +598,7 @@ func face():
 		label(key_rect().get_center()+Vector2(0,5),"KAPAT" if on else "MARŞ",14,WHITE if on else INK,true)
 		life_screen.draw_ride()
 	elif game.drift_length>1.:
+		x=530.
 		glass(Rect2(x-52,20,104,46),14)
 		label(Vector2(x,36),"DRİFT",10,DIM,true)
 		label(Vector2(x,57),"%d m"%int(game.drift_length),19,GOLD,true)
