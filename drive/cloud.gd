@@ -248,7 +248,8 @@ func tick(dt:float,car,sim,gas:float):
 		return
 	if length<.22 and abs(angle_difference(last_yaw,sim.yaw))<.107:return
 	meter+=length
-	var paving=ground[L.PAVING]*(1.-sim.frost)
+	# The deck of a bridge holds no sand, whatever road leads to it.
+	var paving=(1. if L.on_bridge(sim.p) else ground[L.PAVING])*(1.-sim.frost)
 	if L.drive_dist(sim.p)>.82 and sim.frost<.96 and not sim.flying:
 		stamp(car.marks,sim.yaw,(1.-smoothstep(.03,.3,sim.frost))*(1.-paving))
 	elif not strip.is_empty():

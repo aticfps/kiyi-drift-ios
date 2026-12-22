@@ -61,6 +61,7 @@ func clear():
 	driving=null
 	shown=null
 	open=null
+	game.sim.sunk=0.
 	tow.clear()
 	for c in copies:
 		c.hide()
@@ -208,6 +209,8 @@ func load_sim(c:Dictionary):
 func store():
 	var c=driving
 	var sim=game.sim
+	# What goes down in the water is not a place to find it again.
+	if sim.sunk>0.:return
 	c.p=sim.p.snappedf(.01)
 	c.yaw=snappedf(sim.yaw,.001)
 	if sim.springs.spill.lies:c.roll=snappedf(sim.springs.spill.roll,.001)
@@ -239,6 +242,7 @@ func snow_on(c:Dictionary)->Coat:
 	return coat
 
 func show_near(p:Vector2):
+	if game.sim.sunk>0. and driving==null:return
 	var near=all().filter(func(c):return c.p.distance_to(p)<SHOWN)
 	near.sort_custom(func(a,b):return a.p.distance_squared_to(p)<b.p.distance_squared_to(p))
 	var first=null if near.is_empty() else near[0]
@@ -369,6 +373,21 @@ func toppled():
 		driving.oil=maxf(0.,driving.oil-.5)
 		driving.fuel=maxf(0.,driving.fuel-3.)
 	life.say("Araba devrildi, motor sustu",5.)
+
+# He went off a bridge with it.
+func plunged():
+	if driving==null:return
+	driving.on=false
+	if tow.tied():tow.snap_()
+	life.jolted(clampf(game.sim.plunged*.035,0.,.5))
+	if not life.creative.on:life.say("Araba batıyor! Hemen çık",5.)
+
+# It has gone under, with all that was in it.
+func drowned():
+	shown=null
+	game.car.hide()
+	seen_version=-1
+	show_near(life.here())
 
 func offers(p:Vector2)->Array:
 	var out=[]
@@ -699,6 +718,13 @@ func get_out():
 	if driving.on:game.engine_audio.shut()
 	driving.on=false
 	driving.seen=life.time
+	if game.sim.sunk>0.:
+		var lost=driving
+		list=list.filter(func(o):return not is_same(o,lost))
+		driving=null
+		game.sim.power=0.
+		life.say("Araba suya gömüldü, içindekiler de",6.)
+		return
 	if is_same(driving,tow.first):
 		tow.second.p=tow.second.p.snappedf(.01)
 		tow.second.yaw=snappedf(tow.second.yaw,.001)

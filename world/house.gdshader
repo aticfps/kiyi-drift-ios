@@ -2,13 +2,17 @@ shader_type spatial;
 render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 #include "res://world/light.gdshaderinc"
 #include "res://world/peek.gdshaderinc"
-// Wall damage from up to ten hits. Each triangle moves rigidly by the pull of
-// the hits near its centre (CUSTOM0.xyz). Wall panels hit hard enough collapse
-// to a point and leave a hole, as settlement.gd used to do on the CPU.
+// Damage from up to ten hits. A wall is masonry: it cracks, loses its render and has bricks
+// knocked out of it, down to a hole with a dark room behind (breach). The sheets of open
+// roofs bend instead: each triangle moves rigidly by the pull of the hits near its centre
+// (CUSTOM0.xyz).
 const int MAX_MARKS=10;
 uniform vec4 mark_at[MAX_MARKS];
 uniform vec4 mark_dir[MAX_MARKS];
 uniform int marks=0;
+uniform bool sheet=false;
+varying vec3 local;
+varying vec3 facing;
 uniform sampler2D weathering : repeat_enable, filter_linear_mipmap;
 // Somebody is inside: everything from this height up is left out.
 uniform float cut=1e6;
@@ -50,7 +54,10 @@ void vertex(){
 		amount+=w;
 		offset+=mark_dir[k].xyz*w;
 	}
-	if(amount>.56 && centre.y>.45 && centre.y<2.7){
+	local=VERTEX;
+	facing=NORMAL;
+	if(!sheet)amount*=.4;
+	else if(amount>.56 && centre.y>.45 && centre.y<2.7){
 		VERTEX=centre;
 	}else{
 		float l=length(offset);
@@ -81,6 +88,46 @@ float grain(vec2 cell){
 	vec3 v=fract(cell.xyx*vec3(.1031,.103,.0973));
 	v+=dot(v,v.yzx+33.33);
 	return fract((v.x+v.y)*v.z);
+}
+// What the hits have left of this bit of wall.
+vec3 breach(vec3 col,vec2 uv,float made){
+	// Boards of a timber wall, ribs of a sheet one, else bricks.
+	bool wood=made>3.5 && made<4.5;
+	bool iron=made>5.5 && made<6.5;
+	vec2 at=uv*(wood?vec2(1.1,7.):(iron?vec2(4.6,.9):vec2(3.8,7.6)));
+	at.x+=.5*mod(floor(at.y),2.);
+	vec2 cell=floor(at);
+	vec2 seam=abs(fract(at)-.5);
+	float jag=grain(cell+3.);
+	float mortar=smoothstep(.36,.47,max(seam.x,seam.y));
+	vec3 brick=mix(mix(vec3(.47,.25,.17),vec3(.6,.35,.24),grain(cell+17.)),vec3(.58,.53,.46),mortar);
+	if(wood)brick=mix(vec3(.62,.46,.3),vec3(.42,.29,.18),grain(cell+17.))*(1.-.5*mortar);
+	if(iron)brick=mix(vec3(.42,.4,.38),vec3(.4,.23,.14),grain(cell+17.));
+	for(int k=0;k<MAX_MARKS;k++){
+		if(k>=marks)break;
+		vec3 d=local-mark_at[k].xyz;
+		float e=mark_at[k].w;
+		if(dot(d,d)>16. || abs(dot(d,facing))>1.7)continue;
+		vec2 q=vec2(dot(d.xz,vec2(facing.z,-facing.x)),d.y*1.1-.1);
+		float len=length(q);
+		float a=atan(q.y,q.x);
+		float wide=1.45*smoothstep(.14,.8,e);
+		float r=len+.3*(jag-.5)+.17*sin(a*3.+e*40.);
+		if(r<wide){
+			col=vec3(.055,.05,.045);
+			// The broken edge: brick seen from below at the top, from above at the foot.
+			if(length(q+vec2(.06,.17))+.17*sin(a*3.+e*40.)>wide)col=brick*.42;
+			else if(length(q-vec2(.0,.13))+.17*sin(a*3.+e*40.)>wide)col=brick*1.15;
+			// What fell inwards.
+			if(local.y<.16+.5*grain(cell*vec2(.5,1.)+7.)*(1.-smoothstep(.3,1.3,abs(q.x))))col=brick*(.55+.5*grain(cell+31.));
+		}else{
+			if(r<wide+.12+.5*grain(floor(uv*2.3)+float(k))*min(1.,e*2.))col=brick;
+			float arc=abs(fract(a*1.11+e*7.+.07*sin(len*8.)+.03*sin(len*23.))-.5)*len;
+			if(arc<.02 && len<wide+.35+1.5*min(e,1.)*grain(vec2(floor(a*1.11+e*7.+.5),e*50.)))col*=.3;
+			col*=1.-.35*smoothstep(1.1,.2,len-wide*.6)*min(1.,e*3.);
+		}
+	}
+	return col;
 }
 void fragment(){
 	if(!IN_SHADOW_PASS && opened(pos,FRAGCOORD.xy,.9))discard;
@@ -163,6 +210,7 @@ void fragment(){
 		col=mix(col,col*vec3(.8,.86,.7),wear*(1.-level_top)*.55*smoothstep(.5,.82,streak+.25*foot));
 	}
 	if(finish>7.5)col*=.7+.54*fleck.g;
+	if(marks>0 && !sheet && abs(up_n)<.5)col=breach(col,UV,finish);
 	if(slab){
 		// Layers of one fall upon the other show where it breaks off.
 		vec3 soft_=texture(weathering,exposure*.05).rgb;

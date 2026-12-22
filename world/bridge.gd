@@ -145,11 +145,26 @@ func build(kind:int,roll:float,first:bool,last:bool):
 
 # --- Decks ------------------------------------------------------------------------------
 
-func rail(col:Color,rows:Array,post:float,high:float):
+# Every piece of it can be broken off by a car (world/breakage.gd).
+func rail(col:Color,rows:Array,post:float,high:float,stuff:String,struts:=false):
 	for s in [-1.,1.]:
+		var from=b.verts.size()
+		var joints=[from]
 		var at=side(s*RAIL,0.)
 		b.box(at+Vector3(0,high*.5,0),Vector3(post,high,post),col*tone(int(s)+2,.08))
-		for r in rows:strip(s*RAIL-r[1],s*RAIL+r[1],r[0],r[2],col*tone(int(s)+5,.05))
+		for r in rows:
+			joints.append(b.verts.size())
+			strip(s*RAIL-r[1],s*RAIL+r[1],r[0],r[2],col*tone(int(s)+5,.05))
+		if struts:bar(side(s*(RAIL+.05),.85),side(s*(RAIL+.62),-.2),.07,.07,PILE*1.2)
+		b.part(from,stuff,side(s*RAIL,0.,.5),discs(s),high,joints)
+
+# What stands for one side of the piece.
+func discs(s:float)->Array:
+	var out=[]
+	for k in 2:
+		var at=side(s*RAIL,0.,k*.5)
+		out.append([at.x,at.z,.28])
+	return out
 
 func planks(half:float,col:Color,many:=6):
 	for k in many:
@@ -162,8 +177,7 @@ func timber():
 	# Boards for the wheels lie along it.
 	for x in [-2.7,-1.5,1.5,2.7]:strip(x-.5,x+.5,.055,.05,WOOD*.82*tone(int(x*3.)+30,.1))
 	for x in [-3.7,3.7]:strip(x-.17,x+.17,-.1,.42,PILE*1.1)
-	rail(WOOD*.72,[[1.1,.06,.09],[.62,.045,.08]],.15,1.08)
-	for s in [-1.,1.]:bar(side(s*(RAIL+.05),.85),side(s*(RAIL+.62),-.2),.07,.07,PILE*1.2)
+	rail(WOOD*.72,[[1.1,.06,.09],[.62,.045,.08]],.15,1.08,"balustrade",true)
 
 func girder(roll:float):
 	strip(-L.BRIDGE_HALF,L.BRIDGE_HALF,-.02,.26,CONCRETE*.8)
@@ -177,7 +191,7 @@ func girder(roll:float):
 		strip(s*3.3,s*4.1,-.28,.95,CONCRETE*.72*tone(int(s)+6,.04))
 		# Rain has left dark runs under the drains.
 		if n%2==0:bar(side(s*(EDGE+.012),.16,.5),side(s*(EDGE+.012),-.3,.5),.3,.02,CONCRETE*.55)
-	rail(Color("8d959a"),[[1.08,.05,.09],[.78,.03,.06],[.5,.03,.06]],.1,1.08)
+	rail(Color("8d959a"),[[1.08,.05,.09],[.78,.03,.06],[.5,.03,.06]],.1,1.08,"railing")
 	if n%BAY[GIRDER]==0:strip(-3.9,3.9,.014,.03,Color("37393b"),0.,.05)
 	if n%10==0 and roll>.45:lamp(1. if n%20==0 else -1.)
 
@@ -227,9 +241,16 @@ func stone():
 	var bay=posmod(n,4)*3.
 	var bottom=low()
 	for s in [-1.,1.]:
+		var start=b.verts.size()
+		var joints=[]
 		for i in 2:
-			for j in 2:strip(s*4.28,s*(EDGE-.02*(j+i)),.44+.42*j,.46,MASONRY*tone(20+int(s)+i*3+j*5,.13),i*.5,i*.5+.5)
-		strip(s*4.2,s*(EDGE+.07),.98,.13,MASONRY*1.1*tone(int(s)+50,.05))
+			for j in 2:
+				joints.append(b.verts.size())
+				strip(s*4.28,s*(EDGE-.02*(j+i)),.44+.42*j,.46,MASONRY*tone(20+int(s)+i*3+j*5,.13),i*.5,i*.5+.5)
+		for k in 3:
+			joints.append(b.verts.size())
+			strip(s*4.2,s*(EDGE+.07),.98,.13,MASONRY*1.1*tone(int(s)+50+k,.05),k/3.,(k+1)/3.)
+		b.part(start,"parapet",side(s*RAIL,0.,.5),discs(s),1.,joints)
 		for i in 3:
 			var t0=i/3.
 			var t1=(i+1)/3.

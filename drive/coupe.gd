@@ -415,7 +415,7 @@ func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:flo
 	var ground=(s.ground[0]+s.ground[1]+s.ground[2]+s.ground[3])*.25
 	contact.rotation=Vector3(atan((s.ground[0]+s.ground[2]-s.ground[1]-s.ground[3])/(2.*(axles[1].y-axles[0].y))),0,atan((s.ground[2]+s.ground[3]-s.ground[0]-s.ground[1])/(4.*axles[2].x)))
 	contact.position.y=ground-s.y+.075
-	contact.visible=not spilt or cos(roll)>.88
+	contact.visible=(not spilt or cos(roll)>.88) and s.y-ground<1.1 and s.y-ground>-.3
 	spin=fmod(spin-v*dt/.415,TAU)
 	if not locked:rear_spin=fmod(rear_spin-(v+signf(v)*wheelspin*4.)*dt/.415,TAU)
 	for i in 4:

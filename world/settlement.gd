@@ -17,6 +17,7 @@ func init(parent,material):
 	intact.shader=preload("res://world/house.gdshader")
 	intact.set_shader_parameter("weathering",preload("res://art/grains.png"))
 	shelter=intact.duplicate()
+	shelter.set_shader_parameter("sheet",true)
 	rng.seed=7162
 	for i in 44:
 		var b=Batch.new()
@@ -61,7 +62,7 @@ func register(spec:Dictionary)->Dictionary:
 	node.material_override=(intact if spec.has("build") else shelter) if kind=="house" else mat
 	node.position=spec.base
 	root.add_child(node)
-	var item={"node":node,"base":spec.base,"kind":kind,"mesh":m,"marks":[],"wires":[],"health":1.,"axis":Vector3.RIGHT,"speed":0.,"angle":0.,"target":0.,"solid":Vector3.ZERO,"paint":null,"strength":1.,"broken":null,"solids":[],"gone":false}
+	var item={"node":node,"base":spec.base,"kind":kind,"mesh":m,"marks":[],"wires":[],"health":1.,"axis":Vector3.RIGHT,"speed":0.,"angle":0.,"target":0.,"solid":Vector3.ZERO,"paint":null,"heap":null,"strength":1.,"broken":null,"solids":[],"gone":false}
 	structures.append(item)
 	return item
 
@@ -73,7 +74,76 @@ var shelter:ShaderMaterial
 # Lit materials of houses that are currently damaged. game.gd feeds them daylight.
 var damaged=[]
 
+# Walls that were hit: a house by its place -> its marks, for when its chunk returns.
+var scars:={}
+const REMEMBERED:=160
+
+static func spot_of(obj)->Vector2i:
+	return Vector2i(roundi(obj.base.x),roundi(obj.base.z))
+
+# Other marks than those shown so far, or none: another game.
+func use(other:Dictionary):
+	scars=other
+	for obj in structures:
+		if obj.kind!="house":continue
+		if obj.marks.is_empty() and not scars.has(spot_of(obj)):continue
+		plain(obj)
+		remember(obj)
+
+# As it was built.
+func plain(obj):
+	obj.marks=[]
+	obj.node.material_override=intact if obj.build!=null else shelter
+	if obj.paint!=null:damaged.erase(obj.paint)
+	if obj.heap!=null:obj.heap.queue_free()
+	obj.heap=null
+
+func remember(obj):
+	var row=scars.get(spot_of(obj))
+	if row==null:return
+	obj.marks=row.map(func(m):return [Vector3(m[0],m[1],m[2]),Vector3(m[3],0.,m[4]),m[5]])
+	dent(obj)
+
+# One more blow on a wall; on the same spot it goes deeper.
+func mark(obj,at:Vector3,dir:Vector3,energy:float):
+	var near=null
+	for m in obj.marks:
+		if m[0].distance_to(at)<.8 and (near==null or m[2]>near[2]):near=m
+	if near!=null:near[2]=minf(1.2,maxf(near[2],energy)+minf(near[2],energy)*.5)
+	elif obj.marks.size()<10:obj.marks.append([at,dir,energy])
+	else:return
+	if scars.size()>=REMEMBERED and not scars.has(spot_of(obj)):scars.erase(scars.keys()[0])
+	scars[spot_of(obj)]=obj.marks.map(func(m):return [snappedf(m[0].x,.01),snappedf(m[0].y,.01),snappedf(m[0].z,.01),snappedf(m[1].x,.01),snappedf(m[1].z,.01),snappedf(m[2],.01)])
+	dent(obj)
+
+# What fell out of the wall lies at its foot.
+func rubble(obj):
+	if obj.heap!=null:obj.heap.queue_free()
+	obj.heap=null
+	if obj.build==null:return
+	var b=Batch.new()
+	b.tag=Vector2(5.,.3)
+	b.chill=L.cold(Vector2(obj.base.x,obj.base.z))
+	var dice=RandomNumberGenerator.new()
+	for m in obj.marks:
+		if m[2]<.2:continue
+		dice.seed=hash([roundi(m[0].x*4.),roundi(m[0].z*4.)])
+		var foot=obj.base+m[0]
+		var out=Vector2(-m[1].x,-m[1].z).normalized()
+		for i in int(8.+26.*minf(1.,m[2])):
+			var size=Vector3(dice.randf_range(.14,.3),dice.randf_range(.07,.16),dice.randf_range(.1,.2))*(1.6 if i%7==0 else 1.)
+			var far=dice.randf()*dice.randf()*1.7+.1
+			var q=Vector2(foot.x,foot.z)+out*far+out.orthogonal()*dice.randf_range(-1.,1.)*(1.25-.3*far)
+			var on=.16*maxf(0.,.7-far)*dice.randf()
+			var col=obj.build.wall if i%3==0 else (Color("8a5038") if i%3==1 else Color("6f3b29"))
+			b.box(Vector3(q.x-obj.base.x,L.y(q)-obj.base.y+size.y*.45+on,q.y-obj.base.z),size,col*dice.randf_range(.8,1.05),Basis.from_euler(Vector3(dice.randf_range(-.35,.35),dice.randf()*TAU,dice.randf_range(-.35,.35))))
+	if b.verts.is_empty():return
+	obj.heap=b.put(root,mat,false)
+	obj.heap.position=obj.base
+	obj.heap.reset_physics_interpolation()
+
 func dent(obj):
+	rubble(obj)
 	if obj.paint==null:
 		obj.paint=(intact if obj.build!=null else shelter).duplicate()
 		obj.paint.set_meta("open",obj.build==null)
@@ -154,6 +224,7 @@ func place(spec:Dictionary)->Dictionary:
 		node.hide()
 		root.add_child(node)
 		item.broken=node
+	if spec.kind=="house":remember(item)
 	return item
 
 func forget(items:Array):
@@ -164,6 +235,7 @@ func forget(items:Array):
 		if item.paint!=null:damaged.erase(item.paint)
 		for s in item.solids:entries.erase(s)
 		item.node.queue_free()
+		if item.heap!=null:item.heap.queue_free()
 		if item.broken!=null:item.broken.queue_free()
 	# One sweep: erasing one by one compares whole dictionaries each time.
 	if not items.is_empty():structures=structures.filter(func(o):return not o.gone)
@@ -191,9 +263,7 @@ func strike(sim,scene):
 		elif not moving.has(obj):moving.append(obj)
 		for wire in obj.wires:wire.hide()
 	else:
-		if obj.marks.size()>=10:return
-		obj.marks.append([pt-obj.base,dir,sim.energy])
-		dent(obj)
+		mark(obj,pt-obj.base,dir,sim.energy)
 	for i in mini(44,4+int(sim.energy*40)):
 		var f=fragments[i]
 		f[0].position=pt
@@ -259,8 +329,9 @@ func restore(scene):
 		obj.health=obj.strength
 		obj.angle=0.
 		obj.node.basis=Basis.IDENTITY
-		if obj.kind=="house":obj.node.material_override=intact if obj.build!=null else shelter
-		obj.marks.clear()
+		if obj.kind=="house" and not obj.marks.is_empty():plain(obj)
+	# A new book, the old one may belong to a saved game.
+	scars={}
 	for wire in wires:wire.show()
 	damaged.clear()
 	moving.clear()

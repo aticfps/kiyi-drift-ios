@@ -293,6 +293,7 @@ func start_life(fresh:bool):
 	set_date(life.time)
 	scene.windfall.use(life.felled,life.yard)
 	scene.breakage.use(life.wrecked)
+	scene.settlement.use(life.scars)
 	weather.reset(climate)
 	sim.pack.clear()
 	stand_at(p)
@@ -438,6 +439,9 @@ func _physics_process(dt):
 	var velocity=sim.v
 	if life.on and sim.power<=0. and gas>0. and life.cars.driving.on==false and sim.forward_speed<.5:gas=0.
 	sim.step(dt,gas,steer,braking)
+	if sim.sunk>0.:
+		sinking(dt)
+		if walker.active:return
 	if life.on:
 		life.cars.drive(dt,gas,velocity)
 		life.ride(dt)
@@ -490,7 +494,7 @@ func _physics_process(dt):
 	if sim.burst>=0:blow_out(sim.burst)
 	if sim.springs.spill.over():rolling(dt)
 	if sim.landed>3.5:shake=maxf(shake,.05*minf(sim.landed-2.5,4.))
-	if sim.springs.spill.over():pass
+	if sim.springs.spill.over() or sim.sunk>0.:pass
 	elif sim.frost>.01 and not sim.flying:
 		sim.pack.print_wheels(car.marks,sim.slip,L.snow_depth(sim.p,climate.depth))
 	elif not sim.flying and L.ground_kind(sim.p)==L.GRASS:
@@ -539,7 +543,50 @@ func set_right():
 	sim.set_right()
 	fx.play_sound("grind",.2,.7)
 
+# A car in deep water: the splash, what bubbles up, and how it ends. Survivors get out through
+# the window, whoever drives freely stands on the road again.
+func sinking(dt:float):
+	var was=sim.sunk-dt
+	var side=Vector2.RIGHT.rotated(sim.yaw)
+	if was<=.002:
+		engine_audio.shut()
+		sim.power=0.
+		fx.play_sound("splash",.9,.55)
+		fx.layer("splash",.7,.8,.12)
+		fx.layer("panel",.35,.6)
+		shake=.12+.02*minf(8.,sim.plunged)
+		for i in 34:
+			var way=Vector2.from_angle(TAU*i/34.+randf()*.3)
+			var from=sim.p+Vector2(way.x*sim.body.x,way.y*sim.body.y).rotated(sim.yaw)
+			way=way.rotated(sim.yaw)
+			dust.puff(Vector3(from.x,.1,from.y),Vector3(way.x,0,way.y)*randf_range(1.,4.4)+Vector3.UP*randf_range(1.2,4.8),randf_range(.45,1.),randf_range(.16,.42),.8)
+		if life.on:life.cars.plunged()
+	if int(was*7.)!=int(sim.sunk*7.) and sim.sunk<8.5:
+		# The air goes out of it.
+		var at=sim.p+side*randf_range(-.9,.9)+Vector2.UP.rotated(sim.yaw)*randf_range(-1.9,1.9)
+		dust.puff(Vector3(at.x,.05,at.y),Vector3(0,.5,0),.7,randf_range(.2,.45),.7*smoothstep(9.,5.,sim.sunk))
+	if int(was*1.1)!=int(sim.sunk*1.1) and sim.sunk>1. and sim.sunk<8.:fx.play_sound("splash",.12,randf_range(.5,.7))
+	if life.on and not life.creative.on:
+		if walker.active:
+			if sim.sunk>8.5:
+				sim.sunk=0.
+				life.cars.drowned()
+		elif sim.sunk>4.6 and life.over=="":change_seat(false)
+	elif sim.sunk>5.2:
+		sim.haul()
+		if not life.on:sim.power=1.
+		if walker.active:return
+		dust.leave()
+		car.pose(sim.p,sim.yaw,0.,0.,0.,0.,0.,true)
+		car.reset_physics_interpolation()
+		car.body.reset_physics_interpolation()
+
 func settle_car(dt:float):
+	if sim.sunk>0.:
+		sim.step(dt,0.,0.,true)
+		car.pose(sim.p,sim.yaw,0.,0.,0.,0.,dt,false,0.,0.,true,sim.springs)
+		sinking(dt)
+		return
 	if not sim.springs.spill.righting>0.:return
 	sim.step(dt,0.,0.,true)
 	car.pose(sim.p,sim.yaw,0.,0.,0.,0.,dt,false,0.,0.,true,sim.springs)
@@ -1318,7 +1365,7 @@ func change_seat(boarding):
 
 # Step out anywhere once the car has nearly stopped.
 func can_walk():
-	return not walker.active and not paused and hud!=null and hud.mode=="drive" and sim.v.length()<2.5
+	return not walker.active and not paused and hud!=null and hud.mode=="drive" and (sim.v.length()<2.5 if sim.sunk<=0. else life.on and not life.creative.on)
 
 # Chunks follow the camera target; the car sees the solids they bring.
 var stream_tick:=0

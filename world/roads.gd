@@ -110,6 +110,8 @@ static func bridges(chunk):
 			piece.n=n
 			piece.id=id
 			piece.build(span[2],span[3],t-STEP<=span[0],t>=span[1])
+			# The girders of a truss hold any car; the other sides break and are listed as parts.
+			if span[2]!=Bridge.TRUSS:continue
 			for sg in [-1.,1.]:
 				for k in 2:
 					var w=p.lerp(q,k*.5)+start[1].lerp(finish[1],k*.5)*sg*Bridge.RAIL
@@ -315,7 +317,7 @@ static func town_signs(chunk):
 					chunk.forecourts.append(Vector3(spot.x,spot.y,1.5))
 				"stop":
 					if not clear_span(chunk,spot,site[4],2.6,5.6):continue
-					chunk.props.append(bus_stop(spot,site[2],site[3],chill))
+					bus_stop(chunk.shadow,spot,site[2],site[3],chill)
 					chunk.forecourts.append(Vector3(spot.x,spot.y,5.))
 				"direction":
 					if not clear(chunk,spot):continue
@@ -495,41 +497,49 @@ static func direction_sign(p:Vector2,yaw:float,goal:String,metres:float,number:i
 	return {"kind":"pole","batch":b,"p":p,"solids":[Vector3(p.x,p.y,minf(w*.4,1.6))],"strength":.8,"sign":"direction","face":Vector2(0,1).rotated(yaw)}
 
 # Bus stop at the edge of town: the steel shelter of the bigger places, a whitewashed
-# block shelter with the village's name painted on it in the small ones.
-static func bus_stop(p:Vector2,yaw:float,town:Dictionary,chill:float)->Dictionary:
-	var b=Batch.new()
+# block shelter with the village's name painted on it in the small ones. The slab stays when
+# a car goes through the rest (world/breakage.gd).
+static func bus_stop(b,p:Vector2,yaw:float,town:Dictionary,chill:float):
+	var start=b.verts.size()
+	var kept=[b.chill,b.tag]
 	b.chill=chill
+	b.tag=Vector2(5.,.3)
 	var wear=Decay.condition_at(p)
-	b.tag=Vector2(1.,0.)
 	b.box(Vector3(0,-.3,.2),Vector3(5.2,.72,2.8),Color("9a968e"))
-	b.tag=Vector2.ZERO
+	var from=b.verts.size()
 	if town.size>=2:
 		Street.shelter(b)
+		b.part(from,"shelter",Vector3(0,.06,0),[-1.86,-1.24,-.62,0.,.62,1.24,1.86].map(func(x):return [x,-.12,.42]),2.6)
 	else:
+		var joints=[]
 		var wall=Color("e6e0d2")*(1.-wear*.15)
-		b.tag.x=5.
-		b.box(Vector3(0,1.2,-.75),Vector3(4.2,2.4,.22),wall)
-		for x in [-2.,2.]:b.box(Vector3(x,1.2,-.1),Vector3(.22,2.4,1.5),wall)
-		b.tag.x=0.
-		b.box(Vector3(0,2.5,-.05),Vector3(4.7,.18,1.9),Color("8a8478"),Basis(Vector3.RIGHT,-.08))
+		# Laid in blocks under the whitewash, so that it comes apart in lumps.
+		for row in 3:
+			for k in 4:
+				joints.append(b.verts.size())
+				b.box(Vector3(-1.575+k*1.05,.4+row*.8,-.75),Vector3(1.05,.8,.22),wall*(1.-.02*((row+k)%2)))
+			for x in [-2.,2.]:
+				joints.append(b.verts.size())
+				b.box(Vector3(x,.4+row*.8,.005),Vector3(.22,.8,1.29),wall)
+		for x in [-1.18,1.18]:
+			joints.append(b.verts.size())
+			b.box(Vector3(x,2.5,-.05),Vector3(2.35,.18,1.9),Color("8a8478"),Basis(Vector3.RIGHT,-.08))
+		joints.append(b.verts.size())
 		b.box(Vector3(0,.45,-.45),Vector3(3.6,.1,.45),Color("7a5d42"))
 		b.box(Vector3(0,.22,-.45),Vector3(3.4,.44,.3),wall*.9)
 		# The village's name on a fascia board under the front of the roof.
 		var name=L.upper(town.name)
 		var w=maxf(2.4,(name.length()*4+3)*.065)
+		joints.append(b.verts.size())
 		b.box(Vector3(0,2.2,.86),Vector3(w,.5,.06),Color("ece6d6"))
 		Sign.text(b,0.,2.2,.895,name,.065,Color("2f4f7a"))
+		b.part(from,"booth",Vector3.ZERO,[-1.86,-1.24,-.62,0.,.62,1.24,1.86].map(func(x):return [x,-.4 if absf(x)<1.5 else -.1,.5]),2.5,joints)
 	# The stop sign on its post by the kerb.
+	from=b.verts.size()
 	b.box(Vector3(2.9,1.1,.86),Vector3(.07,2.2,.07),Color("9aa0a4"))
 	b.box(Vector3(2.9,2.35,.89),Vector3(.05,.3,.03),Color("6e7376"))
 	Sign.board(b,2.9,2.35,.95,"DURAK",.45)
-	Props.finish_surfaces(b)
-	b.wear=minf(wear,.6)
-	b.place(0,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
-	var solids=[]
-	for x in [-1.9,0.,1.9]:
-		var q=p+Vector2(x,-.3).rotated(yaw)
-		solids.append(Vector3(q.x,q.y,.75))
-	var post=p+Vector2(2.9,.9).rotated(yaw)
-	solids.append(Vector3(post.x,post.y,.12))
-	return {"kind":"house","plan":"stop","width":2.6,"depth":1.4,"batch":b,"p":p,"solids":solids,"face":Vector2(0,1).rotated(yaw)}
+	b.part(from,"post",Vector3(2.9,0,.88),[[2.9,.88,.12]],2.5)
+	b.place(start,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
+	b.chill=kept[0]
+	b.tag=kept[1]

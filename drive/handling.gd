@@ -232,6 +232,9 @@ func reset(start:Vector2,angle:float):
 	burst=-1
 	springs.low=[0.,0.,0.,0.]
 	springs.settle(start,angle)
+	sunk=0.
+	aloft=false
+	ashore=[start,angle]
 	air=0.
 	contact=1.
 	airtime=0.
@@ -332,6 +335,9 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	hit=0.
 	landed=0.
 	burst=-1
+	if sunk>0.:
+		sink(dt)
+		return
 	if springs.spill.over():
 		tumble(dt,gas)
 		return
@@ -345,7 +351,10 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	var u=v.dot(f)
 	var side=v.dot(r)
 	var speed=v.length()
-	wet=1.-smoothstep(-.93,1.68,L.drive_dist(p))
+	var water=L.drive_dist(p)
+	aloft=water<-2. and stand()>.55
+	wet=0. if aloft else 1.-smoothstep(-.93,1.68,water)
+	if water>1.:ashore=[p,yaw]
 	# Separate front and rear contacts so crossing the verge changes grip progressively.
 	var front=p+f*fore
 	var rear=p-f*aft
@@ -407,8 +416,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	rate+=(pull+clampf(.16*(flats[2]+flats[3]-flats[0]-flats[1]),-.5,.5))*smoothstep(1.,15.,speed)
 	if wet>.84 and speed<4.5:
 		rate=steering*1.3*signf(gas if gas!=0. else u)
-	var water=L.drive_dist(p)
-	if water<-1.25 and gas>0.:
+	if water<-1.25 and gas>0. and not aloft:
 		var land=L.shore_normal(p)
 		var tangent=land.orthogonal()
 		if tangent.dot(f)<0.:tangent=-tangent
@@ -462,7 +470,9 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	rolled=fmod(rolled+v.dot(f)*dt,.415*TAU*64.)
 	ride(dt)
 	var depth=L.drive_dist(p)
-	if depth< -2.45:
+	if depth< -2.45 and stand()>.55:pass
+	elif depth< -2.45 and aloft:plunge()
+	elif depth< -2.45:
 		var n=L.shore_normal(p)
 		p+=n*(-2.44-depth)
 		v-=n*minf(0.,v.dot(n))*1.08
@@ -617,10 +627,91 @@ func tumble(dt:float,gas:float):
 	slip=0.
 	longitudinal=0.
 	side_acc=0.
+	var depth=L.drive_dist(p)
+	if depth>1.:ashore=[p,yaw]
+	if depth< -2.45 and stand()<.55:
+		plunge()
+		return
 	if over.upright():
 		p+=r*sin(wrapf(over.roll,-PI,PI))*springs.tall
 		springs.land(p,yaw)
 		contact=1.
+
+# --- Into the water -------------------------------------------------------------------------
+
+# Seconds since it went into deep water from above, from a bridge that is; 0 when it has not.
+var sunk:=0.
+# Over deep water and not in it yet.
+var aloft:=false
+# Where it last stood on dry ground, and how it was turned.
+var ashore:=[Vector2.ZERO,0.]
+# How fast it hit the water, m/s.
+var plunged:=0.
+
+# Height of its floor over the sea.
+func stand()->float:
+	var over=springs.spill
+	return over.high-cos(over.roll)*springs.tall if over.over() else springs.y
+
+func plunge():
+	sunk=.001
+	aloft=false
+	plunged=absf(springs.spill.rise if springs.spill.over() else springs.rise)
+	springs.rise=0.
+	flying=false
+	airtime=0.
+	air=0.
+	turn*=.4
+
+# A closed car swims for a few seconds, nose down for its engine, then the water is in and it
+# goes under.
+func sink(dt:float):
+	sunk+=dt
+	wet=1.
+	contact=0.
+	air=0.
+	spin=0.
+	slip=0.
+	springs.load=[0.,0.,0.,0.]
+	springs.kicked=-1
+	steering=move_toward(steering,0.,dt*2.)
+	turn*=exp(-dt*1.6)
+	yaw=wrapf(yaw+turn*dt,-PI,PI)
+	v*=exp(-dt*1.9)
+	# Out from under the bridge.
+	var road=L.road_at(p)
+	if absf(road[0])<7.6 and road[6]<=1.:v+=Vector2(-road[5],road[4])*(1. if road[0]>0. else -1.)*dt*4.
+	var to=p+v*dt
+	if L.drive_dist(to)<-2.:p=to
+	else:v=Vector2.ZERO
+	var full=smoothstep(2.4,7.5,sunk)
+	var float_=-.72+.07*sin(sunk*3.1)*(1.-full)-.5*exp(-sunk*2.6)*sin(sunk*5.)*minf(1.,plunged*.16)
+	var aim=float_-2.6*full
+	springs.y=lerpf(springs.y,aim,1.-exp(-dt*5.))
+	springs.tilt=lerpf(springs.tilt,-.1-.42*smoothstep(.6,5.,sunk),1.-exp(-dt*1.5))
+	springs.roll=lerpf(springs.roll,.09*sin(sunk*1.3),1.-exp(-dt*1.8))
+	var over=springs.spill
+	if over.over():
+		over.on=true
+		over.lies=false
+		over.blow=0.
+		over.rub=0.
+		over.high=lerpf(over.high,aim+.35,1.-exp(-dt*5.))
+		over.tilt=springs.tilt
+	forward_speed=v.dot(Vector2.UP.rotated(yaw))
+	longitudinal=0.
+	side_acc=0.
+	gearbox(dt,0.,0.)
+
+# On dry ground again: the way out of the water where nobody has to swim.
+func haul():
+	p=ashore[0]
+	yaw=ashore[1]
+	v=Vector2.ZERO
+	turn=0.
+	sunk=0.
+	aloft=false
+	springs.settle(p,yaw)
 
 # Puts it on its wheels again, by hand or with a lever.
 func set_right():springs.spill.turn_back()
