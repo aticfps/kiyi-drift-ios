@@ -83,46 +83,81 @@ func spot(label:String,p:Vector2):
 	print("== %s %s"%[label,p])
 	await spin(30)
 	await measure("all")
-	if label!="wood":return
-	g.hud.visible=false
+
+# Something laid over the view: `kind` of thing, a hundred times, drawn anew every frame or once.
+class Probe extends Control:
+	var kind:=""
+	var fresh:=true
+	var box:=StyleBoxFlat.new()
+	func _process(_d):
+		if fresh:queue_redraw()
+	func _draw():
+		box.set_corner_radius_all(12)
+		var f=ThemeDB.fallback_font
+		for i in 100:
+			var p=Vector2(20+(i%20)*42,60+(i/20)*60)
+			match kind:
+				"box":draw_style_box(box,Rect2(p,Vector2(36,30)))
+				"circle":draw_circle(p,9.,Color.WHITE,true,-1,true)
+				"line":draw_polyline(PackedVector2Array([p,p+Vector2(9,4),p+Vector2(3,12)]),Color.WHITE,3.,true)
+				"rect":draw_rect(Rect2(p,Vector2(30,20)),Color.WHITE)
+				"word":draw_string(f,p,"Kıyı",HORIZONTAL_ALIGNMENT_LEFT,-1,12)
+				"outline":draw_string_outline(f,p,"Kıyı",HORIZONTAL_ALIGNMENT_LEFT,-1,12,4)
+
+func probe(kind:String,fresh:bool):
+	var c=Probe.new()
+	c.kind=kind
+	c.fresh=fresh
+	g.hud.get_parent().add_child(c)
+	await measure("100 %s %s"%[kind,"anew" if fresh else "once"])
+	c.free()
+
+# The instruments: what drawing them anew costs, and what having them on the screen costs.
+func instruments():
+	print("== instruments ",root.size)
+	for i in 3:
+		g.hud.visible=true
+		g.hud.drawn_in=-9
+		await measure("hud")
+		g.hud.drawn_in=1<<60
+		await measure("hud never redrawn")
+		g.hud.drawn_in=-9
+		g.hud.visible=false
+		await measure("no hud")
+	for kind in ["box","circle","line","rect","word","outline"]:
+		await probe(kind,true)
+		await probe(kind,false)
+	g.pixel.hide()
+	await measure("no pixel layer")
+	g.pixel.show()
 	await measure("no hud")
-	g.hud.visible=true
-	g.light.shadow_enabled=false
-	await spin(20)
-	await measure("no shadows")
-	g.light.shadow_enabled=true
-	await spin(20)
-	g.light.shadow_caster_mask=0
-	g.set_process(false)
-	await measure("empty shadow map")
-	g.light.shadow_caster_mask=0xffffffff
-	await measure("game stands still")
-	g.set_process(true)
-	for size in [1536,1024]:
-		RS.directional_shadow_atlas_set_size(size,true)
-		await measure("shadow map %d"%size)
-	RS.directional_shadow_atlas_set_size(2048,true)
-	for q in [1,0]:
-		RS.directional_soft_shadow_filter_set_quality(q)
-		await spin(20)
-		await measure("shadow filter %d"%q)
-	RS.directional_soft_shadow_filter_set_quality(2)
-	await spin(20)
-	await without("no trees",g.scene.mat)
-	await without("no tree shadows",g.scene.shade)
-	await without("no grass",g.scene.sward)
-	await without("no ground",g.scene.coast)
-	await swap("trees never cut out",g.scene.mat,func(code):return code.replace("discard;","{}"))
-	await swap("trees unlit",g.scene.mat,func(code):return code.replace("ambient_light_disabled;","ambient_light_disabled, unshaded;"))
-	await swap("trees plain",g.scene.mat,func(_code):return "shader_type spatial;render_mode unshaded,cull_disabled;void fragment(){ALBEDO=COLOR.rgb;}")
-	await swap("grass unlit",g.scene.sward,func(code):return code.replace("ambient_light_disabled,","ambient_light_disabled, unshaded,"))
-	for lines in [220.,150.]:
-		g.pixel.material.set_shader_parameter("lines",lines)
-		g.fit_resolution()
-		await measure("%d rows"%int(lines))
-	g.pixel.material.set_shader_parameter("lines",307.)
+
+# The wood without the instruments, at `fine` times the dots of the game: the more of them,
+# the more the colouring of each counts against the triangles.
+func forest(fine:float):
+	print("== forest, dots x",fine)
+	g.hud.visible=false
 	g.fit_resolution()
-	await measure("all again")
+	root.scaling_3d_scale*=fine
+	for i in 2:
+		await measure("all")
+		g.light.shadow_enabled=false
+		await measure("no shadows")
+		g.light.shadow_enabled=true
+		RS.directional_shadow_atlas_set_size(1024,true)
+		await measure("shadow map 1024")
+		RS.directional_shadow_atlas_set_size(2048,true)
+		RS.directional_soft_shadow_filter_set_quality(0)
+		await measure("shadow filter 0")
+		RS.directional_soft_shadow_filter_set_quality(2)
+		await without("no trees",g.scene.mat)
+		await without("no tree shadows",g.scene.shade)
+		await without("no grass",g.scene.sward)
+		await without("no ground",g.scene.coast)
+	await swap("trees never cut out",g.scene.mat,func(code):return code.replace("discard;","{}"))
+	await swap("trees plain",g.scene.mat,func(_code):return "shader_type spatial;render_mode unshaded,cull_disabled;void fragment(){ALBEDO=COLOR.rgb;}")
+	await swap("grass plain",g.scene.sward,func(code):return code.replace("ambient_light_disabled,","ambient_light_disabled, unshaded,"))
+	await measure("all")
 
 func run():
 	root.size=Vector2i(896,414)
@@ -137,8 +172,21 @@ func run():
 	g.climate.refresh()
 	g.weather.reset(g.climate)
 	g.set_physics_process(false)
-	print("CHIP ",RS.get_video_adapter_name()," / ",RS.get_video_adapter_api_version()," / ",root.size)
+	print("CHIP ",RS.get_video_adapter_name()," / ",RS.get_video_adapter_api_version()," / ",DisplayServer.screen_get_size())
 	await spot("wood",wood())
+	await instruments()
+	await forest(1.)
+	await forest(2.6)
+	root.size=Vector2i(1792,828)
+	g.fit_resolution()
+	await measure("large window, no hud")
+	g.pixel.hide()
+	await measure("large, no pixel layer")
+	g.pixel.show()
+	g.hud.visible=true
+	await measure("large window, hud")
+	root.size=Vector2i(896,414)
+	g.fit_resolution()
 	await spot("city",L.city_of(0,0).p)
-	await spot("open",Vector2(0.,0.)+L.nearest_node(Vector2.ZERO).p*.5)
+	await spot("open",L.nearest_node(Vector2.ZERO).p*.5)
 	quit()
