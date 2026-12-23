@@ -58,7 +58,7 @@ Oyuncunun Build 20 videosuyla gelen "Ek Geliştirme Talepleri ve Tespit Edilen H
 
 - **Bulgu:** binalar yalnız `world/house.gdshader` ile çizilir. Güncelleme 38–47'de köşe ile piksel arasında taşınan değer sayısı motorunkiyle birlikte 16–17'den 21–22'ye çıkmıştı; telefonların güvence altına aldığı sayı 15. Sınırı aşan malzeme çizilmez, çarpışma ise kalır; bu, oyuncunun gördüğü belirtiye uyar.
 - **Düzeltme:** değerler paketlendi (kendi değeri 16 → 7). Görüntü 8 sahnede aynı kaldı. `tests/check.gd` `whole_shader()` hiçbir malzemeye 10'dan fazlasına izin vermez.
-- **Kanıtlanmadı:** hata yalnız telefonda görüldü. Mac'in ekran sürücüsü Build 20'nin binalarını da eksiksiz çiziyor, bu yüzden hatayı orada yeniden üretemedik. iOS simülatörünün OpenGL sürücüsünde deneme ("link" işi) Mac kuyruğu yüzünden henüz sonuç vermedi. Son sözü Build 21'de telefon söyleyecek. **Hâlâ görünmeyen bina varsa** sıradaki şüpheliler: doku yuvası ve uniform sayısı, `world/cutaway.gd` peçesi.
+- **Kanıt (iOS simülatörünün OpenGL ES sürücüsü, "link" işi, çalıştırma 51269555936):** sınır 15 vektör, 60 bileşen. Build 20'nin 7 bina programının 7'si de reddedildi (`Implementation limit of 60 varying components exceeded`), düzeltilmiş kodun 7'si de bağlandı. Mac'in ekran sürücüsü ikisini de çizer, orada hata görünmez. Telefonda son doğrulama Build 21 ile. **Hâlâ görünmeyen bina varsa** sıradaki şüpheli `world/cutaway.gd` peçesi.
 - `tests/seen.gd` (ekran ister): 21 bina ve yapı türünün her birini düğümü açık ve kapalı çizip karşılaştırır, `BLANK=0` olmalı. `.github/workflows/apple-gl.yml` ("Apple graphics") aynı denemeyi Mac'te yapar, gizli değer kullanmaz.
 - Duraklatma ekranında GÖSTERGELER düğmesi artık kare sürelerinin altında kalmıyor.
 

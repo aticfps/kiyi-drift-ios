@@ -1,4 +1,5 @@
-// Compiles, links and draws once with every program, on the OpenGL ES of iOS (simulator).
+// Compiles and links every program on the OpenGL ES of iOS (simulator), which has the limits
+// of a phone. It does not draw: without the game's buffers the simulator crashes on that.
 // A driver that crashes on a program is caught: the program is named, and the next one tried.
 #import <Foundation/Foundation.h>
 #import <OpenGLES/EAGL.h>
@@ -58,7 +59,6 @@ int main(int c,char **v){@autoreleasepool{
 		if(sigsetjmp(back,1)){
 			fell++;
 			say("FELL",base,[NSString stringWithUTF8String:stage]);
-			if(fell>12)break;
 			continue;
 		}
 		GLuint p=glCreateProgram();
@@ -66,11 +66,6 @@ int main(int c,char **v){@autoreleasepool{
 		if(why){bad++;say("BAD",base,why);continue;}
 		ok++;
 		if(house)say("fine",base,nil);
-		stage="draw";
-		while(glGetError()){}
-		glUseProgram(p);glDrawArrays(GL_TRIANGLES,0,3);glFinish();
-		GLenum e=glGetError();
-		if(e&&house)say("draw",base,[NSString stringWithFormat:@"error 0x%x",e]);
 		glDeleteProgram(p);
 	}
 	printf("LINKED %d BAD=%d FELL=%d\n",ok,bad,fell);
