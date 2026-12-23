@@ -2,7 +2,7 @@
 
 ## ŞU ANKİ DURUM (en güncel; önce bunu oku)
 
-- **Build 21 TestFlight'ta aktif** (Güncelleme 48–51, kaynak main `d56b547`). 23 Aralık 2026 saat 10.38'de (Türkiye) Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51273276435). Telefonda henüz denenmedi. Oyuncuya önce görünmez binaları sor.
+- **Build 21 TestFlight'ta aktif** (Güncelleme 48–51, kaynak main `d56b547`). 23 Aralık 2026 saat 10.38'de (Türkiye) Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51273276435). Oyuncu telefonda denedi, görünmez binalar için "Düzelmiş" dedi. Kare süreleri ve ses düzeyi yorumu bekleniyor.
 - **Build 20** (Güncelleme 37–47, kaynak **çalışma dalı** `19800d6`). 23 Aralık 2026 saat 08.03'te (Türkiye) Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51248342230). Oyun dosyaları ilk kez şifreli: `KIYI_SEALED 560 files`, uygulamadaki anahtarla açıldı. Oyuncu denedi: birçok bina görünmüyordu (Güncelleme 48).
 - **Güncelleme 38–51 main'de** (`d56b547`, 23 Aralık 2026, oyuncu onayıyla). Sonraki birleştirme ve gönderim için yine ayrı onay al.
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
@@ -23,7 +23,7 @@
 
 ### Yeni oturum için iş sırası
 
-1. **Build 21'in telefonda denenmesi.** Önce binaların göründüğünü, hava seslerinin düzeyini, sonra araçların tümsekte fırlamadığını ve ormanda kare sürelerini sor. Oyuncudan ilk dakikanın "en uzun" değerini (Build 16'da 231 ms) ve sık ormanda, gece zombili şehir merkezinde ve fırtınada kare sürelerini iste. Ayak seslerini, bina diplerini ve yeni HUD'u da sor.
+1. **Build 21'in telefonda denenmesi.** Binaların düzeldiği doğrulandı. Hava seslerinin düzeyini, sonra araçların tümsekte fırlamadığını ve ormanda kare sürelerini sor. Oyuncudan ilk dakikanın "en uzun" değerini (Build 16'da 231 ms) ve sık ormanda, gece zombili şehir merkezinde ve fırtınada kare sürelerini iste. Ayak seslerini, bina diplerini ve yeni HUD'u da sor.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
 3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–22 bitti. Oyuncu ikinci listenin (15–22) hepsini sırayla istedi ("Hepsini sıra sıra yapalım"); "İkinci liste" tamamlandı, sıradaki iş kullanıcıyla seçilecek.
 
@@ -58,7 +58,7 @@ Oyuncunun Build 20 videosuyla gelen "Ek Geliştirme Talepleri ve Tespit Edilen H
 
 - **Bulgu:** binalar yalnız `world/house.gdshader` ile çizilir. Güncelleme 38–47'de köşe ile piksel arasında taşınan değer sayısı motorunkiyle birlikte 16–17'den 21–22'ye çıkmıştı; telefonların güvence altına aldığı sayı 15. Sınırı aşan malzeme çizilmez, çarpışma ise kalır; bu, oyuncunun gördüğü belirtiye uyar.
 - **Düzeltme:** değerler paketlendi (kendi değeri 16 → 7). Görüntü 8 sahnede aynı kaldı. `tests/check.gd` `whole_shader()` hiçbir malzemeye 10'dan fazlasına izin vermez.
-- **Kanıt (iOS simülatörünün OpenGL ES sürücüsü, "link" işi, çalıştırma 51269555936):** sınır 15 vektör, 60 bileşen. Build 20'nin 7 bina programının 7'si de reddedildi (`Implementation limit of 60 varying components exceeded`), düzeltilmiş kodun 7'si de bağlandı. Mac'in ekran sürücüsü ikisini de çizer, orada hata görünmez. Telefonda son doğrulama Build 21 ile. **Hâlâ görünmeyen bina varsa** sıradaki şüpheli `world/cutaway.gd` peçesi.
+- **Kanıt (iOS simülatörünün OpenGL ES sürücüsü, "link" işi, çalıştırma 51269555936):** sınır 15 vektör, 60 bileşen. Build 20'nin 7 bina programının 7'si de reddedildi (`Implementation limit of 60 varying components exceeded`), düzeltilmiş kodun 7'si de bağlandı. Mac'in ekran sürücüsü ikisini de çizer, orada hata görünmez. Oyuncu Build 21'de telefonda doğruladı. **Hâlâ görünmeyen bina varsa** sıradaki şüpheli `world/cutaway.gd` peçesi.
 - `tests/seen.gd` (ekran ister): 21 bina ve yapı türünün her birini düğümü açık ve kapalı çizip karşılaştırır, `BLANK=0` olmalı. `.github/workflows/apple-gl.yml` ("Apple graphics") aynı denemeyi Mac'te yapar, gizli değer kullanmaz.
 - Duraklatma ekranında GÖSTERGELER düğmesi artık kare sürelerinin altında kalmıyor.
 
