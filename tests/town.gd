@@ -72,7 +72,7 @@ func rooms():
 		made.append(Building.civic(dice(k),"bank",16.25,13.))
 		made.append(Building.flats(dice(k),9.75,9.75,3,.5,true,true))
 		made.append(Building.flats(dice(k),16.25,15.5,9,0.,false,false))
-		for use in [["market",22.75,15.],["market",13.,10.8],["garage",11.2,9.4],["mill",22.75,15.],["depot",19.5,14.],["barn",9.,7.6]]:made.append(Building.hall(dice(k),use[0],use[1],use[2]))
+		for use in [["market",22.75,15.],["market",13.,10.8],["garage",11.2,9.4],["mill",22.75,15.],["depot",19.5,14.],["barn",9.,7.6],["arcade",15.,11.],["ghost",14.,10.],["reptile",15.,11.],["vet",11.,9.4],["diner",12.,9.5],["clubhouse",16.,11.],["kiosk",4.8,4.2]]:made.append(Building.hall(dice(k),use[0],use[1],use[2]))
 	var count=0
 	var lost=[]
 	var boxes=0

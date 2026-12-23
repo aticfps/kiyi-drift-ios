@@ -8,6 +8,7 @@ extends RefCounted
 const Batch=preload("res://world/batch.gd")
 const Props=preload("res://world/props.gd")
 const Plans=preload("res://world/plans.gd")
+const Decor=preload("res://world/decor.gd")
 const WOOD:=Color("8a6844")
 const OAK:=Color("6d4e33")
 const PINE:=Color("b08d5c")
@@ -17,10 +18,10 @@ const DARK:=Color("2b2e30")
 const CLOTH:=["7d4f46","5d6f7d","7d7a52","8a7a62","54655a","84606f"]
 const GOODS:=["b5483a","d0a13c","4f7a55","3f6a8c","d9d0b8","8a4a6a","c9723a","6f7f86"]
 
-const FLOORS:={"living":[1.,"9a7850"],"salon":[1.,"86694a"],"bed":[1.,"94744e"],"bed2":[1.,"94744e"],"study":[1.,"7d5f40"],"kitchen":[2.,"b9b3a2"],"bath":[2.,"c3cdcd"],"wc":[2.,"c3cdcd"],
+const FLOORS:={"arcade":[5.,"57485e"],"ghost":[5.,"4a464c"],"reptile":[2.,"a3a184"],"vet":[2.,"c3c9c4"],"diner":[2.,"b89a7a"],"clubhouse":[2.,"a8adab"],"kiosk":[1.,"94754d"],"lobby":[2.,"b9b0a0"],"lounge":[1.,"7d5a42"],"checkout":[2.,"b3a58c"],"restaurant":[1.,"86694a"],"bigkitchen":[2.,"b7b9b2"],"checkin":[2.,"b4b7b6"],"security":[2.,"a9adad"],"gate":[2.,"9fa6a9"],"ticket":[2.,"b3a893"],"post":[2.,"b0a78f"],"admission":[2.,"c0cbc9"],"ward2":[2.,"bcc9c8"],"surgery":[2.,"a9bdb8"],"xray":[2.,"b2bdbd"],"lab":[2.,"b9b9ae"],"gym":[1.,"b08a55"],"weightroom":[5.,"5d6366"],"openplan":[5.,"7f868a"],"meeting":[1.,"6d5642"],"servers":[2.,"a6adb0"],"strongroom":[5.,"77746a"],"courtroom":[1.,"7a5c40"],"auditorium":[5.,"4f3a3c"],"stagehall":[5.,"573a3a"],"projection":[5.,"6b6a66"],"foyer":[5.,"6e4346"],"dressing":[1.,"84664c"],"exhibit":[1.,"8f7350"],"hosebay":[5.,"7c7b74"],"living":[1.,"9a7850"],"salon":[1.,"86694a"],"bed":[1.,"94744e"],"bed2":[1.,"94744e"],"study":[1.,"7d5f40"],"kitchen":[2.,"b9b3a2"],"bath":[2.,"c3cdcd"],"wc":[2.,"c3cdcd"],
 	"hall":[1.,"85684a"],"entry":[2.,"a59c8a"],"core":[5.,"a7a296"],"store":[5.,"8d8a82"],"office":[1.,"8c7354"],"archive":[5.,"8d8a82"],"class":[1.,"9b7f57"],"reading":[1.,"8a6a48"],
 	"garage":[5.,"77766f"],"mill":[5.,"77766f"],"barn":[0.,"8a744f"],"depot":[5.,"83827b"],"market":[2.,"c2c0b6"],"cell":[5.,"7f7e78"],"command":[5.,"5f6663"],"quarters":[5.,"7b7a71"],"arsenal":[5.,"6b6e68"],"medbay":[2.,"b7c2c0"],"decon":[2.,"a9b3b0"],"plant":[5.,"66655f"],"tanks":[5.,"6b706f"]}
-const WALLS:={"living":"cbbd9f","salon":"bfae8f","bed":"b9c0ae","bed2":"c6b59b","study":"b3a78d","kitchen":"d3cbb4","bath":"b7c9c9","wc":"b7c9c9","hall":"c9bfa8","entry":"c9bfa8","core":"bdc4ae",
+const WALLS:={"arcade":"6f6190","ghost":"524a58","reptile":"a3ab86","vet":"cfdbd6","diner":"d8b78c","clubhouse":"b4c0c4","kiosk":"c9ab72","lobby":"c8c2b2","lounge":"a88f72","checkout":"b9a486","restaurant":"bda27e","bigkitchen":"cfd2cb","checkin":"c3c9cb","security":"b5bcbe","gate":"bcc5c9","ticket":"c5b594","post":"c7b48a","admission":"c6d5d3","ward2":"c4d3d2","surgery":"b3ccc5","xray":"bccbcb","lab":"cfcdb9","gym":"c9b48a","weightroom":"9aa3a6","openplan":"b9bfc0","meeting":"b5a890","servers":"aab3b6","strongroom":"9d9a8a","courtroom":"b49a78","auditorium":"6b4a4c","stagehall":"7a4e4c","projection":"8c8a84","foyer":"a97a72","dressing":"c9a99a","exhibit":"c9bb9b","hosebay":"b3897a","living":"cbbd9f","salon":"bfae8f","bed":"b9c0ae","bed2":"c6b59b","study":"b3a78d","kitchen":"d3cbb4","bath":"b7c9c9","wc":"b7c9c9","hall":"c9bfa8","entry":"c9bfa8","core":"bdc4ae",
 	"store":"a9a496","office":"c7c1ae","class":"cfc7a6","reading":"c4b893","garage":"9d9a91","mill":"98a09c","barn":"8c6f4c","depot":"a2a6a4","market":"d2d2ca","cell":"a4a79f","ward":"c9d6d6","exam":"cdd8d6","drugs":"cdd8d6","command":"7f8a80","quarters":"9aa08e","arsenal":"848a7c","medbay":"b9c8c4","decon":"aebdb8","plant":"85867e","tanks":"849291"}
 
 static func paint(kind:String)->Color:
@@ -43,6 +44,10 @@ static func build(s:Dictionary,p:Dictionary)->Batch:
 		b.chill=light_at(t.p,t.room,shines)
 		# The dice are thrown all the same, so the others look as before.
 		thing(b,t.k,rng)
+		# What lies on it has dice of its own.
+		var own=RandomNumberGenerator.new()
+		own.seed=hash(Vector3(t.p.x,t.p.y,s.seed%9973+f))
+		Decor.top(b,t.k,Plans.SIZE[t.k],own)
 		if t.has("gone"):
 			b.cut(from)
 			continue
@@ -50,6 +55,7 @@ static func build(s:Dictionary,p:Dictionary)->Batch:
 		b.place(from,Vector3.ZERO,turn,Vector3(t.p.x,y,t.p.y))
 	stairs(b,s,p,y)
 	litter(b,p,y,rng,shines)
+	adorn(b,s,p,y,shines)
 	Props.finish_surfaces(b)
 	return b
 
@@ -201,6 +207,47 @@ static func stairs(b,s:Dictionary,p:Dictionary,y:float):
 		for k in 8:b.box(Vector3(open,y+.48,lerpf(f.a,f.b,k/7.)),Vector3(.04,.95,.04),DARK)
 		b.box(Vector3(open,y+.96,(f.a+f.b)*.5),Vector3(.07,.06,f.a-f.b),OAK)
 	if p.f==s.floors-1:b.box(Vector3(x,y+.6,f.a),Vector3(Plans.FLIGHT,1.,.05),DARK)
+
+# Rugs, and what hangs on the walls where nothing tall stands before it.
+static func adorn(b,s:Dictionary,p:Dictionary,y:float,shines:Array):
+	var rng=RandomNumberGenerator.new()
+	rng.seed=hash(Vector3i(s.seed,p.f,4242))
+	for k in p.rooms.size():
+		var q=p.rooms[k]
+		var r:Rect2=q.r
+		if rng.randf()<Decor.RUGS.get(q.k,0.):
+			b.chill=light_at(r.get_center(),k,shines)
+			Decor.rug(b,r,y,rng)
+		if not Decor.HUNG.has(q.k):continue
+		var list=Decor.HUNG[q.k]
+		var tall=[]
+		for t in p.things:if t.room==k and Plans.SIZE[t.k].z>1.3:tall.append(t.r.grow(.2))
+		var n=clampi(int(r.get_area()/5.)+1,1,5)
+		for i in n*3:
+			if n<=0:break
+			var w=p.walls[rng.randi_range(0,p.walls.size()-1)]
+			if w[4]!=k and w[5]!=k:continue
+			var along=absf(w[2]-w[0])>absf(w[3]-w[1])
+			var size=absf(w[2]-w[0]) if along else absf(w[3]-w[1])
+			if size<1.3:continue
+			var u=rng.randf_range(.6,size-.6)
+			var at=Vector2(minf(w[0],w[2])+u,w[1]) if along else Vector2(w[0],minf(w[1],w[3])+u)
+			var half=(Plans.OUTER if w[5]<0 else Plans.INNER)*.5
+			var n2=Vector2(0.,signf(r.get_center().y-at.y)) if along else Vector2(signf(r.get_center().x-at.x),0.)
+			var on=at+n2*(half+.004)
+			if not r.grow(.02).has_point(on+n2*.1) or tall.any(func(o):return o.has_point(on+n2*.15)):continue
+			if p.panes.any(func(o):return o.room==k and pane_at(s,o).distance_to(on)<o.w*.5+.75):continue
+			tall.append(Rect2(on-Vector2.ONE*.6,Vector2.ONE*1.2))
+			b.chill=light_at(on+n2*.2,k,shines)
+			# It goes with the wall when that is cut away.
+			b.tag.x=10.
+			Decor.hang(b,list[rng.randi_range(0,list.size()-1)],Vector3(on.x,y,on.y),Vector3(n2.x,0.,n2.y),rng)
+			b.tag.x=0.
+			n-=1
+
+static func pane_at(s:Dictionary,q:Dictionary)->Vector2:
+	var u=q.u if q.side in [0,3] else -q.u
+	return [Vector2(u,s.d*.5),Vector2(s.w*.5,u),Vector2(u,-s.d*.5),Vector2(-s.w*.5,u)][q.side]
 
 # Paper, broken glass and dust nobody swept.
 static func litter(b,p:Dictionary,y:float,rng:RandomNumberGenerator,shines:Array):
@@ -502,4 +549,4 @@ static func thing(b,name:String,rng:RandomNumberGenerator):
 				box.call(x,1.6,back+.255,.13,.1,.01,DARK)
 				box.call(x,.55,back+.16,.18,.6,.14,col*.95)
 			for k in 3:box.call((k-1)*.34,.09,.05,.22,.18,.28,DARK)
-		_:box.call(0.,h*.5,0.,w,h,d,wood)
+		_:if not Decor.thing(b,name,s,rng):box.call(0.,h*.5,0.,w,h,d,wood)

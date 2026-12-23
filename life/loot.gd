@@ -77,7 +77,9 @@ const PLACE:={
 	"engine":["Lokomotif",6.,1,4,.3,{"wrench":7,"oil":9,"wire":7,"bulb":4,"hose":5,"gloves":6,"flashlight":6,"scrap":9,"rag":8,"crowbar":4,"canister":5,"belt":4,"sledge":3,"pliers":4,"screwdriver":4}],
 	"tank_car":["Tanker vagon",4.,0,2,0.,{"rag":8,"hose":7,"gloves":6,"canister":4,"paper":5}],
 	"library":["Kütüphane",6.,1,4,.35,{"magazine":7,"novel":9,"paper":12,"book":10,"letter":4,"tea_bag":4,"satchel":3,"lighter":3}],
-	"estate":["Çiftlik",6.,2,5,.3,SHED]}
+	"estate":["Çiftlik",6.,2,5,.3,SHED],
+	"arcade":["Oyun salonu",5.,1,3,.4,{"soda":10,"chocolate":7,"biscuits":6,"cards":5,"wire":5,"bulb":5,"chip":3}],"ghost":["Korku tüneli",5.,0,3,.4,{"candle":9,"rag":8,"scarf":4,"bulb":5,"wire":5}],"reptile":["Sürüngen evi",5.,1,3,.4,{"gloves":7,"bulb":7,"glass":5,"bottle":6,"flashlight":3}],
+	"vet":["Veteriner",6.,2,5,.45,DRUGS],"diner":["Lokanta",6.,2,5,.35,KITCHEN],"clubhouse":["Kulüp binası",6.,1,4,.35,{"sneakers":9,"track":7,"tee":8,"bandage":7,"clean_water":7,"soap":5,"bag":6}],"kiosk":["Büfe",4.,1,4,.3,SHOP]}
 const HOUSE:=["Ev",5.5,1,4,.45,HOME]
 
 # --- Furniture ---
@@ -100,9 +102,30 @@ const BOX:={
 	"washer":["Çamaşır makinesi",2.4,.65,1,CLOTHES],"shoes":["Ayakkabılık",2.6,.45,1,SHOES],"coats":["Askı",2.2,.55,1,COATS],
 	"shelf":["Raf",3.8,.45,2,{}],"crates":["Koli",3.4,.45,2,{}],"rack":["Reyon",4.2,.5,2,{}],"cooler":["Soğutucu",3.,.45,2,WATER],"till":["Kasa",2.6,.6,1,DRAWER],
 	"cabinet":["Dosya dolabı",3.2,.55,1,PAPER],"bench":["Tezgâh",3.8,.35,2,SHED],"drugs":["İlaç dolabı",3.8,.35,2,DRUGS],"locker":["Soyunma dolabı",3.4,.35,2,WORKWEAR],"gunrack":["Silah rafı",4.6,.5,1,GUNS],"ammo":["Mühimmat sandığı",4.4,.42,2,GUNS],"suits":["Koruyucu giysi askısı",3.6,.4,2,SUITS],"console":["Kumanda masası",3.4,.55,1,SIGNALS],"maptable":["Harita masası",2.8,.55,1,SIGNALS],"genset":["Üs jeneratörü",4.2,.4,2,{"oil":9,"wire":9,"hose":6,"belt":7,"canister":5,"wrench":5,"scrap":8,"batteries":6}],
-	"barber":["Berber koltuğu",2.4,.5,1,{"cologne":10,"rag":9}]}
+	"barber":["Berber koltuğu",2.4,.5,1,{"cologne":10,"rag":9}],
+	# The pieces of world/decor.gd.
+	"reception":["Danışma masası",3.,.45,1,DRAWER],"keys":["Anahtar dolabı",2.,.6,1,{"paper":6,"letter":4,"flashlight":3,"cord":3}],"luggage":["Bavullar",3.6,.3,2,CLOTHES],"trolley":["Bagaj arabası",2.6,.6,1,CLOTHES],"checkin":["Bilet masası",3.,.5,1,DRAWER],
+	"booth":["Gişe",3.,.45,1,DRAWER],"vending":["Otomat",4.4,.5,3,{"soda":12,"chocolate":8,"biscuits":8,"clean_water":7}],"scanner":["Röntgen bandı",3.,.55,1,CLOTHES],"postboxes":["Posta kutuları",2.8,.4,2,{"letter":12,"paper":8,"magazine":4}],
+	"hbed":["Hasta yatağı",2.6,.6,1,MEDICINE],"wheelchair":["Tekerlekli sandalye",1.8,.8,1,{"blanket":6,"rag":4}],"instruments":["Alet masası",2.4,.4,2,{"bandage":10,"needle":7,"cologne":6,"knife":3,"gloves":5}],"optable":["Ameliyat masası",2.6,.65,1,{"bandage":9,"painkiller":5,"rag":6}],
+	"monitor":["Hasta monitörü",2.6,.6,1,{"wire":8,"circuit":5,"chip":4}],"xray":["Röntgen cihazı",3.6,.5,1,{"wire":9,"circuit":6,"chip":5,"glass":3}],
+	"labbench":["Deney masası",3.,.5,2,{"bottle":8,"cologne":6,"glass":4,"matches":5,"salt":6,"charcoal":5}],"ballrack":["Top rafı",2.2,.7,1,{"rag":5,"cord":6,"sneakers":4}],"vaultbox":["Atlama kasası",2.,.75,1,{"rag":6,"cloth":5}],
+	"cubicle":["Çalışma bölmesi",3.,.5,1,DRAWER],"copier":["Fotokopi makinesi",2.8,.5,2,{"paper":14,"wire":4,"chip":3}],"server":["Sunucu dolabı",4.,.4,2,{"wire":10,"chip":9,"circuit":8,"cell":4}],"safe":["Kasa",7.,.4,2,{"letter":6,"revolver":3,"rounds":5,"paper":7,"cologne":3}],
+	"boxes":["Kiralık kasalar",5.,.4,2,{"letter":8,"paper":8,"harmonica":2,"revolver":1,"rounds":2,"magazine":3}],"judge":["Kürsü",2.4,.65,1,PAPER],
+	"popcorn":["Mısır makinesi",2.4,.6,1,{"salt":9,"biscuits":4,"soda":6}],"costumes":["Kostüm askısı",3.4,.3,2,CLOTHES],"makeup":["Makyaj masası",2.4,.45,1,{"cologne":7,"soap":5,"needle":5,"thread":5,"scarf":4}],"projector":["Film makinesi",3.,.5,1,{"wire":8,"bulb":7,"belt":4,"glass":3}],
+	"glasscase":["Vitrin",3.,.7,1,{"knife":5,"paper":6,"candle":4,"revolver":1,"letter":3}],
+	"range":["Kuzine",2.8,.5,2,{"pot":10,"knife":6,"matches":5,"rag":5}],"sinks":["Bulaşıklık",2.6,.5,2,{"soap":9,"rag":8,"bottle":7,"pot":5}],"freezer":["Derin dondurucu",3.2,.55,2,FRIDGE],"produce":["Manav tezgâhı",2.8,.6,2,{"potato":8,"onion":8,"drybean":6,"seeds":3}],"cart":["Alışveriş arabası",2.,.6,1,SHOP],
+	"conveyor":["Taşıma bandı",2.8,.5,2,{"belt":8,"scrap":9,"nail":7,"wire":5}],"press":["Pres",3.4,.5,1,{"scrap":10,"oil":6,"wrench":5,"gloves":5}],"pallet":["Palet",4.,.35,2,{}],"forklift":["Forklift",3.6,.45,2,{"battery":6,"oil":7,"wrench":4,"hose":5,"gloves":5}],
+	"toolchest":["Takım dolabı",3.8,.3,2,{"wrench":9,"screwdriver":8,"pliers":7,"hammer":6,"tape":5,"nail":8,"gloves":5}],"welder":["Kaynak takımı",2.8,.5,1,{"gloves":8,"wire":7,"solder":5,"scrap":6}],"engineblock":["Sökülmüş motor",3.4,.45,2,{"scrap":10,"belt":6,"oil":6,"hose":5,"wrench":4}],
+	"hosereel":["Yangın dolabı",2.6,.4,1,{"hose":10,"axe":2,"crowbar":2}],"gearrack":["İtfaiye giysileri",3.4,.35,2,{"jacket":7,"boots":8,"gloves":8,"hard_hat":6,"axe":3,"flashlight":5}],"feed":["Yem çuvalları",3.,.35,2,{"wheat":10,"seeds":6,"sack":7,"cloth_bag":5}],"harness":["Koşum takımı",2.6,.4,2,{"cord":9,"leather":3,"belt":5,"scythe":2,"pitchfork":3}],
+	"toybox":["Oyuncak sandığı",2.4,.55,1,{"cards":5,"rag":5,"harmonica":2,"cloth":4}],"sewing":["Dikiş makinesi",2.6,.35,2,{"thread":11,"needle":10,"cloth":7,"lace":5}],"basket":["Çamaşır sepeti",2.2,.45,1,CLOTHES],"bin":["Çöp kutusu",1.8,.5,1,{"bottle":8,"rag":6,"paper":7,"cloth":3}],
+	"piano":["Piyano",2.4,.7,1,{"paper":7,"wire":6,"novel":3}],"pram":["Bebek arabası",2.,.6,1,{"blanket":7,"bottle":5,"cloth":5}],"washtub":["Leğen",2.,.6,1,{"soap":9,"rag":6}],"bike":["Bisiklet",2.6,.55,1,{"belt":4,"scrap":7,"oil":4,"wrench":3}],"radio":["Eski radyo",2.6,.4,1,{"dead_radio":8,"wire":7,"circuit":5}],
+	"woodstove":["Soba",2.4,.55,1,{"matches":7,"charcoal":8,"stick":6}],
+	# What is left of those who stayed.
+	"sleepbag":["Uyku tulumu",2.6,.45,1,{"blanket":10,"flashlight":4,"letter":4,"sweater":4,"matches":4}],"jugs":["Su bidonları",2.4,.4,2,{"clean_water":9,"dirty_water":8,"bottle":8}],"cans":["Konserve kutuları",2.,.6,1,{"beans":7,"tuna":6,"scrap":6}],"heap":["Dağılmış eşya",3.,.45,2,{"rag":7,"shirt":4,"paper":6,"bottle":5,"cloth":5,"letter":2,"novel":2}],
+	"arcade":["Oyun makinesi",2.8,.55,1,{"wire":8,"chip":6,"circuit":5,"bulb":4}],"jukebox":["Müzik kutusu",2.6,.5,1,{"wire":7,"bulb":7,"circuit":4}],"coffin":["Tabut",2.4,.6,1,{"rag":7,"candle":6,"scarf":4,"letter":2}],"cages":["Kafesler",2.6,.5,1,{"blanket":6,"cord":5,"gloves":5,"bandage":4}],"terrarium":["Teraryum",2.2,.65,1,{"bulb":7,"glass":6,"stone":5}],"trophies":["Kupa dolabı",2.4,.6,1,{"scrap":6,"scarf":5,"paper":5}],"levers":["Makas kolları",2.4,.6,1,{"oil":7,"cord":5,"wrench":4}],
+	"barrier":["Yığılmış eşya",2.8,.55,1,{"nail":8,"plank":7,"hammer":2}],"covered":["Örtülü ceset",3.4,.35,2,{"letter":6,"painkiller":4,"lighter":4,"knife":2,"rounds":2,"antibiotic":1}],"candles":["Mumlar",1.8,.3,2,{"candle":13,"matches":6,"letter":4}],"campstove":["Taş ocak",2.,.5,1,{"charcoal":8,"pot":4,"matches":6}]}
 # To lie on: [name, height, how good].
-const BEDS:={"bed":["Yatak",.55,.95],"cot":["Karyola",.5,.84],"bunk":["Ranza",.55,.86],"sofa":["Kanepe",.52,.7]}
+const BEDS:={"hbed":["Hasta yatağı",.68,.88],"sleepbag":["Uyku tulumu",.2,.72],"bed":["Yatak",.55,.95],"cot":["Karyola",.5,.84],"bunk":["Ranza",.55,.86],"sofa":["Kanepe",.52,.7]}
 
 static func stock_of(room:String,building:String)->Dictionary:
 	if PLACE.has(room):return PLACE[room][5]
@@ -111,9 +134,9 @@ static func stock_of(room:String,building:String)->Dictionary:
 		"MARKET","canteen":return SHOP
 		"garage":return AUTO
 		"TEKNIK","radio":return TECH
-		"HIRDAVAT","mill","depot","shed","barn":return SHED
-		"class","office","archive","study":return PAPER
-		"kitchen":return KITCHEN
+		"HIRDAVAT","mill","depot","shed","barn","hosebay":return SHED
+		"class","office","archive","study","openplan","meeting","servers","courtroom","post":return PAPER
+		"kitchen","bigkitchen","restaurant":return KITCHEN
 	if building=="health":return DRUGS
 	if building=="garage":return AUTO
 	if building in ["mill","depot","barn","fire"]:return SHED

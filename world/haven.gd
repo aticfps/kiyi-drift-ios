@@ -29,6 +29,7 @@ static func along(chunk):
 
 static func home(chunk,s:Dictionary,o:Dictionary):
 	var spec=spec_of(o)
+	if s.alive:spec.lived=true
 	chunk.props.append(Building.raise(spec,o.p,s.yaw+o.way,chunk.near(o.p)[2]))
 	chunk.footprints.append([o.p,s.yaw+o.way,o.w*.5+.3,o.d*.5+.3])
 

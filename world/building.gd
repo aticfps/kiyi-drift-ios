@@ -26,7 +26,7 @@ const N:=[Vector3.BACK,Vector3.RIGHT,Vector3.FORWARD,Vector3.LEFT]
 const R:=[Vector3.RIGHT,Vector3.FORWARD,Vector3.LEFT,Vector3.BACK]
 
 static func blank(use:String,kind:String,w:float,d:float,floors:int,seed:int)->Dictionary:
-	return {"use":use,"kind":kind,"w":w,"d":d,"floors":floors,"h0":3.,"fh":2.9,"seed":seed,"side":1. if seed%2==0 else -1.,"shops":["",""],
+	return {"use":use,"kind":kind,"w":w,"d":d,"floors":floors,"h0":3.,"fh":2.9,"seed":seed,"fate":"","side":1. if seed%2==0 else -1.,"shops":["",""],
 		"left":false,"right":false,"balcony":false,"label":"","wall":Color.WHITE,"trim":Color.WHITE,"frame":Color("e9e4d8"),"roof":Color("8f4531"),"top":"flat","finish":0.,"base":Color("6f6a61"),"rail":0}
 
 # A block of flats. shops 0..1: how likely trade is on the street floor.
@@ -101,8 +101,21 @@ static func manner(rng:RandomNumberGenerator,town:Dictionary,s:Dictionary)->Dict
 		s.roof=Color(ROOFS[town.style][int(own.call(4)*3.)])*rng.randf_range(.88,1.08)
 	return s
 
+# Small houses with one purpose, glass and a name on the front: wall, trim, finish, name, height.
+const SHOWN:={"arcade":["6f5a86","d0a13c",0.,"OYUN SALONU",3.7],"ghost":["3b3742","9a3a30",4.,"KORKU TÜNELİ",3.9],"reptile":["8d9a70","4f5a3a",0.,"SÜRÜNGENLER",3.4],"vet":["dcd9cc","2e6e9e",0.,"VETERİNER",3.3],
+	"diner":["d8b98a","8c3b3b",0.,"LOKANTA",3.4],"clubhouse":["cfcabc","2f6077",0.,"KULÜP",3.4],"kiosk":["c9a45e","3a5f46",4.,"BÜFE",3.2]}
 static func hall(rng:RandomNumberGenerator,kind:String,w:float,d:float)->Dictionary:
 	var s=blank("hall",kind,w,d,1,rng.randi()&0x7fffffff)
+	if SHOWN.has(kind):
+		var c=SHOWN[kind]
+		s.h0=c[4]
+		s.wall=Color(c[0])*rng.randf_range(.92,1.06)
+		s.trim=Color(c[1])
+		s.finish=c[2]
+		s.top="flat"
+		s.label=c[3]
+		s.front=true
+		return s
 	s.h0=4.2 if kind=="market" else rng.randf_range(4.4,5.6)
 	s.wall=Color({"market":"dcd8cc","barn":"8a3f31","mill":"7f8b86","garage":"a99f8d","depot":"8b949a"}[kind])*rng.randf_range(.92,1.06)
 	s.trim=Color({"market":"2f6077","barn":"e2d6bb","mill":"d9a13b","garage":"35557a","depot":"b4553a"}[kind])
@@ -145,6 +158,11 @@ static func card(b,s:Dictionary,side:int,u:float,y:float,out:float,w:float,h:flo
 static func block(b,s:Dictionary,side:int,u:float,y:float,out:float,w:float,h:float,deep:float,col:Color):
 	b.box(spot(s,side,u,y,out),(R[side]*w+Vector3.UP*h+N[side]*deep).abs(),col)
 
+# How the town around this place ended (world/identity.gd), "" in the open country.
+static func fate_at(p:Vector2)->String:
+	var town=L.nearest_node(p)
+	return Decay.Identity.of(town).fate if not town.is_empty() and p.distance_to(town.p)<town.radius+20. else ""
+
 static func raise(s:Dictionary,p:Vector2,yaw:float,chill:float)->Dictionary:
 	var b=Batch.new()
 	b.chill=chill
@@ -153,6 +171,7 @@ static func raise(s:Dictionary,p:Vector2,yaw:float,chill:float)->Dictionary:
 	var top=Plans.level(s,s.floors)
 	s.p=p
 	s.yaw=yaw
+	s.fate=fate_at(p)
 	var ground=stands_on(s)
 	s.y=ground.y if not s.has("floor_at") else s.floor_at
 	# How far the ground falls away below its foot.
@@ -341,6 +360,16 @@ static func entrance(b,s:Dictionary,rng:RandomNumberGenerator,o:Dictionary,k:int
 			leaf(b,s,o,k,2.5,s.trim*.8,true)
 			block(b,s,0,o.x,3.05,1.1,5.2,.2,2.2,s.trim)
 			for x in [-2.3,2.3]:b.box(Vector3(o.x+x,1.55,s.d*.5+1.85),Vector3(.26,3.,.26),s.wall.lerp(Color.WHITE,.2))
+		"show":
+			var n=maxi(2,roundi((s.w-.6)/1.7))
+			b.tag.x=3.
+			for j in n:
+				var x=((j+.5)/n-.5)*(s.w-.5)
+				if absf(x-o.x)>(o.w+(s.w-.5)/n)*.5-.1 and s.kind!="ghost":card(b,s,0,x,1.72,.04,(s.w-.5)/n-.16,1.7,GLASS.lerp(PALE,.22))
+			b.tag.x=0.
+			leaf(b,s,o,k,2.3,s.trim*.8,true)
+			block(b,s,0,0.,2.86,.12,s.w-.1,1.,.14,s.trim)
+			Sign.board(b,0.,3.2,s.d*.5+.5,s.label,minf(1.2,(s.w-.4)/(s.label.length()*.44)))
 		"market":
 			b.tag.x=3.
 			var n=roundi((s.w-.8)/2.4)
@@ -530,8 +559,7 @@ static func scars(b,s:Dictionary,p:Vector2,top:float):
 				var u=Vector3(rng.randf_range(-.4,.4),rng.randf_range(-.1,.3),rng.randf_range(-.4,.4))
 				b.quad(q-u,q+Vector3(-u.z,.25,u.x),q+u,q-Vector3(-u.z,.25,u.x),Decay.IVY[rng.randi_range(0,4)])
 	b.tag=Vector2(7.,0.)
-	var town=L.nearest_node(p)
-	var fate:String=Decay.Identity.of(town).fate if not town.is_empty() and p.distance_to(town.p)<town.radius+20. else "orderly"
+	var fate:String=s.fate if s.fate!="" else "orderly"
 	if fate in ["panic","siege","silent","flood"] and s.use in ["house","hut"] and rng.randf()<.4:
 		# Searched by whoever came last: a cross by the door and how many were found.
 		var o=Plans.outs(s)[0]

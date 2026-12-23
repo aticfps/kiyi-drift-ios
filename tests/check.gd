@@ -102,7 +102,7 @@ func run():
 	if part=="" or "places" in parts:landmark_tests()
 	if part=="" or "game" in parts:await game_part(true,false)
 	if part=="" or "sky" in parts:await game_part(false,true)
-	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf","flyover","streets","army","tools","stead","haven","skies","bodies"]:
+	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf","flyover","streets","army","tools","stead","haven","skies","bodies","homes"]:
 		if part!="" and not name in parts:continue
 		# A script that does not load would leave the run hanging.
 		var set=load("res://tests/%s.gd"%name)
@@ -409,13 +409,14 @@ func landmark_tests():
 	# Inside a city.
 	var seen={}
 	heavy=0
+	var wanted=["stand","pitch","goal","wheel","carousel","dipper","pen","cage","coach","bay","arcade","well"]
 	for town in cities.slice(0,cities.size()):
 		if absf(town.p.x)>27000. or absf(town.p.y)>27000.:continue
 		for q in P.grand(town):
 			for o in City.pieces(town,q.x,q.y):if o.k=="sight":seen[o.kind]=seen.get(o.kind,0)+1
-			if seen.size()>24:break
+			if wanted.all(func(k):return seen.has(k)):break
 		for o in City.pieces(town,-1,-1):if o.k=="sight":seen[o.kind]=seen.get(o.kind,0)+1
-	test(["stand","pitch","goal","wheel","carousel","dipper","pen","cage","coach","bay","arcade","well"].all(func(k):return seen.has(k)),"stadium, fair, zoo, coach station and caravanserai are laid out: %s"%str(seen.keys()))
+	test(wanted.all(func(k):return seen.has(k)),"stadium, fair, zoo, coach station and caravanserai are laid out: %s"%str(seen.keys()))
 	for town in metros:
 		if absf(town.p.x)>27000. or absf(town.p.y)>27000.:continue
 		var walls=0

@@ -212,7 +212,7 @@ func outlast():
 	off.sort()
 	# They stood a little above the ground before as well.
 	lifted.sort()
-	t.test(off.size()==6 and lifted.size()==6 and absf(off[3]-lifted[3])<.6 and off[5]-off[0]<2.5,"his walls stand on the ground as it is now (%.2f to %.2f m, before %.2f to %.2f)"%[off[0],off[5],lifted[0],lifted[5]])
+	t.test(off.size()==6 and lifted.size()==6 and absf(off[2]+off[3]-lifted[2]-lifted[3])<.3 and off[5]-off[0]<2.5,"his walls stand on the ground as it is now (%.2f to %.2f m, before %.2f to %.2f)"%[off[0],off[5],lifted[0],lifted[5]])
 	var blocked=0
 	for q in s.builds.pieces.values():
 		var p=Builds.middle(q.at)

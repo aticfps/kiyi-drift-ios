@@ -2,6 +2,7 @@ extends "res://world/sights.gd"
 # Draws what world/landmark.gd found a place for. A place is a list of pieces in its own
 # frame, z towards its gate; every chunk builds the pieces whose middle it holds.
 const Landmark=preload("res://world/landmark.gd")
+const Decor_=preload("res://world/decor.gd")
 const OLIVE:=Color("5c6343")
 const HULL:=Color("70402f")
 const BOXES:=["8c3f33","3f6480","a9803a","4d6b4c","7d7f7a","8a5a3a"]
@@ -65,10 +66,168 @@ static func pieces(s:Dictionary)->Array:
 		"bunker":shelter_(g)
 		"vault":vault_(g)
 	if s.lane.size()>0:lane(g)
+	more_(g)
+	# No tree grows through a roof.
+	var houses=g.out.filter(func(o):return o.has("build"))
+	g.out=g.out.filter(func(o):return o.kind!="tree" or not houses.any(func(h):var d=(o.p-h.p).rotated(-g.s.yaw-h.way);return absf(d.x)<h.w*.5+1.2 and absf(d.y)<h.d*.5+1.2))
 	Landmark.lock.lock()
 	s.list=g.out
 	Landmark.lock.unlock()
 	return g.out
+
+# What people worked and waited among, wherever there is room for it. Dice of its own.
+const MORE_:={
+	"airport":[["hall","diner",12.,9.5,1,Rect2(60.,62.,40.,40.)],["hall","garage",13.,10.,1,Rect2(-110.,66.,50.,40.)],["belt","",6.,2.4,3,Rect2(-60.,-14.,140.,52.)],["cones","",3.,3.,5,Rect2(-150.,-20.,260.,60.)],["radar","",4.,4.,1,Rect2(14.,-68.,70.,20.)],["tug","",5.,2.4,3,Rect2(-150.,-14.,230.,52.)],["flood2","",2.,2.,3,Rect2(-150.,34.,240.,14.)]],
+	"port":[["hall","diner",12.,9.5,1,Rect2(-90.,8.,90.,24.)],["reels","",4.,2.4,4,Rect2(-90.,-24.,180.,40.)],["buoys","",3.,2.4,3,Rect2(-90.,-28.,180.,20.)],["lift2","",3.4,1.6,3,Rect2(-90.,-24.,180.,44.)],["pallets","",3.,2.6,6,Rect2(-90.,-24.,180.,50.)],["flood2","",2.,2.,4,Rect2(-90.,-26.,180.,50.)]],
+	"base":[["hall","clubhouse",14.,10.,1,Rect2(-90.,-70.,180.,140.)],["pallets","",3.,2.6,5,Rect2(-80.,-60.,160.,110.)],["wash","",5.,2.,2,Rect2(-80.,0.,90.,56.)],["course","",12.,3.,1,Rect2(-80.,-64.,160.,100.)],["flood2","",2.,2.,4,Rect2(-80.,-60.,160.,116.)],["cones","",3.,3.,2,Rect2(-20.,20.,40.,40.)]],
+	"depot":[["pallets","",3.,2.6,2,Rect2(-22.,-18.,44.,36.)],["reels","",4.,2.4,1,Rect2(-22.,-18.,44.,36.)]]}
+# Half the ground each piece takes, as far as another must keep away.
+const TAKES:={"plane":Vector2(20.,20.),"hangar":Vector2(20.,18.),"control":Vector2(5.,5.),"stack":Vector2(6.4,1.7),"crane":Vector2(9.,9.),"helipad":Vector2(9.,9.),"copter":Vector2(9.,9.),"panzer":Vector2(4.6,4.6),"army_truck":Vector2(4.4,4.4),"army_tent":Vector2(5.,5.),"wreck":Vector2(2.8,2.8),"park":Vector2(5.4,5.4),"light_plane":Vector2(6.,6.),
+	"basin":Vector2(9.,9.),"tank":Vector2(4.,4.),"pumphouse":Vector2(5.,4.),"gatehouse":Vector2(6.,4.),"watch":Vector2(3.,3.),"mast":Vector2(3.,3.),"baggage":Vector2(3.,3.),"stairs":Vector2(5.,5.),"fuel":Vector2(4.,4.),"pipes":Vector2(4.,4.),"nets":Vector2(3.,3.)}
+static func more_(g:Dictionary):
+	if not MORE_.has(g.s.kind):return
+	var rng=RandomNumberGenerator.new()
+	rng.seed=hash(int(g.s.seed)*7+67)
+	var had=[]
+	for o in g.out:
+		if o.kind in ["tarmac2","stripe","digits","strip","kerb","mesh"]:continue
+		var at:Vector2=o.at if o.has("at") else (o.p-g.s.p).rotated(-g.s.yaw)
+		var half:Vector2=TAKES.get(o.kind,Vector2(2.,2.))
+		if o.has("build"):
+			half=Vector2(o.w,o.d)*.5+Vector2(1.,1.)
+			# Its door, and the way to it.
+			had.append(Rect2(at.x-3.,at.y,6.,half.y+4.))
+		had.append(Rect2(at-half,half*2.))
+	# The way in.
+	had.append(Rect2(-6.,0.,12.,g.s.half.y+4.))
+	var edge:Vector2=g.s.half-Vector2(4.,4.)
+	for q in MORE_[g.s.kind]:
+		for i in q[4]:
+			for n in 40:
+				var half=Vector2(q[2],q[3])*.5
+				if q[0]=="hall" and facing(g.s.yaw)%2==1:half=Vector2(half.y,half.x)
+				var area:Rect2=q[5]
+				var at=Vector2(rng.randf_range(area.position.x,area.end.x),rng.randf_range(area.position.y,area.end.y))
+				if absf(at.x)+half.x>edge.x or absf(at.y)+half.y>edge.y:continue
+				var r=Rect2(at-half,half*2.).grow(1.4)
+				if had.any(func(o):return o.intersects(r)):continue
+				had.append(Rect2(at-half,half*2.))
+				var o={"kind":"house" if q[0]=="hall" else q[0],"p":g.s.p+at.rotated(g.s.yaw),"at":at,"way":0. if q[0]=="hall" else rng.randf_range(-.2,.2),"seed":rng.randi()}
+				if q[0]=="hall":o.merge({"build":q[1],"w":q[2],"d":q[3],"hall":true,"way":facing(g.s.yaw)*PI*.5})
+				g.out.append(o)
+				break
+
+# A loading belt on wheels, its end in the air.
+func belt_(_o:Dictionary,rng:RandomNumberGenerator):
+	box(0,.6,0,3.4,.5,1.5,Color("c98f2e"))
+	box(-1.2,1.1,.3,.8,.6,.8,Color("c98f2e")*.9)
+	b.box(Vector3(.4,1.5,0),Vector3(5.4,.16,.8),INK*1.2,Basis(Vector3.BACK,.26))
+	for z in [-.44,.44]:b.box(Vector3(.4,1.6,z),Vector3(5.4,.22,.06),STEEL_,Basis(Vector3.BACK,.26))
+	for x in [-1.1,1.1]:for z in [-.7,.7]:b.rod(Vector3(x,.34,z-.1),Vector3(x,.34,z+.1),.34,INK,9)
+	if rng.randf()<.6:b.box(Vector3(.2,1.8,0),Vector3(.6,.36,.4),Color("7a3b34"),Basis(Vector3.BACK,.26))
+	for x in [-1.4,0.,1.4]:hit(x,0,.8,1.6)
+	return Vector2(2.6,1.)
+
+func cones_(_o:Dictionary,rng:RandomNumberGenerator):
+	for k in 5:
+		var from=b.verts.size()
+		var q=Vector3(rng.randf_range(-1.4,1.4),0,rng.randf_range(-1.4,1.4))
+		box(q.x,.03,q.z,.4,.05,.4,INK)
+		if rng.randf()<.7:
+			b.rod(q,q+Vector3(0,.7,0),.15,Color("c9602c"),7,.03)
+			b.rod(q+Vector3(0,.3,0),q+Vector3(0,.42,0),.1,IVORY_,7,.08)
+		else:b.rod(q+Vector3(0,.15,0),q+Vector3(.7,.05,.1),.15,Color("c9602c"),7,.03)
+		loose(from,"post",q.x,q.z,[[q.x,q.z,.2]],.6)
+
+func radar_(_o:Dictionary,rng:RandomNumberGenerator):
+	for x in [-1.,1.]:for z in [-1.,1.]:b.rod(Vector3(x*1.5,0,z*1.5),Vector3(x*.8,5.6,z*.8),.1,Color("b8483c"),5)
+	for y in [1.8,3.6]:
+		for turn in 4:
+			var d=Vector2(1.5-.7*y/5.6,1.5-.7*y/5.6)
+			var a=d.rotated(turn*PI*.5)
+			var c=d.rotated((turn+1)*PI*.5)
+			b.rod(Vector3(a.x,y,a.y),Vector3(c.x,y,c.y),.05,IVORY_,4)
+	box(0,5.7,0,2.2,.2,2.2,STEEL_)
+	b.rod(Vector3(0,5.8,0),Vector3(0,6.6,0),.2,STEEL_,7)
+	var turn=Basis(Vector3.UP,rng.randf()*TAU)
+	for k in 7:b.box(Vector3(0,7.1,0)+turn*Vector3((k-3)*.62,0,absf(k-3)*.12),Vector3(.6,1.2,.06),Color("b8483c") if k%2 else IVORY_,turn*Basis(Vector3.UP,(k-3)*-.16))
+	for x in [-1.,1.]:for z in [-1.,1.]:hit(x*1.4,z*1.4,.4,5.)
+	return Vector2(2.,2.)
+
+# The small tractor and what it pulled.
+func tug_(_o:Dictionary,rng:RandomNumberGenerator):
+	box(-1.5,.55,0,1.7,.55,1.2,Color("d9d5c6"))
+	box(-1.9,.95,0,.7,.4,1.1,Color("c98f2e"))
+	box(-1.2,1.,0,.5,.3,.5,INK)
+	box(1.,.5,0,2.2,.12,1.3,STEEL_)
+	for x in [-2.,-1.,.3,1.7]:for z in [-.6,.6]:b.rod(Vector3(x,.24,z-.08),Vector3(x,.24,z+.08),.24,INK,8)
+	for k in 4:if rng.randf()<.8:box(.3+k*.45,.75,rng.randf_range(-.3,.3),.42,rng.randf_range(.3,.5),.6,[Color("6b4a34"),Color("35445a"),Color("7a3b34"),Color("4c5a48")][k],Basis(Vector3.UP,rng.randf_range(-.4,.4)))
+	for x in [-1.6,0.,1.4]:hit(x,0,.7,1.1)
+	return Vector2(2.4,.9)
+
+func flood2_(_o:Dictionary,_rng:RandomNumberGenerator):
+	b.rod(Vector3.ZERO,Vector3(0,9.,0),.16,STEEL_,7,.1)
+	box(0,9.,0,2.2,.16,.2,STEEL_)
+	for x in [-.8,0.,.8]:
+		box(x,9.1,.2,.5,.4,.3,INK)
+		box(x,9.05,.36,.42,.32,.02,Color("c9cbb8"))
+	box(0,.3,0,.7,.6,.7,CONCRETE_)
+	hit(0,0,.45,9.)
+
+func reels_(_o:Dictionary,rng:RandomNumberGenerator):
+	for k in 2:
+		var x=-1.+k*2.
+		for z in [-.55,.55]:b.rod(Vector3(x,.8,z-.05),Vector3(x,.8,z+.05),.8,WOOD,12)
+		b.rod(Vector3(x,.8,-.5),Vector3(x,.8,.5),.52 if rng.randf()<.7 else .24,INK*1.2,10)
+		hit(x,0,.8,1.6)
+	return Vector2(1.8,.8)
+
+func buoys_(_o:Dictionary,rng:RandomNumberGenerator):
+	for k in 3:
+		var q=Vector3(-.9+k*.9,0,rng.randf_range(-.4,.4))
+		var c=[Color("b8483c"),Color("4f8a5b"),Color("d3a13e")][k]
+		b.rod(q,q+Vector3(0,.7,0),.42,c,9,.36)
+		b.rod(q+Vector3(0,.7,0),q+Vector3(0,1.9,0),.26,c,7,.06)
+		b.rod(q+Vector3(0,.3,0),q+Vector3(0,.42,0),.44,IVORY_,9)
+		hit(q.x,q.z,.45,1.8)
+	return Vector2(1.4,.8)
+
+func lift2_(_o:Dictionary,rng:RandomNumberGenerator):
+	var from=b.verts.size()
+	Decor_.thing(b,"forklift",Vector3(1.1,2.2,2.1),rng)
+	b.place(from,Vector3.ZERO,Basis(Vector3.UP,PI*.5),Vector3.ZERO)
+	for x in [-.7,.3]:hit(x,0,.65,2.)
+	return Vector2(1.3,.7)
+
+func pallets_(_o:Dictionary,rng:RandomNumberGenerator):
+	for k in 2:
+		var from=b.verts.size()
+		Decor_.thing(b,"pallet",Vector3(1.2,1.,1.),rng)
+		b.place(from,Vector3.ZERO,Basis(Vector3.UP,rng.randf_range(-.3,.3)),Vector3(-.7+k*1.4,0,rng.randf_range(-.4,.4)))
+		hit(-.7+k*1.4,0,.62,1.)
+	return Vector2(1.4,.8)
+
+# Where they washed: a trough of taps under a roof.
+func wash_(_o:Dictionary,rng:RandomNumberGenerator):
+	box(0,.75,0,4.4,.2,.9,STEEL_)
+	for x in [-2.,2.]:
+		box(x,.35,0,.2,.7,.8,CONCRETE_)
+		b.rod(Vector3(x,0,-.6),Vector3(x,2.4,-.6),.06,STEEL_,5)
+	b.rod(Vector3(-2.,1.15,0),Vector3(2.,1.15,0),.04,STEEL_,5)
+	for k in 6:b.rod(Vector3(-1.6+k*.64,1.15,0),Vector3(-1.6+k*.64,1.05,.16),.025,Color("a5633f"),4)
+	box(0,2.45,-.2,4.8,.06,1.7,OLIVE,Basis(Vector3.RIGHT,.1))
+	for x in [-1.4,0.,1.4]:hit(x,0,.62,1.1)
+	return Vector2(2.2,.7)
+
+# The run the recruits cursed: a wall, a beam, tyres.
+func course_(_o:Dictionary,rng:RandomNumberGenerator):
+	box(-4.4,1.,0,.2,2.,2.4,WOOD)
+	for z in [-.8,.8]:hit(-4.4,z,.5,2.)
+	for x in [-1.6,1.6]:b.rod(Vector3(x,0,0),Vector3(x,.9,0),.1,WOOD,5)
+	b.rod(Vector3(-2.,.95,0),Vector3(2.,.95,0),.12,WOOD*1.1,6)
+	hit(-1.6,0,.3,.9)
+	hit(1.6,0,.3,.9)
+	for k in 6:b.rod(Vector3(3.4+(k/2)*.9,.02,-.45+(k%2)*.9),Vector3(3.4+(k/2)*.9,.2,-.45+(k%2)*.9),.42,INK*(1.+.2*rng.randf()),9)
 
 static func stand_(g:Dictionary,kind:String,x:float,z:float,way:=0.,more:={}):
 	var o={"kind":kind,"p":g.s.p+Vector2(x,z).rotated(g.s.yaw),"at":Vector2(x,z),"way":way,"seed":g.rng.randi()}
@@ -249,7 +408,7 @@ static func draw_(chunk,s:Dictionary,o:Dictionary):
 	var half=v.call(o.kind+"_",o,rng)
 	v.finish()
 	var loot={"army_truck":"army_truck","army_tent":"army_tent","crates2":"army_box" if s.kind!="port" else "","plane":"plane","light_plane":"plane","hangar":"hangar","copter":"copter","control":"control",
-		"stack":"container","ship":"ship","dinghy":"boat","mill":"mill_tower","tank":"water","basin":"water","refuge":"tent","wreck":"car","gatehouse":"gatehouse","panzer":"army_truck","baggage":"luggage"}.get(o.kind,"")
+		"stack":"container","ship":"ship","dinghy":"boat","mill":"mill_tower","tank":"water","basin":"water","refuge":"tent","wreck":"car","gatehouse":"gatehouse","panzer":"army_truck","baggage":"luggage","tug":"luggage","belt":"luggage","lift2":"container","pallets":"container"}.get(o.kind,"")
 	if loot!="" and half is Vector2:chunk.places.append([loot,o.p,flank(o.p,s.yaw+o.way,half)])
 
 func tarmac2_(o:Dictionary,rng:RandomNumberGenerator):

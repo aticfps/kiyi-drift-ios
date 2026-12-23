@@ -87,7 +87,8 @@ func settle():
 			for y in [-1,0,1]:list.append_array(rise.get(c+Vector2i(x,y),[]))
 		if list.is_empty():continue
 		list.sort()
-		all[k].level=snappedf(all[k].level+list[list.size()/2],.01)
+		# Half of it above a step and half below: the middle of the two.
+		all[k].level=snappedf(all[k].level+(list[list.size()/2]+list[(list.size()-1)/2])*.5,.01)
 		life.builds.touch(k)
 
 static func ashore(p:Vector2)->Vector2:

@@ -482,6 +482,7 @@ func indoors():
 	t.test(solid,"and he cannot walk through it")
 	if placed.has("stove"):
 		dead.be(placed.stove[1])
+		g.walker.hero.aim=s.here().direction_to(b.seat(b.pieces[placed.stove[0]]))
 		s.bag=[Items.make("stick",6),Items.make("grass",3),Items.make("paper",3),Items.make("matches",10)]
 		t.test("fire" in offers(),"the stove in a house can be lit: %s"%[s.offers.map(func(o):return o.do)])
 		s.start("fire")

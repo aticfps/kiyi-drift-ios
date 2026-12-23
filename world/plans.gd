@@ -19,6 +19,19 @@ const HEAD:=2.5
 
 # Along the wall, out from it, height: how much room each piece takes.
 const SIZE:={
+	# world/decor.gd
+	"potplant":Vector3(.42,.42,.85),"floorlamp":Vector3(.42,.42,1.66),"standclock":Vector3(.5,.32,1.95),"toybox":Vector3(.74,.46,.62),"crib":Vector3(.72,1.3,.92),"piano":Vector3(1.45,.62,1.05),"aquarium":Vector3(.95,.42,1.28),"mirror":Vector3(.55,.36,1.65),
+	"sewing":Vector3(.9,.5,1.05),"bin":Vector3(.34,.34,.4),"stool":Vector3(.36,.36,.5),"basket":Vector3(.44,.44,.46),"broom":Vector3(.5,.32,1.5),"washtub":Vector3(.72,.72,.5),"ladder":Vector3(.5,.5,1.9),"bike":Vector3(1.75,.5,1.),"pram":Vector3(.8,.6,1.),
+	"woodstove":Vector3(.66,.6,1.9),"radio":Vector3(.72,.42,1.12),"arcade":Vector3(.72,.82,1.85),"billiard":Vector3(2.4,1.35,.86),"jukebox":Vector3(.9,.62,1.6),"coffin":Vector3(.72,2.05,.7),"skeleton":Vector3(.6,.4,1.9),"ghostcar":Vector3(1.2,1.6,1.2),"terrarium":Vector3(1.5,.7,1.8),"cages":Vector3(1.6,.7,1.6),"levers":Vector3(1.6,.6,1.35),"trophies":Vector3(1.4,.42,1.9),
+	"reception":Vector3(2.3,.85,1.12),"keys":Vector3(1.1,.12,1.8),"luggage":Vector3(1.15,.6,.7),"trolley":Vector3(.95,.62,1.05),"checkin":Vector3(1.9,.95,2.15),"timetable":Vector3(2.3,.12,2.),
+	"seats":Vector3(2.15,.62,.92),"booth":Vector3(1.7,.72,2.1),"vending":Vector3(.95,.78,1.85),"watercooler":Vector3(.36,.36,1.3),"scanner":Vector3(2.1,1.05,1.5),"gatearch":Vector3(1.1,.5,2.2),"postboxes":Vector3(1.6,.2,1.7),
+	"hbed":Vector3(1.,2.1,.95),"curtain":Vector3(1.8,.14,1.85),"wheelchair":Vector3(.7,.95,1.),"optable":Vector3(1.1,2.,2.1),"monitor":Vector3(.52,.5,1.36),"xray":Vector3(2.,1.1,2.),"instruments":Vector3(.8,.46,.86),
+	"labbench":Vector3(2.,.8,.94),"vaultbox":Vector3(1.4,.62,1.15),"mats":Vector3(1.9,1.2,.42),"weights":Vector3(1.6,1.2,1.35),"ballrack":Vector3(1.5,.46,1.1),"goalpost":Vector3(2.2,.6,1.5),
+	"cubicle":Vector3(1.6,1.2,1.25),"copier":Vector3(.74,.66,1.1),"meeting":Vector3(2.6,1.05,.75),"whiteboard":Vector3(1.8,.1,2.),"server":Vector3(.68,.86,2.),"safe":Vector3(1.1,.95,1.75),"boxes":Vector3(1.7,.42,1.95),"judge":Vector3(2.4,1.,1.4),"dock":Vector3(1.,1.,1.05),
+	"silver":Vector3(3.,.16,2.3),"stagebox":Vector3(3.2,1.5,2.4),"rowseats":Vector3(2.2,.95,1.1),"projector":Vector3(.95,.8,1.66),"popcorn":Vector3(1.05,.62,1.6),"costumes":Vector3(1.7,.52,1.75),"makeup":Vector3(1.2,.5,1.65),"glasscase":Vector3(1.05,.6,1.34),"statue":Vector3(.66,.66,1.8),"ropes":Vector3(1.6,.3,.95),
+	"range":Vector3(1.75,.75,2.1),"sinks":Vector3(1.5,.66,1.3),"freezer":Vector3(1.8,.82,.86),"produce":Vector3(1.8,.82,1.05),"cart":Vector3(.62,.95,1.),"press":Vector3(1.6,1.3,2.1),"conveyor":Vector3(2.6,.72,1.05),"pallet":Vector3(1.2,1.,1.),"forklift":Vector3(1.1,2.2,2.1),
+	"toolchest":Vector3(.82,.48,1.),"welder":Vector3(.56,.46,1.3),"engineblock":Vector3(1.1,.9,1.95),"hosereel":Vector3(.9,.26,1.6),"gearrack":Vector3(1.7,.36,2.),"lift":Vector3(2.6,1.7,2.3),"feed":Vector3(1.1,.72,.72),"harness":Vector3(1.4,.24,1.8),
+	"sleepbag":Vector3(.78,1.9,.22),"campstove":Vector3(.74,.74,.3),"cans":Vector3(.9,.6,.13),"jugs":Vector3(1.05,.36,.46),"barrier":Vector3(1.6,.7,1.15),"covered":Vector3(.72,1.95,.3),"candles":Vector3(.6,.46,.25),"heap":Vector3(.95,.8,.36),
 	"sofa":Vector3(2.,.88,.8),"armchair":Vector3(.88,.85,.85),"tv":Vector3(1.4,.45,.55),"books":Vector3(1.05,.36,1.95),"sideboard":Vector3(1.3,.45,.9),
 	"stove":Vector3(.6,.6,.92),"counter":Vector3(1.8,.6,.92),"fridge":Vector3(.66,.66,1.75),"pantry":Vector3(.95,.45,2.),
 	"bed":Vector3(1.6,2.05,.55),"cot":Vector3(.95,2.,.5),"wardrobe":Vector3(1.45,.6,2.05),"night":Vector3(.45,.4,.55),"dresser":Vector3(1.05,.45,.95),
@@ -29,11 +42,27 @@ const SIZE:={
 	"pew":Vector3(1.1,1.15,.76),"chair3":Vector3(1.7,.6,.85),"oven":Vector3(1.8,1.2,2.),"barber":Vector3(.75,1.1,1.25),"table":Vector3(1.,1.,.75),"radiator":Vector3(1.,.16,.62),
 	"bunk":Vector3(.95,2.,1.75),"console":Vector3(1.8,.75,1.5),"maptable":Vector3(1.8,1.1,.92),"genset":Vector3(2.1,1.05,1.5),"cistern":Vector3(1.25,1.25,2.1),"gunrack":Vector3(1.4,.45,1.8),"ammo":Vector3(1.1,.7,.9),"suits":Vector3(1.2,.42,1.9)}
 # What stands on the floor without being in the way.
-const SOFT:=["board","radiator"]
+const SOFT:=["board","radiator","keys","timetable","postboxes","whiteboard","silver","hosereel","cans","heap"]
 # In the middle of a room, not against a wall.
-const FREE:=["table","rack","pew","machine","maptable"]
+const FREE:=["table","rack","pew","machine","maptable","gatearch","optable","labbench","cubicle","meeting","rowseats","glasscase","statue","produce","press","forklift","engineblock","lift","mats","campstove","billiard","ghostcar"]
+# Always on the wall the seats look at.
+const AHEAD:=["silver","stagebox"]
 
 const KEEP:={
+	"arcade":["arcade","arcade","arcade","arcade","billiard","jukebox","vending","arcade","arcade","seats","bin"],"ghost":["ghostcar","ghostcar","coffin","skeleton","skeleton","coffin","mirror","candles","curtain"],
+	"reptile":["terrarium","terrarium","terrarium","terrarium","aquarium","aquarium","seats","potplant","bin"],"vet":["reception","seats","optable","cages","cages","drugs","basin","instruments"],
+	"diner":["till","table","table","table","table","table","cooler","jukebox","potplant"],"clubhouse":["locker","locker","locker","locker","trophies","rowseats","ballrack","board","bin"],"kiosk":["counter","shelf","cooler","stool","crates"],
+	"lobby":["reception","sofa","armchair","potplant","table","watercooler","potplant"],"lounge":["sofa","armchair","table","armchair","potplant","standclock","radio"],"checkout":["reception","keys","luggage","sofa","armchair","trolley","potplant"],
+	"restaurant":["sideboard","table","table","table","table","table","table","potplant"],"bigkitchen":["range","sinks","range","counter","fridge","pantry","crates","freezer"],
+	"checkin":["checkin","checkin","checkin","timetable","trolley","luggage","seats","ropes"],"security":["scanner","gatearch","desk","bin","seats","luggage"],"gate":["seats","seats","timetable","vending","seats","seats","luggage","bin"],
+	"ticket":["booth","booth","timetable","seats","seats","luggage","vending"],"post":["booth","booth","postboxes","trolley","seats","crates"],
+	"admission":["reception","seats","seats","wheelchair","watercooler","cabinet","seats"],"ward2":["hbed","hbed","hbed","hbed","curtain","monitor","basin","wheelchair"],"surgery":["optable","instruments","monitor","drugs","basin","cabinet"],"xray":["xray","desk","cabinet","curtain"],
+	"lab":["board","labbench","labbench","labbench","labbench","cabinet","basin"],"gym":["mats","vaultbox","ballrack","goalpost","weights","ladder"],"weightroom":["weights","weights","mats","mirror","watercooler","ballrack"],
+	"openplan":["cubicle","cubicle","cubicle","cubicle","cubicle","cubicle","copier","watercooler","cabinet","bin"],"meeting":["meeting","whiteboard","sideboard","potplant"],"servers":["server","server","server","server","desk","cabinet","server"],
+	"strongroom":["safe","boxes","boxes","boxes","table","safe"],"courtroom":["judge","dock","pew","pew","pew","pew","pew","pew"],
+	"auditorium":["silver","rowseats","rowseats","rowseats","rowseats","rowseats","rowseats","rowseats","rowseats"],"stagehall":["stagebox","rowseats","rowseats","rowseats","rowseats","rowseats","rowseats"],"projection":["projector","shelf","desk","crates","projector"],
+	"foyer":["popcorn","till","sofa","ropes","seats","potplant","bin"],"dressing":["makeup","costumes","makeup","sofa","mirror","wardrobe"],"exhibit":["glasscase","glasscase","statue","glasscase","glasscase","statue","glasscase","ropes"],
+	"hosebay":["gearrack","hosereel","toolchest","gearrack","bench","drum","ladder","tyres"],
 	"living":["sofa","tv","armchair","books","sideboard","table","radiator"],
 	"salon":["sofa","tv","stove","table","pantry"],
 	"kitchen":["counter","fridge","stove","pantry","table"],
@@ -47,10 +76,10 @@ const KEEP:={
 	"office":["desk","cabinet","shelf","chair3"],"archive":["shelf","shelf","shelf","cabinet"],
 	"BAKKAL":["till","shelf","cooler","shelf","shelf","crates","rack","rack"],"FIRIN":["till","oven","shelf","crates"],"BERBER":["barber","barber","chair3","cabinet"],
 	"KAFE":["till","table","table","table","cooler"],"ECZANE":["till","drugs","drugs","drugs","chair3"],"BANKA":["till","desk","chair3","cabinet","cabinet"],
-	"MARKET":["till","cooler","cooler","shelf","shelf","crates","rack","rack","rack","rack"],"GIYIM":["till","dresser","shelf","shelf","rack","rack","rack"],"TEKNIK":["till","shelf","shelf","bench","cabinet","rack","crates"],"HIRDAVAT":["till","shelf","shelf","shelf","bench","crates","rack","rack"],
-	"market":["till","till","cooler","cooler","cooler","shelf","shelf","crates","crates","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack"],
-	"garage":["bench","tyres","shelf","drum","tyres","drum","crates","shelf"],"mill":["machine","machine","bench","shelf","crates","drum","crates"],
-	"barn":["hay","hay","trough","shelf","crates","hay"],"depot":["rack","rack","rack","rack","shelf","shelf","crates","crates","crates","drum"],"shed":["bench","shelf","crates"],
+	"MARKET":["till","cooler","cooler","freezer","shelf","shelf","crates","produce","cart","rack","rack","rack","rack"],"GIYIM":["till","dresser","shelf","shelf","rack","rack","rack"],"TEKNIK":["till","shelf","shelf","bench","cabinet","rack","crates"],"HIRDAVAT":["till","shelf","shelf","shelf","bench","crates","rack","rack"],
+	"market":["till","till","cooler","cooler","cooler","freezer","freezer","shelf","shelf","crates","crates","cart","cart","produce","produce","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack"],
+	"garage":["bench","tyres","shelf","drum","lift","tyres","toolchest","engineblock","welder","drum","crates","shelf"],"mill":["press","machine","conveyor","press","machine","console","bench","shelf","toolchest","pallet","pallet","crates","drum","forklift","crates"],
+	"barn":["hay","hay","trough","harness","feed","shelf","crates","hay","ladder"],"depot":["rack","rack","rack","rack","pallet","pallet","shelf","shelf","crates","pallet","crates","crates","drum","forklift","trolley"],"shed":["bench","shelf","crates","ladder","broom"],
 	"class":["board","pew","pew","pew","pew","pew","pew","desk","cabinet"],"canteen":["counter","cooler","table","table","table"],
 	"exam":["cot","desk","cabinet","basin"],"ward":["cot","cot","cot","night","night","cabinet"],"drugs":["drugs","drugs","drugs","desk"],
 	"armory":["locker","crates","locker","crates","shelf"],"radio":["desk","cabinet","shelf","desk"],
@@ -61,36 +90,40 @@ const KEEP:={
 # Under the ground: no windows, no daylight.
 const BURIED:=["bunker","vault"]
 
+# The two small rooms behind a hall, where they are not an office and a store.
+const ASIDE:={"diner":["store","bigkitchen"],"reptile":["lab","store"],"vet":["exam","store"],"arcade":["office","store"],"ghost":["office","dressing"],"clubhouse":["office","weightroom"]}
+# What fills the middle of a large hall.
+const MIDDLE:={"mill":["press","conveyor","machine","pallet","crates","conveyor","pallet"],"depot":["pallet","rack","pallet","crates","pallet","drum"],"garage":["engineblock","tyres","drum","lift"],"barn":["hay","feed","hay","crates"],"market":["produce","rack","freezer","rack"],"arcade":["arcade","billiard","arcade","arcade"],"ghost":["ghostcar","coffin","skeleton","candles","coffin"],"clubhouse":["mats","weights","rowseats","vaultbox","table"],"vet":["cages","optable","instruments"],"reptile":["terrarium","glasscase"],"diner":["table","table"]}
 const PUBLIC:={
-	"school":[["class","class","class","office","class","class"],["canteen","wc","class","class","office","class"]],
-	"health":[["exam","exam","ward","ward","exam","office"],["drugs","wc","ward","exam","store","ward"]],
-	"police":[["office","office","office","lockers"],["cell","wc","cell","store"]],
-	"townhall":[["office","office","office","office"],["archive","wc","office","office"]],
-	"fire":[["garage","garage","lockers","office"],["dorm","wc","kitchen","store"]],
+	"school":[["class","class","lab","office","class","class"],["canteen","wc","class","gym","office","class"]],
+	"health":[["admission","exam","ward2","ward","exam","office"],["drugs","wc","ward2","surgery","store","ward"]],
+	"police":[["office","office","meeting","lockers"],["cell","wc","cell","store"]],
+	"townhall":[["office","meeting","office","office"],["archive","wc","openplan","office"]],
+	"fire":[["hosebay","hosebay","lockers","office"],["dorm","wc","kitchen","store"]],
 	"library":[["reading","reading","office","reading"],["archive","wc","reading","store"]],
-	"station_hall":[["canteen","waiting","office","waiting"],["office","wc","dorm","store"]],
+	"station_hall":[["canteen","ticket","office","gate"],["office","wc","dorm","store"]],
 	"barracks":[["dorm","dorm","dorm","dorm"],["armory","lockers","wc","canteen"]],
 	"hq":[["office","radio","office","office"],["archive","wc","armory","dorm"]],
 	"bunker":[["dorm","canteen","radio","dorm"],["armory","store","wc","store"]],
 	# The last two: the lower floor, where one comes in.
 	"vault":[["command","radio","arsenal","quarters","office","quarters"],["canteen","medbay","quarters","wc","archive","store"],["decon","lockers","store","garage","store","decon"],["plant","tanks","store","wc","store","plant"]],
-	"airport":[["office","canteen","office","office"],["office","archive","store","office"],["waiting","waiting","waiting","canteen"],["office","store","wc","waiting"]],
-	"court":[["office","waiting","office","archive"],["office","wc","office","cell"]],
-	"university":[["class","class","reading","class","office"],["canteen","wc","class","office","archive"]],
-	"post":[["office","waiting","office"],["store","wc","archive"]],
-	"bank":[["office","office","office"],["archive","wc","office"],["BANKA","waiting"],["office","wc","store"]],
+	"airport":[["office","canteen","meeting","openplan"],["office","archive","servers","office"],["checkin","gate","checkin","canteen"],["security","store","wc","gate"]],
+	"court":[["courtroom","waiting","office","archive"],["office","wc","meeting","cell"]],
+	"university":[["class","lab","reading","class","office"],["canteen","wc","lab","office","archive"]],
+	"post":[["post","waiting","office"],["store","wc","archive"]],
+	"bank":[["office","meeting","openplan"],["archive","wc","office"],["BANKA","waiting"],["strongroom","wc","store"]],
 	"carpark":[["garage","garage"],["garage","store"]],
-	"sports":[["lockers","office","lockers","waiting"],["wc","store","lockers","store"],["waiting","canteen","waiting"],["lockers","wc","store"]],
-	"cinema":[["waiting","office","waiting"],["store","wc","office"],["waiting","KAFE","waiting"],["wc","store","office"]],
-	"theatre":[["waiting","office","waiting"],["lockers","wc","store"],["waiting","KAFE","waiting"],["lockers","wc","store"]],
-	"museum":[["reading","archive","reading","office"],["archive","wc","store","reading"]],
-	"office":[["office","office","archive","office"],["office","wc","office","canteen"],["waiting","office","KAFE"],["office","wc","store"]],
-	"tower":[["office","office","office","archive"],["office","wc","canteen","office"],["waiting","KAFE","waiting","office"],["office","wc","store","office"]],
-	"hospital":[["ward","exam","ward","ward","office"],["ward","wc","drugs","exam","store"],["waiting","exam","waiting","drugs","office"],["exam","wc","canteen","store","exam"]],
+	"sports":[["lockers","office","weightroom","waiting"],["wc","store","lockers","weightroom"],["gym","canteen","gym"],["lockers","wc","store"]],
+	"cinema":[["lounge","office","lounge"],["projection","wc","office"],["foyer","KAFE","foyer"],["auditorium","wc","auditorium"]],
+	"theatre":[["lounge","office","lounge"],["dressing","wc","store"],["foyer","KAFE","foyer"],["stagehall","wc","dressing"]],
+	"museum":[["exhibit","archive","exhibit","office"],["exhibit","wc","store","exhibit"]],
+	"office":[["openplan","office","archive","meeting"],["office","wc","openplan","canteen"],["lobby","office","KAFE"],["office","wc","servers"]],
+	"tower":[["openplan","meeting","office","archive"],["openplan","wc","canteen","office"],["lobby","KAFE","lounge","office"],["servers","wc","store","office"]],
+	"hospital":[["ward2","exam","ward2","ward","office"],["ward2","wc","drugs","surgery","store"],["admission","exam","waiting","drugs","office"],["xray","wc","canteen","store","exam"]],
 	"mall":[["GIYIM","TEKNIK","GIYIM"],["KAFE","store","wc"],["MARKET","GIYIM","ECZANE"],["HIRDAVAT","store","KAFE"]],
 	# The last two: the ground floor.
-	"hotel":[["bed","bed","bed"],["bed","bath","bed","store"],["waiting","canteen","office","waiting"],["kitchen","wc","store","office"]],
-	"otogar":[["waiting","canteen","office","waiting"],["office","wc","store","waiting"]]}
+	"hotel":[["bed","bed","bed"],["bed","bath","bed","store"],["checkout","restaurant","office","lounge"],["bigkitchen","wc","store","office"]],
+	"otogar":[["ticket","canteen","office","gate"],["office","wc","store","gate"]]}
 
 # Where the floor of a storey is above the ground at the middle of the building.
 static func level(s:Dictionary,f:int)->float:
@@ -127,6 +160,7 @@ static func outs(s:Dictionary)->Array:
 			else:out.append({"x":(hw-OUTER-1.1)*s.side,"z":hd,"n":Vector2.DOWN,"w":DOOR,"k":"home"})
 		"hut":out.append({"x":-hw*.38*s.side,"z":hd,"n":Vector2.DOWN,"w":DOOR,"k":"home"})
 		"public":out.append({"x":c if not is_nan(c) else 0.,"z":hd,"n":Vector2.DOWN,"w":1.7,"k":"public"})
+		"hall" when s.has("front"):out.append({"x":0.,"z":hd,"n":Vector2.DOWN,"w":1.5 if s.w>6. else 1.1,"k":"show"})
 		"hall":out.append({"x":0. if s.kind=="market" else -hw*.42,"z":hd,"n":Vector2.DOWN,"w":2. if s.kind=="market" else 1.1,"k":"market" if s.kind=="market" else "side"})
 	return out
 
@@ -208,8 +242,9 @@ static func rooms(s:Dictionary,f:int)->Dictionary:
 				var z=-hd+3.
 				var x=-hw+3.4
 				var main=room(p,s.kind,-hw,z,hw,hd)
-				var office=room(p,"office",-hw,-hd,x,z)
-				var back=room(p,"store",x,-hd,hw,z)
+				var side=ASIDE.get(s.kind,["office","store"])
+				var office=room(p,side[0],-hw,-hd,x,z)
+				var back=room(p,side[1],x,-hd,hw,z)
 				link(p,main,office)
 				link(p,main,back,NAN,s.w<13.)
 			else:room(p,s.kind,-hw,-hd,hw,hd)
@@ -324,6 +359,7 @@ static func plan(s:Dictionary,f:int)->Dictionary:
 	divide(p,s)
 	furnish(p,s)
 	for k in p.rooms.size():open_up(p,k)
+	enrich(p,s)
 	return p
 
 static func divide(p:Dictionary,s:Dictionary):
@@ -404,10 +440,65 @@ static func furnish(p:Dictionary,s:Dictionary):
 			if name in FREE and stand(p,q.r,taken,rng,name,k):continue
 			against(p,q.r,taken,rng,name,k)
 
+# What makes each of them somebody's: small things of its own, and the signs of how it ended.
+# They come after everything else, so what stood there before keeps its number.
+const EXTRA:={
+	"living":[2,["potplant","floorlamp","standclock","toybox","piano","aquarium","radio","basket","sewing"]],"salon":[2,["woodstove","basket","potplant","sewing","stool","radio"]],"bed":[2,["mirror","crib","stool","sewing","floorlamp","basket"]],
+	"bed2":[2,["toybox","crib","stool","mirror","floorlamp","luggage"]],"study":[2,["floorlamp","potplant","standclock","bin","radio"]],"kitchen":[2,["bin","stool","broom","woodstove","basket","jugs"]],"bath":[1,["basket","washtub","stool"]],
+	"hall":[1,["mirror","potplant","standclock"]],"entry":[1,["mirror","pram","basket","broom"]],"store":[2,["ladder","broom","bike","washtub","pram","luggage","jugs"]],"office":[2,["bin","potplant","watercooler","copier","floorlamp"]],
+	"class":[1,["bin","potplant","broom"]],"canteen":[2,["vending","bin","watercooler"]],"waiting":[2,["vending","potplant","bin","luggage"]],"reading":[2,["floorlamp","potplant","bin","copier"]],"exam":[1,["bin","wheelchair","instruments"]],"ward":[1,["wheelchair","monitor","curtain"]],
+	"archive":[1,["ladder","copier","bin"]],"BAKKAL":[1,["freezer","produce","broom"]],"KAFE":[2,["potplant","bin","ropes","radio"]],"BERBER":[1,["mirror","broom","potplant"]],"GIYIM":[2,["mirror","costumes","luggage"]],"TEKNIK":[1,["server","radio"]],
+	"HIRDAVAT":[2,["ladder","toolchest","washtub"]],"BANKA":[1,["potplant","ropes","watercooler"]],"ECZANE":[1,["seats","potplant"]],"FIRIN":[1,["pallet","stool","broom"]],"dorm":[1,["basket","stool","radio"]],"lockers":[1,["bin","basket","stool"]],
+	"barn":[1,["washtub","broom"]],"garage":[1,["bin","ladder","bike"]]}
+const ONCE:=["standclock","piano","aquarium","sewing","crib","pram","bike","woodstove","radio","toybox"]
+const Tales=preload("res://world/tales.gd")
+static func enrich(p:Dictionary,s:Dictionary):
+	if s.kind in BURIED:return
+	var rng=RandomNumberGenerator.new()
+	rng.seed=hash(Vector3i(s.seed,p.f,6767))
+	var taken=[]
+	for d in p.doors:
+		var half=Vector2(d.w*.5+.12,.86) if d.axis==0 else Vector2(.86,d.w*.5+.12)
+		taken.append(Rect2(Vector2(d.x,d.z)-half,half*2.))
+	if not flight(s).is_empty():taken.append(Rect2(core(s)-CORE*.5,-s.d*.5,CORE,s.d))
+	for t in p.things:
+		if t.k in SOFT:continue
+		taken.append(t.r.grow(.03))
+		taken.append(front_of(t.r,t.t,.42))
+	var since=p.things.size()
+	# From this number on nothing is in saves of older versions.
+	p.since=since
+	var had={}
+	for k in p.rooms.size():
+		var q=p.rooms[k]
+		var more=Tales.signs(s,q.k,rng)
+		if EXTRA.has(q.k):
+			var list=EXTRA[q.k][1].duplicate()
+			var n=rng.randi_range(EXTRA[q.k][0]-1,EXTRA[q.k][0]+(1 if q.r.get_area()>14. else 0))
+			for i in n:
+				var name=list.pop_at(rng.randi_range(0,list.size()-1))
+				# One clock or piano to a floor.
+				if name in ONCE:
+					if had.has(name):continue
+					had[name]=true
+				more.append(name)
+		if MIDDLE.has(q.k):
+			# The floor of a hall is used, not only its walls.
+			for i in int(q.r.get_area()/9.):
+				var name=MIDDLE[q.k][i%MIDDLE[q.k].size()]
+				if not stand(p,q.r,taken,rng,name,k):against(p,q.r,taken,rng,name,k)
+		# Nothing is put down in a passage.
+		var narrow=q.r.size[q.r.size.min_axis_index()]<1.8
+		for name in more:
+			if narrow and not name in SOFT:continue
+			if name in FREE and stand(p,q.r,taken,rng,name,k):continue
+			against(p,q.r,taken,rng,name,k)
+	for k in p.rooms.size():open_up(p,k,since)
+
 # Every door of a room can be walked to from the others, and most of its floor from any
 # door: what stands in between goes.
 const GRID:=.2
-static func open_up(p:Dictionary,k:int):
+static func open_up(p:Dictionary,k:int,since:=0):
 	var area:Rect2=p.rooms[k].r
 	var entries=[]
 	for d in p.doors:
@@ -424,14 +515,16 @@ static func open_up(p:Dictionary,k:int):
 	if entries.is_empty():return
 	var nx=int(area.size.x/GRID)+1
 	var ny=int(area.size.y/GRID)+1
-	for attempt in 14:
+	# A little more than he is wide: a gap that only just lets him through feels shut.
+	var body=.3 if since==0 and p.rooms[k].k!="market" else .38
+	for attempt in (14 if since==0 else 70):
 		var cells=PackedByteArray()
 		cells.resize(nx*ny)
 		for i in p.things.size():
 			var t=p.things[i]
 			if t.room!=k or t.k in SOFT:continue
-			var a=((t.r.position-area.position-Vector2.ONE*.3)/GRID).ceil()
-			var b=((t.r.end-area.position+Vector2.ONE*.3)/GRID).floor()
+			var a=((t.r.position-area.position-Vector2.ONE*body)/GRID).ceil()
+			var b=((t.r.end-area.position+Vector2.ONE*body)/GRID).floor()
 			for y in range(maxi(0,int(a.y)),mini(ny-1,int(b.y))+1):
 				for x in range(maxi(0,int(a.x)),mini(nx-1,int(b.x))+1):cells[y*nx+x]=1
 		var stack=[entries[0]]
@@ -459,12 +552,24 @@ static func open_up(p:Dictionary,k:int):
 						if d<far:
 							far=d
 							next=Vector2i(x,y)
-			if beyond<=reached*.6:return
+			if beyond<=reached*(.6 if since==0 else .25):
+				# What was added must be of use: nothing nobody can get to.
+				if since>0:
+					for i in range(p.things.size()-1,since-1,-1):
+						var t=p.things[i]
+						if t.room!=k or t.k in SOFT:continue
+						var a=((t.r.position-area.position-Vector2.ONE*.55)/GRID).ceil()
+						var b=((t.r.end-area.position+Vector2.ONE*.55)/GRID).floor()
+						var near=false
+						for y in range(maxi(0,int(a.y)),mini(ny-1,int(b.y))+1):
+							for x in range(maxi(0,int(a.x)),mini(nx-1,int(b.x))+1):near=near or cells[y*nx+x]==2
+						if not near:p.things.remove_at(i)
+				return
 			shut=[next]
 		# The nearest thing to a door that leads nowhere.
 		var worst=-1
 		var least=INF
-		for i in p.things.size():
+		for i in range(since,p.things.size()):
 			var t=p.things[i]
 			if t.room!=k or t.k in SOFT:continue
 			for e in [entries[0],shut[0]]:
@@ -481,7 +586,7 @@ static func against(p:Dictionary,area:Rect2,taken:Array,rng:RandomNumberGenerato
 	var r=area.grow(-INNER*.5-.02)
 	var first=rng.randi_range(0,3)
 	for turn in 4:
-		var t=(first+turn)%4
+		var t=(first+turn)%4 if not name in AHEAD else 0
 		var along=r.size.x if t%2==0 else r.size.y
 		var deep=r.size.y if t%2==0 else r.size.x
 		var free=along-size.x
@@ -516,7 +621,7 @@ static func stand(p:Dictionary,area:Rect2,taken:Array,rng:RandomNumberGenerator,
 	var size:Vector3=SIZE[name]
 	var r=area.grow(-.95)
 	var t=0 if r.size.x*(1. if name!="rack" else 1.2)>r.size.y else 1
-	if name=="pew":t=0
+	if name in ["pew","rowseats","labbench"]:t=0
 	var g=Vector2(size.x,size.y) if t==0 else Vector2(size.y,size.x)
 	if r.size.x<g.x or r.size.y<g.y:return false
 	# In rows from one corner, so shops and classrooms look laid out.

@@ -1012,4 +1012,4 @@ func radio():
 	y.state={"step":y.CALLED,"town":town,"spot":Vector2.ZERO,"relay":Vector2(9,9),"shore":Vector2(5,5),"fixed":true,"letters":[1],"due":3.}
 	s.create()
 	t.test(y.state.step==y.SILENT and y.state.fixed and y.state.relay==Vector2(9,9) and not y.state.has("due"),"a mended mast stays mended")
-	t.test(Story.LETTERS.size()==8 and Story.letter(3).name==Story.LETTERS[3][0],"pages of others")
+	t.test(Story.LETTERS.size()==19 and Story.letter(3).name==Story.LETTERS[3][0],"pages of others")

@@ -25,7 +25,18 @@ const LETTERS:=[
 	["Bakkal veresiye defteri","Son sayfa: Herkes borcunu silsin. Dükkânın anahtarı saksının altında. Konserveyi bölüşün. Tuzu ziyan etmeyin, kışın eti o saklar."],
 	["Balıkçının notu","Motoru sattım, benzin kalmadı. Oltayla günde iki balık çıkıyor. Akşam serininde ve sabah erken vuruyor. Buz tutunca kıyıda bekleme, buz seni taşımaz sanma ama güvenme de."],
 	["Telsizci kartı","Kıyı İstasyonu her gün hava raporu yayınlar, kayıt kendi kendine döner. Akşam altı ile dokuz arası canlı yayın: D. Kıraç. Tepe vericisi beş litre benzinle dört gün çalışır."],
-	["Duvardan koparılmış ilan","KIŞA HAZIRLIK: Kişi başı yüz elli kilo patates, elli kilo un. Tarla ekilmezse kış geçmez. Buğday güzden ekilir, kar altında bekler. Tohumunuzu yemeyin."]]
+	["Duvardan koparılmış ilan","KIŞA HAZIRLIK: Kişi başı yüz elli kilo patates, elli kilo un. Tarla ekilmezse kış geçmez. Buğday güzden ekilir, kar altında bekler. Tohumunuzu yemeyin."],
+	["Kapıya iliştirilmiş not","Ablama gidiyoruz, üç gün sonra döneriz. Çiçekleri suladım. Dolapta yemek var, bozulmadan yiyin. Anahtar Nermin'de. (Altına başka bir kalemle: On sekiz gün oldu.)"],
+	["Taşınma listesi","Alınacaklar: kışlıklar, tapu, fotoğraflar, ilaçlar, kedinin maması. Kalacaklar: piyano, kitaplar, büyük ayna. Hepsinin üstü çizili. En alta 've Pamuk, bulamadık' yazılmış."],
+	["Yırtık defter sayfası","Siren çaldı, yemek ocakta. Çocukları arabaya koydum. Komşunun kapısını çaldım, açmadı. Açtı da ben mi beklemedim, bilmiyorum."],
+	["Buruşuk not","Merdivenden inme, arka kapıdan çık. Köprüde buluşuruz. Telefonum çekmezse yine köprüde bekle. Akşama kadar beklerim."],
+	["Duvar takvimi arkası","Kırk birinci gün. Su günde iki bardak. Kapıya dolabı da çektik. Gece konuşmuyoruz, mum yakmıyoruz. Yağmur yağarsa leğenleri balkona."],
+	["Nöbet çizelgesi","22-02 Hasan, 02-06 Elif, 06-10 ben. Son üç gün yalnız benim adım var. Kapıda ses olursa sayma, bekle; onlar sabırsız değil, biz sabırsızız."],
+	["Dolaba çizilmiş yazı","Konserve yok, ilaç yok, arama. Bodruma bakan son kişi de bendim. Yukarı mahalleyi dene."],
+	["Hasta bakım notu","Ateşi dün kırktı, bugün otuz dokuz. Yarayı kolonyayla iki saatte bir sildim. Su içiyor. Beni tanıdı. Belki."],
+	["Katlanmış mektup","Üstünü ben örttüm. Battaniyesi en sevdiğiydi. Buraya bakan olursa yalvarırım kaldırmayın. İlaçların kalanı komodinde, lazım olan alsın."],
+	["Yolcu notu","İki gece kaldık. Çatı akmıyor, soba çekiyor. Odunu biz bitirdik, kusura bakmayın; yerine iki kutu kibrit bıraktık."],
+	["Haritanın kenarı","Kuzey yolu açık ama uzun. Şehirden geçme. Işık yakan evde insan var; önce seslen, sonra yaklaş. Bizi soran olursa kıyıya indik."]]
 const DERYA:=["Derya'nın notu","Telsizi duyduysan buraya kadar geldin demektir, sağ ol. Ben Derya, Kıyı İstasyonu. Tepedeki verici sustu, lambası yandı. Yedek lambayı bu çantada bırakıyorum; ayağım kötü, ikisini birden taşıyamam. Vericinin yanında jeneratör var ama deposu boş: beş litre benzin, iki kangal kablo ve anahtar takımı lazım. Verici çalışırsa adadakiler duyar. Uçakları var. Ben yola çıkıyorum, belki orada buluşuruz."]
 const DIARY:=["Derya'nın günlüğü","Tepeye çıktım. Isırık değil, düşerken bacağımı kestim, kaç gündür kapanmıyor. Jeneratörü söktüm, temizledim, benzin olsa çalışacak. Gece ovada tek ışık yok. Yine de her akşam konuşuyorum; biri dinliyor sanki. Sen isen: korkma, düğmeye bas ve konuş. Adada kırk kişiyiz."]
 

@@ -1184,6 +1184,12 @@ func here_too(k:Vector3i)->bool:
 
 # Keys of the furniture on the storey he is on.
 func at_home(floor_:=-1)->Array:
+	var house=life.house
+	if house.item==null:return []
+	return homes_of(house.s,house.floor_ if floor_<0 else floor_)
+
+# What he set up on this floor of a building.
+func homes_of(s:Dictionary,f:int)->Array:
 	if homes_known!=version:
 		homes_known=version
 		homes.clear()
@@ -1191,10 +1197,7 @@ func at_home(floor_:=-1)->Array:
 			if k.z<HOUSED:continue
 			if not homes.has(pieces[k].room):homes[pieces[k].room]=[]
 			homes[pieces[k].room].append(k)
-	var house=life.house
-	if house.item==null:return []
-	var f=house.floor_ if floor_<0 else floor_
-	return homes.get(house.key_of(house.s),[]).filter(func(k):return pieces[k].floor==f)
+	return homes.get(life.house.key_of(s),[]).filter(func(k):return pieces[k].floor==f)
 
 # What it takes of the floor, in the frame of its house.
 static func rect_of(q:Dictionary)->Rect2:

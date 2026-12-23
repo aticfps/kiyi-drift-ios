@@ -248,6 +248,66 @@ static func bench_(o,x:float,z:float,y:float):
 	for s in [-.65,.65]:o.box(x+s,y+.2,z,.08,.4,.4,INK)
 	o.loose(from,"seat",x,z,[[x-.5,z,.3],[x+.5,z,.3]],1.6)
 
+# What stood on a platform: lamps, a clock, the times, a machine with sweets, somebody's luggage.
+static func waiting_(chunk,o,k:int,z:float,y:float,town:Dictionary):
+	things_(chunk,o,[["clock","cases","lamp"],["board","sweets","barrow"],["lamp","cases","bin"],["barrow","churns","lamp"]][k],Rect2(-5.8,z+signf(z)*.1-.5,11.6,1.),y,hash(Vector3i(town.cell.x,town.cell.y,k*2+int(z>0.)))^67)
+
+static func things_(chunk,o,list:Array,r:Rect2,y:float,seed_:int):
+	var rng=RandomNumberGenerator.new()
+	rng.seed=seed_^L.SEED
+	for i in list.size():
+		if rng.randf()<.2:continue
+		var x=r.position.x+r.size.x*(i+.5+rng.randf_range(-.2,.2))/list.size()
+		var z=r.get_center().y+rng.randf_range(-.3,.3)*r.size.y
+		var from=o.b.verts.size()
+		var wide=.3
+		var tall=2.4
+		match list[i]:
+			"lamp":
+				o.b.rod(Vector3(x,y,z),Vector3(x,y+3.,z),.05,INK,5)
+				o.box(x,y+3.05,z,.34,.3,.34,Color("c9cbb8"))
+				o.box(x,y+3.24,z,.44,.08,.44,INK)
+			"clock":
+				o.b.rod(Vector3(x,y,z),Vector3(x,y+2.6,z),.07,INK,6)
+				o.box(x,y+2.9,z,.76,.76,.2,INK)
+				for s in [-1.,1.]:
+					o.box(x,y+2.9,z+s*.105,.64,.64,.01,IVORY)
+					o.box(x,y+3.,z+s*.115,.05,.24,.01,INK)
+					o.box(x+.08,y+2.9,z+s*.115,.18,.05,.01,INK)
+			"board":
+				for q in [-.8,.8]:o.b.rod(Vector3(x+q,y,z),Vector3(x+q,y+2.2,z),.05,STEEL,5)
+				o.box(x,y+1.6,z,1.7,1.2,.08,Color("17212b"))
+				for j in 6:for q in [[-.5,.5],[.12,.4],[.6,.26]]:if rng.randf()<.7:o.box(x+q[0],y+2.05-j*.17,z+.045,q[1],.07,.01,IVORY)
+				wide=.8
+			"sweets":
+				o.box(x,y+.95,z,.8,1.9,.6,RED)
+				o.box(x-.1,y+1.15,z+.305,.5,1.1,.01,INK)
+				for j in 3:for q in 2:if rng.randf()<.4:o.box(x-.22+q*.22,y+.8+j*.32,z+.315,.12,.16,.01,GOLD)
+				wide=.5
+				tall=1.9
+			"cases":
+				for j in 3:o.box(x+rng.randf_range(-.4,.4),y+.24,z+rng.randf_range(-.2,.2),.6,.46,.3,[Color("6b4a34"),Color("35445a"),Color("7a3b34")][j],Basis(Vector3.UP,rng.randf()*3.))
+				chunk.places.append(["luggage",o.p+Vector2(x,z).rotated(o.yaw),o.flank(o.p+Vector2(x,z).rotated(o.yaw),o.yaw,Vector2(.6,.5))])
+				wide=.5
+				tall=.6
+			"barrow":
+				o.box(x,y+.42,z,1.5,.08,.7,WOOD)
+				for q in [-.5,.5]:for s in [-.36,.36]:o.b.rod(Vector3(x+q,y+.2,z+s-.03),Vector3(x+q,y+.2,z+s+.03),.2,INK,8)
+				o.b.rod(Vector3(x+.74,y+.42,z),Vector3(x+.9,y+1.1,z),.03,STEEL,4)
+				o.box(x-.2,y+.66,z,.6,.4,.5,Color("a98254"),Basis(Vector3.UP,.2))
+				wide=.6
+				tall=.9
+			"churns":
+				for j in 3:
+					o.b.rod(Vector3(x-.4+j*.4,y,z),Vector3(x-.4+j*.4,y+.5,z),.17,STEEL,8)
+					o.b.rod(Vector3(x-.4+j*.4,y+.5,z),Vector3(x-.4+j*.4,y+.66,z),.1,STEEL*1.1,7)
+				wide=.5
+				tall=.7
+			"bin":
+				o.b.rod(Vector3(x,y,z),Vector3(x,y+.8,z),.25,Color("4f6a5c"),8)
+				tall=.8
+		o.loose(from,"seat" if wide>.4 else "post",x,z,[[x-wide*.5,z,.3],[x+wide*.5,z,.3]] if wide>.4 else [[x,z,.18]],tall)
+
 # Before the city: the hall across the end of the avenue, two platforms and what waits there.
 static func terminus(chunk,w:Dictionary,end:int):
 	var at=spot(w,0. if end==0 else w.length)
@@ -298,6 +358,7 @@ static func terminus(chunk,w:Dictionary,end:int):
 			platform(o,-6.5,6.5,z,3.8,rng)
 			var y=L.y(c+Vector2(0,z).rotated(yaw))-o.base+.57
 			if k%2==0:bench_(o,rng.randf_range(-3.,3.),z+signf(z)*.8,y)
+			waiting_(chunk,o,k,z,y,town)
 			# A roof on posts over the first half.
 			if k<2:
 				for x in [-5.,0.,5.]:
@@ -344,6 +405,7 @@ static func halt(chunk,w:Dictionary,h:Array):
 	platform(o,-15.,15.,3.4,3.2,rng)
 	var y=L.y(p+Vector2(0,3.4).rotated(yaw))-o.base+.57
 	for x in [-9.,7.]:bench_(o,x,4.3,y)
+	things_(chunk,o,["cases","lamp","barrow","churns"],Rect2(-6.,3.,11.,1.2),y,hash(Vector2i(p.round()))^67)
 	var from=o.b.verts.size()
 	for x in [-1.2,1.2]:o.box(-13.+x,y+1.2,3.8,.09,2.4,.09,STEEL*.8)
 	var wide=(h[2].length()*4+3)*.085

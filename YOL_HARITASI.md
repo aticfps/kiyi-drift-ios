@@ -192,7 +192,7 @@ Oyuncunun 14 maddelik "Kapsamlı Dünya Geliştirmeleri, Hayatta Kalma Mekanikle
 - **64 — NPC yerleşimleri ve nadir güvenli bölgeler (yapıldı, madde 1):** surlu köy ve kasabalar, kontrol noktaları, gözetleme kuleleri, ada yerleşimleri; günlük yaşam, nöbet, kapı, itibar, revir, yemek, onarım, konuk evi; bir kısmı düşmüş ve ölü dolu.
 - **65 — İklim ve hava olayları (yapıldı, madde 5):** dolu, kuru fırtına, sağanak, sıcak dalgası, ayaz, günlerce süren sis, kırağı, buzlanan yol; bölgeye göre rüzgâr ve nem; insana, araca, ekine, hayvana etkileri; hepsinin kendi görüntüsü ve sesi.
 - **66 — İnsan, zombi ve hayvan modelleri, hareketler (yapıldı, madde 11):** yeni gövdeler, beş yeni hayvan, 19 zombi tipi, 11 yeni kıyafet, desenler, saçlar; kaymayan adım, darbe tepkisi, kişiye özel yürüyüş, merdiven.
-- **67 — Bütün yapıların ayrıntılandırılması (madde 3).**
+- **67 — Bütün yapıların ayrıntılandırılması (yapıldı, madde 3):** 100 kadar yeni eşya, her binanın nasıl boşaldığını anlatan izler, girilebilen küçük binalar, büyük yerlerin çevresi, yeni mektuplar.
 - **68 — Serbest modlar (madde 6).**
 - **69 — Mantık hataları, genel denetim, performans (madde 12, 13, 14).**
 

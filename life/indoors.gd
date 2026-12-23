@@ -4,6 +4,7 @@ extends Node3D
 # inside its roof and the storeys above come away. Everything here is in the building's own
 # frame (world/plans.gd); to_own() and to_world() go between the two.
 const L=preload("res://world/land.gd")
+const Tales=preload("res://world/tales.gd")
 const Plans=preload("res://world/plans.gd")
 const Rooms=preload("res://world/rooms.gd")
 const Stoop=preload("res://world/stoop.gd")
@@ -148,11 +149,16 @@ func make(f:int)->Array:
 	var box={}
 	var build=s
 	var away=stripped(f)
+	# Where he set up something of his own before a house was given more furniture, that is not there.
+	var own=[]
+	for k in life.builds.homes_of(s,f):own.append(life.builds.rect_of(life.builds.pieces[k]))
 	return [WorkerThreadPool.add_task(func():
 		var p=Plans.plan(build,f)
 		# What was taken apart keeps its number and nothing else.
 		for k in away:
 			if k<p.things.size():p.things[k].gone=true
+		for k in range(p.get("since",p.things.size()),p.things.size()):
+			if own.any(func(r):return r.grow(.1).intersects(p.things[k].r)) and not p.things[k].k in Plans.SOFT:p.things[k].gone=true
 		box.plan=p
 		box.arrays=Rooms.build(build,p).arrays()
 		,false,"rooms"),box]
@@ -602,10 +608,20 @@ func step(dt:float,p:Vector2):
 	if inside and not was:
 		game.fx.play_sound("wood",.06,1.6)
 		want(1)
+		remark()
 	var goal=s.y+feet()-L.y(p) if inside else game.scene.raised(p,game.walker.feet)
 	# The doorstep is short, stairs are followed as they are.
 	height=goal if flight>=0 or absf(goal-height)<.02 or absf(goal-height)>.8 else move_toward(height,goal,dt*(1.6+game.walker.going*.8))
 	game.walker.lift=height
+
+# What the first look round tells: once for each house, and not where people live or he does.
+var told={}
+func remark():
+	var key=key_of(s)
+	if told.has(key) or s.has("lived"):return
+	told[key]=true
+	for k in life.searched:if k is Vector4i and k.x==key.x and k.y==key.y:return
+	life.say(Tales.line(s),4.)
 
 func feet()->float:
 	return Plans.level(s,floor_) if flight<0 else lerpf(Plans.level(s,flight),Plans.level(s,flight+1),climb)
@@ -735,7 +751,10 @@ func hits_leaf(k:int)->bool:
 # Search one piece of furniture.
 func rummage(k:int):
 	var t=things()[k]
-	var found=life.person.portion(Loot.box(t.k,room_kind(k),s.kind,to_world(t.p),floor_,life.time),to_world(t.p),floor_)
+	var here=[] if Tales.bare(s,floor_,k) else Loot.box(t.k,room_kind(k),s.kind,to_world(t.p),floor_,life.time)
+	var word=Tales.letter_in(s,floor_,k,t.k)
+	if word>=0:here.append(Loot.Story.letter(word))
+	var found=life.person.portion(here,to_world(t.p),floor_)
 	life.searched[box_key(k)]={"things":found,"day":snappedf(life.time,.01)}
 	life.havens.took(to_world(t.p),found)
 	return found

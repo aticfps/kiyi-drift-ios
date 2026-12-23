@@ -114,10 +114,10 @@ world  PASS trains stand on the line, others have left the rails (24, 29)
 world  PASS none blocks a crossing or lies in the water
 world  PASS engines, coaches and wagons of many kinds (6)
 world  PASS villages by the line have a halt
-world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 11, "seat": 8, "rolling": 7 })
+world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 21, "seat": 22, "rolling": 7 })
 world  PASS every car of a train can be searched (7)
 world  PASS and is solid
-world  PASS no piece of railway takes long to build (459 ms)
+world  PASS no piece of railway takes long to build (389 ms)
 world  PASS there is something to find in: engine
 world  PASS there is something to find in: coach
 world  PASS there is something to find in: wagon
@@ -271,10 +271,10 @@ places PASS mill is the same every time
 places PASS bunker is the same every time
 places PASS vault is the same every time
 places PASS tower is the same every time
-places PASS there is something to search: ["car", "control", "luggage", "water", "plane", "hangar", "gatehouse", "army_truck", "copter", "army_tent", "army_box", "ship", "container", "boat", "mill_tower"]
-places PASS their buildings can be entered: ["airport", "hq", "depot", "barracks", "police", "bunker", "vault"]
+places PASS there is something to search: ["car", "control", "luggage", "water", "plane", "hangar", "gatehouse", "army_truck", "copter", "army_tent", "army_box", "container", "ship", "boat", "mill_tower"]
+places PASS their buildings can be entered: ["diner", "airport", "garage", "hq", "clubhouse", "depot", "barracks", "police", "bunker", "vault"]
 places PASS no piece of them is too heavy to draw (64363 triangles at most)
-places PASS stadium, fair, zoo, coach station and caravanserai are laid out: ["tarmac", "bay", "coach", "arch", "queue", "stand", "pitch", "goal", "floodlight", "scores", "tent", "wheel", "carousel", "bumpers", "swing", "tower", "dipper", "booth", "rail", "pen", "cage", "map", "arcade", "court", "well", "jars"]
+places PASS stadium, fair, zoo, coach station and caravanserai are laid out: ["tarmac", "bay", "coach", "arch", "queue", "shelter_seats", "cases_", "bin_", "signpost", "stand", "pitch", "goal", "floodlight", "scores", "tent", "turnstiles", "caravan", "picnic", "wheel", "carousel", "bumpers", "swing", "tower", "dipper", "booth", "rail", "cups", "boat_swing", "prizes", "pen", "cage", "map", "feed_cart", "arcade", "court", "well", "jars", "stall_", "brazier", "wheel_"]
 places PASS they stand on dry ground and are solid (79)
 places PASS a piece of a stadium is light enough (8762 triangles)
 game   PASS minor bump uses single recorded panel impact
@@ -1185,7 +1185,7 @@ craft  PASS until it is empty
 craft  PASS taken down it gives back panel and battery
 craft  PASS what was read stays read
 craft  PASS kept in the save
-craft  PASS 25 pieces of furniture on the floor
+craft  PASS 28 pieces of furniture on the floor
 craft  PASS a till became 1 plank, 1 scrap, 5 nail
 craft  PASS and the room is drawn without it
 craft  PASS 2 more in a row are gone too
@@ -1198,7 +1198,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 5846 ms
+map    PASS a sheet of coast is drawn the same twice, 5547 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1216,7 +1216,7 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 80 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 47 squares
+map    PASS a new survivor knows nothing but the place he woke at: 49 squares
 map    PASS a special place is marked when he comes to it, and stays in the save
 map    PASS far from a tower, less at night: 260, 62, 28 m
 map    PASS the survivor's map opens on foot
@@ -1603,9 +1603,9 @@ creative PASS kept in a file of its own, the survivor still waits: Yaz 1. gün
 creative PASS he knows everything and has tools
 creative PASS the button opens the panel and the world waits
 creative PASS and closes it
-creative PASS everything there is lies in it: 314 kinds, 344 cells
+creative PASS everything there is lies in it: 314 kinds, 355 cells
 creative PASS sorted on shelves, none of them empty
-creative PASS two of each go into the bag, all fresh: 877 kg
+creative PASS two of each go into the bag, all fresh: 878 kg
 creative PASS and weigh nothing on him
 creative PASS they can be saved
 creative PASS the shelf of arms
@@ -1616,7 +1616,7 @@ creative PASS down to the last one
 creative PASS coupe comes ready to drive
 creative PASS pickup comes ready to drive
 creative PASS van comes ready to drive
-creative PASS or with parts missing: Akü marşa yetmez
+creative PASS or with parts missing: Akü yok
 creative PASS the one beside him
 creative PASS is mended and filled
 creative PASS he gets in
@@ -1673,33 +1673,33 @@ creative PASS field: KARABEL BOZKIRI, 0 m, found in 0 ms
 creative PASS camp: GÖKÇAY ORMANI, 2403 m, found in 0 ms
 creative PASS village: AYISU, 790 m, found in 0 ms
 creative PASS town: YEŞİLTEPE, 2025 m, found in 1 ms
-creative PASS big: ÇAMÖREN, 4628 m, found in 258 ms
-creative PASS city: YILDIZŞEHİR, 6605 m, found in 3 ms
+creative PASS big: ÇAMÖREN, 4628 m, found in 298 ms
+creative PASS city: YILDIZŞEHİR, 6605 m, found in 2 ms
 creative PASS road: KARABEL ORMANI, 324 m, found in 0 ms
-creative PASS bridge: AYISU SAHİLİ, 420 m, found in 0 ms
+creative PASS bridge: AYISU SAHİLİ, 420 m, found in 1 ms
 creative PASS river: KARABEL OVASI, 225 m, found in 0 ms
-creative PASS lake: AYISU OVASI, 405 m, found in 0 ms
-creative PASS kıyı: KARABEL SAHİLİ, 280 m, found in 5 ms
-creative PASS orman: KARABEL ORMANI, 210 m, found in 1 ms
-creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 26 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 125 ms
-creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 11 ms
-creative PASS bozkır: KARABEL BOZKIRI, 210 m, found in 1 ms
+creative PASS lake: AYISU OVASI, 405 m, found in 1 ms
+creative PASS kıyı: KARABEL SAHİLİ, 280 m, found in 3 ms
+creative PASS orman: KARABEL ORMANI, 210 m, found in 0 ms
+creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 10 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 97 ms
+creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 23 ms
+creative PASS bozkır: KARABEL BOZKIRI, 210 m, found in 0 ms
 creative PASS ova: KARABEL OVASI, 210 m, found in 1 ms
-creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 41999 ms
+creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 54743 ms
 creative PASS port: YILDIZŞEHİR BOZKIRI, 4750 m, found in 0 ms
 creative PASS base: CEVİZYAKA BOZKIRI, 13225 m, found in 0 ms
 creative PASS bunker: GÖLYAYLA OVASI, 1593 m, found in 0 ms
 creative PASS vault: AYISU OVASI, 1015 m, found in 0 ms
 creative PASS mill: KARABEL OVASI, 566 m, found in 0 ms
 creative PASS tower: KARABEL OVASI, 415 m, found in 0 ms
-creative PASS pier: GÖLYAYLA SAHİLİ, 1184 m, found in 1 ms
-creative PASS haven: ÇAMÖREN OVASI, 4584 m, found in 719 ms
-creative PASS isle: GÖKYAYLA SAHİLİ, 12303 m, found in 5455 ms
+creative PASS pier: GÖLYAYLA SAHİLİ, 1184 m, found in 0 ms
+creative PASS haven: ÇAMÖREN OVASI, 4584 m, found in 936 ms
+creative PASS isle: GÖKYAYLA SAHİLİ, 12303 m, found in 5123 ms
 creative PASS post: KONTROL NOKTASI, 9106 m, found in 0 ms
-creative PASS lookout: GÖZETLEME KULESİ, 11251 m, found in 3528 ms
+creative PASS lookout: GÖZETLEME KULESİ, 11251 m, found in 2135 ms
 creative PASS stadium: YILDIZŞEHİR, 5879 m, found in 0 ms
-creative PASS zoo: YILDIZŞEHİR, 7403 m, found in 1 ms
+creative PASS zoo: YILDIZŞEHİR, 7403 m, found in 0 ms
 creative PASS fair: GÖLKENT, 19220 m, found in 0 ms
 creative PASS a pin on the map can be gone to
 creative PASS and he is there
@@ -1887,7 +1887,7 @@ shelf  PASS and back again
 shelf  PASS the ground under a base is remembered
 shelf  PASS in the same version nothing is touched
 shelf  PASS a save from an older generator opens
-shelf  PASS his walls stand on the ground as it is now (-0.03 to 0.58 m, before 0.00 to 0.00)
+shelf  PASS his walls stand on the ground as it is now (-0.20 to 0.22 m, before 0.00 to 0.00)
 shelf  PASS no house and no tree has come into it
 shelf  PASS nobody wakes in a wall
 shelf  PASS from now on it is a save of this version
@@ -1926,14 +1926,14 @@ streets PASS and none stands in a wall
 streets PASS and a car always finds a way past: 5.4 m at the narrowest of 20 places 
 streets PASS and the same street has the same things every time
 streets PASS towns have their share: { 1: 0, 2: 37, 3: 65 } things in { 1: 0, 2: 3, 3: 3 } of them
-streets PASS and they cost a chunk little: 15 ms at most in the background
+streets PASS and they cost a chunk little: 24 ms at most in the background
 streets PASS a machine or a case can be searched, but nobody climbs into it
 army   PASS underground bases are few and none is at the start (7)
 army   PASS every one lies two floors down, and the way there can be walked (0.32)
 army   PASS a house stands in the pit
 army   PASS two floors, a door and not one window
 army   PASS each room has its purpose: ["core", "hall", "decon", "lockers", "store", "plant", "tanks", "garage", "wc", "arsenal", "quarters", "office", "archive", "command", "radio", "canteen", "medbay"]
-army   PASS and what belongs in it: ["coats", "shower", "suits", "locker", "chair3", "shelf", "crates", "genset", "bench", "drum", "cabinet", "cistern", "shoes", "tyres", "wc", "basin", "gunrack", "ammo", "bunk", "console", "maptable", "board", "desk", "counter", "cooler", "table", "cot", "drugs"]
+army   PASS and what belongs in it: ["coats", "shower", "suits", "locker", "chair3", "shelf", "crates", "genset", "bench", "drum", "cabinet", "cistern", "shoes", "tyres", "lift", "engineblock", "welder", "wc", "basin", "gunrack", "ammo", "bunk", "console", "maptable", "board", "desk", "counter", "cooler", "table", "cot", "drugs"]
 army   PASS everything new is known everywhere: []
 army   PASS carbine loads 20
 army   PASS smg loads 25
@@ -1963,7 +1963,7 @@ army   PASS puts them down again
 army   PASS three leave it at a pull, then what is left
 army   PASS a grenade in hand
 army   PASS thrown
-army   PASS goes off after 3.4 s, 12 m away
+army   PASS goes off after 3.4 s, 11 m away
 army   PASS near him it tears him apart (0.84), at six metres hardly
 army   PASS the army's kit cleans, wraps and eases
 army   PASS he stands in the base
@@ -2001,7 +2001,7 @@ tools  PASS work empties and wears it
 tools  PASS the bag offers to fill it
 tools  PASS from the canister, litre for litre
 tools  PASS a searched wreck can be cut up
-tools  PASS once, for 6 pieces of iron
+tools  PASS once, for 7 pieces of iron
 tools  PASS and not twice
 tools  PASS a lock is cut without a scratch
 tools  PASS a good axe needs nothing
@@ -2086,7 +2086,7 @@ stead  PASS stove, bed, shelf and table find their place
 stead  PASS no log wall in a parlour
 stead  PASS nothing stands in anything else: []
 stead  PASS and he cannot walk through it
-stead  PASS the stove in a house can be lit: ["drape", "sash", "fire"]
+stead  PASS the stove in a house can be lit: ["fire"]
 stead  PASS its fire belongs to the house
 stead  PASS the house gets warmer by 24 degrees
 stead  PASS and cold again when it is out
@@ -2094,13 +2094,13 @@ stead  PASS he may lie down in his own bed
 stead  PASS and does
 stead  PASS he gets up in the same room
 stead  PASS this is where he lives now
-stead  PASS the shelf holds his things: ["drape", "sash", "store"], [P: (-3.8, -2.48), S: (1.6, 0.46)] from (-2.981393, -3.022256)
+stead  PASS the shelf holds his things: ["store"], [P: (2.62, -2.35), S: (0.46, 1.6)] from (2.164958, -1.540849)
 stead  PASS iron bars go before a window: ["drape", "sash", "bars", "tell"]
 stead  PASS they are up and nobody climbs through
 stead  PASS they hold 434 blows
 stead  PASS a new pane fits the broken window
 stead  PASS and shuts it
-stead  PASS sheet iron goes on the door: ["door", "plate", "tell", "bunk"]
+stead  PASS sheet iron goes on the door: ["door", "plate", "tell"]
 stead  PASS which then stands 305 blows and not 95
 stead  PASS 4 pieces are the same after the save
 haven  PASS rare: 9 places people hold in 369 km2
@@ -2192,7 +2192,7 @@ skies  PASS the radio names what is coming
 skies  PASS hail is heard on the ground and on the roof of a car
 skies  PASS it is called by its name: 22°   Şiddetli fırtına
 skies  PASS it is called by its name: 23°   Dolu fırtınası
-skies  PASS it is called by its name: 28°   Kuru fırtına
+skies  PASS it is called by its name: 27°   Kuru fırtına
 skies  PASS it is called by its name: 22°   Sağanak
 skies  PASS each storm has its own look: [[176, 0, true], [72, 230, true], [17, 0, true], [223, 0, true]]
 skies  PASS every sky can be had in the creative mode: []
@@ -2224,3 +2224,27 @@ bodies PASS nothing hides him on the page of his looks (9 thickets)
 bodies PASS teeth make him flinch
 bodies PASS goats and cows give milk, a cow more
 bodies PASS a cow is tame, a wolf is not
+homes  PASS 150 kinds of furniture, each drawn within its floor: []
+homes  PASS everything on tables and walls is drawn: []
+homes  PASS no piece stands in another or in a wall: [] []
+homes  PASS no large room is empty: ["armory in hq", "wc in airport"]
+homes  PASS 146 kinds of furniture stand somewhere, at most 102 on a floor
+homes  PASS a floor is planned in 40.6 ms at worst, beside the game
+homes  PASS a house looks the same each time
+homes  PASS six endings, all of them happen: { "fled": 131, "looted": 84, "camp": 43, "sick": 57, "left": 198, "stood": 87 }
+homes  PASS most houses end as their town did, never all: { "orderly": 396, "silent": 396, "panic": 359, "fire": 359, "flood": 359, "siege": 337, "reclaimed": 310 }
+homes  PASS where people live nothing of it is seen
+homes  PASS the rooms show it: { "looted": { "heap": 96, "cans": 13, "jugs": 2 }, "stood": { "candles": 15, "cans": 35, "campstove": 2, "barrier": 20, "jugs": 4, "sleepbag": 4 }, "sick": { "sleepbag": 6, "jugs": 6, "candles": 4, "covered": 2 }, "fled": { "heap": 55, "jugs": 3 }, "camp": { "cans": 16, "sleepbag": 3, "candles": 2, "campstove": 3 }, "left": { "jugs": 2 } }
+homes  PASS and only it
+homes  PASS 65 of 3600 emptied, 258 with a letter
+homes  PASS seven small houses with a door, a name and a use: []
+homes  PASS fair, zoo, stadium, coach station and han hold all of it: [] []
+homes  PASS nor at airports, harbours and camps { "base": 2, "depot": 2, "port": 2, "airport": 1 }: []
+homes  PASS no storey has more than 95490 corners, none lies outside
+homes  PASS every house knows how its town ended: ["siege"]
+homes  PASS the first look round tells how it ended: ["Biri burada uzun süre dayanmış"]
+homes  PASS and only the first
+homes  PASS nothing is said in a house people live in
+homes  PASS what stands there can be searched
+homes  PASS a letter of those who held out is read
+homes  PASS a piece taken apart leaves the rest as they were

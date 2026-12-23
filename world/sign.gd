@@ -5,7 +5,7 @@ const IVORY=Color("e7dfcd")
 const SIGNS={"FIRIN":"9b5526","KAFE":"385747","ECZANE":"ae3030","MARKET":"2f6077","OTO":"ae3d2c","LASTIK":"35557a","SERVIS":"41484d",
 	"OKUL":"8a3a2c","SAGLIK":"2e6e9e","POLIS":"2d3f5c","BELEDIYE":"5a4632","ITFAIYE":"a8291f","KÜTÜPHANE":"6b3a2e","AKARYAKIT":"2f6b3a",
 	"BAKKAL":"3d6b45","BERBER":"7a3550","BANKA":"1f3f6b","SANAYI":"3a4a5a","GIYIM":"6a3f63","TEKNIK":"2b5f73","HIRDAVAT":"6b5a2c","DURAK":"1f4f8f","GAR":"7a3a2c","OTEL":"8c3b3b","OTOGAR":"2f4a6b","HAVALİMANI":"2f5f86","KOĞUŞ":"4b5138","KARARGAH":"4b5138","GÜMRÜK":"2f4a6b",
-	"İŞ MERKEZİ":"2b3b48","PLAZA":"2b3b48","SİGORTA":"35557a","HOLDİNG":"4a3f36","KULE":"2b3b48","AVM":"8c3b3b","OTOPARK":"1f4f8f","ADLİYE":"5a4632","TİYATRO":"6a2f35","SİNEMA":"6a3f63","HASTANE":"2e6e9e","ÜNİVERSİTE":"6b3a2e","POSTANE":"2f4a6b","MÜZE":"6b3a2e","SPOR SALONU":"2f6077","DEPO":"6b5a2c","REVİR":"2e6e9e","ERZAK":"3d6b45"}
+	"İŞ MERKEZİ":"2b3b48","PLAZA":"2b3b48","SİGORTA":"35557a","HOLDİNG":"4a3f36","KULE":"2b3b48","AVM":"8c3b3b","OTOPARK":"1f4f8f","ADLİYE":"5a4632","TİYATRO":"6a2f35","SİNEMA":"6a3f63","HASTANE":"2e6e9e","ÜNİVERSİTE":"6b3a2e","POSTANE":"2f4a6b","MÜZE":"6b3a2e","SPOR SALONU":"2f6077","DEPO":"6b5a2c","REVİR":"2e6e9e","OYUN SALONU":"5a3f7a","KORKU TÜNELİ":"7a2430","SÜRÜNGENLER":"4f5a3a","VETERİNER":"2e6e9e","LOKANTA":"8c3b3b","KULÜP":"2f6077","BÜFE":"3a5f46","ERZAK":"3d6b45"}
 # Five rows of three bits per letter. Faces are part of the damage mesh.
 const FONT={"A":[2,5,7,5,5],"C":[7,4,4,4,7],"E":[7,4,6,4,7],"F":[7,4,6,4,4],
 	"I":[7,2,2,2,7],"K":[5,5,6,5,5],"L":[4,4,4,4,7],"M":[5,7,7,5,5],

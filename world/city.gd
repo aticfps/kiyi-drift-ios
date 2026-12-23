@@ -66,7 +66,7 @@ static func lay_out(town:Dictionary,x:int,y:int)->Array:
 		var r:Rect2=blocks[order[n]][0]
 		var m=blocks[order[n]][1]
 		var plot=Rect2(r.position+Vector2(m[0],m[2]),r.size-Vector2(m[0]+m[1],m[2]+m[3]))
-		var s={"out":out,"rng":rng,"plot":plot,"m":m,"n":n,"metro":Plan.metro(town),"avenue":[m[3]>Plan.FRONT+.1,m[0]>Plan.FRONT+.1,m[2]>Plan.FRONT+.1,m[1]>Plan.FRONT+.1],"kind":q.kind,"rich":clampf(rich+rng.randf_range(-.18,.18),0.,1.),"style":town.style,"sharp":sharp(town,plot),"squeeze":Vector2(Plan.lean(town,plot.get_center(),0).y,Plan.lean(town,plot.get_center(),1).y)}
+		var s={"out":out,"angle":town.angle,"rng":rng,"plot":plot,"m":m,"n":n,"metro":Plan.metro(town),"avenue":[m[3]>Plan.FRONT+.1,m[0]>Plan.FRONT+.1,m[2]>Plan.FRONT+.1,m[1]>Plan.FRONT+.1],"kind":q.kind,"rich":clampf(rich+rng.randf_range(-.18,.18),0.,1.),"style":town.style,"sharp":sharp(town,plot),"squeeze":Vector2(Plan.lean(town,plot.get_center(),0).y,Plan.lean(town,plot.get_center(),1).y)}
 		var use=uses[n] if n<uses.size() else ""
 		if use!="":public(s,use)
 		else:
