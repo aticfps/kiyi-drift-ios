@@ -7,7 +7,7 @@ const M=preload("res://life/motion.gd")
 # Moments of each movement, and whether it goes round.
 const CLIPS:={"idle":[20,true],"drag":[24,true],"limp":[24,true],"reach":[24,true],"claw":[24,true],"run":[20,true],
 	"grab":[18,true],"bang":[18,true],"reel":[12,false],"back":[16,false],"front":[16,false],"rise":[22,false],
-	"rise_back":[22,false],"crawl":[24,true],"feed":[18,true]}
+	"rise_back":[22,false],"crawl":[24,true],"feed":[18,true],"over":[20,false]}
 # Metres covered by one round of the walks.
 const STRIDE:={"drag":.98,"limp":.82,"reach":1.3,"claw":1.08,"run":2.3,"crawl":.62}
 const LOOKS:=[
@@ -131,6 +131,19 @@ static func moment(m,name:String,t:float)->Array:
 			q[F.ROLL]+=.06*sin(w)
 			out(q,.22*sin(w),1.25,1.05)
 			return [q,-.062-.042*cos(2.*w-.3*TAU)]
+		"over":
+			# Hands on the edge, belly on it, head first down the other side.
+			var up=smoothstep(.12,.4,t)*(1.-smoothstep(.7,.86,t))
+			slump(q,.7)
+			var s=F.stand()
+			M.tuck(s,1.)
+			s[F.TWIST]=.18
+			s[F.WIDE_R]=.45
+			for side in 2:
+				s[F.SWING_L+side*4]=1.5
+				s[F.ELBOW_L+side*4]=.35
+			out(q,0.,1.5*(1.-smoothstep(.75,1.,t)),.5)
+			M.blend(q,s,up)
 		"grab":
 			# Both hands close on him, then the teeth.
 			var pull=smoothstep(.12,.5,t)*(1.-smoothstep(.72,1.,t))

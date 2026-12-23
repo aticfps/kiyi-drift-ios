@@ -60,6 +60,12 @@ var moving:=[]
 var frail:={}
 var count:=0
 
+# What a disc belongs to: [stuff, all its discs], or [] for what cannot break.
+func sort_of(disc)->Array:
+	var row=frail.get(disc)
+	if row==null or not row[2] is String or row[2]!="part" or not world.chunks.has(row[3]):return []
+	return [world.chunks[row[3]].parts[row[4]].stuff,row[5]]
+
 static func tree_need(height:float)->float:
 	return 5.2*pow(height/4.,2.)
 

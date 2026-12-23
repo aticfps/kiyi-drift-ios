@@ -18,6 +18,10 @@ const MOST:=50
 const SHEET:=36
 const BODIES:=70
 const REACH:=.92
+# Up to how high each kind gets over something, how long that takes and how often it falls
+# on its face behind it. (drive/scramble.gd says how they move.)
+const Scramble=preload("res://drive/scramble.gd")
+const OVER:=[[1.12,2.7,.5],[.55,2.5,.6],[1.36,1.15,.1]]
 const AROUND:=22
 # How far out from the shore they follow, metres.
 const DEEP:=42.
@@ -197,7 +201,7 @@ func rise(p:Vector2,kind:int,who:int)->Dictionary:
 	var z={"p":p,"was":p,"yaw":dice.randf()*TAU,"aim":0.,"look":who%Husk.LOOKS.size(),"who":who,"kind":kind,"hp":KIND[kind].hp,"gore":0.,
 		"wary":0.,"vault":[],"clip":"idle","t":dice.randf(),"row":0,"from":0.,"fade":1.,"mood":"idle","heat":0.,"goal":p,"think":dice.randf()*.4,"wait":dice.randf()*8.,"pace":0.,
 		"size":dice.randf_range(.93,1.05),"home":Vector2i.ZERO,"floor":-1,"low":false,"y":L.y(p),"y_at":p,"side":1. if dice.randf()<.5 else -1.,"stuck":0.,"prey":null,"meal":null,"turn":0.,"stay":0.,
-		"climb":[],"hits":0,"bored":0.,"sees":false,"held":false,"what":[]}
+		"climb":[],"over":{},"hits":0,"bored":0.,"sees":false,"held":false,"what":[]}
 	z.aim=z.yaw
 	list.append(z)
 	return z
@@ -755,6 +759,9 @@ func go(z:Dictionary,dt:float,p:Vector2):
 	if not z.vault.is_empty():
 		vault(z,dt)
 		return
+	if not z.over.is_empty():
+		clamber(z,dt)
+		return
 	match z.mood:
 		"reel":
 			z.t=minf(1.,z.t+dt/.7)
@@ -832,6 +839,8 @@ func go(z:Dictionary,dt:float,p:Vector2):
 	if z.pace>.03:
 		var moved=slide(z,way*z.pace*dt)
 		if moved<z.pace*dt*.3 and z.stuck<=0.:
+			# After him it goes over what is low enough for it, if it finds out how.
+			if z.heat>0. and z.floor<0 and dice.randf()<(.8 if z.kind==RUNNER else .4) and climbs(z,z.goal):return
 			z.stuck=dice.randf_range(.5,1.1)
 			z.side=-z.side
 			if z.heat<=0.:z.turn=NAN
@@ -950,6 +959,8 @@ func swiped(z:Dictionary,harm:float,way:Vector2):
 func level(z:Dictionary)->bool:
 	if life.up_high() or life.hidden() and not life.driving():return false
 	if life.driving():return false
+	# On top of a wall he is out of its reach.
+	if not game.walker.over.is_empty() and game.walker.lift>1.:return false
 	# Below a swimmer it reaches him as long as it stands no deeper than its arms are long.
 	if life.swimming and wet(z)>2.15:return false
 	return z.floor==(life.house.floor_ if life.house.inside else -1)
@@ -1133,6 +1144,13 @@ func vault(z:Dictionary,dt:float):
 
 # Struck while it hangs over the sill: back to the nearer side.
 func off_sill(z:Dictionary):
+	if not z.over.is_empty():
+		# Knocked off a fence it falls to the side it is on.
+		var o=z.over
+		z.over={}
+		z.p=o.to if o.t>.6 else o.from
+		z.y_at=Vector2.INF
+		settle_floor(z)
 	if z.vault.is_empty():return
 	var g=life.house.gap(z.vault[0])
 	z.vault=[]
@@ -1142,6 +1160,48 @@ func off_sill(z:Dictionary):
 	z.p=a if z.p.distance_to(a)<z.p.distance_to(b) else b
 	z.y_at=Vector2.INF
 	settle_floor(z)
+
+# --- Over fences ------------------------------------------------------------------------
+
+func climbs(z:Dictionary,to:Vector2)->bool:
+	if z.low or wet(z)>.4 or z.p.distance_squared_to(stops_at)>1600.:return false
+	var dir=(to-z.p).normalized()
+	var discs=[]
+	var c=Vector2i((z.p*.5).floor())
+	for x in range(-2,3):
+		for y in range(-2,3):
+			for o in stops.get(c+Vector2i(x,y),[]):
+				if not discs.has(o):discs.append(o)
+	var tops=game.scene.tops
+	var o=Scramble.ahead(z.p,dir,L.y(z.p),discs,func(d)->float:return tops.get(d,-1.),game.scene.breakage.sort_of,func(q):return blocked(z,q))
+	if not o.has("kind") or o.h>OVER[z.kind][0]:return false
+	o.secs=OVER[z.kind][1]*lerpf(.7,1.,clampf(o.h,0.,1.))/quick(z)
+	z.over=o
+	z.pace=0.
+	z.aim=Vector2.UP.angle_to(o.way)
+	play(z,"over")
+	return true
+
+func clamber(z:Dictionary,dt:float):
+	var o=z.over
+	o.t=minf(1.,o.t+dt/o.secs)
+	var at=Scramble.moment(o,o.t)
+	z.p=o.from+o.way*at.x if o.t<1. else o.to
+	z.y=o.y+at.y
+	z.yaw=lerp_angle(z.yaw,z.aim,1.-exp(-dt*8.))
+	# The film runs by where it is, not by the clock: low ones and high ones share it.
+	var how=Scramble.HOW[o.kind]
+	z.t=o.t/how[5]*.4 if o.t<how[5] else (.4+(o.t-how[5])/(how[6]-how[5])*.3 if o.t<how[6] else .7+(o.t-how[6])/(1.-how[6])*.3)
+	if o.t<1.:return
+	z.over={}
+	z.y_at=Vector2.INF
+	settle_floor(z)
+	if dice.randf()<OVER[z.kind][2]:
+		z.mood="down"
+		z.stay=dice.randf_range(.9,2.)
+		play(z,"front")
+		throats.noise("thud",z.p,-1,.3,20.,.8)
+	else:play(z,"idle")
 
 # Up or down the stairs, three seconds long.
 func climb(z:Dictionary,dt:float):
@@ -1269,6 +1329,7 @@ func topple(z:Dictionary,way:Vector2):
 
 func fell(z:Dictionary,way:Vector2):
 	z.mood="dead"
+	if not z.over.is_empty():off_sill(z)
 	throats.cry(z,"end")
 	list.erase(z)
 	var lies=z.clip in ["back","front","crawl"]

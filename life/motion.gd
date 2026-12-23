@@ -2,6 +2,7 @@ extends RefCounted
 # How a person moves: fills the joint angles of life/figure.gd from what the body is doing.
 # Walking and running follow measured hip, knee and ankle angles over one stride.
 const F=preload("res://life/figure.gd")
+const Scramble=preload("res://drive/scramble.gd")
 # Degrees at every tenth of a stride, from heel strike. Forward is positive.
 const WALK:=[[30.,25.,14.,3.,-6.,-11.,-4.,14.,28.,33.],[5.,17.,15.,8.,5.,11.,35.,60.,50.,18.],[0.,-4.,4.,8.,11.,8.,-15.,-10.,0.,2.]]
 const RUN:=[[36.,30.,14.,0.,-12.,-6.,14.,38.,50.,46.],[16.,36.,38.,25.,18.,44.,84.,100.,84.,40.],[4.,16.,22.,6.,-20.,-20.,-8.,0.,3.,5.]]
@@ -45,6 +46,8 @@ var clock:=0.
 var stroke:=0.
 # Held by the dead: he strains against it.
 var tug_of:=0.
+# What he is getting over (drive/scramble.gd).
+var over:={}
 const HIT:=.62
 
 var figure
@@ -110,6 +113,9 @@ func tick(dt:float):
 	for k in ["kneel","sit","lie","fall","swim"]:
 		if weight[k]>.002:blend(q,call(k),weight[k])
 	hands(q)
+	if not over.is_empty():
+		cross(q)
+		return
 	figure.settle(q,floor_lift)
 
 static func blend(q:PackedFloat32Array,to:PackedFloat32Array,w:float):
@@ -464,6 +470,144 @@ func fall()->PackedFloat32Array:
 	q[F.OUT_R]=.7
 	q[F.ELBOW_R]=.5
 	return q
+
+# --- Over a fence ------------------------------------------------------------------------
+
+# Legs drawn up under a body that leans over its hands: nothing hangs lower than the feet.
+static func tuck(q,lean:float):
+	q[F.PITCH]=-1.2*lean
+	q[F.BEND]=-.45*lean
+	q[F.NOD]=.95*lean
+	for side in 2:
+		var k=F.STEP_L+side*4
+		q[k]=.9+1.2*lean
+		q[k+1]=.1
+		q[k+2]=2.3
+		q[k+3]=-.35
+
+func cross(q):
+	var o=over
+	var how=Scramble.HOW[o.kind]
+	var a=how[5]
+	var b=how[6]
+	var t=o.t
+	var s=F.stand()
+	var up=smoothstep(a*.3,a*.95,t)*(1.-smoothstep(b,b+(1.-b)*.5,t))
+	match o.kind:
+		"step":
+			# A long stride high over it, one leg after the other.
+			var u=clampf((t-a*.4)/(b-a*.4),0.,1.)
+			s[F.PITCH]=-.22
+			s[F.BEND]=-.16
+			s[F.STEP_L]=lerpf(1.45,.75,u)
+			s[F.KNEE_L]=lerpf(1.5,.35,u)
+			s[F.STEP_R]=lerpf(.5,1.35,u)
+			s[F.KNEE_R]=lerpf(1.75,1.7,u)
+			s[F.SWING_L]=-.5
+			s[F.SWING_R]=.9
+			s[F.OUT_L]=.35
+			s[F.OUT_R]=.35
+			s[F.ELBOW_L]=.9
+			s[F.ELBOW_R]=.9
+			blend(q,s,up)
+		"hop","vault":
+			tuck(s,1.)
+			# With one hand he goes over side on, legs away from it.
+			if o.kind=="hop":
+				s[F.ROLL]=.32*o.hand
+				s[F.YAW]=-.25*o.hand
+				var free=F.SWING_L if o.hand>0 else F.SWING_R
+				s[free]=.5
+				s[free+1]=.95
+				s[free+3]=.6
+			blend(q,s,up)
+		"slide":
+			tuck(s,1.)
+			# Sitting across it, legs first.
+			var sit_=smoothstep(a,a+(b-a)*.35,t)*(1.-smoothstep(b-.05,b+.06,t))
+			var c=F.stand()
+			c[F.PITCH]=-.08
+			c[F.BEND]=-.24
+			for side in 2:
+				var k=F.STEP_L+side*4
+				c[k]=1.68+.12*sin(t*17.+side*PI)
+				c[k+2]=.12
+				c[k+1]=.1
+			# The knees come up before the legs stretch out, or he would stand on it.
+			var bent=lerpf(s[F.KNEE_L],c[F.KNEE_L],smoothstep(.55,1.,sit_))
+			blend(s,c,sit_)
+			s[F.KNEE_L]=bent
+			s[F.KNEE_R]=bent
+			blend(q,s,up)
+		"climb":
+			# Feet scrabbling on the wall, then a knee up and over.
+			var hang=smoothstep(a*.12,a*.26,t)*(1.-smoothstep(a*.92,a+(b-a)*.4,t))
+			for side in 2:
+				var k=F.STEP_L+side*4
+				var push=maxf(0.,sin(t*24.+PI*side))
+				s[k]=.1+.35*push
+				s[k+2]=.35+.6*push
+				s[k+3]=-.2
+			s[F.BEND]=-.12
+			s[F.NOD]=.35-.5*smoothstep(a*.6,a,t)
+			blend(q,s,hang)
+			var c=F.stand()
+			tuck(c,1.)
+			blend(q,c,smoothstep(a*.9,a+(b-a)*.5,t)*(1.-smoothstep(b,b+(1.-b)*.45,t)))
+	# Bent knees take the fall.
+	var land=b+(1.-b)*.62
+	var give=smoothstep(land-.03,land+.04,t)*(1.-smoothstep(land+.08,1.,t))*clampf(o.h*.8,.25,1.)
+	if give>0.:
+		var c=F.stand()
+		c[F.PITCH]=-.5
+		c[F.BEND]=-.25
+		c[F.NOD]=.3
+		for side in 2:
+			var k=F.STEP_L+side*4
+			c[k]=1.35
+			c[k+2]=1.55
+			c[k+3]=.7
+			c[F.SWING_L+side*4]=.7
+			c[F.ELBOW_L+side*4]=.7
+		blend(q,c,give)
+	figure.settle(q)
+	if o.kind=="step":return
+	# The hands lie on the top edge for as long as they reach it.
+	var m=Scramble.moment(o,t)
+	var hold_=smoothstep(a*.08,a*.3,t)*(1.-smoothstep(b-(b-a)*.12,b+(1.-b)*.15,t))
+	if hold_<=0.:return
+	var on=o.near+minf(.12,(o.far-o.near)*.5) if o.kind in ["hop","vault","climb"] else clampf(m.x+.32*(1.-smoothstep(a,a+(b-a)*.35,t)),o.near+.06,o.far)
+	for side in 2:
+		var sign_=-1. if side==0 else 1.
+		if o.kind=="hop" and sign_!=o.hand:continue
+		reach(q,side,Vector3(sign_*(.24 if o.kind!="hop" else .16),o.h-m.y+.03,-(on-m.x)),hold_)
+	figure.settle(q)
+
+const UPPER:=.277
+const LOWER:=.385
+# Bends an arm so that its palm comes to a point of the figure's frame.
+func reach(q,side:int,to:Vector3,w:float):
+	var arm=F.ARM_L+side
+	var sign_=-1. if side==0 else 1.
+	var d=figure.turn[F.CHEST].inverse()*(to-figure.at[arm])
+	var down=-d.y
+	var out=atan2(d.x*sign_,maxf(.2,absf(down)))*(1. if down>=0. else -1.)
+	out=clampf(out,-.5,.9)
+	var flat_=Vector2(sqrt(d.x*d.x+d.y*d.y)*signf(down if absf(down)>.001 else 1.),-d.z)
+	var far=clampf(flat_.length(),.18,UPPER+LOWER-.004)
+	var bend=acos(clampf((far*far-UPPER*UPPER-LOWER*LOWER)/(2.*UPPER*LOWER),-1.,1.))
+	var swing=atan2(flat_.y,flat_.x)-atan2(LOWER*sin(bend),UPPER+LOWER*cos(bend))
+	var k=F.SWING_L+side*4
+	if swing<-1.4:swing+=TAU
+	q[k]=lerpf(q[k],swing,w)
+	q[k+1]=lerpf(q[k+1],out,w)
+	q[k+2]=lerpf(q[k+2],0.,w)
+	# On the way there the elbow is drawn in: a straight arm would sweep through the wall.
+	q[k+3]=lerpf(q[k+3],bend,w)+(5.6*w*(1.-w) if to.y>1.1 else 0.)
+
+# Where a palm is, in the figure's frame.
+func palm(side:int)->Vector3:
+	return figure.place(F.FORE_L+side,Vector3(-.21 if side==0 else .21,.765,.02))
 
 # Arms last: what they hold, a sling, a gesture, and shivering on top of everything.
 func hands(q):

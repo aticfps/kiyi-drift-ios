@@ -117,7 +117,7 @@ world  PASS villages by the line have a halt
 world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 6, "seat": 8, "rolling": 6 })
 world  PASS every car of a train can be searched (6)
 world  PASS and is solid
-world  PASS no piece of railway takes long to build (92 ms)
+world  PASS no piece of railway takes long to build (100 ms)
 world  PASS there is something to find in: engine
 world  PASS there is something to find in: coach
 world  PASS there is something to find in: wagon
@@ -877,14 +877,14 @@ undead PASS the save keeps them
 undead PASS every one of them is drawn: 61
 undead PASS five of them kill him in 7 s: Zombiler
 undead PASS the free drive is as it was
-undead PASS the dead have throats of their own: 19 pitches, 4 voices, 49 recordings
+undead PASS the dead have throats of their own: 18 pitches, 4 voices, 49 recordings
 undead PASS farther off they are softer and duller: ["0.351/10794", "0.211/7321", "0.065/4140", "0.004/2150"]
 undead PASS they are heard on the side they are on: [0.7, -0.7, 0.0, 0.12]
 undead PASS never the same recording twice running (calm)
 undead PASS never the same recording twice running (hunt)
-undead PASS in 100 s one that wanders is heard 11 times, one that hunts 21 times
+undead PASS in 100 s one that wanders is heard 11 times, one that hunts 20 times
 undead PASS a blow makes it cry out, its last cry cuts that short: pain, end
-undead PASS forty that wander: 33 sounds in 30 s, at most 4 at once
+undead PASS forty that wander: 37 sounds in 30 s, at most 4 at once
 undead PASS the nearest are heard walking
 undead PASS a horde far off rumbles on its own side
 farm   PASS skills climb in ten steps
@@ -1609,7 +1609,7 @@ creative PASS down to the last one
 creative PASS coupe comes ready to drive
 creative PASS pickup comes ready to drive
 creative PASS van comes ready to drive
-creative PASS or with parts missing: Akü yok
+creative PASS or with parts missing: Akü marşa yetmez
 creative PASS the one beside him
 creative PASS is mended and filled
 creative PASS he gets in
@@ -1631,7 +1631,7 @@ creative PASS Tavuk stands before him
 creative PASS Ayı stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 4 after him
+creative PASS until he shows himself: 3 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
@@ -1660,28 +1660,28 @@ creative PASS grass burns
 creative PASS field: KARABEL OVASI, 0 m, found in 0 ms
 creative PASS camp: KIZILKÖY ORMANI, 2153 m, found in 0 ms
 creative PASS village: AYISU, 1097 m, found in 0 ms
-creative PASS town: YEŞİLTEPE, 2204 m, found in 260 ms
+creative PASS town: YEŞİLTEPE, 2204 m, found in 1 ms
 creative PASS big: ÇAMÖREN, 4303 m, found in 1 ms
-creative PASS city: YILDIZŞEHİR, 6948 m, found in 2 ms
+creative PASS city: YILDIZŞEHİR, 6948 m, found in 7 ms
 creative PASS road: KARABEL ORMANI, 580 m, found in 0 ms
 creative PASS bridge: AYISU SAHİLİ, 705 m, found in 0 ms
-creative PASS river: KARABEL, 270 m, found in 1 ms
+creative PASS river: KARABEL, 270 m, found in 0 ms
 creative PASS lake: KARABEL SAHİLİ, 315 m, found in 1 ms
-creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 12 ms
-creative PASS orman: KARABEL, 210 m, found in 3 ms
-creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 16 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 108 ms
+creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 13 ms
+creative PASS orman: KARABEL, 210 m, found in 1 ms
+creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 21 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 95 ms
 creative PASS bataklık: KARABEL BATAKLIĞI, 210 m, found in 2 ms
-creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 9 ms
+creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 6 ms
 creative PASS ova: KARABEL OVASI, 210 m, found in 0 ms
-creative PASS airport: ELMAPINAR OVASI, 9667 m, found in 2033 ms
+creative PASS airport: ELMAPINAR OVASI, 9667 m, found in 2116 ms
 creative PASS port: YILDIZŞEHİR BOZKIRI, 5080 m, found in 0 ms
 creative PASS base: CEVİZYAKA BOZKIRI, 13113 m, found in 0 ms
 creative PASS bunker: GÖLYAYLA OVASI, 1497 m, found in 0 ms
 creative PASS mill: KARABEL OVASI, 284 m, found in 0 ms
 creative PASS tower: KARABEL OVASI, 395 m, found in 0 ms
 creative PASS pier: GÖLYAYLA SAHİLİ, 1018 m, found in 0 ms
-creative PASS stadium: YILDIZŞEHİR, 6189 m, found in 0 ms
+creative PASS stadium: YILDIZŞEHİR, 6189 m, found in 1 ms
 creative PASS zoo: YILDIZŞEHİR, 7704 m, found in 0 ms
 creative PASS fair: GÖLKENT, 19494 m, found in 0 ms
 creative PASS a pin on the map can be gone to
@@ -1742,7 +1742,7 @@ breakage PASS its discs can give way
 breakage PASS the rail breaks
 breakage PASS and is no longer in the way
 breakage PASS its pieces lie on the ground
-breakage PASS flat, not in the air: 0.35 m
+breakage PASS flat, not in the air: 0.42 m
 breakage PASS a chunk takes its entries along
 breakage PASS the chunk no longer draws it
 breakage PASS it still lies there when the chunk returns
@@ -1811,3 +1811,17 @@ doors  PASS and down again, on the steps and not in them
 doors  PASS nobody walks through the side of them
 doors  PASS nor do the dead sink into them
 doors  PASS steps are forgotten with their land
+over   PASS five ways over, never through it and never adrift: []
+over   PASS what is higher than he can reach stops him, a kerb he does not notice
+over   PASS the higher the longer
+over   PASS over 64 real ones and standing free behind them: { "sandbags": 5, "block": 5, "hedge": 5, "seat": 5, "rail": 5, "log": 5, "stone": 5, "crate": 5, "bin": 3, "bag": 5, "picket": 5, "wire": 5, "railing": 5, "trunk": 1 }, not { "sandbags": 2, "bin Arkasında yer yok": 24, "frame": 79, "bin": 9, "shelter": 14, "rail Arkasında yer yok": 2, "drum": 20, "log Arkasında yer yok": 2, "stall": 16, "bag Arkasında yer yok": 4, "shed": 15, "wire Arkasında yer yok": 1, "post": 14, "light": 2 } []
+over   PASS nobody climbs a lamp post or a bus shelter
+over   PASS running he goes over a fence by himself, walking he stops, and the button takes him over: [2.23, 1.11, 2.17]
+over   PASS rested and whole he climbs two metres
+over   PASS tired 2.04 m; with a bad arm: Yaralı kolunla kendini çekemezsin; laden (1.00): Yükün ağır, kendini çekemezsin; out of breath: Soluğun yetmiyor
+over   PASS it takes breath and makes a noise
+over   PASS over a low wall they all come
+over   PASS a fence keeps the lame ones out
+over   PASS only runners get over a high wall, nobody over a higher one
+over   PASS none of them goes through it
+over   PASS a blow knocks one off the fence

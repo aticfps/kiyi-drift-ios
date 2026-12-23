@@ -5,6 +5,7 @@ extends Node3D
 const L=preload("res://world/land.gd")
 const Figure=preload("res://life/figure.gd")
 const Motion=preload("res://life/motion.gd")
+const Scramble=preload("res://drive/scramble.gd")
 const YAW=-.55
 const WALK:=2.3
 const RUN:=5.25
@@ -58,6 +59,12 @@ var carry:=""
 var soak:=0.
 var dusted:=0.
 var still:=0.
+# What he is getting over just now (drive/scramble.gd), empty when his feet are down.
+var over:={}
+# How long he has been running against something.
+var ram:=0.
+# He tripped: so long until he is on his legs again.
+var trip:=0.
 # How far out into water he goes, metres from the shore; swimming there.
 var reach:=.5
 var swims:=false
@@ -145,6 +152,10 @@ func start(game,at:=Vector2.INF):
 	var side=Vector2.LEFT.rotated(game.sim.yaw)
 	if has_car and inside(car_pos+side*1.74,.34) and not inside(car_pos-side*1.74,.34):side=-side
 	# Someone who was leaning on a wall when the game was saved still is.
+	over={}
+	ram=0.
+	trip=0.
+	motion.over={}
 	hero.p=safe(car_pos+side*1.74) if has_car else (at if not inside(at,.27) else safe(at))
 	face(Vector2.DOWN)
 	velocity=Vector2.ZERO
@@ -182,6 +193,13 @@ func can_board()->bool:
 # stick: direction on the screen, at most 1 long. quick: running, if it can.
 # able: how fast this body still is, 1 when healthy.
 func step(dt,game,stick:Vector2,quick:=true,able:=1.):
+	if not over.is_empty():
+		get_over(dt,game)
+		return
+	if trip>0.:
+		trip-=dt
+		stick=Vector2.ZERO
+		if trip<=0. and motion.stance=="kneel":motion.stance=""
 	if hero.p.distance_squared_to(gathered)>144. or gathered_version!=game.scene.version:gather(hero.p,game.scene.version)
 	var walking=stick.length()>.12
 	var walk=stick.limit_length(1.).rotated(-YAW)
@@ -210,6 +228,16 @@ func step(dt,game,stick:Vector2,quick:=true,able:=1.):
 	velocity=velocity.move_toward(goal,dt*(34. if walking else 26.))
 	var before=hero.p
 	if velocity!=Vector2.ZERO:move(velocity*dt)
+	# Running full tilt at a fence he takes it as it comes.
+	if walking and quick and stick.length()>.8 and hero.p.distance_to(before)<velocity.length()*dt*.5:
+		ram+=dt
+		if ram>.1:
+			ram=-.5
+			var o=obstacle(game,walk.normalized())
+			if o.has("kind") and (o.kind in ["step","hop"] or game.life.on and game.life.undead.after>0 and o.kind!="climb") and Scramble.why_not(o,game.life)=="":
+				go_over(o,game,true)
+				return
+	else:ram=minf(ram+dt,0.) if ram<0. else 0.
 	going=lerpf(going,hero.p.distance_to(before)/maxf(dt,.0001),1.-exp(-dt*14.))
 	var turn=-Vector2.UP.angle_to(hero.aim)
 	heading=lerp_angle(heading,turn,1.-exp(-dt*(13. if walking else 5.)))
@@ -225,6 +253,69 @@ func step(dt,game,stick:Vector2,quick:=true,able:=1.):
 	still=0. if walking else still+dt
 	if room!=null:room.step(dt,hero.p)
 	pose()
+
+# --- Over fences and walls --------------------------------------------------------------
+
+func obstacle(game,dir:=Vector2.ZERO)->Dictionary:
+	if room!=null and room.inside or lift<-.12 or swims:return {}
+	var way=dir if dir!=Vector2.ZERO else hero.aim.normalized()
+	if way==Vector2.ZERO:return {}
+	var scene=game.scene
+	var life=game.life
+	var from=hero.p
+	var top_of=func(o)->float:
+		if scene.tops.has(o):return scene.tops[o]
+		return life.builds.tops.get(o,life.cars.tops.get(o,-1.)) if life.on else -1.
+	return Scramble.ahead(from,way,L.y(from)+maxf(0.,lift),blocks+extra,top_of,scene.breakage.sort_of,inside.bind(WIDE_LANDING))
+
+const WIDE_LANDING:=.33
+func go_over(o:Dictionary,game,running:=false):
+	over=o
+	velocity=Vector2.ZERO
+	ram=0.
+	var life=game.life
+	var k=Scramble.fit(life)
+	o.secs*=(1.+.55*(1.-k))*(.88 if running else 1.)
+	o.run=running
+	# Which hand takes hold when one is enough.
+	o.hand=1 if randf()<.5 else -1
+	motion.over=o
+	motion.stance=""
+	motion.left=0.
+	face(o.way)
+	if o.kind!="step":game.fx.play_sound("rustle",.16,1.3)
+	if life.on:life.set_over(o)
+
+func get_over(dt:float,game):
+	var o=over
+	var was=o.t
+	o.t=minf(1.,o.t+dt/o.secs)
+	var how=Scramble.HOW[o.kind]
+	var m=Scramble.moment(o,o.t)
+	var before=hero.p
+	hero.p=o.from+o.way*m.x if o.t<1. else o.to
+	lift=o.y+m.y-L.y(hero.p)
+	going=lerpf(going,hero.p.distance_to(before)/maxf(dt,.0001),1.-exp(-dt*14.))
+	motion.speed=0.
+	heading=lerp_angle(heading,-Vector2.UP.angle_to(o.way),1.-exp(-dt*16.))
+	if was<how[5]*.5 and o.t>=how[5]*.5 and o.kind!="step":game.fx.play_sound({"wire":"panel","hedge":"rustle","picket":"wood","rail":"wood","block":"rub","stone":"rub"}.get(o.stuff,"rub"),.14,1.4)
+	var land=how[6]+(1.-how[6])*.62
+	if was<land and o.t>=land:tread_on.step(hero.p,game,4.5 if o.h>.6 else 3.,0.,room)
+	if o.t>=1.:
+		over={}
+		motion.over={}
+		lift=game.scene.raised(hero.p)
+		if room!=null:room.height=lift
+		going=(RUN if o.run else 0.)*.6
+		velocity=o.way*going
+		if game.life.on:game.life.got_over(o)
+	pose()
+
+func stumble(seconds:float):
+	trip=seconds
+	velocity=Vector2.ZERO
+	going=0.
+	motion.stance="kneel"
 
 # Rain soaks what is worn in a minute or so; snow stays on the shoulders of who stands still.
 func weather(dt:float,game):

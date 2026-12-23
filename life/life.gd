@@ -1002,6 +1002,7 @@ func find_offers()->Array:
 	out.append_array(water_offers(p))
 	out.append_array(blaze.late_offers(p))
 	var told=wild.read_ground(p)
+	over_offers(out)
 	if told!="":out.insert(mini(out.size(),1 if told.begins_with("Kan") else 3),offer("tell","İZE BAK",told.get_slice(",",0).get_slice(":",0),told))
 	return out
 
@@ -1257,6 +1258,11 @@ const WORK:={"hitch":[4.,"kneel"],"unhitch":[2.4,"kneel"],"vault":[1.5,""],"smas
 # Starts something. Quick things happen at once.
 func start(what:String,arg=null,text:=""):
 	if over!="" or body.asleep:return
+	if not game.walker.over.is_empty():return
+	if what=="over":
+		var o=game.walker.obstacle(game)
+		if o.has("kind") and game.walker.Scramble.why_not(o,self)=="":game.walker.go_over(o,game)
+		return
 	if what in ["tell","arm","cast"]:
 		match what:
 			"tell":say(arg,7.)
@@ -1467,6 +1473,45 @@ func over_the_sill():
 	walker.motion.low=1.
 	walker.lift=house.height+.75*sin(PI*clampf(t,0.,1.))
 	walker.pose()
+
+# --- Over fences and walls --------------------------------------------------------------
+
+func set_over(o:Dictionary):
+	stop()
+	low=false
+	body.breath=maxf(0.,body.breath-game.walker.Scramble.HOW[o.kind][2]*(1.+load_share()))
+	sound(here(),game.walker.Scramble.HOW[o.kind][4])
+	o.slip=game.walker.Scramble.HOW[o.kind][3]*(1.+1.6*game.weather.wetness+3.*smoothstep(-1.,-6.,game.climate.air_at(game.felt_chill))+3.*(1.-game.walker.Scramble.fit(self))+(.8 if undead.after>0 else 0.)) if not creative.quick() else 0.
+
+# On the other side. Wire and thorns tear, tired legs trip.
+func got_over(o:Dictionary):
+	at=game.walker.hero.p
+	if o.stuff in ["wire","hedge"] and o.h>.5 and not creative.unseen() and dice.randf()<.22:
+		tear_at("arm_l" if dice.randf()<.5 else "leg_l",.08)
+		if dice.randf()<.5:
+			body.hurt("arm_l" if dice.randf()<.5 else "leg_r","scratch",.3)
+			say("Tel sıyırdı" if o.stuff=="wire" else "Dikenler sıyırdı",4.)
+	if dice.randf()<o.get("slip",0.):
+		game.walker.stumble(1.1)
+		sound(here(),14.)
+		game.fx.play_sound("thud",.3,.9)
+		if o.h>1.05 and dice.randf()<.4:
+			body.hurt("leg_l" if dice.randf()<.5 else "leg_r","bruise")
+			say("Ayağın kaydı, dizinin üstüne düştün",5.)
+		else:say("Ayağın kaydı",3.)
+
+func over_offers(out:Array):
+	var o=game.walker.obstacle(game)
+	if o.is_empty():return
+	var how=game.walker.Scramble
+	var no=how.why_not(o,self)
+	if no!="":
+		# Said only where nothing else is to be done.
+		if out.is_empty() and (o.has("kind") or o.no=="Arkası boşluk"):out.append(offer("tell","AŞILMAZ",o.name,"%s: %s"%[o.name,no.to_lower()]))
+		return
+	var one=offer("over",how.HOW[o.kind][7],o.name)
+	if undead.after>0:out.push_front(one)
+	else:out.append(one)
 
 func off_the_sill():
 	var p=over_sill[1] if doing.left<doing.secs*.5 else over_sill[0]
