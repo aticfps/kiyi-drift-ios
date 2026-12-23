@@ -17,6 +17,9 @@ const BEDS:={
 	"glass":preload("res://art/rain_glass.ogg"),
 	"tin":preload("res://art/rain_tin.ogg"),
 	"house":preload("res://art/rain_house.ogg"),
+	"hail":preload("res://art/hail_ground.ogg"),
+	"stones":preload("res://art/hail_car.ogg"),
+	"tiles":preload("res://art/hail_roof.ogg"),
 	"hush":preload("res://art/snow_hush.ogg"),
 	"blizzard":preload("res://art/blizzard.ogg"),
 	"gale":preload("res://art/wind_storm.ogg"),
@@ -25,7 +28,7 @@ const BEDS:={
 	"town":preload("res://art/wind_town.ogg"),
 	"inside":preload("res://art/wind_inside.ogg")}
 # Heard from within, so walls do not dull them.
-const WITHIN:=["car","glass","tin","house","inside"]
+const WITHIN:=["stones","tiles","car","glass","tin","house","inside"]
 const WINDS:=["gale","open","trees","town","inside","blizzard"]
 const TIN:=["barn","mill","garage","depot","shed"]
 const TOP:=1.15
@@ -138,6 +141,11 @@ static func mix(e:Dictionary)->Dictionary:
 	out.glass=car*(.16*light+.2*heavy)+roof*(.1*light+.14*heavy)
 	out.tin=roof*float(e.tin)*(.2*light+.42*heavy)+car*.14*heavy
 	out.house=roof*(1. if not e.tin else .3)*(.2*light+.34*heavy)
+	# Hail rattles on whatever is hard, and hisses in grass and leaves.
+	var hail=smoothstep(.04,.7,e.get("hail",0.))
+	out.hail=hail*(.3+.3*e.paved)*(1.-.3*leafy)
+	out.stones=car*.95*hail
+	out.tiles=roof*(.75 if e.tin else .5)*hail
 	# Falling snow is all but silent, it takes the sound of the land away; a blizzard is not.
 	var flurry=smoothstep(.05,.5,e.snow)
 	var drive=smoothstep(.15,.8,e.severe)*smoothstep(.2,.7,e.snow)
@@ -192,7 +200,8 @@ func tick(dt:float,game):
 		place.merge(shelter(game),true)
 		place.rain=w.rain
 		place.snow=w.snowfall
-		place.severe=game.climate.severe
+		place.hail=w.hail
+		place.severe=game.climate.severe*game.climate.BLOWS[game.climate.kind]
 		place.gust=w.gust
 		place.wind=absf(w.wind.x)
 		want=mix(place)

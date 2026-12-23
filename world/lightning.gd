@@ -42,7 +42,8 @@ func clear():
 
 # The average wait in this weather, 0 when there is none.
 static func pace(climate,rain:float,snowfall:float)->float:
-	if climate.severe>.5 and rain>.25:return SEVERE
+	if climate.severe>.5 and climate.kind==climate.GALE:return 0.
+	if climate.severe>.5 and rain>.25:return SEVERE if climate.kind!=climate.FLOOD else SHOWER
 	if climate.severe>.6 and snowfall>.6:return BLIZZARD
 	if rain>.62 and climate.air>8.:return SHOWER/smoothstep(.45,1.,rain)
 	if climate.omen>.25 and climate.air>3.:return COMING

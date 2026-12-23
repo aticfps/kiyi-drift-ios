@@ -34,7 +34,9 @@ var kilo:=75.
 var tired:=.05
 var breath:=1.
 var winded:=false
-var health:=1.
+# Nothing takes any from the immortal, not for a single step.
+var health:=1.:
+	set(v):health=1. if whole else v
 # How far each illness has gone, 0..1. chilled: hours of cold on the way to one.
 var flu:=0.
 var lungs:=0.

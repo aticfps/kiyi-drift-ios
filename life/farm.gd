@@ -109,6 +109,12 @@ func grow(k:Vector3i,q:Dictionary,h:float):
 				told=life.time
 				life.say("Don vurdu: %s yanıyor"%c.name.to_lower(),6.)
 		elif q.health<1. and q.water>.1:q.health=minf(1.,q.health+h/24.*.06)
+		var torn=game.exposure.on_crop(game.weather,h,life.builds.cover_at(p))
+		if torn>0.:
+			q.health-=torn
+			if near(p,40.) and life.time-told>.4:
+				told=life.time
+				life.say("Dolu %s yapraklarını paralıyor"%c.name.to_lower(),6.)
 		nibbled(k,q,p,h)
 		q.health=maxf(0.,q.health)
 	if stage(q)!=before:life.builds.touch(k)

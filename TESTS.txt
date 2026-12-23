@@ -63,7 +63,7 @@ world  PASS roads are overgrown in some stretches and bare in others
 world  PASS no house looks as if somebody still lived there
 world  PASS in summer snow lies on the highest peaks at most
 world  PASS every region gets snow in every winter
-world  PASS summers are warm and winters freeze
+world  PASS summers are warm and winters freeze, a heat wave or a hard frost on top of it
 world  PASS winter nights are long and summer nights short
 world  PASS every severe storm announces itself first
 world  PASS fronts come and go through the year
@@ -117,7 +117,7 @@ world  PASS villages by the line have a halt
 world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 11, "seat": 8, "rolling": 7 })
 world  PASS every car of a train can be searched (7)
 world  PASS and is solid
-world  PASS no piece of railway takes long to build (472 ms)
+world  PASS no piece of railway takes long to build (303 ms)
 world  PASS there is something to find in: engine
 world  PASS there is something to find in: coach
 world  PASS there is something to find in: wagon
@@ -432,7 +432,7 @@ sky    PASS humid sunrise produces mist even without a storm
 sky    PASS changing zoom alone cannot move precipitation
 sky    PASS new game clears weather effects
 sky    PASS every clap of thunder is a recording that plays once
-sky    PASS sixteen beds of rain, snow and wind, each a long loop
+sky    PASS nineteen beds of rain, hail, snow and wind, each a long loop
 sky    PASS in the car the rain drums on the roof and outside is dull; out of it, open
 sky    PASS weather fades over, it never jumps: 0.016
 sky    PASS birds, leaves and sea go through the same walls, drops on the roof do not
@@ -1198,7 +1198,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 5992 ms
+map    PASS a sheet of coast is drawn the same twice, 5956 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1216,7 +1216,7 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 80 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 46 squares
+map    PASS a new survivor knows nothing but the place he woke at: 45 squares
 map    PASS a special place is marked when he comes to it, and stays in the save
 map    PASS far from a tower, less at night: 260, 62, 28 m
 map    PASS the survivor's map opens on foot
@@ -1287,7 +1287,7 @@ folk   PASS six things to do, side by side
 folk   PASS a wound dressed is remembered
 folk   PASS so is a gift
 folk   PASS a far camp is looked for beside the game
-folk   PASS news: Karabel şu yanda: aşağı, 1.4 km. Dükkânları tam boşalmamış. Haritana işaretledim.
+folk   PASS news: Yarın: 12° ile 21° arası, 14:00-20:00 yağmur. Kemiklerim yanılmaz.
 folk   PASS once a day
 folk   PASS closed again
 folk   PASS two bandages asked for, nothing given yet
@@ -1323,7 +1323,7 @@ folk   PASS struck, he drops it
 folk   PASS a caller comes: needy
 folk   PASS a caller comes: trader
 folk   PASS a caller comes: robbers
-folk   PASS one of the dead and one of the living meet: -0.41 0.79
+folk   PASS one of the dead and one of the living meet: -0.52 0.66
 folk   PASS what he was told is on the map, their fire is not
 folk   PASS their fire is not his
 folk   PASS what passed between them is kept
@@ -1667,21 +1667,21 @@ creative PASS grass burns
 creative PASS field: KARABEL BOZKIRI, 0 m, found in 0 ms
 creative PASS camp: GÖKÇAY ORMANI, 2403 m, found in 0 ms
 creative PASS village: AYISU, 790 m, found in 1 ms
-creative PASS town: YEŞİLTEPE, 2025 m, found in 0 ms
-creative PASS big: ÇAMÖREN, 4628 m, found in 262 ms
+creative PASS town: YEŞİLTEPE, 2025 m, found in 1 ms
+creative PASS big: ÇAMÖREN, 4628 m, found in 203 ms
 creative PASS city: YILDIZŞEHİR, 6605 m, found in 3 ms
 creative PASS road: KARABEL ORMANI, 324 m, found in 0 ms
 creative PASS bridge: AYISU SAHİLİ, 420 m, found in 0 ms
-creative PASS river: KARABEL OVASI, 225 m, found in 1 ms
+creative PASS river: KARABEL OVASI, 225 m, found in 0 ms
 creative PASS lake: AYISU OVASI, 405 m, found in 1 ms
-creative PASS kıyı: KARABEL SAHİLİ, 280 m, found in 4 ms
+creative PASS kıyı: KARABEL SAHİLİ, 280 m, found in 3 ms
 creative PASS orman: KARABEL ORMANI, 210 m, found in 1 ms
 creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 9 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 89 ms
-creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 11 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 109 ms
+creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 10 ms
 creative PASS bozkır: KARABEL BOZKIRI, 210 m, found in 1 ms
 creative PASS ova: KARABEL OVASI, 210 m, found in 0 ms
-creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 28021 ms
+creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 20924 ms
 creative PASS port: YILDIZŞEHİR BOZKIRI, 4750 m, found in 0 ms
 creative PASS base: CEVİZYAKA BOZKIRI, 13225 m, found in 0 ms
 creative PASS bunker: GÖLYAYLA OVASI, 1593 m, found in 0 ms
@@ -1689,10 +1689,10 @@ creative PASS vault: AYISU OVASI, 1015 m, found in 0 ms
 creative PASS mill: KARABEL OVASI, 566 m, found in 0 ms
 creative PASS tower: KARABEL OVASI, 415 m, found in 0 ms
 creative PASS pier: GÖLYAYLA SAHİLİ, 1184 m, found in 0 ms
-creative PASS haven: ÇAMÖREN OVASI, 4584 m, found in 647 ms
-creative PASS isle: GÖKYAYLA SAHİLİ, 12303 m, found in 5154 ms
-creative PASS post: KONTROL NOKTASI, 9106 m, found in 1 ms
-creative PASS lookout: GÖZETLEME KULESİ, 11251 m, found in 2335 ms
+creative PASS haven: ÇAMÖREN OVASI, 4584 m, found in 438 ms
+creative PASS isle: GÖKYAYLA SAHİLİ, 12303 m, found in 3767 ms
+creative PASS post: KONTROL NOKTASI, 9106 m, found in 0 ms
+creative PASS lookout: GÖZETLEME KULESİ, 11251 m, found in 1585 ms
 creative PASS stadium: YILDIZŞEHİR, 5879 m, found in 0 ms
 creative PASS zoo: YILDIZŞEHİR, 7403 m, found in 0 ms
 creative PASS fair: GÖLKENT, 19220 m, found in 0 ms
@@ -1712,7 +1712,8 @@ creative PASS and gets thirsty
 creative PASS and dies
 creative PASS he comes round in the same world, with the rules he set
 creative PASS nothing kills the immortal
-creative PASS he runs as fast as he likes: 6.1 and 15.8 m
+creative PASS nor does a fire he stands in stop his work
+creative PASS he runs as fast as he likes: 7.3 and 18.8 m
 creative PASS the land can have its own dead
 creative PASS or none
 creative PASS all 171 things to make are open to him
@@ -1881,7 +1882,7 @@ shelf  PASS and back again
 shelf  PASS the ground under a base is remembered
 shelf  PASS in the same version nothing is touched
 shelf  PASS a save from an older generator opens
-shelf  PASS his walls stand on the ground as it is now (-0.46 to 0.61 m, before 0.00 to 0.00)
+shelf  PASS his walls stand on the ground as it is now (-0.03 to 0.58 m, before 0.00 to 0.00)
 shelf  PASS no house and no tree has come into it
 shelf  PASS nobody wakes in a wall
 shelf  PASS from now on it is a save of this version
@@ -1920,7 +1921,7 @@ streets PASS and none stands in a wall
 streets PASS and a car always finds a way past: 5.4 m at the narrowest of 20 places 
 streets PASS and the same street has the same things every time
 streets PASS towns have their share: { 1: 0, 2: 37, 3: 65 } things in { 1: 0, 2: 3, 3: 3 } of them
-streets PASS and they cost a chunk little: 10 ms at most in the background
+streets PASS and they cost a chunk little: 15 ms at most in the background
 streets PASS a machine or a case can be searched, but nobody climbs into it
 army   PASS underground bases are few and none is at the start (7)
 army   PASS every one lies two floors down, and the way there can be walked (0.32)
@@ -1935,7 +1936,7 @@ army   PASS none of it lies in homes, cars and shops
 army   PASS an army truck has the plain things only
 army   PASS a base has all of it, the best seldom (1.4% night glasses)
 army   PASS some filters are used up, some plates cracked (49 of 258, 59)
-army   PASS every sound that is asked for exists (227): []
+army   PASS every sound that is asked for exists (230): []
 army   PASS plates keep teeth from the chest, not from the arms
 army   PASS a bullet loses two thirds in them (0.32)
 army   PASS and every hit cracks them more
@@ -1957,7 +1958,7 @@ army   PASS puts them down again
 army   PASS three leave it at a pull, then what is left
 army   PASS a grenade in hand
 army   PASS thrown
-army   PASS goes off after 3.4 s, 13 m away
+army   PASS goes off after 3.4 s, 12 m away
 army   PASS near him it tears him apart (0.84), at six metres hardly
 army   PASS the army's kit cleans, wraps and eases
 army   PASS he stands in the base
@@ -1995,7 +1996,7 @@ tools  PASS work empties and wears it
 tools  PASS the bag offers to fill it
 tools  PASS from the canister, litre for litre
 tools  PASS a searched wreck can be cut up
-tools  PASS once, for 7 pieces of iron
+tools  PASS once, for 8 pieces of iron
 tools  PASS and not twice
 tools  PASS a lock is cut without a scratch
 tools  PASS a good axe needs nothing
@@ -2159,3 +2160,35 @@ haven  PASS isle: 4 of 5 about
 haven  PASS the planks to the island are dry and free
 haven  PASS a fallen place is empty: ["haven:-2,-1", <null>, ["v1/0"], 414]
 haven  PASS the creative mode finds one
+skies  PASS four kinds of storm, and none follows itself
+skies  PASS heat in summer, bitter cold in winter, fog between: []
+skies  PASS a heat wave is hot, a bitter spell is cold, neither beyond reason
+skies  PASS frost whitens some mornings and is gone by a mild noon
+skies  PASS it is seen, and the snow that is waded through is not touched by it
+skies  PASS the same date brings the same frost
+skies  PASS hail falls in a hailstorm only
+skies  PASS a dry gale brings dust, no rain and no lightning
+skies  PASS it blows hardest, a downpour hardly blows
+skies  PASS in frost there is no hail
+skies  PASS the stones lie for some minutes and melt: 0.82, 0.00
+skies  PASS days of fog are thick at noon as well
+skies  PASS and hide people and the dead from each other
+skies  PASS damp valleys get more rain, open heights more wind
+skies  PASS the coast lies in the wind, a forest does not: [0.45063087949781, 0.01216468955583]
+skies  PASS wet roads grip less, at speed the tyres float, ice is worst: [1.0, 0.9, 0.64, 1.0, 0.45]
+skies  PASS on ice the car goes straight on where it turned before: [0.32089483737946, 0.22599017620087]
+skies  PASS a wet road freezes over
+skies  PASS hail leaves bruises, but no more than three: 3
+skies  PASS none through a steel helmet
+skies  PASS it shreds a crop in the open, not one under glass
+skies  PASS the car gets dents, not a wreck: 4, 0.09
+skies  PASS the beginning of a heat wave is told once
+skies  PASS the radio names what is coming
+skies  PASS hail is heard on the ground and on the roof of a car
+skies  PASS it is called by its name: 21°   Şiddetli fırtına
+skies  PASS it is called by its name: 22°   Dolu fırtınası
+skies  PASS it is called by its name: 27°   Kuru fırtına
+skies  PASS it is called by its name: 21°   Sağanak
+skies  PASS each storm has its own look: [[176, 0, true], [72, 230, true], [17, 0, true], [223, 0, true]]
+skies  PASS every sky can be had in the creative mode: []
+skies  PASS and the calendar comes back

@@ -207,6 +207,7 @@ func forecast()->Array:
 		var high=-99.
 		var wet=[]
 		var wild=[]
+		var days=[0.,0.,0.]
 		var was=false
 		var clouds=0.
 		var n=0
@@ -223,7 +224,9 @@ func forecast()->Array:
 				wet[-1][1]=t
 				was=true
 			else:was=false
-			if sky[2]>.3 and wild.is_empty():wild=[t]
+			if sky[2]>.3 and wild.is_empty():wild=[t,sky[5],game.climate.snow_share(air)>.5]
+			var now=game.climate.days_at(t)
+			for i in 3:days[i]=maxf(days[i],now[i])
 			t+=.5/24.
 		var text="%s: %d° ile %d° arası"%[names[d],roundi(low),roundi(high)]
 		if wet.is_empty():text+=", yağış yok" if clouds/maxi(1,n)<.3 else ", bulutlu"
@@ -232,7 +235,9 @@ func forecast()->Array:
 			for w in wet.slice(0,3):parts.append("%s-%s %s"%[clock(w[0]),clock(w[1]+.5/24.),"kar" if game.climate.snow_share(w[2])>.5 else "yağmur"])
 			text+=", "+", ".join(parts)
 		if low<0. and high>=0.:text+=", gece don"
-		if not wild.is_empty():text+=". FIRTINA UYARISI: %s sularında şiddetli fırtına"%clock(wild[0])
+		for i in 3:
+			if days[i]>.4:text+=[". SICAK DALGASI","  AYAZ","  YOĞUN SİS"][i].replace("  ",". ")
+		if not wild.is_empty():text+=". FIRTINA UYARISI: %s sularında %s"%[clock(wild[0]),"tipi" if wild[2] and wild[1]!=2 else ["şiddetli fırtına","dolu fırtınası","kuru fırtına","sağanak"][wild[1]]]
 		out.append(text+".")
 	return out
 

@@ -208,8 +208,11 @@ func living():
 		steps(300)
 		if s.undead.chasing>0:break
 	t.test(s.undead.chasing>0,"until he shows himself: %d after him"%s.undead.chasing)
-	steps(1800)
-	t.test(s.over=="" and s.body.health>=.99 and s.body.wounds.is_empty(),"and they cannot hurt him")
+	var low=1.
+	for i in 1800:
+		steps(1)
+		low=minf(low,s.body.health)
+	t.test(s.over=="" and low==1. and s.body.wounds.is_empty(),"and they cannot hurt him")
 	c.clear_all()
 	t.test(s.undead.list.is_empty() and s.wild.herds.is_empty() and s.wild.dead.is_empty(),"all of them gone at a word")
 	for what in ["trader","needy","robbers"]:
@@ -393,6 +396,12 @@ func rules():
 	c.apply()
 	s.die("Deneme")
 	t.test(s.over=="","nothing kills the immortal")
+	s.blaze.burning[s.blaze.cell_of(s.here())]={"t":8.,"all":40.,"fuel":1.}
+	s.doing={"do":"wait","left":9.}
+	for i in 6:s.blaze.harm(.5)
+	t.test(not s.doing.is_empty() and s.body.wounds.is_empty(),"nor does a fire he stands in stop his work")
+	s.doing={}
+	s.blaze.clear()
 	s.creative.light()
 	var slow=run_for(1.)
 	var fast=run_for(4.)

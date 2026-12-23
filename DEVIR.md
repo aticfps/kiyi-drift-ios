@@ -9,7 +9,7 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 2161 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=places`, `PART=doors`, `PART=over`, `PART=worlds`, `PART=shelf`, `PART=flyover`, `PART=streets`, `PART=army`, `PART=tools`, `PART=stead`, `PART=haven`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 2194 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=places`, `PART=doors`, `PART=over`, `PART=worlds`, `PART=shelf`, `PART=flyover`, `PART=streets`, `PART=army`, `PART=tools`, `PART=stead`, `PART=haven`, `PART=skies`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
@@ -35,6 +35,18 @@ Oyuncunun 23 Aralık listesi. Sıra: araç fırlaması ve gölgeler (38), ormand
 ### Altıncı liste — görünmez binalar, sinyaller, yıldırım, hava sesleri (Güncelleme 48–51)
 
 Oyuncunun Build 20 videosuyla gelen "Ek Geliştirme Talepleri ve Tespit Edilen Hatalar" listesi. Oyuncu iş bitince main ve Build 21 için onay verdi ("İşin bitince maine alıp build al").
+
+### Güncelleme 65 — İklim ve hava olayları
+
+- **Fırtına türleri (`world/climate.gd` `KINDS`):** gök gürültülü (soğukta tipi), dolu, kuru fırtına, sağanak. Tür yıl içinde art arda gelmez. Şiddetli fırtına olasılığı düşürüldü (`WILD`). `sky_at()` altıncı değer olarak türü verir.
+- **Günler süren hava (`spell_of`, `days_at`):** yazın sıcak dalgası (+6°), kışın ayaz (−6,5°), sonbahar ve ilkbaharda yoğun sis. Mevsimde en çok bir tane; öncesi ve sonrası yumuşak. Hepsi tohumdan ve tarihten gelir, kayıt değişmez.
+- **Kırağı:** soğuk açık gecelerde `rime` birikir, güneşle gider. Ekrana `climate.white()` ile gider: otlar beyazlar, yürünen kar (`depth`) değişmez.
+- **Bölge:** `felt_open` (kıyı, sırt, ova) rüzgârı artırır; kuru bozkır aynı buluttan az yağmur alır. Nem ve rüzgâr mola ekranında yazar (`weather.moist`, `weather.speed`).
+- **Etkiler (`world/exposure.gd`):** dolu açıkta kalanı morartır (en çok üç, çelik başlık korur), arabanın sacını göçertir, ekini paralar. Islak asfaltta tutuş azalır, hızda su yastığı olur; ıslak yol donunca buz tutar (`sim.slick`). Sis, tipi ve toz görüşü iki taraf için de kısaltır. Hayvanlar dolu ve kavurucu sıcakta yatar.
+- **Görüntü ve ses:** sekip duran dolu taneleri, yerde dolu, toz çizgileri ve savrulan yapraklar (`drive/touch.gd` `draw_hail`, `draw_dust`), türe göre ışık. Üç yeni ses yatağı. Gölgelendirici değişmedi.
+- **Yaratıcı mod:** HAVA satırında 11 seçenek. Yeni seçenek `SKIES` sonuna eklenir, kayıt sıra numarasını tutar.
+- **Ölümsüzlük düzeltildi:** ölümsüzün canı bir adımlığına bile düşmez (`body.health` ayarlayıcısı), yangın da işini bölmez (`life/blaze.gd`).
+- **Testler:** `tests/skies.gd` (`PART=skies`). **Denenmedi:** telefon.
 
 ### Güncelleme 64 — İnsan yerleşimleri ve nadir güvenli bölgeler
 

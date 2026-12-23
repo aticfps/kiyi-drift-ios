@@ -166,8 +166,7 @@ func lines()->Array:
 			out.append(["SAAT  "+g.climate.clock(),[["Şafak","hour",6.],["Sabah","hour",9.],["Öğle","hour",13.],["Gün batımı","hour",19.],["Gece","hour",23.5],["+1 gün","days",1.],["+7 gün","days",7.]]])
 			out.append(["ZAMAN",[["Dursun","flow",0.],["Normal","flow",1.],["20 kat","flow",20.],["200 kat","flow",200.]].map(func(q):return q+[r.flow==q[2]])])
 			out.append(["MEVSİM",range(4).map(func(k):return [Climate.SEASONS[k],"season",k,g.climate.season()==k])])
-			var skies=["Takvimdeki","Açık","Bulutlu","Yağış","Fırtına"]
-			out.append(["HAVA",range(5).map(func(k):return [skies[k],"sky",k,r.sky==k])])
+			out.append(["HAVA",range(Creative.SKIES.size()).map(func(k):return [Creative.SKY_NAMES[k],"sky",k,r.sky==k])])
 			out.append(["KAR",[["Yok","snow",0.],["10 cm","snow",10.],["40 cm","snow",40.]]])
 			out.append(["OLAY",[["Kamp ateşi","fire",null],["Yangın","burn",null],["Helikopter","heli",null],["Yardım sandığı","crate",null],["Büyük sürü","march",40]]])
 			out.append(["IŞINLAN",Creative.PLACES.map(func(q):return [L_low(q[1]),"go",q[0]])+[["Haritadan seç","map",null]]])

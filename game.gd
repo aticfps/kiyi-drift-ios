@@ -9,6 +9,7 @@ var dust=preload("res://drive/cloud.gd").new()
 var birds=preload("res://world/gulls.gd").new()
 var climate=preload("res://world/climate.gd").new()
 var weather=preload("res://world/weather.gd").new()
+var exposure=preload("res://world/exposure.gd").new()
 # The free drive's own date while the snow mode runs on another.
 var kept_time:=.35
 var kept_felled={}
@@ -118,6 +119,7 @@ func _ready():
 	add_child(walker)
 	walker.setup(self)
 	add_child(life)
+	exposure.setup(self)
 	life.setup(self)
 	var grade=CanvasLayer.new()
 	grade.layer=0
@@ -361,6 +363,7 @@ func start_life(fresh:bool):
 	scene.breakage.use(life.wrecked)
 	scene.settlement.use(life.scars)
 	weather.reset(climate)
+	exposure.clear()
 	sim.pack.clear()
 	stand_at(p,high)
 	if life.keeper.set_free():
@@ -436,6 +439,7 @@ func restart(beach=false):
 	scene.windfall.use(kept_felled if own else {},{},kept_prints if own else {})
 	scene.breakage.use({})
 	weather.reset(climate)
+	exposure.clear()
 	coat.clear()
 	for part in parts:
 		part[0].hide()
@@ -803,6 +807,7 @@ func skip(what:String):
 	set_date(t)
 	if not snow_start:kept_time=climate.time
 	weather.reset(climate)
+	exposure.clear()
 	sim.pack.clear()
 	coat.clear()
 
@@ -810,11 +815,15 @@ func skip(what:String):
 var felt_at:=Vector2.INF
 var felt_chill:=225.
 var felt_damp:=.5
+# How freely the wind gets there, 0..1: coasts, ridges and bare plains.
+var felt_open:=.5
 func feel(where:Vector2):
 	if where.distance_squared_to(felt_at)<9.:return
 	felt_at=where
 	felt_chill=L.cold(where)
 	felt_damp=maxf(smoothstep(-.29,.29,L.n_moist.get_noise_2dv(where)),1.-smoothstep(8.,156.,L.shore_distance(where)))
+	var s=L.sample(where)
+	felt_open=clampf(.38+.45*(1.-smoothstep(10.,260.,L.shore_distance(where)))+.5*s[9]+.35*smoothstep(20.,90.,s[0])-.38*s[3]-.22*L.urban(where),0.,1.)
 
 # Looks along the lower edge of the picture for ground, and rocks on it, higher than the
 # line of sight.
@@ -855,7 +864,8 @@ func advance(dt):
 	var where=Vector2(aim.x,aim.z)
 	feel(where)
 	weather.follow(where,camera.size,camera.rotation.y)
-	weather.tick(dt,climate,felt_chill,felt_damp)
+	weather.tick(dt,climate,felt_chill,felt_damp,felt_open)
+	exposure.tick(dt)
 	storm_light(dt,where)
 	sim.snow=climate.depth
 	sim.gale=weather.shove*GALE
@@ -990,10 +1000,14 @@ func snowfall()->float:
 # What the sky is doing, in words, for the pause screen.
 func outlook()->String:
 	var sky="Açık"
-	if climate.severe>.3:sky="Tipi" if weather.snowfall>weather.rain else "Şiddetli fırtına"
+	if climate.severe>.3:sky=climate.title(weather.snowfall>weather.rain)
 	elif climate.omen>.12:sky="Fırtına yaklaşıyor"
 	elif climate.storm>.08:sky="Kar yağıyor" if weather.snowfall>weather.rain else "Yağmur"
+	elif climate.fog>.4:sky="Yoğun sis"
+	elif climate.heat>.4:sky="Sıcak hava dalgası"
+	elif climate.bitter>.4:sky="Ayaz"
 	elif climate.cloud>.3:sky="Bulutlu"
+	elif weather.mist>.3:sky="Sisli"
 	var lying=climate.snow_over(felt_chill)
 	return "%d°   %s%s"%[temperature(),sky,"   Yerde %d cm kar"%roundi(lying) if lying>=1. else ""]
 
@@ -1108,7 +1122,11 @@ func paint():
 	if not home:
 		# A sick yellow-green light before a severe storm, then the day goes dark.
 		sun*=Vector3.ONE.lerp(Vector3(.87,.87,.68),climate.omen)
-		sun*=Vector3.ONE.lerp(Vector3(.66,.67,.69),climate.severe)
+		sun*=Vector3.ONE.lerp([Vector3(.66,.67,.69),Vector3(.7,.74,.72),Vector3(.9,.88,.84),Vector3(.6,.64,.7)][climate.kind],climate.severe)
+		# Dust turns the light brown, great heat bleaches it, fog and hard frost pale it.
+		sun*=Vector3.ONE.lerp(Vector3(.97,.86,.66),.8*weather.dust)
+		sun*=Vector3.ONE.lerp(Vector3(1.06,1.,.87),climate.heat*smoothstep(0.,.3,high))
+		sun*=Vector3.ONE.lerp(Vector3(.95,1.,1.06),climate.bitter)
 	var flare=0. if home else weather.sky.light
 	sun+=weather.sky.tint*flare
 	bolt.draw(weather.sky.now,flare)
@@ -1149,13 +1167,13 @@ func paint():
 	if lights.blinkers.heard!="" and not walker.active and not paused:
 		hud.queue_redraw()
 		if sound:engine_audio.relay(lights.blinkers.heard=="tick")
-	veil.visible=not home and sight!=2 and maxf(weather.mist,weather.blind)>.018
+	veil.visible=not home and sight!=2 and maxf(maxf(weather.mist,weather.blind),maxf(weather.dust,weather.swelter))>.018
 	if veil.visible:
 		veil.material.set_shader_parameter("anchor",Vector2(aim.x,aim.z))
 		var screen=get_viewport().get_visible_rect().size
 		veil.material.set_shader_parameter("span",Vector2(screen.x/maxf(1.,screen.y),1.25)*camera.size)
 		# Fog and a severe storm together still leave the road ahead visible.
-		veil.material.set_shader_parameter("density",weather.mist*(1.-.5*weather.blind))
+		veil.material.set_shader_parameter("density",maxf(weather.mist*(1.-.5*weather.blind),maxf(.5*weather.dust,.2*weather.swelter)))
 		veil.material.set_shader_parameter("blind",weather.blind)
 		veil.material.set_shader_parameter("drift",weather.drift)
 		var shining=not walker.active
@@ -1171,6 +1189,8 @@ func paint():
 		# Mist is grey rather than sky blue; driven snow makes it white.
 		var grey=Vector3.ONE*(sun.x*.3+sun.y*.5+sun.z*.2)
 		var pale=sun.lerp(grey,.45)*Vector3(.8,.86,.91)*(1.+.42*climate.severe*minf(1.,weather.snowfall))
+		pale=pale.lerp(sun*Vector3(.86,.71,.47),smoothstep(0.,.5,weather.dust))
+		pale=pale.lerp(sun*Vector3(1.02,.95,.8),smoothstep(0.,.6,weather.swelter)*(1.-weather.mist))
 		veil.material.set_shader_parameter("tint",pale+Vector3(.035,.047,.055)*(1.-.85*black))
 	var breeze=Vector2(weather.clock,weather.wind.x*(.18+weather.gust))
 	for m in [scene.mat,scene.sward,scene.shade]:m.set_shader_parameter("breeze",breeze)
@@ -1193,7 +1213,8 @@ func paint():
 	# shadows off: that would have every shader made anew at dusk and at dawn.
 	light.shadow_caster_mask=0 if soft>.95 else 0xffffffff
 	var level=sun_from.y
-	var air=[sun,fine(soft),level,clampf(.692/level,.85,1.4),fine(climate.bare),fine(climate.fall),fine(climate.spring),climate.depth.duplicate(),climate.crown.duplicate(),fine(climate.thaw_line(),16.)]
+	var air=[sun,fine(soft),level,clampf(.692/level,.85,1.4),fine(climate.bare),fine(climate.fall),fine(climate.spring),climate.white(snappedf(weather.pellets,.01)),climate.crown.duplicate(),fine(climate.thaw_line(),16.)]
+	var frosted=climate.rime[0]+climate.rime[climate.BANDS-1]>.02
 	if air!=air_of:
 		air_of=air
 		knows.clear()
@@ -1203,6 +1224,7 @@ func paint():
 		if knows.has(m.get_instance_id()):continue
 		knows[m.get_instance_id()]=true
 		for i in AIR.size():m.set_shader_parameter(AIR[i],air[i])
+		if frosted and m in [scene.sward,scene.mat]:m.set_shader_parameter(&"snow_depth",climate.white(snappedf(weather.pellets,.01),3.))
 	# Crowns, walls and roofs between the walker and the camera open up around him.
 	var seek=Vector4.ZERO
 	if walker.active and not life.hidden():

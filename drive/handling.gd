@@ -38,6 +38,8 @@ var struck:=Vector3.ZERO
 var snow:=PackedFloat32Array()
 # The wind on the map, m/s. What it does to the car depends on its size and weight.
 var gale:=Vector2.ZERO
+# What rain, ice and hail leave of the grip of a dry road (world/exposure.gd).
+var slick:=1.
 var pack=preload("res://drive/snowpack.gd").new()
 var powder:=0.
 var frost:=0.
@@ -407,8 +409,8 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	var spin_target=throttle*clampf(.7*sr+.23*dr+.45*fast*absf(steering)+absf(rear_scrub)*.046,0.,1.)
 	spin=lerpf(spin,spin_target,1.-exp(-dt*6.))
 	var lock_factor=.12 if brake else 1.-.39*spin-.2*fast*absf(steering)*throttle
-	front_cap*=gf.x
-	rear_cap*=gr.x
+	front_cap*=gf.x*lerpf(slick,1.,sf)
+	rear_cap*=gr.x*lerpf(slick,1.,sr)
 	# A bent corner scrubs and holds less.
 	front_cap*=1.-.24*front_bent
 	rear_cap*=1.-.36*rear_bent

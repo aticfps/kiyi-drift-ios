@@ -66,7 +66,7 @@ var drawn_in:=-9
 func refresh():
 	looks.tick(get_process_delta_time())
 	lay_out()
-	air.visible=rain_count()+snow_flakes()>0
+	air.visible=rain_count()+snow_flakes()+hail_count()>0 or (mode in ["drive","foot"] and game.climate.severe>.05 and game.climate.kind==game.climate.GALE)
 	if air.visible:air.queue_redraw()
 	if tied or Engine.get_process_frames()>=drawn_in+REST:queue_redraw()
 	elif chart.visible:chart.glide()
@@ -107,6 +107,8 @@ func view()->Vector2:return size if scale.x==1. else air.size
 
 func draw_air():
 	draw_rain()
+	draw_hail()
+	draw_dust()
 	draw_snow()
 
 func reset_input():
@@ -455,7 +457,7 @@ const RAIN_PER_LAYER=104
 
 func rain_count()->int:
 	if mode!="drive" and mode!="foot":return 0
-	return int(game.weather.rain*RAIN_PER_LAYER*(1.+.7*game.climate.severe))
+	return int(game.weather.rain*RAIN_PER_LAYER*(1.+(1.15 if game.climate.kind==game.climate.FLOOD else .7)*game.climate.severe))
 
 func draw_rain():
 	var w=game.weather
@@ -464,6 +466,82 @@ func draw_rain():
 	# In a blizzard loose snow races along almost level with the ground.
 	count=int(w.snowfall*game.climate.severe*RAIN_PER_LAYER*1.5) if mode=="drive" or mode=="foot" else 0
 	if count>0:streaks(count,Vector2(150.,260.),Vector2(1.9*signf(w.wind.x),.42),Color(.93,.96,1.,.3))
+
+# Hail: stones that come down almost straight and hop once where they land. Where one lands
+# stays put on the ground, so they move with it.
+const STONES:=230
+func hail_count()->int:
+	if mode!="drive" and mode!="foot":return 0
+	return int(game.weather.hail*STONES)
+
+func draw_hail():
+	var count=hail_count()
+	if count==0:return
+	var w=game.weather
+	streaks(ceili(count*.3),Vector2(60.,1500.),Vector2(.12*w.wind.x,.62),Color(.93,.96,1.,.42))
+	var scale_px=view().y/720.
+	var texel=view().y/game.pixel.material.get_shader_parameter("lines") if game.pixel.visible else maxf(1.5,2.4*scale_px)
+	var eye=w.travel*view().y
+	var night_blind=game.pitch()
+	var glow=(.6+.4*(1.-game.night()))*(1.-.85*night_blind)
+	var roofed=mode=="foot" and game.life.on and game.life.dry>.5
+	var ground=ground_map() if night_blind>.02 or roofed else []
+	var wide=view()+Vector2(24.,24.)
+	var small=PackedVector2Array()
+	var big=PackedVector2Array()
+	for i in count:
+		var seed=fposmod(i*.6180339,1.)
+		# Each has its own beat; with every one it lands somewhere else.
+		var beat=w.clock*(1.5+.7*seed)+i*.377
+		var n=floorf(beat)
+		var t=beat-n
+		var at=Vector2(fposmod(i*149.81+n*271.3-eye.x,wide.x),fposmod(i*57.17+n*183.7-eye.y,wide.y))-Vector2(12.,12.)
+		if t<.72:
+			# Up, over and down, and once more, lower.
+			var a=t/.45 if t<.45 else (t-.45)/.27
+			var high=(15.+15.*seed)*(1. if t<.45 else .3)*4.*a*(1.-a)
+			at+=Vector2((fposmod(i*.37+n*.71,1.)-.5)*30.*t,-high)*scale_px
+		if not ground.is_empty():
+			var q=ground[0]+ground[1]*at.x+ground[2]*at.y
+			if roofed and game.life.builds.cover_at(q)>.5:continue
+			if night_blind>.6 and game.lights.lit(q.x,q.y)<.08:continue
+		at=(at/texel).floor()*texel
+		var to=big if i%4==0 else small
+		to.append(at)
+		to.append(at+Vector2(texel*(2. if i%4==0 else 1.),0.))
+	var col=Color(.95,.98,1.,.95)*Color(glow,glow,glow,1.)
+	if not small.is_empty():air.draw_multiline(small,col,texel)
+	if not big.is_empty():air.draw_multiline(big,col,texel*2.)
+
+# A dry gale: dust in long streaks, and leaves and straw that tumble past.
+func draw_dust():
+	if mode!="drive" and mode!="foot":return
+	var w=game.weather
+	var c=game.climate
+	var gale=c.severe*float(c.kind==c.GALE)
+	if gale<.05:return
+	var way=signf(w.wind.x) if w.wind.x!=0. else 1.
+	if w.dust>.05:streaks(int(w.dust*RAIN_PER_LAYER*.75),Vector2(330.,46.),Vector2(2.3*way,.16),Color(.86,.74,.54,.26))
+	var scale_px=view().y/720.
+	var texel=view().y/game.pixel.material.get_shader_parameter("lines") if game.pixel.visible else maxf(1.5,2.4*scale_px)
+	var eye=w.travel*view().y
+	var light=(.5+.5*(1.-game.night()))*(1.-.9*game.pitch())
+	var wide=view()+Vector2(60.,60.)
+	var dots=PackedVector2Array()
+	var tints=PackedColorArray()
+	var kinds=[Color("b98a3e"),Color("8f5a2a"),Color("a7a04e"),Color("6e5a3a")] if c.season()!=3 and c.season()!=0 else [Color("8c9a4c"),Color("b3a35c"),Color("6e7f3c"),Color("9a7a48")]
+	for i in int(gale*46.*(1.-.5*c.bare)):
+		var seed=fposmod(i*.6180339,1.)
+		var run=w.drift*(230.+150.*seed)*scale_px
+		var hop=absf(sin(w.clock*(1.7+1.6*seed)+i*2.1))
+		var at=Vector2(fposmod(i*211.7+run-eye.x,wide.x),fposmod(i*97.3+w.clock*(12.+22.*seed)*scale_px-eye.y,wide.y))-Vector2(30.,30.)-Vector2(0.,hop*30.*scale_px)
+		at=(at/texel).floor()*texel
+		var turn=int(w.clock*(7.+4.*seed)+i)%3
+		var tint=kinds[i%4]*Color(light,light,light,1.)
+		dots.append(at)
+		dots.append(at+(Vector2(texel*2.,0.) if turn==0 else (Vector2(texel,texel) if turn==1 else Vector2(texel,0.))))
+		tints.append(tint)
+	if not dots.is_empty():air.draw_multiline_colors(dots,tints,texel)
 
 # One layer's streaks move all together, so each layer is laid out once as a sheet a
 # little larger than the view and only pushed along, repeated over its edges.
@@ -555,21 +633,22 @@ const ALARM=Color("ff7a4d")
 func status()->Array:
 	var c=game.climate
 	if (c.omen>.12 or c.severe>.3) and fposmod(game.weather.clock,5.)<2.6:
-		return ["ŞİDDETLİ FIRTINA" if c.severe>.3 else "FIRTINA YAKLAŞIYOR",ALARM]
+		return ["FIRTINA YAKLAŞIYOR" if c.severe<=.3 else game.L.upper(c.title(game.weather.snowfall>game.weather.rain)),ALARM]
 	return ["%s   %s   %d°"%[c.date(),c.clock(),game.temperature()],GOLD]
 
 # Pause screen: when it is and what the sky does, with ways to skip ahead.
 const SKIPS=[["later","+6 SAAT"],["season","MEVSİM"],["storm","FIRTINA"]]
 func skip_rect(i:int):
-	return Rect2(size.x-294+i*80,132,75,36)
+	return Rect2(size.x-294+i*80,138,75,36)
 
 func draw_calendar():
 	var c=game.climate
 	var free=not game.life.on
-	glass(Rect2(size.x-304,72,255,106 if free else 52))
+	glass(Rect2(size.x-304,72,255,112 if free else 60))
 	dial(Vector2(size.x-279,98))
 	label(Vector2(size.x-258,95),"%s   %s"%[c.date(),c.clock()],13)
 	label(Vector2(size.x-258,112),game.outlook(),11,ALARM if c.omen>.12 or c.severe>.3 else GOLD)
+	label(Vector2(size.x-258,126),"Nem %%%d   Rüzgâr %d km/s"%[roundi(game.weather.moist*20.)*5,roundi(game.weather.speed)],10,Color(WHITE,.72))
 	if not free:return
 	for i in SKIPS.size():
 		frame(skip_rect(i),Color(1.,1.,1.,.07),RIM,10)
@@ -613,7 +692,7 @@ func draw_plate():
 	var c=Vector2(size.x*.5,40.)
 	if game.sim.springs.spill.lies and mode=="drive" or game.life.on and game.life.lesson.shown():return
 	if looks.stirred("warning"):
-		word(c+Vector2(0,28),"ŞİDDETLİ FIRTINA" if game.climate.severe>.3 else "FIRTINA YAKLAŞIYOR",16,ALARM,true)
+		word(c+Vector2(0,28),game.L.upper(game.climate.title(game.weather.snowfall>game.weather.rain)) if game.climate.severe>.3 else "FIRTINA YAKLAŞIYOR",16,ALARM,true)
 	elif looks.stirred("place"):
 		var a=clampf(looks.until.place-looks.clock,0.,1.)
 		word(c+Vector2(0,28),looks.place,17,Color(WHITE,a),true)

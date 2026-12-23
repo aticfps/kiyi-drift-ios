@@ -440,7 +440,7 @@ func mind(h:Dictionary,a:Dictionary,p:Vector2):
 	var hour=fposmod(life.time,1.)*24.
 	var roll=dice.randf()
 	# In the middle of the day and in bad weather they lie down for a while.
-	if a.p.distance_to(home)<14. and not Beasts.flies(kind) and roll<(.3 if game.climate.severe>.4 or game.weather.rain>.6 else (.16 if hour>10.5 and hour<16. else .04)):
+	if a.p.distance_to(home)<14. and not Beasts.flies(kind) and roll<(.3 if game.climate.severe>.4 or game.weather.rain>.6 or game.weather.hail>.2 or game.weather.swelter>.3 else (.16 if hour>10.5 and hour<16. else .04)):
 		a.rest=dice.randf_range(18.,55.)
 		a.wait=a.rest
 		a.goal=a.p

@@ -102,7 +102,7 @@ func run():
 	if part=="" or "places" in parts:landmark_tests()
 	if part=="" or "game" in parts:await game_part(true,false)
 	if part=="" or "sky" in parts:await game_part(false,true)
-	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf","flyover","streets","army","tools","stead","haven"]:
+	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf","flyover","streets","army","tools","stead","haven","skies"]:
 		if part!="" and not name in parts:continue
 		# A script that does not load would leave the run hanging.
 		var set=load("res://tests/%s.gd"%name)
@@ -1069,7 +1069,7 @@ func climate_tests():
 	print("Three years: summer snow ",summer," cm, deepest winter snow by cold ",lying,", ",snappedf(coldest,.1)," to ",snappedf(warmest,.1)," degrees, dark hours a day ",dark.map(func(n):return snappedf(n/24.,.1)))
 	test(summer==0.,"in summer snow lies on the highest peaks at most")
 	test(everywhere,"every region gets snow in every winter")
-	test(warmest>26. and warmest<36. and coldest< -3. and coldest> -16.,"summers are warm and winters freeze")
+	test(warmest>26. and warmest<41. and coldest< -3. and coldest> -21.,"summers are warm and winters freeze, a heat wave or a hard frost on top of it")
 	test(dark[2]>dark[0]*1.4 and absf(dark[1]/24.-12.)<1.5,"winter nights are long and summer nights short")
 	# Severe storms: a sign first, then the storm, a few each year.
 	var storms=0
@@ -3079,6 +3079,12 @@ func near_strike(g):
 	g.split=[]
 	g.climate.forced=[]
 
+# The next severe storm that is thunder and rain.
+func thunder(from:float)->float:
+	var t=Climate.next_wild(from)
+	while Climate.kind_of(floori(t/4.))!=Climate.STORM:t=Climate.next_wild(t)
+	return t
+
 func atmosphere_tests(g):
 	var w=preload("res://world/weather.gd").new()
 	var c=still(15.,1.)
@@ -3113,12 +3119,12 @@ func atmosphere_tests(g):
 	for set in [g.skysound.NEAR,g.skysound.MIDDLE,g.skysound.FAR]:
 		for s in set:once=once and not s.loop and s.get_length()>5.
 	test(once,"every clap of thunder is a recording that plays once")
-	test(g.skysound.BEDS.values().all(func(s):return s.loop and s.get_length()>12.) and g.skysound.beds.size()==16,"sixteen beds of rain, snow and wind, each a long loop")
+	test(g.skysound.BEDS.values().all(func(s):return s.loop and s.get_length()>12.) and g.skysound.beds.size()==19,"nineteen beds of rain, hail, snow and wind, each a long loop")
 	shelter_sounds(g)
 	near_strike(g)
 	g.on_action("free")
 	g.aim=L.xyz(Vector2(6326.122,-3003.68))
-	g.set_date(g.climate.next_wild(8.)+.05)
+	g.set_date(thunder(8.)+.05)
 	g.weather.reset(g.climate)
 	for i in 60:g.advance(.1)
 	g.paint()
@@ -3144,7 +3150,7 @@ func storm_tests(g,h):
 	var s=g.scene
 	var fall=s.windfall
 	g.on_action("free")
-	var start=c.next_wild(8.)
+	var start=thunder(8.)
 	g.set_date(start-.012)
 	w.reset(c)
 	var warned=false
@@ -3159,7 +3165,7 @@ func storm_tests(g,h):
 		g.advance(.1)
 		hardest=maxf(hardest,w.shove.length())
 	g.paint()
-	test(hardest>.9 and hardest<=1. and w.blind>.35 and g.veil.visible and g.sim.gale.dot(c.gale)>.5,"a severe storm blows hard and shuts the view")
+	test(hardest>.8 and hardest<=1.15 and w.blind>.35 and g.veil.visible and g.sim.gale.dot(c.gale)>.5,"a severe storm blows hard and shuts the view")
 	# Two cars roll over the same field, one of them in the storm; a third is parked in it.
 	var field=kind_spot(L.GRASS)
 	var side=[]

@@ -363,7 +363,7 @@ func harm(dt:float):
 	var p=life.here()
 	if life.over=="" and not life.house.inside:
 		var h=hot(p)
-		if h>.3 and hurt_in<=0. and not (life.driving() and game.sim.v.length()>4.):
+		if h>.3 and hurt_in<=0. and not life.body.whole and not (life.driving() and game.sim.v.length()>4.):
 			hurt_in=1.5
 			life.stop()
 			if life.body.asleep:life.wake("Alevlerin içinde uyandın!")

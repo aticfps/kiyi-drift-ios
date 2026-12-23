@@ -574,7 +574,7 @@ func sees(z:Dictionary,p:Vector2,d:float)->bool:
 	if life.power.lamp_near(p,7.):far=maxf(far,22.)
 	if life.low:far*=.46*(1.-.35*life.skills.share("sneak"))*(.8 if game.walker.going<.15 else 1.)
 	else:far*=.62 if game.walker.going<1.1 and not life.driving() else 1.
-	far*=(1.-.35*life.canopy)*life.kit.camouflage()
+	far*=(1.-.35*life.canopy)*life.kit.camouflage()*game.exposure.plain(game.weather)
 	# A head on the water, and one that has its own in a carcass.
 	if life.swimming:far*=.6
 	if z.clip=="feed":far*=.6

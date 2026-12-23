@@ -13,8 +13,10 @@ const Skills=preload("res://life/skills.gd")
 const Fight=preload("res://life/fight.gd")
 # Each can be put back to how survival has it, to try that as well.
 const RULES:={"god":true,"needs":true,"free":true,"light":true,"unseen":false,"quick":false,"flow":1.,"pace":1.,"view":1.,"sky":0,"paint":0}
-# falling, cloud, severe, omen; the first is the weather of the calendar.
-const SKIES:=[[],[0.,0.,0.,0.],[0.,.8,0.,0.],[.7,.95,0.,0.],[1.,1.,1.,0.]]
+# falling, cloud, severe, omen, then the kind of storm (world/climate.gd), heat, cold and fog;
+# the first is the weather of the calendar. Saves keep the number: new ones go to the end.
+const SKIES:=[[],[0.,0.,0.,0.],[0.,.8,0.,0.],[.7,.95,0.,0.],[1.,1.,1.,0.],[.75,1.,1.,0.,1,0.,0.,0.],[.1,.5,1.,0.,2,0.,0.,0.],[1.,1.,1.,0.,3,0.,0.,0.],[0.,.55,0.,0.,0,0.,0.,1.],[0.,0.,0.,0.,0,1.,0.,0.],[0.,0.,0.,0.,0,0.,1.,0.]]
+const SKY_NAMES:=["Takvimdeki","Açık","Bulutlu","Yağış","Fırtına","Dolu","Kuru fırtına","Sağanak","Sis","Sıcak dalgası","Ayaz"]
 # What stays as it is while he has no needs.
 const STILL:=["core","skin","water","food","reserve","protein","vitamin","kilo","tired","spent","cold","hot","shiver","sweat"]
 const START:=[["axe",1],["knife",1],["hammer",1],["shovel",1],["flashlight",1],["lighter",1],["wrench",1]]
