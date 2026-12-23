@@ -5,7 +5,7 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18 TestFlight’ta aktif.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 1615 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 1621 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
@@ -27,6 +27,15 @@
 ### Beşinci liste — yeni içerik, dünya ve hatalar (Güncelleme 38–47)
 
 Oyuncunun 23 Aralık listesi. Sıra: araç fırlaması ve gölgeler (38), ormanda FPS (39), hayvan hızları (40), HUD (41), ormanlar ve bataklıklar (42), çatıda kar ve sarkıt (43), otoyollar (44), demiryolu (45), özel yapılar (46), elektronik öğrenme (47). Teker teker, sormadan yapılır. Oyuncunun sözü: "Her şey bittikten sonra build al ve testflight'a gönder." Yani hepsi bitip bütün testler geçince Build 20 gönderilir. Bu söz main'i anmaz; main için ayrıca sor. Ayrıntılı istek `YOL_HARITASI.md` "Beşinci liste" bölümünde.
+
+### Güncelleme 43 — Çatıda kar, sarkıt, erime ve mevsim
+
+- **`world/roofsnow.gd`:** evin kışı. `slope()` eğimli çatı (dik çatı az tutar, kar saçağa doğru yığılır, sırttan rüzgâr alır, güneşli yüz daha az), `terrace()` düz çatı (korkuluk dibinde yığın), `icicles()` sarkıt ve damla, `bank()` dik çatıdan kayıp duvar dibinde yığılan kar (kapı önü boş). `building.gd` içinde `roof()` eğimleri döndürür, `winter()` en son çağrılır: bu köşelerin **rengi renk değil sayıdır**, üstlerine boya sürme.
+- Hepsi örgüde düz yatar, `house.gdshader` kaldırır. Yüzey numaraları: 9 kar, 14 buz, 15 damla.
+- **İklim (`climate.gd`):** `shed[13]` çatının bıraktığı kar (güneş ve ılık hava artırır, yeni kar sıfırlar), `hang[13]` sarkıt boyu (gündüz güneşi eritir, ayaz dondurur; 0,3 derecenin üstünde kısalır). `depth` gibi takvimden hesaplanır, kaydedilmez.
+- Erimede çatı yama yama açılır, eski kar grileşir, sarkıttan su damlar, ıslak duvar ve kiremit koyulaşır.
+- **Mevsim:** sonbaharda çatı ve çıkıntılarda yaprak, sert ayazda kırağı, kurak yazda toz, yağmurda koyu cephe.
+- Şehir karesi yazılım çiziminde yazın 84 → 85–91 ms, karda 118 ms (doku koşula alınmadan önce ölçüldü). Bellek şehirde 231 → 247 MB. Telefonda ölçülmedi.
 
 ### Güncelleme 42 — Ormanlar ve bataklıklar
 

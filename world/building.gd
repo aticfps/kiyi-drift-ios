@@ -7,6 +7,7 @@ extends RefCounted
 const L=preload("res://world/land.gd")
 const Batch=preload("res://world/batch.gd")
 const Props=preload("res://world/props.gd")
+const RoofSnow=preload("res://world/roofsnow.gd")
 const Plans=preload("res://world/plans.gd")
 const Sign=preload("res://world/sign.gd")
 const Decay=preload("res://world/decay.gd")
@@ -152,10 +153,11 @@ static func raise(s:Dictionary,p:Vector2,yaw:float,chill:float)->Dictionary:
 	if s.use=="flat":
 		for part in 2:
 			if s.shops[part]!="":shopfront(b,s,rng,Plans.side_of(s,part),s.shops[part])
-	roof(b,s,rng,top)
+	var slopes=roof(b,s,rng,top)
 	features(b,s,rng,top)
 	Decay.dress(b,p,s.w*.5,s.d*.5,[top],0.,1. if s.use!="public" else .7)
 	scars(b,s,p,top)
+	winter(b,s,yaw,top,slopes)
 	Props.finish_surfaces(b)
 	s.p=p
 	s.yaw=yaw
@@ -363,23 +365,9 @@ static func shopfront(b,s:Dictionary,rng:RandomNumberGenerator,span:Vector2,labe
 			var a=Vector3(left,y+2.4,z+.04)
 			b.quad(a+Vector3(0,-.42,1.25),a+Vector3(w/n,-.42,1.25),a+Vector3(w/n,0,0),a,tint if k%2 else Color("e7dfcd"))
 
-# Snow on a slope of the roof: a slab of no height, which house.gdshader raises by what lies
-# there. Tag 9 stays on the tiles, 9.5 goes up.
-static func snow_slab(b,corners:Array):
-	var from=b.verts.size()
-	b.tag.x=9.5
-	for i in range(1,corners.size()-1):b.tri(corners[0],corners[i],corners[i+1],Color.WHITE)
-	for i in corners.size():
-		var a=corners[i]
-		var c=corners[(i+1)%corners.size()]
-		var side=b.verts.size()
-		b.quad(a,c,c+Vector3.UP,a+Vector3.UP,Color.WHITE)
-		for k in range(side,b.verts.size()):
-			if b.verts[k].y>maxf(a.y,c.y)+.5 or b.verts[k]==a+Vector3.UP or b.verts[k]==c+Vector3.UP:b.verts[k].y-=1.
-			else:b.uvs[k].x=9.
-	b.tag.x=0.
-
-static func roof(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
+# The roof; what it hands back is where snow can lie (winter() below).
+static func roof(b,s:Dictionary,rng:RandomNumberGenerator,top:float)->Array:
+	var slopes=[]
 	var hw=s.w*.5
 	var hd=s.d*.5
 	var eave=.45
@@ -391,14 +379,14 @@ static func roof(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 				var lift=tilt*(s.d+eave)
 				var a=Vector3(-hw-eave,top+lift,hd+eave)
 				b.quad(a,a+Vector3(s.w+eave*2.,0,0),Vector3(hw+eave,top,-hd-eave),Vector3(-hw-eave,top,-hd-eave),Color("8b8d88").lerp(Color("7a4a32"),rng.randf()*.7))
-				snow_slab(b,[a,a+Vector3(s.w+eave*2.,0,0),Vector3(hw+eave,top,-hd-eave),Vector3(-hw-eave,top,-hd-eave)])
+				slopes.append([Vector3(hw+eave,top,-hd-eave),Vector3(-hw-eave,top,-hd-eave),a,a+Vector3(s.w+eave*2.,0,0)])
 				b.tag.x=s.finish
 				card(b,s,0,0.,top+lift*.5,0.,s.w,lift,s.wall)
 				for x in [-1.,1.]:b.tri(Vector3(x*hw,top,-hd),Vector3(x*hw,top,hd),Vector3(x*hw,top+lift,hd),s.wall)
 				b.tag.x=0.
 				# Stones and tyres keep the sheets down.
 				for k in 3:b.box(Vector3(rng.randf_range(-.8,.8)*hw,top+lift*.55+.12,rng.randf_range(-.1,.2)*hd),Vector3(.4,.2,.34),Color("7d776c"))
-				return
+				return slopes
 			var alongx=s.w>=s.d or s.top=="ridge"
 			var half=hd if alongx else hw
 			var long=hw if alongx else hd
@@ -410,8 +398,8 @@ static func roof(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 				b.quad(at.call(-el*side,(half+eave)*side,0.),at.call(el*side,(half+eave)*side,0.),at.call(ridge*side,0.,rise),at.call(-ridge*side,0.,rise),s.roof*(1. if side>0. else .93))
 				if s.top=="hip":b.tri(at.call(el*side,(half+eave)*side,0.),at.call(el*side,-(half+eave)*side,0.),at.call(ridge*side,0.,rise),s.roof*.96)
 			for side in [-1.,1.]:
-				snow_slab(b,[at.call(-el*side,(half+eave)*side,0.),at.call(el*side,(half+eave)*side,0.),at.call(ridge*side,0.,rise),at.call(-ridge*side,0.,rise)])
-				if s.top=="hip":snow_slab(b,[at.call(el*side,(half+eave)*side,0.),at.call(el*side,-(half+eave)*side,0.),at.call(ridge*side,0.,rise)])
+				slopes.append([at.call(-el*side,(half+eave)*side,0.),at.call(el*side,(half+eave)*side,0.),at.call(ridge*side,0.,rise),at.call(-ridge*side,0.,rise)])
+				if s.top=="hip":slopes.append([at.call(el*side,(half+eave)*side,0.),at.call(el*side,-(half+eave)*side,0.),at.call(ridge*side,0.,rise),at.call(ridge*side,0.,rise)])
 			b.tag.x=s.finish if s.top!="ridge" else 0.
 			if s.top!="hip":
 				for side in [-1.,1.]:
@@ -426,10 +414,36 @@ static func roof(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 				b.box(c+Vector3.UP*1.38,Vector3(.78,.12,.7),Color("6f6a61"))
 		_:
 			b.box(Vector3(0,top+.05,0),Vector3(s.w,.1,s.d),Color("8d8a83"))
-			snow_slab(b,[Vector3(-hw+.16,top+.1,hd-.16),Vector3(hw-.16,top+.1,hd-.16),Vector3(hw-.16,top+.1,-hd+.16),Vector3(-hw+.16,top+.1,-hd+.16)])
 			for side in 4:
 				if side==1 and s.right or side==3 and s.left:continue
 				block(b,s,side,0.,top+.32,-.08,s.w if side%2==0 else s.d,.75,.2,s.trim if s.use!="flat" else s.wall)
+	return slopes
+
+# Snow and ice on it, by how it stands to the sun and the wind. The last thing added: their
+# colours are numbers for the shader and nothing may paint over them.
+const NORTH_WIND:=Vector2(.35,.94)
+static func winter(b,s:Dictionary,yaw:float,top:float,slopes:Array):
+	var rng=RandomNumberGenerator.new()
+	rng.seed=hash(s.seed)^90210
+	var facing=func(out:Vector3)->Vector2:return Vector2(out.x,out.z).normalized().rotated(yaw)
+	if slopes.is_empty():
+		RoofSnow.terrace(b,rng,s.w*.5-.16,s.d*.5-.16,top+.1,NORTH_WIND.rotated(-yaw))
+		# A few from the coping, over the front and the back.
+		for side in [0,2]:RoofSnow.icicles(b,rng,spot(s,side,-s.w*.5,top-.06,.09),spot(s,side,s.w*.5,top-.06,.09),.5,.3,.7)
+		return
+	var doors=Plans.outs(s).map(func(o):return Vector2(o.x,o.z))
+	for q in slopes:
+		var out=((q[0]+q[1])-(q[2]+q[3]))*Vector3(1,0,1)
+		out=out.normalized()
+		var way=facing.call(out)
+		# The sun stands at -z.
+		var sun=clampf(.5-.5*way.y,0.,1.)
+		RoofSnow.slope(b,rng,q[0],q[1],q[2],q[3],sun,clampf(.5+.5*way.dot(NORTH_WIND),0.,1.))
+		RoofSnow.icicles(b,rng,q[0]+out*.09+Vector3.DOWN*.02,q[1]+out*.09+Vector3.DOWN*.02,sun)
+		var tilt=((q[2].y+q[3].y)-(q[0].y+q[1].y))*.5/maxf(.1,Vector2(((q[2]+q[3])-(q[0]+q[1])).x,((q[2]+q[3])-(q[0]+q[1])).z).length()*.5)
+		if tilt>.4 and s.top!="ridge":
+			var low=Vector3(1,0,1)
+			RoofSnow.bank(b,rng,q[0]*low-out*.45,q[1]*low-out*.45,out,doors)
 
 # By what happened to the town (world/identity.gd).
 const LAST_WORDS={"orderly":["GİTTİK","BOŞ","KÖYE GİTTİK","SATILIK","SU YOK","HAKKINI HELAL ET"],"panic":["YARDIM","ANNE GEL","BEKLEDİK","AFFET","NEREDESİN","DÖNMEYİN"],

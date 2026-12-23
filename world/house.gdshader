@@ -36,8 +36,21 @@ varying float roof_snow;
 varying float amount_off;
 varying float up_n;
 varying float height_m;
-// Snow lying on it, cm, and how thick the slab is here (world/building.gd snow_slab).
+// Snow lying on it, cm, and what this corner has of it (world/roofsnow.gd).
 varying float roof_cm;
+varying vec3 share;
+varying float cold;
+varying float gone;
+// What the roofs have let go of, and the length of the ice at their eaves, by cold.
+uniform float roof_shed[13];
+uniform float ice_hang[13];
+uniform float damp=0.;
+uniform float parched=0.;
+float band(float list[13],float chill){
+	float x=clamp((chill-75.)/50.,0.,12.);
+	int i=int(min(x,11.));
+	return mix(list[i],list[i+1],x-float(i));
+}
 void vertex(){
 	wear=CUSTOM0.w;
 	height_m=VERTEX.y;
@@ -68,7 +81,29 @@ void vertex(){
 	amount_off=amount;
 	roof_cm=snow_at(UV2.x);
 	float snow=snow_cover(roof_cm,0.);
-	if(UV2.y>9.25 && UV2.y<9.75)VERTEX.y+=.0085*roof_cm*(1.+.18*sin(VERTEX.x*1.7+VERTEX.z*1.1));
+	share=COLOR.rgb;
+	cold=UV2.x;
+	gone=roof_cm>.4?band(roof_shed,cold):0.;
+	if(UV2.y>8.5 && UV2.y<9.5){
+		// The bank at the foot of the wall grows by what slid down.
+		float lies=share.b>.5?roof_cm*(.45+.9*gone):roof_cm*(1.-.25*gone);
+		VERTEX.y+=.0095*2.5*share.r*min(lies,64.);
+	}else if(UV2.y>13.5 && UV2.y<15.5){
+		float ice=band(ice_hang,cold);
+		float long_=1.3*share.r*smoothstep(share.g*.8,share.g*.8+.45,ice);
+		if(UV2.y<14.5){
+			VERTEX.y-=long_;
+			cold=long_>.0?1.:0.;
+			cold=ice>share.g*.8+.02?1.:0.;
+		}else{
+			// Drops run off the tip, faster in a strong thaw.
+			float thaw=thawing(UV2.x)*step(.6,roof_cm);
+			float t=fract(TIME*(.35+.4*thaw)+share.b);
+			float y0=VERTEX.y;
+			VERTEX.y=max(y0-1.3*share.r*smoothstep(share.g*.8,share.g*.8+.45,ice)-5.5*t*t,.03);
+			cold=share.g<thaw?1.:0.;
+		}
+	}
 	roof_snow=snow*smoothstep(.34,.66,NORMAL.y);
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	lowered=-1;
@@ -147,6 +182,21 @@ void fragment(){
 	float finish=UV2.y;
 	bool slab=finish>8.5 && finish<10.;
 	if(slab && (roof_cm<2.5 || amount_off>.3))discard;
+	bool bared=false;
+	if(gone>.02){
+		vec3 melt=texture(weathering,exposure*.041).rgb;
+		// Where it still lies: a thaw opens it in patches, on steep roofs in whole sheets.
+		float ragged=melt.r*.75+melt.g*.25+.12*(texture(weathering,exposure*.21).g-.5);
+		float lying=roof_cm*(slab?.35+1.1*share.g:.95);
+		float loose=gone*(1.+.8*smoothstep(.97,.86,up_n)*(slab?1.-share.b:1.));
+		float open_=(ragged-.34)*3.*loose*11.+loose*2.;
+		bared=lying<open_;
+	}
+	if(slab && bared)discard;
+	if(finish>13.5 && finish<15.5){
+		if(cold<.5 || amount_off>.3)discard;
+		finish=14.;
+	}
 	if(finish>19.5){
 		if((ajar>>int(finish-19.5))%2==1)discard;
 		finish=0.;
@@ -210,14 +260,33 @@ void fragment(){
 		col=mix(col,col*vec3(.8,.86,.7),wear*(1.-level_top)*.55*smoothstep(.5,.82,streak+.25*foot));
 	}
 	if(finish>7.5)col*=.7+.54*fleck.g;
+	if(finish<13.5 && !slab){
+		// Rain and melting snow darken what they run over.
+		float top_=smoothstep(.3,.7,up_n);
+		float run=damp<.01&&roof_cm<.1?0.:max(damp*mix(.45+.55*smoothstep(.4,.7,streak),1.,top_),min(1.,roof_cm*.4)*thawing(cold)*mix(smoothstep(.5,.72,streak),1.,top_));
+		col*=1.-.27*run;
+		// Dust of a dry summer; leaves of autumn on every ledge and flat roof; rime in a hard frost.
+		col=mix(col,vec3(.62,.55,.42)*(.6+.8*fleck.r),.13*parched*(1.-run));
+		vec2 lie=floor(exposure*7.);
+		if(fall>.01 && top_>.5 && grain(lie+3.)<.2*fall*smoothstep(.35,.62,stain.g+.25*(fleck.g-.5)))col=mix(vec3(.55,.28,.1),vec3(.72,.5,.16),grain(lie+31.));
+		if(winter>.01){
+			float rime=winter*(1.-smoothstep(-40.,-4.,thaw_line-cold))*(1.-min(1.,roof_cm*.5)*.4);
+			col=mix(col,vec3(.8,.87,.93),.2*rime*smoothstep(.45,.7,fleck.r*.6+fleck.g*.4+.2*top_));
+		}
+	}
 	if(marks>0 && !sheet && abs(up_n)<.5)col=breach(col,UV,finish);
 	if(slab){
 		// Layers of one fall upon the other show where it breaks off.
 		vec3 soft_=texture(weathering,exposure*.05).rgb;
 		col=vec3(.96,1.01,1.07)+.07*(soft_.g-.5)+.05*(fleck.r-.5);
-		if(up_n<.3)col*=.9+.05*step(.5,fract(finish*7.));
+		if(up_n<.3)col*=.88+.07*step(.5,fract(share.r*7.));
+		// Old snow sinks together, wet and grey, and soot and needles come to its surface.
+		col=mix(col,vec3(.8,.85,.9)+.08*(fleck.g-.5),gone*.55);
+		col*=1.-.16*gone*step(.66,fleck.b)*step(.3,up_n);
+	}else if(finish>13.5 && finish<14.5){
+		col=mix(vec3(.62,.77,.88),vec3(.93,.99,1.04),smoothstep(.2,.8,fract(share.r*3.+fleck.b*.4)));
 	}
-	ALBEDO=mix(col,vec3(.95,1.,1.06),slab?0.:roof_snow);
+	ALBEDO=mix(col,vec3(.95,1.,1.06),slab||finish>13.5||bared?0.:roof_snow);
 	if(section){
 		// Sawn walls round a dark inside.
 		vec3 shown=rim<.26?vec3(.43,.4,.35):vec3(.17,.16,.145);

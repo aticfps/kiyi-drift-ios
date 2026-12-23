@@ -1040,7 +1040,12 @@ func paint():
 	scene.settlement.shelter.set_shader_parameter("seek",wide)
 	for m in scene.settlement.damaged:
 		if m.get_meta("open",false):m.set_shader_parameter("seek",wide)
-	for m in houses+[scene.settlement.shelter]:m.set_shader_parameter("toward",camera.basis.z)
+	for m in houses+[scene.settlement.shelter]:
+		m.set_shader_parameter("toward",camera.basis.z)
+		m.set_shader_parameter("roof_shed",climate.shed)
+		m.set_shader_parameter("ice_hang",climate.hang)
+		m.set_shader_parameter("damp",weather.wetness)
+		m.set_shader_parameter("parched",climate.parched)
 	# The driver knows where the car is: its body keeps a hint of light of its own.
 	var hint=.42 if paused and not home else .1
 	car.panels.material.set_shader_parameter("daylight",sun.max(Vector3(.86,.93,1.1)*hint))

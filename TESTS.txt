@@ -78,6 +78,12 @@ world  PASS the same wood every time
 world  PASS wet woodland is alder, willow, birch and what drowned
 world  PASS only the marsh is boggy
 world  PASS marshes are rare: 8.0 %
+world  PASS steep roofs hold less, and more of it by the eaves
+world  PASS the shaded side keeps more snow than the sunny one
+world  PASS without snow all of it lies on the tiles
+world  PASS every roof can carry snow and ice, no bank lies before a door
+world  PASS no ice in summer
+world  PASS ice grows in winter, a thaw loosens the roofs, new snow covers them again
 world  PASS one emergency scene per service per town
 world  PASS evacuation follows a connected road
 world  PASS persistent geometry and collision for school
@@ -1453,7 +1459,7 @@ creative PASS Tavuk stands before him
 creative PASS Ayı stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 3 after him
+creative PASS until he shows himself: 1 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
@@ -1482,20 +1488,20 @@ creative PASS grass burns
 creative PASS field: KARABEL OVASI, 0 m, found in 0 ms
 creative PASS camp: KIZILKÖY ORMANI, 2153 m, found in 0 ms
 creative PASS village: AYISU, 1097 m, found in 0 ms
-creative PASS town: YEŞİLTEPE, 2204 m, found in 41 ms
-creative PASS big: ÇAMÖREN, 4303 m, found in 1 ms
-creative PASS city: YILDIZŞEHİR, 6948 m, found in 301 ms
+creative PASS town: YEŞİLTEPE, 2204 m, found in 57 ms
+creative PASS big: ÇAMÖREN, 4303 m, found in 133 ms
+creative PASS city: YILDIZŞEHİR, 6948 m, found in 465 ms
 creative PASS road: KARABEL ORMANI, 580 m, found in 0 ms
-creative PASS bridge: AYISU SAHİLİ, 705 m, found in 0 ms
-creative PASS river: KARABEL, 270 m, found in 1 ms
+creative PASS bridge: AYISU SAHİLİ, 705 m, found in 1 ms
+creative PASS river: KARABEL, 270 m, found in 3 ms
 creative PASS lake: KARABEL SAHİLİ, 315 m, found in 0 ms
-creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 15 ms
+creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 22 ms
 creative PASS orman: KARABEL, 210 m, found in 2 ms
-creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 22 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 82 ms
+creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 32 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 92 ms
 creative PASS bataklık: KARABEL BATAKLIĞI, 210 m, found in 2 ms
-creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 9 ms
-creative PASS ova: KARABEL OVASI, 210 m, found in 0 ms
+creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 8 ms
+creative PASS ova: KARABEL OVASI, 210 m, found in 1 ms
 creative PASS a pin on the map can be gone to
 creative PASS and he is there
 creative PASS a house is near

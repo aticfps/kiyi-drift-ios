@@ -118,6 +118,7 @@ func world_part():
 	relic_tests()
 	climate_tests()
 	wildwood_tests()
+	roof_tests()
 	aftermath_tests()
 	rural_tests()
 	fleet_tests()
@@ -173,6 +174,69 @@ func wildwood_tests():
 		many+=1
 		if s[3]>.4:n+=1
 	test(n>many*.01 and n<many*.12,"marshes are rare: %.1f %%"%(n*100./many))
+
+# Snow on the roofs: by pitch and sun, banks clear of the doors, ice that comes and goes.
+func roof_tests():
+	var B=load("res://world/building.gd")
+	var R=load("res://world/roofsnow.gd")
+	var Batch=load("res://world/batch.gd")
+	test(R.holds(0.)>R.holds(.3) and R.holds(.3)>R.holds(.62) and R.across(.05,.6)>R.across(.95,.6),"steep roofs hold less, and more of it by the eaves")
+	var lies=func(sun):
+		var b=Batch.new()
+		var rng=RandomNumberGenerator.new()
+		rng.seed=3
+		R.slope(b,rng,Vector3(-4,5,4),Vector3(4,5,4),Vector3(4,7,0),Vector3(-4,7,0),sun,.5)
+		var sum=0.
+		for c in b.colors:sum+=c.r
+		return [sum/b.colors.size(),b]
+	test(lies.call(0.)[0]>lies.call(1.)[0]*1.15,"the shaded side keeps more snow than the sunny one")
+	var flat_=true
+	for v in lies.call(.5)[1].verts:flat_=flat_ and v.y<=7.001 and v.y>=4.9 and absf(v.x)<4.01
+	test(flat_,"without snow all of it lies on the tiles")
+	var rng=RandomNumberGenerator.new()
+	rng.seed=4
+	var good=true
+	var most=0
+	var kinds={}
+	for i in 24:
+		var s=B.hall(rng,["garage","barn"][i%2],12.,9.) if i<4 else (B.house(rng,B.STYLE.keys()[i%B.STYLE.size()],.5,10.,8.5) if i%3>0 else B.flats(rng,19.5,13.,3,.5,false,false))
+		var o=B.raise(s,Vector2(-80,538),.4*i,200.)
+		var n={}
+		var b=o.batch
+		var doors=load("res://world/plans.gd").outs(s).map(func(q):return Vector2(q.x,q.z).rotated(.4*i)+Vector2(-80,538))
+		for k in b.uv2s.size():
+			var u=b.uv2s[k].y
+			n[u]=n.get(u,0)+1
+			if u==R.SNOW and b.colors[k].b>.5 and b.colors[k].r>.1:
+				for d in doors:good=good and Vector2(b.verts[k].x,b.verts[k].z).distance_to(d)>.9
+		kinds[s.top]=true
+		most=maxi(most,n.get(R.SNOW,0)+n.get(R.ICE,0)+n.get(R.DROP,0))
+		good=good and n.get(R.SNOW,0)>30 and n.get(R.ICE,0)>0
+	print("Snow and ice of a house: at most ",most/3," triangles; roofs ",kinds.keys())
+	test(good and most/3<1300,"every roof can carry snow and ice, no bank lies before a door")
+	# A year of it.
+	var c=load("res://world/climate.gd").new()
+	var i=4
+	c.jump(4.5)
+	test(c.hang[i]==0. and c.shed[i]==0.,"no ice in summer")
+	var ice=0.
+	var slid=0.
+	var fresh=true
+	c.jump(14.)
+	var steps=0
+	while c.time<27.:
+		var before=c.shed[8]
+		var d=c.depth[8]
+		c.time+=1./24.
+		c.refresh()
+		c.settle(1.)
+		ice=maxf(ice,c.hang[8])
+		if d>4.:slid=maxf(slid,c.shed[8])
+		if c.depth[8]>d+1.5 and before>.3 and c.shed[8]>=before:fresh=false
+		steps+=1
+	c.jump(30.)
+	print("Longest ice of the winter ",snappedf(ice,.01),", most a snowy roof let go ",snappedf(slid,.01))
+	test(ice>.3 and slid>.3 and fresh and c.hang[4]==0.,"ice grows in winter, a thaw loosens the roofs, new snow covers them again")
 
 # Loads the game; then driving and the streets, or the weather and the lamps.
 # Trees, stones, rivers and cliffs.

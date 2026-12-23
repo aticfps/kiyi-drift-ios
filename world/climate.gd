@@ -38,6 +38,10 @@ var air:=20.
 var depth:=PackedFloat32Array()
 # Snow held by the crowns of trees, cm: it goes sooner than what lies on the ground.
 var crown:=PackedFloat32Array()
+# What a roof has let go of its snow since it last fell, 0..1, and how long the ice hangs
+# from the eaves, 0..1 (world/roofsnow.gd).
+var shed:=PackedFloat32Array()
+var hang:=PackedFloat32Array()
 const CROWN:=12.
 # Still water freezes where chill is above this.
 var ice:=999.
@@ -52,6 +56,8 @@ var parched:=0.
 func _init():
 	depth.resize(BANDS)
 	crown.resize(BANDS)
+	shed.resize(BANDS)
+	hang.resize(BANDS)
 	refresh()
 
 # --- Calendar ---------------------------------------------------------------------------
@@ -203,6 +209,17 @@ func settle(hours:float):
 		var c=crown[i]+.85*snow_rate()*share*hours*(1.-crown[i]/CROWN)
 		if c>0.:c=(c-(2.5*thaw_at(degrees)+.12*maxf(0.,sun)*(1.-cloud))*hours)*exp(-hours*(.03+.22*severe+.05*storm*(1.-share)))
 		crown[i]=clampf(c,0.,minf(CROWN,d*1.5))
+		roofs(i,degrees,share,hours)
+
+# Roofs: the sun and a mild hour loosen what lies there, new snow covers it again. Ice grows
+# when snow melts above and the air below it freezes: by the day's sun, and on from there.
+func roofs(i:int,degrees:float,share:float,hours:float):
+	var light=maxf(0.,sun)*(1.-cloud)
+	var soft=maxf(0.,degrees)*.028+.09*light*smoothstep(-5.,1.,degrees)
+	shed[i]=clampf(shed[i]+(soft-snow_rate()*share*.16)*hours,0.,1.) if depth[i]>.5 else 0.
+	var frost=smoothstep(1.,-2.,degrees)
+	var grow=(.012+.1*light*smoothstep(-14.,-3.,degrees))*frost*smoothstep(3.,9.,depth[i])*(1.-hang[i])
+	hang[i]=clampf(hang[i]+(grow-.045*maxf(0.,degrees-.3)-.0015)*hours,0.,1.)
 
 # What falls in an hour as snow, cm: a blizzard brings far more than a flurry.
 func snow_rate()->float:
@@ -232,6 +249,8 @@ func advance(dt:float):
 func jump(t:float):
 	depth.fill(0.)
 	crown.fill(0.)
+	shed.fill(0.)
+	hang.fill(0.)
 	owed=0.
 	# The snow that lies is that of the calendar.
 	var held=forced
