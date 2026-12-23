@@ -202,8 +202,9 @@ func living():
 	steps(240)
 	t.test(made==10 and s.undead.list.size()==10 and s.undead.chasing==0,"ten of the dead do not notice whom nobody sees")
 	c.rules.unseen=false
-	# How soon one of them looks his way is up to chance.
+	# They stand at the edge of what they can make out: he calls, and they come and see him.
 	for i in 12:
+		s.sound(s.here(),40.)
 		steps(300)
 		if s.undead.chasing>0:break
 	t.test(s.undead.chasing>0,"until he shows himself: %d after him"%s.undead.chasing)
