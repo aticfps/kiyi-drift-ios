@@ -9,7 +9,7 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 1910 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=places`, `PART=doors`, `PART=over`, `PART=worlds`, `PART=shelf`, `PART=flyover`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 1918 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=places`, `PART=doors`, `PART=over`, `PART=worlds`, `PART=shelf`, `PART=flyover`, `PART=streets`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
@@ -35,6 +35,19 @@ Oyuncunun 23 Aralık listesi. Sıra: araç fırlaması ve gölgeler (38), ormand
 ### Altıncı liste — görünmez binalar, sinyaller, yıldırım, hava sesleri (Güncelleme 48–51)
 
 Oyuncunun Build 20 videosuyla gelen "Ek Geliştirme Talepleri ve Tespit Edilen Hatalar" listesi. Oyuncu iş bitince main ve Build 21 için onay verdi ("İşin bitince maine alıp build al").
+
+### Güncelleme 60 — Gerçekçi sokaklar
+
+- **Sokak eşyası (`world/kerbside.gd`):** `along(chunk)` yol çizgilerinden sonra çağrılır. Kaldırımın yola bakan kenarına 21 tür (`THINGS`): duba, yangın musluğu, dağıtım kutusu, çöp sepeti, posta kutusu, telefon, park sayacı, saksı, bisikletlik, masa sandalye, bank, reklam direği, otomat, tabela, çöp yığını, bavul, market arabası, bebek arabası, dışarı atılmış eşya, palet, varil. Yola 12 tür (`ROAD`): yol çalışması, patlak boru, dubalar, yıkık lamba, fren izi, cam, kâğıt, yağ lekesi, moloz, dal, kayıp eşya, lastik.
+- **Mahalleye göre:** `quarter_of` çarşı, konut, sanayi ve eski mahalleyi ayırır; her birinin kendi olasılığı ve eşyası vardır. Küçük kasabada daha azdır.
+- **Trafik düzeni:** park çizgileri, durma çizgileri, şerit okları, on bir trafik levhası, sokak adları, çıkmaz sokakta bariyer ve "çıkmaz" levhası.
+- **Ara sokaklar:** çamaşır ipleri, kasalar, yığınlar; yeşil küplerin yerini gerçek otlar aldı (`world/lots.gd`).
+- **Geçiş kuralı:** her eşya yerini bir doluluk ızgarasından alır (`room_for`, `take_up`): kapı önü ve duvar içi boş kalır, kaldırımda ve yolda geçilecek yer bırakılır.
+- **Yeni aranacak yerler:** otomat ve alet sandığı (`life/loot.gd`). Bavul, sandık, otomat gibi küçük şeyler artık "GİR" demez (`Life.SMALL`).
+- **Zemin:** kent kaldırımı ve otoparkı çizilen araziyi izler (`City.lift`, `City.drawn`).
+- **Kayıt:** `Genesis.VERSION` 60 oldu.
+- **Süre (geliştirme makinesi, telefon değil):** kent parçası başına arka planda ortanca 10 ms, en çok 25 ms. Gölgeli köşe sayısı kent parçasında ortalama 22.800 → 28.358, en çok 46.458 → 49.836.
+- **Testler:** `tests/streets.gd`. **Denenmedi:** telefon.
 
 ### Güncelleme 59 — Çok katlı kavşaklar, rampalar, spiral ve dağ yolları
 

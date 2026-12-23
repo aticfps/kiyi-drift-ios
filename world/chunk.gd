@@ -34,6 +34,7 @@ const Building=preload("res://world/building.gd")
 const Breakage=preload("res://world/breakage.gd")
 const Meadow=preload("res://world/meadow.gd")
 const Decks=preload("res://world/decks.gd")
+const Kerbside=preload("res://world/kerbside.gd")
 const Flyover=preload("res://world/flyover.gd")
 const SIZE:=64.
 # Cells of 4 m where nothing wild may stand: what a survivor built there is older than the
@@ -59,6 +60,8 @@ var tops={}
 var levels={}
 var props=[]
 var forecourts=[]
+# What world/kerbside.gd set down: [kind, place, turn, half its size].
+var kerbside=[]
 var crops=[]
 # Centres of the building lots in this chunk that something stands on.
 var occupied=[]
@@ -114,6 +117,7 @@ func build(k:Vector2i)->Dictionary:
 	roadside()
 	Roads.bridges(self)
 	Roads.markings(self)
+	Kerbside.along(self)
 	Fleet.shore(self)
 	Rural.plant(self,Rural.field(self))
 	scatter()

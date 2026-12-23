@@ -59,14 +59,12 @@ static func build(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,kind:Strin
 			shed(b,Vector3(3.6,0,-3.8),rng)
 			fence(b,4.8,rng,wear)
 		"parking":
-			b.box(Vector3(0,.035,-.5),Vector3(10.,.07,8.),Color("4a4d4f"))
-			for k in 5:b.box(Vector3(-4.+k*2.6,.08,-1.5),Vector3(.1,.02,4.8),Color("d8d4c4")*(1.-wear*.5))
 			var count=rng.randi_range(1,4)
 			for k in count:
 				var x=-2.7+k*2.6
 				var car=b.verts.size()
 				Street.vehicle(b,rng,false,rich)
-				b.place(car,Vector3.ZERO,Basis(Vector3.UP,PI*.5+(PI if rng.randf()<.5 else 0.)),Vector3(x,0,-1.5))
+				b.place(car,Vector3.ZERO,Basis(Vector3.UP,PI*.5+(PI if rng.randf()<.5 else 0.)),Vector3(x,on_ground(chunk,p+Vector2(x,-1.5).rotated(yaw))-L.y(p)+.05,-1.5))
 				for z in [-3.,-1.5,0.]:solids.append(Vector3(x,z,.9))
 		"garages":
 			for k in 3:
@@ -96,14 +94,16 @@ static func build(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,kind:Strin
 			for k in 6:
 				var c=Vector3(rng.randf_range(-3.,3.),.3,rng.randf_range(-3.6,1.6))
 				b.box(c,Vector3(rng.randf_range(.4,1.2),rng.randf_range(.2,.6),rng.randf_range(.4,1.)),stone*.8,Basis(Vector3.UP,rng.randf()*TAU))
-			b.tag.x=Flora.LAWN
-			for k in 10:
-				var c=Vector3(rng.randf_range(-3.4,3.4),.35,rng.randf_range(-4.,2.))
-				b.box(c,Vector3(.5,.5+rng.randf()*.5,.5),Color("5d7a3c")*rng.randf_range(.8,1.1))
+			for k in 10:weeds(b,rng,Vector3(rng.randf_range(-3.4,3.4),.35,rng.randf_range(-4.,2.)),6)
 			trees.append(Vector2(rng.randf_range(-2.,2.),rng.randf_range(-3.,0.)))
 	b.tag=old
 	if b.verts.size()>start:
 		b.place(start,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
+	if kind=="parking":
+		b.tag=Vector2(5.,0.)
+		sheet(chunk,p,yaw,Rect2(-5.,-4.5,10.,8.),.075,Color("4a4d4f"))
+		for k in 5:sheet(chunk,p,yaw,Rect2(-4.05+k*2.6,-3.9,.1,4.8),.095,Color("d8d4c4")*(1.-wear*.5))
+		b.tag=old
 	chunk.take()
 	# Parked cars and broken walls are low.
 	var highs={"parking":{.9:1.4},"ruin":{.6:1.3}}.get(kind,{})
@@ -115,6 +115,22 @@ static func build(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,kind:Strin
 		if absf(L.road_at(q)[0])>7.:
 			Flora.broadleaf(b,rng,q,rng.randf_range(4.,6.5))
 			chunk.solids.append(Vector3(q.x,q.y,.3))
+
+static func on_ground(chunk,q:Vector2)->float:
+	return chunk.floor_at(q).y if Rect2(chunk.origin,Vector2.ONE*64.).grow(1.9).has_point(q) else L.y(q)
+
+# A thin layer on the ground that follows it.
+static func sheet(chunk,p:Vector2,yaw:float,r:Rect2,over:float,col:Color):
+	var n=Vector2i((r.size/1.4).ceil())
+	var y=[]
+	for j in n.y+1:
+		for i in n.x+1:
+			var q=p+(r.position+r.size*Vector2(i,j)/Vector2(n)).rotated(yaw)
+			y.append(Vector3(q.x,on_ground(chunk,q)+over,q.y))
+	for j in n.y:
+		for i in n.x:
+			var k=j*(n.x+1)+i
+			chunk.shadow.quad(y[k+n.x+1],y[k+n.x+2],y[k+1],y[k],col)
 
 static func low_of(highs:Dictionary,r:float)->float:
 	for k in highs:
@@ -687,7 +703,7 @@ static func alley(chunk,rng:RandomNumberGenerator,p:Vector2,yaw:float,wear:float
 	b.tag.x=Flora.LAWN
 	for k in 4:
 		var c=Vector3(rng.randf_range(-5.5,5.5),.15,(2.9 if rng.randf()<.5 else -2.9))
-		b.box(c,Vector3(.4,.3+wear*.3,.35),Color("5d7a3c")*rng.randf_range(.8,1.1))
+		weeds(b,rng,c*Vector3(1,0,1),4+int(wear*5.),.35)
 	b.tag=old
 	b.place(start,Vector3.ZERO,Basis(Vector3.UP,-yaw),L.xyz(p))
 	chunk.take()

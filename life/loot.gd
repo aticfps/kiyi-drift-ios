@@ -28,6 +28,9 @@ const RATIONS:={"beans":14,"tuna":9,"clean_water":13,"biscuits":8,"salt":5,"choc
 const ARMED:=["barracks","hq","bunker"]
 const PLACE:={
 	"car":["Araba",3.2,0,2,0.,CAR],
+	# Along the streets: world/kerbside.gd.
+	"vending":["Otomat",3.,1,4,.55,{"soda":14,"chocolate":9,"biscuits":9,"clean_water":8}],
+	"toolbox":["Alet sandığı",4.,1,3,.3,{"shovel":7,"hammer":7,"crowbar":6,"wrench":7,"gloves":9,"nail":8,"wire":5,"cord":5,"saw":3,"flashlight":4,"vest":3}],
 	"bin":["Çöp",2.2,0,2,0.,{"paper":10,"bottle":9,"rag":8,"tee":2,"apple":3,"bread":3}],
 	"boat":["Tekne",3.,0,3,0.,{"rag":8,"bottle":7,"raincoat":6,"rubber":5,"tuna":4,"blanket":3,"flashlight":3,"matches":4,"cord":6,"knife":3,"rod":5,"radio":6}],
 	"tent":["Çadır",3.,1,3,0.,{"blanket":10,"knife":5,"axe":3,"beans":7,"matches":6,"flashlight":5,"pack":2,"bandage":5,"sweater":4,"bottle":6,"pot":5,"cartridges":3,"rifle":1,"scope":1,"gun_oil":2}],

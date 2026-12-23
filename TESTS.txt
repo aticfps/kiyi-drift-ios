@@ -117,7 +117,7 @@ world  PASS villages by the line have a halt
 world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 11, "seat": 8, "rolling": 7 })
 world  PASS every car of a train can be searched (7)
 world  PASS and is solid
-world  PASS no piece of railway takes long to build (343 ms)
+world  PASS no piece of railway takes long to build (254 ms)
 world  PASS there is something to find in: engine
 world  PASS there is something to find in: coach
 world  PASS there is something to find in: wagon
@@ -1197,7 +1197,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 5282 ms
+map    PASS a sheet of coast is drawn the same twice, 13893 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1615,7 +1615,7 @@ creative PASS down to the last one
 creative PASS coupe comes ready to drive
 creative PASS pickup comes ready to drive
 creative PASS van comes ready to drive
-creative PASS or with parts missing: Akü yok
+creative PASS or with parts missing: Akü marşa yetmez
 creative PASS the one beside him
 creative PASS is mended and filled
 creative PASS he gets in
@@ -1637,7 +1637,7 @@ creative PASS Tavuk stands before him
 creative PASS Ayı stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 3 after him
+creative PASS until he shows himself: 4 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
@@ -1666,26 +1666,26 @@ creative PASS grass burns
 creative PASS field: KARABEL BOZKIRI, 0 m, found in 0 ms
 creative PASS camp: GÖKÇAY ORMANI, 2403 m, found in 0 ms
 creative PASS village: AYISU, 790 m, found in 0 ms
-creative PASS town: YEŞİLTEPE, 2025 m, found in 2 ms
-creative PASS big: ÇAMÖREN, 4628 m, found in 310 ms
+creative PASS town: YEŞİLTEPE, 2025 m, found in 0 ms
+creative PASS big: ÇAMÖREN, 4628 m, found in 225 ms
 creative PASS city: YILDIZŞEHİR, 6605 m, found in 3 ms
 creative PASS road: KARABEL ORMANI, 324 m, found in 0 ms
-creative PASS bridge: AYISU SAHİLİ, 420 m, found in 0 ms
+creative PASS bridge: AYISU SAHİLİ, 420 m, found in 1 ms
 creative PASS river: KARABEL OVASI, 225 m, found in 1 ms
-creative PASS lake: AYISU OVASI, 405 m, found in 0 ms
+creative PASS lake: AYISU OVASI, 405 m, found in 1 ms
 creative PASS kıyı: KARABEL SAHİLİ, 280 m, found in 6 ms
 creative PASS orman: KARABEL ORMANI, 210 m, found in 1 ms
-creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 18 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 196 ms
-creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 15 ms
-creative PASS bozkır: KARABEL BOZKIRI, 210 m, found in 0 ms
+creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 15 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 143 ms
+creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 16 ms
+creative PASS bozkır: KARABEL BOZKIRI, 210 m, found in 1 ms
 creative PASS ova: KARABEL OVASI, 210 m, found in 1 ms
-creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 25184 ms
+creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 34950 ms
 creative PASS port: YILDIZŞEHİR BOZKIRI, 4750 m, found in 0 ms
 creative PASS base: CEVİZYAKA BOZKIRI, 13225 m, found in 0 ms
 creative PASS bunker: GÖLYAYLA OVASI, 1593 m, found in 0 ms
 creative PASS mill: KARABEL OVASI, 566 m, found in 0 ms
-creative PASS tower: KARABEL OVASI, 415 m, found in 3 ms
+creative PASS tower: KARABEL OVASI, 415 m, found in 0 ms
 creative PASS pier: GÖLYAYLA SAHİLİ, 1184 m, found in 0 ms
 creative PASS stadium: YILDIZŞEHİR, 5879 m, found in 0 ms
 creative PASS zoo: YILDIZŞEHİR, 7403 m, found in 0 ms
@@ -1820,7 +1820,7 @@ doors  PASS steps are forgotten with their land
 over   PASS five ways over, never through it and never adrift: []
 over   PASS what is higher than he can reach stops him, a kerb he does not notice
 over   PASS the higher the longer
-over   PASS over 65 real ones and standing free behind them: { "sandbags": 5, "block": 5, "hedge": 5, "seat": 5, "bin": 5, "rail": 5, "log": 5, "stone": 5, "crate": 5, "bag": 5, "picket": 5, "wire": 5, "railing": 5 }, not { "sandbags": 2, "bin Arkasında yer yok": 14, "frame": 79, "bin": 6, "shelter": 14, "rail Arkasında yer yok": 2, "drum": 20, "log Arkasında yer yok": 2, "stall": 16, "bag Arkasında yer yok": 4, "shed": 15, "wire Arkasında yer yok": 1, "post": 33, "railing": 1 } []
+over   PASS over 75 real ones and standing free behind them: { "sandbags": 5, "block": 5, "hedge": 5, "seat": 5, "crate": 5, "bag": 5, "bin": 5, "rail": 5, "log": 5, "barrier": 5, "trunk": 5, "stone": 5, "picket": 5, "wire": 5, "railing": 5 }, not { "sandbags": 2, "bin Arkasında yer yok": 15, "frame": 170, "bin": 6, "post": 384, "stone Arkasında yer yok": 3, "stall": 22, "crate": 1, "shelter": 34, "rail Arkasında yer yok": 2, "drum": 65, "light": 41, "log Arkasında yer yok": 2, "shed": 15, "wire Arkasında yer yok": 1, "railing": 1 } []
 over   PASS nobody climbs a lamp post or a bus shelter
 over   PASS running he goes over a fence by himself, walking he stops, and the button takes him over: [2.23, 1.11, 2.17]
 over   PASS rested and whole he climbs two metres
@@ -1875,7 +1875,7 @@ shelf  PASS and back again
 shelf  PASS the ground under a base is remembered
 shelf  PASS in the same version nothing is touched
 shelf  PASS a save from an older generator opens
-shelf  PASS his walls stand on the ground as it is now (-0.46 to 0.61 m)
+shelf  PASS his walls stand on the ground as it is now (-0.10 to 0.11 m)
 shelf  PASS no house and no tree has come into it
 shelf  PASS nobody wakes in a wall
 shelf  PASS from now on it is a save of this version
@@ -1908,3 +1908,11 @@ flyover PASS a car starts from where it was left on the bridge
 flyover PASS and is kept there
 flyover PASS while another could stand below
 flyover PASS when he comes back it stands on the bridge again
+streets PASS the streets of a city are full of what people left: 354 things of 35 kinds in 26 chunks
+streets PASS no door is blocked by them 
+streets PASS and none stands in a wall 
+streets PASS and a car always finds a way past: 5.4 m at the narrowest of 20 places 
+streets PASS and the same street has the same things every time
+streets PASS towns have their share: { 1: 0, 2: 37, 3: 65 } things in { 1: 0, 2: 3, 3: 3 } of them
+streets PASS and they cost a chunk little: 11 ms at most in the background
+streets PASS a machine or a case can be searched, but nobody climbs into it

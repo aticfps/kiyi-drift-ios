@@ -1040,14 +1040,15 @@ static func paving(chunk,p:Vector2,yaw:float,seed:int,size:=Vector2(13.6,13.6)):
 	var old=b.tag
 	b.tag=Vector2(5.,.1)
 	var n=Vector2i(maxi(2,roundi(size.x/1.94)),maxi(2,roundi(size.y/1.94)))
-	var y=PackedFloat32Array()
+	var y=[]
 	for j in n.y+1:
-		for i in n.x+1:y.append(L.y(p+((Vector2(i,j)/Vector2(n)-Vector2(.5,.5))*size).rotated(yaw))+.1)
+		for i in n.x+1:
+			var q=p+((Vector2(i,j)/Vector2(n)-Vector2(.5,.5))*size).rotated(yaw)
+			y.append(Vector3(q.x,drawn(chunk,q)+.1,q.y))
+	lift(chunk,y,n,.05)
 	for j in n.y:
 		for i in n.x:
-			var c=[Vector2i(i,j+1),Vector2i(i+1,j+1),Vector2i(i+1,j),Vector2i(i,j)].map(func(k):
-				var q=p+((Vector2(k)/Vector2(n)-Vector2(.5,.5))*size).rotated(yaw)
-				return Vector3(q.x,y[k.y*(n.x+1)+k.x],q.y))
+			var c=[Vector2i(i,j+1),Vector2i(i+1,j+1),Vector2i(i+1,j),Vector2i(i,j)].map(func(k):return y[k.y*(n.x+1)+k.x])
 			# One colour for all slabs: two that are nearly alike fall on different entries of the palette.
 			b.quad(c[0],c[1],c[2],c[3],Color("8d8371"))
 			var middle=(c[0]+c[2])*.5
@@ -1056,17 +1057,33 @@ static func paving(chunk,p:Vector2,yaw:float,seed:int,size:=Vector2(13.6,13.6)):
 			if L.hash2(i*7+j,seed&1023,77)<.96:b.quad(c[0],c[1],c[2],c[3],Color("b9ac92"))
 	b.tag=old
 
+# The ground as it is drawn, two metres from vertex to vertex.
+static func drawn(chunk,q:Vector2)->float:
+	return chunk.floor_at(q).y if Rect2(chunk.origin,Vector2.ONE*64.).grow(1.9).has_point(q) else L.y(q)
+
+# Raise a net of points where the ground would come through between them.
+static func lift(chunk,y:Array,n:Vector2i,over:float):
+	for j in n.y:
+		for i in n.x:
+			var at=[j*(n.x+1)+i,j*(n.x+1)+i+1,(j+1)*(n.x+1)+i,(j+1)*(n.x+1)+i+1]
+			var short=0.
+			for f in [Vector2(.5,.5),Vector2(.5,0.),Vector2(0.,.5),Vector2(.25,.25),Vector2(.75,.75),Vector2(.25,.75),Vector2(.75,.25)]:
+				var c=y[at[0]].lerp(y[at[1]],f.x).lerp(y[at[2]].lerp(y[at[3]],f.x),f.y)
+				short=maxf(short,drawn(chunk,Vector2(c.x,c.z))+over-c.y)
+			if short>0.:for k in at:y[k].y+=short
+
 # Asphalt or trodden gravel under a yard full of cars or stores.
 static func tar(chunk,p:Vector2,yaw:float,size:Vector2,kind:String):
 	var b=chunk.flat
 	var old=b.tag
 	b.tag=Vector2(5.,.1)
 	var n=Vector2i((size/3.1).ceil())
-	var y=PackedVector3Array()
+	var y=[]
 	for j in n.y+1:
 		for i in n.x+1:
 			var q=p+((Vector2(i,j)/Vector2(n)-Vector2(.5,.5))*size).rotated(yaw)
-			y.append(Vector3(q.x,L.y(q)+.045,q.y))
+			y.append(Vector3(q.x,drawn(chunk,q)+.045,q.y))
+	lift(chunk,y,n,.03)
 	var base=Color({"tar":"55565a","slab":"a89c84"}.get(kind,"8d8371"))
 	for j in n.y:
 		for i in n.x:
@@ -1084,8 +1101,8 @@ static func tar(chunk,p:Vector2,yaw:float,size:Vector2,kind:String):
 					var v=Vector2.from_angle(turn-m*TAU/7.)*(.55+.75*L.hash2(roundi(y[k].x)+m*7,roundi(y[k].z)-m*3,613+ring))*(1.-.45*ring)
 					v.x*=1.25
 					var q=Vector2(mid.x,mid.z)+v
-					rim.append(Vector3(q.x,L.y(q)+.065+.018*ring,q.y))
-				for m in 7:b.tri(rim[m],rim[(m+1)%7],Vector3(mid.x,mid.y+.02+.018*ring,mid.z),(Color("6b7a45") if ring==1 else Color("756a55")))
+					rim.append(Vector3(q.x,maxf(drawn(chunk,q)+.065,mid.y+.03)+.018*ring,q.y))
+				for m in 7:b.tri(rim[m],rim[(m+1)%7],Vector3(mid.x,mid.y+.03+.018*ring,mid.z),(Color("6b7a45") if ring==1 else Color("756a55")))
 	b.tag=old
 
 static func covered(chunk,p:Vector2,room:float)->bool:

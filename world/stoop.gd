@@ -98,9 +98,11 @@ static func solids(s:Dictionary)->Array:
 
 # Whether something half as wide as this stands clear of the ways to its doors.
 static func clear(s:Dictionary,p:Vector2,half:float,deep:=-1.,room:=.75)->bool:
+	# A clock tower has no plan of its own.
+	if not s.has("stoops"):return true
 	if deep<0.:deep=half
 	var q=(p-s.p).rotated(-s.yaw)
-	for st in s.get("stoops",[]):
+	for st in s.stoops:
 		if absf(q.x-st.x)<st.w*.5+half-.1 and q.y<st.z+st.long+deep+room and q.y>st.z-deep:return false
 	return true
 

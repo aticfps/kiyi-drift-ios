@@ -755,6 +755,8 @@ func around()->Dictionary:
 	return e
 
 # Shelter, how little it follows the weather, how good a bed it is.
+# Searched from outside; nobody fits into them.
+const SMALL:=["bin","boat","luggage","army_box","vending","toolbox"]
 const ROOM:={"house":[1.,.75,.9],"car":[.92,.2,.4],"van":[.94,.3,.72],"tent":[.8,.15,.5]}
 
 func bed()->float:
@@ -1040,7 +1042,7 @@ func find_offers()->Array:
 			else:out.append(offer("search","ARA",kind[0],place))
 		else:
 			if not state.things.is_empty():out.append(offer("look","BAK",kind[0],state.things))
-			if place[0]!="bin" and place[0]!="boat":out.append(offer("in","GİR",kind[0],place))
+			if place[0] not in SMALL:out.append(offer("in","GİR",kind[0],place))
 		if place[0]=="car":out.append(offer("bonnet","KAPUT","Parça sök",cars.wreck_of(place)))
 		if place[0] in ["station","tank_car"] and cars.can_pump():out.append(offer("mechanic","YAKIT ÇEK","Yer altı deposu" if place[0]=="station" else "Vagonun tankı",{"act":"off","part":"tank","place":place}))
 	out.append_array(water_offers(p))
