@@ -216,6 +216,11 @@ func thing(id:String,n:=1)->Dictionary:
 	if d.has("empties"):out.full=1.
 	if Fight.GUN.has(id):out.load=Fight.GUN[id].holds
 	match id:
+		"hen":return life.stock.under_arm(life.stock.alive({"kind":Beasts.HEN,"male":false,"p":life.here(),"yaw":0.,"tone":life.dice.randf()}))
+		"book":out=Skills.book(life.dice)
+		"magazine":out=Skills.Gadgets.paper(life.dice.randi()%Skills.Gadgets.ISSUES.size())
+		"letter":out=Story.letter(life.dice.randi()%Story.LETTERS.size())
+		"seeds":out=Farm.packet(life.dice)
 		"generator":out.merge({"wear":1.,"petrol":5.})
 		"radio","field_radio","nvg","heatgog","power_drill","grinder":out.charge=1.
 		"chainsaw":out.petrol=life.tools.TANK

@@ -221,7 +221,8 @@ func pack()->Dictionary:
 
 func unpack(from:Dictionary):
 	clear()
-	for p in from.get("pieces",[]):pieces[p.at]=p.duplicate()
+	for p in from.get("pieces",[]):
+		if KIND.has(p.kind):pieces[p.at]=p.duplicate()
 	heat=from.get("heat",{}).duplicate(true)
 	cosy=from.get("cosy",{}).duplicate()
 	for k in pieces:touch(k)
@@ -368,6 +369,8 @@ func ground_for(k:Vector3i,kind:String)->String:
 	return ""
 
 func put():
+	# The button may still be there from the moment before.
+	if placing=="":return
 	aim_at()
 	if not fine:
 		life.say(why_not(spot,placing))

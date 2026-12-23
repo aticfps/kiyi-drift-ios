@@ -7,7 +7,7 @@ extends RefCounted
 # hours are game hours, after what the same work takes in life.
 const ALL:={
 	# --- Material ---
-	"tow_rope":{"head":"ALET","text":"Çekme halatı ör","from":[["cord",12]],"hours":.8,"note":"Bozuk arabayı çalışana bağlar, eve çekersin"},
+	"tow_rope":{"head":"ALET","text":"Çekme halatı ör","from":[["cord",20]],"hours":.8,"note":"Bozuk arabayı çalışana bağlar, eve çekersin"},
 	"cord":{"head":"MALZEME","text":"Ot ipi bük","from":[["grass",3]],"hours":.2,"note":"Bağlamak için: balta, ateş çubuğu, barınak"},
 	"cord_nettle":{"head":"MALZEME","text":"Isırgandan ip bük","gives":"cord","n":2,"from":[["nettle",3]],"hours":.3,"note":"Isırgan lifi ottan sağlamdır, iki ip çıkar"},
 	"thread":{"head":"MALZEME","text":"Isırgandan iplik eğir","n":4,"from":[["nettle",2]],"hours":.4,"note":"Dikiş için ince iplik"},
@@ -136,7 +136,7 @@ const ALL:={
 	"fix_generator":{"head":"ELEKTRİK","bench":true,"text":"Jeneratörü onar","gives":"generator","from":[["chip",2],["wire",2],["oil",1],["dead_generator",1]],"tool":["solder","wrench"],"hours":2.6,"fails":[.15,"Regülatör yandı, bir parça daha gerek"],"extra":{"wear":.55,"petrol":0.},"note":"Sargısı yenilenir, motoru yağlanır"},
 	"radio_built":{"head":"ELEKTRİK","bench":true,"text":"El telsizi yap","gives":"radio","from":[["circuit",1],["chip",3],["solder",2],["wire",1]],"tool":["solder"],"hours":2.4,"fails":[.15,"Devre yandı, baştan başla"],"extra":{"charge":.2},"note":"Kendi devrenden bir alıcı"},
 	"solar_panel":{"head":"ELEKTRİK","bench":true,"text":"Güneş paneli yap","gives":"solar","from":[["circuit",1],["cell",6],["solder",2],["wire",2],["plank",2]],"tool":["solder"],"hours":3.,"note":"Sessiz elektrik: gündüz üretir, akü takılırsa gece de yeter"},
-	"generator_built":{"head":"ELEKTRİK","bench":true,"text":"Jeneratör kur","gives":"generator","from":[["circuit",2],["scrap",12],["wire",4],["belt",1],["oil",1]],"tool":["solder","wrench"],"hours":7.,"extra":{"wear":.8,"petrol":0.},"note":"Hurdadan motor ve sargı: elektronik ustalığının son adımı"}}
+	"generator_built":{"head":"ELEKTRİK","bench":true,"text":"Jeneratör kur","gives":"generator","from":[["circuit",2],["scrap",30],["wire",4],["belt",1],["oil",1]],"tool":["solder","wrench"],"hours":7.,"extra":{"wear":.8,"petrol":0.},"note":"Hurdadan motor ve sargı: elektronik ustalığının son adımı"}}
 
 # From which step on a thing can be made; what is not here anybody can do. The first ones of
 # each step are named when it is reached.

@@ -28,11 +28,39 @@ func _init(to):
 
 func run(tree:SceneTree):
 	reach()
+	matter()
 	wounds()
 	clay()
 	await played(tree)
 
 # --- Tables -----------------------------------------------------------------------------
+
+# Nothing is made of nothing, and everything there is can be got somewhere.
+func matter():
+	var empty=[]
+	# What each thing costs at the least. Where makings can be turned round and round for a
+	# gain, that cost runs away to nothing.
+	var cost={}
+	for id in Items.DEF:cost[id]=1.
+	for pass_ in 80:
+		for id in Recipes.ALL:
+			var r=Recipes.ALL[id]
+			if pass_==0 and r.from.is_empty() and not r.has("turns"):empty.append(id)
+			var into=1. if r.has("turns") else 0.
+			for q in r.from:into+=q[1]*(1. if q[0]=="water" else Builds.EITHER.get(q[0],[q[0]]).map(func(i):return cost[i]).min())
+			var out=Recipes.gives(id)
+			cost[out]=minf(cost[out],into/r.get("n",1))
+	var runs=cost.keys().filter(func(id):return cost[id]<.002)
+	t.test(empty.is_empty(),"every recipe takes something: %s"%[empty])
+	t.test(runs.is_empty(),"nothing can be made round and round for a gain: %s"%[runs])
+	var made={}
+	for id in Recipes.ALL:made[Recipes.gives(id)]=true
+	var text=""
+	for d in ["life","world","drive"]:
+		for f in DirAccess.get_files_at("res://"+d):
+			if f.ends_with(".gd") and not f in ["items.gd","recipes.gd","screen.gd","cards.gd","creative.gd","palette.gd"]:text+=FileAccess.get_file_as_string("res://%s/%s"%[d,f])
+	var none=Items.DEF.keys().filter(func(id):return not made.has(id) and not '"%s"'%id in text)
+	t.test(none.is_empty(),"everything can be got somewhere: %s"%[none])
 
 # From what the wild alone gives, how far do the recipes lead?
 func reach():

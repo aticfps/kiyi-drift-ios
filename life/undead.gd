@@ -113,6 +113,7 @@ func cool():
 
 func clear():
 	finish_tasks()
+	shores.clear()
 	list=[]
 	bodies=[]
 	shift={}
@@ -431,6 +432,18 @@ func stop(o:Vector3):
 			if stops.has(c):stops[c].append(o)
 			else:stops[c]=[o]
 
+# How far the water is from the middle of the 4 m square, asked once: only on its shore does
+# every step have to be looked at.
+var shores:={}
+func inland(p:Vector2)->float:
+	var c=Vector2i((p*.25).floor())
+	var had=shores.get(c)
+	if had!=null:return had
+	if shores.size()>3000:shores.clear()
+	had=L.dist((Vector2(c)+Vector2(.5,.5))*4.)
+	shores[c]=had
+	return had
+
 func blocked(z:Dictionary,p:Vector2)->bool:
 	var house=life.house
 	if z.floor>=0:return house.hits_on(z.floor,p,.2)
@@ -439,7 +452,7 @@ func blocked(z:Dictionary,p:Vector2)->bool:
 	var deck=Flyover.top(p,feet+Flyover.STEP_UP)>-INF
 	for o in stops.get(Vector2i((p*.5).floor()),[]):
 		if p.distance_squared_to(Vector2(o.x,o.y))<(o.z+.24)*(o.z+.24) and not Flyover.misses(o,game.scene.levels,feet,1.7,deck):return true
-	if deck:return false
+	if deck or inland(p)>4.:return false
 	var out=L.drive_dist(p)
 	# After somebody they walk on along the bottom; the others keep to the shallows.
 	return out<-7. and (z.get("heat",0.)<=0. and out<L.drive_dist(z.p) or out<-DEEP)
@@ -977,6 +990,7 @@ func feed(z:Dictionary,dt:float)->bool:
 
 # How deep in water it stands; on ice not at all.
 func wet(z:Dictionary)->float:
+	if inland(z.p)>14.:return 0.
 	if z.floor>=0 or Flyover.top(z.p,z.y+Flyover.STEP_UP)>-INF:return 0.
 	var deep=life.depth_at(z.p)
 	return 0. if deep>0. and life.frozen(z.p) else deep

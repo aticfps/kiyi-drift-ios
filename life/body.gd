@@ -24,6 +24,8 @@ var skin:=0.
 # Litres and kilocalories short, and what is left of the body's own store.
 var water:=.1
 var food:=200.
+# More than this he cannot eat ahead.
+const SATED:=-150.
 var reserve:=1.
 # What a week of meals adds up to, 1 full: protein mends and makes strong, vitamins keep
 # illness away. kilo: what he weighs; it follows how well he eats, slowly.
@@ -428,7 +430,7 @@ func grip()->float:
 func eat(item:Dictionary,today:float,cooked:=false)->Array:
 	var d=Items.DEF[item.id]
 	var events=[]
-	food=maxf(-150.,food-d.get("kcal",0.)*item.get("size",1.))
+	food=maxf(SATED,food-d.get("kcal",0.)*item.get("size",1.))
 	nourish(item,item.get("size",1.) if not item.has("prot") else 1.)
 	water=maxf(-.4,water-d.get("litres",0.)*item.get("size",1.))
 	var risk=d.get("risk",0.)

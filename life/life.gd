@@ -1933,7 +1933,8 @@ func sip(item:Dictionary):
 	if d.get("risk",0.)>0. and dice.randf()<d.risk*litres or Items.rot(item,time)==2 and dice.randf()<.6*litres:body.gut.append([dice.randf_range(1.5,4.),dice.randf_range(.3,.5)])
 	mind.sipped(item,litres)
 	body.water-=litres
-	body.food-=d.get("kcal",0.)*litres
+	# Milk fills like food does: nobody drinks a week's meals in advance.
+	body.food=maxf(minf(body.food,body.SATED),body.food-d.get("kcal",0.)*litres)
 	body.nourish(item,litres)
 	if d.has("cure"):body.cures[d.cure[0]]=maxf(body.cures[d.cure[0]],d.cure[1]*clampf(litres/.35,.3,1.))
 	if d.has("hot") and time-item.get("born",-9.)<.09:

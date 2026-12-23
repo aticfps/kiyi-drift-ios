@@ -61,6 +61,7 @@ func run(tree:SceneTree):
 	await tree.process_frame
 	apart()
 	listed()
+	handled()
 	panel()
 	if OS.get_environment("SHORT")=="":await places(tree)
 	await later(tree)
@@ -210,6 +211,37 @@ func listed():
 	t.test(want.all(func(k):return not ":" in k or Finder.NAMES.has(k.get_slice(":",1))),"in Turkish")
 	h.palette.close_box()
 	g.on_action("play")
+
+# Every button of every thing, pressed and carried through: nothing may break on the way.
+func handled():
+	c.go_to(Creative.field())
+	var n=0
+	var dead=[]
+	for q in c.stock():
+		s.bag.clear()
+		c.give(q[0],1)
+		var item=s.bag[-1]
+		for u in h.life_screen.uses(item):
+			if not s.bag.any(func(i):return is_same(i,item)):
+				s.bag.clear()
+				s.bag.append(q[0].duplicate(true))
+				item=s.bag[-1]
+			if u.size()<3 or u[1]=="":dead.append([q[0].id,u])
+			var heard=t.ear.heard.size()
+			s.start(u[1],u[2] if not u[2] is Dictionary else item,u[0])
+			for k in 2:
+				if not s.doing.is_empty():s.doing.left=.01
+				g._physics_process(1./60.)
+			s.stop()
+			if t.ear.heard.size()>heard:dead.append([q[0].id,u[1]])
+			n+=1
+			s.body.asleep=false
+		if s.stock.list.size()>4:s.stock.clear()
+		h.life_screen.close()
+		if h.mode!="foot":g.on_action("play")
+	s.bag.clear()
+	s.builds.pieces.clear()
+	t.test(n>500 and dead.is_empty(),"all %d uses of things work: %s"%[n,dead])
 
 func panel():
 	page("world")

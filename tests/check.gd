@@ -10,6 +10,18 @@ const Meadow=preload("res://world/meadow.gd")
 const Roads=preload("res://world/roads.gd")
 const Climate=preload("res://world/climate.gd")
 var faults:=0
+# Every error of a script or of the engine, on whatever thread, is a failure of the part.
+class Ear extends Logger:
+	var heard:=[]
+	var lock:=Mutex.new()
+	func _log_error(function:String,file:String,line:int,code:String,rationale:String,_editor:bool,type:int,traces:Array):
+		if type==ERROR_TYPE_WARNING:return
+		lock.lock()
+		var at="%s:%d %s"%[file.get_file(),line,function]
+		if not traces.is_empty() and traces[0].get_frame_count()>0:at="%s:%d %s"%[traces[0].get_frame_file(0).get_file(),traces[0].get_frame_line(0),traces[0].get_frame_function(0)]
+		heard.append("%s (%s)"%[rationale if rationale!="" else code,at])
+		lock.unlock()
+var ear:=Ear.new()
 var dt:=1./120.
 func test(ok:bool,label:String):
 	print("PASS " if ok else "FAIL ",label)
@@ -35,6 +47,7 @@ func drag(h,id:int,p:Vector2):
 	h._input(e)
 
 func _initialize():
+	OS.add_logger(ear)
 	run.call_deferred()
 
 # --- Places ---------------------------------------------------------------------------
@@ -104,12 +117,13 @@ func run():
 	if part=="" or "places" in parts:landmark_tests()
 	if part=="" or "game" in parts:await game_part(true,false)
 	if part=="" or "sky" in parts:await game_part(false,true)
-	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf","flyover","streets","army","tools","stead","haven","skies","bodies","homes","free"]:
+	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf","flyover","streets","army","tools","stead","haven","skies","bodies","homes","free","soak"]:
 		if part!="" and not name in parts:continue
 		# A script that does not load would leave the run hanging.
 		var set=load("res://tests/%s.gd"%name)
 		if set!=null and set.can_instantiate():await set.new(self).run(self)
 		else:test(false,"tests/%s.gd loads"%name)
+	test(ear.heard.is_empty(),"no script and nothing in the engine complained: %d %s"%[ear.heard.size(),ear.heard.slice(0,4)])
 	print("FAILURES=",faults)
 	quit(1 if faults>0 else 0)
 

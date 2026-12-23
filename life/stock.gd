@@ -536,15 +536,20 @@ func grab(got:Array):
 			life.say("Kaçtı! Yem atarsan yaklaşır",5.)
 			return
 	var b=tame(a) if got[0]!=null else a
-	var item={"id":"hen","n":1,"name":name_of(b),"since":snappedf(life.time,.001),"bird":{}}
-	for k in KEEP:item.bird[k]=b[k]
-	item.bird.led=false
+	var item=under_arm(b)
 	if not life.gain(item):return
 	if got[0]!=null:herd_off(got)
 	else:list.erase(a)
 	game.fx.play_sound("cluck",.5,1.1)
 	life.skills.practise("farm",.3)
 	life.say("%s kucağında. Çitli bir yerde SAL"%name_of(b),6.)
+
+# A hen as a thing to carry.
+func under_arm(b:Dictionary)->Dictionary:
+	var item={"id":"hen","n":1,"name":name_of(b),"since":snappedf(life.time,.001),"bird":{}}
+	for k in KEEP:item.bird[k]=b[k]
+	item.bird.led=false
+	return item
 
 func release(item:Dictionary):
 	if not life.home.is_empty() or life.house.inside:

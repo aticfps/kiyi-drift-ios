@@ -111,14 +111,18 @@ func reset():
 var bang:=false
 func play_sound(key:String,gain:float,rate:=1.):
 	if key.begins_with("report") and key!="report_soft" and gain>.2:bang=true
-	if DisplayServer.get_name()=="headless":return
+	var sound=BANK.get(key)
+	if sound==null:sound=Tread.bank().get(key)
+	# Heard of in the checks, where nothing is played; on the phone it is only silent.
+	if sound==null:push_error("no such sound: "+key)
+	if sound==null or DisplayServer.get_name()=="headless":return
 	var free_voice=voices[0]
 	for voice in voices:
 		if not voice.playing:
 			free_voice=voice
 			break
 		if voice.volume_db<free_voice.volume_db:free_voice=voice
-	free_voice.stream=BANK[key] if BANK.has(key) else Tread.bank()[key]
+	free_voice.stream=sound
 	free_voice.volume_db=linear_to_db(gain)
 	free_voice.pitch_scale=rate*randf_range(.966,1.034)
 	free_voice.play()

@@ -118,15 +118,25 @@ func things():
 func voices():
 	var bank=load("res://drive/effects.gd").BANK
 	var feet=load("res://drive/tread.gd").bank()
-	var find_=RegEx.create_from_string("fx\\.(play_sound|layer)\\(\"([a-z_0-9]+)\"")
+	var find_=RegEx.create_from_string("fx\\.(play_sound|layer)\\(")
+	# Any word in the first argument that is no key of a table and nothing compared with.
+	var word=RegEx.create_from_string("(==|!=|in \\[[^\\]]*|get\\()?\"([a-z_0-9]+)\"(:)?")
 	var bad=[]
 	var n=0
 	for dir in ["res://","res://drive","res://life","res://world"]:
 		for f in DirAccess.get_files_at(dir):
 			if not f.ends_with(".gd"):continue
-			for m in find_.search_all(FileAccess.get_file_as_string(dir.path_join(f))):
-				n+=1
-				if not bank.has(m.get_string(2)) and not feet.has(m.get_string(2)):bad.append(f+":"+m.get_string(2))
+			var text=FileAccess.get_file_as_string(dir.path_join(f))
+			for m in find_.search_all(text):
+				var end=m.get_end()
+				var deep=0
+				while end<text.length() and (deep>0 or not text[end] in [",",")"]):
+					deep+=int(text[end] in ["(","[","{"])-int(text[end] in [")","]","}"])
+					end+=1
+				for w in word.search_all(text.substr(m.get_end(),end-m.get_end())):
+					if w.get_string(1)!="" or w.get_string(3)!="":continue
+					n+=1
+					if not bank.has(w.get_string(2)) and not feet.has(w.get_string(2)):bad.append(f+":"+w.get_string(2))
 	t.test(n>120 and bad.is_empty(),"every sound that is asked for exists (%d): %s"%[n,bad])
 
 # How many of a thing so many searched places hold.

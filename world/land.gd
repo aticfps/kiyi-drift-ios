@@ -81,7 +81,7 @@ static func sow(code:int):
 	forget()
 
 static func forget():
-	for known in [nodes,buckets,built,edges_done,edge_cache,cities,places,pads,trunk_cache,straights,climbs,arm_cache,banks,runs]:known.clear()
+	for known in [nodes,buckets,built,edges_done,edge_cache,cities,places,pads,trunk_cache,straights,climbs,arm_cache,banks,runs,asked,stood]:known.clear()
 
 static func _noise(k:int,f:float,octaves:int,ridged:=false,gain:=.5)->FastNoiseLite:
 	var n=FastNoiseLite.new()
@@ -1310,6 +1310,23 @@ static func segments_near(p:Vector2)->Array:
 # their own, and the ground without them is shaped by the others].
 # Distance is 999 when no road is within reach.
 static func road_at(p:Vector2)->PackedFloat32Array:
+	# Within one frame the same few places are asked for again and again: where he stands,
+	# where the car is, where a lamp hangs. Only the main thread remembers; nobody writes into
+	# what is handed out.
+	if OS.get_thread_caller_id()!=MAIN:return seek_road(p)
+	var had=asked.get(p)
+	if had!=null:return had
+	if asked.size()>=ASKED:asked.clear()
+	had=seek_road(p)
+	asked[p]=had
+	return had
+
+static var MAIN:=OS.get_main_thread_id()
+const ASKED:=400
+static var asked:={}
+static var stood:={}
+
+static func seek_road(p:Vector2)->PackedFloat32Array:
 	# This is the busiest query in the game: the winner is only written out at the end.
 	var best_d=999.
 	var main_d=999.
@@ -1519,6 +1536,15 @@ static func chill_at(p:Vector2,h:float,d:float)->float:
 
 # Callers that need several answers about one point pass its road_at() along.
 static func y(p:Vector2,road:=PackedFloat32Array())->float:
+	if not road.is_empty() or OS.get_thread_caller_id()!=MAIN:return height(p,road)
+	var had=stood.get(p)
+	if had!=null:return had
+	if stood.size()>=ASKED:stood.clear()
+	had=height(p,road)
+	stood[p]=had
+	return had
+
+static func height(p:Vector2,road:PackedFloat32Array)->float:
 	var f=natural(p)
 	var h=settlement_pad(p,f[0],f[1])
 	if road.is_empty():road=road_at(p)
