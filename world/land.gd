@@ -642,12 +642,12 @@ static func gate(n:Dictionary,to:Vector2)->Array:
 	var way=(to-n.p).rotated(-n.angle).angle()
 	var best=[Vector2.INF,Vector2.ZERO]
 	var least=1.1
-	for g in Cityplan.gates():
+	for g in Cityplan.gates(n):
 		var turn=absf(angle_difference(g[0].angle(),way))
 		if turn>=least:continue
 		# The avenue behind it has to be there.
 		var dry=true
-		for k in 14:dry=dry and wet(n.p+(g[0]+g[1]*22.*k).rotated(n.angle))>=8.
+		for k in 14:dry=dry and wet(Cityplan.behind(n,g,k))>=8.
 		if dry:
 			least=turn
 			best=[n.p+g[0].rotated(n.angle),-g[1].rotated(n.angle)]
@@ -959,22 +959,25 @@ static func street(out:Array,town:Dictionary,start:Vector2,end:Vector2,kind:int,
 
 # A long city street, in as many parts as water and steep ground leave of it.
 static func lay(out:Array,town:Dictionary,s:Array):
-	var length=s[0].distance_to(s[1])
-	var n=ceili(length/22.)
+	var n=ceili(s[0].distance_to(s[1])/18.)
+	var run=0.
+	var last=Vector2.INF
 	var points=PackedVector2Array()
 	var heights=PackedFloat32Array()
 	var arc=0.
 	for k in n+2:
-		var p=town.p+s[0].lerp(s[1],minf(1.,float(k)/n)).rotated(town.angle)
+		var p=Cityplan.world(town,s[0].lerp(s[1],minf(1.,float(k)/n)))
+		if k>0 and k<=n:run+=p.distance_to(last)
+		last=p
 		var h=base_height(p) if k<=n else 0.
 		var ok=k<=n and wet(p)>=8. and (points.is_empty() or absf(h-heights[-1])<.2*p.distance_to(points[-1]))
 		if not ok:
-			if points.size()>1:out.append({"id":Vector3i(town.cell.x,town.cell.y,10+out.size()),"pts":points,"hs":heights,"kind":s[2],"narrow":s[3],"arc":arc})
+			# Nobody paved twenty metres between two banks.
+			if points.size()>1 and (points.size()>2 or n<3):out.append({"id":Vector3i(town.cell.x,town.cell.y,10+out.size()),"pts":points,"hs":heights,"kind":s[2],"narrow":s[3],"arc":arc})
 			points=PackedVector2Array()
 			heights=PackedFloat32Array()
-			arc=length*k/n
+			arc=run
 			if k>n or wet(p)<8.:continue
-			arc=length*k/n
 		points.append(p)
 		heights.append(h)
 
@@ -1007,8 +1010,11 @@ static func ramped(e:Dictionary)->PackedFloat32Array:
 		box=box.expand(pts[k])
 		arcs.append(arcs[-1]+pts[k].distance_to(pts[k-1]))
 	# [metre, how far the road has to rise there, over what length]
-	var at=[[0.,0.,0.],[arcs[-1],0.,0.]]
 	var hs:PackedFloat32Array=e.hs.duplicate()
+	var at=[]
+	for k in [0,pts.size()-1]:
+		var rise=lifted(pts[k],hs[k])
+		at.append([arcs[k],rise,clampf(absf(rise)*15.,50.,260.) if rise!=0. else 0.])
 	for w in ways().near(box)+tracks().near(box):
 		for k in pts.size()-1:
 			if not w.box.has_point(pts[k]):continue
@@ -1026,7 +1032,7 @@ static func ramped(e:Dictionary)->PackedFloat32Array:
 					var rise=lerpf(w.hs[j],w.hs[j+1],w.pts[j].distance_to(c)/w.pts[j].distance_to(w.pts[j+1]))-lerpf(hs[k],hs[k+1],f)
 					at.append([arcs[k]+f*t,rise,clampf(absf(rise)*15.,50.,260.)])
 				j+=1
-	if at.size()==2:return hs
+	if at.size()==2 and at[0][1]==0. and at[1][1]==0.:return hs
 	at.sort_custom(func(a,b):return a[0]<b[0])
 	var i=0
 	for k in pts.size():
@@ -1040,6 +1046,30 @@ static func ramped(e:Dictionary)->PackedFloat32Array:
 			if b[2]>0.:hs[k]+=b[1]*(1.-smoothstep(0.,b[2],span-x))
 		else:hs[k]+=lerpf(a[1],b[1],smoothstep(0.,1.,x/maxf(span,.01)))
 	return hs
+
+# Where roads meet right beside a motorway or a railway all of them have to come to its
+# height together: how far the place moves that lay at height h.
+static func lifted(p:Vector2,h:float)->float:
+	var least=45.
+	var rise=0.
+	for w in ways().near(Rect2(p,Vector2.ZERO).grow(45.))+tracks().near(Rect2(p,Vector2.ZERO).grow(45.)):
+		var j=0
+		while j<w.pts.size()-1:
+			var d=w.pts[j].distance_to(p)
+			if d>64.:
+				j+=maxi(1,int((d-60.)/17.))
+				continue
+			var c=Geometry2D.get_closest_point_to_segment(p,w.pts[j],w.pts[j+1])
+			d=c.distance_to(p)
+			if d<least:
+				least=d
+				rise=lerpf(w.hs[j],w.hs[j+1],w.pts[j].distance_to(c)/maxf(w.pts[j].distance_to(w.pts[j+1]),.01))-h
+			j+=1
+	if rise==0.:return 0.
+	# Streets of a place keep their own height.
+	var n=nearest_node(p)
+	if not n.is_empty() and n.p.distance_to(p)<n.radius+20.:return 0.
+	return rise*(1.-smoothstep(14.,45.,least))
 
 static func add_edge(e):
 	var pts:PackedVector2Array=e.pts

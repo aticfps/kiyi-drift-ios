@@ -114,8 +114,8 @@ func come_upon(p:Vector2):
 	for s in L.Landmark.near(Rect2(p,Vector2.ZERO).grow(24.)):found[Vector2i(s.p.round())]=L.Landmark.WORD[s.kind]
 	var town=L.nearest_node(p)
 	if town.is_empty() or town.size<4 or p.distance_to(town.p)>town.radius:return
-	var big=L.Cityplan.grand_at(town,(p-town.p).rotated(-town.angle))
-	if not big.is_empty():found[Vector2i((town.p+big[1].rotated(town.angle)).round())]=big[0]
+	var big=L.Cityplan.grand_at(town,p)
+	if not big.is_empty():found[Vector2i(big[1].round())]=big[0]
 
 # Houses of the loaded chunks go on the map as soon as their square is seen.
 func note(scene,p:Vector2):

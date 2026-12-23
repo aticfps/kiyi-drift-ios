@@ -68,6 +68,19 @@ const PUBLIC:={
 	"hq":[["office","radio","office","office"],["archive","wc","armory","dorm"]],
 	"bunker":[["dorm","canteen","radio","dorm"],["armory","store","wc","store"]],
 	"airport":[["office","canteen","office","office"],["office","archive","store","office"],["waiting","waiting","waiting","canteen"],["office","store","wc","waiting"]],
+	"court":[["office","waiting","office","archive"],["office","wc","office","cell"]],
+	"university":[["class","class","reading","class","office"],["canteen","wc","class","office","archive"]],
+	"post":[["office","waiting","office"],["store","wc","archive"]],
+	"bank":[["office","office","office"],["archive","wc","office"],["BANKA","waiting"],["office","wc","store"]],
+	"carpark":[["garage","garage"],["garage","store"]],
+	"sports":[["lockers","office","lockers","waiting"],["wc","store","lockers","store"],["waiting","canteen","waiting"],["lockers","wc","store"]],
+	"cinema":[["waiting","office","waiting"],["store","wc","office"],["waiting","KAFE","waiting"],["wc","store","office"]],
+	"theatre":[["waiting","office","waiting"],["lockers","wc","store"],["waiting","KAFE","waiting"],["lockers","wc","store"]],
+	"museum":[["reading","archive","reading","office"],["archive","wc","store","reading"]],
+	"office":[["office","office","archive","office"],["office","wc","office","canteen"],["waiting","office","KAFE"],["office","wc","store"]],
+	"tower":[["office","office","office","archive"],["office","wc","canteen","office"],["waiting","KAFE","waiting","office"],["office","wc","store","office"]],
+	"hospital":[["ward","exam","ward","ward","office"],["ward","wc","drugs","exam","store"],["waiting","exam","waiting","drugs","office"],["exam","wc","canteen","store","exam"]],
+	"mall":[["GIYIM","TEKNIK","GIYIM"],["KAFE","store","wc"],["MARKET","GIYIM","ECZANE"],["HIRDAVAT","store","KAFE"]],
 	# The last two: the ground floor.
 	"hotel":[["bed","bed","bed"],["bed","bath","bed","store"],["waiting","canteen","office","waiting"],["kitchen","wc","store","office"]],
 	"otogar":[["waiting","canteen","office","waiting"],["office","wc","store","waiting"]]}
@@ -175,7 +188,7 @@ static func rooms(s:Dictionary,f:int)->Dictionary:
 				var x=Vector2(-hw,c-CORE*.5) if part==0 else Vector2(c+CORE*.5,hw)
 				var hall=room(p,"hall",x.x,-1.05,x.y,1.05)
 				link(p,lobby,hall,NAN,true)
-				var n=maxi(1,roundi((x.y-x.x)/(4.6 if s.kind=="school" else 3.7)))
+				var n=maxi(1,roundi((x.y-x.x)/{"school":4.6,"mall":6.2,"carpark":7.,"museum":6.,"university":4.6,"theatre":5.6,"cinema":5.,"sports":5.6,"office":4.2,"tower":4.2}.get(s.kind,3.7)))
 				var front=[]
 				var back=[]
 				for k in n:

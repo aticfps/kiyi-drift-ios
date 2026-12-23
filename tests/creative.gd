@@ -322,7 +322,7 @@ func travel():
 			"airport","port","base","bunker","mill","tower","pier":ok=ok and L.Landmark.near(Rect2(me,Vector2.ZERO).grow(60.)).any(func(o):return o.kind==q[0])
 			"stadium","zoo","fair":
 				var city=L.nearest_node(me)
-				var big=L.Cityplan.grand_at(city,(me-city.p).rotated(-city.angle))
+				var big=L.Cityplan.grand_at(city,me)
 				ok=ok and not big.is_empty() and big[0]==L.Cityplan.WORD[q[0]]
 			_:ok=ok and L.biome(me)==q[0]
 		t.test(ok,"%s: %s, %d m, found in %d ms"%[q[0],L.region(me),roundi(from.distance_to(me)),took])

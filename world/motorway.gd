@@ -143,12 +143,12 @@ static func gate(n:Dictionary,goal:Vector2)->Array:
 	var way_=(goal-n.p).rotated(-n.angle).angle()
 	var best=[]
 	var least=2.6
-	for g in Cityplan.gates():
+	for g in Cityplan.gates(n):
 		var at=n.p+g[0].rotated(n.angle)
 		var turn=absf(angle_difference(g[0].angle(),way_))+.35*absf(angle_difference((-g[1]).angle(),way_))
 		if turn>=least or taken.any(func(q):return q.distance_to(at)<40.):continue
 		var dry=true
-		for k in range(-4,14):dry=dry and L.wet(n.p+(g[0]+g[1]*22.*k).rotated(n.angle))>=10.
+		for k in range(-4,14):dry=dry and L.wet(Cityplan.behind(n,g,k))>=10.
 		if dry:
 			least=turn
 			best=[at,-g[1].rotated(n.angle)]

@@ -213,7 +213,7 @@ static func gate(n:Dictionary,goal:Vector2,used:Array)->Array:
 	var way_=(goal-n.p).rotated(-n.angle).angle()
 	var best=[]
 	var least=9.
-	for g in Motorway.Cityplan.gates():
+	for g in Motorway.Cityplan.gates(n):
 		var at=n.p+g[0].rotated(n.angle)
 		if taken.any(func(q):return q.distance_to(at)<40.):continue
 		var turn=absf(angle_difference(g[0].angle(),way_))+.35*absf(angle_difference((-g[1]).angle(),way_))

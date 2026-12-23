@@ -13,6 +13,7 @@ const Identity=preload("res://world/identity.gd")
 const Batch=preload("res://world/batch.gd")
 const Street=preload("res://world/street.gd")
 const Props=preload("res://world/props.gd")
+const Cityplan=preload("res://world/cityplan.gd")
 
 const STEP:=3.
 
@@ -283,6 +284,11 @@ static func markings(chunk):
 		var x=junctions[n]
 		var u=dirs[n][0]
 		var v=dirs[n][1]
+		# Nobody waits for a light at a roundabout.
+		var city=L.nearest_node(x)
+		if not city.is_empty() and city.size>=3:
+			var g=(Cityplan.plan(city,x)/Cityplan.PITCH).round()
+			if Cityplan.island(city,int(g.x),int(g.y))>0. and Cityplan.world(city,g*Cityplan.PITCH).distance_to(x)<7.:continue
 		for sg in [-1.,1.]:
 			var spot=x+(u*sg+v*sg).normalized()*7.6
 			if absf(L.road_at(spot)[0])<4.7:spot=x+(u*sg+v*sg).normalized()*12.

@@ -730,10 +730,10 @@ func draw(dt:float):
 	if skin==null:return
 	var level=s.y+Plans.level(s,floor_)
 	if inside:
-		var top=s.y+Plans.level(s,s.floors)+4.
+		var top=s.y+Plans.level(s,s.floors)+maxf(4.,s.get("rise",0.)+1.)
 		if cut>top:cut=top
 		cut=maxf(level+.03,cut-dt*maxf(9.,(cut-level)*7.)) if cut>level else level+.03
-	else:cut=1e6 if cut>s.y+Plans.level(s,s.floors)+4. else cut+dt*26.
+	else:cut=1e6 if cut>s.y+Plans.level(s,s.floors)+maxf(4.,s.get("rise",0.)+1.) else cut+dt*26.
 	skin.set_shader_parameter("cut",cut)
 	mat.set_shader_parameter("ground",level)
 	mat.set_shader_parameter("ceiling",3.3 if flight<0 else 4.)

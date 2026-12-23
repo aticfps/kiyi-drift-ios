@@ -5,15 +5,21 @@ extends RefCounted
 const L=preload("res://world/land.gd")
 const Plans=preload("res://world/plans.gd")
 const Rooms=preload("res://world/rooms.gd")
+const Facade=preload("res://world/facade.gd")
 const MOST:=6
 # What stays of the walls, above the ground floor.
 const STUB:=1.15
 # How far off a building can still be tall enough to matter.
 const REACH:=46.
+# And the tallest there are.
+const FAR:=100.
 # Once he is in the clear a building waits this long before it rises again.
 const PATIENCE:=.35
 
 var near=[]
+# Houses of many storeys that may show in the picture, whether they hide him or not:
+# game.gd keeps the camera clear of them.
+var tall=[]
 var scan:=0.
 # Where a building stands -> {"it": its item, "cut": height left, "wait", "fill", "task",
 # "box", "node"}. Not by the item: that is a dictionary, and it changes when it is unloaded.
@@ -23,6 +29,7 @@ var stale=[]
 
 func clear():
 	near.clear()
+	tall.clear()
 	for k in down.keys():raise(k)
 	for v in stale:WorkerThreadPool.wait_for_task_completion(v.task)
 	stale.clear()
@@ -78,6 +85,7 @@ static func hides(s:Dictionary,p:Vector3,toward:Vector3,wide:=0.)->bool:
 	var o=Vector2(p.x,p.z)-s.p
 	o=o.rotated(-s.yaw)
 	var d=Vector2(toward.x,toward.z).rotated(-s.yaw)
+	if s.use=="public" and under_porch(s,p,o,d,toward.y,wide):return true
 	var half=Vector2(s.w,s.d)*.5+Vector2.ONE*wide
 	# Already inside its outline: he stands in it, not behind it.
 	if absf(o.x)<half.x and absf(o.y)<half.y:return false
@@ -104,15 +112,30 @@ static func hides(s:Dictionary,p:Vector3,toward:Vector3,wide:=0.)->bool:
 		t+=.35
 	return false
 
+# The roof on columns before a bank or a museum lies outside the walls.
+static func under_porch(s:Dictionary,p:Vector3,o:Vector2,d:Vector2,up:float,wide:float)->bool:
+	var posts=Facade.columns(s)
+	if posts.is_empty():return false
+	var high=s.y+minf(Plans.level(s,s.floors)-.2,Facade.PORCH)
+	for h in [-.3,.9,2.]:
+		if high+h<p.y:continue
+		var q=o+d*((high+h-p.y)/up)
+		if absf(q.x)<absf(posts[0].x)+.7+wide and q.y>s.d*.5-.1 and q.y<s.d*.5+3.2+wide:return true
+	return false
+
 # What the roof adds to the walls: at most, and over a point of the plan. As in
 # world/building.gd, roof() and the heads of the stairs.
 const TILT:={"hip":.52,"ridge":.5,"gable":.62,"tin":.16,"sheet":.24}
 static func rise_of(s:Dictionary)->float:
+	if s.has("rise") and s.top in ["flat","sheet"]:return s.rise
 	if s.top=="tin":return TILT.tin*(s.d+.45)
 	if TILT.has(s.top):return TILT[s.top]*((s.d if s.w>=s.d or s.top=="ridge" else s.w)*.5+.45)
 	return 2.75 if s.has("hut") else .7
 
 static func roof_at(s:Dictionary,q:Vector2)->float:
+	if s.has("rise") and s.top in ["flat","sheet"]:
+		# What stands up there keeps off the edge.
+		return s.rise if absf(q.x)<s.w*.5-1.6 and absf(q.y)<s.d*.5-1.4 or s.use=="hall" else .7
 	if s.top=="tin":return TILT.tin*(q.y+s.d*.5+.45)
 	if TILT.has(s.top):
 		var along=s.w>=s.d or s.top=="ridge"
@@ -122,21 +145,29 @@ static func roof_at(s:Dictionary,q:Vector2)->float:
 	if s.has("hut") and s.hut.has_point(q):return 2.75
 	return .7
 
-func gather(scene,p:Vector2):
+func gather(scene,p:Vector2,toward:Vector3,size:float):
+	tall.clear()
+	var lean=Vector2(toward.x,toward.z).length()/toward.y
 	near.clear()
 	for k in scene.chunks:
-		if scene.distance_to(k,p)>REACH:continue
+		if scene.distance_to(k,p)>FAR:continue
 		for it in scene.chunks[k].items:
-			if it.get("build")!=null and not it.gone and it.build.p.distance_to(p)<REACH:near.append(it)
+			if it.get("build")==null or it.gone:continue
+			var s=it.build
+			var d=s.p.distance_to(p)
+			var high=Plans.level(s,s.floors)+rise_of(s)
+			var over=high*lean+maxf(s.w,s.d)*.7
+			if d<REACH or d<over:near.append(it)
+			if high>12. and d<over+size*1.3:tall.append(it)
 
 # must_see: points that open a building when it hides one of them; spots: then those that
 # hide one of these open too. but: the building he is in.
-func tick(dt:float,scene,must_see:Array,spots:Array,toward:Vector3,but=null):
+func tick(dt:float,scene,must_see:Array,spots:Array,toward:Vector3,but=null,size:=30.):
 	scan-=dt
 	var p=Vector2(must_see[0].x,must_see[0].z)
 	if scan<=0.:
 		scan=.2
-		gather(scene,p)
+		gather(scene,p,toward,size)
 	var must=[]
 	var hidden=false
 	for it in near:

@@ -12,6 +12,7 @@ const Plans=preload("res://world/plans.gd")
 const Sign=preload("res://world/sign.gd")
 const Decay=preload("res://world/decay.gd")
 const Stoop=preload("res://world/stoop.gd")
+const Facade=preload("res://world/facade.gd")
 
 const GLASS:=Color("37474f")
 const PALE:=Color("8fa0a3")
@@ -115,6 +116,9 @@ const CIVIC:={"school":["e2d3a8","b4553a","OKUL",3,3.3],"health":["e8e6df","2e6e
 	"library":["a5644a","e6dcc6","KÜTÜPHANE",2,3.5],
 	"station_hall":["d8b06a","7a3a2c","GAR",2,3.9],
 	"hotel":["d6cbb4","8c3b3b","OTEL",6,3.4],"otogar":["c9cdd0","2f4a6b","OTOGAR",2,3.9],
+	"office":["8d9496","d8d4c8","PLAZA",5,3.8],"tower":["8d9496","d8d4c8","PLAZA",10,4.2],"mall":["cfc8b8","8c3b3b","AVM",3,4.4],"carpark":["a59f93","c9a03c","OTOPARK",4,3.],"court":["cfc4ac","6b5a44","ADLİYE",3,3.6],
+	"theatre":["b87f69","6a2f35","TİYATRO",2,4.4],"cinema":["b7a58c","6a3f63","SİNEMA",2,4.2],"hospital":["dedcd4","2e6e9e","HASTANE",5,3.4],"university":["a5644a","e6dcc6","ÜNİVERSİTE",3,3.6],"post":["d8b06a","2f4a6b","POSTANE",2,3.6],"bank":["c9bda6","1f3f6b","BANKA",3,3.8],
+	"museum":["c9b48f","6b3a2e","MÜZE",2,4.2],"sports":["b9b4a6","2f6077","SPOR SALONU",2,3.8],
 	"airport":["d5d3c8","2f5f86","HAVALİMANI",2,4.2],"barracks":["b9b294","5c6343","KOĞUŞ",1,3.2],"hq":["b9b294","5c6343","KARARGAH",2,3.4],"bunker":["8f8c82","4a4e46","",1,2.7]}
 static func civic(rng:RandomNumberGenerator,kind:String,w:float,d:float)->Dictionary:
 	var c=CIVIC[kind]
@@ -159,13 +163,17 @@ static func raise(s:Dictionary,p:Vector2,yaw:float,chill:float)->Dictionary:
 	for f in s.floors:
 		# Storeys above the first are alike.
 		var q=Plans.windows(s,Plans.rooms(s,f))
-		for w in q:pane(b,s,rng,w,Plans.level(s,f),f)
+		for w in q:
+			if Facade.covers(s,f,w):continue
+			pane(b,s,rng,w,Plans.level(s,f),f)
+			Facade.trim(b,s,w,Plans.level(s,f)+w.y+w.h*.5 if w.k!="balcony" else Plans.level(s,f)+1.1,f)
 	for k in ways.size():entrance(b,s,rng,ways[k],k)
 	if s.use=="flat":
 		for part in 2:
 			if s.shops[part]!="":shopfront(b,s,rng,Plans.side_of(s,part),s.shops[part])
 	var slopes=roof(b,s,rng,top)
 	features(b,s,rng,top)
+	Facade.draw(b,s,rng,top)
 	Decay.dress(b,p,s.w*.5,s.d*.5,[top],0.,1. if s.use!="public" else .7)
 	scars(b,s,p,top)
 	winter(b,s,yaw,top,slopes)
@@ -175,6 +183,9 @@ static func raise(s:Dictionary,p:Vector2,yaw:float,chill:float)->Dictionary:
 	var solids=rim(p,yaw,s.w*.5,s.d*.5)
 	var low=Stoop.solids(s)
 	for o in low:solids.append(o[0])
+	for c in Facade.columns(s):
+		var at=p+Vector2(c.x,c.y).rotated(yaw)
+		solids.append(Vector3(at.x,at.y,c.z))
 	return {"kind":"house","plan":plan,"low":low,"label":s.label if s.label!="" else (s.shops[0] if s.shops[0]!="" else s.shops[1]),"width":s.w*.5,"depth":s.d*.5,"batch":b,"p":p,"solids":solids,"build":s}
 
 # The lowest and the highest ground along its walls. It is level with the highest: the floor is
@@ -386,6 +397,8 @@ static func roof(b,s:Dictionary,rng:RandomNumberGenerator,top:float)->Array:
 	var hw=s.w*.5
 	var hd=s.d*.5
 	var eave=.45
+	if s.get("face","")=="saw":return Facade.saw(b,s,top)
+	if s.get("face","")=="vault":return Facade.vault(b,s,top)
 	match s.top:
 		"hip","ridge","gable","tin","sheet":
 			var tilt={"hip":.52,"ridge":.5,"gable":.62,"tin":.16,"sheet":.24}[s.top]
@@ -605,7 +618,7 @@ static func features(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 	var hd=s.d*.5
 	match s.use:
 		"flat":
-			if s.top=="flat":
+			if s.top=="flat" and s.get("crown","garden")=="garden":
 				var c=Plans.core(s)
 				# The head of the stairs, tanks, collectors and dishes.
 				b.box(Vector3(c,top+1.3,-hd+3.),Vector3(2.9,2.6,4.2),s.wall)
@@ -646,10 +659,11 @@ static func features(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 		"public" when s.kind=="bunker":mound(b,s,rng,top)
 		"public":
 			Sign.board(b,0.,4.05,hd+.06,s.label,1.5)
-			var pole=Vector3(-minf(hw-.6,6.5),0,hd+1.6)
-			b.rod(pole,pole+Vector3.UP*8.,.05,Color("c8ccd0"),5)
-			b.box(pole+Vector3(.75,7.5,0),Vector3(1.4,.9,.03),Color("a92d28"))
-			b.box(Vector3(hw*.4,top+.7,-hd*.3),Vector3(2.4,1.2,1.8),Color("a7a59c"))
+			if not s.kind in ["office","tower","mall","carpark","cinema","hotel","bank"]:
+				var pole=Vector3(-minf(hw-.6,6.5),0,hd+1.6+2.4*float(not Facade.columns(s).is_empty()))
+				b.rod(pole,pole+Vector3.UP*8.,.05,Color("c8ccd0"),5)
+				b.box(pole+Vector3(.75,7.5,0),Vector3(1.4,.9,.03),Color("a92d28"))
+			if not s.has("crown"):b.box(Vector3(hw*.4,top+.7,-hd*.3),Vector3(2.4,1.2,1.8),Color("a7a59c"))
 			if s.kind=="fire":
 				for k in 2:
 					var x=hw*(.45+.32*k)

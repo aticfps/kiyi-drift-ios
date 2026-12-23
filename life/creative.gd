@@ -489,7 +489,7 @@ static func grand(me:Vector2,use:String)->Vector2:
 				for q in g:
 					if not use in g[q]:continue
 					# On the street in the middle of its quarter.
-					var p=town.p+((Vector2(q)+Vector2(.5,.5))*L.Cityplan.PITCH+Vector2(5.,5.)).rotated(town.angle)
+					var p=L.Cityplan.world(town,(Vector2(q)+Vector2(.5,.5))*L.Cityplan.PITCH+Vector2(5.,5.))
 					if p.distance_to(me)>300. and p.distance_to(me)<best.distance_to(me):best=p
 		if best!=Vector2.INF:break
 	return best

@@ -754,6 +754,17 @@ func stand_off(dt:float,at_once:=false):
 			for t in range(24,120,8):
 				var q=from+z*t
 				if L.base_height(Vector2(q.x,q.z))>q.y-7.:back_goal=maxf(back_goal,t+34.)
+		# A tall house beside him reaches up toward the camera; none of it may be cut away by that.
+		var high=camera.basis.y
+		var half=camera.size*.5
+		for it in cutaway.tall:
+			var s=it.build
+			if it.gone or cutaway.down.has(s.p):continue
+			var foot=Vector3(s.p.x,s.y,s.p.y)-aim
+			var wide=Vector2(s.w,s.d).length()*.5
+			if absf(foot.dot(side))>half*2.3+wide:continue
+			var up=minf(cutaway.top_of(s)-s.y+cutaway.rise_of(s),(half-foot.dot(high)+wide)/high.y)
+			if up>0.:back_goal=maxf(back_goal,foot.dot(z)+up*z.y+wide*Vector2(z.x,z.z).length()+22.)
 	back=back_goal if at_once else lerpf(back,back_goal,1.-exp(-dt*(6. if back_goal>back else .7)))
 	camera.far=back+71.
 	light.directional_shadow_max_distance=back+23.
@@ -1113,7 +1124,7 @@ func paint():
 	# Buildings come down as a whole, and only those that hide him.
 	var houses=[scene.settlement.intact]+scene.settlement.damaged+life.house.lit()
 	if home:cutaway.clear()
-	else:cutaway.tick(0. if paused else get_process_delta_time(),scene,him(),around_him(),camera.basis.z,life.house.item if life.house.inside else null)
+	else:cutaway.tick(0. if paused else get_process_delta_time(),scene,him(),around_him(),camera.basis.z,life.house.item if life.house.inside else null,camera.size)
 	cutaway.feed(houses)
 	# Canopies open round him or the car like a crown does.
 	var wide=seek

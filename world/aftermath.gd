@@ -293,7 +293,7 @@ static func curb(owner,town,spec,at,angle,roll):
 	if id.fate=="flood":near=L.y(at)<town.h+.65
 	if id.fate=="panic" and roll<.24 and spec.plan in ["apartments","flats","terrace","villa","lodge","chalet"]:
 		var s=new(owner,at,a)
-		s.car(.88,0,BLUE,"boot")
+		s.car(.88,0,[BLUE,RED,IVORY,MOSS,Color("7f8a90"),GOLD,Color("5a4a3f"),Color("d8d0be")][int(roll*977.)%8]*(.8+.2*fmod(roll*131.,1.)),"boot")
 		s.bag(-2.84,-.42,RED)
 		var from=s.b.verts.size()
 		s.box(-1.91,.36,.43,.74,.72,.76,WOOD)

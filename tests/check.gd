@@ -892,7 +892,9 @@ func bridge_tests():
 							if place==null and L.shore_distance(c)<-25. and minf(local.x,local.y)>18. and maxf(local.x,local.y)<46.:place=[c,dir]
 						if not inside:continue
 						for w in [-4.,0.,4.]:
-							if L.sample(c+dir.orthogonal()*w)[0]>L.y(c)+.12:buried+=1
+							# Beside the middle of a climbing bend the deck itself is a little higher.
+							var beside=c+dir.orthogonal()*w
+							if L.sample(beside)[0]>maxf(L.y(c),L.road_at(beside)[2])+.12:buried+=1
 					arc+=length
 	print("Bridges looked at: %d points, lowest %.2f m over the water, steepest %.2f, by kind %s"%[looked,least,grade,kinds])
 	test(looked>200 and unmarked==0 and kinds.size()==4,"every road over water is carried by a bridge, and there are four ways of building one")

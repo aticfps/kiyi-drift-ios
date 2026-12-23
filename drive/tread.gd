@@ -58,8 +58,8 @@ static func in_town(p:Vector2)->bool:
 static func yard(p:Vector2)->bool:
 	var n=L.nearest_node(p)
 	if n.is_empty() or n.size!=4 or p.distance_to(n.p)>n.radius:return false
-	var q=((p-n.p).rotated(-n.angle)/Cityplan.PITCH).floor()
-	return Cityplan.quarter(n,int(q.x),int(q.y)).get("kind","") in ["core","works"]
+	var q=(Cityplan.plan(n,p)/Cityplan.PITCH).floor()
+	return Cityplan.quarter(n,int(q.x),int(q.y)).get("kind","") in ["cbd","old","core","trade","works"]
 
 static func floor_at(p:Vector2,room)->String:
 	if room.flight>=0:return "hard"
