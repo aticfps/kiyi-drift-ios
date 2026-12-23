@@ -169,6 +169,7 @@ Sırayla ve teker teker yapılır; hepsi bitince Build 20. Araç fiziği ve FPS 
 - **49 — Sinyaller ve dörtlü flaşör (yapıldı):** gerçek yanıp sönme hızı, röle sesi, gece ışığı, dönüşten sonra kapanma.
 - **50 — Yıldırım ve gök gürültüsü (yapıldı):** nadir, her biri farklı, uzaklığa göre gecikmeli.
 - **51 — Hava ve çevre sesleri (yapıldı):** şiddete, zemine, bölgeye ve sığınağa göre ayrı sesler.
+- **52 — Genel optimizasyon (yapıldı, telefonda doğrulanacak):** HUD tek sayfadan, toz ve kar parçacıkları ekran kartında, lambalar gündüz kapalı.
 
 ## İstek nereye gitti
 

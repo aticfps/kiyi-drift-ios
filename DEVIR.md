@@ -8,7 +8,7 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 1773 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=places`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 1785 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=places`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
@@ -34,6 +34,18 @@ Oyuncunun 23 Aralık listesi. Sıra: araç fırlaması ve gölgeler (38), ormand
 ### Altıncı liste — görünmez binalar, sinyaller, yıldırım, hava sesleri (Güncelleme 48–51)
 
 Oyuncunun Build 20 videosuyla gelen "Ek Geliştirme Talepleri ve Tespit Edilen Hatalar" listesi. Oyuncu iş bitince main ve Build 21 için onay verdi ("İşin bitince maine alıp build al").
+
+### Güncelleme 52 — Genel optimizasyon
+
+Oyuncunun Build 21 notu: "az önce 15-20 dk oynadım kasma yoktu sonra ormanlardan geçince kasmalar olmaya başladı fps düştü baya". Çalışma dalında; main ve Build 22 için ayrı onay gerekir.
+
+- **Zamanla birikme yok:** 20 dakikalık benzetimde aynı ormanda kare hesabı artmadı (2,21 → 1,82 ms), nesne ve bellek düzeyi sabitlendi.
+- **En pahalı şey HUD'du.** Apple çipinde (`tests/cost.gd`, "Apple cost" işi) orman karesi: şekiller tek tek çizilince 10,3–15,8 ms, tek sayfadan 3,7–5,2 ms, HUD'suz 3,4–5,2 ms. Ağaçlar, gölgeler ve ot tek tek kapatılınca belirgin kazanç çıkmadı. **Sınır:** bu sanal bir Mac ve ANGLE sürücüsü, telefon değil; oranlara bak, süreye değil. Telefonda doğrulanmadı.
+- `drive/pen.gd`: HUD'un daire, yay, çizgi ve kutuları `hud.pen.*` ile çizilir. Aynı yerde üçüncü kez görülen şekil 2048² sayfaya bir kez beyaz çizilir, sonra renklendirilip basılır. HUD'a yeni şekil eklerken `draw_circle`, `draw_arc`, `draw_polyline`, `draw_colored_polygon` kullanma; test yakalar. HUD dört karede bir yenilenir, dokunuşta hemen.
+- `game.gd` `tell()`: malzemeye yalnız değişen değer gider. `FAINT`: gündüzün çok hafif loşluğu gece sayılmaz, lambalar açık gündüzde hesaplanmaz (önceden gündüz saatlerinin %53'ünde boşuna hesaplanıyordu; kare süresine etkisi yazılım çizicisinde ölçülemedi).
+- `drive/puff.gdshaderinc`, `drive/chip.gdshader`: toz ve kar parçacıkları doğarken bir kez yazılır, hareketi ekran kartı hesaplar. Tekerlek izi her adımda baştan kurulmaz, ucuna eklenir. Bir parçacığın ineceği an doğarken bulunur (sapma ortanca 0,1 mm, p99 10 cm; uçurum kenarında daha çok).
+- Masaüstünde kare başına oyun hesabı, ormanda arabayla: ortanca 4,70 → 4,04 ms, p95 7,55 → 6,43 ms; yürürken 2,00 → 1,93 ms.
+- **Oyuncudan iste:** ormanda birkaç dakika sürdükten sonra duraklatma ekranındaki kare süreleri.
 
 ### Güncelleme 51 — Hava ve çevre sesleri
 
