@@ -9,7 +9,7 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 2299 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=places`, `PART=doors`, `PART=over`, `PART=worlds`, `PART=shelf`, `PART=flyover`, `PART=streets`, `PART=army`, `PART=tools`, `PART=stead`, `PART=haven`, `PART=skies`, `PART=bodies`, `PART=homes`, `PART=free`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 2349 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=places`, `PART=doors`, `PART=over`, `PART=worlds`, `PART=shelf`, `PART=flyover`, `PART=streets`, `PART=army`, `PART=tools`, `PART=stead`, `PART=haven`, `PART=skies`, `PART=bodies`, `PART=homes`, `PART=free`, `PART=soak`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
@@ -35,6 +35,26 @@ Oyuncunun 23 Aralık listesi. Sıra: araç fırlaması ve gölgeler (38), ormand
 ### Altıncı liste — görünmez binalar, sinyaller, yıldırım, hava sesleri (Güncelleme 48–51)
 
 Oyuncunun Build 20 videosuyla gelen "Ek Geliştirme Talepleri ve Tespit Edilen Hatalar" listesi. Oyuncu iş bitince main ve Build 21 için onay verdi ("İşin bitince maine alıp build al").
+
+### Güncelleme 69 — Mantık hataları, genel denetim, performans
+
+Bulunan ve düzeltilen sorunlar, önem sırasıyla:
+
+- **Ağır:** yerleştirme bittikten sonra ekranda kalan KOY düğmesi türü boş bir parça kuruyor, sonraki her karede hata çıkıyordu (`life/builds.gd` `put`). Kayıttaki böyle bir parça artık açılışta atlanır.
+- **Ağır:** adı olmayan bir ses istenince oyun kodu yarıda kalıyordu (`drive/effects.gd` `play_sound`). Şimdi hata yazılır, ses çıkmaz.
+- **Orta:** süt sınırsız içilebiliyor, karakter günlerce tok kalıyordu (`life/life.gd` `sip`, sınır `Body.SATED`).
+- **Orta (yalnız yaratıcı mod):** değnekten alınan tavuk bırakılamıyor; mektup, kitap ve dergi içeriksiz geliyordu (`creative.thing`).
+- **Hafif:** jeneratör ve çekme halatı harcanan malzemeden kat kat ağırdı; jeneratör 30 hurda, halat 20 ip ister.
+- **Performans:** ana iş parçacığı son sorulan yol ve yükseklikleri hatırlar (`world/land.gd` `asked`, `stood`; `L.forget()` temizler, sonuç birebir aynıdır). Zombiler kıyıdan uzaktayken suyu sormaz (`life/undead.gd` `inland`).
+
+Kalıcı denetimler:
+
+- **`tests/check.gd` `Ear`:** herhangi bir parçada motorun ya da oyun kodunun yazdığı her hata o parçayı başarısız yapar. Önceden böyle hatalar sessizce geçiyordu.
+- **`tests/soak.gd` (`PART=soak`):** dört modda her şeye rastgele dokunan oyuncu; sayı bozulması, kayıtta kaybolan bilgi ve düğüm birikmesi aranır. `SOAK=3 SOAK_SEED=8` daha uzun ve başka bir oyun oynatır; büyük bir değişiklikten sonra birkaç tohumla çalıştır.
+- `tests/craft.gd`: tariflerle döngü kurup bedavaya eşya çoğaltılamaz, her eşyanın bir kaynağı vardır. `tests/free.gd`: her eşyanın her kullanımı denenir. `tests/army.gd`: koşullu yazılmış ses adları da bankada aranır.
+- **Eski kayıt:** Build 22'nin koduyla üretilen iki kayıt (köy ve şehir; ev, araba, çanta) yeni sürümde eksiksiz açıldı ve oynandı.
+
+**Ölçüm** (bilgisayarda, ekransız; telefon değil): şehirden geçişte dünya akışı ortanca 0,07 ms, p99 2,5–2,8 ms, en çok 4,6 ms; otoyolda p99 2,6 ms; bellek en çok 378 MB. Zor sahneler: Güncelleme 68 ile sırayla ikişer kez ölçüldü, kare işi ortancası şehirde 1,6–2,0'dan 1,0–1,1 ms'ye, 50 zombiyle 3,8–5,0'dan 2,4–3,3 ms'ye, 50 zombi ve fırtınada 4,9–5,7'den 3,5 ms'ye indi; bu son sahnede p99 hâlâ 7–11 ms, sıradaki iyileştirme yeri orası. Ormanda fırtına p99 3,9 ms, yerleşimde 4,6 ms (tek ölçüm). Çizim yükü altı noktada Güncelleme 66 ile aynı (orman 51–65 çizim, 116–121 bin üçgen). **Denenmedi:** telefon; 60 FPS doğrulanmadı. Güncelleme 61 ve 66 gölgelendiricilerinin Apple denetimi, GitHub Mac işleri başlatmadığı için bekliyor.
 
 ### Güncelleme 68 — Serbest modlar
 

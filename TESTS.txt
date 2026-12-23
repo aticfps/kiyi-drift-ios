@@ -117,7 +117,7 @@ world  PASS villages by the line have a halt
 world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 21, "seat": 22, "rolling": 7 })
 world  PASS every car of a train can be searched (7)
 world  PASS and is solid
-world  PASS no piece of railway takes long to build (678 ms)
+world  PASS no piece of railway takes long to build (324 ms)
 world  PASS there is something to find in: engine
 world  PASS there is something to find in: coach
 world  PASS there is something to find in: wagon
@@ -250,6 +250,7 @@ world  PASS and it rises and falls with the revs
 world  PASS gears change with a clunk and the brakes rub
 world  PASS reverse gear sings, forward gears do not
 world  PASS the hand brake is heard once a pull
+world  PASS no script and nothing in the engine complained: 0 []
 places PASS the largest cities have a stadium, few others do (73 of 148 cities, 55 large)
 places PASS fairs are rare (26) and so are zoos (40 of 148)
 places PASS the largest cities are the ones with the most people
@@ -277,6 +278,7 @@ places PASS no piece of them is too heavy to draw (64363 triangles at most)
 places PASS stadium, fair, zoo, coach station and caravanserai are laid out: ["tarmac", "bay", "coach", "arch", "queue", "shelter_seats", "cases_", "bin_", "signpost", "stand", "pitch", "goal", "floodlight", "scores", "tent", "turnstiles", "caravan", "picnic", "wheel", "carousel", "bumpers", "swing", "tower", "dipper", "booth", "rail", "cups", "boat_swing", "prizes", "pen", "cage", "map", "feed_cart", "arcade", "court", "well", "jars", "stall_", "brazier", "wheel_"]
 places PASS they stand on dry ground and are solid (79)
 places PASS a piece of a stadium is light enough (8762 triangles)
+places PASS no script and nothing in the engine complained: 0 []
 game   PASS minor bump uses single recorded panel impact
 game   PASS chatter suppressed
 game   PASS pole break with crunch and delayed glass
@@ -383,6 +385,7 @@ game   PASS when all are gone nothing is drawn
 game   PASS lumps of snow end where the ground is
 game   PASS the oldest lumps give way
 game   PASS no lump stays in the air
+game   PASS no script and nothing in the engine complained: 0 []
 sky    PASS landscape menu
 sky    PASS menu: survival, creative, free and snow
 sky    PASS free drive
@@ -497,6 +500,7 @@ sky    PASS the light switch changes the beam without lifting the throttle
 sky    PASS headlights can be switched off
 sky    PASS no lamp work by day
 sky    PASS and no outlines either
+sky    PASS no script and nothing in the engine complained: 0 []
 life   PASS a winter night without clothes makes ill, then kills
 life   PASS fire and dry clothes bring them back
 life   PASS winter clothes keep a person warm
@@ -707,6 +711,7 @@ life   PASS starting over asks first
 life   PASS and lets one choose anew
 life   PASS and then does it, with someone who knows nothing yet
 life   PASS who wakes in winter is dressed for it
+life   PASS no script and nothing in the engine complained: 0 []
 wild   PASS every recipe, dish and find is a known thing: []
 wild   PASS every animal stands on the ground, is lifesize and light to draw
 wild   PASS frost keeps food, heat spoils it
@@ -793,6 +798,7 @@ wild   PASS a new world is empty
 wild   PASS racks, traps, the dead and thinned herds are saved
 wild   PASS an older save still loads
 wild   PASS free driving is as it was
+wild   PASS no script and nothing in the engine complained: 0 []
 undead PASS every weapon is a known thing that wears out: []
 undead PASS every movement is kept whole, every body is lifesize
 undead PASS crowds in the city, hardly one in the woods
@@ -893,6 +899,7 @@ undead PASS a blow makes it cry out, its last cry cuts that short: pain, end
 undead PASS forty that wander: 35 sounds in 30 s, at most 4 at once
 undead PASS the nearest are heard walking
 undead PASS a horde far off rumbles on its own side
+undead PASS no script and nothing in the engine complained: 0 []
 farm   PASS skills climb in ten steps
 farm   PASS the sixth step takes 63% of the time
 farm   PASS every kind of work teaches a known skill
@@ -1076,9 +1083,13 @@ farm   PASS the mood is saved
 farm   PASS an older life starts in good spirits
 farm   PASS a fall leaves him shaken
 farm   PASS all four have their words
+farm   PASS no script and nothing in the engine complained: 0 []
 craft  PASS 71 of 122 recipes from the wild alone, the rest wants iron, tins or salt: []
 craft  PASS pot, leather, charcoal, saw, needle and hammer among them
 craft  PASS nothing in the tables is unknown or too long: []
+craft  PASS every recipe takes something: []
+craft  PASS nothing can be made round and round for a gain: []
+craft  PASS everything can be got somewhere: []
 craft  PASS yarrow stops the blood and cleans
 craft  PASS a splint carries a sprained leg and heals it sooner
 craft  PASS only a sprained leg gets one
@@ -1190,6 +1201,7 @@ craft  PASS a till became 1 plank, 1 scrap, 5 nail
 craft  PASS and the room is drawn without it
 craft  PASS 2 more in a row are gone too
 craft  PASS and stay gone when he comes back
+craft  PASS no script and nothing in the engine complained: 0 []
 map    PASS a round piece of land opens once
 map    PASS across four sheets, and the squares are counted: 45
 map    PASS the fog of two sheets fits together
@@ -1198,7 +1210,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 8751 ms
+map    PASS a sheet of coast is drawn the same twice, 5171 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1231,6 +1243,7 @@ map    PASS he keeps it when he comes round
 map    PASS another one starts with an empty map
 map    PASS and the free drive's own stays as it was
 map    PASS no map in his sleep
+map    PASS no script and nothing in the engine complained: 0 []
 person PASS twelve trades teach known skills and wear known clothes
 person PASS every good trait has its bad one: 22
 person PASS without a choice an ordinary person in an ordinary world
@@ -1271,6 +1284,7 @@ person PASS he goes on as who he is
 person PASS the steps can be skipped
 person PASS after death still the same person
 person PASS an old life belongs to an ordinary person
+person PASS no script and nothing in the engine complained: 0 []
 folk   PASS they own and want things there are
 folk   PASS everything has a price: []
 folk   PASS worn things are worth less, rotten ones nothing
@@ -1329,6 +1343,7 @@ folk   PASS their fire is not his
 folk   PASS what passed between them is kept
 folk   PASS an old life has met nobody
 folk   PASS nobody is left in the menu
+folk   PASS no script and nothing in the engine complained: 0 []
 events PASS there is a wood
 events PASS fire runs with the wind: 58 m on, 6 m back
 events PASS slower without wind: { "n": 14, "east": 42.0, "west": 26.0, "most": 160 }
@@ -1381,6 +1396,7 @@ events PASS fire, black ground and crates are kept
 events PASS both on the map
 events PASS old lives have none
 events PASS nothing goes on in the menu
+events PASS no script and nothing in the engine complained: 0 []
 garage PASS a van is slower than a pickup, a pickup than a car
 garage PASS and so are their top speeds
 garage PASS a pickup loses less on soft ground
@@ -1464,6 +1480,7 @@ garage PASS a parked car keeps its hazards on, and no other
 garage PASS coupe has amber glass on all four corners [72, 72, 36, 36]
 garage PASS pickup has amber glass on all four corners [72, 72, 36, 36]
 garage PASS van has amber glass on all four corners [72, 72, 36, 36]
+garage PASS no script and nothing in the engine complained: 0 []
 arsenal PASS biscuits alone lack both
 arsenal PASS meat alone lacks the vitamins
 arsenal PASS a little of each is enough
@@ -1534,6 +1551,7 @@ arsenal PASS and gives it back
 arsenal PASS milk counts too
 arsenal PASS after a fall he is who he was, a little fed
 arsenal PASS guns and body are kept in the save
+arsenal PASS no script and nothing in the engine complained: 0 []
 living PASS there is a bear, the biggest of them
 living PASS a bear is nobody's livestock
 living PASS every kind knows the dead: []
@@ -1594,6 +1612,7 @@ living PASS driven out, it finds the door
 living PASS each house is looked at once
 living PASS half eaten, it is saved
 living PASS thirty dead and twenty animals are no burden
+living PASS no script and nothing in the engine complained: 0 []
 creative PASS the menu has a line for the creative mode
 creative PASS a survivor has no such panel
 creative PASS nor can it be called up
@@ -1643,7 +1662,7 @@ creative PASS Keçi stands before him
 creative PASS İnek stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 2 after him
+creative PASS until he shows himself: 1 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
@@ -1673,32 +1692,32 @@ creative PASS field: KARABEL BOZKIRI, 0 m, found in 0 ms
 creative PASS camp: GÖKÇAY ORMANI, 2403 m, found in 0 ms
 creative PASS village: AYISU, 790 m, found in 0 ms
 creative PASS town: YEŞİLTEPE, 2025 m, found in 0 ms
-creative PASS big: ÇAMÖREN, 4628 m, found in 229 ms
+creative PASS big: ÇAMÖREN, 4628 m, found in 395 ms
 creative PASS city: YILDIZŞEHİR, 6605 m, found in 2 ms
 creative PASS road: KARABEL ORMANI, 324 m, found in 0 ms
-creative PASS bridge: AYISU SAHİLİ, 420 m, found in 0 ms
+creative PASS bridge: AYISU SAHİLİ, 420 m, found in 1 ms
 creative PASS river: KARABEL OVASI, 225 m, found in 0 ms
 creative PASS lake: AYISU OVASI, 405 m, found in 1 ms
-creative PASS kıyı: KARABEL SAHİLİ, 280 m, found in 5 ms
-creative PASS orman: KARABEL ORMANI, 210 m, found in 1 ms
-creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 13 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 137 ms
-creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 17 ms
+creative PASS kıyı: KARABEL SAHİLİ, 280 m, found in 4 ms
+creative PASS orman: KARABEL ORMANI, 210 m, found in 0 ms
+creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 9 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 119 ms
+creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 15 ms
 creative PASS bozkır: KARABEL BOZKIRI, 210 m, found in 0 ms
 creative PASS ova: KARABEL OVASI, 210 m, found in 1 ms
-creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 21986 ms
+creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 31005 ms
 creative PASS port: YILDIZŞEHİR BOZKIRI, 4750 m, found in 0 ms
 creative PASS base: CEVİZYAKA BOZKIRI, 13225 m, found in 0 ms
-creative PASS bunker: GÖLYAYLA OVASI, 1593 m, found in 0 ms
+creative PASS bunker: GÖLYAYLA OVASI, 1593 m, found in 1 ms
 creative PASS vault: AYISU OVASI, 1015 m, found in 0 ms
-creative PASS depot: YILDIZŞEHİR OVASI, 4831 m, found in 1 ms
-creative PASS mill: KARABEL OVASI, 566 m, found in 0 ms
+creative PASS depot: YILDIZŞEHİR OVASI, 4831 m, found in 0 ms
+creative PASS mill: KARABEL OVASI, 566 m, found in 1 ms
 creative PASS tower: KARABEL OVASI, 415 m, found in 0 ms
 creative PASS pier: GÖLYAYLA SAHİLİ, 1184 m, found in 0 ms
-creative PASS haven: ÇAMÖREN OVASI, 4584 m, found in 381 ms
-creative PASS isle: GÖKYAYLA SAHİLİ, 12303 m, found in 3790 ms
+creative PASS haven: ÇAMÖREN OVASI, 4584 m, found in 488 ms
+creative PASS isle: GÖKYAYLA SAHİLİ, 12303 m, found in 4628 ms
 creative PASS post: KONTROL NOKTASI, 9106 m, found in 0 ms
-creative PASS lookout: GÖZETLEME KULESİ, 11251 m, found in 1722 ms
+creative PASS lookout: GÖZETLEME KULESİ, 11251 m, found in 2038 ms
 creative PASS stadium: YILDIZŞEHİR, 5879 m, found in 0 ms
 creative PASS zoo: YILDIZŞEHİR, 7403 m, found in 0 ms
 creative PASS fair: GÖLKENT, 19220 m, found in 0 ms
@@ -1734,6 +1753,7 @@ creative PASS starting it over asks first
 creative PASS then all is new
 creative PASS the free drive is as before
 creative PASS and the survivor waits
+creative PASS no script and nothing in the engine complained: 0 []
 breakage PASS a picket fence hardly slows a car
 breakage PASS a block wall gives way and takes speed: 0.64 of it left
 breakage PASS at a crawl the wall holds
@@ -1820,6 +1840,7 @@ breakage PASS the driver can get out at once
 breakage PASS when it fills he is out, and the car is lost
 breakage PASS he swims
 breakage PASS until it has gone under
+breakage PASS no script and nothing in the engine complained: 0 []
 doors  PASS on a slope steps lead from every door to the ground
 doors  PASS its foot reaches below the lowest ground around it
 doors  PASS no balcony hangs right before the sign of a shop: 248 elsewhere
@@ -1830,6 +1851,7 @@ doors  PASS and down again, on the steps and not in them
 doors  PASS nobody walks through the side of them
 doors  PASS nor do the dead sink into them
 doors  PASS steps are forgotten with their land
+doors  PASS no script and nothing in the engine complained: 0 []
 over   PASS five ways over, never through it and never adrift: []
 over   PASS what is higher than he can reach stops him, a kerb he does not notice
 over   PASS the higher the longer
@@ -1844,6 +1866,7 @@ over   PASS a fence keeps the lame ones out
 over   PASS only runners get over a high wall, nobody over a higher one
 over   PASS none of them goes through it
 over   PASS a blow knocks one off the fence
+over   PASS no script and nothing in the engine complained: 0 []
 worlds PASS a seed is read with and without gaps
 worlds PASS and shown so that it can be read again
 worlds PASS words are a world too
@@ -1858,6 +1881,7 @@ worlds PASS going there does not take long
 worlds PASS every world has woods to begin in, roads and cities
 worlds PASS a world can be looked at from another
 worlds PASS and its sea, mountains, marshes and cities are the real ones
+worlds PASS no script and nothing in the engine complained: 0 []
 shelf  PASS a new life begins with its world
 shelf  PASS the first world can be asked for
 shelf  PASS or one by lot
@@ -1888,12 +1912,13 @@ shelf  PASS and back again
 shelf  PASS the ground under a base is remembered
 shelf  PASS in the same version nothing is touched
 shelf  PASS a save from an older generator opens
-shelf  PASS his walls stand on the ground as it is now (-0.12 to 0.09 m, before 0.00 to 0.00)
+shelf  PASS his walls stand on the ground as it is now (-0.19 to 0.21 m, before 0.00 to 0.00)
 shelf  PASS no house and no tree has come into it
 shelf  PASS nobody wakes in a wall
 shelf  PASS from now on it is a save of this version
 shelf  PASS the changed chunks are marked in the save
 shelf  PASS what is known by number goes only where the count is another
+shelf  PASS no script and nothing in the engine complained: 0 []
 flyover PASS motorways have spirals, cloverleaves and bridges over them: { "bridge": 8, "spiral": 1, "clover": 4 }
 flyover PASS the same number builds the same junctions
 flyover PASS and none lies on top of another (170 m between)
@@ -1921,14 +1946,16 @@ flyover PASS a car starts from where it was left on the bridge
 flyover PASS and is kept there
 flyover PASS while another could stand below
 flyover PASS when he comes back it stands on the bridge again
+flyover PASS no script and nothing in the engine complained: 0 []
 streets PASS the streets of a city are full of what people left: 354 things of 35 kinds in 26 chunks
 streets PASS no door is blocked by them 
 streets PASS and none stands in a wall 
 streets PASS and a car always finds a way past: 5.4 m at the narrowest of 20 places 
 streets PASS and the same street has the same things every time
 streets PASS towns have their share: { 1: 0, 2: 37, 3: 65 } things in { 1: 0, 2: 3, 3: 3 } of them
-streets PASS and they cost a chunk little: 29 ms at most in the background
+streets PASS and they cost a chunk little: 7 ms at most in the background
 streets PASS a machine or a case can be searched, but nobody climbs into it
+streets PASS no script and nothing in the engine complained: 0 []
 army   PASS underground bases are few and none is at the start (7)
 army   PASS every one lies two floors down, and the way there can be walked (0.32)
 army   PASS a house stands in the pit
@@ -1942,7 +1969,7 @@ army   PASS none of it lies in homes, cars and shops
 army   PASS an army truck has the plain things only
 army   PASS a base has all of it, the best seldom (1.4% night glasses)
 army   PASS some filters are used up, some plates cracked (49 of 258, 59)
-army   PASS every sound that is asked for exists (230): []
+army   PASS every sound that is asked for exists (250): []
 army   PASS plates keep teeth from the chest, not from the arms
 army   PASS a bullet loses two thirds in them (0.32)
 army   PASS and every hit cracks them more
@@ -1976,6 +2003,7 @@ army   PASS an empty one is none
 army   PASS hours after the door was opened one can breathe
 army   PASS outside all is well
 army   PASS all of it is kept
+army   PASS no script and nothing in the engine complained: 0 []
 tools  PASS every new tool has a name, a price and a word of what it is for []
 tools  PASS each can be found or made []
 tools  PASS the kinds have names
@@ -2002,7 +2030,7 @@ tools  PASS work empties and wears it
 tools  PASS the bag offers to fill it
 tools  PASS from the canister, litre for litre
 tools  PASS a searched wreck can be cut up
-tools  PASS once, for 7 pieces of iron
+tools  PASS once, for 8 pieces of iron
 tools  PASS and not twice
 tools  PASS a lock is cut without a scratch
 tools  PASS a good axe needs nothing
@@ -2018,6 +2046,7 @@ tools  PASS the free mode keeps them with the tools []
 tools  PASS seven of them can be made
 tools  PASS the heavy ones are weapons that tire
 tools  PASS petrol, charge and mends are kept
+tools  PASS no script and nothing in the engine complained: 0 []
 stead  PASS every piece is made of things there are, and stands in a list: []
 stead  PASS there are 49 things to build
 stead  PASS the new material is found or made, has a price and a word: []
@@ -2104,6 +2133,7 @@ stead  PASS and shuts it
 stead  PASS sheet iron goes on the door: ["door", "plate", "tell"]
 stead  PASS which then stands 305 blows and not 95
 stead  PASS 4 pieces are the same after the save
+stead  PASS no script and nothing in the engine complained: 0 []
 haven  PASS rare: 9 places people hold in 369 km2
 haven  PASS and some did not hold
 haven  PASS none beside another, in a town or where lives begin: []
@@ -2166,6 +2196,7 @@ haven  PASS isle: 4 of 5 about
 haven  PASS the planks to the island are dry and free
 haven  PASS a fallen place is empty: ["haven:-2,-1", <null>, ["v1/0"], 414]
 haven  PASS the creative mode finds one
+haven  PASS no script and nothing in the engine complained: 0 []
 skies  PASS four kinds of storm, and none follows itself
 skies  PASS heat in summer, bitter cold in winter, fog between: []
 skies  PASS a heat wave is hot, a bitter spell is cold, neither beyond reason
@@ -2191,13 +2222,14 @@ skies  PASS the car gets dents, not a wreck: 4, 0.09
 skies  PASS the beginning of a heat wave is told once
 skies  PASS the radio names what is coming
 skies  PASS hail is heard on the ground and on the roof of a car
-skies  PASS it is called by its name: 21°   Şiddetli fırtına
-skies  PASS it is called by its name: 22°   Dolu fırtınası
-skies  PASS it is called by its name: 27°   Kuru fırtına
-skies  PASS it is called by its name: 21°   Sağanak
+skies  PASS it is called by its name: 23°   Şiddetli fırtına
+skies  PASS it is called by its name: 24°   Dolu fırtınası
+skies  PASS it is called by its name: 28°   Kuru fırtına
+skies  PASS it is called by its name: 23°   Sağanak
 skies  PASS each storm has its own look: [[176, 0, true], [72, 230, true], [17, 0, true], [223, 0, true]]
 skies  PASS every sky can be had in the creative mode: []
 skies  PASS and the calendar comes back
+skies  PASS no script and nothing in the engine complained: 0 []
 bodies PASS a walking foot stays where it was put (slides 1.2%)
 bodies PASS and a running one, with both off the ground between (1.8%, 16%)
 bodies PASS creeping along slides hardly either
@@ -2225,12 +2257,13 @@ bodies PASS nothing hides him on the page of his looks (9 thickets)
 bodies PASS teeth make him flinch
 bodies PASS goats and cows give milk, a cow more
 bodies PASS a cow is tame, a wolf is not
+bodies PASS no script and nothing in the engine complained: 0 []
 homes  PASS 150 kinds of furniture, each drawn within its floor: []
 homes  PASS everything on tables and walls is drawn: []
 homes  PASS no piece stands in another or in a wall: [] []
 homes  PASS no large room is empty: ["armory in hq", "wc in airport"]
 homes  PASS 146 kinds of furniture stand somewhere, at most 102 on a floor
-homes  PASS a floor is planned in 87.7 ms at worst, beside the game
+homes  PASS a floor is planned in 53.6 ms at worst, beside the game
 homes  PASS a house looks the same each time
 homes  PASS six endings, all of them happen: { "fled": 131, "looted": 84, "camp": 43, "sick": 57, "left": 198, "stood": 87 }
 homes  PASS most houses end as their town did, never all: { "orderly": 396, "silent": 396, "panic": 359, "fire": 359, "flood": 359, "siege": 337, "reclaimed": 310 }
@@ -2249,6 +2282,7 @@ homes  PASS nothing is said in a house people live in
 homes  PASS what stands there can be searched
 homes  PASS a letter of those who held out is read
 homes  PASS a piece taken apart leaves the rest as they were
+homes  PASS no script and nothing in the engine complained: 0 []
 free   PASS the free drive has a life of its own around it
 free   PASS he sits in a car that runs, on the road
 free   PASS in the world and at the time of the menu
@@ -2286,6 +2320,7 @@ free   PASS every weather has its name
 free   PASS 89 kinds of places, none left out: []
 free   PASS each by a name of its own: []
 free   PASS in Turkish
+free   PASS all 569 uses of things work: []
 free   PASS any day of the season
 free   PASS deep snow
 free   PASS lightning when he wants it
@@ -2297,3 +2332,18 @@ free   PASS 59 kinds of places can be gone to: []
 free   PASS the panel says that it is looking
 free   PASS and goes there when it has found it
 free   PASS closed before that, he stays
+free   PASS no script and nothing in the engine complained: 0 []
+soak   PASS nobody drinks ahead for days: -150
+soak   PASS nothing is put down when nothing is being placed
+soak   PASS a broken piece in a save is left out
+soak   PASS what can be read has something written in it: []
+soak   PASS what is remembered of the land is exact: []
+soak   PASS life: 24 kinds of things done at random, nothing broke []
+soak   PASS no heap of nodes: [1941.0, 2061.0, 2073.0, 2086.0]
+soak   PASS creative: 33 kinds of things done at random, nothing broke []
+soak   PASS no heap of nodes: [1592.0, 1033.0, 2777.0, 2661.0]
+soak   PASS free: 35 kinds of things done at random, nothing broke []
+soak   PASS no heap of nodes: [1811.0, 2207.0, 828.0, 890.0]
+soak   PASS snow: 32 kinds of things done at random, nothing broke []
+soak   PASS no heap of nodes: [1137.0, 1141.0, 1118.0, 689.0]
+soak   PASS no script and nothing in the engine complained: 0 []
