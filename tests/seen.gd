@@ -45,17 +45,26 @@ func go():
 	towns.sort_custom(func(a,b):return a.radius<b.radius)
 	if not towns.is_empty():
 		for k in [0,towns.size()/3,towns.size()*2/3,towns.size()-1]:places.append(towns[k].p)
+	# One of every large and rare place too.
+	var rare={}
+	for x in range(-4,5):
+		for z in range(-4,5):
+			for s in Landmark.of_town(Vector2i(x,z))+Landmark.of_square(Vector2i(x,z)):
+				if not rare.has(s.kind):rare[s.kind]=s.p
+	places.append_array(rare.values())
+	# Kind -> -1 once drawn, else how often it was not.
 	var seen={}
+	var where={}
 	for p in places:
 		g.scene.update(p,999.)
 		g.scene.finish()
 		for c in g.scene.chunks.values():
 			for it in c.items:
-				if it.kind!="house" or it.gone:continue
+				if it.gone or it.node.mesh.get_surface_count()==0:continue
 				var s=it.get("build")
-				var name="shelter" if s==null else "%s/%s/%s"%[s.use,s.get("kind",""),s.top]
-				if seen.has(name):continue
-				seen[name]=true
+				var name=("shelter" if it.kind=="house" else str(it.kind)) if s==null else "%s/%s/%s"%[s.use,s.get("kind",""),s.top]
+				# A tree may stand before one of them: it has three tries.
+				if seen.get(name,0)<0 or seen.get(name,0)>2:continue
 				var at=Vector2(it.base.x,it.base.z)
 				g.walker.start(g,at)
 				g.view_on_foot(0.,true)
@@ -66,12 +75,19 @@ func go():
 				var b=await shot()
 				it.node.visible=true
 				var n=differ(a,b)
-				if n<150:
-					blank+=1
-					print("BLANK ",name," ",n," at ",at.round())
-				else:print("DRAWN ",name," ",n)
+				if n<(150 if it.kind=="house" else 6):
+					seen[name]=seen.get(name,0)+1
+					where[name]=at.round()
+					continue
+				seen[name]=-1
+				print("DRAWN ",name," ",n)
 				if seen.size() in [2,6] and OS.has_environment("SEEN_PICTURE"):
 					a.resize(480,int(480.*a.get_height()/a.get_width()))
 					print("PICTURE ",seen.size()," ",Marshalls.raw_to_base64(a.save_jpg_to_buffer(.7)))
+	for name in seen:
+		if seen[name]>0:
+			blank+=1
+			print("BLANK ",name," at ",where[name])
+	print("PLACES ",rare.keys())
 	print("SEEN %d kinds, BLANK=%d"%[seen.size(),blank])
 	quit(1 if blank>0 else 0)

@@ -110,7 +110,37 @@ func run():
 	print("FAILURES=",faults)
 	quit(1 if faults>0 else 0)
 
+# What a shader hands from corners to pixels. A phone has room for about fifteen, the engine
+# takes six; with one too many a building stands there, is solid, and is not drawn. The walls
+# got by with eleven of their own in Build 19 and vanished with sixteen in Build 20.
+func shader_room():
+	var most=[0,""]
+	var lists=[]
+	for dir in ["drive","life","world"]:
+		for f in DirAccess.get_files_at("res://"+dir):
+			if not f.ends_with(".gdshader"):continue
+			var text=whole_shader("res://%s/%s"%[dir,f],{})
+			var n=0
+			for line in text.split("\n"):
+				line=line.strip_edges()
+				if line.begins_with("varying "):n+=1
+				# An array of uniforms handed to a function is copied corner by corner.
+				if line.ends_with("{") and "[" in line.get_slice("{",0) and "(" in line and not line.begins_with("for") and not line.begins_with("if") and not ";" in line and not "=" in line and line.get_slice("(",0).count(" ")==1 and not line.get_slice("(",0) in ["else if ","if "]:lists.append(f)
+			if n>most[0]:most=[n,f]
+	test(most[0]>4 and most[0]<=11 and lists.is_empty(),"no shader asks more of a phone than it has: %d in %s %s"%[most[0],most[1],lists])
+
+func whole_shader(path:String,had:Dictionary)->String:
+	had[path]=true
+	var out=[]
+	for line in FileAccess.get_file_as_string(path).split("\n"):
+		if line.begins_with("#include"):
+			var q=line.get_slice("\"",1)
+			if not had.has(q):out.append(whole_shader(q,had))
+		else:out.append(line)
+	return "\n".join(out)
+
 func world_part():
+	shader_room()
 	var t0=Time.get_ticks_msec()
 	generator_tests()
 	bridge_tests()

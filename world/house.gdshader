@@ -11,8 +11,19 @@ uniform vec4 mark_at[MAX_MARKS];
 uniform vec4 mark_dir[MAX_MARKS];
 uniform int marks=0;
 uniform bool sheet=false;
-varying vec3 local;
+// Few and full: a phone gives a shader some fifteen of these, the engine takes six, and one
+// too many draws nothing at all, without a word (tests/check.gd counts them).
+// Place in the building's own frame; w: which veil lowers it, or -1.
+varying vec4 local;
 varying vec3 facing;
+// Position on the surface for stains; then where the line of sight meets the cut.
+varying vec4 spots;
+// Wear, snow on it, dents, snow on the roof in cm.
+varying vec4 state;
+// Colour; w: how cold the place is, or whether an icicle hangs here.
+varying vec4 coat;
+// What this corner has of the snow (world/roofsnow.gd); w: how much has slid off.
+varying vec4 part;
 uniform sampler2D weathering : repeat_enable, filter_linear_mipmap;
 // Somebody is inside: everything from this height up is left out.
 uniform float cut=1e6;
@@ -24,40 +35,27 @@ uniform vec4 veil[MOST];
 uniform vec2 veil_half[MOST];
 // 1 while the cut is solid, 0 once the rooms below are drawn.
 uniform float veil_fill[MOST];
-varying flat int lowered;
-// Where the line of sight meets the cut, in the building's own frame.
-varying vec2 spot;
 // One bit for every door that stands open.
 uniform int ajar=0;
-varying vec3 paint;
-varying vec2 exposure;
-varying float wear;
-varying float roof_snow;
-varying float amount_off;
-varying float up_n;
-varying float height_m;
-// Snow lying on it, cm, and what this corner has of it (world/roofsnow.gd).
-varying float roof_cm;
-varying vec3 share;
-varying float cold;
-varying float gone;
 // What the roofs have let go of, and the length of the ice at their eaves, by cold.
 uniform float roof_shed[13];
 uniform float ice_hang[13];
 uniform float damp=0.;
 uniform float parched=0.;
-float band(float list[13],float chill){
+float shed_at(float chill){
 	float x=clamp((chill-75.)/50.,0.,12.);
 	int i=int(min(x,11.));
-	return mix(list[i],list[i+1],x-float(i));
+	return mix(roof_shed[i],roof_shed[i+1],x-float(i));
+}
+float ice_at(float chill){
+	float x=clamp((chill-75.)/50.,0.,12.);
+	int i=int(min(x,11.));
+	return mix(ice_hang[i],ice_hang[i+1],x-float(i));
 }
 void vertex(){
-	wear=CUSTOM0.w;
-	height_m=VERTEX.y;
-	up_n=NORMAL.y;
 	vec3 n=abs(NORMAL);
 	vec2 plane=n.y>.55?VERTEX.xz:vec2(n.x>n.z?VERTEX.z:VERTEX.x,VERTEX.y);
-	exposure=plane+mod(MODEL_MATRIX[3].xz,vec2(191.,157.));
+	vec2 exposure=plane+mod(MODEL_MATRIX[3].xz,vec2(191.,157.));
 	vec3 centre=CUSTOM0.xyz;
 	vec3 offset=vec3(0.);
 	float amount=0.;
@@ -67,7 +65,7 @@ void vertex(){
 		amount+=w;
 		offset+=mark_dir[k].xyz*w;
 	}
-	local=VERTEX;
+	local=vec4(VERTEX,-1.);
 	facing=NORMAL;
 	if(!sheet)amount*=.4;
 	else if(amount>.56 && centre.y>.45 && centre.y<2.7){
@@ -77,19 +75,18 @@ void vertex(){
 		if(l>.74)offset*=.74/l;
 		VERTEX+=offset-vec3(0.,min(.28,amount*.35),0.);
 	}
-	paint=mix(COLOR.rgb,vec3(.19608,.13725,.11765),min(amount,.85));
-	amount_off=amount;
-	roof_cm=snow_at(UV2.x);
+	vec3 paint=mix(COLOR.rgb,vec3(.19608,.13725,.11765),min(amount,.85));
+	float roof_cm=snow_at(UV2.x);
 	float snow=snow_cover(roof_cm,0.);
-	share=COLOR.rgb;
-	cold=UV2.x;
-	gone=roof_cm>.4?band(roof_shed,cold):0.;
+	vec3 share=COLOR.rgb;
+	float cold=UV2.x;
+	float gone=roof_cm>.4?shed_at(cold):0.;
 	if(UV2.y>8.5 && UV2.y<9.5){
 		// The bank at the foot of the wall grows by what slid down.
 		float lies=share.b>.5?roof_cm*(.45+.9*gone):roof_cm*(1.-.25*gone);
 		VERTEX.y+=.0095*2.5*share.r*min(lies,64.);
 	}else if(UV2.y>13.5 && UV2.y<15.5){
-		float ice=band(ice_hang,cold);
+		float ice=ice_at(cold);
 		float long_=1.3*share.r*smoothstep(share.g*.8,share.g*.8+.45,ice);
 		if(UV2.y<14.5){
 			VERTEX.y-=long_;
@@ -104,19 +101,20 @@ void vertex(){
 			cold=share.g<thaw?1.:0.;
 		}
 	}
-	roof_snow=snow*smoothstep(.34,.66,NORMAL.y);
+	state=vec4(CUSTOM0.w,snow*smoothstep(.34,.66,NORMAL.y),amount,roof_cm);
+	coat=vec4(paint,cold);
+	part=vec4(share,gone);
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
-	lowered=-1;
-	spot=vec2(0.);
+	spots=vec4(exposure,0.,0.);
 	for(int k=0;k<MOST;k++){
 		if(k>=veils)break;
 		if(distance(MODEL_MATRIX[3].xz,veil[k].xy)>.3)continue;
-		lowered=k;
+		local.w=float(k);
 		vec3 q=pos-toward*((pos.y-veil[k].z)/toward.y);
 		vec2 o=q.xz-veil[k].xy;
 		float c=cos(veil[k].w);
 		float s=sin(veil[k].w);
-		spot=vec2(o.x*c+o.y*s,o.y*c-o.x*s);
+		spots.zw=vec2(o.x*c+o.y*s,o.y*c-o.x*s);
 	}
 }
 float grain(vec2 cell){
@@ -140,7 +138,7 @@ vec3 breach(vec3 col,vec2 uv,float made){
 	if(iron)brick=mix(vec3(.42,.4,.38),vec3(.4,.23,.14),grain(cell+17.));
 	for(int k=0;k<MAX_MARKS;k++){
 		if(k>=marks)break;
-		vec3 d=local-mark_at[k].xyz;
+		vec3 d=local.xyz-mark_at[k].xyz;
 		float e=mark_at[k].w;
 		if(dot(d,d)>16. || abs(dot(d,facing))>1.7)continue;
 		vec2 q=vec2(dot(d.xz,vec2(facing.z,-facing.x)),d.y*1.1-.1);
@@ -165,20 +163,31 @@ vec3 breach(vec3 col,vec2 uv,float made){
 	return col;
 }
 void fragment(){
+	int lowered=int(round(local.w));
+	float wear=state.x;
+	float roof_snow=state.y;
+	float amount_off=state.z;
+	float roof_cm=state.w;
+	vec2 exposure=spots.xy;
+	vec3 share=part.rgb;
+	float gone=part.w;
+	float cold=coat.w;
+	float up_n=facing.y;
+	float height_m=local.y;
 	if(!IN_SHADOW_PASS && opened(pos,FRAGCOORD.xy,.9))discard;
 	if(!IN_SHADOW_PASS && pos.y>cut)discard;
 	bool section=false;
 	float rim=0.;
 	if(!IN_SHADOW_PASS && lowered>=0 && pos.y>veil[lowered].z){
 		// The cut is filled where the building stands and see-through beside it.
-		vec2 e=veil_half[lowered]-abs(spot);
+		vec2 e=veil_half[lowered]-abs(spots.zw);
 		rim=min(e.x,e.y);
 		if(rim<0.)discard;
 		int cell=(int(FRAGCOORD.y)&3)*4+(int(FRAGCOORD.x)&3);
 		if(rim>=.26 && (SCREEN[cell]+.5)/16.>veil_fill[lowered])discard;
 		section=true;
 	}
-	vec3 col=paint;
+	vec3 col=coat.rgb;
 	float finish=UV2.y;
 	bool slab=finish>8.5 && finish<10.;
 	if(slab && (roof_cm<2.5 || amount_off>.3))discard;

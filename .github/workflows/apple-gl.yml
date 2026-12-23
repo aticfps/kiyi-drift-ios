@@ -55,12 +55,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: ["19800d6", "HEAD"]
+        ref: ["10ced3f", "19800d6", "HEAD"]
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
       - run: |
-          curl -fsSL --retry 3 -o g.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_macos.universal.zip
+          curl -fsSL --retry 3 -o g.zip 'https://downloads.godotengine.org/?flavor=stable&platform=macos.arm64&slug=macos.arm64.zip&version=4.8'
           ditto -x -k g.zip "$RUNNER_TEMP/godot"
           G=$(find "$RUNNER_TEMP/godot" -path '*/Contents/MacOS/Godot' -type f | head -1)
           mkdir -p "$RUNNER_TEMP/game"
