@@ -129,7 +129,38 @@ var aim_finger=[]
 # Small troubles wait until he looks (the button with the dots), unless they are new.
 func signs()->Array:
 	var all=life.troubles()
-	return all if hud.looks.tray() else all.filter(func(t):return t.level>=1)
+	return all if hud.looks.tray() else steady(all)
+
+# A trouble that wavers about the edge of what is shown stays for a moment, and falls a level
+# only when it has been better for as long.
+const STAY:=2.5
+# id -> [level shown, until when it stays, the trouble as it was].
+var shown={}
+func steady(all:Array)->Array:
+	var now=hud.looks.clock
+	var met={}
+	for t in all:
+		met[t.id]=true
+		var old=shown.get(t.id)
+		if old==null or t.level>=old[0] or now>old[1] or now<old[1]-STAY-.01:shown[t.id]=[t.level,now+STAY,t]
+		else:old[2]=t
+	var out=[]
+	for id in shown.keys():
+		var o=shown[id]
+		if not met.has(id) and (now>o[1] or now<o[1]-STAY-.01):
+			shown.erase(id)
+			continue
+		if o[0]<1:continue
+		var t=o[2]
+		if t.level!=o[0]:
+			t=t.duplicate()
+			t.level=o[0]
+		out.append(t)
+	sort_signs(out)
+	return out
+
+static func sort_signs(all:Array):
+	all.sort_custom(func(a,b):return a.level>b.level or a.level==b.level and a.id<b.id)
 func sign_at(i:int)->Rect2:
 	return Rect2(hud.size.x-60-39*(i+1),22,35,35)
 # Lights the torch or puts it out; right of the flashlight when there is one.
@@ -528,11 +559,11 @@ func draw():
 		elif life.swimming:goal="Yüzüyorsun, su %d°"%roundi(life.water_warmth())
 		elif life.wet_to>.3:goal="Suyun içindesin, su %d°"%roundi(life.water_warmth())
 		elif not walls.is_empty() and walls.roofed>.5:goal="Evindesin, içerisi %d°"%roundi(life.around().air)
-		if life.undead.chasing>0:
-			goal="Peşinde %d zombi var"%life.undead.chasing
+		if life.undead.after>0:
+			goal="Peşinde %d zombi var"%life.undead.after
 			if life.undead.holding>0:goal="Tutuldun! İT düğmesine bas"
 		if goal!="":
-			tip_line(goal,RED if life.undead.chasing>0 else hud.GOLD)
+			tip_line(goal,RED if life.undead.after>0 else hud.GOLD)
 	if open!="":
 		draw_panel()
 		return

@@ -518,4 +518,4 @@ func step(dt:float):
 # How much of his pace is left: struck, held, dragged.
 func freedom()->float:
 	var k=1. if blow.is_empty() else .5
-	return k*[1.,.22,.1][mini(2,life.undead.holding)]
+	return k*[1.,.42,.22][mini(2,life.undead.holding)]

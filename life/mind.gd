@@ -72,7 +72,7 @@ func danger()->float:
 	var sum=0.
 	for z in life.undead.list:
 		if z.heat>0.:sum+=.55*smoothstep(20.,1.5,z.p.distance_to(p))
-	sum+=.45*life.undead.holding
+	sum+=.3*life.undead.holding
 	for z in life.folk.list:
 		if life.folk.hostile(z):sum+=.6*smoothstep(26.,3.,z.p.distance_to(p))
 	for k in life.wild.herds:

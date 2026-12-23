@@ -117,6 +117,7 @@ func build(k:Vector2i)->Dictionary:
 			if s.x==stem[0].x and s.y==stem[0].y:stem[0]=s
 	stems=stems.filter(func(o):return o[0].z>0.)
 	for spec in props:
+		for o in spec.get("low",[]):tops[o[0]]=o[1]
 		if spec.kind=="house" and spec.plan!="stop" and not spec.has("build"):places.append([spec.get("label","") if spec.get("label","")!="" else spec.plan,spec.p,spec.solids])
 	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees,"places":places,"rocks":rocks,"tops":tops,"finds":Forage.list(self),"stems":stems,"meadow":meadow,"swards":Meadow.split(meadow,origin,SIZE),"parts":shadow.parts.map(func(o):return Breakage.pack(shadow,o))}
 

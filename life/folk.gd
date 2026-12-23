@@ -1091,7 +1091,8 @@ func settle(z:Dictionary,dt:float,to:Vector2,speed:float):
 	z.motion.speed=v if v>.12 else 0.
 	if v>.12:z.motion.stride+=v*dt/Motion.stride_length(v)
 	if z.p.distance_squared_to(z.y_at)>.02:
-		z.y=L.y(z.p)-game.walker.in_snow-minf(1.,maxf(0.,life.depth_at(z.p)))
+		var up=game.scene.raised(z.p)
+		z.y=L.y(z.p)+(up if up>.05 else -game.walker.in_snow)-minf(1.,maxf(0.,life.depth_at(z.p)))
 		z.y_at=z.p
 
 func slide(z:Dictionary,by:Vector2)->float:

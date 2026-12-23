@@ -743,7 +743,8 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 		a.phase=fposmod(a.phase+cover/long,1.)
 		a.gait=Beasts.gait(a.kind,a.speed)
 	if a.get("floor",-1)<0 and a.p.distance_squared_to(a.y_at)>.6:
-		a.y=L.y(a.p)-(0. if Beasts.flies(a.kind) and a.air>.05 else game.walker.in_snow*.6*a.size)
+		var up=game.scene.raised(a.p)
+		a.y=L.y(a.p)+up if up>.05 else L.y(a.p)-(0. if Beasts.flies(a.kind) and a.air>.05 else game.walker.in_snow*.6*a.size)
 		a.y_at=a.p
 
 # Tusks or teeth.

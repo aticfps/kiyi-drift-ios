@@ -173,6 +173,7 @@ func played(tree:SceneTree):
 	field=wild.bare_field()
 	senses()
 	chase()
+	warned()
 	pushing()
 	blows()
 	guns()
@@ -232,6 +233,62 @@ func senses():
 		s.time+=.1
 		u.arrive(field)
 		t.test(u.list.size()==on_way and u.list.all(func(z):return z.p.distance_to(field)>20. and z.heat>0.),"they arrive when the time has passed")
+
+# What the screen says of a chase holds still.
+func warned():
+	stand(field)
+	var ring=[put(Vector2(9,0)),put(Vector2(0,10)),put(Vector2(-11,0))]
+	u.at_once=true
+	var turns=0
+	var before=0
+	var most=0
+	for i in 480:
+		s.step(1./120.,Vector2.ZERO,false)
+		s.body.health=1.
+		if u.after<before:turns+=1
+		before=u.after
+		most=maxi(most,u.after)
+		if i>120:s.body.wounds.clear()
+		if i==240:
+			for z in ring:z.p=s.here()+(z.p-s.here()).normalized()*9.
+	t.test(most==3 and turns==0,"the number after him does not waver: %d falls"%turns)
+	var one=ring[0]
+	for z in ring:
+		z.sees=false
+		z.heat=0.
+	u.list.clear()
+	var gone=0.
+	while u.after>0 and gone<9.:
+		u.step(1./120.)
+		gone+=1./120.
+	t.test(gone>2. and gone<5.,"the warning goes %.1f s after the last of them"%gone)
+	# One that loses sight of him for a moment.
+	u.list=[one]
+	one.sees=true
+	one.heat=5.
+	u.chasing=1
+	u.count_on(.1)
+	u.chasing=0
+	for i in 20:u.count_on(.1)
+	var held=u.after==1
+	u.chasing=1
+	u.count_on(.1)
+	t.test(held and u.after==1,"a tree between them does not end it")
+	u.clear()
+	# Signs of trouble about the edge of a level.
+	var k=h.life_screen
+	k.shown.clear()
+	h.looks.clock=1000.
+	var seen={}
+	for i in 60:
+		h.looks.clock+=.2
+		var all=[{"id":"cold","level":i%2+1},{"id":"wet","level":i%2},{"id":"tired","level":2 if i%4<2 else 1}]
+		if i>3:seen[str(k.steady(all).map(func(q):return [q.id,q.level]))]=true
+		else:k.steady(all)
+	t.test(seen.size()==1,"signs stay where they are while the body wavers: %s"%[seen.keys()])
+	h.looks.clock+=4.
+	k.steady([])
+	t.test(k.steady([]).is_empty(),"and go when it is over")
 
 func chase():
 	for wear in [["tee"],["sweater","parka","gloves","thermal","boots"]]:
@@ -380,9 +437,9 @@ func guns():
 		play(3.6)
 		var full=s.fight.loaded(id)==Fight.GUN[id].holds and s.fight.rounds(id)==20-Fight.GUN[id].holds
 		var n=0
-		for k in 8:
+		for k in 24:
 			var z=put(Vector2(7,0))
-			while u.list.has(z) and n<90:
+			while u.list.has(z) and n<270:
 				z.mood="idle"
 				z.p=field+Vector2(7,0)
 				z.pace=0.
@@ -391,8 +448,8 @@ func guns():
 				s.fight.filling=0.
 				s.fight.fire(Vector2.RIGHT,1.)
 				n+=1
-		print("Shots for one of them with the ",id," at 7 m: ",n/8.)
-		t.test(empty and full and n<=(24 if id=="pistol" else 14),"the %s is loaded, shoots and kills"%id)
+		print("Shots for one of them with the ",id," at 7 m: ",n/24.)
+		t.test(empty and full and n<=(72 if id=="pistol" else 42),"the %s is loaded, shoots and kills"%id)
 	stand(field)
 	s.bag=[Items.make("pistol",1,{"load":3}),Items.make("rounds",2)]
 	by.press(h,8,h.life_screen.arm_button().get_center())

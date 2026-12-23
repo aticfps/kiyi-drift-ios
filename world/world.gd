@@ -25,6 +25,7 @@ var shade=ShaderMaterial.new()
 var settlement=preload("res://world/settlement.gd").new()
 var windfall=preload("res://world/windfall.gd").new()
 var breakage=preload("res://world/breakage.gd").new()
+var stoops=preload("res://world/stoop.gd").new()
 var obstacles:Array[Vector3]=[]
 # Raised when obstacles change near the camera, so the car and the walker look again.
 # Chunks come and go far outside that range during a normal drive.
@@ -292,7 +293,9 @@ func advance(job:Array)->bool:
 		root.add_child(node)
 		entry.nodes.append(node)
 	elif step<=first+data.props.size():
-		entry.items.append(settlement.place(data.props[step-1-first]))
+		var item=settlement.place(data.props[step-1-first])
+		entry.items.append(item)
+		if item.build!=null:stoops.add(item.build)
 	else:
 		var fallen=data.fallen[step-1-first-data.props.size()]
 		data.solids.append_array(windfall.lay(data.key,entry,fallen[0],fallen[1],true,fallen[2],fallen[3]).solids)
@@ -328,6 +331,8 @@ func unload_all(keys:Array):
 			tops.erase(s)
 		if distance_to(k,center)<NEAR:version+=1
 	jobs=jobs.filter(func(j):return chunks.has(j[0].key))
+	for item in items:
+		if item.build!=null:stoops.drop(item.build)
 	settlement.forget(items)
 	var keep=obstacles.filter(func(s):return not gone.has(s))
 	obstacles.clear()
@@ -336,6 +341,10 @@ func unload_all(keys:Array):
 # Whether the ground around a place stands already.
 func ready_at(p:Vector2,reach:float)->bool:
 	return wanted(p,reach).all(func(k):return chunks.has(k))
+
+# How far above the bare ground one stands: on the steps before a door.
+func raised(p:Vector2)->float:
+	return stoops.raised(p)
 
 # Standing solids of every chunk within reach. Some reach past their chunk's edge.
 func solids_near(p:Vector2,reach:float)->Array:

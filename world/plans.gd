@@ -284,7 +284,8 @@ static func windows(s:Dictionary,p:Dictionary)->Array:
 				# Seen from outside, right runs along x on the front and against it on the back.
 				var seen=u if side in [0,3] else -u
 				var kind="window"
-				if side==0 and p.f>0 and s.balcony and q.k in ["living","bed"]:kind="balcony"
+				# None right above a shop: the slab would hang before its sign.
+				if side==0 and p.f>0 and s.balcony and q.k in ["living","bed"] and not (p.f==1 and s.use=="flat" and s.shops[0 if u<core(s) else 1]!=""):kind="balcony"
 				elif side==2 and p.f>0 and s.balcony and q.k=="kitchen" and s.use=="flat":kind="balcony"
 				out.append({"side":side,"u":seen,"w":w,"h":pane[1],"y":pane[2],"k":kind,"room":k})
 	return out

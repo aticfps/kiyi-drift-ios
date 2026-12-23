@@ -11,6 +11,7 @@ const RoofSnow=preload("res://world/roofsnow.gd")
 const Plans=preload("res://world/plans.gd")
 const Sign=preload("res://world/sign.gd")
 const Decay=preload("res://world/decay.gd")
+const Stoop=preload("res://world/stoop.gd")
 
 const GLASS:=Color("37474f")
 const PALE:=Color("8fa0a3")
@@ -146,6 +147,13 @@ static func raise(s:Dictionary,p:Vector2,yaw:float,chill:float)->Dictionary:
 	var rng=RandomNumberGenerator.new()
 	rng.seed=s.seed
 	var top=Plans.level(s,s.floors)
+	s.p=p
+	s.yaw=yaw
+	var ground=stands_on(s)
+	s.y=ground.y if not s.has("floor_at") else s.floor_at
+	# How far the ground falls away below its foot.
+	s.fall=s.y-ground.x
+	s.stoops=Plans.outs(s).map(func(o):return Stoop.of(s,o))
 	shell(b,s,top)
 	var ways=Plans.outs(s)
 	for f in s.floors:
@@ -162,19 +170,22 @@ static func raise(s:Dictionary,p:Vector2,yaw:float,chill:float)->Dictionary:
 	scars(b,s,p,top)
 	winter(b,s,yaw,top,slopes)
 	Props.finish_surfaces(b)
-	s.p=p
-	s.yaw=yaw
-	s.y=stands_on(s) if not s.has("floor_at") else s.floor_at
 	b.place(0,Vector3.ZERO,Basis(Vector3.UP,-yaw),Vector3(p.x,s.y,p.y))
 	var plan=s.kind if s.use!="house" else ("villa" if s.floors>1 else "chalet")
-	return {"kind":"house","plan":plan,"label":s.label if s.label!="" else (s.shops[0] if s.shops[0]!="" else s.shops[1]),"width":s.w*.5,"depth":s.d*.5,"batch":b,"p":p,"solids":rim(p,yaw,s.w*.5,s.d*.5),"build":s}
+	var solids=rim(p,yaw,s.w*.5,s.d*.5)
+	var low=Stoop.solids(s)
+	for o in low:solids.append(o[0])
+	return {"kind":"house","plan":plan,"low":low,"label":s.label if s.label!="" else (s.shops[0] if s.shops[0]!="" else s.shops[1]),"width":s.w*.5,"depth":s.d*.5,"batch":b,"p":p,"solids":solids,"build":s}
 
-# Level with the highest ground along its walls: the floor is never under the grass.
-static func stands_on(s:Dictionary)->float:
-	var y=-INF
+# The lowest and the highest ground along its walls. It is level with the highest: the floor is
+# never under the grass.
+static func stands_on(s:Dictionary)->Vector2:
+	var out=Vector2(INF,-INF)
 	for x in [-1.,0.,1.]:
-		for z in [-1.,0.,1.]:y=maxf(y,L.y(s.p+Vector2(x*s.w,z*s.d).rotated(s.yaw)*.5))
-	return y
+		for z in [-1.,0.,1.]:
+			var y=L.y(s.p+Vector2(x*s.w,z*s.d).rotated(s.yaw)*.5)
+			out=Vector2(minf(out.x,y),maxf(out.y,y))
+	return out
 
 # Discs along the walls. Nothing gets past them to the middle.
 static func rim(p:Vector2,yaw:float,w:float,d:float)->Array:
@@ -198,7 +209,8 @@ static func shell(b,s:Dictionary,top:float):
 		var wall=s.wall if not party else Color("a39a8b")
 		# Foundation, sunk so a slope never shows a gap.
 		b.tag.x=1.
-		card(b,s,side,0.,-.42,.03,w+.06,1.4,s.base)
+		var deep=maxf(1.12,s.get("fall",0.)+.35)
+		card(b,s,side,0.,(.28-deep)*.5,.03,w+.06,.28+deep,s.base)
 		b.tag.x=s.finish if not party else 0.
 		var ground=s.wall if s.shops[0]=="" else s.wall*.8
 		# Panels small enough for a crash to leave a hole the size of a car.
@@ -312,12 +324,12 @@ static func entrance(b,s:Dictionary,rng:RandomNumberGenerator,o:Dictionary,k:int
 				b.tag.x=2.
 				b.box(Vector3(o.x,2.78,s.d*.5+deep*.5),Vector3(o.w+1.3,.12,deep+.3),s.roof,Basis(Vector3.RIGHT,.22))
 				b.tag.x=0.
-				for x in [-1.,1.]:b.box(Vector3(o.x+x*(o.w*.5+.5),1.28,s.d*.5+deep-.1),Vector3(.13,2.5,.13),s.trim)
+				var foot=.2+s.stoops[k].drop
+				for x in [-1.,1.]:b.box(Vector3(o.x+x*(o.w*.5+.5),2.53-(2.33+foot)*.5,s.d*.5+deep-.1),Vector3(.13,2.33+foot,.13),s.trim)
 		"public":
 			leaf(b,s,o,k,2.5,s.trim*.8,true)
 			block(b,s,0,o.x,3.05,1.1,5.2,.2,2.2,s.trim)
-			for x in [-2.3,2.3]:b.box(Vector3(o.x+x,1.55,s.d*.5+1.95),Vector3(.26,3.,.26),s.wall.lerp(Color.WHITE,.2))
-			block(b,s,0,o.x,.05,1.,5.2,.3,2.,Color("a7a296"))
+			for x in [-2.3,2.3]:b.box(Vector3(o.x+x,1.55,s.d*.5+1.85),Vector3(.26,3.,.26),s.wall.lerp(Color.WHITE,.2))
 		"market":
 			b.tag.x=3.
 			var n=roundi((s.w-.8)/2.4)
@@ -338,7 +350,7 @@ static func entrance(b,s:Dictionary,rng:RandomNumberGenerator,o:Dictionary,k:int
 			if s.kind=="barn":
 				for x in [-1.,1.]:b.box(Vector3(s.w*.16,gh*.5+.1,s.d*.5+.09),Vector3(Vector2(gw,gh).length()*.94,.16,.04),s.trim,Basis(Vector3.BACK,x*atan2(gh,gw)))
 			if s.label!="":Sign.board(b,s.w*.16,gh+.62,s.d*.5+.08,s.label,1.2)
-	if s.use!="public":block(b,s,0,o.x,.04,.45,o.w+.7,.3,.9,Color("a39d90"))
+	Stoop.draw(b,s,s.stoops[k],k)
 
 static func shopfront(b,s:Dictionary,rng:RandomNumberGenerator,span:Vector2,label:String):
 	var w=span.y-span.x-.2

@@ -1,4 +1,5 @@
 extends RefCounted
+const Stoop=preload("res://world/stoop.gd")
 const Fleet=preload("res://world/fleet.gd")
 const Story=preload("res://world/aftermath.gd")
 const Decay=preload("res://world/decay.gd")
@@ -29,10 +30,11 @@ static func populate(chunk,spec,yaw,town,i,j):
 	b.chill=spec.batch.chill
 	var old=b.tag
 	b.tag=Vector2(5.,0.)
+	var built=spec.get("build",{})
 	if town.size==3 and spec.plan in ["villa","terrace","lodge","chalet","barn"] and rng.randf()<.83:
 		for sign_x in [-1.,1.]:
 			var at=p+front*5.22+dir*3.16*sign_x
-			if clear_span(at,dir,2.02,6.9):
+			if clear_span(at,dir,2.02,6.9) and Stoop.clear(built,at,1.9):
 				var start=b.verts.size()
 				wall(b,rich,rng)
 				place(chunk,at,yaw,start,1.85,.21,-1)
@@ -64,7 +66,7 @@ static func populate(chunk,spec,yaw,town,i,j):
 		return
 	var stop=not service and posmod(i*7+j*11+town.cell.x,9)==0
 	var slot=p+front*6.12
-	if stop and clear_span(slot,dir,2.25,6.59):
+	if stop and clear_span(slot,dir,2.25,6.59) and Stoop.clear(built,slot,1.95):
 		var start=b.verts.size()
 		shelter(b)
 		b.part(start,"shelter",Vector3.ZERO,[-1.82,-1.21,-.6,0.,.6,1.21,1.82].map(func(x):return [x,0.,.39]),2.6)
@@ -73,7 +75,7 @@ static func populate(chunk,spec,yaw,town,i,j):
 	else:
 		if rng.randf()<(.78 if service else .6):
 			var car_at=p+dir*rng.randf_range(-1.65,1.65)+front*9.45
-			if clear_span(car_at,dir,2.46,3.39) and not runner(chunk,car_at,yaw,.07):
+			if clear_span(car_at,dir,2.46,3.39) and Stoop.clear(built,car_at,2.2,.9,.35) and not runner(chunk,car_at,yaw,.07):
 				var start=b.verts.size()
 				b.tag.y=spec.batch.wear
 				vehicle(b,rng,service,rich)
@@ -87,7 +89,8 @@ static func populate(chunk,spec,yaw,town,i,j):
 				chunk.places.append(["car",car_at,Fleet.flank(car_at,yaw,Vector2(2.2,.9))])
 		if rng.randf()<.37:
 			var bin_at=slot+dir*(3.54 if rng.randf()<.5 else -3.54)
-			if clear_span(bin_at,dir,.94,6.59):
+			if not Stoop.clear(built,bin_at,.94):bin_at=slot*2.-bin_at
+			if clear_span(bin_at,dir,.94,6.59) and Stoop.clear(built,bin_at,.94):
 				var start=b.verts.size()
 				dumpster(b,rng)
 				place(chunk,bin_at,yaw,start,.37,.48,-1)

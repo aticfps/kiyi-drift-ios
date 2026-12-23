@@ -7,6 +7,7 @@ extends RefCounted
 const L=preload("res://world/land.gd")
 const Plan=preload("res://world/cityplan.gd")
 const Building=preload("res://world/building.gd")
+const Stoop=preload("res://world/stoop.gd")
 const Lots=preload("res://world/lots.gd")
 const Street=preload("res://world/street.gd")
 const Story=preload("res://world/aftermath.gd")
@@ -444,10 +445,11 @@ static func kerb(chunk,town:Dictionary,o:Dictionary,spec:Dictionary,p:Vector2,ya
 	if road[1]==L.PAVING and Street.clear_span(at,dir,4.,3.3) and Story.curb(chunk,town,spec,at,yaw,rng.randf()):
 		b.tag=old
 		return
-	if rng.randf()<(.5 if road[1]==L.PAVING else .2) and Street.clear_span(at,dir,2.46,3.3 if road[1]==L.PAVING else 2.6):vehicle(chunk,town,rng,at,yaw,o.rich,spec.batch.wear)
+	if rng.randf()<(.5 if road[1]==L.PAVING else .2) and Stoop.clear(spec.build,at,2.2,.9,.35) and Street.clear_span(at,dir,2.46,3.3 if road[1]==L.PAVING else 2.6):vehicle(chunk,town,rng,at,yaw,o.rich,spec.batch.wear)
 	if road[1]==L.PAVING and rng.randf()<.3:
 		var bin_at=q+front*1.15+dir*(o.w*.5-1.2)*(1. if rng.randf()<.5 else -1.)
-		if Street.clear_span(bin_at,dir,.94,5.2):
+		if not Stoop.clear(spec.build,bin_at,.94):bin_at=q*2.+front*2.3-bin_at
+		if Stoop.clear(spec.build,bin_at,.94) and Street.clear_span(bin_at,dir,.94,5.2):
 			b.tag=Vector2(5.,0.)
 			var start=b.verts.size()
 			Street.dumpster(b,rng)

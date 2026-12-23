@@ -117,7 +117,7 @@ world  PASS villages by the line have a halt
 world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 6, "seat": 8, "rolling": 6 })
 world  PASS every car of a train can be searched (6)
 world  PASS and is solid
-world  PASS no piece of railway takes long to build (135 ms)
+world  PASS no piece of railway takes long to build (92 ms)
 world  PASS there is something to find in: engine
 world  PASS there is something to find in: coach
 world  PASS there is something to find in: wagon
@@ -801,17 +801,22 @@ undead PASS a noise turns it around
 undead PASS a shot brings 1 of 8 from 200 m off
 undead PASS they arrive when the time has passed
 undead PASS it walks up to him in 9.6 s
-undead PASS it takes hold and bites: 48 wounds in 5 x 10 s
-undead PASS thick clothes keep some teeth out: 17 against 48
+undead PASS it takes hold and bites: 29 wounds in 5 x 10 s
+undead PASS thick clothes keep some teeth out: 12 against 29
 undead PASS he outwalks the slow one, not the quick one: 10.6 and 1.2 m
 undead PASS he does not go on resting while one comes
 undead PASS nobody falls asleep with one near
+undead PASS the number after him does not waver: 0 falls
+undead PASS the warning goes 3.5 s after the last of them
+undead PASS a tree between them does not end it
+undead PASS signs stay where they are while the body wavers: ["[[\"cold\", 2], [\"tired\", 2], [\"wet\", 1]]"]
+undead PASS and go when it is over
 undead PASS held, he hardly gets away
 undead PASS the button pushes it off
 undead PASS he is free
-undead PASS now and then one goes down: 12 of 40
+undead PASS now and then one goes down: 14 of 40
 undead PASS one that lies can be trodden on
-undead PASS after 3 kicks it is over
+undead PASS after 4 kicks it is over
 undead PASS an axe takes one or two blows, a stone knife four or so
 undead PASS the axe is taken in hand
 undead PASS the blow takes time to land
@@ -819,7 +824,7 @@ undead PASS holding the button goes on striking till it falls
 undead PASS the body can be searched
 undead PASS and is, once
 undead PASS a club is whittled
-undead PASS arrows bring one down: 4
+undead PASS arrows bring one down: 2
 undead PASS the pistol is loaded, shoots and kills
 undead PASS the shotgun is loaded, shoots and kills
 undead PASS aim, let go, and everyone hears it
@@ -867,7 +872,7 @@ undead PASS they do not stand in one another: 4
 undead PASS the first ones have him
 undead PASS the save keeps them
 undead PASS every one of them is drawn: 61
-undead PASS five of them kill him in 9 s: Zombiler
+undead PASS five of them kill him in 7 s: Zombiler
 undead PASS the free drive is as it was
 farm   PASS skills climb in ten steps
 farm   PASS the sixth step takes 63% of the time
@@ -1174,7 +1179,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 1386 ms
+map    PASS a sheet of coast is drawn the same twice, 1341 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1192,9 +1197,9 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 80 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 48 squares
+map    PASS a new survivor knows nothing but the place he woke at: 18 squares
 map    PASS a special place is marked when he comes to it, and stays in the save
-map    PASS far from a tower, less at night: 260, 62, 28 m
+map    PASS far from a tower, less at night: 260, 37, 22 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1613,7 +1618,7 @@ creative PASS Tavuk stands before him
 creative PASS Ayı stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 3 after him
+creative PASS until he shows himself: 4 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
@@ -1642,21 +1647,21 @@ creative PASS grass burns
 creative PASS field: KARABEL OVASI, 0 m, found in 0 ms
 creative PASS camp: KIZILKÖY ORMANI, 2153 m, found in 0 ms
 creative PASS village: AYISU, 1097 m, found in 0 ms
-creative PASS town: YEŞİLTEPE, 2204 m, found in 0 ms
+creative PASS town: YEŞİLTEPE, 2204 m, found in 260 ms
 creative PASS big: ÇAMÖREN, 4303 m, found in 1 ms
 creative PASS city: YILDIZŞEHİR, 6948 m, found in 2 ms
 creative PASS road: KARABEL ORMANI, 580 m, found in 0 ms
-creative PASS bridge: AYISU SAHİLİ, 705 m, found in 1 ms
+creative PASS bridge: AYISU SAHİLİ, 705 m, found in 0 ms
 creative PASS river: KARABEL, 270 m, found in 1 ms
 creative PASS lake: KARABEL SAHİLİ, 315 m, found in 1 ms
 creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 12 ms
 creative PASS orman: KARABEL, 210 m, found in 3 ms
-creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 37 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 107 ms
-creative PASS bataklık: KARABEL BATAKLIĞI, 210 m, found in 3 ms
-creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 11 ms
-creative PASS ova: KARABEL OVASI, 210 m, found in 1 ms
-creative PASS airport: ELMAPINAR OVASI, 9667 m, found in 2439 ms
+creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 16 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 108 ms
+creative PASS bataklık: KARABEL BATAKLIĞI, 210 m, found in 2 ms
+creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 9 ms
+creative PASS ova: KARABEL OVASI, 210 m, found in 0 ms
+creative PASS airport: ELMAPINAR OVASI, 9667 m, found in 2033 ms
 creative PASS port: YILDIZŞEHİR BOZKIRI, 5080 m, found in 0 ms
 creative PASS base: CEVİZYAKA BOZKIRI, 13113 m, found in 0 ms
 creative PASS bunker: GÖLYAYLA OVASI, 1497 m, found in 0 ms
@@ -1713,7 +1718,7 @@ breakage PASS its discs can give way
 breakage PASS the picket breaks
 breakage PASS and is no longer in the way
 breakage PASS its pieces lie on the ground
-breakage PASS flat, not in the air: 0.15 m
+breakage PASS flat, not in the air: 0.18 m
 breakage PASS a chunk takes its entries along
 breakage PASS the chunk no longer draws it
 breakage PASS it still lies there when the chunk returns
@@ -1724,7 +1729,7 @@ breakage PASS its discs can give way
 breakage PASS the rail breaks
 breakage PASS and is no longer in the way
 breakage PASS its pieces lie on the ground
-breakage PASS flat, not in the air: 0.23 m
+breakage PASS flat, not in the air: 0.35 m
 breakage PASS a chunk takes its entries along
 breakage PASS the chunk no longer draws it
 breakage PASS it still lies there when the chunk returns
@@ -1783,3 +1788,13 @@ breakage PASS the driver can get out at once
 breakage PASS when it fills he is out, and the car is lost
 breakage PASS he swims
 breakage PASS until it has gone under
+doors  PASS on a slope steps lead from every door to the ground
+doors  PASS its foot reaches below the lowest ground around it
+doors  PASS no balcony hangs right before the sign of a shop: 248 elsewhere
+doors  PASS next to nothing stands before the doors
+doors  PASS one of them lies high above its street
+doors  PASS he walks up the steps and in: 2.1 s
+doors  PASS and down again, on the steps and not in them
+doors  PASS nobody walks through the side of them
+doors  PASS nor do the dead sink into them
+doors  PASS steps are forgotten with their land

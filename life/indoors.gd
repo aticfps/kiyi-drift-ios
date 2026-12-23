@@ -6,6 +6,7 @@ extends Node3D
 const L=preload("res://world/land.gd")
 const Plans=preload("res://world/plans.gd")
 const Rooms=preload("res://world/rooms.gd")
+const Stoop=preload("res://world/stoop.gd")
 const Loot=preload("res://life/loot.gd")
 const Items=preload("res://life/items.gd")
 const Salvage=preload("res://life/salvage.gd")
@@ -475,6 +476,7 @@ func unboard(id:int):
 func hits(p:Vector2,r:float)->bool:
 	if not ready_:return false
 	var q=to_own(p)
+	if floor_==0 and Stoop.hits(s,q,r):return true
 	if absf(q.x)>s.w*.5+r or absf(q.y)>s.d*.5+r:return false
 	for o in storeys[floor_].rects:
 		var d=Vector2(maxf(maxf(o.position.x-q.x,q.x-o.end.x),0.),maxf(maxf(o.position.y-q.y,q.y-o.end.y),0.))
@@ -519,7 +521,8 @@ func step(dt:float,p:Vector2):
 	if life.on_bunk:return
 	if item==null:
 		# In water he stands lower; life sets that.
-		if life.wet_to<=0.:game.walker.lift=0.
+		height=game.scene.raised(p)
+		if life.wet_to<=0.:game.walker.lift=height
 		return
 	for f in pending.keys():collect(f)
 	if not ready_:return
@@ -533,10 +536,9 @@ func step(dt:float,p:Vector2):
 	if inside and not was:
 		game.fx.play_sound("wood",.06,1.6)
 		want(1)
-	var goal=0.
-	if inside:goal=s.y+feet()-L.y(p)
+	var goal=s.y+feet()-L.y(p) if inside else game.scene.raised(p)
 	# The doorstep is short, stairs are followed as they are.
-	height=goal if flight>=0 or absf(goal-height)<.02 or absf(goal-height)>.8 else move_toward(height,goal,dt*1.6)
+	height=goal if flight>=0 or absf(goal-height)<.02 or absf(goal-height)>.8 else move_toward(height,goal,dt*(1.6+game.walker.going*.8))
 	game.walker.lift=height
 
 func feet()->float:

@@ -1776,7 +1776,8 @@ func use_up(item:Dictionary):
 # Everything that is wrong with him, the worst first.
 func troubles()->Array:
 	var out=body.troubles()+mind.troubles()
-	out.sort_custom(func(a,b):return a.level>b.level)
+	# Of the same weight in the same order every time.
+	out.sort_custom(func(a,b):return a.level>b.level or a.level==b.level and a.id<b.id)
 	return out
 
 func at_spring()->bool:

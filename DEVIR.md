@@ -9,7 +9,7 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 1785 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=places`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 1800 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=places`, `PART=doors`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
@@ -35,6 +35,23 @@ Oyuncunun 23 Aralık listesi. Sıra: araç fırlaması ve gölgeler (38), ormand
 ### Altıncı liste — görünmez binalar, sinyaller, yıldırım, hava sesleri (Güncelleme 48–51)
 
 Oyuncunun Build 20 videosuyla gelen "Ek Geliştirme Talepleri ve Tespit Edilen Hatalar" listesi. Oyuncu iş bitince main ve Build 21 için onay verdi ("İşin bitince maine alıp build al").
+
+### Güncelleme 53 — Kapı önleri (Build 22 notu, fotoğraf IMG_6325)
+
+Çalışma dalında; main ve Build 23 için ayrı onay gerekir.
+
+- **Sebep 1, gömülen karakter:** bina, duvarlarının değdiği en yüksek yere göre düz durur (`Building.stands_on`), yani yamaçta kapısı sokaktan yukarıda kalır. Ölçüm: 306 kapının dörtte birinde fark 45 cm'den çok, en çok 1,4 m. Eşik taşı bina yüksekliğinde çiziliyor, karakter ise zeminde yürüyordu.
+- `world/stoop.gd`: her kapıdan zemine inen sahanlık ve basamaklar (`s.stoops`), yükseğinde korkuluk. `scene.raised(p)` çıplak zeminden ne kadar yukarıda durulduğunu verir; oyuncu, zombi, insan ve hayvan bunu kullanır. Yeni bir figür zemine basacaksa `L.y(p)+scene.raised(p)` de. Yandan 42 cm'den yüksek basamağa çıkılmaz (yalnız oyuncu); araba yüksek basamağa çarpar.
+- **Sebep 2, havada duran lacivert parça:** dükkân tabelasıydı; birinci kat balkonunun döşemesi yazısını ve sağ yanını kapatıyordu. Dükkânın hemen üstünde artık balkon yok, pencere var (`Plans.windows`).
+- Aynı türden bulunanlar: bina temeli yamaçta zeminin üstünde bitebiliyordu, veranda direkleri havada kalabiliyordu, çöp konteyneri, bahçe duvarı ve park etmiş araba kapının önünü kapatabiliyordu (`Stoop.clear`).
+- **Testler (`tests/doors.gd`, `PART=doors`).** **Denenmedi:** telefon.
+
+### Güncelleme 54 — Titreyen uyarılar
+
+- **Sebep:** `undead.chasing` her fizik adımında sıfırlanıyor, ama zombiler sırayla 2–8 adımda bir işleniyordu; sayı ara adımlarda 0 oluyordu. Aynısı `holding` ("Tutuldun!") için de geçerliydi. Artık her adımda hepsi sayılır.
+- Ekran `undead.after` sayısını gösterir: artınca hemen, azalınca 1,6 sn, sıfırlanınca 3,5 sn sonra değişir. Benzetimde 42 saniyede sayı 600 yerine 14, uyarı 50 yerine 5 kez değişti.
+- Durum simgeleri (`life/screen.gd` `steady()`): eşikte gidip gelen simge 2,5 sn kalır; aynı ağırlıktakilerin sırası sabittir (önceden yer değiştirebiliyorlardı).
+- `holding` artık kesintisiz sayıldığı için tutulunca yavaşlama da kesintisiz; eski ortalamaya yakın kalsın diye `freedom()` .22/.1 yerine .42/.22.
 
 ### Güncelleme 52 — Genel optimizasyon
 

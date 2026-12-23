@@ -55,6 +55,11 @@ var warned_wet:=0.
 # Those who hold him, and those who are after him.
 var holding:=0
 var chasing:=0
+# The same for the eyes of the player: up at once, down when it has been over for a while.
+const LINGER:=3.5
+const FEWER:=1.6
+var after:=0
+var after_for:=0.
 var home_hits:=0.
 var siege_day:=-1.
 var sheets=[]
@@ -109,6 +114,8 @@ func clear():
 	inner={}
 	holding=0
 	chasing=0
+	after=0
+	after_for=0.
 	home_hits=0.
 	siege_day=-1.
 	stops_at=Vector2(1e9,1e9)
@@ -649,6 +656,11 @@ func step(dt:float):
 	if life.haste>30.:return
 	holding=0
 	chasing=0
+	# Every one of them, whether or not its turn comes in this step.
+	for z in list:
+		if z.heat>0. and z.sees:chasing+=1
+		if z.mood=="grab" and z.held and z.p.distance_squared_to(p)<1.21:holding+=1
+	count_on(dt)
 	stealing(dt,p)
 	if not list.is_empty() or life.wild.ties.tracking:ways(dt)
 	var frame=beat_now()
@@ -669,7 +681,6 @@ func step(dt:float):
 			z.think+=.3
 			mind(z,p)
 		z.heat=maxf(0.,z.heat-by)
-		if z.heat>0. and z.sees:chasing+=1
 		go(z,by,p)
 		if d<900. and (d<36. or (frame+i)%4==0):
 			var c=Vector2i(z.p.floor())
@@ -693,6 +704,17 @@ func step(dt:float):
 		for z in list:
 			if z.mood!="down":best=minf(best,z.p.distance_to(p))
 		if best<26.:groan(.5*(1.-best/28.),dice.randf_range(.86,1.12))
+
+func count_on(dt:float):
+	if chasing>=after:
+		after=chasing
+		after_for=LINGER if chasing>0 else 0.
+		return
+	after_for-=dt
+	# Fewer than before, but not none: that shows sooner.
+	if after_for<=(LINGER-FEWER if chasing>0 else 0.):
+		after=chasing
+		after_for=LINGER if chasing>0 else 0.
 
 # Creeping past those who do not know of him is what teaches it.
 func stealing(dt:float,p:Vector2):
@@ -959,7 +981,8 @@ func settle_floor(z:Dictionary):
 	if z.floor>=0:
 		if house.ready_:z.y=house.s.y+Plans.level(house.s,z.floor)
 	elif z.p.distance_squared_to(z.y_at)>.05:
-		z.y=L.y(z.p)-game.walker.in_snow
+		var up=game.scene.raised(z.p)
+		z.y=L.y(z.p)+(up if up>.05 else -game.walker.in_snow)
 		var deep=wet(z)
 		if deep>0.:z.y-=minf(2.4,deep)
 		if deep>1.3 and z.heat>0. and warned_wet<=0. and z.p.distance_to(life.here())<30.:
@@ -1155,7 +1178,6 @@ func hold(z:Dictionary,dt:float,p:Vector2):
 	if not level(z) or life.over!="" or d>1.35:
 		z.mood="idle"
 		return
-	if d<1.1 and z.held:holding+=1
 	if d>.72:slide(z,(p-z.p)/d*dt*.9)
 	if z.stay<=0.:
 		z.stay=1.25

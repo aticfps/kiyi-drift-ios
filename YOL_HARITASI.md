@@ -171,6 +171,14 @@ Sırayla ve teker teker yapılır; hepsi bitince Build 20. Araç fiziği ve FPS 
 - **51 — Hava ve çevre sesleri (yapıldı):** şiddete, zemine, bölgeye ve sığınağa göre ayrı sesler.
 - **52 — Genel optimizasyon (yapıldı, oyuncu telefonda yarım saat denedi, sorun yok):** HUD tek sayfadan, toz ve kar parçacıkları ekran kartında, lambalar gündüz kapalı.
 
+## Yedinci liste — Build 22 notları (23 Aralık 2026)
+
+- **53 — Kapı önleri (yapıldı):** yamaçtaki kapılara basamak, açıkta kalan tabelalar, kapanmayan kapı önleri.
+- **54 — Titreyen uyarılar (yapıldı):** zombi uyarısı ve durum simgeleri sabit.
+- **55 — Zombi sesleri.**
+- **56 — Engellerden atlama ve tırmanma.**
+- **57 — Metropoller ve bina çeşitliliği (cami yok).**
+
 ## İstek nereye gitti
 
 | İstek | Güncelleme |
