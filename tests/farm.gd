@@ -812,7 +812,7 @@ func electricity():
 	s.time=1.97
 	g.walker.hero.p=Builds.middle(lamp.at)+Vector2(.3,1.2)
 	by.play(g,.6)
-	t.test(g.lights.glow_at[4].w>1. and s.lamplit() and s.undead.beacon()>30.,"at night it lights the ground, and is seen from afar")
+	t.test(g.lights.glow_at[g.lights.FIRES].w>1. and s.lamplit() and s.undead.beacon()>30.,"at night it lights the ground, and is seen from afar")
 	t.test(by.take_offer(g,h,"flick") and s.power.lit.is_empty() and s.undead.beacon()<1.,"switched off it is dark")
 	s.power.flick(lamp.at)
 	# Hours: fuel, noise and the cold.

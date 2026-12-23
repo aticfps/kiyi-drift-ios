@@ -45,6 +45,7 @@ var want:={}
 var place:={}
 var look:=0.
 var clock:=0.
+var next:=0.
 var phase:={}
 # How shut off the player is from outside, 0..1, and the filter that dulls it.
 var shut:=0.
@@ -185,7 +186,9 @@ func tick(dt:float,game):
 	var w=game.weather
 	if look<=0. or place.is_empty():
 		look=.12
-		if place.is_empty() or int(clock*2.)!=int((clock-.12)*2.):place=survey(game.here(),game.climate)
+		if place.is_empty() or clock>=next:
+			next=clock+.5
+			place=survey(game.here(),game.climate)
 		place.merge(shelter(game),true)
 		place.rain=w.rain
 		place.snow=w.snowfall

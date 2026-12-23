@@ -70,7 +70,6 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 - [Rmutt – oceanwaves-1.wav](https://freesound.org/people/Rmutt/sounds/145213/)
 - [Lydmakeren – Seagulls_short.wav](https://freesound.org/people/Lydmakeren/sounds/510917/)
 - [se2001 – ES Seagulls from Window 01.wav](https://freesound.org/people/se2001/sounds/510204/)
-- [kyles – forest light wind through bare trees winter](https://freesound.org/people/kyles/sounds/637566/)
 - [modusmogulus – Wooden Structure Breaking](https://freesound.org/people/modusmogulus/sounds/794523/)
 
 ### Motor, lastik ve gece kayıtları
@@ -258,7 +257,33 @@ Son komut yaklaşık 14 saniyelik otomatik sürüşü açar. Normal açılışta
 
 ### Hava kayıtları
 
-[Light Rain Distant Thunder July 5th 2016, kvgarlic](https://commons.wikimedia.org/wiki/File:Light_Rain_Distant_Thunder_July_5th_2016.wav) · [Freesound 349454](https://freesound.org/people/kvgarlic/sounds/349454/) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Aynı saha kaydından iki kesit alındı. Yağmur için 32–46. saniyeler çapraz geçişle döngüye alındı. Gök gürültüsü için 22–34. saniyelerdeki alçak frekanslar ayrıldı. İkisi de mono 22,05 kHz Ogg Vorbis olarak oyunla birlikte gelir.
+Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) ile paylaşılmıştır. Yüksek kaliteli önizlemelerden kesitler alındı, düzeyleri eşitlendi, döngü uçları çapraz geçişle birleştirildi ve Ogg Vorbis olarak paketlendi.
+
+- [CraigSnedeker – Light rain to drizzle](https://freesound.org/people/CraigSnedeker/sounds/192441/) (`rain_soft`)
+- [TRP – 220607 Rain, heavy concrete street](https://freesound.org/people/TRP/sounds/717571/) (`rain_hard`)
+- [JW_Audio – RAIN_Garden, Evening, Residential](https://freesound.org/people/JW_Audio/sounds/848030/) (`rain_soil`)
+- [newlocknew – RAINVege_Forest](https://freesound.org/people/newlocknew/sounds/865323/) (`rain_leaves`)
+- [jsoccer99 – rain falling into small puddle](https://freesound.org/people/jsoccer99/sounds/556320/) (`rain_water`)
+- [Cinetony – Rain on the roof of car inside 5](https://freesound.org/people/Cinetony/sounds/672703/) (`rain_car`)
+- [Tristan – tg_on windshield from inside car.wav](https://freesound.org/people/Tristan/sounds/18413/) (`rain_glass`)
+- [Sassaby – Medium rain on a tin roof](https://freesound.org/people/Sassaby/sounds/771981/) (`rain_tin`)
+- [xkeril – Light rain on roof](https://freesound.org/people/xkeril/sounds/669484/) (`rain_house`)
+- [CalebLopez – Sleet falls on a snow covered street](https://freesound.org/people/CalebLopez/sounds/844824/) (`snow_hush`)
+- [martypinso – DMP013016 HEAVY SNOW STORM MS.wav](https://freesound.org/people/martypinso/sounds/35480/) (`blizzard`)
+- [jpnien – Wind strong JPN.wav](https://freesound.org/people/jpnien/sounds/97397/) (`wind_storm`)
+- [Globofonia – wind open field](https://freesound.org/people/Globofonia/sounds/553733/) (`wind_open`)
+- [silencyo – Wind Mistral_Strong_pine trees.aif](https://freesound.org/people/silencyo/sounds/81797/) (`wind_trees`)
+- [YannSauvin – Strong wind in courtyard](https://freesound.org/people/YannSauvin/sounds/377153/) (`wind_town`)
+- [khenshom – Strong Winds inside house 01](https://freesound.org/people/khenshom/sounds/623604/) (`wind_inside`)
+- [loganzsound – Closeup Thunder Strike 01](https://freesound.org/people/loganzsound/sounds/840628/) (`thunder_near0`)
+- [TRP – Thunder big crack explosive close](https://freesound.org/people/TRP/sounds/574412/) (`thunder_near1`)
+- [TRP – 230713 Thunder, close crack crash big](https://freesound.org/people/TRP/sounds/717907/) (`thunder_near2`)
+- [parabolix – thunder boomer_raw.wav](https://freesound.org/people/parabolix/sounds/394959/) (`thunder_mid0`)
+- [AyaDrevis – Thunder strike](https://freesound.org/people/AyaDrevis/sounds/652690/) (`thunder_mid1`)
+- [TRP – 230405 Thunder DRY rolling crash big cracks](https://freesound.org/people/TRP/sounds/717844/) (`thunder_mid2`)
+- [xUMR – thunder.rumble.ogg](https://freesound.org/people/xUMR/sounds/486557/) (`thunder_far0`)
+- [Fission9 – Distant Thunder 4](https://freesound.org/people/Fission9/sounds/581125/) (`thunder_far1`)
+- [Fission9 – Thunderclap](https://freesound.org/people/Fission9/sounds/534023/) (`thunder_far2`)
 
 ## Lisans
 

@@ -1,3 +1,4 @@
+world  PASS no shader asks more of a phone than it has: 10 in car.gdshader []
 world  PASS every biome appears within 6 km
 world  PASS sea and lakes cover a fair share, not most
 world  PASS hamlets, villages and towns
@@ -116,7 +117,7 @@ world  PASS villages by the line have a halt
 world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 6, "seat": 8, "rolling": 6 })
 world  PASS every car of a train can be searched (6)
 world  PASS and is solid
-world  PASS no piece of railway takes long to build (99 ms)
+world  PASS no piece of railway takes long to build (89 ms)
 world  PASS there is something to find in: engine
 world  PASS there is something to find in: coach
 world  PASS there is something to find in: wagon
@@ -214,6 +215,15 @@ world  PASS a gravel road can be driven end to end
 world  PASS gear held through a drift
 world  PASS paving grips and grass drags
 world  PASS swamp mud bogs the car down
+world  PASS no rain, snow or storm is heard in fair weather
+world  PASS light rain, downpour, snow, blizzard and storm each have their own voice: ["soft", "hard", "hush", "blizzard", "gale"]
+world  PASS rain falls on leaves, on soil, on asphalt and on water
+world  PASS bare trees have no leaves for it to drum on
+world  PASS wind grows with its strength and has another voice in the open, in trees and between houses
+world  PASS and more of it on the heights
+world  PASS on the car's roof and glass, on tiles, on sheet iron
+world  PASS wind whistles in through an open house
+world  PASS they never add up to a roar that would distort
 world  PASS leaves rustle with the wind, bare trees hardly
 world  PASS cicadas sing in the heat of a summer day
 world  PASS frogs and crickets on warm nights, a silent winter
@@ -385,8 +395,17 @@ sky    PASS a car left standing loses what the ground lost
 sky    PASS feet leave single prints on both sides
 sky    PASS weather reaches the shaders
 sky    PASS restart clears the car
-sky    PASS distant lightning precedes thunder
-sky    PASS one delayed rumble per strike
+sky    PASS thunder needs five seconds for 1715 metres
+sky    PASS and is heard once, long after the light: [5.1]
+sky    PASS lightning stays rare, a severe storm has more of it than heavy rain
+sky    PASS none in light rain or quiet snow, hardly any in a blizzard
+sky    PASS few come down close by, most light up the clouds or strike far off: { "near": 11, "ground": 35, "cloud": 30 }
+sky    PASS distance, wait and shape differ every time
+sky    PASS a storm still on its way only flickers on the horizon
+sky    PASS at most three strokes to a flash, dark again within a second and a half
+sky    PASS what strikes close by lights the land far more
+sky    PASS every bolt has a shape of its own, reaches the ground, its branches do not
+sky    PASS near it cracks, far away it only rumbles dully
 sky    PASS warm rain soaks the road
 sky    PASS mixed precipitation shares the same front
 sky    PASS snow suppresses rain without instant drying
@@ -394,7 +413,15 @@ sky    PASS dry air clears puddles and fog
 sky    PASS humid sunrise produces mist even without a storm
 sky    PASS changing zoom alone cannot move precipitation
 sky    PASS new game clears weather effects
-sky    PASS recorded rain loops and thunder plays once
+sky    PASS every clap of thunder is a recording that plays once
+sky    PASS sixteen beds of rain, snow and wind, each a long loop
+sky    PASS in the car the rain drums on the roof and outside is dull; out of it, open
+sky    PASS weather fades over, it never jumps: 0.016
+sky    PASS birds, leaves and sea go through the same walls, drops on the roof do not
+sky    PASS a near bolt comes down in view and never on him
+sky    PASS for a moment the night is lit and the shadows fall away from it
+sky    PASS then it is dark again
+sky    PASS indoors it is softer and duller, and never the same clap twice running
 sky    PASS rain rendering and wet road follow local weather
 sky    PASS rain on foot
 sky    PASS menu clears the veil, drops and thunder
@@ -1135,7 +1162,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 1741 ms
+map    PASS a sheet of coast is drawn the same twice, 1300 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1153,9 +1180,9 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 80 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 16 squares
+map    PASS a new survivor knows nothing but the place he woke at: 46 squares
 map    PASS a special place is marked when he comes to it, and stays in the save
-map    PASS far from a tower, less at night: 260, 37, 22 m
+map    PASS far from a tower, less at night: 260, 62, 28 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1377,6 +1404,29 @@ garage PASS the tyre that burst is the one to change
 garage PASS the free drive has its own car back
 garage PASS on its roof the button is there
 garage PASS and it stands again
+garage PASS the stalk sets the left signal
+garage PASS the relay closes ninety times a minute: 31 in 20 s
+garage PASS both lamps on the left glow up and go dark, the right ones stay out
+garage PASS it ticks as it closes and tocks as it opens
+garage PASS waiting at the junction it goes on
+garage PASS the same side again puts the stalk back
+garage PASS after the turn it goes out by itself, not before
+garage PASS a bend to the other side does not put it out
+garage PASS nor does it stay on after changing lanes
+garage PASS with a broken lamp on that side it flashes twice as fast
+garage PASS the hazards flash all together at the usual pace
+garage PASS and go on with the key out and nobody inside
+garage PASS an empty battery neither lights nor clicks
+garage PASS getting out ends the turn signal
+garage PASS at night each front corner throws amber light to its side
+garage PASS fires keep lamps and shadows of their own
+garage PASS three buttons over the steering: ["turn_left", "hazard", "turn_right"]
+garage PASS which leave the steering free
+garage PASS and can be switched off
+garage PASS a parked car keeps its hazards on, and no other
+garage PASS coupe has amber glass on all four corners [72, 72, 36, 36]
+garage PASS pickup has amber glass on all four corners [72, 72, 36, 36]
+garage PASS van has amber glass on all four corners [72, 72, 36, 36]
 arsenal PASS biscuits alone lack both
 arsenal PASS meat alone lacks the vitamins
 arsenal PASS a little of each is enough
@@ -1529,7 +1579,7 @@ creative PASS down to the last one
 creative PASS coupe comes ready to drive
 creative PASS pickup comes ready to drive
 creative PASS van comes ready to drive
-creative PASS or with parts missing: Akü marşa yetmez
+creative PASS or with parts missing: Akü yok
 creative PASS the one beside him
 creative PASS is mended and filled
 creative PASS he gets in
@@ -1551,7 +1601,7 @@ creative PASS Tavuk stands before him
 creative PASS Ayı stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 3 after him
+creative PASS until he shows himself: 2 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
@@ -1580,27 +1630,27 @@ creative PASS grass burns
 creative PASS field: KARABEL OVASI, 0 m, found in 0 ms
 creative PASS camp: KIZILKÖY ORMANI, 2153 m, found in 0 ms
 creative PASS village: AYISU, 1097 m, found in 0 ms
-creative PASS town: YEŞİLTEPE, 2204 m, found in 0 ms
-creative PASS big: ÇAMÖREN, 4303 m, found in 1 ms
-creative PASS city: YILDIZŞEHİR, 6948 m, found in 2 ms
+creative PASS town: YEŞİLTEPE, 2204 m, found in 354 ms
+creative PASS big: ÇAMÖREN, 4303 m, found in 0 ms
+creative PASS city: YILDIZŞEHİR, 6948 m, found in 1 ms
 creative PASS road: KARABEL ORMANI, 580 m, found in 0 ms
-creative PASS bridge: AYISU SAHİLİ, 705 m, found in 1 ms
-creative PASS river: KARABEL, 270 m, found in 0 ms
+creative PASS bridge: AYISU SAHİLİ, 705 m, found in 0 ms
+creative PASS river: KARABEL, 270 m, found in 1 ms
 creative PASS lake: KARABEL SAHİLİ, 315 m, found in 0 ms
-creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 12 ms
+creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 21 ms
 creative PASS orman: KARABEL, 210 m, found in 2 ms
 creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 18 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 102 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 97 ms
 creative PASS bataklık: KARABEL BATAKLIĞI, 210 m, found in 3 ms
-creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 7 ms
+creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 8 ms
 creative PASS ova: KARABEL OVASI, 210 m, found in 0 ms
-creative PASS airport: ELMAPINAR OVASI, 9667 m, found in 2101 ms
+creative PASS airport: ELMAPINAR OVASI, 9667 m, found in 2048 ms
 creative PASS port: YILDIZŞEHİR BOZKIRI, 5080 m, found in 0 ms
-creative PASS base: CEVİZYAKA BOZKIRI, 13113 m, found in 0 ms
+creative PASS base: CEVİZYAKA BOZKIRI, 13113 m, found in 1 ms
 creative PASS bunker: GÖLYAYLA OVASI, 1497 m, found in 0 ms
 creative PASS mill: KARABEL OVASI, 284 m, found in 0 ms
 creative PASS tower: KARABEL OVASI, 395 m, found in 0 ms
-creative PASS pier: GÖLYAYLA SAHİLİ, 1018 m, found in 0 ms
+creative PASS pier: GÖLYAYLA SAHİLİ, 1018 m, found in 1 ms
 creative PASS stadium: YILDIZŞEHİR, 6189 m, found in 0 ms
 creative PASS zoo: YILDIZŞEHİR, 7704 m, found in 0 ms
 creative PASS fair: GÖLKENT, 19494 m, found in 0 ms

@@ -163,6 +163,13 @@ Sırayla ve teker teker yapılır; hepsi bitince Build 20. Araç fiziği ve FPS 
 - **46 — Özel yapılar (yapıldı):** yel değirmeni, su tankeri ve deposu, stadyum, askerî bölge ve üs, sığınak, otel, tarihî yapı, hayvanat bahçesi, lunapark, havalimanı, otogar, iskele ve liman.
 - **47 — Elektronik öğrenme (yapıldı):** kitap ve dergi okuyarak bilgi seviyesi; seviyeye göre üretim ve tamir.
 
+## Altıncı liste — Build 20 notları (23 Aralık 2026)
+
+- **48 — Görünmez binalar (düzeltme yapıldı, telefonda doğrulanacak).**
+- **49 — Sinyaller ve dörtlü flaşör (yapıldı):** gerçek yanıp sönme hızı, röle sesi, gece ışığı, dönüşten sonra kapanma.
+- **50 — Yıldırım ve gök gürültüsü (yapıldı):** nadir, her biri farklı, uzaklığa göre gecikmeli.
+- **51 — Hava ve çevre sesleri (yapıldı):** şiddete, zemine, bölgeye ve sığınağa göre ayrı sesler.
+
 ## İstek nereye gitti
 
 | İstek | Güncelleme |
