@@ -221,16 +221,27 @@ static func within(f:Array,p:Vector2)->bool:
 	var q=(p-f[0]).rotated(-f[1]).abs()
 	return q.x<f[2]+.4 and q.y<f[3]+.4
 
-# The node for one chunk, or null where nothing grows.
-static func stand(data:Dictionary,material:Material)->MultiMeshInstance3D:
-	var buffer:PackedFloat32Array=data.meadow
-	if buffer.is_empty():return null
+# The grass of a chunk in four squares, each [buffer, box], so that those out of the picture
+# are not drawn. In each the order stays, so its first part is still spread evenly.
+static func split(buffer:PackedFloat32Array,origin:Vector2,size:float)->Array:
+	var out=[]
+	var half=size*.5
+	var parts=[PackedFloat32Array(),PackedFloat32Array(),PackedFloat32Array(),PackedFloat32Array()]
+	for i in range(0,buffer.size(),STRIDE):
+		parts[int(buffer[i+3]>=origin.x+half)+2*int(buffer[i+11]>=origin.y+half)].append_array(buffer.slice(i,i+STRIDE))
+	for k in 4:
+		if not parts[k].is_empty():out.append([parts[k],box(parts[k],origin+Vector2(k%2,k/2)*half,half)])
+	return out
+
+# The node for one of them.
+static func stand(square:Array,material:Material)->MultiMeshInstance3D:
+	var buffer:PackedFloat32Array=square[0]
 	var m=MultiMesh.new()
 	m.transform_format=MultiMesh.TRANSFORM_3D
 	m.use_colors=true
 	m.use_custom_data=true
 	m.mesh=bunch()
-	m.custom_aabb=data.meadow_box
+	m.custom_aabb=square[1]
 	m.instance_count=buffer.size()/STRIDE
 	m.buffer=buffer
 	var node=MultiMeshInstance3D.new()

@@ -511,6 +511,17 @@ func lamp_tests(g,h):
 		longest=maxf(longest,Vector2(g.sun_from.x,g.sun_from.z).length()/g.sun_from.y)
 	print("Longest shadow: %.2f times the height"%longest)
 	test(longest<1.4 and longest>1.,"shadows stay short in the morning and the evening")
+	# Nothing is drawn for shadows that nobody sees.
+	var thrown=[]
+	for o in [[4.5,0.],[4.98,0.],[4.5,1.]]:
+		g.climate.forced=[0.,o[1],0.,0.]
+		g.set_date(o[0])
+		g.climate.refresh()
+		g.weather.reset(g.climate)
+		g.paint()
+		thrown.append(g.light.shadow_caster_mask!=0)
+	g.climate.forced=[]
+	test(thrown==[true,false,false],"the sun throws shadows by day, not at night nor through closed clouds: %s"%[thrown])
 	g.set_date(4.)
 	g.weather.reset(g.climate)
 	g.sim.lamps=[0.,1.]
@@ -836,6 +847,7 @@ func handling_tests():
 	test(sim.corners==[0.,0.,0.,0.] and not sim.misfire,"reset straightens the car")
 	spring_tests()
 	seam_tests()
+	patch_tests()
 	start_on(sim,pts)
 	var ups=0
 	var peak=0.
@@ -2388,6 +2400,36 @@ func storm_tests(g,h):
 	g.on_action("home")
 
 # The body on its springs, the holes in the road, tyres and the wind.
+# What the woods cost to draw: compact meshes, and shadows only where there are any.
+func patch_tests():
+	var seen={}
+	var jumps=0
+	for k in Chunk.winding.size():
+		seen[Chunk.winding[k]]=true
+		if k>0 and (Chunk.winding[k]-Chunk.winding[k-1]).length_squared()!=1:jumps+=1
+	test(seen.size()==Chunk.CELLS*Chunk.CELLS and jumps==0,"every cell of a chunk once, neighbour after neighbour")
+	var wood=spot(func(q):
+		var s=L.sample(q)
+		return s[3]>.95 and s[4]<.1 and s[9]<.1 and s[1]>120. and absf(s[7])>60.,Vector2.ZERO,64.,900)
+	var world=load("res://world/world.gd").new()
+	var data=world.generate(Vector2i((wood/Chunk.SIZE).floor()))
+	var wide=0.
+	var tris=0
+	for piece in data.pieces:
+		var box=AABB(piece[0][Mesh.ARRAY_VERTEX][0],Vector3.ZERO)
+		for v in piece[0][Mesh.ARRAY_VERTEX]:box=box.expand(v)
+		var n=piece[0][Mesh.ARRAY_VERTEX].size()
+		wide+=box.size.x*box.size.z*n
+		tris+=n
+	wide=sqrt(wide/tris)
+	print("Woods: ",tris/3," triangles in ",data.pieces.size()," pieces, ",snappedf(wide,.1)," m wide")
+	test(data.pieces.size()>8 and wide<36.,"what is drawn at once in the woods stands close together")
+	var blades=0
+	for s in data.swards:
+		blades+=s[0].size()
+		test(s[1].size.x<36. and s[1].size.z<36.,"a square of grass")
+	test(blades==data.meadow.size(),"no tuft is lost")
+
 # Where roads meet the ground has no step, and no car is thrown up there.
 func seam_tests():
 	var Makes=load("res://drive/makes.gd")

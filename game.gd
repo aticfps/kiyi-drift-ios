@@ -980,7 +980,8 @@ func paint():
 		var pale=sun.lerp(grey,.45)*Vector3(.8,.86,.91)*(1.+.42*climate.severe*minf(1.,weather.snowfall))
 		veil.material.set_shader_parameter("tint",pale+Vector3(.035,.047,.055)*(1.-.85*black))
 	var breeze=Vector2(weather.clock,weather.wind.x*(.18+weather.gust))
-	for m in [scene.mat,scene.sward]:m.set_shader_parameter("breeze",breeze)
+	for m in [scene.mat,scene.sward,scene.shade]:m.set_shader_parameter("breeze",breeze)
+	scene.shade.set_shader_parameter("winter",climate.bare)
 	scene.sward.set_shader_parameter("parched",climate.parched)
 	scene.sward.set_shader_parameter("bodies",in_the_grass())
 	scene.set_lush(1.-.6*smoothstep(26.,60.,camera.size))
@@ -992,7 +993,11 @@ func paint():
 	pixel.material.set_shader_parameter("haze",Vector3(.78,.83,.92)*sun)
 	scene.coast.set_shader_parameter("parched",climate.parched)
 	scene.coast.set_shader_parameter("ice_line",climate.ice)
-	var soft=0. if home else maxf(.85*climate.cloud,1.-smoothstep(-.02,.17,high))
+	# A closed cover of clouds leaves no shadows at all.
+	var soft=0. if home else maxf(climate.cloud*lerpf(.85,1.,smoothstep(.7,.95,climate.cloud)),1.-smoothstep(-.02,.17,high))
+	# At night and under heavy clouds nobody sees a shadow of the sun, so nothing is drawn for one. Not by switching the
+	# shadows off: that would have every shader made anew at dusk and at dawn.
+	light.shadow_caster_mask=0 if soft>.95 else 0xffffffff
 	var level=sun_from.y
 	for m in lit():
 		m.set_shader_parameter("daylight",sun)

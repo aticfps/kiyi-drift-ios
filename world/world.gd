@@ -19,6 +19,8 @@ var mat=ShaderMaterial.new()
 # The grass (world/meadow.gd) and how much of it is drawn, 0..1: less from high up.
 var sward=ShaderMaterial.new()
 var lush:=1.
+# What the sun sees of the shadow batches.
+var shade=ShaderMaterial.new()
 var settlement=preload("res://world/settlement.gd").new()
 var windfall=preload("res://world/windfall.gd").new()
 var breakage=preload("res://world/breakage.gd").new()
@@ -49,6 +51,7 @@ func build(parent:Node3D):
 	coast.set_shader_parameter("grains",preload("res://art/grains.png"))
 	mat.shader=preload("res://world/objects.gdshader")
 	sward.shader=preload("res://world/meadow.gdshader")
+	shade.shader=preload("res://world/shade.gdshader")
 	settlement.init(root,mat)
 	windfall.world=self
 	breakage.world=self
@@ -131,7 +134,8 @@ func generate(k:Vector2i)->Dictionary:
 	return data
 
 # A town chunk may hold 100 000 vertices, too many to upload in one frame.
-const SLICE:=12000
+# Each is a patch about 16 m wide where the woods are thick (Chunk.winding).
+const SLICE:=6000
 func slices(b,shadow:bool)->Array:
 	var out=[]
 	var whole=b.arrays()
@@ -207,7 +211,7 @@ func apply(data:Dictionary):
 
 func start(data:Dictionary)->Array:
 	# meshes: the shadow batch's slices, so a tree in them can be taken out later.
-	var entry={"nodes":[],"solids":[],"items":[],"trees":data.trees,"meshes":[],"places":data.places,"rocks":data.rocks,"finds":data.finds,"parts":data.parts,"stems":data.stems,"heaps":{},"down":{},"grass":null,"done":false}
+	var entry={"nodes":[],"solids":[],"items":[],"trees":data.trees,"meshes":[],"places":data.places,"rocks":data.rocks,"finds":data.finds,"parts":data.parts,"stems":data.stems,"heaps":{},"down":{},"grass":[],"done":false}
 	chunks[data.key]=entry
 	windfall.patch(data,SLICE)
 	breakage.patch(data,SLICE)
@@ -223,7 +227,7 @@ func set_lush(share:float):
 	if absf(share-lush)<.04:return
 	lush=share
 	for k in chunks:
-		if chunks[k].grass!=null:thin(chunks[k].grass)
+		for grass in chunks[k].grass:thin(grass)
 
 func complete(k:Vector2i):
 	for job in jobs.duplicate():
@@ -238,6 +242,7 @@ func advance(job:Array)->bool:
 	var entry=job[2]
 	var step=job[1]
 	job[1]+=1
+	var first=data.swards.size()+data.pieces.size()
 	if step==0:
 		var mesh=ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data.land,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
@@ -247,28 +252,36 @@ func advance(job:Array)->bool:
 		land.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(land)
 		entry.nodes.append(land)
-		var grass=Meadow.stand(data,sward)
-		if grass!=null:
-			root.add_child(grass)
-			entry.nodes.append(grass)
-			entry.grass=grass.multimesh
-			thin(entry.grass)
-	elif step<=data.pieces.size():
-		var piece=data.pieces[step-1]
+	elif step<=data.swards.size():
+		var grass=Meadow.stand(data.swards[step-1],sward)
+		root.add_child(grass)
+		entry.nodes.append(grass)
+		entry.grass.append(grass.multimesh)
+		thin(grass.multimesh)
+	elif step<=first:
+		var piece=data.pieces[step-1-data.swards.size()]
 		var node=MeshInstance3D.new()
 		node.mesh=ArrayMesh.new()
 		node.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,piece[0])
 		node.material_override=mat
-		if piece[1]:entry.meshes.append(node.mesh)
-		else:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if piece[1]:
+			entry.meshes.append(node.mesh)
+			# The same corners once more for the shadow map alone.
+			var dim=MeshInstance3D.new()
+			dim.mesh=node.mesh
+			dim.material_override=shade
+			dim.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			root.add_child(dim)
+			entry.nodes.append(dim)
 		root.add_child(node)
 		entry.nodes.append(node)
-	elif step<=data.pieces.size()+data.props.size():
-		entry.items.append(settlement.place(data.props[step-1-data.pieces.size()]))
+	elif step<=first+data.props.size():
+		entry.items.append(settlement.place(data.props[step-1-first]))
 	else:
-		var fallen=data.fallen[step-1-data.pieces.size()-data.props.size()]
+		var fallen=data.fallen[step-1-first-data.props.size()]
 		data.solids.append_array(windfall.lay(data.key,entry,fallen[0],fallen[1],true,fallen[2],fallen[3]).solids)
-	if step<data.pieces.size()+data.props.size()+data.fallen.size():return false
+	if step<first+data.props.size()+data.fallen.size():return false
 	entry.solids.append_array(data.solids)
 	tops.merge(data.tops)
 	for item in entry.items:entry.solids.append_array(item.solids)

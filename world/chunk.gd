@@ -107,7 +107,7 @@ func build(k:Vector2i)->Dictionary:
 	stems=stems.filter(func(o):return o[0].z>0.)
 	for spec in props:
 		if spec.kind=="house" and spec.plan!="stop" and not spec.has("build"):places.append([spec.get("label","") if spec.get("label","")!="" else spec.plan,spec.p,spec.solids])
-	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees,"places":places,"rocks":rocks,"tops":tops,"finds":Forage.list(self),"stems":stems,"meadow":meadow,"meadow_box":Meadow.box(meadow,origin,SIZE),"parts":shadow.parts.map(func(o):return Breakage.pack(shadow,o))}
+	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees,"places":places,"rocks":rocks,"tops":tops,"finds":Forage.list(self),"stems":stems,"meadow":meadow,"swards":Meadow.split(meadow,origin,SIZE),"parts":shadow.parts.map(func(o):return Breakage.pack(shadow,o))}
 
 # In villages and small towns a car that could run again stands on the verge now and then.
 # Draws no dice of its own, so nothing else in the chunk depends on it.
@@ -540,44 +540,67 @@ func garden_tree(chill:float)->Array:
 	if chill<222.:return [Flora.BROAD,[Flora.PLANE,Flora.OLIVE,Flora.FRUIT,Flora.USUAL,Flora.MAPLE][int(roll*5.)]] if roll<.82 else [Flora.PINE,Flora.CYPRESS]
 	return [Flora.BROAD,[Flora.USUAL,Flora.MAPLE,Flora.USUAL,Flora.FRUIT,Flora.POPLAR,Flora.BIRCH][int(roll*6.)]]
 
+# The cells of a chunk along a Hilbert curve: neighbours follow each other. The meshes are cut
+# in that order (World.SLICE), so each covers a patch some 16 m wide and one of which nothing
+# is in the picture is not drawn. Row by row they were strips as long as the chunk.
+const CELLS:=16
+static var winding:=curve()
+static func curve()->Array:
+	var out=[]
+	for d in CELLS*CELLS:
+		var t=d
+		var q=Vector2i.ZERO
+		var s=1
+		while s<CELLS:
+			var rx=1&(t/2)
+			var ry=1&(t^rx)
+			if ry==0:
+				if rx==1:q=Vector2i(s-1,s-1)-q
+				q=Vector2i(q.y,q.x)
+			q+=Vector2i(rx,ry)*s
+			t/=4
+			s*=2
+		out.append(q)
+	return out
+
 func scatter():
-	var cell=4.
-	var count=int(SIZE/cell)
-	for j in count:
-		for i in count:
-			var p=origin+(Vector2(i,j)+Vector2(rng.randf(),rng.randf()))*cell
-			if on_forecourt(p):continue
-			if not yard.is_empty() and yard.has(Vector2i((p/4.).floor())):continue
-			if not crops.is_empty():
-				var v=(p-crops[0]).rotated(-crops[1]).abs()
-				if v.x<16.5 and v.y<12.:continue
-			var s=near(p)
-			var road=absf(s[7])
-			var water=minf(s[1],maxf(s[10],-1.8))
-			var town=L.nearest_node(p)
-			var settled=not town.is_empty() and p.distance_to(town.p)<town.radius*.9
-			if not town.is_empty() and town.size==4 and p.distance_to(town.p)<town.radius-20.:
-				weeds(p,s,road,water)
+	var cell=SIZE/CELLS
+	for at in winding:
+		var i=at.x
+		var j=at.y
+		var p=origin+(Vector2(i,j)+Vector2(rng.randf(),rng.randf()))*cell
+		if on_forecourt(p):continue
+		if not yard.is_empty() and yard.has(Vector2i((p/4.).floor())):continue
+		if not crops.is_empty():
+			var v=(p-crops[0]).rotated(-crops[1]).abs()
+			if v.x<16.5 and v.y<12.:continue
+		var s=near(p)
+		var road=absf(s[7])
+		var water=minf(s[1],maxf(s[10],-1.8))
+		var town=L.nearest_node(p)
+		var settled=not town.is_empty() and p.distance_to(town.p)<town.radius*.9
+		if not town.is_empty() and town.size==4 and p.distance_to(town.p)<town.radius-20.:
+			weeds(p,s,road,water)
+			continue
+		if not town.is_empty() and p.distance_to(town.p)<town.radius:
+			var lot=(p-town.p).rotated(-town.angle)/13.
+			var delta=(lot-lot.round()).abs()
+			if delta.length()<.49 or occupied.any(func(o):return o.distance_squared_to(p)<44.):continue
+			if town.size==3 and minf(delta.x,delta.y)<.43:continue
+		var chill=s[2]
+		if settled:
+			var roll=rng.randf()
+			if water<2.5 or road<5.5:continue
+			if town.size==3 and s[8]==L.PAVING:
+				# Only plant in gaps between the lots. Leave kerbs and lamps clear.
+				if road>7.1 and roll<.37 and absf(L.road_at(p)[0])>7.1:street_tree(p,rng.randf_range(3.9,6.8),chill)
 				continue
-			if not town.is_empty() and p.distance_to(town.p)<town.radius:
-				var lot=(p-town.p).rotated(-town.angle)/13.
-				var delta=(lot-lot.round()).abs()
-				if delta.length()<.49 or occupied.any(func(o):return o.distance_squared_to(p)<44.):continue
-				if town.size==3 and minf(delta.x,delta.y)<.43:continue
-			var chill=s[2]
-			if settled:
-				var roll=rng.randf()
-				if water<2.5 or road<5.5:continue
-				if town.size==3 and s[8]==L.PAVING:
-					# Only plant in gaps between the lots. Leave kerbs and lamps clear.
-					if road>7.1 and roll<.37 and absf(L.road_at(p)[0])>7.1:street_tree(p,rng.randf_range(3.9,6.8),chill)
-					continue
-				if roll<.015+s[3]*.07:
-					if not hides_view(p):street_tree(p,rng.randf_range(3.6,7.),chill)
-				elif roll<.5:tuft(p,rng.randf_range(.45,1.1),chill,s[6])
-				continue
-			var steep=Vector2(near(p+Vector2(2,0))[0]-near(p-Vector2(2,0))[0],near(p+Vector2(0,2))[0]-near(p-Vector2(0,2))[0]).length()/4.
-			wild(p,s,road,water,steep,town)
+			if roll<.015+s[3]*.07:
+				if not hides_view(p):street_tree(p,rng.randf_range(3.6,7.),chill)
+			elif roll<.5:tuft(p,rng.randf_range(.45,1.1),chill,s[6])
+			continue
+		var steep=Vector2(near(p+Vector2(2,0))[0]-near(p-Vector2(2,0))[0],near(p+Vector2(0,2))[0]-near(p-Vector2(0,2))[0]).length()/4.
+		wild(p,s,road,water,steep,town)
 
 func wild(p:Vector2,s:PackedFloat32Array,road:float,water:float,steep:float,town:Dictionary):
 	var roll=rng.randf()

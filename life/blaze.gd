@@ -557,7 +557,7 @@ func show_ground(force:=false):
 	if not some:drawn=-1
 	image.set_data(WIDE,WIDE,false,Image.FORMAT_RG8,bytes)
 	texture.update(image)
-	for m in [game.scene.mat,game.scene.sward,game.scene.coast,life.builds.mat]:
+	for m in [game.scene.mat,game.scene.sward,game.scene.coast,game.scene.shade,life.builds.mat]:
 		m.set_shader_parameter("scorch",texture)
 		m.set_shader_parameter("scorch_at",Vector3(from.x*CELL,from.y*CELL,WIDE*CELL) if some else Vector3.ZERO)
 

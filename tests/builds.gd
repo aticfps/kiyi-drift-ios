@@ -126,10 +126,18 @@ func placing():
 	t.test(b.placing=="" and not b.ghost.visible,"done placing")
 	t.test(b.why_not(Vector3i(o.x+5,o.y+9,2),"roof")!="","no roof without a wall")
 	var tree=null
-	for d in g.walker.blocks:
-		if tree==null and d.z<.6:tree=d
+	for k in g.scene.chunks:
+		for one in g.scene.chunks[k].trees:
+			if one[0].distance_to(Builds.middle(Vector3i(Builds.cell_of(one[0]).x,Builds.cell_of(one[0]).y,2)))>.8 or not L.dist(one[0])>5.:continue
+			if tree==null or one[0].distance_to(s.here())<tree.distance_to(s.here()):tree=one[0]
+	print("The nearest tree stands ",snappedf(tree.distance_to(s.here()),.1)," m away")
+	var was=g.walker.hero.p
+	stand(tree+Vector2(2.,2.))
+	g.walker.gathered=Vector2.INF
+	for i in 3:g._physics_process(1./60.)
 	var c=Builds.cell_of(Vector2(tree.x,tree.y))
 	t.test(b.why_not(Vector3i(c.x,c.y,3),"tower")!="" or b.why_not(Vector3i(c.x,c.y,2),"tower")!="","no tower in a tree")
+	stand(was)
 
 func raising():
 	var k=Vector3i(o.x,o.y,0)
