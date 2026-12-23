@@ -43,14 +43,18 @@ var mark_count=0
 var pending=false
 var smoke_buf=PackedFloat32Array()
 var ice_buf=PackedFloat32Array()
+var ice_next:=0
+var ice_used:=0
+var ice_epoch:=0.
+var ice_fresh:=false
 
 func _ready():
 	rng.seed=939
 	var chips=MultiMeshInstance3D.new()
 	var crystal=BoxMesh.new()
-	var frost=StandardMaterial3D.new()
-	frost.albedo_color=Color("d6e9ff")
-	frost.roughness=1.
+	var frost=ShaderMaterial.new()
+	frost.shader=preload("res://drive/chip.gdshader")
+	frost.set_shader_parameter("snow",Color("d6e9ff"))
 	crystal.material=frost
 	ice.transform_format=MultiMesh.TRANSFORM_3D
 	ice.mesh=crystal
@@ -95,8 +99,8 @@ func warm(parent:Node3D):
 		one.mesh=source[0].mesh
 		one.custom_aabb=AABB(Vector3.ZERO,Vector3.ONE*.1)
 		one.instance_count=1
-		# For a puff this is one that has come and gone.
-		one.set_instance_transform(0,Transform3D(Basis.from_scale(Vector3.ONE*(.0005 if source[0]==ice else 0.)),Vector3.ZERO))
+		# This is one that has come and gone.
+		one.set_instance_transform(0,Transform3D(Basis.from_scale(Vector3.ZERO),Vector3.ZERO))
 		var node=MultiMeshInstance3D.new()
 		node.multimesh=one
 		node.material_override=source[1]
@@ -109,10 +113,12 @@ func clear():
 	trail.mesh=null
 	pending=false
 	strip.clear()
+	fray()
 	last_wheels.clear()
 	clouds.clear()
 	flakes.clear()
 	ice.visible_instance_count=0
+	ice_used=0
 	next_place=0
 	used=0
 	smoke.visible_instance_count=0
@@ -130,37 +136,45 @@ func stamp(wheels:Array,angle:float,amount:float):
 				dir=(dir+strip.back()[i][2]).normalized()
 		row.append([L.xyz(pt-dir*WIDTH,.043),L.xyz(pt+dir*WIDTH,.043),dir,meter,amount])
 	strip.append(row)
+	extend(row)
 	mark_count+=1
 	if strip.size()<2:return
 	pending=true
-	if strip.size()>=33:seal()
+	if strip.size()>=ROWS:seal()
+
+# The corners of the open ribbon, eight to a row. Only the new row is added each time.
+const ROWS:=33
+var edge:=PackedVector3Array()
+var edge_tint:=PackedColorArray()
+var edge_uv:=PackedVector2Array()
+static var weave:=woven()
+static func woven()->PackedInt32Array:
+	var out=PackedInt32Array()
+	for j in range(1,ROWS):
+		for i in 4:
+			var a=(j-1)*8+i*2
+			out.append_array([a,a+1,a+8,a+1,a+9,a+8])
+	return out
+
+func extend(row:Array):
+	for seg in row:
+		var c=Color(1.,1.,1.,seg[4])
+		for k in 2:
+			edge.append(seg[k])
+			edge_tint.append(c)
+			edge_uv.append(Vector2(k,seg[3]))
 
 # All four wheel ribbons share one surface, so each sealed stretch is one draw call.
 # The open ribbon is rebuilt at most once per rendered frame.
 func flush():
 	if not pending:return
 	pending=false
-	var verts=PackedVector3Array()
-	var colors=PackedColorArray()
-	var uvs=PackedVector2Array()
-	var index=PackedInt32Array()
-	var rows=strip.size()
-	for i in 4:
-		var first=verts.size()
-		for seg in strip:
-			for k in 2:
-				verts.append(seg[i][k])
-				colors.append(Color(1.,1.,1.,seg[i][4]))
-				uvs.append(Vector2(k,seg[i][3]))
-		for j in range(1,rows):
-			var a=first+(j-1)*2
-			index.append_array([a,a+1,a+2,a+1,a+3,a+2])
 	var arrays=[]
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX]=verts
-	arrays[Mesh.ARRAY_COLOR]=colors
-	arrays[Mesh.ARRAY_TEX_UV]=uvs
-	arrays[Mesh.ARRAY_INDEX]=index
+	arrays[Mesh.ARRAY_VERTEX]=edge
+	arrays[Mesh.ARRAY_COLOR]=edge_tint
+	arrays[Mesh.ARRAY_TEX_UV]=edge_uv
+	arrays[Mesh.ARRAY_INDEX]=weave.slice(0,(strip.size()-1)*24)
 	var mesh=ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	trail.mesh=mesh
@@ -176,7 +190,15 @@ func seal():
 		retired.append(m)
 		if retired.size()>54:retired.pop_front().queue_free()
 		trail.mesh=null
-	if not strip.is_empty():strip=[strip.back()]
+	if strip.is_empty():return
+	strip=[strip.back()]
+	fray()
+	extend(strip[0])
+
+func fray():
+	edge.clear()
+	edge_tint.clear()
+	edge_uv.clear()
 
 func born(c:Array):
 	if clouds.is_empty():
@@ -208,6 +230,7 @@ func settle(p:Vector2):
 func leave():
 	seal()
 	strip.clear()
+	fray()
 	last_wheels.clear()
 
 # Who breathes in the cold. degrees: the air right here.
@@ -268,6 +291,7 @@ func tick(dt:float,car,sim,gas:float):
 	elif not strip.is_empty():
 		seal()
 		strip.clear()
+		fray()
 	var wet=sim.wet
 	var k=clampf(.24+speed*.023+sim.slip*.71+maxf(gas,0)*.12,.2,1.)
 	if speed>1.05 and not sim.flying:
@@ -291,12 +315,6 @@ func tick(dt:float,car,sim,gas:float):
 	last=sim.p
 	last_yaw=sim.yaw
 	last_wheels=car.marks.duplicate()
-
-# The lumps are written into a flat buffer and sent once per frame: 3x4 transform rows each.
-func write(buf:PackedFloat32Array,at:int,basis:Basis,origin:Vector3):
-	buf[at]=basis.x.x;buf[at+1]=basis.y.x;buf[at+2]=basis.z.x;buf[at+3]=origin.x
-	buf[at+4]=basis.x.y;buf[at+5]=basis.y.y;buf[at+6]=basis.z.y;buf[at+7]=origin.y
-	buf[at+8]=basis.x.z;buf[at+9]=basis.y.z;buf[at+10]=basis.z.z;buf[at+11]=origin.z
 
 func draw_puffs():
 	flush()
@@ -339,27 +357,52 @@ func emit_snow(pt:Vector2,out:Vector2,back:Vector2,sim,front:bool):
 	var velocity=launch*rng.randf_range(.56,1.45)+sim.v*.19
 	var lift=rng.randf_range(.48,1.9)+1.46*force
 	var radius=rng.randf_range(.028,.091)*(.55+.74*force)
-	flakes.append([origin,Vector3(velocity.x,lift,velocity.y),elapsed,radius])
-	if flakes.size()>MAX_ICE:flakes.pop_front()
+	chip(origin,Vector3(velocity.x,lift,velocity.y),radius)
 
 # Snow that comes off a car: a slab as lumps, powder as a veil behind it.
 func cast_off(at:Vector3,way:Vector3,cm:float,lumps:int):
 	born([at,way*.8,elapsed,rng.randf_range(.5,.95),rng.randf_range(.22,.4)*(.6+minf(1.,cm*.12)),clampf(.12+cm*.05,0.,.6),rng.randf(),POWDER])
 	made+=1
 	for i in lumps:
-		flakes.append([at+Vector3(rng.randf_range(-.6,.6),rng.randf_range(0.,.15),rng.randf_range(-.6,.6)),way*rng.randf_range(.5,1.1)+Vector3(rng.randf_range(-.8,.8),rng.randf_range(.2,1.1),rng.randf_range(-.8,.8)),elapsed,rng.randf_range(.05,.13)])
-		if flakes.size()>MAX_ICE:flakes.pop_front()
+		chip(at+Vector3(rng.randf_range(-.6,.6),rng.randf_range(0.,.15),rng.randf_range(-.6,.6)),way*rng.randf_range(.5,1.1)+Vector3(rng.randf_range(-.8,.8),rng.randf_range(.2,1.1),rng.randf_range(-.8,.8)),rng.randf_range(.05,.13))
+
+# How long a lump flies before it meets the ground, which is taken to slope evenly from
+# where it starts to where it would land on the level.
+func fall_time(at:Vector3,way:Vector3)->float:
+	var ground=L.y(Vector2(at.x,at.z))
+	var t=drop_time(at.y-ground,way.y)
+	if t<=.01:return t
+	var slope=(L.y(Vector2(at.x+way.x*t,at.z+way.z*t))-ground)/t
+	return drop_time(at.y-ground,way.y-slope)
+
+func drop_time(high:float,up:float)->float:
+	return clampf((up+sqrt(maxf(0.,up*up+19.62*high)))/9.81,0.,AIRTIME)
+
+const AIRTIME=.78
+func chip(at:Vector3,way:Vector3,radius:float):
+	if flakes.is_empty():
+		ice_epoch=elapsed
+		ice_next=0
+		ice_used=0
+	flakes.append([at,way,elapsed,radius])
+	if flakes.size()>MAX_ICE:flakes.pop_front()
+	# See drive/chip.gdshader.
+	var k=ice_next*12
+	ice_buf[k]=at.x;ice_buf[k+1]=at.y;ice_buf[k+2]=at.z;ice_buf[k+3]=elapsed-ice_epoch
+	ice_buf[k+4]=way.x;ice_buf[k+5]=way.y;ice_buf[k+6]=way.z;ice_buf[k+7]=radius
+	ice_buf[k+8]=float(ice_next);ice_buf[k+9]=fall_time(at,way)
+	ice_used=maxi(ice_used,ice_next+1)
+	ice_next=(ice_next+1)%MAX_ICE
+	ice_fresh=true
 
 func draw_ice():
-	var count=0
-	while not flakes.is_empty() and elapsed-flakes[0][2]>.78:flakes.pop_front()
-	for chip in flakes:
-		var t:float=elapsed-chip[2]
-		var at:Vector3=chip[0]+chip[1]*t
-		at.y-=4.905*t*t
-		if at.y<L.y(Vector2(at.x,at.z)):continue
-		var basis=Basis(Vector3.RIGHT,t*15.+count).scaled(Vector3(1.4,.83,1.)*chip[3])
-		write(ice_buf,count*12,basis,at)
-		count+=1
-	if count>0:ice.buffer=ice_buf
-	ice.visible_instance_count=count
+	while not flakes.is_empty() and elapsed-flakes[0][2]>AIRTIME:flakes.pop_front()
+	if flakes.is_empty():
+		if ice.visible_instance_count>0:ice.visible_instance_count=0
+		return
+	if ice_fresh:
+		ice_fresh=false
+		ice.custom_aabb=AABB(flakes.back()[0]-Vector3.ONE*90.,Vector3.ONE*180.)
+		ice.buffer=ice_buf
+		ice.visible_instance_count=ice_used
+	ice.mesh.material.set_shader_parameter("now",elapsed-ice_epoch)

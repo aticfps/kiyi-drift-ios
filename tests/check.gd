@@ -198,6 +198,24 @@ func light_load(g):
 	d.draw_puffs()
 	test(d.clouds.is_empty() and d.smoke.visible_instance_count==0,"when all are gone nothing is drawn")
 	d.clear()
+	# So are lumps of snow, with the moment they land worked out beforehand.
+	var right_time=true
+	for i in 30:
+		var at=Vector3(g.sim.p.x+i*.3,0.,g.sim.p.y)
+		at.y=L.y(Vector2(at.x,at.z))+.1+i*.03
+		var way=Vector3(2.,1.+i*.05,-1.)
+		var t=d.fall_time(at,way)
+		var land=at+way*t
+		land.y-=4.905*t*t
+		if t<d.AIRTIME and absf(land.y-L.y(Vector2(land.x,land.z)))>.06:right_time=false
+	test(right_time,"lumps of snow end where the ground is")
+	for i in d.MAX_ICE+5:d.chip(Vector3(i,9.,0.),Vector3.UP,.1)
+	d.draw_puffs()
+	test(d.flakes.size()==d.MAX_ICE and d.ice.visible_instance_count==d.MAX_ICE and d.ice_buf[4*12]==d.MAX_ICE+4. and d.ice_buf[5*12]==5.,"the oldest lumps give way")
+	d.elapsed+=1.
+	d.draw_puffs()
+	test(d.flakes.is_empty() and d.ice.visible_instance_count==0,"no lump stays in the air")
+	d.clear()
 	g.set_date(had)
 
 func whole_shader(path:String,had:Dictionary)->String:
