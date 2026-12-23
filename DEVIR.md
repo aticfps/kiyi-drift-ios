@@ -2,7 +2,7 @@
 
 ## ŞU ANKİ DURUM (en güncel; önce bunu oku)
 
-- **Build 22 TestFlight'ta aktif** (Güncelleme 52, genel optimizasyon; kaynak main `5041e45`, oyuncunun onayıyla: "Denetimler temiz çıkınca maine alıp build al"). 23 Aralık 2026 saat 13.18'de (Türkiye) Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51300063561). iOS simülatöründe 169 çizim programının hepsi bağlandı (`BAD=0`). Telefonda henüz denenmedi: ormanda kare sürelerini iste.
+- **Build 22 TestFlight'ta aktif** (Güncelleme 52, genel optimizasyon; kaynak main `5041e45`, oyuncunun onayıyla: "Denetimler temiz çıkınca maine alıp build al"). 23 Aralık 2026 saat 13.18'de (Türkiye) Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51300063561). iOS simülatöründe 169 çizim programının hepsi bağlandı (`BAD=0`). Oyuncu telefonda yarım saat denedi: "Yarım saattir deniyorum herhangi bir sorun yok". Kare süreleri sayıyla gelmedi.
 - **Build 21** (önceki) (Güncelleme 48–51, kaynak main `d56b547`). 23 Aralık 2026 saat 10.38'de (Türkiye) Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51273276435). Oyuncu telefonda denedi, görünmez binalar için "Düzelmiş" dedi. Kare süreleri ve ses düzeyi yorumu bekleniyor.
 - **Build 20** (Güncelleme 37–47, kaynak **çalışma dalı** `19800d6`). 23 Aralık 2026 saat 08.03'te (Türkiye) Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51248342230). Oyun dosyaları ilk kez şifreli: `KIYI_SEALED 560 files`, uygulamadaki anahtarla açıldı. Oyuncu denedi: birçok bina görünmüyordu (Güncelleme 48).
 - **Güncelleme 38–51 main'de** (`d56b547`, 23 Aralık 2026, oyuncu onayıyla). Sonraki birleştirme ve gönderim için yine ayrı onay al.
@@ -24,7 +24,7 @@
 
 ### Yeni oturum için iş sırası
 
-1. **Build 22'nin telefonda denenmesi.** Önce ormanda kare süreleri. Binaların düzeldiği Build 21'de doğrulandı. Hava seslerinin düzeyini, sonra araçların tümsekte fırlamadığını ve ormanda kare sürelerini sor. Oyuncudan ilk dakikanın "en uzun" değerini (Build 16'da 231 ms) ve sık ormanda, gece zombili şehir merkezinde ve fırtınada kare sürelerini iste. Ayak seslerini, bina diplerini ve yeni HUD'u da sor.
+1. **Build 22 telefonda denendi, oyuncu sorun görmedi.** Kare süreleri sayıyla gelmedi, fırsat olursa ormandan bir duraklatma ekranı iste. Binaların düzeldiği Build 21'de doğrulandı. Hava seslerinin düzeyini, sonra araçların tümsekte fırlamadığını ve ormanda kare sürelerini sor. Oyuncudan ilk dakikanın "en uzun" değerini (Build 16'da 231 ms) ve sık ormanda, gece zombili şehir merkezinde ve fırtınada kare sürelerini iste. Ayak seslerini, bina diplerini ve yeni HUD'u da sor.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
 3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–22 bitti. Oyuncu ikinci listenin (15–22) hepsini sırayla istedi ("Hepsini sıra sıra yapalım"); "İkinci liste" tamamlandı, sıradaki iş kullanıcıyla seçilecek.
 
