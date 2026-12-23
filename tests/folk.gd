@@ -28,7 +28,7 @@ func tables():
 	var good=true
 	for table in [Folk.TRADE,Folk.CAMP,Folk.LOOTED,Folk.WORTH]:
 		for id in table:good=good and Items.DEF.has(id)
-	for w in Folk.WANTS:good=good and Items.DEF.has(w[0])
+	for w in Folk.WANTS+Folk.NEEDS:good=good and Items.DEF.has(w[0])
 	t.test(good,"they own and want things there are")
 	var bad=[]
 	for id in Items.DEF:

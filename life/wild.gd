@@ -144,7 +144,7 @@ func lit()->Array:
 # --- Where they live --------------------------------------------------------------------
 
 static func good(p:Vector2)->bool:
-	return L.dist(p)>3. and L.slope(p).length()<.55 and absf(L.road_at(p)[0])>14.
+	return L.dist(p)>3. and L.slope(p).length()<.55 and absf(L.road_at(p)[0])>14. and not L.Landmark.held(p)
 
 func plan(cell:Vector2i)->Dictionary:
 	if plans.has(cell):return plans[cell]

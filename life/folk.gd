@@ -29,6 +29,9 @@ const LOOTED:={"chip":3,"dead_radio":2,"rounds":5,"shells":3,"chocolate":5,"colo
 const WANTS:=[["bandage",2,"Yaram kapanmıyor. İki sargı bezi bulursan borcum olur",26.],["antibiotic",1,"Ateşim düşmüyor, antibiyotik lazım",60.],["stick",8,"Belim tutuldu, eğilemiyorum. Sekiz dal toplar mısın",9.],
 	["clean_water",2,"Dere suyu midemi bozdu. İki şişe temiz su versen",15.],["beans",2,"Üç gündür ağzıma bir şey girmedi. İki konserve olsa",24.],["cord",4,"Çadırın ipleri koptu, dört ot ipi gerek",12.],["matches",1,"Ateşi hep canlı tutmak zorundayım. Bir kutu kibrit",22.],
 	["salt",1,"Et bozuluyor. Bir paket tuz",16.],["blanket",1,"Geceleri donuyorum, bir battaniye",30.],["nail",10,"Kulübeyi onaracağım, on çivi",22.],["yarrow",3,"Civanperçemi lazım, üç tane. Kanı durduruyor",12.],["painkiller",1,"Dişim ağrıyor, dayanamıyorum. Ağrı kesici",24.]]
+# Those behind a wall are not hungry or cold; what they lack is for all of them.
+const NEEDS:=[["bandage",3,"Revirde sargı bezi kalmadı. Üç tane bulursan çok işe yarar",34.],["antibiotic",1,"Bir hastamız var, ateşi düşmüyor. Antibiyotik lazım",60.],["nail",15,"Surun bir yeri gevşedi, on beş çivi gerek",30.],["salt",2,"Kışlık et tuzlayacağız, iki paket tuz lazım",30.],
+	["seeds",1,"Yeni tarh açtık, ekecek tohum yok",20.],["matches",2,"Nöbette ateş yakacak kibrit bitti, iki kutu",34.],["arrow",6,"Kuledekilerin oku azaldı. Altı ok yapar mısın",22.],["painkiller",2,"Yaşlılarımızın ağrısı dinmiyor, iki ağrı kesici",40.],["cloth",3,"Yama yapacak kumaş kalmadı, üç parça",28.],["wire",1,"Kapının telsizi sustu, bir makara tel gerek",20.]]
 # Weapons in other hands: [harm to him, kinds of wound, reach, seconds].
 const ARM:={"bat":[.07,["bruise","bruise","cut"],1.75,1.25],"knife":[.08,["cut","cut","deep"],1.35,.95],"axe":[.13,["deep","cut"],1.7,1.45],"crowbar":[.09,["bruise","cut"],1.65,1.2],"club":[.06,["bruise"],1.6,1.25]}
 # What things are worth where nobody prints money any more.
@@ -109,6 +112,7 @@ static func survey_cell(c:Vector2i)->Dictionary:
 	for k in (26 if kind=="trader" else 9):
 		var p=(Vector2(c)+Vector2(.1+.8*L.hash2(c.x,c.y,1110+k*2),.1+.8*L.hash2(c.x,c.y,1111+k*2)))*CELL
 		if L.dist(p)<18. or L.slope(p).length()>.13:continue
+		if not L.Landmark.near(Rect2(p,Vector2.ZERO).grow(70.)).is_empty():continue
 		var gap=absf(L.road_at(p)[0])
 		if gap<(11. if kind=="trader" else 30.) or kind=="trader" and gap>120.:continue
 		var n=L.nearest_node(p)
@@ -190,14 +194,16 @@ func dressed(w:Dictionary)->Dictionary:
 
 # What is remembered of one of them, made the first time.
 func memory(z:Dictionary)->Dictionary:
+	var seller=z.kind=="trader" or z.get("role","")=="trade"
 	if not met.has(z.key):
 		met[z.key]={"trust":{"trader":.1,"robbers":-.4}.get(z.kind,-.05 if z.who.wary else .05),"goods":[],"day":-99.,"hp":1.,"asked":-99.,"ask":{},"news":-99.,"taught":-99.,"calm":-99.}
+		if z.has("role"):met[z.key].trust=snappedf(.08+life.havens.trust()*.8,.01)
 	var m=met[z.key]
 	if life.time-m.day>5.:
 		var r=RandomNumberGenerator.new()
 		r.seed=hash([z.key,int(life.time/5.)])
-		var n={"trader":r.randi_range(13,18),"robbers":r.randi_range(2,4)}.get(z.kind,r.randi_range(4,7))
-		var things=Loot.draw(r,{"trader":TRADE,"robbers":LOOTED}.get(z.kind,CAMP),n,life.time)
+		var n={"trader":r.randi_range(13,18),"robbers":r.randi_range(2,4)}.get("trader" if seller else z.kind,r.randi_range(4,7))
+		var things=Loot.draw(r,{"trader":TRADE,"robbers":LOOTED}.get("trader" if seller else z.kind,CAMP),n,life.time)
 		for i in things:
 			if i.has("born"):i.born=snappedf(life.time-Items.DEF[i.id].days*r.randf_range(.05,.4),.01)
 			i.erase("hole")
@@ -207,8 +213,12 @@ func memory(z:Dictionary)->Dictionary:
 		m.day=snappedf(life.time,.01)
 	return m
 
-func appear(key:String,i:int,kind:String,p:Vector2,home,at=null)->Dictionary:
+func appear(key:String,i:int,kind:String,p:Vector2,home,at=null,job:="")->Dictionary:
 	var w=who(key,i,kind)
+	if job!="":
+		w.job=job
+		w.wary=false
+		w.gun=false
 	var id="%s/%d"%[key,i]
 	var node=Node3D.new()
 	node.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -352,11 +362,13 @@ func discs(p:Vector2)->Array:
 	var out=[]
 	for q in camps.values():
 		if q[2]!=null and q[2].p.distance_to(p)<60.:out.append_array(q[1])
+	out.append_array(life.havens.discs())
 	return out
 
 # --- Coming and going -------------------------------------------------------------------
 
 func gather(p:Vector2):
+	life.havens.gather(p)
 	for c in camps.keys():
 		var s=site(c)
 		if s.p.distance_to(p)>LEAVE+20.:strike(c)
@@ -469,6 +481,8 @@ static func markup(trust:float)->float:
 func like(z:Dictionary,by:float):
 	var m=memory(z)
 	m.trust=snappedf(clampf(m.trust+by,-1.,1.),.01)
+	# What one of them thinks of him the others hear.
+	if z.has("role") and by>-.5:life.havens.like(by*.5)
 
 # [his things and how many, the other's things and how many]: whether it is agreed.
 func fair(z:Dictionary,mine:Array,his:Array)->float:
@@ -519,12 +533,15 @@ func feeling(z:Dictionary)->String:
 	var t=memory(z).trust
 	return "Dostun" if t>.6 else ("Sana güveniyor" if t>.3 else ("Tanıdık" if t>.12 else ("Mesafeli" if t>-.2 else "Senden hoşlanmıyor")))
 
+const HAVEN:={"guard":"Kapıdan ben sorumluyum. İçeride silah çekme yeter.","tower":"Yukarıdan her şey görünür. Dost kalalım.","night":"Geceleri ben beklerim, siz uyuyun diye.","cook":"Kazan kaynıyor. Aç mısın?","farm":"Toprak bizi doyuruyor, biz de ona bakıyoruz.","smith":"Kırık aletin varsa getir, ocak sıcak.","care":"Bir yerin mi acıyor? Göster bakayım.","wood":"Kış uzun sürer, odun hiç yetmez.","fish":"Deniz bu sabah cömertti.","elder":"Bu duvarları kendi ellerimizle ördük.","trade":"Bak bakalım, işine yarar bir şey var mı."}
+
 func greeting(z:Dictionary)->String:
 	var m=memory(z)
 	var hour=game.climate.hour_of(life.time)
 	var hello="Günaydın" if hour<11. else ("Merhaba" if hour<18. else "İyi akşamlar")
 	if m.trust>.6:return "%s dostum! Ateşin başı senin."%hello
 	if m.trust>.3:return "%s, yine sen. Gel otur."%hello
+	if z.has("role"):return "%s. %s"%[hello,HAVEN[z.role]]
 	if z.kind=="trader":return "%s. Bak bakalım, işine yarar bir şey var mı."%hello
 	if m.trust<-.2:return "Uzatma. Ne istiyorsun?"
 	return "%s. Ellerini göreyim... Tamam, zararsız birine benziyorsun."%hello if z.who.wary else "%s. Buralarda konuşacak insan kalmadı."%hello
@@ -535,7 +552,8 @@ func want(z:Dictionary)->Dictionary:
 	if m.ask.is_empty() and life.time-m.asked>1.5 and z.kind!="robbers":
 		var r=RandomNumberGenerator.new()
 		r.seed=hash([z.key,int(life.time)])
-		var w=WANTS[r.randi_range(0,WANTS.size()-1)]
+		var all=NEEDS if z.has("role") else WANTS
+		var w=all[r.randi_range(0,all.size()-1)]
 		m.ask={"id":w[0],"n":w[1],"text":w[2],"pay":w[3]}
 		m.asked=snappedf(life.time,.01)
 	return m.ask
@@ -582,6 +600,7 @@ func news(z:Dictionary)->String:
 	if not sell.is_empty() and sell.p.distance_to(p)>80.:all.append(["trader",sell.p,"Tüccar","Bir tüccar var, tuz da satar mermi de: %s."%way(sell.p)])
 	var other=nearest_camp(p,["loner","pair"],3)
 	if not other.is_empty() and other.p.distance_to(p)>80.:all.append(["folk",other.p,"Kamp","Kamp kurmuş iyi insanlar var: %s."%way(other.p)])
+	all.append_array(life.havens.rumours(p))
 	var town=town_near(p)
 	if not town.is_empty():all.append(["town",town.p,town.name,"%s şu yanda: %s. %s"%[town.name,way(town.p),"Şehir ama merkezi ölü kaynıyor, kenarından gir." if town.size==4 else "Dükkânları tam boşalmamış."]])
 	all=all.filter(func(q):return not known.any(func(k):return k[1].distance_to(q[1])<30.))
@@ -643,7 +662,8 @@ func offers(p:Vector2)->Array:
 	var z=near(p,2.7)
 	for q in list:
 		if q.mood=="demand" and q.p.distance_to(p)<9.:return [life.offer("yield","EŞYANI VER",q.who.name,q)]
-	if z!=null and not hostile(z) and not z.mood in ["flee","leave"]:out.append(life.offer("talk","KONUŞ",z.who.name,z))
+	out.append_array(life.havens.offers(p))
+	if z!=null and not hostile(z) and z.get("up",0.)<=0. and not z.mood in ["flee","leave"]:out.append(life.offer("talk","KONUŞ",z.who.name,z))
 	return out
 
 func near(p:Vector2,reach:float):
@@ -731,6 +751,7 @@ func wound(z:Dictionary,harm:float,push_way:Vector2,_push:float)->String:
 		m.goods=[]
 		say(z,"Al, al! Vurma!",4.)
 	var bandit=z.kind=="robbers"
+	if z.has("role"):life.havens.struck()
 	for q in mates(z):
 		if not bandit:memory(q).trust=-1.
 		if q.mood=="flee":continue
@@ -841,6 +862,7 @@ func step(dt:float):
 		if share>0.:scout(p)
 		gather(p)
 		if not list.is_empty():life.undead.survey(p)
+	life.havens.step(dt)
 	if list.is_empty():return
 	if life.haste>30.:
 		for z in list:z.was=z.p
@@ -914,8 +936,9 @@ func act(z:Dictionary,dt:float,p:Vector2):
 		z.aim=Vector2.UP.angle_to(p-z.p)
 		z.pace=0.
 		if d>5. or life.game.hud.life_screen.open!="talk":partner=null
-		settle(z,dt,Vector2.INF,0.)
+		if z.get("up",0.)<=0.:settle(z,dt,Vector2.INF,0.)
 		return
+	if z.has("role") and life.havens.act(z,dt,p):return
 	if z.foe!=null and not z.foe.mood=="dead" and z.mood in ["idle","sit","come","walk"] and z.who.brave:
 		z.motion.stance=""
 		combat(z,dt,z.foe.p,z.foe)
@@ -974,12 +997,16 @@ func act(z:Dictionary,dt:float,p:Vector2):
 					z.asked=true
 					z.stay=75.
 					say(z,"Merhaba! Yardımın lazım." if z.kind=="visitor" else "Selam! Takas yapar mısın?",5.)
-		_:to=routine(z,dt)
+		_:
+			to=routine(z,dt)
+			if z.gone:return
+			speed=z.get("gait",speed)
 	settle(z,dt,to,speed)
 
 # The day at a camp: the fire, the wood, a walk around; at night by the fire, then asleep.
 func routine(z:Dictionary,dt:float)->Vector2:
 	if z.home==null:return Vector2.INF
+	if z.has("role"):return life.havens.routine(z,dt)
 	z.wait-=dt
 	var hour=game.climate.hour_of(life.time)
 	var night=hour>22.5 or hour<6.
@@ -1122,8 +1149,8 @@ func draw(dt:float):
 		z.node.position=Vector3(q.x,lerpf(z.node.position.y,z.y,1.-exp(-dt*14.)),q.y)
 		z.node.rotation.y=-z.yaw
 		var armed=hostile(z) or z.foe!=null
-		z.fig.hold(("pistol_up" if z.motion.weight.aim>.5 else "pistol") if armed and z.arm=="pistol" and z.foe==null else (z.who.arm if armed else ""))
-		if not hostile(z):z.motion.aim=0.
+		z.fig.hold(("pistol_up" if z.motion.weight.aim>.5 else "pistol") if armed and z.arm=="pistol" and z.foe==null else (z.who.arm if armed and not z.get("shoots",false) else z.get("carry","")))
+		if not hostile(z) and not z.get("shoots",false):z.motion.aim=0.
 		z.motion.limp=.5 if z.hp<.6 else 0.
 		z.motion.tick(dt)
 		life.game.lights.casts.person(z.fig,z.node.global_transform)

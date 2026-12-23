@@ -210,7 +210,9 @@ func outlast():
 	# It moves as one, so on another slope one end may stand a little off the ground.
 	var off=s.builds.pieces.values().map(func(q):return q.level-L.y(Builds.middle(q.at)))
 	off.sort()
-	t.test(off.size()==6 and lifted.size()==6 and absf(off[3])<.6 and off[5]-off[0]<2.5,"his walls stand on the ground as it is now (%.2f to %.2f m)"%[off[0],off[5]])
+	# They stood a little above the ground before as well.
+	lifted.sort()
+	t.test(off.size()==6 and lifted.size()==6 and absf(off[3]-lifted[3])<.6 and off[5]-off[0]<2.5,"his walls stand on the ground as it is now (%.2f to %.2f m, before %.2f to %.2f)"%[off[0],off[5],lifted[0],lifted[5]])
 	var blocked=0
 	for q in s.builds.pieces.values():
 		var p=Builds.middle(q.at)

@@ -377,6 +377,8 @@ func fly(f:Dictionary,dt:float):
 		f.v.y-=9.8*dt/n
 		var to=from+f.v*dt/n
 		var foe=life.fight.met(from,to)
+		# The arrows of a watch are for the dead: nobody else is struck by accident.
+		if f.has("by") and not foe.is_empty() and foe[0].has("folk"):foe=[]
 		if f.id=="grenade":
 			# It bounces and rolls until it is time.
 			var at=Vector2(to.x,to.z)
@@ -407,11 +409,11 @@ func fly(f:Dictionary,dt:float):
 			flying.erase(f)
 			game.fx.play_sound("hack",.6)
 			var how=life.fight.of(foe[0]).wound(foe[0],f.harm*{"arrow":.8,"stone":1.}.get(f.id,.75)*(1.7 if foe[2] else 1.)*life.dice.randf_range(.85,1.2),Vector2(f.v.x,f.v.z).normalized(),.2)
-			if how=="dead" and not foe[0].has("folk"):life.fight.fallen(foe[0].p)
+			if how=="dead" and not foe[0].has("folk") and not f.has("by"):life.fight.fallen(foe[0].p)
 			if life.dice.randf()<(.5 if f.id=="arrow" else .9):land(f,foe[0].p+Vector2(.3,.2))
 			return
 		var hit=life.wild.met(from,to)
-		if not hit.is_empty():
+		if not hit.is_empty() and not f.has("by"):
 			flying.erase(f)
 			game.fx.play_sound("thud",.75)
 			var how=life.wild.wound(hit[0],hit[1],f.harm,hit[2])

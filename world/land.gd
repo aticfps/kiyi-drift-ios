@@ -1747,7 +1747,7 @@ const BIOME_NAMES={"kıyı":" Sahili","dağ":" Dağları","yayla":" Yaylası","b
 
 static func region(p:Vector2)->String:
 	var built=Landmark.at(p)
-	if not built.is_empty():return upper((built.town.name+" " if built.has("town") else "")+Landmark.WORD[built.kind])
+	if not built.is_empty():return upper((built.town.name+" " if built.has("town") else "")+Landmark.called(built))
 	var n=nearest_node(p)
 	if n.is_empty():return upper(BIOME_NAMES[biome(p)].strip_edges())
 	if p.distance_to(n.p)<n.radius:return upper(n.name)

@@ -117,7 +117,7 @@ world  PASS villages by the line have a halt
 world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 11, "seat": 8, "rolling": 7 })
 world  PASS every car of a train can be searched (7)
 world  PASS and is solid
-world  PASS no piece of railway takes long to build (270 ms)
+world  PASS no piece of railway takes long to build (472 ms)
 world  PASS there is something to find in: engine
 world  PASS there is something to find in: coach
 world  PASS there is something to find in: wagon
@@ -1198,7 +1198,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 4562 ms
+map    PASS a sheet of coast is drawn the same twice, 5992 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1216,9 +1216,9 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 80 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 45 squares
+map    PASS a new survivor knows nothing but the place he woke at: 46 squares
 map    PASS a special place is marked when he comes to it, and stays in the save
-map    PASS far from a tower, less at night: 260, 61, 27 m
+map    PASS far from a tower, less at night: 260, 62, 28 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1275,7 +1275,7 @@ folk   PASS they own and want things there are
 folk   PASS everything has a price: []
 folk   PASS worn things are worth less, rotten ones nothing
 folk   PASS friends pay less
-folk   PASS camps stand dry and off the road: { "robbers": 9, "loner": 32, "pair": 15, "trader": 1 }
+folk   PASS camps stand dry and off the road: { "robbers": 9, "loner": 31, "pair": 14, "trader": 1 }
 folk   PASS who is who follows from the place
 folk   PASS two of them at a fire
 folk   PASS the tent stands clear of trees
@@ -1287,7 +1287,7 @@ folk   PASS six things to do, side by side
 folk   PASS a wound dressed is remembered
 folk   PASS so is a gift
 folk   PASS a far camp is looked for beside the game
-folk   PASS news: Haydutlar var, yolcuyu soyuyorlar: sağ alta, 1.0 km. O yana gitme. Haritana işaretledim.
+folk   PASS news: Karabel şu yanda: aşağı, 1.4 km. Dükkânları tam boşalmamış. Haritana işaretledim.
 folk   PASS once a day
 folk   PASS closed again
 folk   PASS two bandages asked for, nothing given yet
@@ -1666,22 +1666,22 @@ creative PASS a crate falls
 creative PASS grass burns
 creative PASS field: KARABEL BOZKIRI, 0 m, found in 0 ms
 creative PASS camp: GÖKÇAY ORMANI, 2403 m, found in 0 ms
-creative PASS village: AYISU, 790 m, found in 0 ms
+creative PASS village: AYISU, 790 m, found in 1 ms
 creative PASS town: YEŞİLTEPE, 2025 m, found in 0 ms
-creative PASS big: ÇAMÖREN, 4628 m, found in 232 ms
+creative PASS big: ÇAMÖREN, 4628 m, found in 262 ms
 creative PASS city: YILDIZŞEHİR, 6605 m, found in 3 ms
 creative PASS road: KARABEL ORMANI, 324 m, found in 0 ms
 creative PASS bridge: AYISU SAHİLİ, 420 m, found in 0 ms
-creative PASS river: KARABEL OVASI, 225 m, found in 0 ms
-creative PASS lake: AYISU OVASI, 405 m, found in 0 ms
+creative PASS river: KARABEL OVASI, 225 m, found in 1 ms
+creative PASS lake: AYISU OVASI, 405 m, found in 1 ms
 creative PASS kıyı: KARABEL SAHİLİ, 280 m, found in 4 ms
-creative PASS orman: KARABEL ORMANI, 210 m, found in 0 ms
-creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 14 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 87 ms
+creative PASS orman: KARABEL ORMANI, 210 m, found in 1 ms
+creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 9 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 89 ms
 creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 11 ms
 creative PASS bozkır: KARABEL BOZKIRI, 210 m, found in 1 ms
-creative PASS ova: KARABEL OVASI, 210 m, found in 1 ms
-creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 23038 ms
+creative PASS ova: KARABEL OVASI, 210 m, found in 0 ms
+creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 28021 ms
 creative PASS port: YILDIZŞEHİR BOZKIRI, 4750 m, found in 0 ms
 creative PASS base: CEVİZYAKA BOZKIRI, 13225 m, found in 0 ms
 creative PASS bunker: GÖLYAYLA OVASI, 1593 m, found in 0 ms
@@ -1689,6 +1689,10 @@ creative PASS vault: AYISU OVASI, 1015 m, found in 0 ms
 creative PASS mill: KARABEL OVASI, 566 m, found in 0 ms
 creative PASS tower: KARABEL OVASI, 415 m, found in 0 ms
 creative PASS pier: GÖLYAYLA SAHİLİ, 1184 m, found in 0 ms
+creative PASS haven: ÇAMÖREN OVASI, 4584 m, found in 647 ms
+creative PASS isle: GÖKYAYLA SAHİLİ, 12303 m, found in 5154 ms
+creative PASS post: KONTROL NOKTASI, 9106 m, found in 1 ms
+creative PASS lookout: GÖZETLEME KULESİ, 11251 m, found in 2335 ms
 creative PASS stadium: YILDIZŞEHİR, 5879 m, found in 0 ms
 creative PASS zoo: YILDIZŞEHİR, 7403 m, found in 0 ms
 creative PASS fair: GÖLKENT, 19220 m, found in 0 ms
@@ -1877,7 +1881,7 @@ shelf  PASS and back again
 shelf  PASS the ground under a base is remembered
 shelf  PASS in the same version nothing is touched
 shelf  PASS a save from an older generator opens
-shelf  PASS his walls stand on the ground as it is now (-0.10 to 0.23 m)
+shelf  PASS his walls stand on the ground as it is now (-0.46 to 0.61 m, before 0.00 to 0.00)
 shelf  PASS no house and no tree has come into it
 shelf  PASS nobody wakes in a wall
 shelf  PASS from now on it is a save of this version
@@ -1916,7 +1920,7 @@ streets PASS and none stands in a wall
 streets PASS and a car always finds a way past: 5.4 m at the narrowest of 20 places 
 streets PASS and the same street has the same things every time
 streets PASS towns have their share: { 1: 0, 2: 37, 3: 65 } things in { 1: 0, 2: 3, 3: 3 } of them
-streets PASS and they cost a chunk little: 16 ms at most in the background
+streets PASS and they cost a chunk little: 10 ms at most in the background
 streets PASS a machine or a case can be searched, but nobody climbs into it
 army   PASS underground bases are few and none is at the start (7)
 army   PASS every one lies two floors down, and the way there can be walked (0.32)
@@ -1931,7 +1935,7 @@ army   PASS none of it lies in homes, cars and shops
 army   PASS an army truck has the plain things only
 army   PASS a base has all of it, the best seldom (1.4% night glasses)
 army   PASS some filters are used up, some plates cracked (49 of 258, 59)
-army   PASS every sound that is asked for exists (218): []
+army   PASS every sound that is asked for exists (227): []
 army   PASS plates keep teeth from the chest, not from the arms
 army   PASS a bullet loses two thirds in them (0.32)
 army   PASS and every hit cracks them more
@@ -1991,7 +1995,7 @@ tools  PASS work empties and wears it
 tools  PASS the bag offers to fill it
 tools  PASS from the canister, litre for litre
 tools  PASS a searched wreck can be cut up
-tools  PASS once, for 6 pieces of iron
+tools  PASS once, for 7 pieces of iron
 tools  PASS and not twice
 tools  PASS a lock is cut without a scratch
 tools  PASS a good axe needs nothing
@@ -2093,3 +2097,65 @@ stead  PASS and shuts it
 stead  PASS sheet iron goes on the door: ["door", "plate", "tell", "bunk"]
 stead  PASS which then stands 305 blows and not 95
 stead  PASS 4 pieces are the same after the save
+haven  PASS rare: 9 places people hold in 369 km2
+haven  PASS and some did not hold
+haven  PASS none beside another, in a town or where lives begin: []
+haven  PASS every kind is lived in somewhere: ["haven", "post", "isle", "lookout"]
+haven  PASS the same seed, the same places
+haven  PASS the dead keep out of the ones and fill the others
+haven  PASS everybody has a bed, a seat and something to do: []
+haven  PASS nothing stands in a house: []
+haven  PASS Çitliköy: 8 live here, 7 about
+haven  PASS the ways between the houses are known
+haven  PASS he is told where he is: ["Ormanda uyandın. Üstündekilerden başka hiçbir şeyin yok.", "Çitliköy: burada insanlar yaşıyor"]
+haven  PASS he stands behind their wall
+haven  PASS every place of the day can be walked to: []
+haven  PASS nobody walks through anything or out of the gate: []
+haven  PASS everybody is where the hour has him
+haven  PASS asleep at night, about by day
+haven  PASS round the fire in the evening
+haven  PASS somebody on the tower, also at night
+haven  PASS the gate is shut
+haven  PASS and in the way
+haven  PASS by day it opens for him
+haven  PASS and shuts behind him
+haven  PASS nobody is kept in
+haven  PASS at night one has to knock: ["knock"]
+haven  PASS and is let in
+haven  PASS unless they do not trust him
+haven  PASS lamps burn: 6
+haven  PASS doors are bolted at night
+haven  PASS a village has its trades: ["guard", "trade", "cook", "farm", "smith", "care", "tower"]
+haven  PASS the nurse looks at wounds: ["TAKAS", "NE VAR NE YOK", "YARALARINA BAKTIR", "DERS AL: İlk yardım", "HEDİYE VER"]
+haven  PASS cleaned, dressed and paid for
+haven  PASS nothing left to dress
+haven  PASS the smith mends the axe
+haven  PASS the cook fills a bowl
+haven  PASS a friend eats for nothing
+haven  PASS once a day
+haven  PASS an hour of work is thanked for: ["Kuru fasulye x2"]
+haven  PASS there is a bed for him: Şu yandaki ev boş: sağa, 20 m. Haritana işaretledim, istediğin kadar kal.
+haven  PASS the trader has a stall full
+haven  PASS others have heard of it
+haven  PASS seen going through their things: -0.02
+haven  PASS unseen it costs less
+haven  PASS what lies elsewhere is nobody's
+haven  PASS the watch shoots the dead before the gate: 0 of 3 left
+haven  PASS they are not his, and he is not struck
+haven  PASS he may sleep there
+haven  PASS but not before the gate
+haven  PASS no deer graze between the houses, and the houses are looked after
+haven  PASS a blow makes a town his enemy
+haven  PASS nothing keeps him there now
+haven  PASS the gate stays shut and they shoot
+haven  PASS it passes, but is not forgotten
+haven  PASS forgotten
+haven  PASS a life is written down
+haven  PASS what they think of him is kept
+haven  PASS and who died stays dead
+haven  PASS post: 2 of 3 about
+haven  PASS lookout: 1 of 1 about
+haven  PASS isle: 4 of 5 about
+haven  PASS the planks to the island are dry and free
+haven  PASS a fallen place is empty: ["haven:-2,-1", <null>, ["v1/0"], 414]
+haven  PASS the creative mode finds one

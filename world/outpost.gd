@@ -12,6 +12,8 @@ static func along(chunk):
 	for s in Landmark.near(area.grow(10.)):
 		chunk.grounds.append(s.cover)
 		for r in s.paved:pave(chunk,area,r)
+		# Those with people have their own hand: world/haven.gd.
+		if s.kind in Landmark.Safe.KINDS:continue
 		for o in pieces(s):
 			# No grass comes up through a floor, whichever chunk has the house.
 			if o.has("build") and area.grow(o.w).has_point(o.p):pave(chunk,area,PackedFloat32Array([o.p.x,o.p.y,cos(s.yaw+o.way),sin(s.yaw+o.way),o.w*.5+1.,o.d*.5+1.]))

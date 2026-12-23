@@ -421,7 +421,7 @@ func snow(cm:float):
 
 # --- Going somewhere --------------------------------------------------------------------
 
-const PLACES:=[["field","TEST ALANI"],["camp","ORMAN KAMPI"],["village","KÖY"],["town","KASABA"],["big","İLÇE"],["city","ŞEHİR"],["road","YOL"],["bridge","KÖPRÜ"],["river","NEHİR"],["lake","GÖL"],["kıyı","SAHİL"],["orman","ORMAN"],["dağ","DAĞ"],["yayla","YAYLA"],["bataklık","BATAKLIK"],["bozkır","BOZKIR"],["ova","OVA"],["airport","HAVAALANI"],["port","LİMAN"],["base","ASKERÎ ÜS"],["bunker","SIĞINAK"],["vault","YERALTI ÜSSÜ"],["mill","DEĞİRMEN"],["tower","SU KULESİ"],["pier","İSKELE"],["stadium","STADYUM"],["zoo","HAYVANAT BAHÇESİ"],["fair","LUNAPARK"]]
+const PLACES:=[["field","TEST ALANI"],["camp","ORMAN KAMPI"],["village","KÖY"],["town","KASABA"],["big","İLÇE"],["city","ŞEHİR"],["road","YOL"],["bridge","KÖPRÜ"],["river","NEHİR"],["lake","GÖL"],["kıyı","SAHİL"],["orman","ORMAN"],["dağ","DAĞ"],["yayla","YAYLA"],["bataklık","BATAKLIK"],["bozkır","BOZKIR"],["ova","OVA"],["airport","HAVAALANI"],["port","LİMAN"],["base","ASKERÎ ÜS"],["bunker","SIĞINAK"],["vault","YERALTI ÜSSÜ"],["mill","DEĞİRMEN"],["tower","SU KULESİ"],["pier","İSKELE"],["haven","YERLEŞİM"],["isle","ADA"],["post","KONTROL NOKTASI"],["lookout","GÖZETLEME KULESİ"],["stadium","STADYUM"],["zoo","HAYVANAT BAHÇESİ"],["fair","LUNAPARK"]]
 
 # The nearest one that he is not at already; again and it is the next.
 func find_place(what:String)->Vector2:
@@ -434,6 +434,7 @@ func find_place(what:String)->Vector2:
 			return all[0]
 		"village","town","big","city":return town(me,{"village":1,"town":2,"big":3,"city":4}[what])
 		"airport","port","base","bunker","vault","mill","tower","pier":return landmark(me,what)
+		"haven","isle","post","lookout":return settlement(me,what)
 		"stadium","zoo","fair":return grand(me,what)
 		"road":return L.road_spot(me)[0]
 		"bridge":return bridge(me)
@@ -462,6 +463,23 @@ static func town(me:Vector2,size:int)->Vector2:
 	return L.find(best.p,5.,60,func(q):
 		var road=absf(L.road_at(q)[0])
 		return road>3. and road<9. and L.dist(q)>4.)
+
+# The nearest that somebody still lives in, at its gate; a fallen one only where there is no other.
+static func settlement(me:Vector2,kind:String)->Vector2:
+	var S=L.Landmark.Safe
+	var c=S.cell_of(me)
+	var best={}
+	for ring in 9:
+		for i in range(-ring,ring+1):
+			for j in range(-ring,ring+1):
+				if maxi(absi(i),absi(j))!=ring:continue
+				for s in S.of(c+Vector2i(i,j)):
+					if s.kind!=kind or s.p.distance_to(me)<s.half.length()+40.:continue
+					if best.is_empty() or s.alive and not best.alive or s.alive==best.alive and s.p.distance_to(me)<best.p.distance_to(me):best=s
+		if not best.is_empty() and best.alive and ring>0:break
+	if best.is_empty():return Vector2.INF
+	if best.has("link"):return best.link[1]+(best.link[1]-best.link[0]).normalized()*4.
+	return best.p+Vector2(0.,best.half.y+5.).rotated(best.yaw) if kind=="haven" else best.p+Vector2(0.,3.).rotated(best.yaw)
 
 # The nearest place of a kind, at its gate.
 static func landmark(me:Vector2,kind:String)->Vector2:

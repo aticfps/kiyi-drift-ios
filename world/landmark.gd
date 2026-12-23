@@ -5,6 +5,7 @@ extends RefCounted
 # for the land and the roads as they were before: L.natural, L.base_height, L.road_at.
 const L=preload("res://world/land.gd")
 const Plan=preload("res://world/cityplan.gd")
+const Safe=preload("res://world/safe.gd")
 # Side of the squares in which mills and shelters are looked for, and of those in which the
 # level ground is kept at hand, metres.
 const WIDE:=1200.
@@ -37,6 +38,10 @@ static func near(r:Rect2)->Array:
 	for x in range(floori((a.x-40.)/WIDE),floori((b.x+40.)/WIDE)+1):
 		for y in range(floori((a.y-40.)/WIDE),floori((b.y+40.)/WIDE)+1):
 			for s in of_square(Vector2i(x,y)):if s.box.intersects(r):out.append(s)
+	# Where people hold out: none reaches out of its square.
+	for x in range(floori(a.x/Safe.WIDE),floori(b.x/Safe.WIDE)+1):
+		for y in range(floori(a.y/Safe.WIDE),floori(b.y/Safe.WIDE)+1):
+			for s in Safe.of(Vector2i(x,y)):if s.box.intersects(r):out.append(s)
 	return out
 
 static func kept(where:Dictionary,k:Vector2i,make:Callable)->Array:
@@ -119,7 +124,7 @@ static func height(p:Vector2,h:float,road:float,mesh:=false)->float:
 	var o=about(p)
 	if o.is_empty():return h
 	for r in o.pads:
-		var d=outside(r,p)
+		var d=outside(r,p)+(rough(p) if r[9]==3. else 0.)
 		if d>=r[6] or mesh and r[9]==2.:continue
 		var to=r[7]
 		if r[8]!=r[7]:
@@ -136,8 +141,16 @@ static func shore(p:Vector2,d:float,mesh:=false)->float:
 	for r in o.quays:
 		if mesh and r[6]==2.:continue
 		var e=-outside(r,p)
+		if r[6]==3.:
+			# An island: its beach goes on under the water.
+			d=maxf(d,minf(e-rough(p),30.))
+			continue
 		if e>0.:d=maxf(d,minf(e+.9,14.) if r[6]!=2. else 1.)
 	return d
+
+# How far the edge of an island wanders from a straight line.
+static func rough(p:Vector2)->float:
+	return 1.7*sin(p.x*.29+1.1*sin(p.y*.13))+1.5*sin(p.y*.33+2.)+.7*sin((p.x+p.y)*.71)
 
 static func paved(p:Vector2)->bool:
 	var o=about(p)
@@ -166,9 +179,24 @@ static func cover(p:Vector2)->float:
 const DEAD:={"airport":.55,"base":1.5,"port":.8,"depot":.25,"bunker":.35,"vault":.7}
 static func crowd(p:Vector2)->float:
 	var s=at(p)
-	return DEAD.get(s.kind,0.) if not s.is_empty() else 0.
+	if s.is_empty():return 0.
+	# The dead are kept out of where people live, and have the run of where they did.
+	if s.has("alive"):return -9. if s.alive else {"haven":1.1,"post":.7,"lookout":.3,"isle":.6}[s.kind]
+	return DEAD.get(s.kind,0.)
 
-const WORD:={"airport":"Havaalanı","base":"Askerî üs","port":"Liman","depot":"Su deposu","pier":"İskele","mill":"Yel değirmenleri","tower":"Su kulesi","bunker":"Sığınak","vault":"Yeraltı üssü"}
+# Somebody's home, as opposed to a ruin.
+static func held(p:Vector2)->bool:
+	var s=at(p)
+	return not s.is_empty() and s.get("alive",false)
+
+# What a map or a sign calls it.
+static func called(s:Dictionary)->String:
+	return s.name.substr(0,1)+lower(s.name.substr(1)) if s.kind in ["haven","isle"] else WORD[s.kind]
+
+static func lower(t:String)->String:
+	return t.replace("I","ı").replace("İ","i").to_lower()
+
+const WORD:={"airport":"Havaalanı","base":"Askerî üs","port":"Liman","depot":"Su deposu","pier":"İskele","mill":"Yel değirmenleri","tower":"Su kulesi","bunker":"Sığınak","vault":"Yeraltı üssü","haven":"Yerleşim","post":"Kontrol noktası","lookout":"Gözetleme kulesi","isle":"Ada yerleşimi"}
 
 # How far below the ground the lower floor of an underground base lies.
 const DEEP:=4.5

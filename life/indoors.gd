@@ -717,6 +717,10 @@ func offers(p:Vector2)->Array:
 
 func use_door(k:int):
 	var open=not is_open(k)
+	if open and not inside and life.havens.bolted(life.here()):
+		life.say("Kapı içeriden sürgülü: ev halkı içeride")
+		game.fx.play_sound("knap",.35,.8)
+		return
 	if not open and hits_leaf(k):
 		life.say("Kapının önünden çekil")
 		return
@@ -733,6 +737,7 @@ func rummage(k:int):
 	var t=things()[k]
 	var found=life.person.portion(Loot.box(t.k,room_kind(k),s.kind,to_world(t.p),floor_,life.time),to_world(t.p),floor_)
 	life.searched[box_key(k)]={"things":found,"day":snappedf(life.time,.01)}
+	life.havens.took(to_world(t.p),found)
 	return found
 
 # Breaks up a piece of furniture; the room is drawn anew without it.

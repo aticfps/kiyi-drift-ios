@@ -66,6 +66,7 @@ var kit=Kit.new()
 var tools=Tools.new()
 # Others who are still alive.
 var folk=preload("res://life/folk.gd").new()
+var havens=preload("res://life/haven.gd").new()
 # Fire that got away, and what comes from outside.
 var blaze=preload("res://life/blaze.gd").new()
 var events=preload("res://life/events.gd").new()
@@ -168,7 +169,7 @@ func setup(to):
 	house.setup(self)
 	add_child(cars)
 	cars.setup(self)
-	for part in [wild,hunt,angling,larder,undead,folk,farm,stock,power,story,stations,blaze,events]:
+	for part in [wild,hunt,angling,larder,undead,havens,folk,farm,stock,power,story,stations,blaze,events]:
 		add_child(part)
 		part.setup(self)
 	fight.setup(self)
@@ -322,12 +323,12 @@ func blank():
 	builds.clear()
 	house.clear()
 	cars.clear()
-	for part in [wild,hunt,angling,larder,undead,folk,blaze,events,fight,kit,skills,lesson,mind,stock,power,story,stations]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,havens,folk,blaze,events,fight,kit,skills,lesson,mind,stock,power,story,stations]:part.clear()
 	upstairs=-1
 
 # No thread of this life asks about the land any more (game.gd, inhabit).
 func still():
-	for part in [wild,folk]:part.errand.end()
+	for part in [wild,folk,havens]:part.errand.end()
 	undead.finish_tasks()
 	story.settle()
 	if not on:house.drop()
@@ -347,7 +348,7 @@ func leave():
 	house.clear()
 	cars.leave()
 	creative.finish()
-	for part in [wild,hunt,angling,larder,undead,folk,blaze,events,fight,kit,stock,power,story]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,havens,folk,blaze,events,fight,kit,stock,power,story]:part.clear()
 	swimming=false
 	game.walker.reach=.5
 	game.walker.swims=false
@@ -1327,8 +1328,11 @@ func start(what:String,arg=null,text:=""):
 		kit.raise()
 		return
 	kit.gazing=false
-	if what in ["tell","arm","cast"]:
+	if what in ["tell","arm","cast","knock"]:
 		match what:
+			"knock":
+				stop()
+				havens.knock()
 			"tell":say(arg,7.)
 			"arm":
 				stop()
@@ -2099,6 +2103,7 @@ func open_place(place:Array):
 	searched[key_of(place)]={"things":things,"day":snappedf(time,.01)}
 	if things.is_empty():say("Boş")
 	else:
+		havens.took(place[1],things)
 		offers=find_offers()
 		game.hud.life_screen.open_list(things,Loot.of(place[0])[0])
 	unsaved=SAVE_EVERY
@@ -2476,6 +2481,7 @@ func ride(dt:float):
 		hard.append_array(cars.discs(here(),cars.driving))
 		hard.append_array(short(larder.discs(),1.5))
 		hard.append_array(story.discs(here()))
+		hard.append_array(havens.discs())
 		game.sim.extra=hard
 		cars.show_near(here())
 	unsaved+=dt

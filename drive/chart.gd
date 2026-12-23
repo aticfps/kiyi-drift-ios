@@ -285,6 +285,12 @@ func sign_of(kind:String,c:Vector2,k:=1.):
 			hud.pen.face(PackedVector2Array([c+Vector2(-7,6)*k,c+Vector2(0,-7)*k,c+Vector2(7,6)*k]),Color("e2482f"))
 			hud.pen.line(c+Vector2(0,-3)*k,c+Vector2(0,1.4)*k,hud.WHITE,1.8*k,true)
 			hud.pen.circle(c+Vector2(0,4)*k,1.1*k,hud.WHITE,true,-1,true)
+		"haven":
+			# A wall with a gate in it.
+			var col=Color("9fe08a")
+			for x in [-7.,2.4]:hud.draw_rect(Rect2(c+Vector2(x,-3)*k,Vector2(4.6,8.5)*k),col)
+			for x in [-7.,-4.1,2.4,5.3]:hud.draw_rect(Rect2(c+Vector2(x,-5.6)*k,Vector2(1.7,3)*k),col)
+			hud.draw_rect(Rect2(c+Vector2(-2.6,-3)*k,Vector2(5.2,1.8)*k),col)
 		"folk","trader":
 			var col=Color("8fc7ff") if kind=="folk" else gold
 			hud.pen.circle(c+Vector2(0,-3)*k,3.2*k,col,true,-1,true)

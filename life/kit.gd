@@ -123,7 +123,7 @@ func behold()->String:
 	for s in L.Landmark.near(Rect2(p,Vector2.ZERO).grow(620.)):
 		var to=s.p-p
 		if to.length()<620. and to.length()>30. and absf(game.walker.hero.aim.angle_to(to))<.4 and (best==null or to.length()<best.p.distance_to(p)):best=s
-	if best!=null:out.append("%s, %d m"%[L.Landmark.WORD.get(best.kind,"Yapı"),int(best.p.distance_to(p)/10.)*10])
+	if best!=null:out.append("%s, %d m"%[L.Landmark.called(best),int(best.p.distance_to(p)/10.)*10])
 	return " · ".join(out) if not out.is_empty() else "Hareket yok"
 
 # --- Bad air ----------------------------------------------------------------------------

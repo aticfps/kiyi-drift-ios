@@ -79,9 +79,12 @@ func options()->Array:
 	if id!="":
 		var why=f.can_teach(z)
 		out.append(["learn","DERS AL: %s"%life.skills.WHAT[id][0],why if why!="" else "Bir saat sürer",why==""])
+	if z.has("role"):
+		# Two of what anybody has to say, then what only this one does.
+		out=out.slice(0,2)+life.havens.services(z)+out.slice(2)
 	if m.hp<.9:out.append(["tend","YARASINI SAR","1 sargı bezi",life.has("bandage")])
 	if life.bag.any(func(i):return f.value(i,life.time)>=3. and gift_ok(i)):out.append(["gift","HEDİYE VER","Güvenini kazandırır",true])
-	return out
+	return out.slice(0,6)
 
 func gift_ok(i:Dictionary)->bool:
 	return Items.DEF[i.id].has("kcal") or i.id in ["tea_bag","linden","clean_water","bandage","matches","candle","soap"]
@@ -96,6 +99,11 @@ func do_option(o:Array):
 		"news":words=f.news(z)
 		"help":words=f.help(z)
 		"tend":words=f.tend(z)
+		"treat","supper","repair","guest":words=life.havens.serve(o[0],z)
+		"toil":
+			var who=z
+			screen.close()
+			life.start("toil",who,"ÇALIŞ")
 		"gift":
 			# The cheapest thing that still counts as one.
 			var best=null
@@ -204,7 +212,7 @@ func draw():
 	var w=z.who
 	hud.label(b.position+Vector2(16,24),w.name,17,hud.GOLD)
 	var trust=life.folk.memory(z).trust
-	hud.label(b.position+Vector2(16,41),"%s, %s"%[Person.JOBS[w.job][0].to_lower(),life.folk.feeling(z).to_lower()],11,hud.DIM)
+	hud.label(b.position+Vector2(16,41),"%s, %s"%[(life.havens.TITLE[z.role] if z.has("role") else Person.JOBS[w.job][0]).to_lower(),life.folk.feeling(z).to_lower()],11,hud.DIM)
 	for i in 2:
 		var r=tab_box(i)
 		var on=page==["talk","trade"][i]

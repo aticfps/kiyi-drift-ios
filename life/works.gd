@@ -18,7 +18,7 @@ const Builds=preload("res://life/builds.gd")
 const JOBS:={"fell":["","chop",460.,1.05],"limb":["","hew",400.,1.15],"strip":["","work",240.,0.],"craft":["kneel","knap",150.,.8],
 	"build":["","work",330.,0.],"mend":["","work",280.,0.],"daub":["","work",260.,0.],"raze":["","work",330.,0.],
 	"grub":["","hew",430.,1.2],"dig":["kneel","",300.,0.],"quarry":["","hew",400.,1.3],
-	"mechanic":["","work",240.,0.],"read":["sit","",95.,0.],"enjoy":["sit","",92.,0.],"learn":["","work",150.,0.],"gut":["kneel","work",150.,0.],
+	"mechanic":["","work",240.,0.],"read":["sit","",95.,0.],"enjoy":["sit","",92.,0.],"learn":["","work",150.,0.],"toil":["","work",150.,0.],"gut":["kneel","work",150.,0.],
 	"sow":["kneel","",210.,0.],"weed":["kneel","",220.,0.],"reap":["kneel","",260.,0.],"manure":["","work",270.,0.],"clear":["","work",250.,0.],
 	"relay":["","work",300.,0.],"service":["kneel","work",240.,0.],"milk":["kneel","",180.,0.],"shear":["kneel","",240.,0.],"mow":["","work",300.,0.],
 	"skin":["kneel","",240.,0.],"sew":["sit","work",100.,0.],"hone":["kneel","work",150.,0.],"unmake":["","hew",330.,1.2],"worms":["kneel","",260.,0.],"rack":["","work",250.,0.],
@@ -473,7 +473,7 @@ func hours_of(what:String,arg)->float:
 		"mechanic":return life.cars.hours_of(arg)/life.tools.gain(what,arg)
 		"read":return 1./life.body.grip()/life.person.reads()
 		"enjoy":return life.mind.PASTIME[arg.id][0]*life.body.grip()
-		"learn":return 1.
+		"learn","toil":return 1.
 		"dig":return .3/maxf(1.,power("spade"))
 		"quarry":return .3/life.tools.gain(what,arg)
 		"build","mend","daub","raze":return life.builds.hours_of(what,arg)/life.tools.gain(what,arg)
@@ -705,6 +705,7 @@ func finish(what:String,arg,job:={}):
 		"enjoy":life.mind.enjoy(arg)
 		"learn":
 			if not arg.gone:life.folk.taught(arg)
+		"toil":life.havens.toiled(arg)
 		"read":
 			var through=life.skills.leaf(arg.about,1.)
 			life.say(Gadgets.done(arg.about) if through else "%%%d okundu"%roundi(100.*life.skills.read[arg.about]/Skills.pages_of(arg.about)),7.)

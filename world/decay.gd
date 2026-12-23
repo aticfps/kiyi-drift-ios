@@ -6,6 +6,8 @@ const Identity=preload("res://world/identity.gd")
 const IVY=[Color("394a27"),Color("53652f"),Color("697733"),Color("344529"),Color("4a612d")]
 
 static func condition_at(p):
+	# Where people live somebody mends the roof and washes the windows.
+	if L.Landmark.held(p):return .14
 	var area=L.hash2(floori(p.x/78.),floori(p.y/78.),741)
 	var lot=L.hash2(roundi(p.x),roundi(p.y),872)
 	var wet=smoothstep(-.31,.32,L.n_moist.get_noise_2dv(p))

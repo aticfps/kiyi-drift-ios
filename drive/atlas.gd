@@ -111,7 +111,7 @@ func look(game):
 
 # An airfield, a camp, a harbour, a stadium: on the map once he has been close.
 func come_upon(p:Vector2):
-	for s in L.Landmark.near(Rect2(p,Vector2.ZERO).grow(24.)):found[Vector2i(s.p.round())]=L.Landmark.WORD[s.kind]
+	for s in L.Landmark.near(Rect2(p,Vector2.ZERO).grow(24.)):found[Vector2i(s.p.round())]=L.Landmark.called(s)
 	var town=L.nearest_node(p)
 	if town.is_empty() or town.size<4 or p.distance_to(town.p)>town.radius:return
 	var big=L.Cityplan.grand_at(town,p)

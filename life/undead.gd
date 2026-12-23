@@ -332,7 +332,7 @@ func rouse():
 	life.wake("Dışarıdan iniltiler geliyor" if life.sheltered() or behind_walls() else "İniltilerle uyandın")
 
 func behind_walls()->bool:
-	return life.builds.room_at(life.here()).get("shut",false)
+	return life.builds.room_at(life.here()).get("shut",false) or life.havens.guarded(life.here())
 
 func beacon()->float:
 	# How far his light is seen: fire, torch, lamps.
@@ -366,7 +366,7 @@ func hours(h:float):
 			rouse()
 			break
 	var days=life.time-life.began
-	if days<3. or game.climate.sun>.02 or life.time<siege_day:return
+	if days<3. or game.climate.sun>.02 or life.time<siege_day or life.havens.guarded(p):return
 	var n=L.nearest_node(p)
 	var near=0. if n.is_empty() else 1.-smoothstep(150.,1500.,p.distance_to(n.p)-n.radius)
 	var odds=h*.02*minf(3.,days*.3)*(.25+near)*(1.+beacon()/40.)

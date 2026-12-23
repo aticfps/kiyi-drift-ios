@@ -43,6 +43,7 @@ static func choose(p:Vector2,dir:Vector2,road:int,id:Vector4i)->Array:
 	var rng=RandomNumberGenerator.new()
 	rng.seed=hash(id)^L.SEED^35035
 	if rng.randf()>SHARE:return []
+	if not L.Landmark.at(p).is_empty():return []
 	var town=L.nearest_node(p)
 	var near=INF
 	if not town.is_empty():near=p.distance_to(town.p)-town.radius
