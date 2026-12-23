@@ -27,6 +27,8 @@ func differ(a:Image,b:Image)->int:
 
 func go():
 	print("SCREEN ",RenderingServer.get_video_adapter_vendor()," / ",RenderingServer.get_video_adapter_name()," / ",RenderingServer.get_video_adapter_api_version())
+	# The bare drive, without a life in it: that one holds the camera at its car.
+	load("res://life/creative.gd").rides=false
 	g=load("res://coast.tscn").instantiate()
 	root.add_child(g)
 	await process_frame
