@@ -87,37 +87,37 @@ world  PASS no ice in summer
 world  PASS ice grows in winter, a thaw loosens the roofs, new snow covers them again
 world  PASS every pair of neighbouring cities has its motorway (11 for 8 cities)
 world  PASS no motorway is steeper than lorries can take (0.075)
-world  PASS their bends are wide (95 m at least)
+world  PASS their bends are wide (96 m at least)
 world  PASS they pass the villages by (94 m at least)
-world  PASS and stay away from where a survivor wakes (612 m)
+world  PASS and stay away from where a survivor wakes (590 m)
 world  PASS a motorway found again is the same one
-world  PASS other roads cross it without a step (10 crossings, 0.14 m)
+world  PASS other roads cross it without a step (10 crossings, 0.13 m)
 world  PASS and its asphalt goes through
 world  PASS exits know which village they lead to
 world  PASS a toll plaza stands before both cities
 world  PASS and a service area on the way (3)
 world  PASS one lane stays open in each direction (740 places looked at, shut at [])
-world  PASS rails, buildings, vehicles and signs stand there { "rail": 210, "house": 5, "car": 33, "post": 11 }
+world  PASS rails, buildings, vehicles and signs stand there { "rail": 213, "house": 4, "car": 32, "post": 14 }
 world  PASS no pool lies across a road
 world  PASS motorways are told from other roads by their number
-world  PASS railways join the cities (8 of 11 lines found a way)
-world  PASS most cities have a station (11 of 12)
+world  PASS railways join the cities (10 of 11 lines found a way)
+world  PASS most cities have a station (12 of 12)
 world  PASS no line is steeper than an engine can take (0.050)
-world  PASS their bends are wider than those of a motorway (170 m at least)
-world  PASS every line ends in a station of its own (512 m apart)
+world  PASS their bends are wider than those of a motorway (171 m at least)
+world  PASS every line ends in a station of its own (425 m apart)
 world  PASS a railway found again is the same one
 world  PASS rails and motorway cross on the level (0.00 m)
-world  PASS the track runs on an even bed all the way (0.10 m)
+world  PASS the track runs on an even bed all the way (0.11 m)
 world  PASS which is no asphalt
-world  PASS roads cross it without a cliff (14 crossings, 0.26 m a metre)
-world  PASS trains stand on the line, others have left the rails (25, 26)
+world  PASS roads cross it without a cliff (15 crossings, 0.31 m a metre)
+world  PASS trains stand on the line, others have left the rails (25, 30)
 world  PASS none blocks a crossing or lies in the water
 world  PASS engines, coaches and wagons of many kinds (6)
 world  PASS villages by the line have a halt
-world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 6, "seat": 8, "rolling": 6 })
-world  PASS every car of a train can be searched (6)
+world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 11, "seat": 8, "rolling": 7 })
+world  PASS every car of a train can be searched (7)
 world  PASS and is solid
-world  PASS no piece of railway takes long to build (100 ms)
+world  PASS no piece of railway takes long to build (263 ms)
 world  PASS there is something to find in: engine
 world  PASS there is something to find in: coach
 world  PASS there is something to find in: wagon
@@ -173,11 +173,18 @@ world  PASS every room of every kind of building can be walked into
 world  PASS cupboards and shelves can be stood in front of
 world  PASS a wall he stands before is left alone, one that hides him gives way []
 world  PASS roofs and stair heads count when they hide him [[13.5, 12.25], [12.0, 12.0], [12.0, 12.0]]
+world  PASS nor does the roof on columns of a bank hide him [true, true, true, true, true, true, true, true]
 world  PASS it sinks to a low wall with its rooms in view and rises again
 world  PASS one that is unloaded meanwhile is let go
 world  PASS a city takes a quarter of an hour to walk through
 world  PASS every street has buildings that can be entered
-world  PASS centre, outer blocks, estates, works and the edge
+world  PASS offices, trade, old town, centre, blocks, estates, villas, works and the edge: ten kinds of quarter
+world  PASS no house stands on a street, however it bends
+world  PASS no two houses run into each other
+world  PASS houses of many heights and looks
+world  PASS every quarter has its own use
+world  PASS from the drawing to the ground and back is the same place
+world  PASS avenues bend
 world  PASS a block of the city is the same on every visit
 world  PASS all six ground types exist
 world  PASS a long gravel road near the start
@@ -249,10 +256,8 @@ places PASS the largest cities are the ones with the most people
 places PASS a harbour lies on the open sea
 places PASS a harbour lies on the open sea
 places PASS an airfield belongs to a large city
-places PASS a harbour lies on the open sea
-places PASS an airfield belongs to a large city
 places PASS cities differ in what they have (7 kinds of city)
-places PASS every kind is found somewhere: { "base": 6, "depot": 4, "pier": 24, "port": 3, "airport": 2, "mill": 47, "tower": 28, "bunker": 26 }
+places PASS every kind is found somewhere: { "base": 6, "depot": 4, "pier": 24, "port": 2, "airport": 1, "mill": 49, "tower": 28, "bunker": 26 }
 places PASS airfields, camps and quays are level (0.00 m)
 places PASS none of them lies on a road, in water or on another (0, 0, 0)
 places PASS one can walk to the end of a jetty and fish from it
@@ -265,12 +270,12 @@ places PASS depot is the same every time
 places PASS mill is the same every time
 places PASS bunker is the same every time
 places PASS tower is the same every time
-places PASS there is something to search: ["hangar", "car", "plane", "luggage", "control", "water", "tent", "gatehouse", "army_truck", "copter", "army_tent", "army_box", "container", "boat", "ship", "mill_tower"]
+places PASS there is something to search: ["car", "control", "luggage", "water", "plane", "hangar", "gatehouse", "army_truck", "copter", "army_tent", "army_box", "ship", "container", "boat", "mill_tower"]
 places PASS their buildings can be entered: ["airport", "hq", "depot", "barracks", "police", "bunker"]
 places PASS no piece of them is too heavy to draw (64363 triangles at most)
-places PASS stadium, fair, zoo, coach station and caravanserai are laid out: ["tarmac", "bay", "coach", "arch", "queue", "stand", "pitch", "goal", "floodlight", "scores", "tent", "arcade", "court", "well", "jars", "wheel", "carousel", "bumpers", "swing", "tower", "dipper", "booth", "rail", "pen", "cage", "map"]
-places PASS they stand on dry ground and are solid (16)
-places PASS a piece of a stadium is light enough (3612 triangles)
+places PASS stadium, fair, zoo, coach station and caravanserai are laid out: ["tarmac", "bay", "coach", "arch", "queue", "stand", "pitch", "goal", "floodlight", "scores", "tent", "wheel", "carousel", "bumpers", "swing", "tower", "dipper", "booth", "rail", "pen", "cage", "map", "arcade", "court", "well", "jars"]
+places PASS they stand on dry ground and are solid (79)
+places PASS a piece of a stadium is light enough (8762 triangles)
 game   PASS minor bump uses single recorded panel impact
 game   PASS chatter suppressed
 game   PASS pole break with crunch and delayed glass
@@ -1192,7 +1197,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 1341 ms
+map    PASS a sheet of coast is drawn the same twice, 2682 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1210,7 +1215,7 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 80 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 18 squares
+map    PASS a new survivor knows nothing but the place he woke at: 16 squares
 map    PASS a special place is marked when he comes to it, and stays in the save
 map    PASS far from a tower, less at night: 260, 37, 22 m
 map    PASS the survivor's map opens on foot
@@ -1609,7 +1614,7 @@ creative PASS down to the last one
 creative PASS coupe comes ready to drive
 creative PASS pickup comes ready to drive
 creative PASS van comes ready to drive
-creative PASS or with parts missing: Akü marşa yetmez
+creative PASS or with parts missing: Akü yok
 creative PASS the one beside him
 creative PASS is mended and filled
 creative PASS he gets in
@@ -1660,30 +1665,30 @@ creative PASS grass burns
 creative PASS field: KARABEL OVASI, 0 m, found in 0 ms
 creative PASS camp: KIZILKÖY ORMANI, 2153 m, found in 0 ms
 creative PASS village: AYISU, 1097 m, found in 0 ms
-creative PASS town: YEŞİLTEPE, 2204 m, found in 1 ms
+creative PASS town: YEŞİLTEPE, 2204 m, found in 236 ms
 creative PASS big: ÇAMÖREN, 4303 m, found in 1 ms
-creative PASS city: YILDIZŞEHİR, 6948 m, found in 7 ms
+creative PASS city: YILDIZŞEHİR, 6937 m, found in 3 ms
 creative PASS road: KARABEL ORMANI, 580 m, found in 0 ms
-creative PASS bridge: AYISU SAHİLİ, 705 m, found in 0 ms
+creative PASS bridge: AYISU SAHİLİ, 705 m, found in 1 ms
 creative PASS river: KARABEL, 270 m, found in 0 ms
-creative PASS lake: KARABEL SAHİLİ, 315 m, found in 1 ms
-creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 13 ms
-creative PASS orman: KARABEL, 210 m, found in 1 ms
-creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 21 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 95 ms
-creative PASS bataklık: KARABEL BATAKLIĞI, 210 m, found in 2 ms
-creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 6 ms
-creative PASS ova: KARABEL OVASI, 210 m, found in 0 ms
-creative PASS airport: ELMAPINAR OVASI, 9667 m, found in 2116 ms
+creative PASS lake: KARABEL SAHİLİ, 315 m, found in 0 ms
+creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 17 ms
+creative PASS orman: KARABEL, 210 m, found in 2 ms
+creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 18 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 78 ms
+creative PASS bataklık: KARABEL BATAKLIĞI, 210 m, found in 3 ms
+creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 13 ms
+creative PASS ova: KARABEL OVASI, 210 m, found in 1 ms
+creative PASS airport: MEŞEYURT BOZKIRI, 25991 m, found in 9703 ms
 creative PASS port: YILDIZŞEHİR BOZKIRI, 5080 m, found in 0 ms
-creative PASS base: CEVİZYAKA BOZKIRI, 13113 m, found in 0 ms
+creative PASS base: CEVİZYAKA BOZKIRI, 13113 m, found in 1 ms
 creative PASS bunker: GÖLYAYLA OVASI, 1497 m, found in 0 ms
 creative PASS mill: KARABEL OVASI, 284 m, found in 0 ms
 creative PASS tower: KARABEL OVASI, 395 m, found in 0 ms
 creative PASS pier: GÖLYAYLA SAHİLİ, 1018 m, found in 0 ms
-creative PASS stadium: YILDIZŞEHİR, 6189 m, found in 1 ms
-creative PASS zoo: YILDIZŞEHİR, 7704 m, found in 0 ms
-creative PASS fair: GÖLKENT, 19494 m, found in 0 ms
+creative PASS stadium: YILDIZŞEHİR, 6209 m, found in 0 ms
+creative PASS zoo: YILDIZŞEHİR, 7737 m, found in 0 ms
+creative PASS fair: GÖLKENT, 19476 m, found in 0 ms
 creative PASS a pin on the map can be gone to
 creative PASS and he is there
 creative PASS a house is near
@@ -1814,7 +1819,7 @@ doors  PASS steps are forgotten with their land
 over   PASS five ways over, never through it and never adrift: []
 over   PASS what is higher than he can reach stops him, a kerb he does not notice
 over   PASS the higher the longer
-over   PASS over 64 real ones and standing free behind them: { "sandbags": 5, "block": 5, "hedge": 5, "seat": 5, "rail": 5, "log": 5, "stone": 5, "crate": 5, "bin": 3, "bag": 5, "picket": 5, "wire": 5, "railing": 5, "trunk": 1 }, not { "sandbags": 2, "bin Arkasında yer yok": 24, "frame": 79, "bin": 9, "shelter": 14, "rail Arkasında yer yok": 2, "drum": 20, "log Arkasında yer yok": 2, "stall": 16, "bag Arkasında yer yok": 4, "shed": 15, "wire Arkasında yer yok": 1, "post": 14, "light": 2 } []
+over   PASS over 63 real ones and standing free behind them: { "sandbags": 5, "block": 5, "hedge": 5, "seat": 5, "rail": 5, "log": 5, "stone": 5, "crate": 5, "bin": 3, "bag": 5, "picket": 5, "wire": 5, "railing": 5 }, not { "sandbags": 2, "bin Arkasında yer yok": 24, "frame": 79, "bin": 9, "shelter": 14, "rail Arkasında yer yok": 2, "drum": 20, "log Arkasında yer yok": 2, "stall": 16, "bag Arkasında yer yok": 4, "shed": 15, "wire Arkasında yer yok": 1, "post": 30 } []
 over   PASS nobody climbs a lamp post or a bus shelter
 over   PASS running he goes over a fence by himself, walking he stops, and the button takes him over: [2.23, 1.11, 2.17]
 over   PASS rested and whole he climbs two metres

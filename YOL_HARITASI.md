@@ -177,7 +177,7 @@ Sırayla ve teker teker yapılır; hepsi bitince Build 20. Araç fiziği ve FPS 
 - **54 — Titreyen uyarılar (yapıldı):** zombi uyarısı ve durum simgeleri sabit.
 - **55 — Zombi sesleri (yapıldı):** kişiye özel ses, duruma göre tür, yön, uzaklık, duvar ve kapı.
 - **56 — Engellerden atlama ve tırmanma (yapıldı):** beş hareket, bedene bağlı sınırlar, zombiler de.
-- **57 — Metropoller ve bina çeşitliliği (cami yok).**
+- **57 — Metropoller ve bina çeşitliliği (yapıldı):** on bölge, kıvrılan caddeler, tramvaylı bulvar, on üç yeni kamu yapısı, on iki konut tarzı.
 
 ## İstek nereye gitti
 
