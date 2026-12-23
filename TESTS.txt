@@ -583,13 +583,22 @@ wild   PASS running at them, the whole herd bolts
 wild   PASS birds take off
 wild   PASS nothing appears in plain sight
 wild   PASS a place just scared empty stays empty
+wild   PASS no animal runs faster than its kind
+wild   PASS they gather speed and turn in an arc
+wild   PASS nobody runs flat out for long
+wild   PASS their feet do not slide over the ground
+wild   PASS walk, trot and run are three gaits
+wild   PASS at the water it bends away and stays dry
+wild   PASS in peace they feed, look about and rest
+wild   PASS an engine idling 21 m, one going fast 74 m
+wild   PASS it gets off the road: 10.2 m aside
 wild   PASS bow, shafts and fletching are made at the bench: [true, true, true]
 wild   PASS the bow is taken in hand
 wild   PASS close shots hit, far ones often miss
 wild   PASS one arrow from close by mostly brings a deer down
 wild   PASS held and let go, the arrow flies
 wild   PASS it hits or sticks in the ground
-wild   PASS a hit deer runs, bleeds and drops 19 m off
+wild   PASS a hit deer runs, bleeds and drops 15 m off
 wild   PASS it can be skinned
 wild   PASS meat, hide and bone, after more than an hour's work
 wild   PASS a short press stabs what is close
@@ -806,7 +815,7 @@ farm   PASS and they come
 farm   PASS a hen is caught and carried
 farm   PASS let go it is his
 farm   PASS a sheep is roped
-farm   PASS it follows him: 13.0 m
+farm   PASS it follows him: 12.8 m
 farm   PASS and stays where it is let go
 farm   PASS four hens lay 8 eggs in three summer days
 farm   PASS the yard feeds them in summer, the trough gives 13 litres
@@ -826,7 +835,7 @@ farm   PASS a sheaf of hay is cut
 farm   PASS the same place needs days to grow again
 farm   PASS a pen and a coop keep wolves and foxes off
 farm   PASS he hears of it when he is back
-farm   PASS they graze about inside the fence: 27 m
+farm   PASS they graze about inside the fence: 29 m
 farm   PASS the hen goes into the coop at dusk
 farm   PASS and comes out in the morning
 farm   PASS a generator is a load for the shoulder
@@ -1089,6 +1098,7 @@ folk   PASS he says something: Günaydın. Buralarda konuşacak insan kalmadı.
 folk   PASS six things to do, side by side
 folk   PASS a wound dressed is remembered
 folk   PASS so is a gift
+folk   PASS a far camp is looked for beside the game
 folk   PASS news: Haydutlar var, yolcuyu soyuyorlar: yukarı, 930 m. O yana gitme. Haritana işaretledim.
 folk   PASS once a day
 folk   PASS closed again
@@ -1319,10 +1329,10 @@ living PASS every kind knows the dead: []
 living PASS bears are rare: 74 of 2903
 living PASS deer run from one of the dead
 living PASS and get well away from it
-living PASS then they calm down: ["alert", "alert", "alert"]
+living PASS then they calm down: [["calm", 36, 2.3], ["calm", 41, 3.8], ["calm", 39, 0.7]]
 living PASS without the dead they graze on
 living PASS one of the dead goes after a lame sheep
-living PASS and brings it down, after 10 s
+living PASS and brings it down, after 9 s
 living PASS a rabbit is too quick for it
 living PASS he is nearer: the hen is let be
 living PASS what lies there draws them, after 9 s
@@ -1333,11 +1343,11 @@ living PASS and it leaves them
 living PASS a boar runs one of the dead over
 living PASS a bear strikes it dead
 living PASS a pack goes after a deer
-living PASS and pulls down a weak one, after 5 s
+living PASS and pulls down a weak one, after 6 s
 living PASS then they eat
 living PASS and do not think of him
 living PASS who comes near their kill has them to deal with
-living PASS a sound deer mostly gets away: 0 of 10 caught
+living PASS a sound deer mostly gets away: 3 of 10 caught
 living PASS one of the dead beats on the pen
 living PASS the sheep keeps to the far side of it
 living PASS a mere fence gives way to three of them in the end, after 240 s: [1.0, 1.0, 1.0, 0.0]
@@ -1348,7 +1358,7 @@ living PASS one of the dead follows into the deep: 1.6 m
 living PASS on the bottom, not on the water
 living PASS and gets hold of a swimmer from below, after 6 s
 living PASS where it is deeper than its arms are long it cannot
-living PASS with nobody to follow it wades out again: 0.0 m
+living PASS with nobody to follow it wades out again: 1.0 m
 living PASS those who are after nobody keep to the shallows
 living PASS a bear is about in summer
 living PASS and asleep in winter
@@ -1363,7 +1373,7 @@ living PASS through an open door wolves come in, after 2 s
 living PASS and not through the walls
 living PASS at a shut one they scratch
 living PASS it holds
-living PASS a bear breaks it down, after 26 s
+living PASS a bear breaks it down, after 27 s
 living PASS and comes in
 living PASS the smell of meat brings a bear to the door at night
 living PASS a boar has moved into a house, the door ajar
@@ -1395,7 +1405,7 @@ creative PASS down to the last one
 creative PASS coupe comes ready to drive
 creative PASS pickup comes ready to drive
 creative PASS van comes ready to drive
-creative PASS or with parts missing: Akü yok
+creative PASS or with parts missing: Akü marşa yetmez
 creative PASS the one beside him
 creative PASS is mended and filled
 creative PASS he gets in
@@ -1417,7 +1427,7 @@ creative PASS Tavuk stands before him
 creative PASS Ayı stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 1 after him
+creative PASS until he shows himself: 2 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
@@ -1446,19 +1456,19 @@ creative PASS grass burns
 creative PASS field: KARABEL OVASI, 0 m, found in 0 ms
 creative PASS camp: KIZILKÖY ORMANI, 2153 m, found in 0 ms
 creative PASS village: AYISU, 1097 m, found in 0 ms
-creative PASS town: YEŞİLTEPE, 2204 m, found in 31 ms
-creative PASS big: ÇAMÖREN, 4303 m, found in 149 ms
-creative PASS city: YILDIZŞEHİR, 6948 m, found in 4 ms
-creative PASS road: KARABEL ORMANI, 580 m, found in 0 ms
+creative PASS town: YEŞİLTEPE, 2204 m, found in 37 ms
+creative PASS big: ÇAMÖREN, 4303 m, found in 2 ms
+creative PASS city: YILDIZŞEHİR, 6948 m, found in 260 ms
+creative PASS road: KARABEL ORMANI, 580 m, found in 1 ms
 creative PASS bridge: AYISU SAHİLİ, 705 m, found in 0 ms
 creative PASS river: KARABEL, 270 m, found in 1 ms
 creative PASS lake: KARABEL SAHİLİ, 315 m, found in 0 ms
-creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 19 ms
-creative PASS orman: KARABEL, 210 m, found in 3 ms
-creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 14 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 72 ms
+creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 10 ms
+creative PASS orman: KARABEL, 210 m, found in 2 ms
+creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 20 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 79 ms
 creative PASS bataklık: KARABEL BATAKLIĞI, 210 m, found in 2 ms
-creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 6 ms
+creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 8 ms
 creative PASS ova: KARABEL OVASI, 210 m, found in 0 ms
 creative PASS a pin on the map can be gone to
 creative PASS and he is there

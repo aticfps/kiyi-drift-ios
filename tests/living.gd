@@ -128,15 +128,15 @@ func tables():
 func flight():
 	stand(field)
 	# He himself is far enough not to matter.
-	var q=herd(Beasts.DEER,Vector2(60,0),3)
+	var q=herd(Beasts.DEER,Vector2(110,0),3)
 	for a in q.list:a.fear=0.
-	var z=corpse(Vector2(78,0))
+	var z=corpse(Vector2(128,0))
 	play(.6)
 	t.test(q.list.any(func(a):return a.mood=="flee") and not q.scared,"deer run from one of the dead")
 	play(1.5)
 	t.test(q.list.all(func(a):return a.p.distance_to(z.p)>24.),"and get well away from it")
 	play(9.)
-	t.test(q.list.all(func(a):return a.mood!="flee"),"then they calm down: %s"%[q.list.map(func(a):return a.mood)])
+	t.test(q.list.all(func(a):return a.mood!="flee"),"then they calm down: %s"%[q.list.map(func(a):return [a.mood,roundi(a.p.distance_to(z.p)),snappedf(a.wait,.1)])])
 	# Nothing of it in the free drive or where nobody is dead.
 	stand(field)
 	q=herd(Beasts.DEER,Vector2(60,0),2)

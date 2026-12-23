@@ -5,7 +5,7 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18 TestFlight’ta aktif.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 1579 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 1589 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
@@ -27,6 +27,15 @@
 ### Beşinci liste — yeni içerik, dünya ve hatalar (Güncelleme 38–47)
 
 Oyuncunun 23 Aralık listesi. Sıra: araç fırlaması ve gölgeler (38), ormanda FPS (39), hayvan hızları (40), HUD (41), ormanlar ve bataklıklar (42), çatıda kar ve sarkıt (43), otoyollar (44), demiryolu (45), özel yapılar (46), elektronik öğrenme (47). Teker teker, sormadan yapılır. Oyuncunun sözü: "Her şey bittikten sonra build al ve testflight'a gönder." Yani hepsi bitip bütün testler geçince Build 20 gönderilir. Bu söz main'i anmaz; main için ayrıca sor. Ayrıntılı istek `YOL_HARITASI.md` "Beşinci liste" bölümünde.
+
+### Güncelleme 40 — Hayvanlar
+
+- **Hızlar (`Beasts.WHAT` run, `Beasts.PACE`):** geyik 45 → 32 km/sa, tavşan 38 → 30, kurt 39 → 31, domuz 31 → 24, ayı 34 → 27, koyun 20 → 17, tavuk 14 → 11. Bunlar kısa kaçış hızıdır, türün rekoru değil. Birkaç saniye sonra yorulur, tırısa düşerler (`burn`).
+- **Hareket:** her türün hızlanması (`push`) ve yere tutunması (`grip`) var; hızlıyken yay çizerek döner, keskin dönüşte yavaşlarlar. Suyu önceden görüp kıyı boyunca kıvrılırlar.
+- **Ayaklar:** adım boyu hızla uzar (`Beasts.stride`), bacağın salınımı adım boyu ve kalça yüksekliğinden hesaplanır (`Beasts.sweep`). Yürüyüş, tırıs ve dörtnal ayrı (`Beasts.gait`: 1, 1,25, 2). Bir hızı değiştirirsen `stride` değerini de gözden geçir; test ayak kaymasını ölçer.
+- **Günlük hayat:** otlar, adım adım ilerler, başını kaldırıp bakınır, öğlen ve kötü havada yatarlar. Beş dakikanın dörtte biri ile üçte biri yürüyerek geçer, hiç koşmazlar.
+- **Tepki:** uzaktaki rölanti motoru 18–21 m'den duyulur, hızlı araba 70 m'den. Arabanın önünden yana kaçarlar. Gece farda bazıları donup kalır. Kaçtıkları tehlikeyi 40 saniye unutmazlar; iki tehlike arasında kalınca yana çıkarlar.
+- **Takılma düzeltildi:** uzaktaki kamp ve sürü yerleri oyun akışında aranıyordu ve ara sıra 16–31 ms sürüyordu. Artık arka planda (`life/errand.gd`). Testler `Errand.aside=false` ile hemen sonuç alır.
 
 ### Güncelleme 39 — Ormanda FPS
 

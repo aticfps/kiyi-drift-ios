@@ -6,6 +6,8 @@ const L=preload("res://world/land.gd")
 const Ties=preload("res://life/ties.gd")
 const Beasts=preload("res://life/beasts.gd")
 const Batch=preload("res://world/batch.gd")
+const Errand=preload("res://life/errand.gd")
+var errand:=Errand.new()
 const CELL:=190.
 # A herd comes alive this near, never in plain sight, and is let go beyond the last.
 const WAKE:=100.
@@ -65,7 +67,8 @@ func setup(to):
 				mats.append(null)
 				continue
 			var body=Beasts.body(kind,male==1)
-			for k in ["high","along","graze","reach"]:m.set_shader_parameter(k,body[k])
+			for k in ["high","along","graze"]:m.set_shader_parameter(k,body[k])
+			m.set_shader_parameter("reach",Beasts.sweep(kind,body.high.x))
 			sheets.append(sheet(body.mesh,m,true,MANY))
 			mats.append(m)
 	for kind in Beasts.WHAT.size():prints.append(sheet(Beasts.track(kind).mesh(),game.scene.mat,false,PRINTS))
@@ -106,6 +109,8 @@ func cool():
 	for m in sheets+prints+[drops]:
 		if m!=null:m.visible_instance_count=0
 	hide()
+
+func _exit_tree():errand.end()
 
 func clear():
 	thinned={}
@@ -221,11 +226,20 @@ static func cells(p:Vector2,reach:float)->Array:
 
 # --- Coming and going -------------------------------------------------------------------
 
+func learn():
+	var got=errand.take()
+	if got.is_empty():return
+	if plans.size()>400:plans.clear()
+	plans[got[0]]=got[1]
+
 # Cells ahead of him are worked out one a step, so that none of them is felt.
 func look_ahead(p:Vector2):
+	learn()
+	if not errand.idle():return
 	for c in cells(p,WAKE+90.):
 		if not plans.has(c):
-			plan(c)
+			errand.ask(c,draw_up.bind(c))
+			if not Errand.aside:learn()
 			return
 
 func gather(p:Vector2):
@@ -278,7 +292,7 @@ func beast(kind:int,p:Vector2,seed:int)->Dictionary:
 	var young=r.randf()<.22
 	return {"kind":kind,"p":p,"was":p,"yaw":r.randf()*TAU,"aim":r.randf()*TAU,"speed":0.,"phase":r.randf(),"gait":0.,"neck":0.,"lie":0.,"fear":0.,"mood":"calm",
 		"wait":r.randf()*4.,"goal":p,"hp":Beasts.WHAT[kind].hp*(.6 if young else 1.),"bleed":0.,"lost":0.,"size":r.randf_range(.62,.76) if young else r.randf_range(.93,1.08),
-		"male":not young and r.randf()<.4,"tone":r.randf_range(.88,1.1),"y":L.y(p),"y_at":p,"air":0.,"gore":0.,"think":r.randf()*.2,"zig":0.,"bite":0.,"floor":-1,"leap":[],"foe":null,"off":null,"tries":0}
+		"male":not young and r.randf()<.4,"tone":r.randf_range(.88,1.1),"y":L.y(p),"y_at":p,"air":0.,"gore":0.,"think":r.randf()*.2,"zig":0.,"bite":0.,"floor":-1,"leap":[],"foe":null,"off":null,"tries":0,"spin":0.,"wind":1.,"look":0.,"rest":0.,"dazed":-99.}
 
 func thin(cell:Vector2i):
 	var t=thinned.get(cell,[0,0.])
@@ -316,11 +330,14 @@ func notice(a:Dictionary,p:Vector2)->float:
 	# Behind it is blind; grazing it sees less; who stands still is seen late.
 	if absf(angle_difference(a.yaw+PI,to.angle()+PI*.5+PI))>2.5:sight*=.3
 	if a.neck<-.3:sight*=.7
-	sight*=.45 if game.walker.going<.15 and not life.driving() else clampf(.6+game.walker.going*.2,.6,1.15)
+	if life.driving():sight*=clampf(.5+game.sim.v.length()*.05,.5,1.15)
+	else:sight*=.45 if game.walker.going<.15 else clampf(.6+game.walker.going*.2,.6,1.15)
 	sight*=1.-.35*life.canopy
 	if life.low:sight*=.7-.2*life.skills.share("sneak")
 	if life.hidden() and not life.driving():sight=0.
 	var sound=loudness()*w.hear
+	# They know the noise of an engine: they run only from one that comes near.
+	if life.driving():sound=maxf(din,(18. if life.cars.driving.on else 6.)+2.1*game.sim.v.length())*w.hear
 	var scent=0.
 	var wind=game.weather.wind
 	if w.nose>0. and wind.length()>.05:
@@ -383,9 +400,13 @@ func mind(h:Dictionary,a:Dictionary,p:Vector2):
 	if near>1.:a.fear=minf(1.5,a.fear+.2*(.5+1.6*(near-1.))*(1. if kind!=Beasts.PARTRIDGE else 1.6))
 	else:a.fear=maxf(0.,a.fear-.2*.09)
 	if a.mood=="flee":
-		if d>85. and a.bleed<=0.:
+		if d>Beasts.safe(kind) and a.bleed<=0.:
 			a.fear=minf(a.fear,.6)
-			if a.wait<=0.:a.mood="alert"
+			if a.wait<=0.:
+				# It stops, turns round and looks back.
+				a.mood="alert"
+				a.wait=dice.randf_range(3.,8.)
+				a.aim=Vector2.UP.angle_to(p-a.p)
 		a.goal=a.p+(a.p-p).normalized()*30.
 		return
 	# A boar that is cornered or hurt comes at him.
@@ -395,6 +416,12 @@ func mind(h:Dictionary,a:Dictionary,p:Vector2):
 		a.wait=3.
 		if kind==Beasts.BOAR:game.fx.play_sound("rustle",.6,.6)
 		else:game.fx.play_sound("growl",.8,.55 if kind==Beasts.BEAR else 1.)
+		return
+	if a.fear>=1. and dazzled(a,p):
+		a.mood="alert"
+		a.wait=dice.randf_range(1.,2.4)
+		a.fear=.9
+		a.aim=Vector2.UP.angle_to(p-a.p)
 		return
 	if a.fear>=1.:
 		alarm(h,a,p)
@@ -408,10 +435,33 @@ func mind(h:Dictionary,a:Dictionary,p:Vector2):
 	if a.mood!="calm" or a.wait>0.:return
 	# Grazing about, with the rest of them.
 	var home=route(h.plan,life.time)
-	a.wait=dice.randf_range(2.,7.)
+	a.wait=dice.randf_range(3.,9.)
+	var hour=fposmod(life.time,1.)*24.
+	var roll=dice.randf()
+	# In the middle of the day and in bad weather they lie down for a while.
+	if a.p.distance_to(home)<14. and not Beasts.flies(kind) and roll<(.3 if game.climate.severe>.4 or game.weather.rain>.6 else (.16 if hour>10.5 and hour<16. else .04)):
+		a.rest=dice.randf_range(18.,55.)
+		a.wait=a.rest
+		a.goal=a.p
+		return
+	# Now and then one lifts its head and looks round.
+	if roll>.84:
+		a.look=dice.randf_range(1.5,4.)
+		a.wait=a.look
+		if dice.randf()<.5:a.aim=a.yaw+dice.randf_range(-1.2,1.2)
+		return
 	if a.p.distance_to(home)>9.:a.goal=home+Vector2.from_angle(dice.randf()*TAU)*dice.randf()*6.
-	elif dice.randf()<.45:a.goal=a.p+Vector2.from_angle(dice.randf()*TAU)*dice.randf_range(1.,4.)
+	# Feeding goes on a step or two at a time, mostly straight ahead.
+	elif roll<.62:a.goal=a.p+Vector2.UP.rotated(a.yaw+dice.randf_range(-.9,.9))*dice.randf_range(.8,2.6)
+	elif roll<.74:a.goal=a.p+Vector2.from_angle(dice.randf()*TAU)*dice.randf_range(3.,7.)
 	if L.dist(a.goal)<(-6. if kind==Beasts.DUCK else 1.):a.goal=a.p
+
+# Caught in the headlights at night some stand and stare before they run.
+func dazzled(a:Dictionary,p:Vector2)->bool:
+	if clock-a.dazed<9. or not life.driving() or game.lights.dark<.5 or game.lights.state==game.lights.OFF or not a.kind in [Beasts.DEER,Beasts.RABBIT,Beasts.BOAR]:return false
+	if absf(angle_difference(Vector2.UP.angle_to(a.p-p),game.sim.yaw))>.5 or a.p.distance_to(p)>45.:return false
+	a.dazed=clock
+	return dice.randf()<.5
 
 # One bolts and the others with it.
 # p: what from. by_beast: from one of the dead or a wolf, and they come back soon.
@@ -492,6 +542,13 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 	a.was=a.p
 	var p=life.here()
 	var hurt=1.-.72*clampf(a.lost*1.5,0.,1.)
+	var m=Beasts.PACE[a.kind]
+	# Nobody runs flat out for long.
+	a.wind=clampf(a.wind-(dt/m.burn if a.speed>m.trot*1.25 else -dt/22.),0.,1.)
+	var full=lerpf(minf(m.trot*1.7,w.run),w.run,smoothstep(0.,.3,a.wind))
+	a.look=maxf(0.,a.look-dt)
+	a.rest=maxf(0.,a.rest-dt)
+	if a.mood!="calm":a.rest=0.
 	var pace=0.
 	if not a.get("leap",[]).is_empty():
 		ties.leaping(a,dt)
@@ -499,12 +556,12 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 	var to=a.goal-a.p
 	match a.mood:
 		"calm":
-			var asleep=not Beasts.awake(a.kind,fposmod(life.time,1.)*24.) and a.p.distance_to(a.goal)<2.
+			var asleep=a.rest>0. or not Beasts.awake(a.kind,fposmod(life.time,1.)*24.) and a.p.distance_to(a.goal)<2.
 			a.lie=move_toward(a.lie,1. if asleep and not Beasts.flies(a.kind) else 0.,dt*.5)
 			if to.length()>.6 and a.lie<.05:
 				a.aim=Vector2.UP.angle_to(to)
-				pace=w.walk*(1. if to.length()<14. else 1.8)
-			a.neck=move_toward(a.neck,-.92 if pace<.1 and a.lie<.1 and fposmod(clock*.13+a.phase*9.,1.)<.72 else .1,dt*1.6)
+				pace=w.walk if to.length()<20. else m.trot
+			a.neck=move_toward(a.neck,-.92 if pace<.1 and a.lie<.1 and a.look<=0. else (.75 if a.look>0. else .1),dt*1.6)
 		"follow":
 			a.lie=move_toward(a.lie,0.,dt*3.)
 			a.neck=move_toward(a.neck,.15,dt*2.)
@@ -520,7 +577,23 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 			var away=a.p-p
 			if a.get("off")!=null:
 				# From what frightened it, and not into his arms either.
-				away=(a.p-a.off).normalized()+away.normalized()*(1.-smoothstep(8.,28.,away.length()))
+				var press=1.-smoothstep(8.,28.,away.length())
+				var from=(a.p-a.off).normalized()
+				var side=from.dot(away.normalized())
+				away=from+away.normalized()*press
+				# Caught between the two it breaks out sideways.
+				if side<-.3 and press>0.:away+=from.orthogonal()*signf(sin(a.zig)+.001)*1.6*press
+				a.shun=[a.off,clock]
+			elif a.has("shun"):
+				# It has not forgotten what it ran from a moment ago.
+				var past=a.p-a.shun[0]
+				var press=(1.-smoothstep(25.,60.,past.length()))*(1.-smoothstep(20.,40.,clock-a.shun[1]))
+				if press<=0.:a.erase("shun")
+				else:
+					var from=away.normalized()
+					var side=from.dot(past.normalized())
+					away=from+past.normalized()*press
+					if side<-.3:away+=from.orthogonal()*signf(sin(a.zig)+.001)*1.6*press
 			var course=Vector2.UP.angle_to(away)
 			if a.kind==Beasts.RABBIT:course+=.9*sin(clock*3.1+a.zig)
 			elif a.kind!=Beasts.DEER:course+=.35*sin(clock*1.1+a.zig)
@@ -531,9 +604,18 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 			else:
 				var by=ties.past_wall(a,p,away)
 				if by!=Vector2.ZERO:course=Vector2.UP.angle_to(by)
+			# Out of the way of a car, not along the road before it.
+			if life.driving() and a.get("off")==null and game.sim.v.length()>4. and away.length()<40.:
+				var ahead=game.sim.v.normalized()
+				if away.normalized().dot(ahead)>.3:
+					var side=signf(ahead.cross(away)) if absf(ahead.cross(away))>.3 else signf(sin(a.zig)+.001)
+					course=Vector2.UP.angle_to(ahead.rotated(side*1.15))
 			a.aim=course
-			pace=w.run*hurt*(1. if a.get("floor",-1)<0 else .4)*(1. if a.size>.8 else .9)
-			if a.p.distance_to(p)>120. and a.get("off")==null:pace*=.4
+			pace=full*hurt*(1. if a.get("floor",-1)<0 else .4)*(1. if a.size>.8 else .9)
+			# Once it is well away it falls into a trot.
+			var gone=(a.p-(a.off if a.get("off")!=null else p)).length()
+			if gone>Beasts.safe(a.kind)*.75 and a.bleed<=0. and a.air<=0.:pace=minf(pace,m.trot*1.3)
+			if Beasts.flies(a.kind) and a.air<=0.:pace=m.trot
 		"stalk":
 			a.lie=0.
 			a.neck=move_toward(a.neck,-.3,dt*2.)
@@ -553,7 +635,7 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 			var mark=p if foe==null else foe.p
 			var d=a.p.distance_to(mark)
 			var way=mark-a.p
-			pace=w.run*hurt
+			pace=full*hurt
 			if foe==null and ties.parted(a):
 				way=ties.course(h,a,p)
 				if a.mood=="claw" or not a.leap.is_empty():return
@@ -582,7 +664,7 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 				a.aim=Vector2.UP.angle_to(q.p-a.p)
 				a.bite=maxf(0.,a.bite-dt)
 				var d=a.p.distance_to(q.p)
-				pace=w.run*hurt*(1.04 if a.size>.8 else .9) if d<38. else 4.5
+				pace=full*hurt*(1.04 if a.size>.8 else .9) if d<38. else m.trot*1.5
 				if d<1.1+Beasts.WHAT[q.kind].body.x*.6:
 					pace=minf(pace,q.speed)
 					if a.bite<=0.:
@@ -609,10 +691,20 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 					return
 				a.bite=dice.randf_range(3.,6.)
 				a.wait=5.
-	a.yaw=lerp_angle(a.yaw,a.aim,1.-exp(-dt*(3. if a.mood=="calm" else 9.)))
+	if a.has("bank"):
+		if a.bank[0]>clock:a.aim=a.bank[1]
+		else:a.erase("bank")
+	# It turns as fast as its feet hold it: on the spot at once, at a run in an arc, and into a
+	# sharp one it slows down.
+	var off_=angle_difference(a.yaw,a.aim)
+	var most=minf(1.7 if a.mood=="calm" else 6.5,m.grip/maxf(a.speed,.6))
+	a.spin=move_toward(a.spin,clampf(off_*(2.2 if a.mood=="calm" else 7.),-most,most),dt*most*(4. if a.mood=="calm" else 9.))
+	a.spin=clampf(a.spin,-most,most)
+	a.yaw=wrapf(a.yaw+a.spin*dt,-PI,PI)
+	if pace>w.walk:pace*=clampf(1.35-absf(off_)*.55,.3,1.)
 	# Between walls it turns first and runs then, or it would circle around every corner.
 	if a.get("floor",-1)==0:pace*=clampf(cos(a.aim-a.yaw),.08,1.)
-	a.speed=move_toward(a.speed,pace,dt*(5. if a.mood=="calm" else 26.))
+	a.speed=move_toward(a.speed,pace,dt*(1.4 if a.mood=="calm" and pace>a.speed else m.push*(1. if pace>a.speed else 1.3)))
 	if Beasts.flies(a.kind):
 		var up=a.air>0. and a.mood=="flee"
 		a.air=clampf(a.air+dt*(4.6 if up else -3.),0.,9.) if a.air>0. else 0.
@@ -628,21 +720,28 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 				var off=next-q
 				var reach=o.z+r
 				if off.length_squared()<reach*reach:next=q+(off.normalized() if off.length()>.001 else way.orthogonal())*reach
-			if a.kind!=Beasts.DUCK and a.think<dt and L.drive_dist(next+way)<.6:
-				a.aim=Vector2.UP.angle_to(L.shore_normal(next)+way*.3)
-				a.yaw=a.aim
-				next=a.p
+			if a.kind!=Beasts.DUCK and a.think<dt:
+				# Water ahead: it bends away along the shore in time.
+				var far=next+way*maxf(1.,a.speed*.8)
+				if L.drive_dist(far)<.6:
+					var inland=L.shore_normal(far)
+					var along=way-inland*way.dot(inland)
+					a.bank=[clock+.6,Vector2.UP.angle_to(inland*.7+(along.normalized() if along.length()>.05 else inland.orthogonal()))]
+					if L.drive_dist(next+way*maxf(.4,a.speed*.2))<.4:
+						next=a.p
+						a.speed=0.
 		a.p=next
 		if life.house.ready_ and not a.has("hard"):ties.settle(a)
 	var cover=a.p.distance_to(a.was)
-	# A stride grows with the pace.
-	var long=w.body.x*a.size*lerpf(1.7,4.4,smoothstep(w.walk*1.5,w.run*.7,a.speed))
+	# What it runs against stops it.
+	if cover<a.speed*dt*.4:a.speed*=exp(-dt*6.)
+	var long=Beasts.stride(a.kind,a.speed)*a.size
 	if Beasts.flies(a.kind) and a.air>.05:
 		a.phase=fposmod(a.phase+dt*(9. if a.kind==Beasts.DUCK else 12.),1.)
 		a.gait=move_toward(a.gait,2.,dt*9.)
 	else:
 		a.phase=fposmod(a.phase+cover/long,1.)
-		a.gait=clampf(a.speed/w.walk,0.,1.) if a.speed<w.walk*1.6 else lerpf(1.,2.,smoothstep(w.walk*1.6,w.run*.6,a.speed))
+		a.gait=Beasts.gait(a.kind,a.speed)
 	if a.get("floor",-1)<0 and a.p.distance_squared_to(a.y_at)>.6:
 		a.y=L.y(a.p)-(0. if Beasts.flies(a.kind) and a.air>.05 else game.walker.in_snow*.6*a.size)
 		a.y_at=a.p

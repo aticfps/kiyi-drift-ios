@@ -86,6 +86,7 @@ func start_on(sim,pts:PackedVector2Array,at:=2):
 func run():
 	var part=OS.get_environment("PART")
 	# Only tests/undead.gd wants the dead to interfere.
+	load("res://life/errand.gd").aside=false
 	load("res://life/undead.gd").share=0.
 	# Nor anybody to come by, but in tests/folk.gd.
 	load("res://life/folk.gd").share=0.

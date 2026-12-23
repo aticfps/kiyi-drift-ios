@@ -83,7 +83,7 @@ func mind(h:Dictionary,a:Dictionary,p:Vector2)->bool:
 	if a.mood in ["hunt","eat","claw"]:return true
 	if a.mood=="flee" and a.get("off")!=null:
 		var d=a.p.distance_to(a.off)
-		if d<SHUNS[a.kind]*2.2 and a.wait>-8.:return true
+		if d<SHUNS[a.kind]*1.8 and a.wait>-8.:return true
 		a.off=null
 		a.mood="alert"
 		a.fear=.2

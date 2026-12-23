@@ -19,7 +19,8 @@ uniform vec3 high=vec3(1.,.5,1.1);
 uniform vec3 along=vec3(-.4,.5,-.5);
 // How far the neck bends to graze, and how the legs swing.
 uniform float graze=1.7;
-uniform float reach=.5;
+// To each side, at a walk, a trot and a run.
+uniform vec3 reach=vec3(.35,.5,.8);
 varying float eye;
 varying float gore;
 varying vec3 rest;
@@ -34,8 +35,10 @@ void vertex(){
 	gore=COLOR.a;
 	rest=VERTEX;
 	vec4 k=INSTANCE_CUSTOM;
-	float run=smoothstep(1.,1.8,k.y);
-	float swing=min(k.y,1.)*reach*mix(1.,1.7,run);
+	float run=smoothstep(1.25,1.85,k.y);
+	float trot=smoothstep(1.,1.2,k.y)*(1.-run);
+	// The length of a step is the same however slowly it walks.
+	float swing=smoothstep(0.,.3,k.y)*mix(mix(reach.x,reach.y,smoothstep(1.,1.25,k.y)),reach.z,run);
 	float lying=max(k.w,0.);
 	float limp=max(-k.w,0.);
 	vec3 v=VERTEX;
@@ -90,6 +93,7 @@ void vertex(){
 	float rock=run*(1.-lying)*(1.-limp);
 	mat2 sway=turn(.13*rock*sin(6.28318*(k.x+.2)));
 	v.yz=sway*(v.yz-vec2(high.x,0.))+vec2(high.x,0.);
+	v.y+=trot*high.x*.045*abs(sin(6.28318*(k.x+.1)));
 	v.y+=rock*high.x*.12*(.5+.5*sin(6.28318*(k.x+.45)));
 	v.y-=lying*high.x*.62;
 	VERTEX=v;

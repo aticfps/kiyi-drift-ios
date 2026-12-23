@@ -204,6 +204,10 @@ func played(tree:SceneTree):
 	g.on_action("life")
 	field=bare_field()
 	senses()
+	gaits()
+	at_the_bank()
+	day_out()
+	engines()
 	bow()
 	spear_and_boar()
 	wolves()
@@ -293,6 +297,152 @@ func senses():
 	print("A step with 19 animals: median ",spent[200]," us, p99 ",spent[396]," us, max ",spent[399]," us")
 	w.herds.clear()
 	w.plans.clear()
+
+# What they do with their legs: no faster than their kind, gathering speed, turning in an arc,
+# feet that stay where they are put.
+func gaits():
+	var w=s.wild
+	var told=[]
+	var fast=true
+	var smooth=true
+	var tires=true
+	var slides=true
+	for kind in Beasts.WHAT.size():
+		if Beasts.flies(kind):continue
+		stand(field,12.45)
+		var q=herd(kind,field+Vector2(12,0))
+		var a=q.list[0]
+		a.size=1.
+		a.yaw=-PI*.5
+		a.aim=a.yaw
+		var what=Beasts.WHAT[kind]
+		var pace=Beasts.PACE[kind]
+		w.alarm(q,a,field)
+		var top=0.
+		var late=0.
+		var up=0.
+		var hardest=0.
+		var gone=0.
+		for i in 20*120:
+			var v=a.speed
+			var yaw=a.yaw
+			var from=a.p
+			a.wait=6.
+			# Always just behind it.
+			w.clock+=1./120.
+			a.think=fposmod(a.think-1./120.,.2)
+			a.off=a.p-Vector2.UP.rotated(a.zig)*5. if i>360 else field
+			w.go(q,a,1./120.)
+			top=maxf(top,a.speed)
+			gone=maxf(gone,from.distance_to(a.p)*120.)
+			hardest=maxf(hardest,(a.speed-v)*120.)
+			if up==0. and a.speed>what.run*.8:up=i/120.
+			if absf(angle_difference(yaw,a.yaw))*120.*v>pace.grip*1.15 and v>1.:
+				if smooth:print(what.name," turns too hard ",absf(angle_difference(yaw,a.yaw))*120.*v," at ",v," step ",i," road ",L.drive_dist(a.p))
+				smooth=false
+			if i>17*120:late=maxf(late,a.speed)
+		if top>what.run*1.01 or top<what.run*.75 or gone>what.run*1.05:fast=false
+		if hardest>pace.push*1.02 or up<.4:
+			smooth=false
+			print(what.name," gathers speed by ",hardest,", 80% after ",up)
+		if late>what.run*.92 and pace.burn<12.:tires=false
+		# At a walk and a trot the foot goes back as fast as the body goes on.
+		var hip=Beasts.body(kind).high.x
+		var sweep=Beasts.sweep(kind,hip)
+		for k in (2 if kind!=Beasts.RABBIT else 1):
+			var kept=4.*hip*sin(sweep[k])/pace.stride[k]
+			if kept<.72 or kept>1.05:
+				slides=false
+				print(what.name," slides: ",kept)
+		told.append("%s %d km/h (80%% after %.1f s, later %d)"%[what.name,roundi(top*3.6),up,roundi(late*3.6)])
+	print("In flight: ",", ".join(told))
+	t.test(fast,"no animal runs faster than its kind")
+	t.test(smooth,"they gather speed and turn in an arc")
+	t.test(tires,"nobody runs flat out for long")
+	t.test(slides,"their feet do not slide over the ground")
+	t.test(Beasts.WHAT.all(func(o):return o.run<=13. and o.walk<=1.4) and Beasts.gait(0,1.1)==1. and Beasts.gait(0,3.3)<1.3 and Beasts.gait(0,9.)==2.,"walk, trot and run are three gaits")
+
+# At the water they turn off along the shore and stay dry.
+func at_the_bank():
+	var w=s.wild
+	var wet=0
+	var turned=0.
+	var ran=0.
+	for sea in [true,false]:
+		var p=shore(sea)
+		if p==Vector2.ZERO:continue
+		var inland=L.shore_normal(p)
+		stand(p+inland*3.,12.45)
+		var q=herd(Beasts.DEER,p+inland*30.)
+		var a=q.list[0]
+		a.yaw=Vector2.UP.angle_to(-inland)
+		w.alarm(q,a,a.p+inland*4.)
+		a.off=a.p+inland*4.
+		var from=a.p
+		for i in 5*120:
+			w.clock+=1./120.
+			a.wait=6.
+			a.think=fposmod(a.think-1./120.,.2)
+			var yaw=a.yaw
+			var v=a.speed
+			w.go(q,a,1./120.)
+			if v>1.:turned=maxf(turned,absf(angle_difference(yaw,a.yaw))*120.*v)
+			if L.drive_dist(a.p)<-.2:wet+=1
+		ran+=from.distance_to(a.p)
+	print("Two deer driven at the water: ",wet," steps in it, turned with ",snappedf(turned,.1)," m/s², ",roundi(ran)," m away")
+	t.test(wet==0 and turned<Beasts.PACE[0].grip*1.15,"at the water it bends away and stays dry")
+
+# Left alone they feed, stand, look about and lie down; they do not run around.
+func day_out():
+	var w=s.wild
+	var said=[]
+	var fine=true
+	for kind in [Beasts.DEER,Beasts.RABBIT,Beasts.BOAR,Beasts.SHEEP]:
+		stand(field,12.75 if kind!=Beasts.BOAR else 12.85)
+		var q=herd(kind,field+Vector2(400,0),4)
+		var moving=0.
+		var down=0.
+		var feeding=0.
+		var quick=0.
+		var n=0.
+		for i in 300*20:
+			w.clock+=.05
+			for a in q.list:
+				a.think-=.05
+				if a.think<=0.:
+					a.think+=.2
+					w.mind(q,a,field)
+				w.go(q,a,.05)
+				n+=1.
+				if a.speed>.1:moving+=1.
+				elif a.lie>.5:down+=1.
+				elif a.neck<-.5:feeding+=1.
+				quick=maxf(quick,a.speed)
+		if moving/n>.5 or moving/n<.04 or feeding/n<.2 or down<=0. or quick>Beasts.PACE[kind].trot*1.02:fine=false
+		said.append("%s %d%% on the move, %d%% feeding, %d%% lying, at most %.1f m/s"%[Beasts.WHAT[kind].name,moving/n*100.,feeding/n*100.,down/n*100.,quick])
+	print("Five minutes in peace: ","; ".join(said))
+	t.test(fine,"in peace they feed, look about and rest")
+
+# A car far off is a noise they know; one that comes fast sends them out of its way.
+func engines():
+	var w=s.wild
+	stand(field,12.45)
+	var a=herd(Beasts.DEER,field+Vector2(0,-30)).list[0]
+	a.neck=-1.
+	a.yaw=0.
+	s.cars.driving={"on":true}
+	g.sim.p=field
+	g.sim.v=Vector2.ZERO
+	var idle=w.notice(a,field)
+	g.sim.v=Vector2(0,-22)
+	var racing=w.notice(a,field)
+	print(s.here().distance_to(field)," m from the field")
+	t.test(idle<30. and racing>50.,"an engine idling %d m, one going fast %d m"%[roundi(idle),roundi(racing)])
+	w.alarm(w.herds.values()[0],a,field)
+	for i in 240:w.go(w.herds.values()[0],a,1./120.)
+	t.test(absf(a.p.x-field.x)>4.,"it gets off the road: %.1f m aside"%absf(a.p.x-field.x))
+	g.sim.v=Vector2.ZERO
+	s.cars.driving=null
 
 func aim_at(p:Vector2,seconds:float,drag:=true):
 	var c=h.life_screen.main_button()

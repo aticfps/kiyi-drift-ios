@@ -192,6 +192,15 @@ func talk():
 	option("gift")
 	t.test(f.memory(z).trust>trust,"so is a gift")
 	for i in 60:f.scout(s.here())
+	# The same beside the game, as it runs for the player.
+	var Errand=load("res://life/errand.gd")
+	Errand.aside=true
+	var e=Errand.new()
+	var camp=f.sites.keys().filter(func(c):return not f.sites[c].is_empty())[0]
+	e.ask(camp,Folk.survey_cell.bind(camp))
+	var kept=e.end()
+	t.test(e.idle() and e.take().is_empty() and kept[0]==camp and kept[1].p==f.sites[camp].p,"a far camp is looked for beside the game")
+	Errand.aside=false
 	option("news")
 	t.test(talk.words.length()>15,"news: %s"%talk.words)
 	option("news")

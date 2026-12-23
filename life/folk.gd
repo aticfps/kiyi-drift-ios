@@ -10,6 +10,8 @@ const Person=preload("res://life/person.gd")
 const Figure=preload("res://life/figure.gd")
 const Motion=preload("res://life/motion.gd")
 const Batch=preload("res://world/batch.gd")
+const Errand=preload("res://life/errand.gd")
+var errand:=Errand.new()
 const CELL:=300.
 # Share of cells somebody camps in.
 const SETTLED:=.34
@@ -64,6 +66,8 @@ func setup(to):
 	quiet=to.SPOTS
 	dice.seed=41
 
+func _exit_tree():errand.end()
+
 func clear():
 	for z in list:z.node.queue_free()
 	list=[]
@@ -96,7 +100,11 @@ static func cell_of(p:Vector2)->Vector2i:
 static func site(c:Vector2i)->Dictionary:
 	if sites.has(c):return sites[c]
 	if sites.size()>400:sites.clear()
-	sites[c]={}
+	sites[c]=survey_cell(c)
+	return sites[c]
+
+# Whose camp is in this cell, and where. Safe beside the game.
+static func survey_cell(c:Vector2i)->Dictionary:
 	if L.hash2(c.x,c.y,1101)>SETTLED:return {}
 	var roll=L.hash2(c.x,c.y,1102)
 	var kind="loner" if roll<.36 else ("pair" if roll<.6 else ("trader" if roll<.79 else "robbers"))
@@ -108,9 +116,8 @@ static func site(c:Vector2i)->Dictionary:
 		var n=L.nearest_node(p)
 		if not n.is_empty() and p.distance_to(n.p)<n.radius+(18. if kind=="trader" else 60.):continue
 		if kind=="robbers" and quiet.any(func(q):return p.distance_to(q)<380.):kind="loner"
-		sites[c]={"key":"%d,%d"%[c.x,c.y],"p":p,"kind":kind,"turn":L.hash2(c.x,c.y,1103)*TAU,"n":{"loner":1,"pair":2,"trader":1,"robbers":2+int(L.hash2(c.x,c.y,1104)*1.6)}[kind]}
-		break
-	return sites[c]
+		return {"key":"%d,%d"%[c.x,c.y],"p":p,"kind":kind,"turn":L.hash2(c.x,c.y,1103)*TAU,"n":{"loner":1,"pair":2,"trader":1,"robbers":2+int(L.hash2(c.x,c.y,1104)*1.6)}[kind]}
+	return {}
 
 # Whether there is anybody at a camp: no robbers in the first days, none if he wants none.
 func awake(s:Dictionary)->bool:
@@ -132,15 +139,24 @@ func nearest_camp(p:Vector2,kinds:Array,rings:=4)->Dictionary:
 		if not best.is_empty() and best.p.distance_to(p)<r*CELL:break
 	return best
 
+func learn():
+	var got=errand.take()
+	if got.is_empty():return
+	if sites.size()>400:sites.clear()
+	sites[got[0]]=got[1]
+
 # One more cell of the land around at a time.
 const FAR:=4
 func scout(p:Vector2):
+	learn()
+	if not errand.idle():return
 	var c=cell_of(p)
 	for r in FAR+1:
 		for x in range(-r,r+1):
 			for y in range(-r,r+1):
 				if maxi(absi(x),absi(y))==r and not sites.has(c+Vector2i(x,y)):
-					site(c+Vector2i(x,y))
+					errand.ask(c+Vector2i(x,y),survey_cell.bind(c+Vector2i(x,y)))
+					if not Errand.aside:learn()
 					return
 
 # --- Who --------------------------------------------------------------------------------
