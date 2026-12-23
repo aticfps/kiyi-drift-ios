@@ -301,6 +301,7 @@ func game_part(streets:bool,sky:bool):
 		budget_tests(g)
 		meter_tests()
 		controls_tests(g,h)
+		looks_tests(g,h)
 		walk_tests(g,h)
 		doorway_tests(g)
 		street_tests(g)
@@ -577,6 +578,7 @@ func lamp_tests(g,h):
 	test(same,"skipping squares outside the beams changes no shadow")
 	g.sim.lamps=[0.,1.]
 	touch(h,3,h.positions().gas,true)
+	h.looks.until.tray=1e9
 	touch(h,4,h.lights_rect().get_center(),true)
 	touch(h,4,h.lights_rect().get_center(),false)
 	test(g.lights.state==2 and h.throttle==1.,"the light switch changes the beam without lifting the throttle")
@@ -1403,12 +1405,97 @@ func budget_tests(g):
 	test(biggest>0 and biggest<=s.SLICE,"no mesh upload exceeds one slice")
 	g.restart()
 
+# What the player chose of the instruments, and what shows by itself.
+func looks_tests(g,h):
+	var k=h.looks
+	var kept=k.set_.duplicate()
+	var old=[g.climate.time,g.lights.state,g.sim.damage]
+	k.defaults()
+	k.until.clear()
+	g.climate.jump(4.5)
+	g.paint()
+	g.lights.state=0
+	g.sim.damage=0.
+	h.mode="drive"
+	k.clock=1000.
+	test(k.row("drive")==["more"] and k.vitals().is_empty(),"by day at the wheel only what is needed: %s"%[k.row("drive")])
+	g.lights.state=1
+	test(k.row("drive")==["lights","more"],"lamps that burn have their switch")
+	g.lights.state=0
+	touch(h,9,h.slot("more").get_center(),true)
+	touch(h,9,h.slot("more").get_center(),false)
+	test(k.tray() and k.row("drive").has("lights") and k.row("drive").has("view"),"the button with the dots opens the others")
+	k.clock+=9.
+	test(not k.tray(),"and they go by themselves")
+	# What breaks shows for a while.
+	g.sim.damage=.2
+	k.was.hurt=.05
+	k.looked=0.
+	var held=g.paused
+	g.paused=false
+	k.tick(.1)
+	test(k.vitals().size()==1 and k.vitals()[0][0]=="HASAR","fresh damage shows")
+	k.clock+=10.
+	test(k.vitals().is_empty(),"and steps back")
+	g.sim.damage=.8
+	test(k.vitals().size()==1,"a wreck keeps it in view")
+	# Advice comes when it is new.
+	test(k.advice("Odun topla 3",false) and k.advice("Odun topla 2",false),"advice shows")
+	k.clock+=11.
+	test(not k.advice("Odun topla 1",false) and k.advice("Peşinde 2 zombi var",true) and k.advice("Ateş yak",false),"until it is known; danger always, something new again")
+	# The page.
+	g.on_action("pause")
+	touch(h,9,line_of(h,"tune"),true)
+	test(h.mode=="tune" and g.paused,"the page opens from the pause")
+	var fits=true
+	for s in 3:
+		k.set_.size=s
+		h.lay_out()
+		fits=fits and h.whole().encloses(k.page()) and absf(h.to_view(Vector2(59,0)).x-59.)<.01 and absf(h.to_view(Vector2(h.size.x-59.,0)).x-(h.view().x-59.))<.01
+		var size_to=k.choice(0,(s+1)%3).get_center()
+		touch(h,9,h.to_view(size_to),true)
+		fits=fits and k.set_.size==(s+1)%3 and absf(h.scale.x-k.SCALE[(s+1)%3])<.001
+	test(fits,"every size fits, keeps clear of the notch and is hit where it is drawn")
+	k.set_.size=0
+	h.lay_out()
+	touch(h,9,h.to_view(k.choice(1,2).get_center()),true)
+	touch(h,9,h.to_view(k.choice(2,0).get_center()),true)
+	test(k.set_.clear==2 and h.self_modulate.a<.6 and k.radius()==0.,"fainter, and no map")
+	touch(h,9,h.to_view(k.done().get_center()),true)
+	test(h.mode=="pause","and back to the pause")
+	g.on_action("play")
+	h.lay_out()
+	touch(h,8,h.to_view(h.positions().gas),true)
+	g.controls()
+	test(g.gas==1. and h.scale.x<.9,"small pedals are hit where they are")
+	touch(h,8,Vector2.ZERO,false)
+	var file=ConfigFile.new()
+	k.write(file)
+	k.defaults()
+	k.read(file)
+	test(k.set_.size==0 and k.set_.clear==2 and k.set_.map==0,"and it is remembered")
+	file.set_value("hud","size",99)
+	k.defaults()
+	k.read(file)
+	test(k.set_.size==1,"nonsense in the file does no harm")
+	k.set_=kept
+	k.until.clear()
+	h.lay_out()
+	test(h.scale==Vector2.ONE and h.size==h.get_viewport_rect().size,"as it was")
+	g.climate.jump(old[0])
+	g.lights.state=old[1]
+	g.sim.damage=old[2]
+	g.paused=held
+
 func controls_tests(g,h):
 	# No button lies on another, on the road or on foot.
 	var u=h.life_screen
-	var road=[h.PLATE,h.lights_rect(),h.key_rect(),h.exit_rect(),Rect2(h.gauge_at()-Vector2(46,46),Vector2(92,92)),Rect2(h.chart.AT-Vector2(48,48),Vector2(96,96))]
+	h.looks.until.tray=1e9
+	var full=Vector2.ONE*(h.chart.RADIUS+2.)
+	var road=[h.PLATE,h.key_rect(),h.exit_rect(),Rect2(h.gauge_at()-Vector2(66,66),Vector2(140,96)),Rect2(h.chart.AT-full,full*2.)]
+	for what in h.looks.row("drive"):road.append(h.slot(what,"drive"))
 	for k in h.positions():road.append(Rect2(h.positions()[k]-Vector2(39,50 if k=="gas" else (29 if k=="brake" else 37)),Vector2(78,100 if k=="gas" else (58 if k=="brake" else 74))))
-	var walk=[h.PLATE,h.torch_rect(),u.bag_button(),u.make_button(),u.arm_button(),Rect2(u.main_button()-Vector2(46,46),Vector2(92,92)),Rect2(u.shove_at()-Vector2(32,32),Vector2(64,64)),u.side_button(0),u.side_button(1),u.side_button(2),u.sign_at(6),u.sign_at(0)]
+	var walk=[h.PLATE,h.slot("torch","foot"),h.slot("more","foot"),u.bag_button(),u.make_button(),u.arm_button(),Rect2(u.main_button()-Vector2(46,46),Vector2(92,92)),Rect2(u.shove_at()-Vector2(32,32),Vector2(64,64)),u.side_button(0),u.side_button(1),u.side_button(2),u.sign_at(6),u.sign_at(0)]
 	var clear=true
 	for set in [road,walk]:
 		for i in set.size():

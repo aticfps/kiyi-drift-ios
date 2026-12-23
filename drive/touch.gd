@@ -16,6 +16,7 @@ var life_screen=preload("res://life/screen.gd").new()
 var maker=preload("res://life/maker.gd").new()
 var palette=preload("res://life/palette.gd").new()
 var chart=preload("res://drive/chart.gd").new()
+var looks=preload("res://drive/looks.gd").new()
 # When the saved survivor is, for the menu; empty without one.
 var waiting:=""
 # Asked once whether the living one shall be given up.
@@ -27,7 +28,7 @@ const GOLD=Color("ffb33f")
 const DARK=Color(.04,.11,.15,.85)
 const TEAL=Color("85ebdc")
 # Everything over the game lies on the same smoked glass with a thin light rim.
-const GLASS=Color(.035,.09,.12,.68)
+const GLASS=Color(.035,.09,.12,.56)
 const RIM=Color(1.,1.,1.,.17)
 const DIM=Color("9aa8ab")
 const RED=Color("e2482f")
@@ -38,6 +39,7 @@ func _ready():
 	font=FontVariation.new()
 	font.base_font=ThemeDB.fallback_font
 	font.variation_embolden=.6
+	looks.setup(self)
 	life_screen.setup(self,game.life)
 	maker.setup(self)
 	palette.setup(self)
@@ -56,9 +58,45 @@ var air:=Control.new()
 var tied:=false
 var drawn_in:=-9
 func refresh():
+	looks.tick(get_process_delta_time())
+	lay_out()
 	air.visible=rain_count()+snow_flakes()>0
 	if air.visible:air.queue_redraw()
 	if tied or Engine.get_process_frames()>=drawn_in+2:queue_redraw()
+
+# Drives or walks, with no page over the view.
+func playing()->bool:
+	return mode=="tune" or mode=="drive" or mode=="foot" and (not game.life.on or life_screen.open=="" and game.life.over=="" and not game.life.body.asleep)
+
+# The instruments are drawn larger or smaller as a whole; pages keep their size. Everything
+# below counts in the units of the drawing, the notch stays as wide as it is.
+func lay_out():
+	var k=looks.scale() if playing() else 1.
+	self_modulate.a=looks.strength() if playing() else 1.
+	chart.modulate.a=self_modulate.a if mode!="map" else 1.
+	if k==1. and scale.x==1.:return
+	var held=to_view(stick_center)
+	var whole=get_viewport_rect().size
+	scale=Vector2(k,k)
+	if k==1.:set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	else:
+		set_anchors_preset(PRESET_TOP_LEFT)
+		position=Vector2(looks.EDGE*(1.-k),0.)
+		size=Vector2(whole.x-position.x*2.,whole.y)/k
+	stick_center=from_view(held)
+	# Weather falls over the whole view, whatever the size.
+	air.set_anchors_preset(PRESET_TOP_LEFT)
+	air.scale=Vector2.ONE/k
+	air.position=-position/k
+	air.size=whole
+
+func to_view(p:Vector2)->Vector2:return position+p*scale.x
+func from_view(p:Vector2)->Vector2:return (p-position)/scale.x
+# Where a place in the world is on this drawing.
+func spot(p:Vector3)->Vector2:return from_view(game.camera.unproject_position(p))
+# The whole view in units of the drawing.
+func whole()->Rect2:return Rect2(from_view(Vector2.ZERO),view()/scale.x)
+func view()->Vector2:return size if scale.x==1. else air.size
 
 func draw_air():
 	draw_rain()
@@ -81,7 +119,7 @@ func read():
 func options():
 	match mode:
 		"home":return [["life","HAYATTA KAL" if waiting=="" else "DEVAM  "+game.L.upper(waiting)],["creative","YARATICI MOD"],["free","SERBEST SÜRÜŞ"],["snow","KARDA SÜRÜŞ"]]
-		"pause":return [["play","DEVAM ET"],["home","ANA MENÜ"]] if game.life.on else [["play","DEVAM ET"],["restart","ARACA DÖN" if game.walker.active else "ARACI TOPARLA"],["home","ANA MENÜ"]]
+		"pause":return [["play","DEVAM ET"],["home","ANA MENÜ"],["tune","GÖSTERGELER"]] if game.life.on else [["play","DEVAM ET"],["restart","ARACA DÖN" if game.walker.active else "ARACI TOPARLA"],["home","ANA MENÜ"],["tune","GÖSTERGELER"]]
 	return []
 
 func menu_rect(i):
@@ -109,26 +147,25 @@ func key_rect():
 	return Rect2(size.x-221,22,76,42)
 
 # Where, when and how warm.
-const PLATE:=Rect2(113,22,200,42)
-# Light switch beside it: low beam, high beam, off. On foot the flashlight.
-func lights_rect():
-	return Rect2(322,22,42,42)
+const PLATE:=Rect2(108,27,112,32)
+# The switches beside it, those that matter now (looks.row): "more" opens the others.
+const NOWHERE:=Rect2(-500,-500,0,0)
+func slot(what:String,on:String=mode)->Rect2:
+	var i=looks.row(on if on in ["foot","drive"] else ("foot" if game.walker.active else "drive")).find(what)
+	return NOWHERE if i<0 else Rect2(226+46*i,22,42,42)
 
+# Light switch: low beam, high beam, off.
+func lights_rect():return slot("lights")
 # The creative mode's panel.
-func wand_rect():
-	return Rect2(420 if mode=="foot" else 469,22,42,42)
-
+func wand_rect():return slot("wand")
 # Close or high view of the car.
-func view_rect():
-	return Rect2(371,22,42,42)
+func view_rect():return slot("view")
 
 func has_fog()->bool:
 	return preload("res://drive/makes.gd").KINDS[game.sim.kind].fog
-func fog_rect():
-	return Rect2(420,22,42,42)
-
-func torch_rect():
-	return Rect2(322,22,42,42)
+func fog_rect():return slot("fog")
+# On foot the flashlight.
+func torch_rect():return slot("torch")
 
 # A lamp with its rays, seen from the side; dead rays are left out.
 func lamp_icon(p:Vector2,col:Color,rays:int,rise:=0.):
@@ -141,11 +178,9 @@ func lamp_icon(p:Vector2,col:Color,rays:int,rise:=0.):
 func at(p):
 	if mode=="drive":
 		if p.distance_to(Vector2(83,43))<=27:return "pause"
-		if lights_rect().grow(4).has_point(p):return "lights"
+		for what in looks.row("drive"):
+			if slot(what).grow(2).has_point(p):return what
 		if chart.hit(p):return "map"
-		if view_rect().grow(3).has_point(p):return "view"
-		if has_fog() and fog_rect().grow(3).has_point(p):return "fog"
-		if game.life.creative.on and wand_rect().grow(4).has_point(p):return "wand"
 		if game.can_walk() and exit_rect().has_point(p):return "leave"
 		if game.sim.springs.spill.lies and not game.life.on and right_rect().has_point(p):return "right"
 		if game.life.on and key_rect().has_point(p):return "key"
@@ -175,6 +210,9 @@ func _input(e):
 				return
 			if mode=="wand":
 				if e.keycode in [KEY_ESCAPE,KEY_TAB]:action.emit("play")
+				return
+			if mode=="tune":
+				if e.keycode in [KEY_ESCAPE,KEY_ENTER]:action.emit("tuned")
 				return
 			if e.keycode==KEY_TAB and mode in ["drive","foot"] and game.life.creative.on:action.emit("wand")
 			if e.keycode==KEY_M and mode in ["drive","foot"]:action.emit("map")
@@ -206,29 +244,43 @@ func _input(e):
 		queue_redraw()
 		return
 	else:return
+	var p=from_view(e.position)
 	if mode=="map":
-		chart.touch(id,e.position,down,drag)
+		chart.touch(id,p,down,drag)
 		return
 	if mode=="wand":
-		palette.touch(id,e.position,down,drag)
+		palette.touch(id,p,down,drag)
 		return
 	if mode=="maker":
-		if down and not drag:maker.touch(e.position)
+		if down and not drag:maker.touch(p)
+		return
+	if mode=="tune":
+		if down and not drag:looks.touch(p)
 		return
 	if mode=="foot":
-		foot_input(id,e.position,down,drag)
+		foot_input(id,p,down,drag)
 		return
 	if not down:
 		fingers.erase(id)
 	elif drag:
 		if not fingers.has(id):return
-		var k=at(e.position)
+		var k=at(p)
 		fingers[id]=k if k in positions() else ""
 	else:
-		var k=at(e.position)
+		var k=at(p)
 		if k in positions():fingers[id]=k
-		elif k!="":action.emit(k)
+		elif k=="more":open_tray()
+		elif k!="":
+			if looks.tray():looks.stir("tray",6.)
+			action.emit(k)
 	read()
+
+func open_tray():
+	if looks.tray():looks.until.tray=0.
+	else:
+		looks.stir("tray",8.)
+		looks.stir("place",5.)
+	queue_redraw()
 
 # Panels are drawn every frame. Reuse one style per colour and corner radius.
 var styles={}
@@ -314,10 +366,10 @@ func draw_snow():
 	var count=snow_flakes()
 	if count==0:return
 	var t=game.weather.clock
-	var scale_px=size.y/720.
-	var eye=game.weather.travel*size.y
+	var scale_px=view().y/720.
+	var eye=game.weather.travel*view().y
 	var texel=0.
-	if game.pixel.visible:texel=size.y/game.pixel.material.get_shader_parameter("lines")
+	if game.pixel.visible:texel=view().y/game.pixel.material.get_shader_parameter("lines")
 	var night_blind=game.pitch()
 	var glow=(.55+.45*(1.-game.night()))*(1.-.8*night_blind)
 	# None falls under one's own roof.
@@ -331,8 +383,8 @@ func draw_snow():
 		var seed=fposmod(i*.6180339,1.)
 		var fall=(34.+30.*seed)*layer[3]*scale_px
 		var sway=(9.+8.*seed)*scale_px*sin(t*(.7+.6*seed)+i*1.7)
-		var x0=fposmod(i*149.81+drift*layer[3]+sway-eye.x*layer[0],size.x+24.)-12.
-		var y0=fposmod(i*57.17+t*fall-eye.y*layer[0],size.y+24.)-12.
+		var x0=fposmod(i*149.81+drift*layer[3]+sway-eye.x*layer[0],view().x+24.)-12.
+		var y0=fposmod(i*57.17+t*fall-eye.y*layer[0],view().y+24.)-12.
 		var col=Color(1.,1.,1.,layer[2]*(.75+.25*seed))*Color(glow,glow,glow*1.04,1.)
 		if not ground.is_empty():
 			var q=ground[0]+ground[1]*x0+ground[2]*y0
@@ -375,7 +427,7 @@ func draw_rain():
 var sheets_of_rain:={}
 var rain_for:=[]
 func rain_sheet(layer:int,count:int,lean:Vector2,texel:float,scale_px:float)->PackedVector2Array:
-	var now=[size,texel]
+	var now=[view(),texel]
 	if rain_for!=now or sheets_of_rain.size()>40:
 		rain_for=now
 		sheets_of_rain.clear()
@@ -386,7 +438,7 @@ func rain_sheet(layer:int,count:int,lean:Vector2,texel:float,scale_px:float)->Pa
 	lines.resize(count*2)
 	for i in count:
 		var id=i*3+layer
-		var a=Vector2(fposmod(id*293.77,size.x+48.),fposmod(id*147.41+sin(id*7.17)*151.,size.y+48.))
+		var a=Vector2(fposmod(id*293.77,view().x+48.),fposmod(id*147.41+sin(id*7.17)*151.,view().y+48.))
 		lines[i*2]=(a/texel).floor()*texel
 		lines[i*2+1]=((a+lean*(11.+10.*fposmod(id*.618,1.))*depth*scale_px)/texel).floor()*texel
 	sheets_of_rain[key]=lines
@@ -399,7 +451,7 @@ var light_row:=0
 func look_for_light(ground:Array,much:float):
 	var all=in_light.is_empty()
 	if all:in_light.resize(SQUARES.x*SQUARES.y)
-	var cell=size/Vector2(SQUARES)
+	var cell=view()/Vector2(SQUARES)
 	for k in SQUARES.y if all else 2:
 		light_row=(light_row+1)%SQUARES.y
 		for x in SQUARES.x:
@@ -409,9 +461,9 @@ func look_for_light(ground:Array,much:float):
 # pace: pixels per unit of drift sideways, pixels per second down. lean: one streak.
 func streaks(count:int,pace:Vector2,lean:Vector2,tint:Color):
 	var w=game.weather
-	var scale_px=size.y/720.
-	var eye=w.travel*size.y
-	var texel=size.y/game.pixel.material.get_shader_parameter("lines") if game.pixel.visible else 1.
+	var scale_px=view().y/720.
+	var eye=w.travel*view().y
+	var texel=view().y/game.pixel.material.get_shader_parameter("lines") if game.pixel.visible else 1.
 	var night_blind=game.pitch()
 	var light=(.54+.46*(1.-game.night()))*(1.-.86*night_blind)
 	var roofed=mode=="foot" and game.life.on and game.life.dry>.5
@@ -419,7 +471,7 @@ func streaks(count:int,pace:Vector2,lean:Vector2,tint:Color):
 	if night_blind>.02:look_for_light(ground,night_blind)
 	else:in_light.clear()
 	var bright=PackedVector2Array()
-	var wide=size+Vector2(48.,48.)
+	var wide=view()+Vector2(48.,48.)
 	# In steps too small to see, so that a sheet lasts.
 	count=ceili(count/8.)*8
 	lean.x=snappedf(lean.x,.06)
@@ -437,7 +489,7 @@ func streaks(count:int,pace:Vector2,lean:Vector2,tint:Color):
 			air.draw_set_transform(Vector2.ZERO)
 			if ground.is_empty():continue
 		var seen=PackedVector2Array()
-		var per=Vector2(SQUARES)/size
+		var per=Vector2(SQUARES)/view()
 		for i in range(0,count*2,2):
 			var a=lines[i]+offset
 			if a.x>=wide.x:a.x-=wide.x
@@ -448,7 +500,7 @@ func streaks(count:int,pace:Vector2,lean:Vector2,tint:Color):
 				if game.life.builds.cover_at(q)>.5:continue
 				seen.append(a)
 				seen.append(a+lines[i+1]-lines[i])
-			if in_light.is_empty() or a.x<0. or a.y<0. or a.x>=size.x or a.y>=size.y:continue
+			if in_light.is_empty() or a.x<0. or a.y<0. or a.x>=view().x or a.y>=view().y:continue
 			if in_light[int(a.y*per.y)*SQUARES.x+int(a.x*per.x)]:
 				bright.append(a)
 				bright.append(a+lines[i+1]-lines[i])
@@ -483,7 +535,9 @@ func draw_calendar():
 # --- Signs shared by the views ---------------------------------------------------------
 
 # A clock without figures: noon above, midnight below, the sun or the moon within.
-func dial(p:Vector2):
+func dial(at:Vector2,k_:=1.):
+	draw_set_transform(at,0.,Vector2(k_,k_))
+	var p=Vector2.ZERO
 	draw_arc(p,13.,0.,TAU,40,Color(1.,1.,1.,.2),1.5,true)
 	var day=fposmod(game.climate.time,1.)
 	draw_arc(p,13.,PI*.5,PI*.5+TAU*day,40,Color(GOLD,.75),1.5,true)
@@ -498,21 +552,61 @@ func dial(p:Vector2):
 		for k in 13:moon.append(p+Vector2(1.5,0.)+Vector2.from_angle(PI*.5+PI*k/12.)*6.5)
 		for k in range(1,12):moon.append(p+Vector2(1.5,0.)+Vector2.from_angle(PI*1.5-PI*k/12.)*Vector2(2.6,6.5))
 		draw_colored_polygon(moon,Color("dfe8f2"))
+	draw_set_transform(Vector2.ZERO)
 
 func draw_plate():
-	disc(Vector2(83,43),21)
-	for dx in [-4.5,4.5]:draw_line(Vector2(83+dx,36),Vector2(83+dx,50),WHITE,3.6,true)
-	glass(PLATE,13)
-	dial(PLATE.position+Vector2(22,21))
-	var place=game.L.region(game.here())
-	label(PLATE.position+Vector2(42,18),place,fit(place,13,PLATE.size.x-52))
-	var now=status()
-	label(PLATE.position+Vector2(42,33),now[0],fit(now[0],11,PLATE.size.x-52),now[1])
+	disc(Vector2(83,43),18)
+	for dx in [-4.,4.]:draw_line(Vector2(83+dx,37),Vector2(83+dx,49),WHITE,3.2,true)
+	if looks.time():
+		var bad=looks.storm()
+		frame(PLATE,GLASS,Color(ALARM,.8) if bad else RIM,16)
+		dial(PLATE.position+Vector2(17,16),.76)
+		var y=PLATE.position.y+20.5
+		label(Vector2(PLATE.position.x+34,y),game.climate.clock(),13)
+		label(Vector2(PLATE.position.x+75,y),"%d°"%game.temperature(),13,ALARM if bad else GOLD)
+	draw_row()
+	# The name of the place, once on the way in; a storm is announced there as well.
+	var c=Vector2(size.x*.5,40.)
+	if game.sim.springs.spill.lies and mode=="drive" or game.life.on and game.life.lesson.shown():return
+	if looks.stirred("warning"):
+		word(c+Vector2(0,28),"ŞİDDETLİ FIRTINA" if game.climate.severe>.3 else "FIRTINA YAKLAŞIYOR",16,ALARM,true)
+	elif looks.stirred("place"):
+		var a=clampf(looks.until.place-looks.clock,0.,1.)
+		word(c+Vector2(0,28),looks.place,17,Color(WHITE,a),true)
+		word(c+Vector2(0,44),game.climate.date(),11,Color(GOLD,a),true)
+
+func draw_row():
+	for what in looks.row("foot" if mode=="foot" or mode=="tune" and game.walker.active else "drive"):
+		var c=slot(what).get_center()
+		match what:
+			"lights":
+				var state=game.lights.state
+				draw_lamp(slot(what),state>0,2.4 if state==1 else 0.,GOLD if state!=2 else Color("8fc4ff"))
+				# One dot per headlight once one of them is cracked or gone.
+				if game.sim.lamps[0]<.75 or game.sim.lamps[1]<.75:
+					for i in 2:
+						var lens=game.sim.lamps[i]
+						draw_circle(c+Vector2(-4+i*8,13),2.6,TEAL if lens>=.75 else (GOLD if lens>.25 else RED),true,-1,true)
+			"fog":draw_fog()
+			"view":draw_view()
+			"torch":draw_lamp(slot(what),game.lights.torch)
+			"flame":life_screen.draw_flame(c)
+			"wand":draw_wand()
+			"map":
+				disc(c,18)
+				for k in 3:
+					var x=-8.+k*5.4
+					draw_colored_polygon(PackedVector2Array([c+Vector2(x,-6. if k%2==0 else -3.),c+Vector2(x+5.,-3. if k%2==0 else -6.),c+Vector2(x+5.,8. if k%2==0 else 5.),c+Vector2(x,5. if k%2==0 else 8.)]),Color(WHITE,.95 if k%2==0 else .7))
+			"more":
+				var open=looks.tray()
+				if open:disc(c,18,Color(TEAL,.85),RIM)
+				else:disc(c,18,Color(GLASS,.4),Color(1.,1.,1.,.1))
+				for k in 3:draw_circle(c+Vector2(-6.5+6.5*k,0),2.2,INK if open else Color(WHITE,.85),true,-1,true)
 
 # A round switch with a lamp in it.
 func draw_lamp(at:Rect2,on:bool,rise:=0.,col:=GOLD):
 	var c=at.get_center()
-	disc(c,21,Color(.3,.21,.06,.8) if on else GLASS,Color(col,.9) if on else RIM,2 if on else 1)
+	disc(c,18,Color(.3,.21,.06,.8) if on else GLASS,Color(col,.9) if on else RIM,2 if on else 1)
 	lamp_icon(c+Vector2(-6,0),col if on else DIM,3 if on else 0,rise)
 
 # A car from above.
@@ -548,7 +642,7 @@ func act(at:Vector2,text:String,sub:="",icon=null,col:=TEAL,down:=false):
 func small(c:Vector2,text:String,icon:Callable,rim:=RIM):
 	disc(c,21,GLASS,rim)
 	icon.call(c)
-	word(c+Vector2(0,32),text,fit(text,9,66),WHITE,true)
+	if looks.names():word(c+Vector2(0,32),text,fit(text,9,66),WHITE,true)
 
 const SAID={"creative":"Her şey elinde, sınırsız dene","life":"Topla, yap, ısın, dayan","free":"Yollar, şehirler, dağlar","snow":"Kış, kar ve buz"}
 # A stick with a star.
@@ -563,7 +657,7 @@ func draw_fog():
 	var on=game.lights.fog
 	var col=Color("f2c14e") if on else DIM
 	var c=fog_rect().get_center()
-	disc(c,21,Color(.3,.21,.06,.8) if on else GLASS,Color(col,.9) if on else RIM,2 if on else 1)
+	disc(c,18,Color(.3,.21,.06,.8) if on else GLASS,Color(col,.9) if on else RIM,2 if on else 1)
 	c.x-=6.
 	draw_arc(c,6.5,-PI*.5,PI*.5,12,col,2.2,true)
 	draw_line(c+Vector2(0,-6.5),c+Vector2(0,6.5),col,2.2)
@@ -575,7 +669,7 @@ func draw_fog():
 # A frame around the car: wide for the high view, tight for the close one.
 func draw_view():
 	var c=view_rect().get_center()
-	disc(c,21)
+	disc(c,18)
 	var far=10.5 if game.close_view else 7.
 	var col=GOLD if game.close_view else WHITE
 	for x in [-1.,1.]:
@@ -588,7 +682,7 @@ func draw_view():
 
 func draw_wand():
 	var r=wand_rect()
-	disc(r.get_center(),21,GLASS,Color(GOLD,.7))
+	disc(r.get_center(),18,GLASS,Color(GOLD,.7))
 	wand_icon(r.get_center(),GOLD)
 
 func draw_mark(what:String,c:Vector2,col:Color):
@@ -604,6 +698,11 @@ func draw_mark(what:String,c:Vector2,col:Color):
 				draw_line(c-d,c+d,col,2.,true)
 				for s in [-1.,1.]:
 					for a in [.8,-.8]:draw_line(c+d*s*.62,c+d*s*.62+(d*s).rotated(a)*.36,col,1.6,true)
+		"tune":
+			for k in 3:
+				var y=-6.+k*6.
+				draw_line(c+Vector2(-10,y),c+Vector2(10,y),Color(col,.6),1.8,true)
+				draw_circle(c+Vector2([-4.,5.,-1.][k],y),3.,col,true,-1,true)
 		"play":draw_colored_polygon(PackedVector2Array([c+Vector2(-6,-9),c+Vector2(9,0),c+Vector2(-6,9)]),col)
 		"home":
 			draw_polyline(PackedVector2Array([c+Vector2(-10,0),c+Vector2(0,-9),c+Vector2(10,0)]),col,2.4,true)
@@ -638,11 +737,17 @@ func face():
 	if mode=="wand":
 		palette.draw()
 		return
-	if mode=="foot":
-		foot_draw()
+	if mode=="foot" or mode=="tune":
+		if game.walker.active or mode=="foot":foot_draw()
+		else:drive_draw()
+		if mode=="tune":
+			draw_rect(whole(),Color(.02,.05,.07,.35))
+			looks.draw()
+		return
+	if mode=="drive":
+		drive_draw()
 		return
 	var h=size.y*.5
-	var x=size.x*.5
 	if mode!="drive":
 		backdrop(168.)
 		for q in [[Rect2(size.x-294,22,125,38),"PİKSEL",game.pixel_style],[Rect2(size.x-161,22,112,38),"SES",music]]:
@@ -680,21 +785,11 @@ func face():
 			var rows=game.meter.lines()
 			glass(Rect2(size.x-388,size.y-34-rows.size()*17,339,14+rows.size()*17))
 			for i in rows.size():label(Vector2(size.x-376,size.y-26-(rows.size()-1-i)*17),rows[i],11,WHITE if i==rows.size()-1 else GOLD)
-		return
+
+func drive_draw():
 	draw_plate()
-	chart.mini()
-	var state=game.lights.state
-	var lamps=lights_rect()
-	draw_lamp(lamps,state>0,2.4 if state==1 else 0.,GOLD if state!=2 else Color("8fc4ff"))
-	# One dot per headlight once one of them is cracked or gone.
-	if game.sim.lamps[0]<.75 or game.sim.lamps[1]<.75:
-		for i in 2:
-			var lens=game.sim.lamps[i]
-			draw_circle(lamps.get_center()+Vector2(-4+i*8,15),2.8,TEAL if lens>=.75 else (GOLD if lens>.25 else RED),true,-1,true)
+	if looks.radius()>0.:chart.mini()
 	draw_gauge()
-	draw_view()
-	if has_fog():draw_fog()
-	if game.life.creative.on:draw_wand()
 	if game.sim.springs.spill.lies:
 		var r=right_rect()
 		if game.life.on:word(r.get_center()+Vector2(0,4),"Araba devrildi. İn ve dışarıdan doğrult",13,GOLD,true)
@@ -708,27 +803,27 @@ func face():
 		label(door.position+Vector2(47,27),"İN",16,INK,true)
 	if game.life.on:
 		var on=game.life.cars.driving!=null and game.life.cars.driving.on
-		frame(key_rect(),GLASS if on else Color(TEAL,.92),RIM if on else Color(1.,1.,1.,.35),21)
-		label(key_rect().get_center()+Vector2(0,5),"KAPAT" if on else "MARŞ",14,WHITE if on else INK,true)
+		# Nobody turns the engine off at speed.
+		if has_key():frame(key_rect(),GLASS if on else Color(TEAL,.92),RIM if on else Color(1.,1.,1.,.35),21)
+		if has_key():label(key_rect().get_center()+Vector2(0,5),"KAPAT" if on else "MARŞ",14,WHITE if on else INK,true)
 		life_screen.draw_ride()
 	elif game.drift_length>1.:
-		x=578.
-		glass(Rect2(x-52,20,104,46),14)
-		label(Vector2(x,36),"DRİFT",10,DIM,true)
-		label(Vector2(x,57),"%d m"%int(game.drift_length),19,GOLD,true)
+		var x=size.x-250.
+		word(Vector2(x,34),"DRİFT",10,WHITE,true)
+		word(Vector2(x,54),"%d m"%int(game.drift_length),20,GOLD,true)
 	for k in positions():
 		var pos=positions()[k]
 		var active=k in fingers.values()
 		var gas=k=="gas"
-		var extent=Vector2(39,50 if gas else (29 if k=="brake" else 37))
-		var fill=Color(GOLD,.92) if active else (Color(.23,.17,.07,.74) if gas else GLASS)
-		frame(Rect2(pos-extent,extent*2.),fill,Color(GOLD,.9) if gas or active else RIM,37 if k in ["left","right"] else 19,2 if gas else 1)
+		# Drawn smaller than what the finger hits.
+		var extent=Vector2(34,44 if gas else (25 if k=="brake" else 33))
+		var fill=Color(GOLD,.92) if active else (Color(.23,.17,.07,.5) if gas else Color(GLASS,.42))
+		frame(Rect2(pos-extent,extent*2.),fill,Color(GOLD,.9 if active else .6) if gas or active else RIM,33 if k in ["left","right"] else 17)
 		var col=INK if active else (GOLD if gas else WHITE)
 		if k in ["left","right"]:arrow(pos+Vector2(-2 if k=="left" else 2,0),PI if k=="left" else 0.,col,1.25)
 		elif gas:
 			arrow(pos+Vector2(0,-14),-PI*.5,col,.8)
 			label(pos+Vector2(0,16),"GAZ",17,col,true)
-			for i in 3:draw_line(pos+Vector2(-13,27+i*5),pos+Vector2(13,27+i*5),Color(col,.45),1.6)
 		elif k=="reverse":
 			label(pos+Vector2(0,1),"FREN",14,col,true)
 			label(pos+Vector2(0,16),"GERİ",10,Color(col,.75),true)
@@ -737,31 +832,35 @@ func face():
 			label(pos+Vector2(0,-3),"P",11,Color("ff7a4d") if not active else INK,true)
 			label(pos+Vector2(0,17),"EL FRENİ",10,col,true)
 
-# Speed in the middle of a rev counter, the gear below it, and what is broken beside it.
+# The engine can be started or stopped here: always while it is off, else at a standstill.
+func has_key()->bool:
+	return game.life.on and (game.life.cars.driving==null or not game.life.cars.driving.on or game.sim.v.length()<2. or looks.tray())
+
+# Speed and gear in the middle, a thin line of revs below; over them what the car needs.
 func gauge_at()->Vector2:
-	return Vector2(size.x*.5,size.y-64)
+	return Vector2(size.x*.5,size.y-38)
 
 func draw_gauge():
 	var sim=game.sim
 	var c=gauge_at()
-	var from=PI*.75
-	disc(c,46)
-	draw_arc(c,39.,from,from+PI*1.5,48,Color(1.,1.,1.,.16),4.,true)
-	var rev=clampf((sim.rpm-sim.IDLE)/(sim.REDLINE-sim.IDLE),0.,1.)
-	if rev>.01:draw_arc(c,39.,from,from+PI*1.5*rev,48,Color("ff7a4d") if rev>.86 else GOLD,4.,true)
-	draw_arc(c,39.,from+PI*1.5*.86,from+PI*1.5,12,Color(RED,.55),1.5,true)
-	label(c+Vector2(0,8),str(roundi(sim.v.length()*3.6)),27,WHITE,true)
-	label(c+Vector2(0,21),"km/sa",9,DIM,true)
 	var back=sim.forward_speed< -.5
-	label(c+Vector2(0,40),"R" if back else str(sim.gear+1),15,WHITE if back else GOLD,true)
-	if not game.life.on:draw_tyres(Vector2(c.x+68,c.y+4))
-	if sim.damage>.005:
-		var r=Rect2(c.x-150,c.y+4,92,38)
-		glass(r)
-		label(r.position+Vector2(11,17),"HASAR",10,DIM)
-		var text="%d%%"%roundi(sim.damage*100.)
-		label(Vector2(r.end.x-11-font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x,r.position.y+17),text,12)
-		bar(Rect2(r.position+Vector2(11,24),Vector2(70,5)),sim.damage,RED if sim.damage>.6 else (Color("e9a13b") if sim.damage>.25 else TEAL))
+	if looks.speed():
+		var text=str(roundi(sim.v.length()*3.6))
+		var wide=font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,30).x
+		word(c+Vector2(0,10),text,30,WHITE,true)
+		word(c+Vector2(wide*.5+6,10),"km/sa",10,Color(WHITE,.8))
+		word(c+Vector2(-wide*.5-19,10),"R" if back else str(sim.gear+1),16,WHITE if back else GOLD)
+		var rev=clampf((sim.rpm-sim.IDLE)/(sim.REDLINE-sim.IDLE),0.,1.)
+		draw_rect(Rect2(c+Vector2(-52,17),Vector2(104,4)),Color(.03,.09,.12,.55))
+		draw_rect(Rect2(c+Vector2(-51,18),Vector2(102.*rev,2)),Color("ff7a4d") if rev>.86 else GOLD)
+	var all=looks.vitals()
+	for i in all.size():
+		var q=all[i]
+		var y=c.y-26.-i*14.
+		word(Vector2(c.x-50,y),q[0],10,RED if q[3] and fposmod(game.weather.clock,.9)<.45 else WHITE)
+		draw_rect(Rect2(c.x-5,y-7,56,6),Color(.03,.09,.12,.6))
+		bar(Rect2(c.x-4,y-6,54,4),q[1],RED if q[3] else q[2])
+	if not game.life.on:draw_tyres(Vector2(c.x+64,c.y-30))
 
 # Free drive: the four wheels from above, shown once a tyre has gone or an arm is bent.
 func draw_tyres(at:Vector2):
@@ -808,11 +907,10 @@ func foot_input(id,p,down,dragged):
 		if chart.hit(p):
 			action.emit("map")
 			return
-		if game.life.creative.on and wand_rect().grow(4).has_point(p):
-			action.emit("wand")
-			return
-		if game.has_lamp() and torch_rect().grow(4).has_point(p):
-			action.emit("torch")
+		for what in looks.row("foot"):
+			if what=="flame" or not slot(what).grow(2).has_point(p):continue
+			if what=="more":open_tray()
+			else:action.emit(what)
 			return
 		if p.x<size.x*.48 and stick_id<0:
 			stick_id=id
@@ -829,17 +927,14 @@ func foot_input(id,p,down,dragged):
 
 func foot_draw():
 	var a=game.walker
-	var c=game.camera
 	draw_plate()
-	if game.has_lamp():draw_lamp(torch_rect(),game.lights.torch)
-	if game.life.creative.on:draw_wand()
 	draw_stick()
-	if not game.life.on or game.life.over=="" and not game.life.body.asleep:chart.mini()
+	if looks.radius()>0. and (not game.life.on or game.life.over=="" and not game.life.body.asleep):chart.mini()
 	if game.life.on:
 		life_screen.draw()
 		return
 	# Where the car waits, once it is out of sight.
-	var point=c.unproject_position(game.L.xyz(a.car_pos,1.4))
+	var point=spot(game.L.xyz(a.car_pos,1.4))
 	var clamped=point.clamp(Vector2(80,104),size-Vector2(80,80))
 	# Keep clear of the map.
 	if clamped.x<190. and clamped.y<240.:clamped.x=190.
@@ -856,10 +951,11 @@ func foot_draw():
 func draw_stick():
 	var held=stick_id>=0
 	var pad=stick_center if held else Vector2(136,size.y-91)
-	disc(pad,56,Color(.03,.08,.11,.42 if held else .3),Color(GOLD,.85) if sprint else Color(1.,1.,1.,.4 if held else .24),2)
-	for k in 4:arrow(pad+Vector2.from_angle(k*PI*.5)*46.,k*PI*.5,Color(1.,1.,1.,.4 if held else .28),.36)
+	disc(pad,56,Color(.03,.08,.11,.34 if held else .16),Color(GOLD,.85) if sprint else Color(1.,1.,1.,.4 if held else .2),2)
+	if held or looks.names():
+		for k in 4:arrow(pad+Vector2.from_angle(k*PI*.5)*46.,k*PI*.5,Color(1.,1.,1.,.4 if held else .28),.36)
 	var thumb=pad+stick*36.
-	disc(thumb,23,Color(GOLD,.92) if sprint else Color(.89,.97,.95,.85 if held else .62),Color(1.,1.,1.,.5))
+	disc(thumb,23,Color(GOLD,.92) if sprint else Color(.89,.97,.95,.8 if held else .45),Color(1.,1.,1.,.5))
 	if not game.life.on:return
 	# What is left of his breath, once he has used some.
 	var body=game.life.body

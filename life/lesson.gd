@@ -42,7 +42,7 @@ func steps()->Array:
 		["Üstteki satır sıradaki işi söyler: önce alet, sonra ateş, sonra çatı",[Vector2(216,88),0.],func():return sc.open=="" and since>7.],
 		["Bir derdin olunca sağ üstte simgesi çıkar: dokun, nedeni ve çaresi yazar",[Vector2(h.size.x-80,43),40.],func():return since>7. or sc.open=="body"],
 		["ÇÖMEL: sessiz ve yavaş yürürsün, zombi seni geç fark eder",[sc.low_button().get_center(),30.],func():return life.low],
-		["Haritaya dokun: gezdiğin yerler açılır, işaret koyabilirsin",[Vector2(107,160),54.],func():return looked],
+		["Haritaya dokun: gezdiğin yerler açılır, işaret koyabilirsin",[h.chart.AT,h.chart.RADIUS+8.],func():return looked],
 		["Gece zifiri karanlık. Hava kararmadan ateşin yanıyor olsun. İyi şanslar",[Vector2.ZERO,0.],func():return since>8.]]
 
 var looked:=false

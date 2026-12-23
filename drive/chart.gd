@@ -6,8 +6,11 @@ const L=preload("res://world/land.gd")
 const Atlas=preload("res://drive/atlas.gd")
 const S:=Atlas.SHEET
 # The small one, and how many metres lie on one point of it, on foot and at the wheel.
-const AT:=Vector2(107,160)
-const RADIUS:=46.
+# Under the pause button, as large as he likes it (drive/looks.gd).
+var RADIUS:float:
+	get:return hud.looks.radius()
+var AT:Vector2:
+	get:return Vector2(64.+RADIUS,74.+RADIUS)
 const NEAR:=2.1
 const FAR:=3.9
 const CLOSEST:=1.
@@ -156,9 +159,12 @@ func reach()->float:
 	return (disc if disc>0. else hud.size.length()*.5)*spread
 
 func redraw():
+	# The shader counts in the units of the view.
+	var k=hud.scale.x
+	var at=hud.to_view(mid)
 	for c in [ground,fog]:
-		c.material.set_shader_parameter("disc",Vector3(mid.x,mid.y,disc))
-		c.material.set_shader_parameter("spread",spread)
+		c.material.set_shader_parameter("disc",Vector3(at.x,at.y,disc*k))
+		c.material.set_shader_parameter("spread",spread/k)
 		c.material.set_shader_parameter("origin",Vector2(fposmod(place.x,1e5),fposmod(place.y,1e5))-place+Vector2(corner())*S)
 		c.queue_redraw()
 
@@ -288,7 +294,7 @@ func north(c:Vector2):
 # --- Small ------------------------------------------------------------------------------
 
 func hit(p:Vector2)->bool:
-	return p.distance_to(AT)<RADIUS+5.
+	return RADIUS>0. and p.distance_to(AT)<maxf(RADIUS+5.,44.)
 
 func mini():
 	use(game.atlas())

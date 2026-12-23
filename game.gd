@@ -161,6 +161,7 @@ func _ready():
 		hud.music=sound
 		pixel_style=config.get_value("driver","pixel",true)
 		close_view=config.get_value("driver","close",true)
+		hud.looks.read(config)
 		read_world()
 		climate.jump(kept_time)
 		AudioServer.set_bus_mute(0,not sound)
@@ -686,6 +687,7 @@ func save_prefs():
 	config.set_value("driver","sound",sound)
 	config.set_value("driver","pixel",pixel_style)
 	config.set_value("driver","close",close_view)
+	if hud:hud.looks.write(config)
 	write_world()
 	config.save("user://driver.cfg")
 
@@ -1190,6 +1192,15 @@ func on_action(what:String):
 			if not walker.active:inspect_car()
 			life.save()
 			save_prefs()
+		"tune":
+			paused=true
+			hud.mode="tune"
+			view_on_car(0.,true)
+			if walker.active:view_on_foot(0.,true)
+		"tuned":
+			save_prefs()
+			hud.mode="pause"
+			if not walker.active:inspect_car()
 		"map":
 			paused=true
 			hud.mode="map"

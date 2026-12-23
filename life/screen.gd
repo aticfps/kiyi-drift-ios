@@ -126,11 +126,15 @@ func shove_at()->Vector2:
 	return Vector2(hud.size.x-141,hud.size.y-168)
 # Finger on the big button while aiming: [id, moved].
 var aim_finger=[]
+# Small troubles wait until he looks (the button with the dots), unless they are new.
+func signs()->Array:
+	var all=life.troubles()
+	return all if hud.looks.tray() else all.filter(func(t):return t.level>=1)
 func sign_at(i:int)->Rect2:
 	return Rect2(hud.size.x-60-39*(i+1),22,35,35)
 # Lights the torch or puts it out; right of the flashlight when there is one.
 func torch_button()->Rect2:
-	return Rect2(371 if life.game.has_lamp() else 322,22,42,42)
+	return hud.slot("flame")
 func panel()->Rect2:
 	if open=="talk":return talk.box()
 	if cards.on():return cards.box()
@@ -374,8 +378,7 @@ func touch(id:int,p:Vector2,down:bool,drag:bool)->bool:
 	if open!="" and panel().has_point(p):
 		finger=[id,p,scroll,false]
 		return true
-	var signs=life.troubles()
-	for i in mini(7,signs.size()):
+	for i in mini(7,signs().size()):
 		if sign_at(i).grow(3).has_point(p):
 			show("body")
 			return true
@@ -496,13 +499,6 @@ func draw():
 	life.folk.bubbles(hud)
 	draw_notes()
 	life.lesson.draw()
-	if life.flare>0. or life.works.LIGHTS.keys().any(func(id):return life.has(id)):
-		var on=life.flare>0.
-		var c=torch_button().get_center()
-		hud.disc(c,21,Color(.3,.21,.06,.8) if on else hud.GLASS,Color(hud.GOLD,.9) if on else hud.RIM,2 if on else 1)
-		hud.draw_line(c+Vector2(0,12),c+Vector2(0,1),Color("a5743f"),3.6,true)
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-5,0),c+Vector2(-3,-6),c+Vector2(0,-13),c+Vector2(3.5,-6),c+Vector2(5,0),c+Vector2(0,4)]),hud.GOLD if on else hud.DIM)
-		if on:hud.word(c+Vector2(0,33),"%d dk"%ceili(life.flare*60.),10,hud.GOLD,true)
 	if not life.home.is_empty():
 		tip_line({"house":"İçeridesin, rüzgâr girmiyor","car":"Arabadasın, rüzgâr girmiyor","van":"Minibüsün arkasındasın, uzanabilirsin","tent":"Çadırdasın","lean":"Barınaktasın, çatının %%%d'i kapalı"%roundi(life.roof().get("cover",0.)*100.),"tower":"Kuledesin, uzaklar görünüyor"}[life.home.kind],hud.TEAL)
 	else:
@@ -525,7 +521,7 @@ func draw():
 	var share=0. if life.creative.light() else clampf(Items.stowed(life.bag)/life.room(),0.,1.)
 	hud.small(bag_button().get_center(),"ÇANTA",func(c):cards.picture("bag",c,25.))
 	if share>.01:hud.draw_arc(bag_button().get_center(),20.,-PI*.5,-PI*.5+TAU*share,40,RED if share>.99 else (AMBER if share>.8 else hud.TEAL),2.4,true)
-	hud.small(make_button().get_center(),"YAP",func(c):cards.picture("stone_axe",c,25.))
+	hud.small(make_button().get_center(),"YAP",func(c):cards.picture("stone_hammer",c,25.))
 	if not arms().is_empty():
 		var held=life.hunt.arm
 		hud.small(arm_button().get_center(),arm_name(),func(c):cards.picture(held if held!="" else arms()[0],c,25.,1. if held!="" else .5),Color(hud.GOLD,.9) if held!="" else hud.RIM)
@@ -564,8 +560,9 @@ const WITH:={"hitch":"tow_rope","unhitch":"tow_rope","fell":"stone_axe","limb":"
 
 # One line under the plate: what to do next, or where he is.
 func tip_line(text:String,col:Color):
+	if not hud.looks.advice(text,col==RED or life.builds.placing!="" or life.swimming):return
 	var w=hud.font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,11).x
-	var r=Rect2(113,71,w+34,23)
+	var r=Rect2(72. if hud.chart.RADIUS<=0. else hud.chart.AT.x+hud.chart.RADIUS+8.,68,w+34,23)
 	hud.glass(r,11)
 	var c=r.position+Vector2(13,11.5)
 	hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-4,0),c+Vector2(0,-4),c+Vector2(4,0),c+Vector2(0,4)]),col)
@@ -619,6 +616,14 @@ func draw_breath(at:Vector2):
 	var k=clampf(life.body.breath,0.,1.)
 	hud.draw_arc(at,53,-PI*.5,-PI*.5+TAU*k,48,RED if k<.3 else hud.TEAL,4.,true)
 
+# The switch of a burning torch.
+func draw_flame(c:Vector2):
+	var on=life.flare>0.
+	hud.disc(c,18,Color(.3,.21,.06,.8) if on else hud.GLASS,Color(hud.GOLD,.9) if on else hud.RIM,2 if on else 1)
+	hud.draw_line(c+Vector2(0,11),c+Vector2(0,1),Color("a5743f"),3.4,true)
+	hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-5,0),c+Vector2(-3,-6),c+Vector2(0,-12),c+Vector2(3.5,-6),c+Vector2(5,0),c+Vector2(0,4)]),hud.GOLD if on else hud.DIM)
+	if on:hud.word(c+Vector2(0,30),"%d dk"%ceili(life.flare*60.),10,hud.GOLD,true)
+
 func big(at:Vector2,col:Color,down:bool):
 	hud.disc(at,46,Color(col,.92) if down else Color(.03,.085,.115,.78),Color(col,.9),2)
 
@@ -630,11 +635,10 @@ func draw_low():
 	hud.small(c,"KALK" if life.low else "ÇÖMEL",func(at):eye(at,k,col),Color(col,.9) if life.low or k>.02 else hud.RIM)
 	if k>.02 and k<1.:hud.draw_arc(c,20.,-PI*.5,-PI*.5+TAU*k,40,AMBER,2.4,true)
 	# Over the heads of those that begin to wonder.
-	var cam=life.game.camera
 	for z in life.undead.list:
 		if z.heat>0. or z.wary<.04:continue
 		hud.tied=true
-		var at=cam.unproject_position(Vector3(z.p.x,z.y+2.15,z.p.y))
+		var at=hud.spot(Vector3(z.p.x,z.y+2.15,z.p.y))
 		hud.draw_circle(at,7.,Color(.03,.085,.115,.72),true,-1,true)
 		hud.draw_arc(at,6.,-PI*.5,-PI*.5+TAU*z.wary,20,AMBER,2.4,true)
 
@@ -672,27 +676,17 @@ func aim_line(at:Vector2,h):
 	while k<far:
 		var q=p+h.way*k
 		hud.tied=true
-		hud.draw_circle(c.unproject_position(life.L.xyz(q,.5)),2.6 if full else 2.,Color(hud.TEAL if full else hud.WHITE,.85*(1.-.6*k/far)),true,-1,true)
+		hud.draw_circle(hud.spot(life.L.xyz(q,.5)),2.6 if full else 2.,Color(hud.TEAL if full else hud.WHITE,.85*(1.-.6*k/far)),true,-1,true)
 		k+=1.5
 
 # At the wheel: how the body does, what happens, and the instruments.
 func draw_ride():
-	var all=life.troubles()
-	for i in mini(6,all.size()):draw_sign(all[i],Rect2(113+40*i,72,35,35))
+	var all=signs()
+	for i in mini(6,all.size()):draw_sign(all[i],Rect2(hud.size.x-268-39*i,22,35,35))
 	draw_notes()
-	var c=life.cars.driving
-	if c==null:return
-	var at=hud.gauge_at()+Vector2(58,-18)
-	hud.glass(Rect2(at,Vector2(118,62)))
-	var charge=0. if c.battery==null else c.battery.charge
-	for q in [[0,"YAKIT",c.fuel/life.cars.Makes.of(c).fuel,.1,hud.GOLD],[1,"AKÜ",charge,.2,hud.TEAL],[2,"ISI",clampf((c.heat-40.)/80.,0.,1.),2.,Color("e8743a") if c.heat>108. else Color("6fb7c9")]]:
-		var y=at.y+17.+q[0]*17.
-		var low=q[2]<q[3] and q[3]<1. or q[0]==2 and c.heat>112.
-		hud.label(Vector2(at.x+11,y),q[1],10,RED if low and fposmod(life.game.weather.clock,.9)<.45 else hud.DIM)
-		hud.bar(Rect2(at.x+50,y-7,57,5),q[2],RED if low else q[4])
 
 func draw_notes():
-	var y=hud.size.y-(26 if hud.mode!="drive" else 126)-(life.notes.size()-1)*24
+	var y=hud.size.y-(26 if hud.mode!="drive" else 116)-(life.notes.size()-1)*24
 	var x=hud.size.x*.5-(60. if open=="" else (214. if cards.on() or open=="talk" else 143.))
 	for n in life.notes:
 		var a=minf(1.,n[1]*2.)
@@ -711,15 +705,16 @@ func draw_fear():
 	var pulse=.75+.25*cos(TAU*clampf(life.mind.beat*(84.+66.*k)/60.,0.,1.))
 	var dark=Color(.16,.02,.03,.62*smoothstep(.4,1.,k)*pulse)
 	var none=Color(dark,0.)
-	var w=hud.size.x
-	var h=hud.size.y
+	var w=hud.whole().size.x
+	var h=hud.whole().size.y
 	var d=Vector2(w*.2,h*.26)*(.7+.5*k)
-	var o=[Vector2.ZERO,Vector2(w,0),Vector2(w,h),Vector2(0,h)]
-	var i=[d,Vector2(w-d.x,d.y),Vector2(w-d.x,h-d.y),Vector2(d.x,h-d.y)]
+	var z=hud.whole().position
+	var o=[z,z+Vector2(w,0),z+Vector2(w,h),z+Vector2(0,h)]
+	var i=[z+d,z+Vector2(w-d.x,d.y),z+Vector2(w-d.x,h-d.y),z+Vector2(d.x,h-d.y)]
 	for n in 4:hud.draw_polygon(PackedVector2Array([o[n],o[(n+1)%4],i[(n+1)%4],i[n]]),PackedColorArray([dark,dark,none,none]))
 
 func draw_signs():
-	var all=life.troubles()
+	var all=signs()
 	for i in mini(7,all.size()):draw_sign(all[i],sign_at(i))
 
 # The ring around it closes as the trouble grows; a bad one throbs.

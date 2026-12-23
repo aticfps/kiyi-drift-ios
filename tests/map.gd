@@ -225,7 +225,8 @@ func survival(tree:SceneTree):
 	# Over nothing else, on foot and in the car.
 	var u=h.life_screen
 	var disc=Rect2(m.AT-Vector2(m.RADIUS+3,m.RADIUS+3),Vector2(m.RADIUS+3,m.RADIUS+3)*2.)
-	var road=[h.PLATE,h.lights_rect(),Rect2(113,72,275,35),Rect2(113,71,300,23),u.panel(),u.torch_button(),u.bag_button(),Rect2(Vector2(136,h.size.y-91)-Vector2(56,56),Vector2(112,112))]
+	h.looks.until.tray=1e9
+	var road=[h.PLATE,h.slot("lights","drive"),h.slot("more","drive"),Rect2(m.AT.x+m.RADIUS+8.,68,300,23),u.panel(),u.torch_button(),u.bag_button(),Rect2(Vector2(136,h.size.y-91)-Vector2(56,56),Vector2(112,112))]
 	for k in h.positions():road.append(Rect2(h.positions()[k]-Vector2(39,50),Vector2(78,100)))
 	u.open="bag"
 	road.append(u.panel())

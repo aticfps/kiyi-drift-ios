@@ -570,6 +570,7 @@ func shelter_tests(g,h,fire:Vector2):
 	t.test(s.home.is_empty() and g.walker.motion.stance=="" and not g.walker.inside(g.walker.hero.p,.3),"walking off leaves it")
 	# The torch.
 	s.bag=[Items.make("torch",1,{"fuel":1.4}),Items.make("matches")]
+	h.looks.until.tray=1e9
 	press(h,9,h.life_screen.torch_button().get_center())
 	play(g,.2)
 	var night=g.climate.time
@@ -579,6 +580,7 @@ func shelter_tests(g,h,fire:Vector2):
 	g.climate.jump(night)
 	s.time=night
 	s.live(.3)
+	h.looks.until.tray=1e9
 	press(h,9,h.life_screen.torch_button().get_center())
 	t.test(s.flare==0. and absf(s.find("torch").fuel-1.08)<.06,"put out, the rest of it is kept")
 	s.body.wounds.clear()
@@ -955,7 +957,7 @@ func save_tests(g,h,date:float):
 	var u=h.life_screen
 	s.bag=[Items.make("matches"),Items.make("stick",2)]
 	press(h,9,Vector2(83,43))
-	t.test(g.paused and h.mode=="pause" and h.options().size()==2 and h.at(h.skip_rect(0).get_center())=="","the pause screen of a life cannot skip time")
+	t.test(g.paused and h.mode=="pause" and h.options().size()==3 and h.at(h.skip_rect(0).get_center())=="","the pause screen of a life cannot skip time")
 	var kept=var_to_str(s.pack())
 	press(h,9,h.menu_rect(1).get_center())
 	t.test(h.mode=="home" and not s.on and h.waiting!="" and h.options()[0][1].begins_with("DEVAM") and s.fires.nodes.is_empty(),"the menu offers to go on")

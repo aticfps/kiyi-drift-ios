@@ -1128,11 +1128,10 @@ func draw(dt:float):
 
 # Words over their heads.
 func bubbles(hud):
-	var c=game.camera
 	for z in list:
 		if z.speak<=0. or z.p.distance_to(life.here())>24. or z.words=="":continue
 		hud.tied=true
-		var at=c.unproject_position(Vector3(z.p.x,z.y+2.15*z.size,z.p.y))
+		var at=hud.spot(Vector3(z.p.x,z.y+2.15*z.size,z.p.y))
 		var w=hud.font.get_string_size(z.words,HORIZONTAL_ALIGNMENT_LEFT,-1,12).x+20.
 		at.x=clampf(at.x,w*.5+8.,hud.size.x-w*.5-8.)
 		at.y=clampf(at.y,34.,hud.size.y-60.)
