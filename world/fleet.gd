@@ -1,6 +1,7 @@
 extends "res://world/plot.gd"
 # Parked vehicles face +X. Their footprint follows the same pose as the mesh.
 const Story=preload("res://world/aftermath.gd")
+const Sign=preload("res://world/sign.gd")
 const Identity=preload("res://world/identity.gd")
 const RUBBER=Color("232627")
 const METAL=Color("939895")
@@ -20,7 +21,7 @@ const SIZE={
 	"loader":Vector2(3.22,1.17),"semi":Vector2(7.15,1.24),
 	"truck":Vector2(3.65,1.15),"tow":Vector2(3.36,1.1),
 	"fire":Vector2(3.82,1.16),"city":Vector2(5.1,1.16),
-	"police":Vector2(2.19,.9),"camper":Vector2(2.92,1.05),
+	"water":Vector2(3.65,1.15),"police":Vector2(2.19,.9),"camper":Vector2(2.92,1.05),
 	"bike":Vector2(.97,.28),"moto":Vector2(1.08,.39),
 	"fishing":Vector2(3.3,1.13),"launch":Vector2(2.68,1.02)
 }
@@ -113,7 +114,7 @@ func machine(kind):
 
 func lorry(kind):
 	var a=SIZE[kind].x
-	var color={"semi":BLUE,"truck":GREEN,"fire":RED,"tow":GOLD}[kind]
+	var color={"semi":BLUE,"truck":GREEN,"fire":RED,"tow":GOLD,"water":BLUE}[kind]
 	var rear=-a+1.21
 	var front=a-1.08
 	axle(front,.52,1.12)
@@ -149,6 +150,13 @@ func lorry(kind):
 			box(front,3.,s*.83,.31,.23,.32,BLUE)
 		for i in 16:box(-3.49+i*.38,3.05,0,.07,.07,.81,METAL)
 		for x in [-2.82,1.]:box(x,2.89,0,.21,.23,1.21,IRON)
+	elif kind=="water":
+		b.rod(Vector3(-3.4,1.98,0),Vector3(1.05,1.98,0),1.08,CREAM,14)
+		for x in [-3.3,-1.8,-.3,1.]:b.rod(Vector3(x,1.98,0),Vector3(x+.08,1.98,0),1.11,RUST,14)
+		box(-1.2,3.08,0,.8,.18,.8,IRON)
+		box(-3.5,1.05,0,.3,.5,1.2,IRON)
+		b.rod(Vector3(-3.5,1.1,.4),Vector3(-3.8,1.,.4),.08,GOLD,5)
+		Sign.text(b,-1.2,2.05,1.1,"SU",.24,BLUE)
 	else:
 		var length=2*a-2.55
 		var h=2.62 if kind=="semi" else 1.2
@@ -274,7 +282,7 @@ static func park(owner,at,angle,kind,wear=.35,lift=0.):
 	var slope=atan2(front-back,2.*size.x)
 	var pivot=Vector3(at.x,h+lift,at.y)
 	owner.shadow.place(k,pivot,Basis(Vector3(-dir.y,0,dir.x),slope),pivot)
-	owner.places.append(["bin" if kind=="bike" else ("boat" if kind in ["fishing","launch"] else "car"),at,flank(at,angle,size)])
+	owner.places.append(["bin" if kind=="bike" else ("boat" if kind in ["fishing","launch"] else ("water" if kind=="water" else "car")),at,flank(at,angle,size)])
 	# Reserve the footprint for lamps, bollards and signs generated later.
 	if kind in ["city","police","fire","bike","moto","loader","tow"]:
 		for dx in range(-floori(size.x),floori(size.x)+1):

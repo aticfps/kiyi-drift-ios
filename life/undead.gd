@@ -163,6 +163,7 @@ static func crowd(c:Vector2i)->int:
 		if n.size==4:e+=lerpf(most,1.7,smoothstep(.1,.95,out))*(1.-smoothstep(.95,1.15,out))
 		else:e+=most*(1.-smoothstep(.7,1.9,out))
 	if absf(L.road_at(p)[0])<24.:e+=.06
+	e+=L.Landmark.crowd(p)
 	# In knots rather than spread evenly.
 	e*=.35+1.3*L.hash2(c.x,c.y,901)
 	return floori(e+L.hash2(c.x,c.y,902))
@@ -1337,7 +1338,7 @@ func indoors():
 	for f in house.storeys:
 		if not here.has(f):
 			var r=Loot.dice(house.s.p,700+f)
-			var odds=TENANTS.get(house.ways[0].k if not house.ways.is_empty() else "home",.4)*(1. if f==0 else .75)
+			var odds=1.15 if house.s.kind in ["barracks","hq"] else TENANTS.get(house.ways[0].k if not house.ways.is_empty() else "home",.4)*(1. if f==0 else .75)
 			var n=0
 			while n<5 and r.randf()<odds*(1. if n==0 else .5):n+=1
 			here[f]=roundi(n*many*life.person.k("dead"))

@@ -52,6 +52,7 @@ const KEEP:={
 	"barn":["hay","hay","trough","shelf","crates","hay"],"depot":["rack","rack","rack","rack","shelf","shelf","crates","crates","crates","drum"],"shed":["bench","shelf","crates"],
 	"class":["board","pew","pew","pew","pew","pew","pew","desk","cabinet"],"canteen":["counter","cooler","table","table","table"],
 	"exam":["cot","desk","cabinet","basin"],"ward":["cot","cot","cot","night","night","cabinet"],"drugs":["drugs","drugs","drugs","desk"],
+	"armory":["locker","crates","locker","crates","shelf"],"radio":["desk","cabinet","shelf","desk"],
 	"waiting":["chair3","chair3","chair3","table","cooler","chair3"],"cell":["cot","wc"],"lockers":["locker","locker","locker","chair3"],"dorm":["cot","cot","cot","locker"],
 	"reading":["books","books","books","table","books","books","table","books","chair3"]}
 
@@ -62,7 +63,14 @@ const PUBLIC:={
 	"townhall":[["office","office","office","office"],["archive","wc","office","office"]],
 	"fire":[["garage","garage","lockers","office"],["dorm","wc","kitchen","store"]],
 	"library":[["reading","reading","office","reading"],["archive","wc","reading","store"]],
-	"station_hall":[["canteen","waiting","office","waiting"],["office","wc","dorm","store"]]}
+	"station_hall":[["canteen","waiting","office","waiting"],["office","wc","dorm","store"]],
+	"barracks":[["dorm","dorm","dorm","dorm"],["armory","lockers","wc","canteen"]],
+	"hq":[["office","radio","office","office"],["archive","wc","armory","dorm"]],
+	"bunker":[["dorm","canteen","radio","dorm"],["armory","store","wc","store"]],
+	"airport":[["office","canteen","office","office"],["office","archive","store","office"],["waiting","waiting","waiting","canteen"],["office","store","wc","waiting"]],
+	# The last two: the ground floor.
+	"hotel":[["bed","bed","bed"],["bed","bath","bed","store"],["waiting","canteen","office","waiting"],["kitchen","wc","store","office"]],
+	"otogar":[["waiting","canteen","office","waiting"],["office","wc","store","waiting"]]}
 
 # Where the floor of a storey is above the ground at the middle of the building.
 static func level(s:Dictionary,f:int)->float:
@@ -162,6 +170,7 @@ static func rooms(s:Dictionary,f:int)->Dictionary:
 			var c=0.
 			var lobby=room(p,"core",c-CORE*.5,-hd,c+CORE*.5,hd)
 			var lists=PUBLIC[s.kind]
+			if f==0 and lists.size()>2:lists=lists.slice(2)
 			for part in 2:
 				var x=Vector2(-hw,c-CORE*.5) if part==0 else Vector2(c+CORE*.5,hw)
 				var hall=room(p,"hall",x.x,-1.05,x.y,1.05)
@@ -240,6 +249,7 @@ static func windows(s:Dictionary,p:Dictionary)->Array:
 	var out=[]
 	var hw=s.w*.5-OUTER
 	var hd=s.d*.5-OUTER
+	if s.kind=="bunker":return out
 	var ways=outs(s) if p.f==0 else []
 	for k in p.rooms.size():
 		var q=p.rooms[k]

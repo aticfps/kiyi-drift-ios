@@ -7,6 +7,7 @@ extends RefCounted
 # on a jittered 1100 m grid; roads join neighbouring settlements.
 const Cityplan=preload("res://world/cityplan.gd")
 const Townplan=preload("res://world/townplan.gd")
+const Landmark=preload("res://world/landmark.gd")
 const SEED:=1453
 const CELL:=1100.
 const BUCKET:=32.
@@ -352,6 +353,10 @@ static func urban(p:Vector2)->float:
 		if n[5]>0.:return 1.-smoothstep(n[5]*.93,n[5]*1.03,p.distance_to(Vector2(n[0],n[1])))
 	return 0.
 
+# A city drained the marsh it was built on.
+static func marsh(p:Vector2,f:PackedFloat32Array)->float:
+	return f[3]*(1.-urban(p)) if f[3]>0. else 0.
+
 # Level ground for a settlement. Water near by keeps its own level: a pad never lifts a lake.
 static func settlement_pad(p:Vector2,h:float,shore:float)->float:
 	if shore<=0.:return h
@@ -642,7 +647,7 @@ static func gate(n:Dictionary,to:Vector2)->Array:
 		if turn>=least:continue
 		# The avenue behind it has to be there.
 		var dry=true
-		for k in 14:dry=dry and dist(n.p+(g[0]+g[1]*22.*k).rotated(n.angle))>=8.
+		for k in 14:dry=dry and wet(n.p+(g[0]+g[1]*22.*k).rotated(n.angle))>=8.
 		if dry:
 			least=turn
 			best=[n.p+g[0].rotated(n.angle),-g[1].rotated(n.angle)]
@@ -722,7 +727,7 @@ static func line_of(out:Array,town:Dictionary,w:Dictionary,passing:Array):
 	var run=0.
 	for k in w.pts.size():
 		var p=town.p+w.pts[k].rotated(town.angle)
-		if dist(p)<8.:break
+		if wet(p)<8.:break
 		var h=base_height(p)
 		if k>0:
 			run+=p.distance_to(pts[-1])
@@ -747,7 +752,7 @@ static func arms_of(town:Dictionary)->Array:
 		var arm={"pts":PackedVector2Array(),"hs":PackedFloat32Array(),"kind":w.kind,"narrow":w.narrow,"bent":w.bent}
 		for q in w.pts:
 			var p=town.p+q.rotated(town.angle)
-			if dist(p)<9.:break
+			if wet(p)<9.:break
 			var h=base_height(p)
 			if not arm.pts.is_empty() and absf(h-arm.hs[-1])>.2*p.distance_to(arm.pts[-1]):break
 			arm.pts.append(p)
@@ -945,7 +950,7 @@ static func street(out:Array,town:Dictionary,start:Vector2,end:Vector2,kind:int,
 	var heights=PackedFloat32Array()
 	for k in n+1:
 		var p=town.p+start.lerp(end,float(k)/n)
-		if dist(p)<6.:return
+		if wet(p)<6.:return
 		var h=base_height(p)
 		if k>0 and absf(h-heights[k-1])>.22*p.distance_to(points[k-1]):return
 		points.append(p)
@@ -962,13 +967,13 @@ static func lay(out:Array,town:Dictionary,s:Array):
 	for k in n+2:
 		var p=town.p+s[0].lerp(s[1],minf(1.,float(k)/n)).rotated(town.angle)
 		var h=base_height(p) if k<=n else 0.
-		var ok=k<=n and dist(p)>=8. and (points.is_empty() or absf(h-heights[-1])<.2*p.distance_to(points[-1]))
+		var ok=k<=n and wet(p)>=8. and (points.is_empty() or absf(h-heights[-1])<.2*p.distance_to(points[-1]))
 		if not ok:
 			if points.size()>1:out.append({"id":Vector3i(town.cell.x,town.cell.y,10+out.size()),"pts":points,"hs":heights,"kind":s[2],"narrow":s[3],"arc":arc})
 			points=PackedVector2Array()
 			heights=PackedFloat32Array()
 			arc=length*k/n
-			if k>n or dist(p)<8.:continue
+			if k>n or wet(p)<8.:continue
 			arc=length*k/n
 		points.append(p)
 		heights.append(h)
@@ -1247,9 +1252,10 @@ static func sample(p:Vector2)->PackedFloat32Array:
 		var bed=road[2]
 		if f[1]<18. and dist<8. and road[6]<=1. and by_bridge(on_axis(p,road),Vector2(road[4],road[5]),road[6]):bed-=.3 if road[7]==1. or road[8]>32. else .8
 		h=lerpf(h,bed,shoulder(h-bed,dist)*bank(f[1]))
-	var d=f[1]
+	h=Landmark.height(p,h,dist,true)
+	var d=Landmark.shore(p,f[1],true)
 	var m=f[4]
-	var swamp=f[3]
+	var swamp=marsh(p,f)
 	var pool=(.12-n_pool.get_noise_2dv(p))*30.+(1.-swamp)*60.
 	# Roads through a marsh lie on a dam.
 	if pool<4. and dist<9.:pool=maxf(pool,dam(dist))
@@ -1266,6 +1272,10 @@ static func sample(p:Vector2)->PackedFloat32Array:
 		# The fields begin behind the last houses of a village.
 		for n in pads_near(Vector2i(floori(p.x/CELL),floori(p.y/CELL))):
 			if n[5]==0.:farm*=smoothstep(n[3]-40.,n[3]-8.,p.distance_to(Vector2(n[0],n[1])))
+	var built=Landmark.cover(p)
+	if built>0.:
+		forest*=1.-.9*built
+		farm*=1.-built
 	return PackedFloat32Array([h,d,chill,forest,swamp,farm,dry,road[0],road[1]+[0.,.45,.25][int(road[7])],f[2],pool])
 
 # Hills are hardly colder than the plain; real cold begins on the mountains.
@@ -1279,7 +1289,7 @@ static func y(p:Vector2,road:=PackedFloat32Array())->float:
 	if road.is_empty():road=road_at(p)
 	var dist=absf(road[0])
 	if dist<28.:h=lerpf(h,road[2],shoulder(h-road[2],dist)*(1. if dist<4.9 else bank(f[1])))
-	return h
+	return Landmark.height(p,h,dist)
 
 # How much of the land beside a road is shaped by it: a deep cutting has wider sides.
 static func shoulder(off:float,dist:float)->float:
@@ -1302,9 +1312,13 @@ static func slope(p:Vector2)->Vector2:
 # Signed distance to open water, metres; negative in the sea, lakes and swamp pools.
 # Pools are shallow, so they slow the car but never hold it.
 static func dist(p:Vector2)->float:
+	return Landmark.shore(p,wet(p))
+
+# The same before anybody built out into the sea: roads are laid by this.
+static func wet(p:Vector2)->float:
 	var d=shore_distance(p)
 	var f=natural(p)
-	var pool=(.12-n_pool.get_noise_2dv(p))*30.+(1.-f[3])*60.
+	var pool=(.12-n_pool.get_noise_2dv(p))*30.+(1.-marsh(p,f))*60.
 	return minf(d,maxf(pool,-1.8))
 
 # How far the pools of a marsh stay from who is this far from the middle of a road.
@@ -1422,10 +1436,13 @@ static func ground_weights(p:Vector2,road:=PackedFloat32Array())->PackedFloat32A
 	# The sea has beaches; the banks of lakes and rivers are green almost to the water.
 	var soft=fresh(p) if d<26. else 1.
 	var beach=1.-smoothstep(lerpf(14.,1.2,soft),lerpf(26.,5.,soft),d)
+	if Landmark.paved(p):
+		w[PAVING]+=off
+		return w
 	w[SAND]+=off*beach
 	var f=natural(p)
-	var pool=(.12-n_pool.get_noise_2dv(p))*30.+(1.-f[3])*60.
-	var mud=f[3]*(1.-smoothstep(2.,9.,pool))
+	var pool=(.12-n_pool.get_noise_2dv(p))*30.+(1.-marsh(p,f))*60.
+	var mud=marsh(p,f)*(1.-smoothstep(2.,9.,pool))
 	w[MUD]+=off*(1.-beach)*mud
 	w[GRASS]+=off*(1.-beach)*(1.-mud)
 	return w
@@ -1486,6 +1503,8 @@ static func biome(p:Vector2)->String:
 const BIOME_NAMES={"kıyı":" Sahili","dağ":" Dağları","yayla":" Yaylası","bataklık":" Bataklığı","orman":" Ormanı","bozkır":" Bozkırı","ova":" Ovası"}
 
 static func region(p:Vector2)->String:
+	var built=Landmark.at(p)
+	if not built.is_empty():return upper((built.town.name+" " if built.has("town") else "")+Landmark.WORD[built.kind])
 	var n=nearest_node(p)
 	if n.is_empty():return upper(BIOME_NAMES[biome(p)].strip_edges())
 	if p.distance_to(n.p)<n.radius:return upper(n.name)

@@ -160,7 +160,7 @@ Sırayla ve teker teker yapılır; hepsi bitince Build 20. Araç fiziği ve FPS 
 - **43 — Çatıda kar, buz sarkıtı, erime (yapıldı):** çatı eğimine göre kar yığını, saçakta buz sarkıtı, sıcaklıkla erime.
 - **44 — Otoyollar (yapıldı):** şehirler arası otoban ve bağlantı yolu, gerçek mesafe hissi, benzin istasyonu, dinlenme tesisi, tabela, gişe, terk edilmiş araç.
 - **45 — Demiryolları ve trenler (yapıldı):** şehirleri bağlayan hat; raydan çıkmış ya da rayda kalmış paslı, yosunlu trenler; tren istasyonları.
-- **46 — Özel yapılar:** yel değirmeni, su tankeri ve deposu, stadyum, askerî bölge ve üs, sığınak, otel, tarihî yapı, hayvanat bahçesi, lunapark, havalimanı, otogar, iskele ve liman.
+- **46 — Özel yapılar (yapıldı):** yel değirmeni, su tankeri ve deposu, stadyum, askerî bölge ve üs, sığınak, otel, tarihî yapı, hayvanat bahçesi, lunapark, havalimanı, otogar, iskele ve liman.
 - **47 — Elektronik öğrenme:** kitap ve dergi okuyarak bilgi seviyesi; seviyeye göre üretim ve tamir.
 
 ## İstek nereye gitti

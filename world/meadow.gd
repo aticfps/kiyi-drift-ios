@@ -93,6 +93,7 @@ static func sow(chunk)->PackedFloat32Array:
 			if road<8. or roll>.3:continue
 			if chunk.footprints.any(func(f):return within(f,p)):continue
 		if not taken.is_empty() and taken.has(Vector2i(p.floor())):continue
+		if not chunk.paved.is_empty() and chunk.paved.has(Vector2i((p/4.).floor())):continue
 		if not chunk.yard.is_empty() and chunk.yard.has(Vector2i((p/4.).floor())):continue
 		var share=0.
 		var high=.5

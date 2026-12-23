@@ -112,7 +112,9 @@ static func hall(rng:RandomNumberGenerator,kind:String,w:float,d:float)->Diction
 
 const CIVIC:={"school":["e2d3a8","b4553a","OKUL",3,3.3],"health":["e8e6df","2e6e9e","SAGLIK",2,3.2],"police":["c9cdd0","2d3f5c","POLIS",2,3.2],"townhall":["d9cdb3","8a7556","BELEDIYE",3,3.4],"fire":["a2452f","e8e2d0","ITFAIYE",2,3.6],
 	"library":["a5644a","e6dcc6","KÜTÜPHANE",2,3.5],
-	"station_hall":["d8b06a","7a3a2c","GAR",2,3.9]}
+	"station_hall":["d8b06a","7a3a2c","GAR",2,3.9],
+	"hotel":["d6cbb4","8c3b3b","OTEL",6,3.4],"otogar":["c9cdd0","2f4a6b","OTOGAR",2,3.9],
+	"airport":["d5d3c8","2f5f86","HAVALİMANI",2,4.2],"barracks":["b9b294","5c6343","KOĞUŞ",1,3.2],"hq":["b9b294","5c6343","KARARGAH",2,3.4],"bunker":["8f8c82","4a4e46","",1,2.7]}
 static func civic(rng:RandomNumberGenerator,kind:String,w:float,d:float)->Dictionary:
 	var c=CIVIC[kind]
 	var s=blank("public",kind,w,d,c[3],rng.randi()&0x7fffffff)
@@ -162,7 +164,7 @@ static func raise(s:Dictionary,p:Vector2,yaw:float,chill:float)->Dictionary:
 	Props.finish_surfaces(b)
 	s.p=p
 	s.yaw=yaw
-	s.y=stands_on(s)
+	s.y=stands_on(s) if not s.has("floor_at") else s.floor_at
 	b.place(0,Vector3.ZERO,Basis(Vector3.UP,-yaw),Vector3(p.x,s.y,p.y))
 	var plan=s.kind if s.use!="house" else ("villa" if s.floors>1 else "chalet")
 	return {"kind":"house","plan":plan,"label":s.label if s.label!="" else (s.shops[0] if s.shops[0]!="" else s.shops[1]),"width":s.w*.5,"depth":s.d*.5,"batch":b,"p":p,"solids":rim(p,yaw,s.w*.5,s.d*.5),"build":s}
@@ -548,6 +550,44 @@ static func scars(b,s:Dictionary,p:Vector2,top:float):
 			break
 	b.tag=Vector2.ZERO
 
+# A shelter under the ground: earth over the roof, down to the level of the land around.
+static func mound(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
+	var hw=s.w*.5
+	var hd=s.d*.5
+	var land=2.08
+	var turf=Color("6f7a45")
+	var over=top+.35
+	# Rounded banks: three rings of points, the front cut straight at the way down.
+	var n=22
+	var ring=func(out:float,y:float,rough:float)->Array:
+		var line=[]
+		for k in n+1:
+			var u=PI*k/n
+			var q=Vector2(cos(u),-sin(u))
+			# Between a box and an oval.
+			q/=pow(pow(absf(q.x),3.)+pow(absf(q.y),3.),1./3.)
+			var r=out*(1.+rough*sin(k*2.7+s.seed%7))
+			line.append(Vector3(q.x*(hw+r),y+rough*.8*sin(k*1.9),hd+.3+q.y*(s.d+r)))
+		return line
+	var rings=[ring.call(5.8,land-.35,.12),ring.call(3.6,lerpf(land,over,.55),.1),ring.call(1.3,lerpf(land,over,.92),.08),ring.call(-1.6,over,0.)]
+	for j in 3:
+		for k in n:b.quad(rings[j][k],rings[j][k+1],rings[j+1][k+1],rings[j+1][k],turf*rng.randf_range(.92,1.05))
+	for k in n:b.tri(rings[3][k],rings[3][k+1],Vector3(0,over+.1,hd+.3),turf*rng.randf_range(.97,1.05))
+	# The face at the way down.
+	for x in [-1.,1.]:b.quad(Vector3(minf(x*1.9,x*(hw+5.4)),-.2,hd+.3),Vector3(maxf(x*1.9,x*(hw+5.4)),-.2,hd+.3),Vector3(maxf(x*1.9,x*(hw+5.4)),land+.1,hd+.3),Vector3(minf(x*1.9,x*(hw+5.4)),land+.1,hd+.3),CONCRETE)
+	for j in 3:
+		b.quad(Vector3(rings[j][n].x,land-.4,hd+.31),Vector3(rings[j+1][n].x,land-.4,hd+.31),rings[j+1][n],rings[j][n],CONCRETE*.95)
+		b.quad(Vector3(rings[j+1][0].x,land-.4,hd+.31),Vector3(rings[j][0].x,land-.4,hd+.31),rings[j][0],rings[j+1][0],CONCRETE*.95)
+	b.quad(Vector3(rings[3][n].x,land-.4,hd+.31),Vector3(rings[3][0].x,land-.4,hd+.31),rings[3][0],rings[3][n],CONCRETE*.95)
+	b.box(Vector3(0,top*.5+.2,hd+.35),Vector3(4.4,top+.4,.5),CONCRETE)
+	card(b,s,0,0.,1.25,.62,1.9,2.4,Color("4a4e46"))
+	for k in 3:card(b,s,0,0.,.6+k*.7,.65,1.7,.12,Color("6b6f64"))
+	Sign.text(b,0,top-.15,hd+.64,"17",.12,Color("c9a03c"))
+	for k in 18:
+		var x=rng.randf_range(-hw-2.,hw+2.)
+		var z=rng.randf_range(-hd-2.,hd-.6)
+		b.box(Vector3(x,lerpf(over,land,clampf((maxf(absf(x)-hw,-z-hd)+1.5)/6.9,0.,1.))+.1,z),Vector3(.5,.5,.5),Color("5d7a3c")*rng.randf_range(.75,1.1),Basis(Vector3.UP,rng.randf()*3.))
+
 static func features(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 	var hw=s.w*.5
 	var hd=s.d*.5
@@ -591,6 +631,7 @@ static func features(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 			if s.top=="flat" and rng.randf()<.7:Props.solar_heater(b,Vector3(-hw*.3,top+.1,0.),0.)
 		"hut":
 			if rng.randf()<.6:b.rod(Vector3(hw*.5,top,-hd*.4),Vector3(hw*.5,top+1.9,-hd*.4),.1,Color("4a4d4c"),6)
+		"public" when s.kind=="bunker":mound(b,s,rng,top)
 		"public":
 			Sign.board(b,0.,4.05,hd+.06,s.label,1.5)
 			var pole=Vector3(-minf(hw-.6,6.5),0,hd+1.6)

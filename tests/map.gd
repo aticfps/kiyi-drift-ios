@@ -201,6 +201,16 @@ func survival(tree:SceneTree):
 	by.play(g,.5)
 	var free=g.kept_atlas.count
 	t.test(is_same(g.atlas(),s.atlas) and s.atlas.count>0 and s.atlas.count<60 and s.atlas.knows(s.here()),"a new survivor knows nothing but the place he woke at: %d squares"%s.atlas.count)
+	# Special places come onto the map once he has been close.
+	var mill=[]
+	for x in range(-4,4):for y in range(-4,4):mill.append_array(L.Landmark.of_square(Vector2i(x,y)))
+	s.atlas.come_upon(mill[0].p+Vector2(300.,0.))
+	var before=s.atlas.found.has(Vector2i(mill[0].p.round()))
+	s.atlas.come_upon(mill[0].p)
+	var other=load("res://drive/atlas.gd").new()
+	other.unpack(bytes_to_var(var_to_bytes(s.atlas.pack())))
+	t.test(not before and other.found.get(Vector2i(mill[0].p.round()))==L.Landmark.WORD[mill[0].kind] and s.atlas.count>0,"a special place is marked when he comes to it, and stays in the save")
+	s.atlas.found.clear()
 	# Sight.
 	var home=s.home
 	g.climate.jump(1.5)

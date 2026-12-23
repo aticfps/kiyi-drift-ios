@@ -17,6 +17,10 @@ const SHED:={"rag":12,"axe":8,"shovel":9,"knife":4,"cord":8,"lighter":5,"matches
 const CAR:={"rag":8,"knife":2,"cord":2,"bottle":7,"clean_water":3,"paper":6,"lighter":5,"blanket":4,"jacket":3,"cap":3,"soda":3,"biscuits":4,"bandage":4,"flashlight":4,"painkiller":2,"cologne":4,"gloves":2,"raincoat":2,"chocolate":2,"wrench":2,"crowbar":2,"bat":1,"jack":5,"patch":3,"oil":2,"canister":2,"scrap":3}
 # What a workshop for cars has on its shelves.
 const AUTO:={"crowbar":5,"tow_rope":4,"wrench":9,"jack":6,"hose":7,"canister":8,"pump":6,"patch":8,"oil":10,"antifreeze":6,"battery":5,"belt":6,"tyre":4,"lamp":5,"rag":6,"gloves":5,"wire":6,"bulb":3,"generator":3,"scrap":10,"hammer":5,"nail":4,"leather":1}
+# What an army left: more to wear and to eat than to shoot with.
+const ARMY:={"boots":8,"vest":7,"jacket":6,"cargo":6,"gloves":6,"flashlight":7,"bandage":9,"painkiller":5,"antibiotic":3,"beans":9,"clean_water":7,"biscuits":5,"radio":4,"battery":3,"cord":5,"wire":4,"blanket":6,"pack":2,"parka":3,"cartridges":4,"rounds":5,"shells":3,"rifle":1,"pistol":2,"scope":1,"gun_oil":4,"matches":5}
+const RATIONS:={"beans":14,"tuna":9,"clean_water":13,"biscuits":8,"salt":5,"chocolate":4,"vitamins":5,"candle":7,"matches":6,"blanket":5,"soap":4,"canister":3}
+const ARMED:=["barracks","hq","bunker"]
 const PLACE:={
 	"car":["Araba",3.2,0,2,0.,CAR],
 	"bin":["Çöp",2.2,0,2,0.,{"paper":10,"bottle":9,"rag":8,"tee":2,"apple":3,"bread":3}],
@@ -33,6 +37,24 @@ const PLACE:={
 	"school":["Okul",6.,1,4,.4,{"paper":12,"bag":9,"sweater":6,"biscuits":6,"cap":4,"bottle":7}],
 	"townhall":["Belediye",6.,1,3,.5,{"paper":12,"tea_bag":8,"lighter":6,"shirt":5,"cologne":5,"radio":5,"letter":5}],
 	"station_hall":["Gar",6.,1,5,.3,{"soda":9,"biscuits":8,"paper":10,"novel":6,"bag":8,"satchel":5,"jacket":5,"tea_bag":6,"clean_water":6,"cards":4,"flashlight":4,"letter":4}],
+	"hotel":["Otel",6.,2,5,.35,{"soap":9,"blanket":9,"cologne":8,"bag":7,"bottle":7,"shirt":6,"jacket":5,"soda":7,"biscuits":6,"tea_bag":7,"sneakers":4,"satchel":4,"harmonica":1,"painkiller":4,"cards":4}],
+	"otogar":["Otogar",6.,1,5,.3,{"bag":9,"satchel":7,"biscuits":8,"soda":9,"clean_water":7,"novel":5,"paper":8,"jacket":5,"blanket":4,"lighter":5,"tea_bag":6}],
+	"long_coach":["Otobüs",5.,1,4,.1,{"bag":9,"satchel":6,"clean_water":6,"biscuits":6,"soda":5,"jacket":6,"scarf":4,"novel":5,"painkiller":4,"cards":3,"blanket":5,"crowbar":2,"wrench":2}],
+	"booth":["Büfe",3.6,0,3,.15,{"soda":9,"biscuits":8,"chocolate":7,"clean_water":5,"paper":5,"lighter":4,"salt":4,"bat":1,"cards":2}],
+	"han":["Han odası",4.,0,3,.2,{"rag":7,"blanket":5,"pot":6,"salt":5,"cord":6,"drybean":4,"candle":7,"matches":4,"wool":2,"book":3}],
+	# The country's larger places: world/landmark.gd, world/outpost.gd.
+	"airport":["Havalimanı",7.,2,6,.3,{"bag":10,"satchel":8,"jacket":6,"soda":7,"chocolate":6,"biscuits":6,"cologne":6,"novel":5,"radio":3,"painkiller":4,"clean_water":6,"flashlight":4,"scarf":4,"letter":4}],
+	"plane":["Uçak",7.,2,5,.15,{"blanket":10,"bag":8,"clean_water":7,"biscuits":7,"bandage":6,"painkiller":4,"flashlight":5,"radio":4,"scrap":8,"wire":7,"satchel":5,"soda":5,"battery":3}],
+	"hangar":["Hangar",7.,2,5,.3,{"wrench":9,"scrap":10,"wire":8,"oil":8,"canister":7,"hose":5,"battery":6,"gloves":6,"crowbar":5,"hammer":5,"bulb":5,"generator":2,"flashlight":4}],
+	"control":["Kontrol kulesi",6.,1,4,.4,{"radio":12,"wire":8,"battery":6,"paper":7,"flashlight":6,"bulb":5,"tea_bag":4,"jacket":4,"scope":1}],
+	"luggage":["Bavullar",4.,1,3,0.,CLOTHES],
+	"copter":["Helikopter",6.,1,4,.1,{"radio":7,"wire":7,"scrap":8,"bandage":7,"flashlight":5,"rounds":4,"cord":6,"vest":4,"battery":4,"parka":3}],
+	"barracks":["Koğuş",7.,2,5,.4,ARMY],"hq":["Karargâh",7.,2,5,.5,ARMY],"bunker":["Sığınak",8.,3,6,.75,RATIONS],
+	"army_truck":["Askerî araç",5.,1,3,.1,ARMY],"army_box":["Sandık",5.,1,3,.35,ARMY],"army_tent":["Askerî çadır",5.,1,4,0.,{"bandage":14,"painkiller":9,"antibiotic":5,"blanket":10,"beans":7,"clean_water":7,"flashlight":5,"boots":4,"syrup":5,"calmer":4,"pot":3}],
+	"gatehouse":["Nöbetçi kulübesi",4.,0,3,.3,{"flashlight":8,"raincoat":7,"tea_bag":7,"radio":4,"rounds":3,"matches":6,"cap":5,"paper":6}],
+	"container":["Konteyner",7.,1,5,.6,{"beans":7,"tuna":6,"salt":6,"flour":5,"soda":6,"boots":5,"sneakers":5,"jacket":5,"blanket":5,"tyre":4,"wire":6,"nail":6,"hammer":3,"scrap":8,"cord":6,"generator":1,"soap":5,"clean_water":5,"battery":3}],
+	"ship":["Gemi",8.,2,6,.25,{"cord":10,"raincoat":8,"rubber":7,"tuna":7,"beans":6,"flashlight":6,"radio":5,"rod":5,"blanket":6,"knife":4,"wrench":5,"scrap":7,"salt":5,"clean_water":5,"canister":4}],
+	"mill_tower":["Yel değirmeni",5.,0,3,.15,{"flour":12,"wheat":9,"cord":6,"plank":7,"nail":5,"basket":3,"cloth_bag":5}],
 	# Trains: what travelled in them, and what kept them going.
 	"wagon":["Yük vagonu",6.,1,5,.35,{"beans":9,"tuna":6,"salt":5,"flour":5,"scrap":10,"nail":8,"wire":6,"cord":7,"blanket":5,"boots":4,"crowbar":4,"tyre":2,"clean_water":5,"shovel":4,"axe":2}],
 	"coach":["Yolcu vagonu",5.,1,4,.1,{"bag":8,"satchel":5,"novel":7,"cards":4,"bottle":8,"clean_water":4,"biscuits":6,"jacket":5,"scarf":4,"cap":4,"letter":5,"painkiller":4,"soda":5,"paper":7,"blanket":4}],
@@ -88,7 +110,9 @@ static func box(kind:String,room:String,building:String,p:Vector2,floor:int,toda
 	var picked=dice((p/7.).round()*7.,200+floor).randf()<.4
 	var out=[]
 	if r.randf()<minf(.92,b[2]+(.34 if picked else 0.)):return out
-	return draw(r,b[4] if not b[4].is_empty() else stock_of(room,building),r.randi_range(1,b[3]),today)
+	var stock=b[4] if not b[4].is_empty() else stock_of(room,building)
+	if building in ARMED and kind in ["locker","crates","shelf"]:stock=ARMY if room!="store" else RATIONS
+	return draw(r,stock,r.randi_range(1,b[3]),today)
 
 static func of(kind:String)->Array:
 	return PLACE.get(kind,HOUSE)

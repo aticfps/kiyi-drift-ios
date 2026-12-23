@@ -414,7 +414,7 @@ func snow(cm:float):
 
 # --- Going somewhere --------------------------------------------------------------------
 
-const PLACES:=[["field","TEST ALANI"],["camp","ORMAN KAMPI"],["village","KÖY"],["town","KASABA"],["big","İLÇE"],["city","ŞEHİR"],["road","YOL"],["bridge","KÖPRÜ"],["river","NEHİR"],["lake","GÖL"],["kıyı","SAHİL"],["orman","ORMAN"],["dağ","DAĞ"],["yayla","YAYLA"],["bataklık","BATAKLIK"],["bozkır","BOZKIR"],["ova","OVA"]]
+const PLACES:=[["field","TEST ALANI"],["camp","ORMAN KAMPI"],["village","KÖY"],["town","KASABA"],["big","İLÇE"],["city","ŞEHİR"],["road","YOL"],["bridge","KÖPRÜ"],["river","NEHİR"],["lake","GÖL"],["kıyı","SAHİL"],["orman","ORMAN"],["dağ","DAĞ"],["yayla","YAYLA"],["bataklık","BATAKLIK"],["bozkır","BOZKIR"],["ova","OVA"],["airport","HAVAALANI"],["port","LİMAN"],["base","ASKERÎ ÜS"],["bunker","SIĞINAK"],["mill","DEĞİRMEN"],["tower","SU KULESİ"],["pier","İSKELE"],["stadium","STADYUM"],["zoo","HAYVANAT BAHÇESİ"],["fair","LUNAPARK"]]
 
 # The nearest one that he is not at already; again and it is the next.
 func find_place(what:String)->Vector2:
@@ -426,6 +426,8 @@ func find_place(what:String)->Vector2:
 			all.sort_custom(func(a,b):return a.distance_squared_to(me)<b.distance_squared_to(me))
 			return all[0]
 		"village","town","big","city":return town(me,{"village":1,"town":2,"big":3,"city":4}[what])
+		"airport","port","base","bunker","mill","tower","pier":return landmark(me,what)
+		"stadium","zoo","fair":return grand(me,what)
 		"road":return L.road_spot(me)[0]
 		"bridge":return bridge(me)
 		"river":return L.find(me,45.,70,func(q):
@@ -453,6 +455,41 @@ static func town(me:Vector2,size:int)->Vector2:
 	return L.find(best.p,5.,60,func(q):
 		var road=absf(L.road_at(q)[0])
 		return road>3. and road<9. and L.dist(q)>4.)
+
+# The nearest place of a kind, at its gate.
+static func landmark(me:Vector2,kind:String)->Vector2:
+	var best={}
+	var wide=kind in ["airport","port","base"]
+	var side=L.CELL*L.CITY_GRID if wide else (L.CELL if kind in ["tower","pier"] else L.Landmark.WIDE)
+	var c=Vector2i((me/side).floor())
+	for ring in (5 if wide else 8):
+		for i in range(-ring,ring+1):
+			for j in range(-ring,ring+1):
+				if maxi(absi(i),absi(j))!=ring:continue
+				var at=c+Vector2i(i,j)
+				for s in (L.Landmark.of_city(at) if wide else (L.Landmark.of_town(at) if kind in ["tower","pier"] else L.Landmark.of_square(at))):
+					if s.kind!=kind or s.p.distance_to(me)<s.half.length()+30.:continue
+					if best.is_empty() or s.p.distance_to(me)<best.p.distance_to(me):best=s
+		if not best.is_empty() and ring>0:break
+	return best.p+Vector2(0.,best.half.y+4.).rotated(best.yaw) if not best.is_empty() else Vector2.INF
+
+static func grand(me:Vector2,use:String)->Vector2:
+	var c=Vector2i((me/L.CELL/L.CITY_GRID).floor())
+	var best=Vector2.INF
+	for ring in 6:
+		for i in range(-ring,ring+1):
+			for j in range(-ring,ring+1):
+				if maxi(absi(i),absi(j))!=ring:continue
+				var town=L.city_of((c.x+i)*L.CITY_GRID,(c.y+j)*L.CITY_GRID)
+				if town.is_empty():continue
+				var g=L.Cityplan.grand(town)
+				for q in g:
+					if not use in g[q]:continue
+					# On the street in the middle of its quarter.
+					var p=town.p+((Vector2(q)+Vector2(.5,.5))*L.Cityplan.PITCH+Vector2(5.,5.)).rotated(town.angle)
+					if p.distance_to(me)>300. and p.distance_to(me)<best.distance_to(me):best=p
+		if best!=Vector2.INF:break
+	return best
 
 static func bridge(me:Vector2)->Vector2:
 	var c=Vector2i((me/L.CELL).floor())

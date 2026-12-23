@@ -148,7 +148,7 @@ static func gate(n:Dictionary,goal:Vector2)->Array:
 		var turn=absf(angle_difference(g[0].angle(),way_))+.35*absf(angle_difference((-g[1]).angle(),way_))
 		if turn>=least or taken.any(func(q):return q.distance_to(at)<40.):continue
 		var dry=true
-		for k in range(-4,14):dry=dry and L.dist(n.p+(g[0]+g[1]*22.*k).rotated(n.angle))>=10.
+		for k in range(-4,14):dry=dry and L.wet(n.p+(g[0]+g[1]*22.*k).rotated(n.angle))>=10.
 		if dry:
 			least=turn
 			best=[at,-g[1].rotated(n.angle)]

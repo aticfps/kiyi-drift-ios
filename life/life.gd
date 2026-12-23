@@ -982,7 +982,13 @@ func find_offers()->Array:
 	out.append_array(cars.offers(p))
 	out.append_array(works.tree_offers(p))
 	var place=place_at_hand(p)
-	if not place.is_empty():
+	if not place.is_empty() and place[0]=="water":
+		# A water tower, a reservoir or a tanker: what is left in it has settled clean.
+		if game.felt_chill>game.climate.ice:out.append(offer("tell","MUSLUK","Buz tutmuş","Musluk donmuş, su gelmiyor"))
+		else:
+			out.append(offer("drink","İÇ","Temiz su","spring"))
+			if vessel() or Items.count(bag,"dirty_water")>0 or room_in_bucket():out.append(offer("fill","DOLDUR","Musluk","spring"))
+	elif not place.is_empty():
 		var kind=Loot.of(place[0])
 		var state=searched.get(key_of(place))
 		if state==null:

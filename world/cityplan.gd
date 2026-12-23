@@ -33,6 +33,32 @@ static func kind(town:Dictionary,x:int,y:int)->String:
 	if absf(angle_difference(side,0.))<.5:return "works"
 	return "estate" if ring<1. and absf(angle_difference(side,PI*.5))<.3 else "edge"
 
+# One of the few very large cities.
+static func metro(town:Dictionary)->bool:
+	return h(town,0,0,20)<.4
+
+# Quarters given over to something large, by their place: the uses of their four blocks. No
+# two cities have the same ones; a fair is rare even in the largest.
+static func grand(town:Dictionary)->Dictionary:
+	var big=metro(town)
+	var list=[]
+	if h(town,0,0,21)<(.95 if big else .2):list.append(["stadium","parking","park",""])
+	list.append(["otogar","","market","hotel"] if h(town,0,0,24)<.6 else ["","otogar","hotel",""])
+	if h(town,0,0,22)<(.5 if big else .1):list.append(["zoo","park","","parking"])
+	if h(town,0,0,23)<(.34 if big else .03):list.append(["fair","parking","park",""])
+	var corners=[Vector2i(1,1),Vector2i(-2,1),Vector2i(-2,-2),Vector2i(1,-2)]
+	var turn=int(h(town,0,0,26)*4.)
+	var out={}
+	for k in mini(4,list.size()):out[corners[(turn+k)%4]]=list[k]
+	return out
+
+const WORD:={"stadium":"Stadyum","fair":"Lunapark","zoo":"Hayvanat bahçesi","otogar":"Otogar"}
+# The large place at this point of a city, in its frame: [word, middle of its quarter] or [].
+static func grand_at(town:Dictionary,q:Vector2)->Array:
+	var c=Vector2i((q/PITCH).floor())
+	for use in grand(town).get(c,[]):if WORD.has(use):return [WORD[use],(Vector2(c)+Vector2(.5,.5))*PITCH]
+	return []
+
 # {"kind","ring","nx","nz","rect"}; empty outside the city.
 static func quarter(town:Dictionary,x:int,y:int)->Dictionary:
 	if x<-REACH-1 or x>REACH or y<-REACH-1 or y>REACH:return {}
@@ -40,6 +66,7 @@ static func quarter(town:Dictionary,x:int,y:int)->Dictionary:
 	if near.length()>RADIUS-40.:return {}
 	var k=kind(town,x,y)
 	var cut=CUT[k][int(h(town,x,y,3)*CUT[k].size())]
+	if grand(town).has(Vector2i(x,y)):cut=[2,2]
 	return {"kind":k,"ring":Vector2(x+.5,y+.5).length()*PITCH/RADIUS,"nx":cut[0],"nz":cut[1],"x":x,"y":y,"rect":Rect2(Vector2(x,y)*PITCH,Vector2.ONE*PITCH)}
 
 # Is the street between block (a,c) and the next one along x left out.

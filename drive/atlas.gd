@@ -14,6 +14,8 @@ const STEP:=8.
 
 # Sheet -> one bit for each square.
 var seen:={}
+# Special places he has come upon: middle, rounded -> word.
+var found:={}
 # Sheet -> houses on it, one number each (see note()).
 var houses:={}
 var pin:=Vector2.INF
@@ -26,6 +28,7 @@ var hidden:={}
 
 func clear():
 	seen={}
+	found={}
 	houses={}
 	pin=Vector2.INF
 	count=0
@@ -33,7 +36,7 @@ func clear():
 	hidden={}
 
 func pack()->Dictionary:
-	return {"seen":seen,"houses":houses,"pin":pin}
+	return {"seen":seen,"houses":houses,"pin":pin,"found":found}
 
 func unpack(from:Dictionary):
 	clear()
@@ -47,6 +50,7 @@ func unpack(from:Dictionary):
 				b>>=1
 	houses=from.get("houses",{})
 	pin=from.get("pin",Vector2.INF)
+	found=from.get("found",{})
 
 static func sheet_of(p:Vector2)->Vector2i:
 	return Vector2i(floori(p.x/SHEET),floori(p.y/SHEET))
@@ -103,6 +107,15 @@ func look(game):
 	var p=game.here()
 	reveal(p,sight(game))
 	note(game.scene,p)
+	come_upon(p)
+
+# An airfield, a camp, a harbour, a stadium: on the map once he has been close.
+func come_upon(p:Vector2):
+	for s in L.Landmark.near(Rect2(p,Vector2.ZERO).grow(24.)):found[Vector2i(s.p.round())]=L.Landmark.WORD[s.kind]
+	var town=L.nearest_node(p)
+	if town.is_empty() or town.size<4 or p.distance_to(town.p)>town.radius:return
+	var big=L.Cityplan.grand_at(town,(p-town.p).rotated(-town.angle))
+	if not big.is_empty():found[Vector2i((town.p+big[1].rotated(town.angle)).round())]=big[0]
 
 # Houses of the loaded chunks go on the map as soon as their square is seen.
 func note(scene,p:Vector2):

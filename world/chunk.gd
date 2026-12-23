@@ -19,6 +19,8 @@ const Relics=preload("res://world/relics.gd")
 const Wayside=preload("res://world/wayside.gd")
 const Trackside=preload("res://world/trackside.gd")
 const Yard=preload("res://world/yard.gd")
+const Landmark=preload("res://world/landmark.gd")
+const Outpost=preload("res://world/outpost.gd")
 const Parcels=preload("res://world/parcels.gd")
 const Station=preload("res://world/station.gd")
 const Cemetery=preload("res://world/cemetery.gd")
@@ -55,6 +57,9 @@ var occupied=[]
 var stacks=[]
 # Ground under buildings and laid-out plots of a city: [centre, yaw, half width, half depth].
 var footprints=[]
+# Ground of the places of world/landmark.gd, and the 4 m cells of it that are paved.
+var grounds=[]
+var paved={}
 # Lots with a plain house on them: point -> yaw. Their garden may be used up to the wall.
 var houses={}
 # Pieces planted on leftover paving: [point, kind].
@@ -90,6 +95,7 @@ func build(k:Vector2i)->Dictionary:
 	make_ground()
 	neighbourhood()
 	stations()
+	Outpost.along(self)
 	Roads.town_signs(self)
 	Relics.along(self)
 	Wayside.along(self)
@@ -413,6 +419,8 @@ func stations():
 func on_forecourt(p:Vector2)->bool:
 	for f in forecourts:
 		if p.distance_to(Vector2(f.x,f.y))<f.z:return true
+	for g in grounds:
+		if Landmark.outside(g,p)<1.:return true
 	return false
 
 # A crown over a sign, or between it and the camera, which looks from +Z and down.

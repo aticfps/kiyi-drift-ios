@@ -235,6 +235,7 @@ func marks()->Array:
 		for q in life.folk.known:out.append([q[0],q[1],q[2]])
 		if life.fell!=Vector2.INF:out.append(["bag",life.fell,"Çantan"])
 	elif game.walker.active:out.append(["car",game.walker.car_pos,"Araban"])
+	for k in game.atlas().found:out.append(["sight",Vector2(k),game.atlas().found[k]])
 	if atlas.pin!=Vector2.INF:out.append(["pin",atlas.pin,""])
 	return out
 
@@ -270,6 +271,9 @@ func sign_of(kind:String,c:Vector2,k:=1.):
 			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-5.5,6)*k,c+Vector2(-3.4,1.2)*k,c+Vector2(3.4,1.2)*k,c+Vector2(5.5,6)*k]),col)
 		"town":
 			for q in [Rect2(-6,-2,5,8),Rect2(0,-6,6,12)]:hud.draw_rect(Rect2(c+q.position*k,q.size*k),Color("fff1cf"))
+		"sight":
+			hud.draw_circle(c,5.*k,hud.INK,true,-1,true)
+			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(0,-4)*k,c+Vector2(3.4,0)*k,c+Vector2(0,4)*k,c+Vector2(-3.4,0)*k]),Color("ffd98a"))
 		"pin":
 			var tip=c
 			c-=Vector2(0,11)*k

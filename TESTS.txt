@@ -86,7 +86,7 @@ world  PASS no ice in summer
 world  PASS ice grows in winter, a thaw loosens the roofs, new snow covers them again
 world  PASS every pair of neighbouring cities has its motorway (11 for 8 cities)
 world  PASS no motorway is steeper than lorries can take (0.075)
-world  PASS their bends are wide (99 m at least)
+world  PASS their bends are wide (95 m at least)
 world  PASS they pass the villages by (94 m at least)
 world  PASS and stay away from where a survivor wakes (612 m)
 world  PASS a motorway found again is the same one
@@ -102,21 +102,21 @@ world  PASS motorways are told from other roads by their number
 world  PASS railways join the cities (8 of 11 lines found a way)
 world  PASS most cities have a station (11 of 12)
 world  PASS no line is steeper than an engine can take (0.050)
-world  PASS their bends are wider than those of a motorway (173 m at least)
-world  PASS every line ends in a station of its own (1186 m apart)
+world  PASS their bends are wider than those of a motorway (170 m at least)
+world  PASS every line ends in a station of its own (512 m apart)
 world  PASS a railway found again is the same one
 world  PASS rails and motorway cross on the level (0.00 m)
 world  PASS the track runs on an even bed all the way (0.10 m)
 world  PASS which is no asphalt
 world  PASS roads cross it without a cliff (14 crossings, 0.26 m a metre)
-world  PASS trains stand on the line, others have left the rails (25, 27)
+world  PASS trains stand on the line, others have left the rails (25, 26)
 world  PASS none blocks a crossing or lies in the water
 world  PASS engines, coaches and wagons of many kinds (6)
 world  PASS villages by the line have a halt
 world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 6, "seat": 8, "rolling": 6 })
 world  PASS every car of a train can be searched (6)
 world  PASS and is solid
-world  PASS no piece of railway takes long to build (74 ms)
+world  PASS no piece of railway takes long to build (92 ms)
 world  PASS there is something to find in: engine
 world  PASS there is something to find in: coach
 world  PASS there is something to find in: wagon
@@ -139,7 +139,7 @@ world  PASS camp beside the exit road
 world  PASS deterministic rural parcel (1, 2)
 world  PASS farm solids clear roads, water and tile edges wheat
 world  PASS wheat tracks stay driveable
-world  PASS deterministic rural parcel (-7, 3)
+world  PASS deterministic rural parcel (-7, 5)
 world  PASS farm solids clear roads, water and tile edges harvest
 world  PASS deterministic rural parcel (1, 5)
 world  PASS farm solids clear roads, water and tile edges orchard
@@ -158,6 +158,7 @@ world  PASS stable vehicle geometry and footprint truck
 world  PASS stable vehicle geometry and footprint tow
 world  PASS stable vehicle geometry and footprint fire
 world  PASS stable vehicle geometry and footprint city
+world  PASS stable vehicle geometry and footprint water
 world  PASS stable vehicle geometry and footprint police
 world  PASS stable vehicle geometry and footprint camper
 world  PASS stable vehicle geometry and footprint bike
@@ -232,6 +233,34 @@ world  PASS and it rises and falls with the revs
 world  PASS gears change with a clunk and the brakes rub
 world  PASS reverse gear sings, forward gears do not
 world  PASS the hand brake is heard once a pull
+places PASS the largest cities have a stadium, few others do (73 of 148 cities, 55 large)
+places PASS fairs are rare (26) and so are zoos (40 of 148)
+places PASS the largest cities are the ones with the most people
+places PASS a harbour lies on the open sea
+places PASS a harbour lies on the open sea
+places PASS an airfield belongs to a large city
+places PASS a harbour lies on the open sea
+places PASS an airfield belongs to a large city
+places PASS cities differ in what they have (7 kinds of city)
+places PASS every kind is found somewhere: { "base": 6, "depot": 4, "pier": 24, "port": 3, "airport": 2, "mill": 47, "tower": 28, "bunker": 26 }
+places PASS airfields, camps and quays are level (0.00 m)
+places PASS none of them lies on a road, in water or on another (0, 0, 0)
+places PASS one can walk to the end of a jetty and fish from it
+places PASS a ramp leads down to a shelter under the ground (1.8 m)
+places PASS the ramp can be walked (0.29)
+places PASS airport is the same every time
+places PASS base is the same every time
+places PASS port is the same every time
+places PASS depot is the same every time
+places PASS mill is the same every time
+places PASS bunker is the same every time
+places PASS tower is the same every time
+places PASS there is something to search: ["hangar", "car", "plane", "luggage", "control", "water", "tent", "gatehouse", "army_truck", "copter", "army_tent", "army_box", "container", "boat", "ship", "mill_tower"]
+places PASS their buildings can be entered: ["airport", "hq", "depot", "barracks", "police", "bunker"]
+places PASS no piece of them is too heavy to draw (64363 triangles at most)
+places PASS stadium, fair, zoo, coach station and caravanserai are laid out: ["tarmac", "bay", "coach", "arch", "queue", "stand", "pitch", "goal", "floodlight", "scores", "tent", "arcade", "court", "well", "jars", "wheel", "carousel", "bumpers", "swing", "tower", "dipper", "booth", "rail", "pen", "cage", "map"]
+places PASS they stand on dry ground and are solid (16)
+places PASS a piece of a stadium is light enough (3612 triangles)
 game   PASS minor bump uses single recorded panel impact
 game   PASS chatter suppressed
 game   PASS pole break with crunch and delayed glass
@@ -1082,7 +1111,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 1752 ms
+map    PASS a sheet of coast is drawn the same twice, 1373 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1100,8 +1129,9 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 80 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 49 squares
-map    PASS far from a tower, less at night: 260, 62, 28 m
+map    PASS a new survivor knows nothing but the place he woke at: 18 squares
+map    PASS a special place is marked when he comes to it, and stays in the save
+map    PASS far from a tower, less at night: 260, 37, 22 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1396,7 +1426,7 @@ arsenal PASS guns and body are kept in the save
 living PASS there is a bear, the biggest of them
 living PASS a bear is nobody's livestock
 living PASS every kind knows the dead: []
-living PASS bears are rare: 73 of 2914
+living PASS bears are rare: 73 of 2915
 living PASS deer run from one of the dead
 living PASS and get well away from it
 living PASS then they calm down: [["calm", 36, 2.3], ["calm", 41, 3.8], ["calm", 39, 0.7]]
@@ -1475,7 +1505,7 @@ creative PASS down to the last one
 creative PASS coupe comes ready to drive
 creative PASS pickup comes ready to drive
 creative PASS van comes ready to drive
-creative PASS or with parts missing: Akü yok
+creative PASS or with parts missing: Akü marşa yetmez
 creative PASS the one beside him
 creative PASS is mended and filled
 creative PASS he gets in
@@ -1497,7 +1527,7 @@ creative PASS Tavuk stands before him
 creative PASS Ayı stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 3 after him
+creative PASS until he shows himself: 2 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
@@ -1526,20 +1556,30 @@ creative PASS grass burns
 creative PASS field: KARABEL OVASI, 0 m, found in 0 ms
 creative PASS camp: KIZILKÖY ORMANI, 2153 m, found in 0 ms
 creative PASS village: AYISU, 1097 m, found in 0 ms
-creative PASS town: YEŞİLTEPE, 2204 m, found in 272 ms
-creative PASS big: ÇAMÖREN, 4303 m, found in 53 ms
-creative PASS city: YILDIZŞEHİR, 6948 m, found in 392 ms
+creative PASS town: YEŞİLTEPE, 2204 m, found in 17 ms
+creative PASS big: ÇAMÖREN, 4303 m, found in 0 ms
+creative PASS city: YILDIZŞEHİR, 6948 m, found in 4 ms
 creative PASS road: KARABEL ORMANI, 580 m, found in 0 ms
-creative PASS bridge: AYISU SAHİLİ, 705 m, found in 1 ms
+creative PASS bridge: AYISU SAHİLİ, 705 m, found in 0 ms
 creative PASS river: KARABEL, 270 m, found in 0 ms
-creative PASS lake: KARABEL SAHİLİ, 315 m, found in 1 ms
-creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 18 ms
+creative PASS lake: KARABEL SAHİLİ, 315 m, found in 0 ms
+creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 16 ms
 creative PASS orman: KARABEL, 210 m, found in 3 ms
-creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 15 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 91 ms
+creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 31 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 108 ms
 creative PASS bataklık: KARABEL BATAKLIĞI, 210 m, found in 2 ms
-creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 6 ms
-creative PASS ova: KARABEL OVASI, 210 m, found in 1 ms
+creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 7 ms
+creative PASS ova: KARABEL OVASI, 210 m, found in 0 ms
+creative PASS airport: ELMAPINAR OVASI, 9667 m, found in 2365 ms
+creative PASS port: YILDIZŞEHİR BOZKIRI, 5080 m, found in 0 ms
+creative PASS base: CEVİZYAKA BOZKIRI, 13113 m, found in 0 ms
+creative PASS bunker: GÖLYAYLA OVASI, 1497 m, found in 1 ms
+creative PASS mill: KARABEL OVASI, 284 m, found in 0 ms
+creative PASS tower: KARABEL OVASI, 395 m, found in 0 ms
+creative PASS pier: GÖLYAYLA SAHİLİ, 1018 m, found in 0 ms
+creative PASS stadium: YILDIZŞEHİR, 6189 m, found in 0 ms
+creative PASS zoo: YILDIZŞEHİR, 7704 m, found in 0 ms
+creative PASS fair: GÖLKENT, 19494 m, found in 0 ms
 creative PASS a pin on the map can be gone to
 creative PASS and he is there
 creative PASS a house is near

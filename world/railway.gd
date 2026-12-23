@@ -223,13 +223,13 @@ static func gate(n:Dictionary,goal:Vector2,used:Array)->Array:
 		var fit=true
 		var uneven=0.
 		var h=L.base_height(at+out*40.)
-		for i in range(0,5):fit=fit and L.dist(at+out*i*22.)>=12.
-		for i in range(5,13):if L.dist(at+out*i*22.)<12.:turn+=.12
+		for i in range(0,5):fit=fit and L.wet(at+out*i*22.)>=12.
+		for i in range(5,13):if L.wet(at+out*i*22.)<12.:turn+=.12
 		for x in [-14.,0.,14.]:
 			for y in [24.,40.,56.]:
 				var q=at+out*y+out.orthogonal()*x
 				uneven=maxf(uneven,absf(L.base_height(q)-h))
-				fit=fit and uneven<5. and L.dist(q)>8.
+				fit=fit and uneven<5. and L.wet(q)>8.
 		turn+=uneven*.2
 		for q in lanes:
 			if Geometry2D.get_closest_point_to_segment(q,at,at+out*330.).distance_to(q)<95.:fit=false

@@ -5,6 +5,7 @@ extends RefCounted
 const L=preload("res://world/land.gd")
 const Batch=preload("res://world/batch.gd")
 const Chunk=preload("res://world/chunk.gd")
+const Landmark=preload("res://world/landmark.gd")
 const Meadow=preload("res://world/meadow.gd")
 const LOAD:=150.
 const KEEP:=215.
@@ -43,6 +44,9 @@ var lock=Mutex.new()
 var tasks=[]
 var center:=Vector2.ZERO
 var built_count:=0
+# The look ahead for the surroundings of cities: where it was last done, and its task.
+var scouted:=Vector2.INF
+var scout:=-1
 var gen_usec:=0
 
 func build(parent:Node3D):
@@ -79,6 +83,7 @@ func wanted(p:Vector2,radius:float)->Array:
 # (start, restart), the rest go to worker threads.
 func update(p:Vector2,now:=0.):
 	center=p
+	look_ahead(p)
 	unload_behind(p,now>0.)
 	if now>0. or scanned.distance_squared_to(p)>9.:
 		scanned=p
@@ -95,6 +100,16 @@ func update(p:Vector2,now:=0.):
 			pending[k]=true
 			tasks.append(WorkerThreadPool.add_task(work.bind(k),false,"chunk"))
 	if Engine.get_process_frames()!=collected_frame:collect()
+
+func look_ahead(p:Vector2):
+	if scout>=0:
+		if not WorkerThreadPool.is_task_completed(scout):return
+		WorkerThreadPool.wait_for_task_completion(scout)
+		scout=-1
+	if scouted.distance_squared_to(p)<40000.:return
+	scouted=p
+	var due=Landmark.due(p)
+	if not due.is_empty():scout=WorkerThreadPool.add_task(func():for m in due:Landmark.of_city(m),false,"scout")
 
 # Chunks just out of range leave one per call; after a jump everything far goes at once.
 func unload_behind(p:Vector2,all:bool):
@@ -372,5 +387,7 @@ func clear():
 
 func shutdown():
 	drop_stock()
+	if scout>=0:WorkerThreadPool.wait_for_task_completion(scout)
+	scout=-1
 	for t in tasks:WorkerThreadPool.wait_for_task_completion(t)
 	tasks.clear()

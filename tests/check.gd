@@ -4,6 +4,7 @@ extends SceneTree
 const Handling=preload("res://drive/handling.gd")
 const L=preload("res://world/land.gd")
 const Chunk=preload("res://world/chunk.gd")
+const Identity=preload("res://world/identity.gd")
 const Meadow=preload("res://world/meadow.gd")
 const Roads=preload("res://world/roads.gd")
 const Climate=preload("res://world/climate.gd")
@@ -80,7 +81,7 @@ func start_on(sim,pts:PackedVector2Array,at:=2):
 
 # --- Run ------------------------------------------------------------------------------
 
-# PART=world, game, sky, life, wild, undead, farm, craft, map, person, folk, events, garage, arsenal, living, creative or breakage runs one part, so that
+# PART=world, places, game, sky, life, wild, undead, farm, craft, map, person, folk, events, garage, arsenal, living, creative or breakage runs one part, so that
 # they can run at the same time; several with commas between them run one after the other,
 # as all of them do on the build machine.
 func run():
@@ -97,6 +98,7 @@ func run():
 	load("res://life/ties.gd").share=0.
 	var parts=part.split(",",false)
 	if part=="" or "world" in parts:world_part()
+	if part=="" or "places" in parts:landmark_tests()
 	if part=="" or "game" in parts:await game_part(true,false)
 	if part=="" or "sky" in parts:await game_part(false,true)
 	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage"]:
@@ -179,6 +181,142 @@ func wildwood_tests():
 
 # Snow on the roofs: by pitch and sun, banks clear of the doors, ice that comes and goes.
 # Motorways: where they run, how they lie, and that one can still drive on them.
+# The large and rare places: world/sights.gd in the cities, world/landmark.gd outside them.
+func landmark_tests():
+	var K=load("res://world/landmark.gd")
+	var P=L.Cityplan
+	var City=load("res://world/city.gd")
+	var sets={}
+	var cities=[]
+	var count={}
+	var fairs=0
+	var small=0
+	for x in range(-12,12):
+		for y in range(-12,12):
+			var town=L.city_of(x*7,y*7)
+			if town.is_empty():continue
+			var g=P.grand(town)
+			var uses=[]
+			for q in g:
+				uses.append_array(g[q])
+				test(P.quarter(town,q.x,q.y).nx==2,"a large place has a block of its own") if P.quarter(town,q.x,q.y).nx!=2 else null
+			if "stadium" in uses and not P.metro(town):small+=1
+			if "fair" in uses:fairs+=1
+			for u in ["stadium","fair","zoo","otogar"]:if u in uses:count[u]=count.get(u,0)+1
+			cities.append(town)
+	var metros=cities.filter(func(t):return P.metro(t))
+	test(count.stadium>=metros.size()*.8 and small<(cities.size()-metros.size())*.35,"the largest cities have a stadium, few others do (%d of %d cities, %d large)"%[count.stadium,cities.size(),metros.size()])
+	test(fairs>0 and fairs<cities.size()*.3 and count.zoo<cities.size()*.5,"fairs are rare (%d) and so are zoos (%d of %d)"%[fairs,count.zoo,cities.size()])
+	test(metros.all(func(t):return Identity.of(t).population>=46000) and cities.all(func(t):return P.metro(t) or Identity.of(t).population<46000),"the largest cities are the ones with the most people")
+	# What stands around the cities near the start.
+	var all=[]
+	for x in range(-2,3):
+		for y in range(-2,3):
+			var town=L.city_of(x*7,y*7)
+			if town.is_empty():continue
+			var here=K.of_city(Vector2i(x,y))
+			all.append_array(here)
+			var key=here.map(func(s):return s.kind)
+			for q in P.grand(town):for u in P.grand(town)[q]:if u in ["stadium","fair","zoo"]:key.append(u)
+			key.append(P.h(town,0,0,25)<.55)
+			sets[str(key)]=true
+			for s in here:
+				if s.kind=="airport":test(P.metro(town),"an airfield belongs to a large city")
+				if s.kind=="port":test(L.salty(s.p+Vector2(0,-s.half.y-20.).rotated(s.yaw)) and L.dist(s.p+Vector2(0,-s.half.y-20.).rotated(s.yaw))<-4.,"a harbour lies on the open sea")
+	test(sets.size()>=6,"cities differ in what they have (%d kinds of city)"%sets.size())
+	for x in range(-8,9):
+		for y in range(-8,9):
+			all.append_array(K.of_square(Vector2i(x,y)))
+			all.append_array(K.of_town(Vector2i(x,y)))
+	var kinds={}
+	for s in all:kinds[s.kind]=kinds.get(s.kind,0)+1
+	test(["airport","base","port","depot","pier","mill","tower","bunker"].all(func(k):return kinds.has(k)),"every kind is found somewhere: %s"%str(kinds))
+	var rough=0.
+	var roads=0
+	var overlap=0
+	var wet=0
+	for s in all:
+		if s.kind in ["pier","tower"]:continue
+		for i in 9:
+			for j in 5:
+				var p=s.p+Vector2(lerpf(-1.,1.,i/8.)*(s.half.x-5.),lerpf(-1.,1.,j/4.)*(s.half.y-5.)).rotated(s.yaw)
+				if absf(L.road_at(p)[0])<5.:roads+=1
+				if L.dist(p)<.5:wet+=1
+				if s.kind in ["airport","base","port"]:rough=maxf(rough,absf(L.y(p)-s.h))
+		for o in all:if not is_same(o,s) and o.kind in ["airport","base","port","depot"] and o.box.intersects(s.box) and o.p.distance_to(s.p)<(o.half.length()+s.half.length())*.7:overlap+=1
+	test(rough<.35,"airfields, camps and quays are level (%.2f m)"%rough)
+	test(roads==0 and wet==0 and overlap==0,"none of them lies on a road, in water or on another (%d, %d, %d)"%[roads,wet,overlap])
+	var pier=all.filter(func(s):return s.kind=="pier")[0]
+	var end=pier.p+Vector2(0,-pier.half.y+1.).rotated(pier.yaw)
+	test(L.drive_dist(end)>0. and L.dist(end)<=1.5 and L.wet(end)<-3. and absf(L.y(end)-1.05)<.1,"one can walk to the end of a jetty and fish from it")
+	var bunker=all.filter(func(s):return s.kind=="bunker")[0]
+	var deep=L.y(bunker.p+Vector2(0,-6.).rotated(bunker.yaw))
+	var door=L.y(bunker.p+Vector2(0,.6).rotated(bunker.yaw))
+	var gate=L.y(bunker.p+Vector2(0,19.).rotated(bunker.yaw))
+	test(gate-deep>1.6 and absf(door-deep)<.25,"a ramp leads down to a shelter under the ground (%.1f m)"%(gate-deep))
+	var worst=0.
+	for k in 36:worst=maxf(worst,absf(L.y(bunker.p+Vector2(0,17.5-k*.5).rotated(bunker.yaw))-L.y(bunker.p+Vector2(0,17.-k*.5).rotated(bunker.yaw)))*2.)
+	test(worst<.62,"the ramp can be walked (%.2f)"%worst)
+	# Build them: how heavy, how full, how solid.
+	var heavy=0
+	var slow=0.
+	var loot={}
+	var plans={}
+	for kind in ["airport","base","port","depot","mill","bunker","tower"]:
+		var s=all.filter(func(o):return o.kind==kind)[0]
+		var from=Vector2i(((s.p-Vector2.ONE*(s.half.length()+14.))/64.).floor())
+		var to=Vector2i(((s.p+Vector2.ONE*(s.half.length()+14.))/64.).floor())
+		if kind=="airport":
+			from=Vector2i(((s.p-Vector2(120.,120.))/64.).floor())
+			to=Vector2i(((s.p+Vector2(120.,120.))/64.).floor())
+		for x in range(from.x,to.x+1):
+			for y in range(from.y,to.y+1):
+				var c=Chunk.new()
+				var t=Time.get_ticks_usec()
+				c.build(Vector2i(x,y))
+				slow=maxf(slow,(Time.get_ticks_usec()-t)/1000.)
+				heavy=maxi(heavy,c.shadow.verts.size()/3)
+				for q in c.places:loot[q[0]]=loot.get(q[0],0)+1
+				for q in c.props:if q.kind=="house":plans[q.plan]=true
+				var again=Chunk.new()
+				if x==from.x and y==from.y:
+					again.build(Vector2i(x,y))
+					test(again.shadow.verts==c.shadow.verts,"%s is the same every time"%kind)
+	test(["plane","hangar","control","army_truck","army_tent","army_box","container","ship","water","mill_tower","copter"].all(func(k):return loot.has(k)),"there is something to search: %s"%str(loot.keys()))
+	test(["airport","barracks","hq","depot","bunker"].all(func(k):return plans.has(k)),"their buildings can be entered: %s"%str(plans.keys()))
+	test(heavy<90000,"no piece of them is too heavy to draw (%d triangles at most)"%heavy)
+	print("Landmarks: slowest chunk ",snappedf(slow,.1)," ms, heaviest ",heavy," triangles")
+	# Inside a city.
+	var seen={}
+	heavy=0
+	for town in cities.slice(0,cities.size()):
+		if absf(town.p.x)>27000. or absf(town.p.y)>27000.:continue
+		for q in P.grand(town):
+			for o in City.pieces(town,q.x,q.y):if o.k=="sight":seen[o.kind]=seen.get(o.kind,0)+1
+			if seen.size()>24:break
+		for o in City.pieces(town,-1,-1):if o.k=="sight":seen[o.kind]=seen.get(o.kind,0)+1
+	test(["stand","pitch","goal","wheel","carousel","dipper","pen","cage","coach","bay","arcade","well"].all(func(k):return seen.has(k)),"stadium, fair, zoo, coach station and caravanserai are laid out: %s"%str(seen.keys()))
+	for town in metros:
+		if absf(town.p.x)>27000. or absf(town.p.y)>27000.:continue
+		var walls=0
+		var dry=true
+		for q in P.grand(town):
+			if not P.grand(town)[q][0] in ["stadium","zoo","fair"]:continue
+			var at=town.p+((Vector2(q)+Vector2(.25,.25))*P.PITCH).rotated(town.angle)
+			dry=dry and L.dist(at)>4.
+			var c=Chunk.new()
+			c.build(Vector2i((at/64.).floor()))
+			heavy=maxi(heavy,c.shadow.verts.size()/3)
+			walls+=c.solids.size()
+		test(dry and walls>12,"they stand on dry ground and are solid (%d)"%walls)
+		break
+	test(heavy<90000,"a piece of a stadium is light enough (%d triangles)"%heavy)
+	for id in ["ARMY","RATIONS"]:
+		var Loot=load("res://life/loot.gd")
+		for k in Loot.get_script_constant_map()[id]:if not load("res://life/items.gd").DEF.has(k):test(false,"loot %s exists"%k)
+	for k in load("res://life/loot.gd").PLACE:
+		for id in load("res://life/loot.gd").PLACE[k][5]:if not load("res://life/items.gd").DEF.has(id):test(false,"%s in %s exists"%[id,k])
+
 func railway_tests():
 	var M=load("res://world/motorway.gd")
 	var R=load("res://world/railway.gd")
@@ -2527,7 +2665,7 @@ func aftermath_tests():
 
 func rural_tests():
 	var c=Chunk.new()
-	for k in [Vector2i(1,2),Vector2i(-7,3),Vector2i(1,5),Vector2i(-9,5)]:
+	for k in [Vector2i(1,2),Vector2i(-7,5),Vector2i(1,5),Vector2i(-9,5)]:
 		c=Chunk.new()
 		c.key=k
 		c.origin=Vector2(k)*Chunk.SIZE
