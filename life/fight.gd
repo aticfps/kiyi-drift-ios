@@ -20,6 +20,7 @@ const HAND:={
 	"stone_hammer":{"word":"TAŞ ÇEKİÇ","harm":.42,"reach":1.25,"secs":.8,"breath":.085,"push":.16,"wide":0.,"dull":3,"move":"hew","sound":"thud"},
 	"sickle":{"word":"ORAK","harm":.45,"reach":1.25,"secs":.65,"breath":.06,"push":.05,"wide":.3,"dull":3,"move":"slash","sound":"thud"},
 	"iron_knife":{"word":"DÖVME BIÇAK","harm":.34,"reach":1.15,"secs":.55,"breath":.05,"push":.04,"wide":0.,"dull":2,"move":"slash","sound":"thud"},
+	"bayonet":{"word":"SÜNGÜ","harm":.44,"reach":1.25,"secs":.55,"breath":.05,"push":.05,"wide":0.,"dull":2,"move":"slash","sound":"thud"},
 	"shovel":{"word":"KÜREK","harm":.5,"reach":1.75,"secs":1.05,"breath":.11,"push":.38,"wide":.5,"dull":5,"move":"hew","sound":"thud"},
 	"knife":{"word":"BIÇAK","harm":.36,"reach":1.15,"secs":.55,"breath":.05,"push":.04,"wide":0.,"dull":2,"move":"slash","sound":"thud"},
 	"stone_knife":{"word":"TAŞ BIÇAK","harm":.28,"reach":1.15,"secs":.55,"breath":.05,"push":.04,"wide":0.,"dull":2,"move":"slash","sound":"thud"}}
@@ -31,13 +32,16 @@ const GUN:={
 	"revolver":{"word":"TOPLU","harm":.84,"shots":1,"spread":.044,"far":26.,"loud":470.,"holds":6,"ammo":"rounds","fill":4.2,"sound":"report_a","pitch":.82,"rest":.6,"soot":.009,"sure":true},
 	"shotgun":{"word":"TÜFEK","harm":.42,"shots":7,"spread":.075,"far":22.,"loud":560.,"holds":2,"ammo":"shells","fill":2.8,"sound":"report_b","rest":.75,"soot":.013},
 	"sawn":{"word":"KISA TÜFEK","harm":.42,"shots":7,"spread":.17,"far":11.,"loud":600.,"holds":2,"ammo":"shells","fill":2.6,"sound":"report_b","pitch":.9,"rest":.6,"soot":.015},
+	# burst: how many leave it at one pull.
+	"carbine":{"word":"PİYADE TÜFEĞİ","harm":.98,"shots":1,"spread":.02,"far":38.,"loud":660.,"holds":20,"ammo":"mil_rounds","fill":2.9,"sound":"report_c","pitch":1.18,"rest":.34,"soot":.008,"pierce":.45},
+	"smg":{"word":"MAKİNELİ","harm":.56,"shots":1,"spread":.05,"far":24.,"loud":520.,"holds":25,"ammo":"rounds","fill":2.7,"sound":"report_a","pitch":1.1,"rest":.5,"soot":.005,"burst":3},
 	"rifle":{"word":"MAVZER","harm":1.7,"shots":1,"spread":.013,"far":42.,"loud":720.,"holds":5,"ammo":"cartridges","fill":3.6,"sound":"report_c","rest":1.35,"soot":.012,"bolt":true,"pierce":.6}}
 # What goes on which gun.
-const FIT:={"scope":["rifle"],"silencer":["rifle","pistol"],"choke":["shotgun"],"gunlamp":["rifle","shotgun","sawn","pistol","revolver"],"strap":["rifle","shotgun"]}
-const EMPTY:={"rounds":"Tabanca mermin yok","shells":"Av fişeğin yok","cartridges":"Tüfek mermin yok"}
+const FIT:={"scope":["rifle","carbine"],"silencer":["rifle","pistol","carbine","smg"],"choke":["shotgun"],"gunlamp":["rifle","carbine","smg","shotgun","sawn","pistol","revolver"],"strap":["rifle","carbine","shotgun"]}
+const EMPTY:={"rounds":"Tabanca mermin yok","shells":"Av fişeğin yok","cartridges":"Tüfek mermin yok","mil_rounds":"Piyade mermin yok"}
 # How much of a bite each cut of clothing stops, and where it covers.
 const COVER:={"jacket":.42,"parka":.55,"rain":.2,"vest":.36,"sweater":.18,"shirt":.07,"tee":.03,"jeans":.24,"cargo":.24,"thermal":.12,"shorts":.03,"boots":.16,"rubber":.12,"sneakers":.03}
-const WORN:={"arm_l":["top","coat","hands"],"arm_r":["top","coat","hands"],"chest":["top","coat"],"head":["hat","neck"],"leg_l":["legs","feet"],"leg_r":["legs","feet"]}
+const WORN:={"arm_l":["top","coat","hands"],"arm_r":["top","coat","hands"],"chest":["top","coat"],"head":["hat","face","neck"],"leg_l":["legs","feet"],"leg_r":["legs","feet"]}
 const PUSH_REACH:=1.35
 
 var life
@@ -52,6 +56,8 @@ var filling:=0.
 var flash:=0.
 # Seconds until the bolt is worked after a shot.
 var bolt:=0.
+# An explosion seen for a moment: [where, how bright].
+var boom=[]
 var glass:=0.
 var seat=null
 var killed:=0
@@ -67,6 +73,7 @@ func clear():
 	filling=0.
 	flash=0.
 	bolt=0.
+	boom=[]
 	ahead=0.
 	glass=0.
 	seat=null
@@ -77,7 +84,7 @@ static func hand(id:String)->bool:
 
 # Everything that can be taken in hand, best first.
 func arms()->Array:
-	return ["bow","spear","sling","rifle","shotgun","sawn","revolver","pistol","molotov"].filter(func(id):return life.has(id))+HAND.keys().filter(func(id):return life.has(id))
+	return ["bow","spear","sling","carbine","smg","rifle","shotgun","sawn","revolver","pistol","molotov","grenade"].filter(func(id):return life.has(id))+HAND.keys().filter(func(id):return life.has(id))
 
 # --- Blows ------------------------------------------------------------------------------
 
@@ -284,7 +291,7 @@ var ahead:=0.
 func look_ahead(dt:float)->Vector2:
 	var on=life.hunt.aiming and GUN.has(life.hunt.arm) and life.find(life.hunt.arm).get("fit",{}).has("scope")
 	ahead=move_toward(ahead,12.5 if on else 0.,dt*26.)
-	return life.hunt.way*ahead
+	return life.hunt.way*ahead+life.kit.lead(dt)
 
 func fire(way:Vector2,steady:float):
 	var id=life.hunt.arm
@@ -308,7 +315,8 @@ func fire(way:Vector2,steady:float):
 		game.fx.play_sound("click",.5)
 		life.say("Silah tutukluk yaptı! Bir daha bas, aç" if gun.get("dirt",0.)<.7 else "Kir içinde, tutukluk yaptı! Bir daha bas, aç",4.)
 		return
-	gun.load-=1
+	var many=mini(g.get("burst",1),gun.load)
+	gun.load-=many
 	gun.dirt=snappedf(minf(1.,gun.get("dirt",0.)+g.soot*(1.6 if life.body.wetness()>.4 else 1.)),.001)
 	var quiet=gun.get("fit",{}).has("silencer")
 	if quiet:
@@ -316,20 +324,22 @@ func fire(way:Vector2,steady:float):
 		if gun.fit.silencer<=0:
 			gun.fit.erase("silencer")
 			life.say("Susturucu dağıldı",5.)
-	life.hunt.dull(id,1)
+	life.hunt.dull(id,many)
 	rest=g.rest
 	flash=1. if not quiet else .3
 	var p=life.here()
 	life.sound(p,g.loud)
-	if quiet:game.fx.play_sound("report_soft",.8,g.get("pitch",1.))
-	else:game.fx.play_sound(g.sound,.95,g.get("pitch",1.))
+	for k in many:
+		if k>0:game.fx.layer("report_soft" if quiet else g.sound,.8,g.get("pitch",1.)*(1.+.02*k),.085*k)
+		elif quiet:game.fx.play_sound("report_soft",.8,g.get("pitch",1.))
+		else:game.fx.play_sound(g.sound,.95,g.get("pitch",1.))
 	if g.has("bolt"):bolt=.42
 	game.walker.motion.act("shoot",.3)
 	var spread=life.person.k("aim")*(g.spread+.07*(1.-steady)+.05*(1.-life.body.grip())+.05*life.body.shiver+.06*life.mind.panic+(.05 if game.walker.going>.5 else 0.)+(.04 if life.mind.in_the_dark() else 0.))
 	var base=life.dice.randfn(0.,spread*(1. if g.shots==1 else .5))
 	var kinds={}
-	for k in g.shots:
-		var aim=way.rotated(base+(0. if g.shots==1 else life.dice.randfn(0.,g.spread)))
+	for k in g.shots*many:
+		var aim=way.rotated(base+(0. if g.shots*many==1 else life.dice.randfn(0.,g.spread)))
 		trace(p,aim,g,kinds)
 	if gun.get("load",0)<=0 and rounds(id)>0:fill(id)
 
@@ -436,7 +446,7 @@ func covered(place:String)->float:
 		var w=life.body.worn.get(slot)
 		if w==null:continue
 		var k=Items.DEF[w.id].get("guard",COVER.get(Items.DEF[w.id].cut,.12))*Items.whole(w)
-		if Items.DEF[w.id].cut=="vest" and place!="chest":k=0.
+		if Items.DEF[w.id].cut in ["vest","plate"] and place!="chest":k=0.
 		open*=1.-(k if slot in ["top","coat","legs","feet"] or Items.DEF[w.id].has("guard") else .14*Items.whole(w))
 	return 1.-open
 
@@ -495,6 +505,9 @@ func on_car(_z:Dictionary):
 func step(dt:float):
 	rest=maxf(0.,rest-dt)
 	flash=maxf(0.,flash-dt*9.)
+	if not boom.is_empty():
+		boom[1]-=dt*2.6
+		if boom[1]<=0.:boom=[]
 	if bolt>0.:
 		bolt-=dt
 		if bolt<=0.:game.fx.play_sound("bolt",.42)

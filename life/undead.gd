@@ -565,7 +565,7 @@ func sees(z:Dictionary,p:Vector2,d:float)->bool:
 	if life.power.lamp_near(p,7.):far=maxf(far,22.)
 	if life.low:far*=.46*(1.-.35*life.skills.share("sneak"))*(.8 if game.walker.going<.15 else 1.)
 	else:far*=.62 if game.walker.going<1.1 and not life.driving() else 1.
-	far*=1.-.35*life.canopy
+	far*=(1.-.35*life.canopy)*life.kit.camouflage()
 	# A head on the water, and one that has its own in a carcass.
 	if life.swimming:far*=.6
 	if z.clip=="feed":far*=.6
@@ -1431,7 +1431,7 @@ func indoors():
 	for f in house.storeys:
 		if not here.has(f):
 			var r=Loot.dice(house.s.p,700+f)
-			var odds=1.15 if house.s.kind in ["barracks","hq"] else TENANTS.get(house.ways[0].k if not house.ways.is_empty() else "home",.4)*(1. if f==0 else .75)
+			var odds=1.15 if house.s.kind in ["barracks","hq","vault"] else TENANTS.get(house.ways[0].k if not house.ways.is_empty() else "home",.4)*(1. if f==0 else .75)
 			var n=0
 			while n<5 and r.randf()<odds*(1. if n==0 else .5):n+=1
 			here[f]=roundi(n*many*life.person.k("dead"))

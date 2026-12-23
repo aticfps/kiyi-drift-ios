@@ -117,7 +117,7 @@ func find_rows(what:String,k:int)->Array:
 		return steps.reduce(func(a,b):return a+b,[])
 	for slot in Items.SLOTS:
 		var w=life.body.worn.get(slot)
-		if w!=null and k<2:out.append({"item":w,"text":Items.label(w,life.time),"worn":true,"uses":[["ÇIKAR","off",slot]]+screen.mending(w)})
+		if w!=null and k<2:out.append({"item":w,"text":Items.label(w,life.time),"worn":true,"uses":[["ÇIKAR","off",slot]]+life.kit.uses(w)+screen.mending(w)})
 	for i in life.bag:
 		if k==0 or pouch(i)==POUCHES[k]:out.append({"item":i,"text":Items.label(i,life.time),"uses":screen.uses(i)})
 	return out
@@ -139,9 +139,9 @@ func lock_sign(c:Vector2,k:float,col:Color):
 static func pouch(i:Dictionary)->String:
 	var d=Items.DEF[i.id]
 	if d.has("slot") or i.id=="blanket":return "GİYSİ"
-	if i.id in ["bandage","rag","cologne","antibiotic","vitamins","painkiller","syrup","charcoal","poultice","wort_oil","splint","soap","calmer","yarrow","wort","thyme","willow_bark"] or d.has("cure"):return "SAĞLIK"
+	if i.id in ["bandage","rag","cologne","antibiotic","vitamins","painkiller","syrup","charcoal","poultice","wort_oil","splint","soap","medkit","calmer","yarrow","wort","thyme","willow_bark"] or d.has("cure"):return "SAĞLIK"
 	if i.id in ["raw_jug","solder"]:return "MALZEME"
-	if i.id in ["magazine","dynamo","lure","sensor","solar"] or i.id.begins_with("dead_"):return "ALET"
+	if i.id in ["magazine","dynamo","lure","sensor","solar","filter","batteries","binoculars","field_radio","mil_rounds","grenade"] or i.id.begins_with("dead_"):return "ALET"
 	if d.has("kcal") or d.has("litres") or d.has("holds") or d.has("empties") or i.id in ["tea_bag","linden","salt","flour","wheat","drybean"]:return "YİYECEK"
 	if d.has("tool") or i.id in ["bow","arrow","fletched","spear","rod","snare","basket","rounds","shells","cartridges","gun_oil","scope","silencer","choke","gunlamp","strap","torch","flashlight","lighter","matches","radio","pot","bucket","book","novel","harmonica","cards","letter","jack","pump","patch","sling","iron_arrow","alarm","candle","oil_lamp","whetstone","snowshoes","clay_pot"]:return "ALET"
 	return "MALZEME"

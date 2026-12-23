@@ -159,7 +159,8 @@ func thing(id:String,n:=1)->Dictionary:
 	if Fight.GUN.has(id):out.load=Fight.GUN[id].holds
 	match id:
 		"generator":out.merge({"wear":1.,"petrol":5.})
-		"radio":out.charge=1.
+		"radio","field_radio","nvg","heatgog":out.charge=1.
+		"gasmask":out.filter=1.
 		"battery":out.merge({"health":1.,"charge":1.})
 		"tyre":out.merge({"wear":1.,"air":1.})
 		"belt","tow_rope":out.wear=1.
@@ -178,7 +179,7 @@ const PARTS:=["battery","tyre","belt","oil","antifreeze","canister","tow_rope","
 func shelf(id:String,item:Dictionary)->String:
 	if id in PARTS:return "ARAÇ"
 	if id in ["letter","book","magazine","seeds","novel","paper"]:return "KİTAP"
-	if Fight.HAND.has(id) or Fight.GUN.has(id) or id in ["bow","arrow","fletched","spear","sling","molotov","rounds","shells","cartridges","gun_oil"] or Fight.FIT.has(id):return "SİLAH"
+	if Fight.HAND.has(id) or Fight.GUN.has(id) or id in ["bow","arrow","fletched","spear","sling","molotov","grenade","mil_rounds","rounds","shells","cartridges","gun_oil"] or Fight.FIT.has(id):return "SİLAH"
 	return game.hud.life_screen.cards.pouch(item)
 
 func stock()->Array:
@@ -417,7 +418,7 @@ func snow(cm:float):
 
 # --- Going somewhere --------------------------------------------------------------------
 
-const PLACES:=[["field","TEST ALANI"],["camp","ORMAN KAMPI"],["village","KÖY"],["town","KASABA"],["big","İLÇE"],["city","ŞEHİR"],["road","YOL"],["bridge","KÖPRÜ"],["river","NEHİR"],["lake","GÖL"],["kıyı","SAHİL"],["orman","ORMAN"],["dağ","DAĞ"],["yayla","YAYLA"],["bataklık","BATAKLIK"],["bozkır","BOZKIR"],["ova","OVA"],["airport","HAVAALANI"],["port","LİMAN"],["base","ASKERÎ ÜS"],["bunker","SIĞINAK"],["mill","DEĞİRMEN"],["tower","SU KULESİ"],["pier","İSKELE"],["stadium","STADYUM"],["zoo","HAYVANAT BAHÇESİ"],["fair","LUNAPARK"]]
+const PLACES:=[["field","TEST ALANI"],["camp","ORMAN KAMPI"],["village","KÖY"],["town","KASABA"],["big","İLÇE"],["city","ŞEHİR"],["road","YOL"],["bridge","KÖPRÜ"],["river","NEHİR"],["lake","GÖL"],["kıyı","SAHİL"],["orman","ORMAN"],["dağ","DAĞ"],["yayla","YAYLA"],["bataklık","BATAKLIK"],["bozkır","BOZKIR"],["ova","OVA"],["airport","HAVAALANI"],["port","LİMAN"],["base","ASKERÎ ÜS"],["bunker","SIĞINAK"],["vault","YERALTI ÜSSÜ"],["mill","DEĞİRMEN"],["tower","SU KULESİ"],["pier","İSKELE"],["stadium","STADYUM"],["zoo","HAYVANAT BAHÇESİ"],["fair","LUNAPARK"]]
 
 # The nearest one that he is not at already; again and it is the next.
 func find_place(what:String)->Vector2:
@@ -429,7 +430,7 @@ func find_place(what:String)->Vector2:
 			all.sort_custom(func(a,b):return a.distance_squared_to(me)<b.distance_squared_to(me))
 			return all[0]
 		"village","town","big","city":return town(me,{"village":1,"town":2,"big":3,"city":4}[what])
-		"airport","port","base","bunker","mill","tower","pier":return landmark(me,what)
+		"airport","port","base","bunker","vault","mill","tower","pier":return landmark(me,what)
 		"stadium","zoo","fair":return grand(me,what)
 		"road":return L.road_spot(me)[0]
 		"bridge":return bridge(me)

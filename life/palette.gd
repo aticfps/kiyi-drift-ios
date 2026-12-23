@@ -105,7 +105,7 @@ func things()->Array:
 		var acts=[["1 TANE AL","give",[item,1]]]
 		if Creative.heaps(item):acts.append_array([["10 TANE AL","give",[item,10]],["50 TANE AL","give",[item,50]]])
 		if d.has("slot"):acts.append(["GİY","wear",item])
-		elif Fight.HAND.has(item.id) or Fight.GUN.has(item.id) or item.id in ["bow","spear","sling","molotov"]:acts.append(["ELE AL","hold",item])
+		elif Fight.HAND.has(item.id) or Fight.GUN.has(item.id) or item.id in ["bow","spear","sling","molotov","grenade"]:acts.append(["ELE AL","hold",item])
 		out.append({"name":item.get("name",d.name),"item":item,"note":words(item),"acts":acts})
 	return out
 

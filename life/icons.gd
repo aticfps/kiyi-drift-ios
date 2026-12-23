@@ -47,6 +47,16 @@ static func gun(hud,id:String,c:Vector2):
 		"sawn":
 			line(hud,c,v(-1,1),v(8,-7),STEEL,4.4)
 			line(hud,c,v(-8,8),v(-1,1),Color("7d5432"),5.)
+		"carbine":
+			line(hud,c,v(2,-2),v(12,-11),STEEL.darkened(.3),2.4)
+			line(hud,c,v(-11,10),v(3,-3),Color("3d4540"),4.6)
+			line(hud,c,v(-1,2),v(4,8),Color("23282a"),3.4)
+			line(hud,c,v(-6,5),v(-4,10),Color("3d4540"),2.6)
+		"smg":
+			line(hud,c,v(-6,1),v(9,-7),Color("3d4540"),4.6)
+			line(hud,c,v(1,-1),v(4,8),Color("23282a"),3.4)
+			line(hud,c,v(-5,2),v(-4,9),Color("3d4540"),3.)
+			line(hud,c,v(-6,1),v(-11,6),STEEL.darkened(.3),2.)
 		"rifle":
 			line(hud,c,v(-1,1),v(12,-11),STEEL,2.)
 			line(hud,c,v(-11,10),v(5,-5),Color("7d5432"),4.4)
@@ -55,6 +65,74 @@ static func gun(hud,id:String,c:Vector2):
 # True when it knew the thing.
 static func draw(hud,i:Dictionary,c:Vector2)->bool:
 	match i.id:
+		"helmet":
+			var col=Color(i.get("tint","56603f"))
+			hud.pen.arc(c+v(0,2),7.,PI,TAU,16,col,5.,true)
+			poly(hud,c,[v(-10,2),v(10,2),v(10,5),v(-10,5)],col.darkened(.25))
+			line(hud,c,v(-6,5),v(-3,10),HIDE,1.6)
+			line(hud,c,v(6,5),v(3,10),HIDE,1.6)
+		"gasmask":
+			dot(hud,c,v(0,-1),8.4,Color("464d49"))
+			for s in [-1,1]:dot(hud,c,v(3.8*s,-3),2.9,Color("8fb6b9"))
+			dot(hud,c,v(0,6),4.2,Color("2a2e2c"))
+			dot(hud,c,v(0,6),1.8,STEEL)
+		"nvg":
+			line(hud,c,v(-10,-4),v(10,-4),Color("5c5038"),3.)
+			for s in [-1,1]:
+				line(hud,c,v(4.4*s,-4),v(4.4*s,7),Color("59624f"),6.4)
+				dot(hud,c,v(4.4*s,8),3.,Color("7fe08f"))
+		"heatgog":
+			line(hud,c,v(-10,-4),v(10,-4),Color("5c5038"),3.)
+			poly(hud,c,[v(-8,-7),v(8,-7),v(8,5),v(-8,5)],Color("4a5157"))
+			dot(hud,c,v(0,-1),4.4,Color("e8743a"))
+			dot(hud,c,v(0,-1),2.2,Color("ffd87a"))
+		"plate_vest":
+			var col=Color(i.get("tint","545c40")).lightened(.08)
+			poly(hud,c,[v(-7,-10),v(-3,-10),v(-2,-6),v(2,-6),v(3,-10),v(7,-10),v(9,-3),v(8,10),v(-8,10),v(-9,-3)],col)
+			for x in [-5.6,-1.4,2.8]:poly(hud,c,[v(x,1),v(x+3,1),v(x+3,7),v(x,7)],col.darkened(.35))
+		"filter":
+			poly(hud,c,[v(-7,-6),v(7,-6),v(7,7),v(-7,7)],Color("59624f"))
+			for x in [-4,0,4]:line(hud,c,v(x,-4),v(x,5),Color("2a2e2c"),1.6)
+			line(hud,c,v(-4,-9),v(4,-9),STEEL,3.)
+		"batteries":
+			for x in [-5.5,0,5.5]:
+				line(hud,c,v(x,-5),v(x,8),Color("2f3a44"),4.6)
+				line(hud,c,v(x,-7),v(x,-3),Color("c9903c"),4.6)
+				line(hud,c,v(x,-9),v(x,-8),STEEL,2.)
+		"binoculars":
+			for s in [-1,1]:
+				line(hud,c,v(3*s,-7),v(5.4*s,5),Color("4b564d"),6.)
+				dot(hud,c,v(5.6*s,6.4),4.,Color("2c322e"))
+				dot(hud,c,v(5.6*s,6.4),2.2,Color("8fb6d0"))
+			line(hud,c,v(-3,-2),v(3,-2),STEEL,2.)
+		"field_radio":
+			poly(hud,c,[v(-8,-5),v(8,-5),v(8,10),v(-8,10)],Color("59624a"))
+			line(hud,c,v(6,-5),v(6,-13),STEEL,1.6)
+			dot(hud,c,v(-3,3),4.,Color("23282a"))
+			for y in [0,4]:dot(hud,c,v(4.6,y),1.6,STRAW)
+		"medkit":
+			poly(hud,c,[v(-10,-5),v(10,-5),v(10,9),v(-10,9)],Color("59624a"))
+			line(hud,c,v(-3,-7),v(3,-7),Color("59624a"),2.4)
+			dot(hud,c,v(0,2),5.4,Color("efe8d8"))
+			line(hud,c,v(-3.4,2),v(3.4,2),Color("c0392f"),2.4)
+			line(hud,c,v(0,-1.4),v(0,5.4),Color("c0392f"),2.4)
+		"ration":
+			poly(hud,c,[v(-8,-9),v(8,-9),v(9,9),v(-9,9)],Color("7a704e"))
+			line(hud,c,v(-8,-6),v(8,-6),Color("5c5338"),1.4)
+			poly(hud,c,[v(-5,-2),v(5,-2),v(5,4),v(-5,4)],Color("d8cfae"))
+		"mil_rounds":
+			for x in [-5,0,5]:
+				line(hud,c,v(x,9),v(x,-3),Color("c9a03c"),3.6)
+				line(hud,c,v(x,-3),v(x,-8),Color("a8683c"),2.4)
+		"grenade":
+			dot(hud,c,v(0,3),6.6,Color("4d5a38"))
+			line(hud,c,v(0,-3),v(0,-7),STEEL,3.4)
+			line(hud,c,v(0,-7),v(7,-1),STEEL,2.)
+			hud.pen.arc(c+v(-4,-8),2.6,0,TAU,12,STRAW,1.4,true)
+		"bayonet":
+			line(hud,c,v(-8,9),v(-3,3),Color("2c312f"),4.4)
+			line(hud,c,v(-6,1),v(-1,6),STEEL.darkened(.3),2.4)
+			line(hud,c,v(-3,3),v(9,-9),STEEL,3.)
 		"scope":
 			line(hud,c,v(-9,6),v(8,-6),STEEL.darkened(.45),6.)
 			dot(hud,c,v(9,-7),4.6,STEEL.darkened(.3))

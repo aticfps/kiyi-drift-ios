@@ -245,7 +245,7 @@ func listen(radio:Dictionary):
 	if radio.get("charge",0.)<.04:
 		life.say("Telsizin pili bitmiş. Çalışan bir jeneratörde dolar",6.)
 		return
-	radio.charge=snappedf(radio.charge-.04,.01)
+	radio.charge=snappedf(radio.charge-(.013 if radio.id=="field_radio" else .04),.001)
 	game.fx.play_sound("radio",.4)
 	life.mind.tuned()
 	life.sound(life.here(),14.)
@@ -374,7 +374,7 @@ func hours(h:float):
 		if life.time>=state.next:
 			state.next+=SEASON
 			drop_crate()
-			if life.has("radio"):life.say("Telsiz: 'Sandığı kıyıya bıraktık, kendine iyi bak'",8.)
+			if (life.has("radio") or life.has("field_radio")):life.say("Telsiz: 'Sandığı kıyıya bıraktık, kendine iyi bak'",8.)
 
 func drop_crate():
 	var r=RandomNumberGenerator.new()
@@ -413,7 +413,7 @@ func tick(dt:float):
 	if look>0.:return
 	look=.5
 	var p=life.here()
-	if task<0 and chosen.is_empty() and not state.has("relay") and life.has("radio"):seek()
+	if task<0 and chosen.is_empty() and not state.has("relay") and (life.has("radio") or life.has("field_radio")):seek()
 	if state.step==VOICE and not state.has("bag") and p.distance_to(state.spot)<60. and not life.house.inside:lay_bag()
 	if state.has("relay") and (state.step>=NOTE or state.get("fixed",false)):
 		var d=p.distance_to(state.relay)

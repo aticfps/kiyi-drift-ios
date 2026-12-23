@@ -11,7 +11,7 @@ extends RefCounted
 # item may carry "size" (times the weight of one, for fish and small game) and "name".
 # dries, fired: days until clay may go into the kiln, and what it is afterwards. leaves: what
 # is left of it when eaten. prot, vit: grams of protein, per cent of a day's vitamins. cure: a medicine and its hours. steel: can be sharpened. guard:
-# teeth it keeps out. A garment may carry "hole" 0..1, a full bottle the "case" it is in.
+# teeth it keeps out. plate: share of a bullet it stops. camo: hides him a little. A garment may carry "hole" 0..1, a full bottle the "case" it is in.
 const DEF:={
 	"tee":{"name":"Tişört","kg":.2,"slot":"top","cut":"tee","col":"b8483c","clo":.14},
 	"shirt":{"name":"Gömlek","kg":.3,"slot":"top","cut":"shirt","col":"8a6a4a","clo":.24},
@@ -192,7 +192,7 @@ const DEF:={
 	"rounds":{"name":"Tabanca mermisi","kg":.012},
 	"cartridges":{"name":"Tüfek mermisi","kg":.026},
 	"gun_oil":{"name":"Silah yağı","kg":.12,"uses":8},
-	"scope":{"name":"Dürbün","kg":.45,"own":1},
+	"scope":{"name":"Nişan dürbünü","kg":.45,"own":1},
 	"silencer":{"name":"Susturucu","kg":.35,"uses":60},
 	"choke":{"name":"Namlu daraltıcı","kg":.1,"own":1},
 	"gunlamp":{"name":"Silah feneri","kg":.3,"own":1},
@@ -280,8 +280,29 @@ const DEF:={
 	"wort_oil":{"name":"Kantaron yağı","kg":.2,"uses":5},
 	"splint":{"name":"Atel","kg":.9},
 	"soap":{"name":"Sabun","kg":.25,"uses":8},
+	# --- What the army left: life/kit.gd ---
+	"helmet":{"name":"Çelik başlık","kg":1.4,"slot":"hat","cut":"helmet","col":"56603f","clo":.04,"rain":.5,"guard":.78,"plate":.5,"camo":1},
+	"gasmask":{"name":"Gaz maskesi","kg":.7,"slot":"face","cut":"mask","col":"2c312f","clo":.04,"wind":.2},
+	"nvg":{"name":"Gece görüş gözlüğü","kg":.6,"slot":"face","cut":"nvg","col":"3a4238","clo":0.},
+	"heatgog":{"name":"Termal gözlük","kg":.9,"slot":"face","cut":"heat","col":"33383c","clo":0.},
+	"plate_vest":{"name":"Balistik yelek","kg":7.8,"slot":"coat","cut":"plate","col":"545c40","clo":.24,"wind":.35,"rain":.1,"guard":.72,"plate":.68,"camo":1},
+	"camo_top":{"name":"Kamuflaj gömlek","kg":.5,"slot":"top","cut":"shirt","col":"5d6644","clo":.3,"wind":.2,"guard":.12,"camo":1},
+	"camo_legs":{"name":"Kamuflaj pantolon","kg":.8,"slot":"legs","cut":"cargo","col":"565f3f","clo":.33,"wind":.3,"guard":.28,"camo":1},
+	"combat_boots":{"name":"Askerî bot","kg":1.6,"slot":"feet","cut":"boots","col":"2b2723","clo":.15,"rain":.85,"guard":.34},
+	"army_pack":{"name":"Askerî sırt çantası","kg":2.6,"slot":"back","cut":"pack","col":"4e573a","room":28.},
+	"filter":{"name":"Maske filtresi","kg":.25},
+	"batteries":{"name":"Pil takımı","kg":.12},
+	"binoculars":{"name":"El dürbünü","kg":.8,"own":1},
+	"field_radio":{"name":"Askerî telsiz","kg":1.7,"own":1},
+	"medkit":{"name":"Askerî ilk yardım çantası","kg":.9,"uses":4},
+	"ration":{"name":"Kumanya","kg":.62,"kcal":1250,"litres":-.05,"piece":.5,"prot":42,"vit":40},
+	"carbine":{"name":"Piyade tüfeği","kg":3.6,"uses":1500,"tool":"gun"},
+	"smg":{"name":"Makineli tabanca","kg":2.7,"uses":1200,"tool":"gun"},
+	"mil_rounds":{"name":"Piyade mermisi","kg":.012},
+	"grenade":{"name":"El bombası","kg":.42},
+	"bayonet":{"name":"Süngü","kg":.35,"uses":650,"tool":"knife","power":2.2,"steel":1},
 }
-const SLOTS:=["hat","neck","top","coat","legs","feet","hands","back"]
+const SLOTS:=["hat","face","neck","top","coat","legs","feet","hands","back"]
 # Pockets, without any bag.
 const POCKETS:=6.
 
@@ -312,6 +333,7 @@ static func label(item:Dictionary,today:=0.)->String:
 	if item.has("fuel"):text+="  %d dk"%roundi(item.fuel*60.)
 	if item.has("full"):text+="  %.1f L"%item.full
 	if item.has("vol"):text+="  %.1f L"%item.vol
+	if item.has("filter"):text+="  filtre %%%d"%ceili(item.filter*100.)
 	if item.has("charge"):text+="  %%%d"%roundi(item.charge*100.)
 	if item.id=="bucket":text+="  boş" if item.get("water",0.)<.2 else "  %.0f L"%item.water
 	if item.has("wear"):text+="  %%%d"%roundi(item.wear*100.)

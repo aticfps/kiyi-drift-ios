@@ -26,11 +26,12 @@ const SIZE:={
 	"shoes":Vector3(.9,.32,.95),"coats":Vector3(.8,.26,1.8),"shelf":Vector3(1.4,.45,2.),"crates":Vector3(.95,.8,1.1),"cabinet":Vector3(.9,.45,1.4),
 	"till":Vector3(1.7,.62,1.02),"cooler":Vector3(1.2,.7,2.),"rack":Vector3(1.9,.5,1.75),"bench":Vector3(1.9,.7,.95),"tyres":Vector3(.72,.72,.95),"drum":Vector3(.6,.6,.9),
 	"machine":Vector3(1.6,1.1,1.5),"hay":Vector3(1.5,1.,1.1),"trough":Vector3(1.7,.6,.6),"drugs":Vector3(1.,.42,1.9),"locker":Vector3(1.2,.5,1.9),"board":Vector3(2.4,.08,2.),
-	"pew":Vector3(1.1,1.15,.76),"chair3":Vector3(1.7,.6,.85),"oven":Vector3(1.8,1.2,2.),"barber":Vector3(.75,1.1,1.25),"table":Vector3(1.,1.,.75),"radiator":Vector3(1.,.16,.62)}
+	"pew":Vector3(1.1,1.15,.76),"chair3":Vector3(1.7,.6,.85),"oven":Vector3(1.8,1.2,2.),"barber":Vector3(.75,1.1,1.25),"table":Vector3(1.,1.,.75),"radiator":Vector3(1.,.16,.62),
+	"bunk":Vector3(.95,2.,1.75),"console":Vector3(1.8,.75,1.5),"maptable":Vector3(1.8,1.1,.92),"genset":Vector3(2.1,1.05,1.5),"cistern":Vector3(1.25,1.25,2.1),"gunrack":Vector3(1.4,.45,1.8),"ammo":Vector3(1.1,.7,.9),"suits":Vector3(1.2,.42,1.9)}
 # What stands on the floor without being in the way.
 const SOFT:=["board","radiator"]
 # In the middle of a room, not against a wall.
-const FREE:=["table","rack","pew","machine"]
+const FREE:=["table","rack","pew","machine","maptable"]
 
 const KEEP:={
 	"living":["sofa","tv","armchair","books","sideboard","table","radiator"],
@@ -54,7 +55,11 @@ const KEEP:={
 	"exam":["cot","desk","cabinet","basin"],"ward":["cot","cot","cot","night","night","cabinet"],"drugs":["drugs","drugs","drugs","desk"],
 	"armory":["locker","crates","locker","crates","shelf"],"radio":["desk","cabinet","shelf","desk"],
 	"waiting":["chair3","chair3","chair3","table","cooler","chair3"],"cell":["cot","wc"],"lockers":["locker","locker","locker","chair3"],"dorm":["cot","cot","cot","locker"],
-	"reading":["books","books","books","table","books","books","table","books","chair3"]}
+	"reading":["books","books","books","table","books","books","table","books","chair3"],
+	"command":["console","console","maptable","board","cabinet"],"quarters":["bunk","bunk","bunk","locker","locker"],"arsenal":["gunrack","gunrack","ammo","ammo","locker"],
+	"medbay":["cot","cot","drugs","basin"],"decon":["shower","shower","suits","suits"],"plant":["genset","bench","drum","drum","cabinet"],"tanks":["cistern","cistern","crates"]}
+# Under the ground: no windows, no daylight.
+const BURIED:=["bunker","vault"]
 
 const PUBLIC:={
 	"school":[["class","class","class","office","class","class"],["canteen","wc","class","class","office","class"]],
@@ -67,6 +72,8 @@ const PUBLIC:={
 	"barracks":[["dorm","dorm","dorm","dorm"],["armory","lockers","wc","canteen"]],
 	"hq":[["office","radio","office","office"],["archive","wc","armory","dorm"]],
 	"bunker":[["dorm","canteen","radio","dorm"],["armory","store","wc","store"]],
+	# The last two: the lower floor, where one comes in.
+	"vault":[["command","radio","arsenal","quarters","office","quarters"],["canteen","medbay","quarters","wc","archive","store"],["decon","lockers","store","garage","store","decon"],["plant","tanks","store","wc","store","plant"]],
 	"airport":[["office","canteen","office","office"],["office","archive","store","office"],["waiting","waiting","waiting","canteen"],["office","store","wc","waiting"]],
 	"court":[["office","waiting","office","archive"],["office","wc","office","cell"]],
 	"university":[["class","class","reading","class","office"],["canteen","wc","class","office","archive"]],
@@ -262,7 +269,7 @@ static func windows(s:Dictionary,p:Dictionary)->Array:
 	var out=[]
 	var hw=s.w*.5-OUTER
 	var hd=s.d*.5-OUTER
-	if s.kind=="bunker":return out
+	if s.kind in BURIED:return out
 	var ways=outs(s) if p.f==0 else []
 	for k in p.rooms.size():
 		var q=p.rooms[k]

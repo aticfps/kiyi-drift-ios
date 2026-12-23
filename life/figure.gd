@@ -181,6 +181,7 @@ func dress(outfit:Dictionary):
 	torso(outfit)
 	arms(outfit)
 	legs(outfit)
+	if outfit.get("face")!=null:face_gear(outfit.face)
 	if outfit.get("neck")!=null:
 		var c=outfit.neck.col
 		tube([[Vector3(0,1.455,.005),.098,.095,CHEST,CHEST,1.],[Vector3(0,1.5,.0),.104,.1,CHEST,HEAD,.7],[Vector3(0,1.555,-.002),.09,.09,CHEST,HEAD,.4]],c,CLOTH,9)
@@ -228,6 +229,40 @@ func hold(what:String):
 		"candle","oil_lamp":
 			if what=="candle":tube([[c+Vector3(0,0,.05),.016,.016,FORE_R,FORE_R,1.],[c+Vector3(0,0,-.18),.015,.015,FORE_R,FORE_R,1.]],Color("ece0bd"),GEAR,6,Vector3.RIGHT,Vector3.UP)
 			else:tube([[c+Vector3(0,0,-.03),.04,.04,FORE_R,FORE_R,1.],[c+Vector3(0,0,-.1),.065,.065,FORE_R,FORE_R,1.],[c+Vector3(0,0,-.16),.03,.03,FORE_R,FORE_R,1.]],Color("a85f3c"),GEAR,8,Vector3.RIGHT,Vector3.UP)
+		"grenade","grenade_up":
+			tube([[c+Vector3(0,.05,0),.024,.024,FORE_R,FORE_R,1.],[c+Vector3(0,.01,0),.037,.037,FORE_R,FORE_R,1.],[c+Vector3(0,-.035,0),.034,.034,FORE_R,FORE_R,1.],[c+Vector3(0,-.06,0),.016,.016,FORE_R,FORE_R,1.]],Color("4d5a38"),GEAR,8)
+			box(c+Vector3(.02,-.03,-.02),Vector3(.014,.08,.02),Color("9aa4aa"),GEAR,FORE_R)
+		"carbine","carbine_up","smg","smg_up":
+			var up=what.ends_with("_up")
+			var short=what.begins_with("smg")
+			var a=c+(Vector3(0,.3,-.06) if up else Vector3(0,.18,-.2))
+			var b=c+(Vector3(0,-.74,.04) if up else Vector3(-.02,-.62,.32))
+			var way=(b-a).normalized()
+			# Across the barrel, away from the eye: where magazine and grip hang.
+			var down=(Vector3(0,.05,1.) if up else Vector3(0,-1.,-.55)).normalized()
+			down=(down-way*down.dot(way)).normalized()
+			var on=func(k:float)->Vector3:return a.lerp(b,k)
+			var tip=on.call(.74 if short else 1.02)
+			var black=Color("2f3633")
+			var grey=Color("454e49")
+			tube([[on.call(.02),.02,.05,FORE_R,FORE_R,1.],[on.call(.2 if short else .24),.016,.026,FORE_R,FORE_R,1.]],black,GEAR,6)
+			tube([[on.call(.22),.024,.036,FORE_R,FORE_R,1.],[on.call(.5),.024,.034,FORE_R,FORE_R,1.]],grey,GEAR,6)
+			tube([[on.call(.5),.023,.026,FORE_R,FORE_R,1.],[on.call(.64 if short else .76),.021,.022,FORE_R,FORE_R,1.]],black,GEAR,7)
+			tube([[on.call(.6),.01,.01,FORE_R,FORE_R,1.],[tip,.011,.011,FORE_R,FORE_R,1.]],Color("59636b"),GEAR,6)
+			tube([[on.call(.3)+down*.02,.014,.018,FORE_R,FORE_R,1.],[on.call(.26)+down*.13,.013,.017,FORE_R,FORE_R,1.]],black,GEAR,5)
+			tube([[on.call(.44)+down*.02,.013,.024,FORE_R,FORE_R,1.],[on.call(.5)+down*(.2 if not short else .17),.012,.022,FORE_R,FORE_R,1.]],Color("23282a"),GEAR,5)
+			box(on.call(.72 if not short else .6)-down*.034,Vector3(.01,.03,.03),black,GEAR,FORE_R)
+			var over=-down*.045
+			if fit.has("scope"):
+				tube([[on.call(.28)+over*1.4,.022,.022,FORE_R,FORE_R,1.],[on.call(.5)+over*1.4,.026,.026,FORE_R,FORE_R,1.]],black,GEAR,8)
+				tube([[on.call(.501)+over*1.4,.021,.021,FORE_R,FORE_R,1.],[on.call(.506)+over*1.4,.02,.02,FORE_R,FORE_R,1.]],Color("7fc4d8"),GEAR,8)
+			if fit.has("silencer"):tube([[tip.lerp(a,.03),.021,.021,FORE_R,FORE_R,1.],[tip+way*.17,.021,.021,FORE_R,FORE_R,1.]],Color("23282c"),GEAR,7)
+			if fit.has("gunlamp"):lamp_on(on.call(.6)-over,on.call(.7)-over)
+			if fit.has("strap"):
+				for k in 5:
+					var p=on.call(.1+.13*k)+down*.18*sin(k*PI/5.)
+					var q=on.call(.1+.13*(k+1))+down*.18*sin((k+1)*PI/5.)
+					tube([[p,.004,.014,FORE_R,FORE_R,1.],[q,.004,.014,FORE_R,FORE_R,1.]],Color("5a3a26"),GEAR,4)
 		"molotov","molotov_up":
 			tube([[c+Vector3(0,.07,0),.042,.042,FORE_R,FORE_R,1.],[c+Vector3(0,-.11,0),.045,.045,FORE_R,FORE_R,1.],[c+Vector3(0,-.17,0),.018,.018,FORE_R,FORE_R,1.],[c+Vector3(0,-.22,0),.017,.017,FORE_R,FORE_R,1.]],Color("7fa08a"),GEAR,7)
 			box(c+Vector3(0,-.26,0),Vector3(.045,.08,.045),Color("ffb347"),GEAR,FORE_R)
@@ -314,8 +349,9 @@ func hold(what:String):
 					var to=on.call(.1+.15*(k+1))+low*sin((k+1)*PI/5.)
 					tube([[from,.004,.014,FORE_R,FORE_R,1.],[to,.004,.014,FORE_R,FORE_R,1.]],Color("5a3a26"),GEAR,4)
 					from=to
-		"stone_knife","knife","iron_knife":
-			if what=="iron_knife":what="knife"
+		"stone_knife","knife","iron_knife","bayonet":
+			if what=="bayonet":box(c+Vector3(0,-.06,-.01),Vector3(.014,.016,.085),Color("3a3f3c"),GEAR,FORE_R)
+			if what in ["iron_knife","bayonet"]:what="knife"
 			box(c+Vector3(0,.0,-.01),Vector3(.026,.1,.03),Color("6b4c33"),GEAR,FORE_R)
 			tube([[c+Vector3(0,-.18,-.01),.003,.004,FORE_R,FORE_R,1.],[c+Vector3(0,-.12,-.01),.006,.02,FORE_R,FORE_R,1.],[c+Vector3(0,-.05,-.01),.007,.022,FORE_R,FORE_R,1.]],Color("4b555d") if what=="stone_knife" else Color("aab4b9"),GEAR,6)
 		"stone":
@@ -394,12 +430,56 @@ func head(hat,coat):
 			"straw":
 				tube([[Vector3(0,1.722,.0),.2,.215,HEAD,HEAD,1.],[Vector3(0,1.738,.0),.196,.21,HEAD,HEAD,1.],[Vector3(0,1.748,.004),.09,.115,HEAD,HEAD,1.],[Vector3(0,1.81,.006),.078,.1,HEAD,HEAD,1.],[Vector3(0,1.83,.006),.03,.04,HEAD,HEAD,1.]],h,CLOTH,14)
 				tube([[Vector3(0,1.752,.004),.092,.117,HEAD,HEAD,1.],[Vector3(0,1.77,.004),.089,.113,HEAD,HEAD,1.]],h.darkened(.4),CLOTH,12)
+			"helmet":
+				tube([[Vector3(0,1.705,.012),.104,.128,HEAD,HEAD,1.],[Vector3(0,1.722,.012),.102,.126,HEAD,HEAD,1.],[Vector3(0,1.775,.01),.095,.117,HEAD,HEAD,1.],[Vector3(0,1.815,.01),.07,.088,HEAD,HEAD,1.],[Vector3(0,1.836,.01),.026,.034,HEAD,HEAD,1.]],h,GEAR,14)
+				tube([[Vector3(0,1.7,.012),.107,.131,HEAD,HEAD,1.],[Vector3(0,1.712,.012),.105,.129,HEAD,HEAD,1.]],h.darkened(.35),GEAR,14)
+				for s in [-1.,1.]:
+					box(Vector3(.092*s,1.69,.02),Vector3(.02,.05,.07),h.darkened(.12),GEAR,HEAD)
+					box(Vector3(.066*s,1.62,-.012),Vector3(.008,.13,.016),Color("2b2723"),GEAR,HEAD,Basis(Vector3.BACK,.22*s))
+				for q in [Vector3(-.05,1.79,-.062),Vector3(.056,1.775,-.05),Vector3(.01,1.76,-.1),Vector3(-.075,1.75,.05),Vector3(.07,1.785,.05)]:box(q,Vector3(.045,.028,.04),h.darkened(.28),GEAR,HEAD)
 			"fur":
 				tube([[Vector3(0,1.64,.018),.092,.1,HEAD,HEAD,1.],[Vector3(0,1.7,.014),.1,.112,HEAD,HEAD,1.],[Vector3(0,1.75,.006),.098,.124,HEAD,HEAD,1.],[Vector3(0,1.8,.006),.08,.1,HEAD,HEAD,1.],[Vector3(0,1.83,.006),.04,.05,HEAD,HEAD,1.]],h,CLOTH,12)
 				tube([[Vector3(0,1.728,-.112),.07,.028,HEAD,HEAD,1.],[Vector3(0,1.775,-.112),.066,.022,HEAD,HEAD,1.]],h.lightened(.3),CLOTH,8)
 			_:
 				tube([[Vector3(0,1.706,.006),.0845,.112,HEAD,HEAD,1.],[Vector3(0,1.738,.006),.087,.114,HEAD,HEAD,1.]],h.lightened(.1),CLOTH,12)
 				tube([[Vector3(0,1.736,.006),.083,.11,HEAD,HEAD,1.],[Vector3(0,1.775,.008),.079,.104,HEAD,HEAD,1.],[Vector3(0,1.808,.01),.055,.074,HEAD,HEAD,1.],[Vector3(0,1.825,.012),.018,.024,HEAD,HEAD,1.]],h,CLOTH,12)
+
+# Before the eyes: a mask with its filter, or goggles on a strap.
+func face_gear(g):
+	var c=g.col
+	tube([[Vector3(0,1.722,.004),.084,.111,HEAD,HEAD,1.],[Vector3(0,1.74,.004),.084,.111,HEAD,HEAD,1.]],Color("4a4433"),GEAR,12)
+	if g.cut=="mask":
+		tube([[Vector3(0,1.585,-.045),.045,.052,HEAD,HEAD,1.],[Vector3(0,1.625,-.034),.071,.08,HEAD,HEAD,1.],[Vector3(0,1.69,-.026),.08,.091,HEAD,HEAD,1.],[Vector3(0,1.735,-.022),.077,.091,HEAD,HEAD,1.]],c,GEAR,12)
+		for s in [-1.,1.]:
+			tube([[Vector3(.034*s,1.698,-.108),.025,.022,HEAD,HEAD,1.],[Vector3(.035*s,1.698,-.122),.024,.021,HEAD,HEAD,1.]],Color("8fb6b9"),GEAR,9,Vector3.RIGHT,Vector3.UP)
+		tube([[Vector3(0,1.632,-.1),.03,.03,HEAD,HEAD,1.],[Vector3(0,1.622,-.142),.028,.028,HEAD,HEAD,1.]],c.lightened(.12),GEAR,9,Vector3.RIGHT,Vector3.UP)
+		tube([[Vector3(.05,1.618,-.1),.034,.034,HEAD,HEAD,1.],[Vector3(.082,1.606,-.146),.037,.037,HEAD,HEAD,1.]],Color("59624f"),GEAR,10,Vector3.RIGHT,Vector3.UP)
+		return
+	box(Vector3(0,1.702,-.108),Vector3(.12,.045,.03),c,GEAR,HEAD)
+	if g.cut=="nvg":
+		for s in [-1.,1.]:
+			tube([[Vector3(.031*s,1.7,-.115),.021,.021,HEAD,HEAD,1.],[Vector3(.031*s,1.696,-.185),.024,.024,HEAD,HEAD,1.]],c.lightened(.1),GEAR,8,Vector3.RIGHT,Vector3.UP)
+			tube([[Vector3(.031*s,1.696,-.184),.018,.018,HEAD,HEAD,1.],[Vector3(.031*s,1.696,-.19),.017,.017,HEAD,HEAD,1.]],Color("74d487"),GEAR,8,Vector3.RIGHT,Vector3.UP)
+	else:
+		box(Vector3(0,1.7,-.142),Vector3(.13,.066,.055),c.lightened(.1),GEAR,HEAD)
+		tube([[Vector3(0,1.7,-.165),.026,.026,HEAD,HEAD,1.],[Vector3(0,1.698,-.196),.028,.028,HEAD,HEAD,1.]],c,GEAR,9,Vector3.RIGHT,Vector3.UP)
+		tube([[Vector3(0,1.698,-.195),.021,.021,HEAD,HEAD,1.],[Vector3(0,1.698,-.2),.02,.02,HEAD,HEAD,1.]],Color("d8683a"),GEAR,9,Vector3.RIGHT,Vector3.UP)
+
+# Plates before and behind, pouches along the belly, shoulder straps.
+func plates(c:Color):
+	shell(.98,1.34,.036,c,GEAR)
+	var front=-trunk(1.22)[1]-.036
+	var back=trunk(1.22)[1]+.036
+	box(Vector3(0,1.27,front-.012),Vector3(.27,.29,.034),c.lightened(.05),GEAR,CHEST)
+	box(Vector3(0,1.27,back+.014),Vector3(.28,.32,.036),c.lightened(.03),GEAR,CHEST)
+	for k in 3:
+		box(Vector3((k-1)*.088,1.08,front-.028),Vector3(.076,.13,.05),c.darkened(.16),GEAR,CHEST)
+		box(Vector3((k-1)*.088,1.135,front-.032),Vector3(.08,.036,.056),c.darkened(.28),GEAR,CHEST)
+	for s in [-1.,1.]:
+		box(Vector3(.105*s,1.44,-.005),Vector3(.06,.035,.25),c.darkened(.1),GEAR,CHEST)
+		box(Vector3(.175*s,1.12,.0),Vector3(.045,.12,.14),c.darkened(.12),GEAR,CHEST)
+	box(Vector3(.07,1.36,front-.036),Vector3(.06,.05,.02),Color("2c312f"),GEAR,CHEST)
+	box(Vector3(.092,1.44,front-.02),Vector3(.008,.12,.008),Color("2c312f"),GEAR,CHEST)
 
 # Half width, half depth and depth offset of the bare trunk at a height.
 const TRUNK:=[[.84,.15,.1,.006],[.9,.168,.114,.012],[.98,.163,.108,.008],[1.08,.142,.096,.004],[1.17,.15,.103,.0],[1.28,.171,.116,-.002],[1.37,.177,.112,.003],[1.43,.15,.092,.008],[1.475,.088,.074,.01]]
@@ -445,6 +525,9 @@ func torso(outfit):
 	else:shell(.9,1.475,0.,tone,SKIN)
 	if coat==null:return
 	var c=coat.col
+	if coat.cut=="plate":
+		plates(c)
+		return
 	var thick={"jacket":.034,"parka":.052,"rain":.036,"vest":.034}.get(coat.cut,.034)
 	shell(.86,1.478,thick,c,CLOTH)
 	if coat.cut in ["parka","rain"]:
@@ -480,7 +563,7 @@ func arms(outfit):
 		loose={"tee":.012,"shirt":.012,"sweater":.02}.get(top.cut,.012)
 		col=top.col
 		short=top.cut=="tee"
-	if coat!=null and coat.cut!="vest":
+	if coat!=null and not coat.cut in ["vest","plate"]:
 		loose={"jacket":.026,"parka":.042,"rain":.028}.get(coat.cut,.026)
 		col=coat.col
 		short=false

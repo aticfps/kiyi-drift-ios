@@ -175,7 +175,7 @@ func tables():
 		if not Items.DEF.has(id) or not Folk.WORTH.has(id):bad.append(id)
 		for gun in Fight.FIT[id]:
 			if not Fight.GUN.has(gun):bad.append(gun)
-	t.test(bad.is_empty() and Fight.GUN.size()==5,"five guns and what fits them: %s"%[bad])
+	t.test(bad.is_empty() and Fight.GUN.size()==7,"seven guns and what fits them: %s"%[bad])
 	# What a police station holds, over many of them.
 	var got={}
 	var fitted=0
@@ -380,7 +380,7 @@ func seen():
 			var fits=Fight.FIT.keys().filter(func(f):return id in Fight.FIT[f])
 			fig.hold(id+up+"+"+"+".join(fits))
 			if fig.tool.mesh.surface_get_array_len(0)>bare and bare>20:built+=1
-	t.test(built==10,"every gun is seen in hand, with what is on it")
+	t.test(built==Fight.GUN.size()*2,"every gun is seen in hand, with what is on it")
 	ready_gun("rifle",{"fit":{"scope":1}})
 	t.test(s.hunt.look()=="rifle+scope","the figure knows it")
 	s.show_body(dt)

@@ -61,6 +61,7 @@ static func pieces(s:Dictionary)->Array:
 		"mill":
 			for k in 3:stand_(g,"mill",-17.+k*17.,rng.randf_range(-3.,3.),rng.randf_range(-.3,.3),{"state":rng.randi_range(0,3)})
 		"bunker":shelter_(g)
+		"vault":vault_(g)
 	if s.lane.size()>0:lane(g)
 	Landmark.lock.lock()
 	s.list=g.out
@@ -212,6 +213,27 @@ static func shelter_(g:Dictionary):
 	for k in 3:stand_(g,"sandbags",-8.+k*2.4,14.5,g.rng.randf_range(-.2,.2))
 	stand_(g,"mesh",9.,14.,.3,{"long":5.,"wired":true,"flat":true})
 	stand_(g,"notice",5.4,17.,0.,{"word":"SIĞINAK"})
+
+# An army command under the ground: a wide sunken way down to a blast door, all of it behind wire.
+static func vault_(g:Dictionary):
+	var s=g.s
+	var rng:RandomNumberGenerator=g.rng
+	house2(g,"vault",0.,-11.,24.,13.,0.,{"floor":s.h-Landmark.DEEP})
+	for k in 6:stand_(g,"tarmac2",0.,-2.4+k*4.6,0.,{"size":Vector2(6.4,4.6),"mark":"slab"})
+	stand_(g,"ruts",0.,25.,0.,{"room":Vector2(1.,1.)})
+	for e in [-1.,1.]:
+		stand_(g,"bank",e*10.,6.,0.,{"side":e})
+		stand_(g,"watch",e*15.5,21.,atan2(1.,e),{"down":rng.randf()<.3})
+		for k in 3:stand_(g,"block2",e*3.9,3.+k*6.+rng.randf_range(-.8,.8),PI*.5+rng.randf_range(-.12,.12))
+	for k in 4:stand_(g,"sandbags",(-7.5 if k<2 else 7.5)+(k%2)*2.3-1.1,24.+rng.randf_range(-.5,.5),rng.randf_range(-.25,.25))
+	stand_(g,"army_truck",-7.2,1.2,rng.randf_range(-.2,.2))
+	if rng.randf()<.6:stand_(g,"panzer",13.4,14.,rng.randf_range(-.6,.6),{"burnt":rng.randf()<.7})
+	else:stand_(g,"army_truck",13.4,14.,rng.randf_range(-.5,.5))
+	for k in 3:stand_(g,"crates2",6.6+rng.randf_range(-1.4,1.4),-1.6+k*2.3,rng.randf()*TAU)
+	stand_(g,"vents",0.,-20.,0.)
+	stand_(g,"mast",-15.,-19.)
+	fence(g,true,7.)
+	stand_(g,"notice",9.4,28.4,0.,{"word":"ASKERİ BÖLGE"})
 
 # --- Drawing one piece --------------------------------------------------------------------
 
@@ -780,6 +802,49 @@ func ramp_(_o,rng:RandomNumberGenerator):
 			for n in 2:weed(s*rng.randf_range(2.6,5.),top+.15,z+rng.randf_range(-2.,2.),rng,1.3)
 	for k in 4:hit(4.+k*0.,-7.+k*4.5,1.7,1.5)
 	for k in 4:hit(-4.,-7.+k*4.5,1.7,1.5)
+
+# The slope beside the way down, held by a low wall of concrete posts and boards.
+func bank_(o:Dictionary,rng:RandomNumberGenerator):
+	for k in 7:
+		var z=-9.+k*3.
+		var y=ground_at(0.,z)
+		box(o.side*.2,y+.45,z,.22,1.3,.3,CONCRETE_*rng.randf_range(.88,1.02))
+		if k==6:break
+		var to=ground_at(0.,z+3.)
+		for j in 2:
+			if rng.randf()<.14:continue
+			b.box(Vector3(o.side*.34,(y+to)*.5+.28+j*.42,z+1.5),Vector3(.09,.38,3.05),CONCRETE_*rng.randf_range(.76,.9),Basis(Vector3.RIGHT,-atan2(to-y,3.)))
+		hit(o.side*.3,z+.7,.75,.9)
+		hit(o.side*.3,z+2.2,.75,.9)
+		for n in 2:weed(-o.side*rng.randf_range(.5,2.4),ground_at(-o.side*1.4,z+1.5),z+rng.randf_range(0.,3.),rng,1.1)
+
+# Where the slabs end: broken edges, gravel, and two ruts that the grass takes back.
+func ruts_(_o:Dictionary,rng:RandomNumberGenerator):
+	var spot=func(x:float,z:float,rx:float,rz:float,col:Color,lift:float):
+		var line=[]
+		for k in 9:
+			var q=Vector2(x,z)+Vector2.from_angle(k*TAU/9.)*Vector2(rx,rz)*rng.randf_range(.72,1.12)
+			line.append(Vector3(q.x,ground_at(q.x,q.y)+lift,q.y))
+		var mid=Vector3(x,ground_at(x,z)+lift,z)
+		for k in 9:b.tri(mid,line[(k+1)%9],line[k],col)
+	var earth=Color("6d5b41")
+	for k in 7:spot.call(-3.+k+rng.randf_range(-.2,.2),-1.9+rng.randf_range(-.3,.5),1.,1.1,earth*rng.randf_range(.92,1.06),.03)
+	for side in [-1.05,1.05]:
+		for k in 6:
+			var thin=1.-k*.13
+			spot.call(side+rng.randf_range(-.12,.12)+k*k*.03,-1.+k*1.15,.62*thin,.95*thin,earth*rng.randf_range(.86,1.04),.034+k*.001)
+	for k in 9:box(rng.randf_range(-3.2,3.2),ground_at(0.,-2.)+.05,rng.randf_range(-2.4,-1.),rng.randf_range(.3,.9),.12,rng.randf_range(.3,.8),Color("85817a")*rng.randf_range(.8,1.),Basis(Vector3.UP,rng.randf()*3.))
+	for k in 7:weed(rng.randf_range(-3.2,3.2),ground_at(0.,0.),rng.randf_range(-2.4,4.),rng,rng.randf_range(.7,1.3))
+
+# A concrete barrier that closed half the way.
+func block2_(_o,rng:RandomNumberGenerator):
+	var from=b.verts.size()
+	var y=ground_at(0,0)
+	box(0,y+.16,0,2.2,.4,.62,CONCRETE_*.92)
+	box(0,y+.62,0,2.1,.56,.3,CONCRETE_)
+	for k in 3:box(-.7+k*.7,y+.62,.155,.34,.3,.01,Color("c9a03c") if k%2==0 else INK)
+	loose(from,"barrier",0,0,[[-.7,0.,.36],[0.,0.,.36],[.7,0.,.36]],1.)
+	if rng.randf()<.5:weed(.9,y,.4,rng)
 
 func vents_(_o,_rng):
 	for x in [-4.,3.]:

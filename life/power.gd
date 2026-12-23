@@ -170,7 +170,7 @@ func shine(h:float):
 # A hand radio is on the cable while he is about.
 func charge_radio(k:Vector3i,h:float):
 	for i in life.bag:
-		if i.id=="radio" and i.get("charge",0.)<1. and life.here().distance_to(Builds.middle(k))<REACH:i.charge=minf(1.,snappedf(i.get("charge",0.)+h*.5,.001))
+		if i.id in life.kit.CHARGED and i.get("charge",0.)<1. and life.here().distance_to(Builds.middle(k))<REACH:i.charge=minf(1.,snappedf(i.get("charge",0.)+h*.5,.001))
 
 # Watts of warmth the heaters give in these cells.
 func warmth_in(cells:Array)->float:

@@ -556,9 +556,11 @@ func guns():
 		play(3.6)
 		var full=s.fight.loaded(id)==Fight.GUN[id].holds and s.fight.rounds(id)==20-Fight.GUN[id].holds
 		var n=0
-		for k in 24:
+		# Many of them: with a few the dice alone decide. A fresh gun now and then, or it wears out.
+		for k in 120:
+			if k%24==0:s.bag[0]=Items.make(id,1,{"load":2})
 			var z=put(Vector2(7,0))
-			while u.list.has(z) and n<270:
+			while u.list.has(z) and n<1200:
 				z.mood="idle"
 				z.p=field+Vector2(7,0)
 				z.pace=0.
@@ -567,8 +569,8 @@ func guns():
 				s.fight.filling=0.
 				s.fight.fire(Vector2.RIGHT,1.)
 				n+=1
-		print("Shots for one of them with the ",id," at 7 m: ",n/24.)
-		t.test(empty and full and n<=(72 if id=="pistol" else 42),"the %s is loaded, shoots and kills"%id)
+		print("Shots for one of them with the ",id," at 7 m: ",n/120.)
+		t.test(empty and full and n<=(396 if id=="pistol" else 210),"the %s is loaded, shoots and kills"%id)
 	stand(field)
 	s.bag=[Items.make("pistol",1,{"load":3}),Items.make("rounds",2)]
 	by.press(h,8,h.life_screen.arm_button().get_center())

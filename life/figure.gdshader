@@ -15,6 +15,8 @@ uniform vec4 bones[39];
 // Wet through, and snow lying on hat and shoulders, 0..1.
 uniform float soak=0.;
 uniform float snow_on=0.;
+// Seen through glasses for warmth: living skin and clothes shine (life/kit.gd).
+uniform float warm=0.;
 uniform vec3 hair=vec3(.12,.085,.07);
 // Beard, 0 shaved to 1 full.
 uniform float beard=.5;
@@ -88,6 +90,7 @@ void fragment(){
 	}
 	float cover=snow_on*smoothstep(.45,.8,facing.y)*step(.35,kind);
 	c=mix(c,vec3(.88,.92,.98),cover);
-	ALBEDO=c;
+	ALBEDO=c*(1.-warm);
+	EMISSION=vec3(1.,1.,0.)*warm*(kind>.75&&kind<.9?.4:1.);
 #endif
 }

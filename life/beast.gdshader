@@ -19,6 +19,8 @@ uniform vec3 high=vec3(1.,.5,1.1);
 uniform vec3 along=vec3(-.4,.5,-.5);
 // How far the neck bends to graze, and how the legs swing.
 uniform float graze=1.7;
+// Seen through glasses for warmth (life/kit.gd).
+uniform float warm=0.;
 // To each side, at a walk, a trot and a run.
 uniform vec3 reach=vec3(.35,.5,.8);
 varying float eye;
@@ -117,8 +119,9 @@ void fragment(){
 	vec3 off=(rest-vec3(0.,high.x*1.04,along.x*.35))/span;
 	float edge=length(off.yz)+.1*grain;
 	c=mix(c,vec3(.3,.03,.025),(1.-smoothstep(gore*.24,gore*.3+.01,edge))*step(.01,gore)*.9);
-	ALBEDO=c;
+	ALBEDO=c*(1.-warm);
+	EMISSION=vec3(1.,1.,0.)*warm;
 	// Eyes throw lamp light back.
-	if(eye>.5&&dark>.4)EMISSION=vec3(.62,.75,.3)*(dark-.4);
+	if(eye>.5&&dark>.4&&warm<.5)EMISSION=vec3(.62,.75,.3)*(dark-.4);
 #endif
 }

@@ -163,12 +163,15 @@ static func cover(p:Vector2)->float:
 	return k
 
 # How many of the dead there are about, on top of what the country has.
-const DEAD:={"airport":.55,"base":1.5,"port":.8,"depot":.25,"bunker":.35}
+const DEAD:={"airport":.55,"base":1.5,"port":.8,"depot":.25,"bunker":.35,"vault":.7}
 static func crowd(p:Vector2)->float:
 	var s=at(p)
 	return DEAD.get(s.kind,0.) if not s.is_empty() else 0.
 
-const WORD:={"airport":"Havaalanı","base":"Askerî üs","port":"Liman","depot":"Su deposu","pier":"İskele","mill":"Yel değirmenleri","tower":"Su kulesi","bunker":"Sığınak"}
+const WORD:={"airport":"Havaalanı","base":"Askerî üs","port":"Liman","depot":"Su deposu","pier":"İskele","mill":"Yel değirmenleri","tower":"Su kulesi","bunker":"Sığınak","vault":"Yeraltı üssü"}
+
+# How far below the ground the lower floor of an underground base lies.
+const DEEP:=4.5
 
 # --- Finding ------------------------------------------------------------------------------
 
@@ -389,7 +392,7 @@ static func find_town(c:Vector2i)->Array:
 
 static func find_square(c:Vector2i)->Array:
 	var draw=L.hash2(c.x,c.y,3360)
-	var kind="mill" if draw<.26 else ("bunker" if draw<.4 else "")
+	var kind="mill" if draw<.26 else ("bunker" if draw<.4 else ("vault" if draw<.45 else ""))
 	if kind=="":return []
 	var best={}
 	var most=-INF
@@ -406,6 +409,20 @@ static func find_square(c:Vector2i)->Array:
 			if over>most:
 				most=over
 				best=make("mill",p,yaw,Vector2(26.,9.),h,10)
+		elif kind=="vault":
+			# Nobody begins his life on the doorstep of an armoury.
+			if p.length()<1500.:continue
+			yaw=(yaw-PI)*.2
+			var h=room_for(p,yaw,Vector2(18.,25.),26.,5.,190.)
+			if is_nan(h) or h<DEEP+2.5:continue
+			var deep=h-DEEP
+			best=make("vault",p,yaw,Vector2(20.,27.),h,12)
+			# Two floors under level ground. The way down is as wide as the house, so that the bank
+			# before it hides nothing.
+			best.pads.append(rect(best,0.,0.,17.,24.,[10.,h,h,0.]))
+			best.pads.append(rect(best,0.,11.5,10.,11.5,[2.4,deep,h,0.]))
+			best.pads.append(rect(best,0.,-9.,13.2,9.,[2.4,deep,deep,0.]))
+			break
 		else:
 			yaw=(yaw-PI)*.2
 			var h=room_for(p,yaw,Vector2(13.,17.),24.,3.4,130.)

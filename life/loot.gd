@@ -23,9 +23,16 @@ const TECH:={"chip":14,"circuit":5,"solder":10,"solder_iron":5,"wire":9,"bulb":6
 # The shelves of a library: whoever wants to learn goes there.
 const SHELVES:={"book":16,"magazine":14,"novel":8,"paper":5}
 # What an army left: more to wear and to eat than to shoot with.
-const ARMY:={"boots":8,"vest":7,"jacket":6,"cargo":6,"gloves":6,"flashlight":7,"dead_radio":4,"circuit":2,"bandage":9,"painkiller":5,"antibiotic":3,"beans":9,"clean_water":7,"biscuits":5,"radio":4,"battery":3,"cord":5,"wire":4,"blanket":6,"pack":2,"parka":3,"cartridges":4,"rounds":5,"shells":3,"rifle":1,"pistol":2,"scope":1,"gun_oil":4,"matches":5}
+# Seldom something an army alone had.
+const ARMY:={"batteries":3,"filter":2,"camo_top":4,"camo_legs":4,"combat_boots":4,"helmet":2,"army_pack":1,"ration":6,"medkit":1,"mil_rounds":3,"bayonet":1,"binoculars":1,"field_radio":1,"boots":8,"vest":7,"jacket":6,"cargo":6,"gloves":6,"flashlight":7,"dead_radio":4,"circuit":2,"bandage":9,"painkiller":5,"antibiotic":3,"beans":9,"clean_water":7,"biscuits":5,"radio":4,"battery":3,"cord":5,"wire":4,"blanket":6,"pack":2,"parka":3,"cartridges":4,"rounds":5,"shells":3,"rifle":1,"pistol":2,"scope":1,"gun_oil":4,"matches":5}
+# The store rooms of a base under the ground: here lies what nobody finds elsewhere.
+const VAULT:={"ration":16,"batteries":9,"filter":9,"mil_rounds":11,"rounds":7,"cartridges":4,"medkit":6,"camo_top":6,"camo_legs":6,"combat_boots":6,"helmet":6,"gasmask":6,"army_pack":3,"plate_vest":3,"nvg":2,"heatgog":1,"binoculars":4,"field_radio":3,"carbine":3,"smg":2,"grenade":3,"bayonet":4,"gun_oil":5,"scope":2,"silencer":1,"clean_water":8,"candle":4,"blanket":5,"flashlight":5}
+const GUNS:={"mil_rounds":16,"rounds":8,"carbine":5,"smg":3,"rifle":2,"pistol":4,"grenade":4,"gun_oil":8,"scope":3,"silencer":2,"gunlamp":3,"strap":4,"bayonet":5,"plate_vest":2,"helmet":3}
+const SUITS:={"gasmask":12,"filter":18,"gloves":7,"rubber":7,"raincoat":6,"flashlight":3}
+const WARD:={"medkit":7,"antibiotic":8,"painkiller":10,"bandage":14,"syrup":5,"calmer":6,"vitamins":6,"charcoal":5}
+const SIGNALS:={"batteries":14,"field_radio":4,"binoculars":4,"chip":10,"circuit":7,"wire":8,"magazine":4,"dead_radio":7,"letter":6,"paper":6,"flashlight":4,"nvg":1}
 const RATIONS:={"beans":14,"tuna":9,"clean_water":13,"biscuits":8,"salt":5,"chocolate":4,"vitamins":5,"candle":7,"matches":6,"blanket":5,"soap":4,"canister":3}
-const ARMED:=["barracks","hq","bunker"]
+const ARMED:=["barracks","hq","bunker","vault"]
 const PLACE:={
 	"car":["Araba",3.2,0,2,0.,CAR],
 	# Along the streets: world/kerbside.gd.
@@ -58,7 +65,7 @@ const PLACE:={
 	"control":["Kontrol kulesi",6.,2,5,.4,{"chip":9,"circuit":6,"cell":5,"dead_set":7,"dead_radio":6,"magazine":3,"radio":7,"wire":8,"battery":6,"paper":7,"flashlight":6,"bulb":5,"tea_bag":4,"jacket":4,"scope":1}],
 	"luggage":["Bavullar",4.,1,3,0.,CLOTHES],
 	"copter":["Helikopter",6.,1,4,.1,{"radio":7,"wire":7,"scrap":8,"bandage":7,"flashlight":5,"rounds":4,"cord":6,"vest":4,"battery":4,"parka":3}],
-	"barracks":["Koğuş",7.,2,5,.4,ARMY],"hq":["Karargâh",7.,2,5,.5,ARMY],"bunker":["Sığınak",8.,3,6,.75,RATIONS],
+	"barracks":["Koğuş",7.,2,5,.4,ARMY],"hq":["Karargâh",7.,2,5,.5,ARMY],"bunker":["Sığınak",8.,3,6,.75,RATIONS],"vault":["Yeraltı üssü",9.,3,6,.8,VAULT],
 	"army_truck":["Askerî araç",5.,1,3,.1,ARMY],"army_box":["Sandık",5.,1,3,.35,ARMY],"army_tent":["Askerî çadır",5.,1,4,0.,{"bandage":14,"painkiller":9,"antibiotic":5,"blanket":10,"beans":7,"clean_water":7,"flashlight":5,"boots":4,"syrup":5,"calmer":4,"pot":3}],
 	"gatehouse":["Nöbetçi kulübesi",4.,0,3,.3,{"flashlight":8,"raincoat":7,"tea_bag":7,"radio":4,"rounds":3,"matches":6,"cap":5,"paper":6}],
 	"container":["Konteyner",7.,1,5,.6,{"beans":7,"tuna":6,"salt":6,"flour":5,"soda":6,"boots":5,"sneakers":5,"jacket":5,"blanket":5,"tyre":4,"wire":6,"nail":6,"hammer":3,"scrap":8,"cord":6,"generator":1,"soap":5,"clean_water":5,"battery":3}],
@@ -92,9 +99,10 @@ const BOX:={
 	"tv":["Konsol",2.6,.55,1,DRAWER],"sideboard":["Büfe",3.4,.45,2,DRAWER],"books":["Kitaplık",3.,.6,1,PAPER],"basin":["Banyo dolabı",2.8,.42,2,MEDICINE],
 	"washer":["Çamaşır makinesi",2.4,.65,1,CLOTHES],"shoes":["Ayakkabılık",2.6,.45,1,SHOES],"coats":["Askı",2.2,.55,1,COATS],
 	"shelf":["Raf",3.8,.45,2,{}],"crates":["Koli",3.4,.45,2,{}],"rack":["Reyon",4.2,.5,2,{}],"cooler":["Soğutucu",3.,.45,2,WATER],"till":["Kasa",2.6,.6,1,DRAWER],
-	"cabinet":["Dosya dolabı",3.2,.55,1,PAPER],"bench":["Tezgâh",3.8,.35,2,SHED],"drugs":["İlaç dolabı",3.8,.35,2,DRUGS],"locker":["Soyunma dolabı",3.4,.35,2,WORKWEAR],"barber":["Berber koltuğu",2.4,.5,1,{"cologne":10,"rag":9}]}
+	"cabinet":["Dosya dolabı",3.2,.55,1,PAPER],"bench":["Tezgâh",3.8,.35,2,SHED],"drugs":["İlaç dolabı",3.8,.35,2,DRUGS],"locker":["Soyunma dolabı",3.4,.35,2,WORKWEAR],"gunrack":["Silah rafı",4.6,.5,1,GUNS],"ammo":["Mühimmat sandığı",4.4,.42,2,GUNS],"suits":["Koruyucu giysi askısı",3.6,.4,2,SUITS],"console":["Kumanda masası",3.4,.55,1,SIGNALS],"maptable":["Harita masası",2.8,.55,1,SIGNALS],"genset":["Üs jeneratörü",4.2,.4,2,{"oil":9,"wire":9,"hose":6,"belt":7,"canister":5,"wrench":5,"scrap":8,"batteries":6}],
+	"barber":["Berber koltuğu",2.4,.5,1,{"cologne":10,"rag":9}]}
 # To lie on: [name, height, how good].
-const BEDS:={"bed":["Yatak",.55,.95],"cot":["Karyola",.5,.84],"sofa":["Kanepe",.52,.7]}
+const BEDS:={"bed":["Yatak",.55,.95],"cot":["Karyola",.5,.84],"bunk":["Ranza",.55,.86],"sofa":["Kanepe",.52,.7]}
 
 static func stock_of(room:String,building:String)->Dictionary:
 	if PLACE.has(room):return PLACE[room][5]
@@ -124,6 +132,9 @@ static func box(kind:String,room:String,building:String,p:Vector2,floor:int,toda
 	if r.randf()<(.35 if read else minf(.92,b[2]+(.34 if picked else 0.))):return out
 	var stock=b[4] if not b[4].is_empty() else stock_of(room,building)
 	if building in ARMED and kind in ["locker","crates","shelf"]:stock=ARMY if room!="store" else RATIONS
+	if building=="vault":
+		if kind in ["crates","shelf","locker"]:stock=GUNS if room=="arsenal" else VAULT
+		elif kind=="drugs":stock=WARD
 	if read:stock=SHELVES
 	return draw(r,stock,r.randi_range(1,b[3]),today)
 
@@ -158,9 +169,10 @@ static func draw(r:RandomNumberGenerator,table:Dictionary,n:int,today:float)->Ar
 			if item.has("left"):item.left=maxi(1,int(item.left*r.randf_range(.2,1.)))
 			if d.has("empties"):item.full=snappedf(r.randf_range(.4,1.),.01)
 			if d.has("days"):item.born=today-d.days*r.randf_range(.9,3.)
-			if d.has("slot") and d.slot!="back":item.tint=Color(d.col).lerp(Color.from_hsv(r.randf(),.45,.5),.45).to_html(false)
+			var issued=d.has("camo") or d.get("slot","")=="face" or id=="combat_boots"
+			if d.has("slot") and d.slot!="back" and not issued:item.tint=Color(d.col).lerp(Color.from_hsv(r.randf(),.45,.5),.45).to_html(false)
 			# Nobody left new clothes behind. Dice of its own, so that nothing else shifts.
-			if d.has("slot") and d.slot!="back":
+			if d.has("slot") and not d.slot in ["back","face"]:
 				var worn=(hash(Vector3i(r.state&0x7fffffff,i,id.length()))&1023)/1023.
 				if worn>.5:item.hole=snappedf((worn-.5)*1.1,.01)
 			match id:
@@ -170,6 +182,12 @@ static func draw(r:RandomNumberGenerator,table:Dictionary,n:int,today:float)->Ar
 				"generator":
 					item.wear=snappedf(r.randf_range(.25,.9),.01)
 					item.petrol=snappedf(r.randf_range(0.,2.5),.1)
+				"field_radio","nvg","heatgog":item.charge=snappedf(r.randf_range(0.,.8),.01)
+				"gasmask":item.filter=snappedf(maxf(0.,r.randf_range(-.3,.9)),.01)
+				"mil_rounds":item.n=r.randi_range(6,20)
+				"ration","batteries":item.n=r.randi_range(1,2)
+				"carbine":item.load=r.randi_range(0,12)
+				"smg":item.load=r.randi_range(0,14)
 				"radio":item.charge=snappedf(r.randf_range(.2,.9),.01)
 				"letter":item=Story.letter(r.randi_range(0,Story.LETTERS.size()-1))
 				"book":item=Gadgets.book([1,1,2,3][r.randi_range(0,3)]) if table==TECH or table==SHELVES and r.randf()<.4 else Skills.book(r)

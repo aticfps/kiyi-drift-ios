@@ -257,7 +257,7 @@ places PASS a harbour lies on the open sea
 places PASS a harbour lies on the open sea
 places PASS an airfield belongs to a large city
 places PASS cities differ in what they have (7 kinds of city)
-places PASS every kind is found somewhere: { "base": 6, "depot": 4, "pier": 24, "port": 2, "airport": 1, "mill": 49, "tower": 28, "bunker": 26 }
+places PASS every kind is found somewhere: { "base": 6, "depot": 4, "pier": 24, "port": 2, "airport": 1, "mill": 49, "tower": 28, "bunker": 26, "vault": 11 }
 places PASS airfields, camps and quays are level (0.00 m)
 places PASS none of them lies on a road, in water or on another (0, 0, 0)
 places PASS one can walk to the end of a jetty and fish from it
@@ -269,9 +269,10 @@ places PASS port is the same every time
 places PASS depot is the same every time
 places PASS mill is the same every time
 places PASS bunker is the same every time
+places PASS vault is the same every time
 places PASS tower is the same every time
 places PASS there is something to search: ["car", "control", "luggage", "water", "plane", "hangar", "gatehouse", "army_truck", "copter", "army_tent", "army_box", "ship", "container", "boat", "mill_tower"]
-places PASS their buildings can be entered: ["airport", "hq", "depot", "barracks", "police", "bunker"]
+places PASS their buildings can be entered: ["airport", "hq", "depot", "barracks", "police", "bunker", "vault"]
 places PASS no piece of them is too heavy to draw (64363 triangles at most)
 places PASS stadium, fair, zoo, coach station and caravanserai are laid out: ["tarmac", "bay", "coach", "arch", "queue", "stand", "pitch", "goal", "floodlight", "scores", "tent", "wheel", "carousel", "bumpers", "swing", "tower", "dipper", "booth", "rail", "pen", "cage", "map", "arcade", "court", "well", "jars"]
 places PASS they stand on dry ground and are solid (79)
@@ -829,7 +830,7 @@ undead PASS holding the button goes on striking till it falls
 undead PASS the body can be searched
 undead PASS and is, once
 undead PASS a club is whittled
-undead PASS arrows bring one down: 3
+undead PASS arrows bring one down: 2
 undead PASS the pistol is loaded, shoots and kills
 undead PASS the shotgun is loaded, shoots and kills
 undead PASS aim, let go, and everyone hears it
@@ -871,7 +872,7 @@ undead PASS bent low he is slow, 1.3 against 2.3 m/s, and quiet, 3 against 21 m
 undead PASS upright he is seen at once, low after a while: 0.1 and 8.1 s
 undead PASS one that wonders turns away again: 0.83, then 0.00
 undead PASS the button says it will be silent
-undead PASS from behind one stab is enough, and hardly heard: 1.0 against 2.2
+undead PASS from behind one stab is enough, and hardly heard: 1.0 against 2.5
 undead PASS creeping past them teaches it
 undead PASS resting ends it
 undead PASS a car runs one down and feels it: 11.0 to 10.0 m/s
@@ -887,9 +888,9 @@ undead PASS farther off they are softer and duller: ["0.351/10794", "0.211/7321"
 undead PASS they are heard on the side they are on: [0.7, -0.7, 0.0, 0.12]
 undead PASS never the same recording twice running (calm)
 undead PASS never the same recording twice running (hunt)
-undead PASS in 100 s one that wanders is heard 11 times, one that hunts 20 times
+undead PASS in 100 s one that wanders is heard 10 times, one that hunts 17 times
 undead PASS a blow makes it cry out, its last cry cuts that short: pain, end
-undead PASS forty that wander: 37 sounds in 30 s, at most 4 at once
+undead PASS forty that wander: 34 sounds in 30 s, at most 4 at once
 undead PASS the nearest are heard walking
 undead PASS a horde far off rumbles on its own side
 farm   PASS skills climb in ten steps
@@ -1197,7 +1198,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 13893 ms
+map    PASS a sheet of coast is drawn the same twice, 5534 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1215,7 +1216,7 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 80 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 49 squares
+map    PASS a new survivor knows nothing but the place he woke at: 48 squares
 map    PASS a special place is marked when he comes to it, and stays in the save
 map    PASS far from a tower, less at night: 260, 62, 28 m
 map    PASS the survivor's map opens on foot
@@ -1481,8 +1482,8 @@ arsenal PASS but he feels the cold less
 arsenal PASS it shows on him
 arsenal PASS around the waist, not at the shoulders
 arsenal PASS an old save starts well fed
-arsenal PASS 51 foods hold protein or vitamins
-arsenal PASS five guns and what fits them: []
+arsenal PASS 52 foods hold protein or vitamins
+arsenal PASS seven guns and what fits them: []
 arsenal PASS police stations hold them: rifle 33, revolver 37, silencer 11 in 600
 arsenal PASS guns that lay about are dirty, 40 had something on
 arsenal PASS a strap and a lamp are made by hand, a silencer is not
@@ -1502,7 +1503,7 @@ arsenal PASS on a strap it weighs less
 arsenal PASS the silencer wears, and few hear it
 arsenal PASS until it falls apart
 arsenal PASS off again, and in the bag
-arsenal PASS a choke tells at 20 m: 2.1 shots, not 4.1
+arsenal PASS a choke tells at 20 m: 2.2 shots, not 3.6
 arsenal PASS he sees farther the way he aims
 arsenal PASS and back
 arsenal PASS forty shots leave dirt: 0.44
@@ -1602,9 +1603,9 @@ creative PASS kept in a file of its own, the survivor still waits: Yaz 1. gün
 creative PASS he knows everything and has tools
 creative PASS the button opens the panel and the world waits
 creative PASS and closes it
-creative PASS everything there is lies in it: 262 kinds, 292 cells
+creative PASS everything there is lies in it: 282 kinds, 312 cells
 creative PASS sorted on shelves, none of them empty
-creative PASS two of each go into the bag, all fresh: 718 kg
+creative PASS two of each go into the bag, all fresh: 775 kg
 creative PASS and weigh nothing on him
 creative PASS they can be saved
 creative PASS the shelf of arms
@@ -1637,7 +1638,7 @@ creative PASS Tavuk stands before him
 creative PASS Ayı stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 4 after him
+creative PASS until he shows himself: 3 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
@@ -1667,23 +1668,24 @@ creative PASS field: KARABEL BOZKIRI, 0 m, found in 0 ms
 creative PASS camp: GÖKÇAY ORMANI, 2403 m, found in 0 ms
 creative PASS village: AYISU, 790 m, found in 0 ms
 creative PASS town: YEŞİLTEPE, 2025 m, found in 0 ms
-creative PASS big: ÇAMÖREN, 4628 m, found in 225 ms
-creative PASS city: YILDIZŞEHİR, 6605 m, found in 3 ms
+creative PASS big: ÇAMÖREN, 4628 m, found in 299 ms
+creative PASS city: YILDIZŞEHİR, 6605 m, found in 7 ms
 creative PASS road: KARABEL ORMANI, 324 m, found in 0 ms
-creative PASS bridge: AYISU SAHİLİ, 420 m, found in 1 ms
-creative PASS river: KARABEL OVASI, 225 m, found in 1 ms
-creative PASS lake: AYISU OVASI, 405 m, found in 1 ms
-creative PASS kıyı: KARABEL SAHİLİ, 280 m, found in 6 ms
-creative PASS orman: KARABEL ORMANI, 210 m, found in 1 ms
-creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 15 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 143 ms
-creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 16 ms
-creative PASS bozkır: KARABEL BOZKIRI, 210 m, found in 1 ms
-creative PASS ova: KARABEL OVASI, 210 m, found in 1 ms
-creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 34950 ms
+creative PASS bridge: AYISU SAHİLİ, 420 m, found in 0 ms
+creative PASS river: KARABEL OVASI, 225 m, found in 0 ms
+creative PASS lake: AYISU OVASI, 405 m, found in 0 ms
+creative PASS kıyı: KARABEL SAHİLİ, 280 m, found in 8 ms
+creative PASS orman: KARABEL ORMANI, 210 m, found in 0 ms
+creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 10 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 165 ms
+creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 12 ms
+creative PASS bozkır: KARABEL BOZKIRI, 210 m, found in 0 ms
+creative PASS ova: KARABEL OVASI, 210 m, found in 0 ms
+creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 28071 ms
 creative PASS port: YILDIZŞEHİR BOZKIRI, 4750 m, found in 0 ms
 creative PASS base: CEVİZYAKA BOZKIRI, 13225 m, found in 0 ms
 creative PASS bunker: GÖLYAYLA OVASI, 1593 m, found in 0 ms
+creative PASS vault: AYISU OVASI, 1015 m, found in 0 ms
 creative PASS mill: KARABEL OVASI, 566 m, found in 0 ms
 creative PASS tower: KARABEL OVASI, 415 m, found in 0 ms
 creative PASS pier: GÖLYAYLA SAHİLİ, 1184 m, found in 0 ms
@@ -1875,7 +1877,7 @@ shelf  PASS and back again
 shelf  PASS the ground under a base is remembered
 shelf  PASS in the same version nothing is touched
 shelf  PASS a save from an older generator opens
-shelf  PASS his walls stand on the ground as it is now (-0.10 to 0.11 m)
+shelf  PASS his walls stand on the ground as it is now (-0.03 to 0.58 m)
 shelf  PASS no house and no tree has come into it
 shelf  PASS nobody wakes in a wall
 shelf  PASS from now on it is a save of this version
@@ -1914,5 +1916,52 @@ streets PASS and none stands in a wall
 streets PASS and a car always finds a way past: 5.4 m at the narrowest of 20 places 
 streets PASS and the same street has the same things every time
 streets PASS towns have their share: { 1: 0, 2: 37, 3: 65 } things in { 1: 0, 2: 3, 3: 3 } of them
-streets PASS and they cost a chunk little: 11 ms at most in the background
+streets PASS and they cost a chunk little: 10 ms at most in the background
 streets PASS a machine or a case can be searched, but nobody climbs into it
+army   PASS underground bases are few and none is at the start (7)
+army   PASS every one lies two floors down, and the way there can be walked (0.32)
+army   PASS a house stands in the pit
+army   PASS two floors, a door and not one window
+army   PASS each room has its purpose: ["core", "hall", "decon", "lockers", "store", "plant", "tanks", "garage", "wc", "arsenal", "quarters", "office", "archive", "command", "radio", "canteen", "medbay"]
+army   PASS and what belongs in it: ["coats", "shower", "suits", "locker", "chair3", "shelf", "crates", "genset", "bench", "drum", "cabinet", "cistern", "shoes", "tyres", "wc", "basin", "gunrack", "ammo", "bunk", "console", "maptable", "board", "desk", "counter", "cooler", "table", "cot", "drugs"]
+army   PASS everything new is known everywhere: []
+army   PASS carbine loads 20
+army   PASS smg loads 25
+army   PASS none of it lies in homes, cars and shops
+army   PASS an army truck has the plain things only
+army   PASS a base has all of it, the best seldom (1.4% night glasses)
+army   PASS some filters are used up, some plates cracked (49 of 258, 59)
+army   PASS every sound that is asked for exists (211): []
+army   PASS plates keep teeth from the chest, not from the arms
+army   PASS a bullet loses two thirds in them (0.32)
+army   PASS and every hit cracks them more
+army   PASS spotted cloth hides him, most when he stands still
+army   PASS the army's pack holds the most
+army   PASS goggles have their switch
+army   PASS on: he sees in the dark
+army   PASS they use their charge
+army   PASS their picture shows whatever style he chose
+army   PASS empty: dark again
+army   PASS new batteries go in
+army   PASS and they are full
+army   PASS the others show what is warm
+army   PASS and it ends with them
+army   PASS he raises the glasses
+army   PASS looks 30 m farther, and stands still
+army   PASS and is told what is there: Hareket yok
+army   PASS puts them down again
+army   PASS three leave it at a pull, then what is left
+army   PASS a grenade in hand
+army   PASS thrown
+army   PASS goes off after 3.4 s, 10 m away
+army   PASS near him it tears him apart (0.84), at six metres hardly
+army   PASS the army's kit cleans, wraps and eases
+army   PASS he stands in the base
+army   PASS at noon it is night in there
+army   PASS the air is foul, below less than above
+army   PASS ten seconds of it cost 0.09
+army   PASS not with a mask, which uses its filter
+army   PASS an empty one is none
+army   PASS hours after the door was opened one can breathe
+army   PASS outside all is well
+army   PASS all of it is kept

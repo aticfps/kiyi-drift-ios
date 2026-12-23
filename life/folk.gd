@@ -32,7 +32,7 @@ const WANTS:=[["bandage",2,"Yaram kapanmıyor. İki sargı bezi bulursan borcum 
 # Weapons in other hands: [harm to him, kinds of wound, reach, seconds].
 const ARM:={"bat":[.07,["bruise","bruise","cut"],1.75,1.25],"knife":[.08,["cut","cut","deep"],1.35,.95],"axe":[.13,["deep","cut"],1.7,1.45],"crowbar":[.09,["bruise","cut"],1.65,1.2],"club":[.06,["bruise"],1.6,1.25]}
 # What things are worth where nobody prints money any more.
-const WORTH:={"chip":3.,"circuit":14.,"solder":4.,"solder_iron":16.,"cell":13.,"magazine":9.,"dynamo":26.,"lure":18.,"sensor":34.,"solar":130.,"dead_flashlight":4.,"dead_radio":12.,"dead_heater":7.,"dead_coolbox":12.,"dead_generator":28.,"dead_set":7.,"walnut":1.2,"chestnut":1.,"roasted":1.3,"berries":.4,"rosehip":.7,"mushroom":.4,"grilled":.8,"apple":.8,"antibiotic":45.,"painkiller":18.,"bandage":9.,"cologne":13.,"syrup":13.,"calmer":14.,"charcoal":9.,"rounds":2.2,"shells":3.4,"cartridges":3.8,"revolver":92.,"rifle":138.,"sawn":70.,"gun_oil":14.,"scope":60.,"silencer":75.,"choke":24.,"gunlamp":28.,"strap":18.,"vitamins":20.,"pistol":85.,"shotgun":110.,"matches":13.,"lighter":20.,"salt":5.,"flour":6.,"drybean":4.,"seeds":9.,"book":26.,"novel":11.,"harmonica":18.,"cards":8.,"radio":48.,
+const WORTH:={"helmet":42.,"gasmask":60.,"nvg":125.,"heatgog":138.,"plate_vest":118.,"camo_top":16.,"camo_legs":18.,"combat_boots":26.,"army_pack":52.,"filter":22.,"batteries":12.,"binoculars":46.,"field_radio":85.,"medkit":58.,"ration":21.,"carbine":136.,"smg":122.,"mil_rounds":3.4,"grenade":48.,"bayonet":26.,"chip":3.,"circuit":14.,"solder":4.,"solder_iron":16.,"cell":13.,"magazine":9.,"dynamo":26.,"lure":18.,"sensor":34.,"solar":130.,"dead_flashlight":4.,"dead_radio":12.,"dead_heater":7.,"dead_coolbox":12.,"dead_generator":28.,"dead_set":7.,"walnut":1.2,"chestnut":1.,"roasted":1.3,"berries":.4,"rosehip":.7,"mushroom":.4,"grilled":.8,"apple":.8,"antibiotic":45.,"painkiller":18.,"bandage":9.,"cologne":13.,"syrup":13.,"calmer":14.,"charcoal":9.,"rounds":2.2,"shells":3.4,"cartridges":3.8,"revolver":92.,"rifle":138.,"sawn":70.,"gun_oil":14.,"scope":60.,"silencer":75.,"choke":24.,"gunlamp":28.,"strap":18.,"vitamins":20.,"pistol":85.,"shotgun":110.,"matches":13.,"lighter":20.,"salt":5.,"flour":6.,"drybean":4.,"seeds":9.,"book":26.,"novel":11.,"harmonica":18.,"cards":8.,"radio":48.,
 	"battery":38.,"tyre":24.,"belt":14.,"generator":120.,"coolbox":45.,"canister":12.,"oil":10.,"antifreeze":8.,"hose":8.,"jack":16.,"pump":12.,"patch":12.,"wire":10.,"bulb":6.,"lamp":14.,"flashlight":18.,"nail":.7,"thread":2.4,"cloth":6.,"needle":8.,"leather":14.,"scrap":4.,"candle":4.,"soap":5.,"pot":14.,"blanket":14.,
 	"bow":30.,"arrow":1.6,"fletched":2.6,"iron_arrow":5.,"spear":14.,"rod":14.,"bat":14.,"crowbar":20.,"nailed_bat":20.,"stick":.3,"stone":.3,"grass":.05,"rag":1.,"paper":.6,"log":1.,"bough":.15,"flint":1.5,"cord":1.4,"bottle":1.,"tea_bag":3.,"linden":3.,"letter":0.,"valve":2.,"dirty_water":.4,"clean_water":3.,"plank":2.2,"wool":3.,"honey":14.,"chocolate":9.}
 
@@ -822,6 +822,8 @@ func strike_him(z:Dictionary,id:String,k:=1.):
 	if soft<.72 and kind=="cut" and life.dice.randf()<.5:kind="bruise"
 	life.tear_at(place,.08)
 	life.body.hurt(place,kind,.3)
+	# Steel and ceramic stop what cloth does not.
+	if not ARM.has(id):soft*=life.kit.stopped(place)
 	life.body.health-=a[0]*k*soft*life.dice.randf_range(.7,1.2)
 	life.wild.spill(life.here(),.7)
 	game.fx.play_sound("hack" if id!="bat" else "thud",.6,.8)
@@ -858,6 +860,7 @@ func sees_him(z:Dictionary,p:Vector2,d:float)->bool:
 	var far=26.*lerpf(.4,1.,clampf(1.-game.lights.dark,0.,1.))
 	if game.lights.torch or life.flare>0.:far=maxf(far,24.)
 	if life.low:far*=.4
+	far*=life.kit.camouflage()
 	if d>far:return false
 	return d<2. or life.undead.clear_between(z.p,p,-1)
 

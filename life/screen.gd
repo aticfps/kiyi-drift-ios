@@ -120,7 +120,7 @@ func arm_name()->String:
 	var id=life.hunt.arm
 	for table in [life.fight.HAND,life.fight.GUN]:
 		if table.has(id):return table[id].word
-	return {"":"SİLAH AL","bow":"YAY","spear":"MIZRAK","sling":"SAPAN","molotov":"ŞİŞE"}[id]
+	return {"":"SİLAH AL","bow":"YAY","spear":"MIZRAK","sling":"SAPAN","molotov":"ŞİŞE","grenade":"BOMBA"}[id]
 # Pushes the dead away, or treads on one that lies there.
 func shove_at()->Vector2:
 	return Vector2(hud.size.x-141,hud.size.y-168)
@@ -227,7 +227,7 @@ const PLACE={"head":"Baş","chest":"Gövde","arm_l":"Sol kol","arm_r":"Sağ kol"
 const WOUND={"scratch":"çizik","cut":"kesik","deep":"derin yara","burn":"yanık","bite":"ısırık","bruise":"morluk","sprain":"burkulma"}
 
 # What it is good for, in a few words.
-const GOOD:={"scope":"mavzere takılır: uzağı görür, ince nişan alırsın","silencer":"tabanca ya da mavzere: sesi dörtte bire iner, atışla yıpranır","choke":"av tüfeğine: saçma dar gider, uzağa yeter","gunlamp":"her ateşli silaha: namlunun önünü aydınlatır","strap":"uzun silaha: omza asılır, yarı ağırlık","gun_oil":"bezle birlikte silahı tertemiz eder","vitamins":"meyve sebze bulamayınca","cartridges":"mavzer mermisi","bark":"deri sepiler","willow_bark":"kaynatınca ağrı keser","resin":"zift olur","pitch":"yapıştırır, su geçirmez","reed":"şapka, yağmurluk ve çatı olur","nettle":"ip, iplik ve çorba olur","yarrow":"ezince kanı durdurur","wort":"yağı yanığa iyi gelir","thyme":"çayı öksürüğü yumuşatır",
+const GOOD:={"helmet":"kafana gelen dişi ve mermiyi tutar","gasmask":"kötü havada solutur, filtresi biter","nvg":"karanlıkta gösterir, pille çalışır","heatgog":"canlıların ısısını gösterir; ölüler soğuktur","plate_vest":"göğse gelen mermiyi tutar, ağırdır","camo_top":"ağaç ve çalıda seni saklar","camo_legs":"ağaç ve çalıda seni saklar","combat_boots":"diş ve su geçirmez","filter":"gaz maskesine takılır","batteries":"gözlüğe ve telsize takılır","binoculars":"uzağı görür, yönünü çubukla çevirirsin","field_radio":"telsiz; pili üç kat uzun gider","medkit":"yarayı temizler, sarar, ağrıyı keser","ration":"bir günün yemeği, bozulmaz","mil_rounds":"piyade tüfeği mermisi","grenade":"üç saniyede patlar, 7 metreye yeter","scope":"mavzere takılır: uzağı görür, ince nişan alırsın","silencer":"tabanca ya da mavzere: sesi dörtte bire iner, atışla yıpranır","choke":"av tüfeğine: saçma dar gider, uzağa yeter","gunlamp":"her ateşli silaha: namlunun önünü aydınlatır","strap":"uzun silaha: omza asılır, yarı ağırlık","gun_oil":"bezle birlikte silahı tertemiz eder","vitamins":"meyve sebze bulamayınca","cartridges":"mavzer mermisi","bark":"deri sepiler","willow_bark":"kaynatınca ağrı keser","resin":"zift olur","pitch":"yapıştırır, su geçirmez","reed":"şapka, yağmurluk ve çatı olur","nettle":"ip, iplik ve çorba olur","yarrow":"ezince kanı durdurur","wort":"yağı yanığa iyi gelir","thyme":"çayı öksürüğü yumuşatır",
 	"thread":"dikiş ve yama ister","cloth":"giysi ve çanta dikilir","scraped":"sepi teknesine girer, sırım olur","leather":"ayakkabı, ceket, çanta ve körük olur","lace":"ipten sıkı bağlar","plank":"duvar olur","nail":"tahta çakar","scrap":"demirci ocağında dövülür","can":"beşi bir hurda, üçü alarm olur",
 	"coal":"zift ve demirci ocağı ister","ash":"sabun olur","clay_pot":"su kaynatır, yemek pişirir","clay_jug":"bir litre su taşır","clay_jar":"turşu ve reçel saklar","clay_lamp":"iç yağıyla dolar","brick":"en sağlam duvar olur","flask":"bir litre su taşır","whetstone":"demir aleti biler","snowshoes":"yanındayken kara batmazsın",
 	"sling":"yerdeki taşı atar","molotov":"atıldığı yer yanar","iron_arrow":"derin saplanır","alarm":"zombi çarpınca uyandırır","candle":"kapalı yerde yanar","oil_lamp":"bitince yağla yeniden dolar","poultice":"kanı durdurur, yarayı temizler","wort_oil":"yanık ve yara çabuk iyileşir","splint":"burkulan bacağı sabitler","soap":"yarayı yıkarken kullanılır",
@@ -355,7 +355,7 @@ func uses(i:Dictionary)->Array:
 	var out=[]
 	if d.has("slot"):out.append(["GİY","wear",i])
 	out.append_array(mending(i))
-	if life.fight.HAND.has(i.id) or life.fight.GUN.has(i.id) or i.id in ["bow","spear","sling","molotov"]:out.append(["ELDEN BIRAK" if life.hunt.arm==i.id else "ELİNE AL","arm",i.id])
+	if life.fight.HAND.has(i.id) or life.fight.GUN.has(i.id) or i.id in ["bow","spear","sling","molotov","grenade"]:out.append(["ELDEN BIRAK" if life.hunt.arm==i.id else "ELİNE AL","arm",i.id])
 	if i.has("full"):
 		if i.id!="sea_water":out.append(["İÇ","sip",i])
 	elif d.has("litres") and d.get("kcal",0.)<200:out.append(["İÇ" if i.id=="soda" else "YE","eat",i])
@@ -372,9 +372,10 @@ func uses(i:Dictionary)->Array:
 		var fix=i.id.replace("dead_","fix_")
 		if life.works.RECIPES.has(fix):out.append(["ONAR","mendit",fix])
 		out.append(["PARÇALA","gut",i])
-	if i.id=="dynamo" and life.has("radio"):out.append(["ÇEVİR","crank",i])
+	out.append_array(life.kit.uses(i))
+	if i.id=="dynamo" and life.kit.CHARGED.any(func(id):return life.has(id)):out.append(["ÇEVİR","crank",i])
 	if i.id in ["lure","sensor"]:out.append(["BURAYA KOY","trap",i.id])
-	if i.id=="radio":out.append(["DİNLE","tune",i])
+	if i.id in ["radio","field_radio"]:out.append(["DİNLE","tune",i])
 	if i.id=="letter":out.append(["OKU","letter",i])
 	if i.id=="hen":out.append(["SAL","release",i])
 	if life.works.LIGHTS.has(i.id) and life.flare<=0.:out.append(["YAK","kindle",i.id])
@@ -545,6 +546,7 @@ func draw():
 		draw_sleep()
 		return
 	draw_fear()
+	draw_gaze()
 	draw_signs()
 	life.folk.bubbles(hud)
 	draw_notes()
@@ -741,6 +743,8 @@ func draw_notes():
 	for n in life.notes:
 		var a=minf(1.,n[1]*2.)
 		var w=hud.font.get_string_size(n[0],HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
+		# Beside an open page, not under it.
+		if open!="" and cards.on():x=minf(x,cards.box().position.x-w*.5-18.)
 		hud.box(Rect2(x-w*.5-12,y-15,w+24,22),Color(.035,.09,.12,snappedf(.72*a,.1)),11)
 		hud.label(Vector2(x,y),n[0],13,Color(hud.WHITE,a),true)
 		y+=24
@@ -762,6 +766,23 @@ func draw_fear():
 	var o=[z,z+Vector2(w,0),z+Vector2(w,h),z+Vector2(0,h)]
 	var i=[z+d,z+Vector2(w-d.x,d.y),z+Vector2(w-d.x,h-d.y),z+Vector2(d.x,h-d.y)]
 	for n in 4:hud.draw_polygon(PackedVector2Array([o[n],o[(n+1)%4],i[(n+1)%4],i[n]]),PackedColorArray([dark,dark,none,none]))
+
+# What the binoculars show, and marks at the corners of the picture.
+func draw_gaze():
+	var k=life.kit.gaze
+	if k<.05:return
+	var c=hud.size*.5
+	var col=Color(hud.WHITE,.75*k)
+	for x in [-1.,1.]:
+		for y in [-1.,1.]:
+			var q=c+Vector2(150.*x,104.*y)
+			hud.pen.line(q,q-Vector2(26.*x,0),col,2.)
+			hud.pen.line(q,q-Vector2(0,20.*y),col,2.)
+	hud.pen.line(c-Vector2(9,0),c+Vector2(9,0),col,1.4)
+	hud.pen.line(c-Vector2(0,9),c+Vector2(0,9),col,1.4)
+	var w=hud.font.get_string_size(life.kit.heard,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
+	hud.box(Rect2(c.x-w*.5-12,c.y+110,w+24,22),Color(.035,.09,.12,.72*k),11)
+	hud.label(Vector2(c.x,c.y+125),life.kit.heard,13,Color(hud.WHITE,k),true)
 
 func draw_signs():
 	var all=signs()
@@ -1072,7 +1093,7 @@ func thing(i:Dictionary,c:Vector2):
 			hud.pen.line(c+Vector2(0,0),c+Vector2(8,-9),col,7.,true)
 	elif d.get("tool","")=="gun":
 		var steel=Color("8b979c")
-		if i.id in ["revolver","rifle","sawn"]:Icons.gun(hud,i.id,c)
+		if i.id in ["revolver","rifle","sawn","carbine","smg"]:Icons.gun(hud,i.id,c)
 		elif i.id=="pistol":
 			hud.pen.line(c+Vector2(-7,-4),c+Vector2(9,-4),steel,5.)
 			hud.pen.line(c+Vector2(-5,-2),c+Vector2(-7,8),Color("4a3527"),5.,true)

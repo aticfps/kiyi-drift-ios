@@ -19,9 +19,9 @@ const GOODS:=["b5483a","d0a13c","4f7a55","3f6a8c","d9d0b8","8a4a6a","c9723a","6f
 
 const FLOORS:={"living":[1.,"9a7850"],"salon":[1.,"86694a"],"bed":[1.,"94744e"],"bed2":[1.,"94744e"],"study":[1.,"7d5f40"],"kitchen":[2.,"b9b3a2"],"bath":[2.,"c3cdcd"],"wc":[2.,"c3cdcd"],
 	"hall":[1.,"85684a"],"entry":[2.,"a59c8a"],"core":[5.,"a7a296"],"store":[5.,"8d8a82"],"office":[1.,"8c7354"],"archive":[5.,"8d8a82"],"class":[1.,"9b7f57"],"reading":[1.,"8a6a48"],
-	"garage":[5.,"77766f"],"mill":[5.,"77766f"],"barn":[0.,"8a744f"],"depot":[5.,"83827b"],"market":[2.,"c2c0b6"],"cell":[5.,"7f7e78"]}
+	"garage":[5.,"77766f"],"mill":[5.,"77766f"],"barn":[0.,"8a744f"],"depot":[5.,"83827b"],"market":[2.,"c2c0b6"],"cell":[5.,"7f7e78"],"command":[5.,"5f6663"],"quarters":[5.,"7b7a71"],"arsenal":[5.,"6b6e68"],"medbay":[2.,"b7c2c0"],"decon":[2.,"a9b3b0"],"plant":[5.,"66655f"],"tanks":[5.,"6b706f"]}
 const WALLS:={"living":"cbbd9f","salon":"bfae8f","bed":"b9c0ae","bed2":"c6b59b","study":"b3a78d","kitchen":"d3cbb4","bath":"b7c9c9","wc":"b7c9c9","hall":"c9bfa8","entry":"c9bfa8","core":"bdc4ae",
-	"store":"a9a496","office":"c7c1ae","class":"cfc7a6","reading":"c4b893","garage":"9d9a91","mill":"98a09c","barn":"8c6f4c","depot":"a2a6a4","market":"d2d2ca","cell":"a4a79f","ward":"c9d6d6","exam":"cdd8d6","drugs":"cdd8d6"}
+	"store":"a9a496","office":"c7c1ae","class":"cfc7a6","reading":"c4b893","garage":"9d9a91","mill":"98a09c","barn":"8c6f4c","depot":"a2a6a4","market":"d2d2ca","cell":"a4a79f","ward":"c9d6d6","exam":"cdd8d6","drugs":"cdd8d6","command":"7f8a80","quarters":"9aa08e","arsenal":"848a7c","medbay":"b9c8c4","decon":"aebdb8","plant":"85867e","tanks":"849291"}
 
 static func paint(kind:String)->Color:
 	return Color(WALLS.get(kind,"c4bca6"))
@@ -435,4 +435,71 @@ static func thing(b,name:String,rng:RandomNumberGenerator):
 			box.call(0.,.9,back+.14,.74,.06,.26,WHITE)
 		"radiator":
 			for k in 9:box.call((k-4)*w/9.,.36,0.,.08,.52,.11,WHITE*.93)
+		"bunk":
+			# Two beds of steel tube, one above the other.
+			for x in [-1.,1.]:for z in [-1.,1.]:box.call(x*(w*.5-.03),h*.5,z*(d*.5-.04),.05,h,.05,Color("5c6343"))
+			for y in [.42,1.28]:
+				box.call(0.,y,0.,w-.04,.06,d-.04,Color("5c6343")*.9)
+				box.call(0.,y+.1,0.,w-.1,.14,d-.12,Color("cfcab8"))
+				if rng.randf()<.75:b.box(Vector3(rng.randf_range(-.06,.06),y+.19,.3),Vector3(w-.06,.08,d*.6),Color("6b7152")*rng.randf_range(.85,1.05),Basis(Vector3.UP,rng.randf_range(-.12,.12)))
+				box.call(0.,y+.21,back+.28,.56,.1,.32,WHITE*.92)
+		"console":
+			# A desk of switches with three dead screens over it.
+			box.call(0.,.38,0.,w,.76,d,Color("59625c"))
+			b.box(Vector3(0,.82,.08),Vector3(w,.06,d*.72),Color("77827a"),Basis(Vector3.RIGHT,.18))
+			box.call(0.,1.15,back+.16,w,.72,.3,Color("4c5550"))
+			for k in 3:
+				box.call((k-1)*w*.32,1.2,back+.32,.46,.36,.02,Color("14201b"))
+				if rng.randf()<.4:b.box(Vector3((k-1)*w*.32+.08,1.22,back+.335),Vector3(.02,.4,.01),Color("8fa09a"),Basis(Vector3.BACK,rng.randf_range(-.9,.9)))
+			for k in 14:box.call(-w*.45+k*w*.069,.87-.012*(k%3),.02+.13*(k%3),.045,.04,.045,Color(["b8483c","c9a03c","d8d4c4","4f7a55"][rng.randi_range(0,3)]))
+			box.call(w*.3,.9,.2,.09,.06,.26,DARK)
+			box.call(-.1,.44,d*.5+.36,.44,.06,.44,DARK)
+			box.call(-.1,.72,d*.5+.56,.44,.5,.05,DARK)
+		"maptable":
+			for x in [-1.,1.]:for z in [-1.,1.]:box.call(x*(w*.5-.09),h*.5-.05,z*(d*.5-.09),.09,h-.1,.09,Color("4c5550"))
+			box.call(0.,h-.05,0.,w,.1,d,Color("4c5550"))
+			box.call(0.,h+.005,0.,w-.12,.012,d-.12,Color("b9b48f"))
+			for k in 7:b.box(Vector3(rng.randf_range(-.7,.7),h+.014,rng.randf_range(-.4,.4)),Vector3(rng.randf_range(.2,.55),.006,.02),Color(["6f8a6a","7d5a42","5b7f95"][k%3]),Basis(Vector3.UP,rng.randf()*3.))
+			for k in 4:box.call(rng.randf_range(-.7,.7),h+.04,rng.randf_range(-.4,.4),.05,.07,.05,Color("a92d28") if k%2 else Color("2f4a6b"))
+		"genset":
+			box.call(0.,.14,0.,w,.28,d,DARK)
+			box.call(-w*.16,.74,0.,w*.6,.9,d*.72,Color("6d7a4c"))
+			for k in 6:box.call(-w*.4+k*.2,.78,d*.36+.004,.05,.56,.01,DARK)
+			b.rod(Vector3(w*.2,.68,0),Vector3(w*.46,.68,0),.34,Color("55604a"),10)
+			box.call(w*.3,1.16,0.,.4,.34,.3,STEEL)
+			b.rod(Vector3(-w*.3,1.1,-.1),Vector3(-w*.3,2.35,-.1),.08,Color("7d4a34"),7)
+			box.call(w*.3,1.2,.155,.26,.2,.01,Color("d8d4c4"))
+		"cistern":
+			b.rod(Vector3(0,.12,0),Vector3(0,h-.2,0),.58,Color("7f959b"),12)
+			b.rod(Vector3(0,h-.2,0),Vector3(0,h,0),.56,Color("8ca3a9"),12,.2)
+			for y in [.5,1.3]:b.rod(Vector3(0,y,0),Vector3(0,y+.05,0),.6,STEEL*.7,12)
+			b.rod(Vector3(.3,.4,.5),Vector3(.3,.4,.72),.05,Color("a8412f"),6)
+			box.call(-.2,1.75,.57,.2,.3,.02,WHITE)
+		"gunrack":
+			box.call(0.,h*.5,back+.03,w,h,.05,Color("565d44"))
+			for x in [-1.,1.]:box.call(x*(w*.5-.03),h*.5,0.,.06,h,d,Color("4a5139"))
+			for y in [.12,1.02]:box.call(0.,y,.02,w,.07,d*.7,Color("4a5139"))
+			for k in 7:
+				# Most of them were taken along.
+				if rng.randf()<.68:continue
+				var x=-w*.43+k*w*.143
+				b.rod(Vector3(x,.16,.1),Vector3(x,.62,.04),.04,Color("5b4128"),4,.03)
+				b.rod(Vector3(x,.6,.04),Vector3(x,1.4,-.06),.022,DARK,5,.014)
+		"ammo":
+			for k in 3:
+				var y=.15+k*.28
+				b.box(Vector3(rng.randf_range(-.05,.05),y,rng.randf_range(-.04,.04)),Vector3(w-.08,.26,d-.08),Color("59633f")*rng.randf_range(.85,1.08),Basis(Vector3.UP,rng.randf_range(-.08,.08)))
+				box.call(0.,y+.02,d*.5-.03,.34,.1,.02,Color("c9b04a"))
+				for x in [-.42,.42]:box.call(x,y,d*.5-.02,.05,.16,.03,STEEL*.7)
+		"suits":
+			box.call(0.,1.72,back+.05,w,.06,.1,STEEL)
+			for k in 4:
+				if rng.randf()<.3:continue
+				var x=(k-1.5)*w*.25
+				var col=Color("c9b04a") if rng.randf()<.7 else Color("8f9a7a")
+				box.call(x,1.25,back+.16,.22,.8,.16,col)
+				box.call(x,1.6,back+.16,.2,.2,.18,col*.92)
+				box.call(x,1.6,back+.255,.13,.1,.01,DARK)
+				box.call(x,.55,back+.16,.18,.6,.14,col*.95)
+			for k in 3:box.call((k-1)*.34,.09,.05,.22,.18,.28,DARK)
 		_:box.call(0.,h*.5,0.,w,h,d,wood)

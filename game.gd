@@ -315,7 +315,7 @@ func warm_up():
 	sheet.color=ProjectSettings.get_setting("application/boot_splash/bg_color")
 	sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cover.add_child(sheet)
-	pixel.visible=pixel_style
+	pixel.visible=true
 	veil.show()
 	fit_resolution()
 	lights.casts.warm(walker.figure)
@@ -326,8 +326,7 @@ func warm_up():
 	if not walker.active:walker.hide()
 	life.cool()
 	if hud.mode in ["home","maker","worlds"]:veil.hide()
-	pixel.visible=pixel_style and not hud.mode in ["home","maker","worlds"]
-	fit_resolution()
+	show_pixels()
 
 func place_car(spot:Array):
 	sim.reset(spot[0],Vector2.UP.angle_to(spot[1]))
@@ -1094,6 +1093,8 @@ static func fine(v:float,steps:=512.)->float:return roundf(v*steps)/steps
 const NIGHT:=Vector3(.012,.017,.03)
 const FAINT:=.06
 const AIR:=[&"daylight",&"soft",&"level",&"gain",&"winter",&"fall",&"spring",&"snow_depth",&"snow_crown",&"thaw_line"]
+# How he sees just now: life/kit.gd PLAIN, NIGHT, WARM.
+var sight:=0
 func paint():
 	var high=climate.sun
 	var bright=smoothstep(-.12,.24,high)
@@ -1111,7 +1112,12 @@ func paint():
 	var flare=0. if home else weather.sky.light
 	sun+=weather.sky.tint*flare
 	bolt.draw(weather.sky.now,flare)
-	var hard=0. if home else weather.sky.hard()
+	# Under the ground there is neither day nor lightning.
+	var low=0. if home else life.kit.shade(0. if paused else get_process_delta_time())
+	if low>0.:
+		sun=sun.lerp(NIGHT,low)
+		black=lerpf(black,1.,low)
+	var hard=0. if home or low>.5 else weather.sky.hard()
 	if hard>0.:
 		# For this moment the shadows fall away from the bolt.
 		light.look_at(light.global_position-weather.sky.way(),Vector3.UP)
@@ -1128,11 +1134,22 @@ func paint():
 	# them out for every dot of the picture has to stop.
 	lights.dark=clampf((1.-maxf(sun.x,sun.y)-FAINT)/(1.-FAINT),0.,1.)
 	lights.tick(0. if paused else get_process_delta_time(),self)
+	var seen=0 if home or not walker.active else life.kit.sight()
+	if seen!=sight:
+		sight=seen
+		show_pixels()
+	tell(pixel.material,&"sight",sight)
+	if sight>0:
+		tell(pixel.material,&"clock",fposmod(weather.clock,60.))
+		# The tubes make much of the little light there is; warmth needs none at all.
+		sun=sun.max(Vector3.ONE*(.58 if sight==1 else .3)) if sight==1 else Vector3.ONE*.3
+	var hot=1. if sight==2 else 0.
+	for m in life.warm_ones():tell(m,&"warm",hot)
 	# The relay sits under the dashboard: only who is in the car hears it.
 	if lights.blinkers.heard!="" and not walker.active and not paused:
 		hud.queue_redraw()
 		if sound:engine_audio.relay(lights.blinkers.heard=="tick")
-	veil.visible=not home and maxf(weather.mist,weather.blind)>.018
+	veil.visible=not home and sight!=2 and maxf(weather.mist,weather.blind)>.018
 	if veil.visible:
 		veil.material.set_shader_parameter("anchor",Vector2(aim.x,aim.z))
 		var screen=get_viewport().get_visible_rect().size
@@ -1313,6 +1330,12 @@ func on_action(what:String):
 		fx.play_sound("panel",.05,2.6)
 		hud.queue_redraw()
 		return
+	if what=="goggles" or what=="glass":
+		if hud.mode=="foot" and not paused:
+			if what=="glass":life.start("kit","gaze")
+			else:life.kit.toggle()
+		hud.queue_redraw()
+		return
 	if what=="key":
 		if life.driving():life.cars.turn_key()
 		return
@@ -1435,9 +1458,8 @@ func on_action(what:String):
 			sound=not sound
 			hud.music=sound
 			save_prefs()
-	pixel.visible=pixel_style and not hud.mode in ["home","maker","worlds"]
 	pixel.material.set_shader_parameter("lines",300. if walker.active else 307.)
-	fit_resolution()
+	show_pixels()
 	pixel.material.set_shader_parameter("hurt",0.)
 	sky(0.)
 	AudioServer.set_bus_mute(0,not sound or hud.mode=="pause")
@@ -1447,6 +1469,11 @@ func on_action(what:String):
 # pixel per texel, instead of the full panel height (1242 rows on iPhone XS Max). With the
 # camera snapped to that grid, still scenery rasterises identically from frame to frame.
 # Menus and the plain view stay sharp.
+# The coarse picture: by choice, and always through goggles, whose colours it makes.
+func show_pixels():
+	pixel.visible=(pixel_style or sight>0) and not hud.mode in ["home","maker","worlds"]
+	fit_resolution()
+
 func fit_resolution():
 	var view=get_viewport()
 	var size=Vector2(get_window().size)

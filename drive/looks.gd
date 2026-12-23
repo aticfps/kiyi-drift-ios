@@ -124,6 +124,8 @@ func row(mode:String)->Array:
 	else:
 		if game.has_lamp() and (more or game.lights.torch or dark()):out.append("torch")
 		if life.on and (life.flare>0. or (more or dark()) and life.works.LIGHTS.keys().any(func(id):return life.has(id))):out.append("flame")
+		if life.kit.goggles():out.append("goggles")
+		if life.on and life.has("binoculars") and (more or life.kit.gazing):out.append("glass")
 	if set_.map==0 and more:out.append("map")
 	if life.creative.on:out.append("wand")
 	out.append("more")

@@ -102,7 +102,7 @@ func run():
 	if part=="" or "places" in parts:landmark_tests()
 	if part=="" or "game" in parts:await game_part(true,false)
 	if part=="" or "sky" in parts:await game_part(false,true)
-	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf","flyover","streets"]:
+	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf","flyover","streets","army"]:
 		if part!="" and not name in parts:continue
 		# A script that does not load would leave the run hanging.
 		var set=load("res://tests/%s.gd"%name)
@@ -350,7 +350,7 @@ func landmark_tests():
 			all.append_array(K.of_town(Vector2i(x,y)))
 	var kinds={}
 	for s in all:kinds[s.kind]=kinds.get(s.kind,0)+1
-	test(["airport","base","port","depot","pier","mill","tower","bunker"].all(func(k):return kinds.has(k)),"every kind is found somewhere: %s"%str(kinds))
+	test(["airport","base","port","depot","pier","mill","tower","bunker","vault"].all(func(k):return kinds.has(k)),"every kind is found somewhere: %s"%str(kinds))
 	var rough=0.
 	var roads=0
 	var overlap=0
@@ -382,7 +382,7 @@ func landmark_tests():
 	var slow=0.
 	var loot={}
 	var plans={}
-	for kind in ["airport","base","port","depot","mill","bunker","tower"]:
+	for kind in ["airport","base","port","depot","mill","bunker","vault","tower"]:
 		var s=all.filter(func(o):return o.kind==kind)[0]
 		var from=Vector2i(((s.p-Vector2.ONE*(s.half.length()+14.))/64.).floor())
 		var to=Vector2i(((s.p+Vector2.ONE*(s.half.length()+14.))/64.).floor())
@@ -403,7 +403,7 @@ func landmark_tests():
 					again.build(Vector2i(x,y))
 					test(again.shadow.verts==c.shadow.verts,"%s is the same every time"%kind)
 	test(["plane","hangar","control","army_truck","army_tent","army_box","container","ship","water","mill_tower","copter"].all(func(k):return loot.has(k)),"there is something to search: %s"%str(loot.keys()))
-	test(["airport","barracks","hq","depot","bunker"].all(func(k):return plans.has(k)),"their buildings can be entered: %s"%str(plans.keys()))
+	test(["airport","barracks","hq","depot","bunker","vault"].all(func(k):return plans.has(k)),"their buildings can be entered: %s"%str(plans.keys()))
 	test(heavy<90000,"no piece of them is too heavy to draw (%d triangles at most)"%heavy)
 	print("Landmarks: slowest chunk ",snappedf(slow,.1)," ms, heaviest ",heavy," triangles")
 	# Inside a city.

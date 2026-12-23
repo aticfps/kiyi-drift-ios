@@ -23,6 +23,7 @@ const Angling=preload("res://life/angling.gd")
 const Larder=preload("res://life/larder.gd")
 const Undead=preload("res://life/undead.gd")
 const Fight=preload("res://life/fight.gd")
+const Kit=preload("res://life/kit.gd")
 const Skills=preload("res://life/skills.gd")
 const Farm=preload("res://life/farm.gd")
 const Stock=preload("res://life/stock.gd")
@@ -60,6 +61,7 @@ var angling=Angling.new()
 var larder=Larder.new()
 var undead=Undead.new()
 var fight=Fight.new()
+var kit=Kit.new()
 # Others who are still alive.
 var folk=preload("res://life/folk.gd").new()
 # Fire that got away, and what comes from outside.
@@ -168,6 +170,7 @@ func setup(to):
 		add_child(part)
 		part.setup(self)
 	fight.setup(self)
+	kit.setup(self)
 	skills.setup(self)
 	person.setup(self)
 	lesson.setup(self)
@@ -204,7 +207,7 @@ func cool():
 
 # Something to see by at night: a fire at hand, a torch, the flashlight.
 func lamplit()->bool:
-	return flare>0. or game.has_lamp() and game.lights.torch or fires.nearest(here(),3.2,true)>=0 or power.lamp_near(here(),7.)
+	return kit.sight()!=Kit.PLAIN or flare>0. or game.has_lamp() and game.lights.torch or fires.nearest(here(),3.2,true)>=0 or power.lamp_near(here(),7.)
 
 # How loud the nearest fire is, 0..1.
 func fire_near()->float:
@@ -316,7 +319,7 @@ func blank():
 	builds.clear()
 	house.clear()
 	cars.clear()
-	for part in [wild,hunt,angling,larder,undead,folk,blaze,events,fight,skills,lesson,mind,stock,power,story,stations]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,folk,blaze,events,fight,kit,skills,lesson,mind,stock,power,story,stations]:part.clear()
 	upstairs=-1
 
 # No thread of this life asks about the land any more (game.gd, inhabit).
@@ -341,7 +344,7 @@ func leave():
 	house.clear()
 	cars.leave()
 	creative.finish()
-	for part in [wild,hunt,angling,larder,undead,folk,blaze,events,fight,stock,power,story]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,folk,blaze,events,fight,kit,stock,power,story]:part.clear()
 	swimming=false
 	game.walker.reach=.5
 	game.walker.swims=false
@@ -539,7 +542,7 @@ func pack()->Dictionary:
 	keeper.look_around()
 	var own=keeper.pack()
 	own.merge({"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"high":high,"home":home,"body":body.pack(),"bag":bag,
-		"fires":fires.list.filter(func(f):return not f.has("camp")),"folk":folk.pack(),"blaze":blaze.pack(),"events":events.pack(),"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,"wrecked":wrecked,"scars":scars,"standing":STANDING,"yard":yard,"planted":PLANTED,
+		"fires":fires.list.filter(func(f):return not f.has("camp")),"folk":folk.pack(),"kit":kit.pack(),"blaze":blaze.pack(),"events":events.pack(),"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,"wrecked":wrecked,"scars":scars,"standing":STANDING,"yard":yard,"planted":PLANTED,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,"wick":wick,
 		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"creative":creative.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1})
 	return own
@@ -589,6 +592,7 @@ func unpack(from:Dictionary):
 	if from.has("skills") and not from.skills.has("made"):credit()
 	person.unpack(from.get("person",{}))
 	folk.unpack(from.get("folk",{}))
+	kit.unpack(from.get("kit",{}))
 	blaze.unpack(from.get("blaze",{}))
 	events.unpack(from.get("events",{}))
 	known()
@@ -734,6 +738,8 @@ func around()->Dictionary:
 		e.sun=0.
 		e.shelter=.82 if house.drafty() else 1.
 		e.air=lerpf(e.air,c.mean_air(c.time)-(game.felt_chill-c.MIDDLE)/c.DEGREE+3.,.45 if house.drafty() else ROOM.house[1])
+		# The earth keeps the same coolness all the year.
+		if kit.buried():e.air=lerpf(e.air,13.,.8)
 	if up_high():e.wind=minf(1.6,e.wind*1.5+.1)
 	if swimming or wet_to>.05 and home.is_empty():
 		e.deep=.92 if swimming else .75*clampf(wet_to/1.4,0.,1.)
@@ -911,7 +917,7 @@ func wade(dt:float):
 	if wet_to>0. or before>0.:
 		walker.lift=-minf(wet_to,1.12) if not swimming else -.2-.12*(1.-smoothstep(0.,.3,body.breath))
 		for slot in body.worn:
-			var from={"feet":.02,"legs":.2,"hands":.95,"top":.95,"coat":.8,"neck":1.25,"hat":9.,"back":1.1}[slot]
+			var from={"feet":.02,"legs":.2,"hands":.95,"top":.95,"coat":.8,"neck":1.25,"face":9.,"hat":9.,"back":1.1}[slot]
 			if wet_to>from:body.worn[slot].wet=minf(1.,body.worn[slot].get("wet",0.)+dt*.35)
 		if wet_to>.9:body.skin=1.
 	elif walker.mired>.3 and walker.going>.3 and body.worn.has("feet"):
@@ -1299,7 +1305,7 @@ func list_crafts()->Array:
 const WORK:={"hitch":[4.,"kneel"],"unhitch":[2.4,"kneel"],"vault":[1.5,""],"smash":[1.1,""],"shards":[2.6,""],"curtain":[2.6,""],"nailup":[3.6,""],"unboard":[3.,""],"frisk":[2.6,"kneel"],"fix":[7.,""],"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
 	"search":[4.,""],"force":[5.,""],"boil":[10.,"kneel"],"tea":[9.,"kneel"],"roast":[7.,"kneel"],"broth":[9.,"kneel"],"boil_salt":[10.,"kneel"],"stew":[11.,"kneel"],"bake":[8.,"kneel"],"water":[2.4,""],"pour":[1.8,""],"quench":[1.3,""],"smother":[2.,""],"stamp":[2.8,""],"alight":[1.6,"kneel"],"unpack":[3.,"kneel"],"grab":[.9,"kneel"],"noose":[1.4,""],"slay":[2.4,"kneel"],"fodder":[2.,""],"pull":[1.5,""],"refuel":[2.6,"kneel"],"cell":[2.4,"kneel"],"eggs":[1.8,"kneel"],"muck":[3.,""],"salt":[5.,"kneel"],
 	"hang":[4.,""],"unhang":[3.,""],"unrack":[4.,""],"empty":[1.6,"kneel"],"unset":[2.,"kneel"],"pluck":[.6,""],"trap":[4.,"kneel"],"dressing":[8.,"kneel"],
-	"tune":[2.6,""],"crank":[7.,"kneel"],"call":[3.,""],"aboard":[1.6,""],"stay":[1.2,""],"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"wash":[3.,"kneel"],"clean":[2.4,""],"poultice":[3.2,""],"oil":[2.6,""],"splint":[5.,"kneel"],"charge":[5.,"kneel"],"uncharge":[3.4,"kneel"],"rake":[2.6,"kneel"],"wrap":[3.6,""],"tear":[2.4,""],"attach":[2.6,""],"detach":[2.2,""],"scour":[7.,"kneel"],"sawoff":[8.,"kneel"]}
+	"tune":[2.6,""],"crank":[7.,"kneel"],"call":[3.,""],"aboard":[1.6,""],"stay":[1.2,""],"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"kit":[2.2,""],"wash":[3.,"kneel"],"clean":[2.4,""],"poultice":[3.2,""],"oil":[2.6,""],"splint":[5.,"kneel"],"charge":[5.,"kneel"],"uncharge":[3.4,"kneel"],"rake":[2.6,"kneel"],"wrap":[3.6,""],"tear":[2.4,""],"attach":[2.6,""],"detach":[2.2,""],"scour":[7.,"kneel"],"sawoff":[8.,"kneel"]}
 
 # Starts something. Quick things happen at once.
 func start(what:String,arg=null,text:=""):
@@ -1309,6 +1315,10 @@ func start(what:String,arg=null,text:=""):
 		var o=game.walker.obstacle(game)
 		if o.has("kind") and game.walker.Scramble.why_not(o,self)=="":game.walker.go_over(o,game)
 		return
+	if what=="kit" and arg is String and arg=="gaze":
+		kit.raise()
+		return
+	kit.gazing=false
 	if what in ["tell","arm","cast"]:
 		match what:
 			"tell":say(arg,7.)
@@ -1663,11 +1673,14 @@ func finish():
 		"pull","refuel","cell":power.call(what,arg)
 		"tune":story.listen(arg)
 		"crank":
-			var set=find("radio")
-			if not set.is_empty():
+			var set={}
+			for i in bag:
+				if i.id in kit.CHARGED and i.get("charge",0.)<1. and set.is_empty():set=i
+			if set.is_empty():say("Doldurulacak bir şey yok")
+			else:
 				set.charge=minf(1.,snappedf(set.get("charge",0.)+.15,.01))
 				body.breath=maxf(0.,body.breath-.15)
-				say("Telsiz %%%d dolu"%roundi(set.charge*100.))
+				say("%s %%%d dolu"%[Items.DEF[set.id].name,roundi(set.charge*100.)])
 				game.fx.play_sound("grind",.12,1.8)
 		"call":story.call_out()
 		"aboard":story.aboard()
@@ -1838,6 +1851,7 @@ func finish():
 		"detach":fight.detach(arg)
 		"scour":fight.clean(arg)
 		"sawoff":fight.saw_off(arg)
+		"kit":kit.act(arg)
 		"tear":
 			remove(arg)
 			Items.put(bag,Items.make("rag",3))
@@ -2316,7 +2330,8 @@ func step(dt:float,stick:Vector2,quick:bool):
 		if home.is_empty():
 			if not astride():stop()
 		elif in_lean() and stick.length()>.6 and doing.is_empty():step_out()
-	var free=home.is_empty() and doing.is_empty() and not body.asleep and not resting and m.weight.lie+m.weight.sit<.4
+	if kit.gazing and stick.length()>.25 and home.is_empty():game.walker.face(stick.rotated(-game.walker.YAW).normalized())
+	var free=not kit.gazing and home.is_empty() and doing.is_empty() and not body.asleep and not resting and m.weight.lie+m.weight.sit<.4
 	var logs=0. if creative.light() else Items.burden(bag)
 	if low and (swimming or body.asleep or resting or not home.is_empty()):low=false
 	var run=quick and not low and logs<=0. and wet_to<.25 and not hunt.aiming and angling.stage=="" and not body.winded and body.breath>body.SPENT and body.leg()<.55
@@ -2327,7 +2342,7 @@ func step(dt:float,stick:Vector2,quick:bool):
 		at=walker.hero.p
 	else:walker.going=0.
 	if swimming:struggle(dt)
-	else:body.breathe(dt,walker.going>2.9,walker.going>.3,carried)
+	else:body.breathe(dt,walker.going>2.9,walker.going>.3,carried+(.22 if kit.worn().get("id","")=="gasmask" else 0.))
 	if over!="":return
 	wild.step(dt)
 	stock.step(dt)
@@ -2342,6 +2357,8 @@ func step(dt:float,stick:Vector2,quick:bool):
 	events.step(dt)
 	hunt.step(dt)
 	fight.step(dt)
+	kit.step(dt)
+	if over!="":return
 	mind.feel(dt)
 	lesson.step(dt)
 	angling.step(dt)
@@ -2507,7 +2524,7 @@ func wear_clothes(h:float):
 	if creative.open_handed():return
 	var hard=.35+smoothstep(90.,330.,watts())*1.2
 	for slot in body.worn:
-		if slot=="back":continue
+		if slot in ["back","face"]:continue
 		var i=body.worn[slot]
 		var by=h*THREADS*hard*({"feet":1.8,"legs":1.3,"hands":1.5}.get(slot,1.))*(.5 if Items.DEF[i.id].has("guard") else 1.)
 		var was=i.get("hole",0.)
@@ -2550,7 +2567,7 @@ func show_body(dt:float):
 	game.walker.carry=works.in_hand() if not swimming else ""
 	m.low=1. if low or astride() else 0.
 	m.aim=1. if hunt.aiming else 0.
-	if hunt.arm!="":m.arm={"revolver":"pistol","rifle":"shotgun","sawn":"shotgun"}.get(hunt.arm,hunt.arm)
+	if hunt.arm!="":m.arm={"revolver":"pistol","rifle":"shotgun","sawn":"shotgun","carbine":"shotgun","smg":"shotgun","grenade":"molotov"}.get(hunt.arm,hunt.arm)
 	m.pull=hunt.pull
 	m.tug_of=minf(1.,undead.holding)
 	m.fishing=1. if angling.stage!="" else 0.
@@ -2616,6 +2633,10 @@ func redraw_heaps():
 		b.put(node,game.scene.mat)
 
 # Materials of the dead lit like everything else.
+# Those whose blood is warm, for glasses that see it.
+func warm_ones()->Array:
+	return [game.walker.figure.material]+wild.lit()+folk.lit()
+
 func lit()->Array:
 	var out=house.lit()+cars.materials()+wild.lit()+undead.lit()+folk.lit()
 	for h in heaps.values():

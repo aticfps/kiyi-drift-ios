@@ -4,6 +4,7 @@ extends RefCounted
 const Items=preload("res://life/items.gd")
 # kind -> [name, hours, what is left of it]
 const WHAT:={
+	"bunk":["Ranza",.6,[["scrap",5],["cloth",3]]],"console":["Kumanda masası",.8,[["dead_set",2],["wire",3],["chip",3],["scrap",2]]],"maptable":["Harita masası",.35,[["scrap",3],["paper",2]]],"genset":["Üs jeneratörü",1.6,[["dead_generator",1],["scrap",5],["wire",4]]],"cistern":["Su tankı",.8,[["scrap",6],["hose",1]]],"gunrack":["Silah rafı",.4,[["scrap",3]]],"ammo":["Mühimmat sandığı",.3,[["plank",2],["nail",6]]],"suits":["Koruyucu giysi askısı",.25,[["rubber",1],["scrap",1]]],
 	"sofa":["Kanepe",.6,[["plank",2],["nail",8],["cloth",4],["lace",1]]],"armchair":["Koltuk",.4,[["plank",1],["nail",5],["cloth",2]]],
 	"tv":["Konsol",.35,[["dead_set",1],["plank",2],["nail",4]]],"books":["Kitaplık",.4,[["plank",4],["nail",8]]],"sideboard":["Büfe",.45,[["plank",4],["nail",8]]],
 	"counter":["Tezgâh",.5,[["plank",4],["nail",10]]],"pantry":["Kiler dolabı",.45,[["plank",4],["nail",8]]],"wardrobe":["Gardırop",.55,[["plank",5],["nail",10]]],

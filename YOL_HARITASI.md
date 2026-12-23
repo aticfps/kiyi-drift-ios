@@ -186,7 +186,7 @@ Oyuncunun 14 maddelik "Kapsamlı Dünya Geliştirmeleri, Hayatta Kalma Mekanikle
 - **58 — Dünya tohumu ve kayıt koruması (yapıldı, madde 7):** rastgele ya da elle girilen tohum, küçük harita, kopyalama, her kip için altı saklı dünya, üreteç sürümü değişince korunan üs ve kayıtlar.
 - **59 — Çok katlı kavşaklar, rampalar, spiral ve dağ yolları (yapıldı, madde 2):** spiral, yonca, elmas ve sade üst geçitler, viyadükler, dağlarda kıvrılan yollar; arabalar, insanlar ve zombiler iki ayrı katta durabilir.
 - **60 — Gerçekçi sokaklar (yapıldı, madde 4):** mahalleye göre değişen kaldırım ve yol eşyası, trafik levhaları, park ve durma çizgileri, çıkmaz sokaklar, çamaşır ipli ara sokaklar.
-- **61 — Askerî bölgeler, bunkerler, nadir ekipman (madde 8).**
+- **61 — Askerî bölgeler, bunkerler, nadir ekipman (yapıldı, madde 8):** iki katlı yeraltı üssü, kirli hava ve gaz maskesi, gece ve ısı görüşü, dürbün, balistik yelek, kamuflaj, piyade tüfeği, makineli tabanca, el bombası.
 - **62 — Araç gereç çeşitliliği (madde 9).**
 - **63 — İnşaat ve üs kurma (madde 10).**
 - **64 — NPC yerleşimleri ve nadir güvenli bölgeler (madde 1).**

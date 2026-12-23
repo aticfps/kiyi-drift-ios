@@ -94,6 +94,7 @@ func feel(dt:float):
 		return
 	var goal=danger()
 	if in_the_dark() and life.home.is_empty() and not life.house.inside:goal+=.14
+	elif life.kit.buried() and in_the_dark():goal+=.2
 	goal=minf(1.,goal*nerve())
 	var n=life.body.wounds.size()
 	if n>hurts:panic=minf(1.,panic+.22*(n-hurts)*nerve())

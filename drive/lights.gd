@@ -148,7 +148,7 @@ func tick(dt:float,game):
 	set_glow(3,(L.xyz(self_at,1.1+up) if on_foot else Vector3(sim.p.x,sim.stand()+1.1,sim.p.y)),0. if game.life.hidden() else .62 if on_foot else .12,Vector3(.8,.87,1.),2.9 if on_foot else 3.6)
 	var facing=game.walker.hero.aim if on_foot else Vector2.UP
 	var hand=self_at+facing*.42
-	aim_beam(2,hand,L.y(self_at)+1.15+up,facing,TORCH,1.5 if on_foot and torch and game.has_lamp() and not game.life.hidden() else 0.,0.,HELD)
+	aim_beam(2,hand,L.y(self_at)+1.15+up,facing,TORCH,1.5 if on_foot and torch and game.sight!=2 and game.has_lamp() and not game.life.hidden() else 0.,0.,HELD)
 	near_fires(game,self_at)
 	# The walker's place among the beams is free while he drives: both fog lamps as one.
 	tint[2]=HAND
@@ -180,6 +180,9 @@ func near_fires(game,eye:Vector2):
 	if game.life.fight.flash>0. and from<GLOWS:
 		var muzzle=eye+game.walker.hero.aim*.9
 		set_glow(from,Vector3(muzzle.x,L.y(eye)+1.4+game.walker.lift,muzzle.y),5.*game.life.fight.flash,fires.GLOW,14.)
+		from+=1
+	if not game.life.fight.boom.is_empty() and from<GLOWS:
+		set_glow(from,game.life.fight.boom[0],9.*game.life.fight.boom[1],fires.GLOW,24.)
 		from+=1
 	var order=[]
 	for k in fires.list.size():

@@ -333,7 +333,7 @@ func notice(a:Dictionary,p:Vector2)->float:
 	if a.neck<-.3:sight*=.7
 	if life.driving():sight*=clampf(.5+game.sim.v.length()*.05,.5,1.15)
 	else:sight*=.45 if game.walker.going<.15 else clampf(.6+game.walker.going*.2,.6,1.15)
-	sight*=1.-.35*life.canopy
+	sight*=(1.-.35*life.canopy)*life.kit.camouflage()
 	if life.low:sight*=.7-.2*life.skills.share("sneak")
 	if life.hidden() and not life.driving():sight=0.
 	var sound=loudness()*w.hear

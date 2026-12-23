@@ -635,6 +635,18 @@ func draw_row():
 			"view":draw_view()
 			"torch":draw_lamp(slot(what),game.lights.torch)
 			"flame":life_screen.draw_flame(c)
+			"goggles","glass":
+				var kit=game.life.kit
+				var on=kit.gazing if what=="glass" else kit.lit
+				var col=GOLD if what=="glass" else (Color("7fe08f") if kit.worn().get("id","")=="nvg" else Color("e8743a"))
+				disc(c,18,Color(col.r*.3,col.g*.3,col.b*.3,.85) if on else GLASS,Color(col,.9) if on else RIM,2 if on else 1)
+				if what=="goggles":
+					pen.arc(c,18.,-PI*.5,-PI*.5+TAU*clampf(kit.worn().get("charge",0.),.01,1.),28,col,2.4,true)
+				var ink=col if on else DIM
+				for s in [-1.,1.]:
+					pen.line(c+Vector2((3. if what=="glass" else 4.6)*s,-7),c+Vector2(5.*s,4),ink,5.,true)
+					pen.circle(c+Vector2(5.2*s,5),3.6,ink,true,-1,true)
+				pen.line(c+Vector2(-5,-3),c+Vector2(5,-3),ink,2.,true)
 			"wand":draw_wand()
 			"map":
 				disc(c,18)

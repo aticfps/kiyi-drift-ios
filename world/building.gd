@@ -119,7 +119,7 @@ const CIVIC:={"school":["e2d3a8","b4553a","OKUL",3,3.3],"health":["e8e6df","2e6e
 	"office":["8d9496","d8d4c8","PLAZA",5,3.8],"tower":["8d9496","d8d4c8","PLAZA",10,4.2],"mall":["cfc8b8","8c3b3b","AVM",3,4.4],"carpark":["a59f93","c9a03c","OTOPARK",4,3.],"court":["cfc4ac","6b5a44","ADLİYE",3,3.6],
 	"theatre":["b87f69","6a2f35","TİYATRO",2,4.4],"cinema":["b7a58c","6a3f63","SİNEMA",2,4.2],"hospital":["dedcd4","2e6e9e","HASTANE",5,3.4],"university":["a5644a","e6dcc6","ÜNİVERSİTE",3,3.6],"post":["d8b06a","2f4a6b","POSTANE",2,3.6],"bank":["c9bda6","1f3f6b","BANKA",3,3.8],
 	"museum":["c9b48f","6b3a2e","MÜZE",2,4.2],"sports":["b9b4a6","2f6077","SPOR SALONU",2,3.8],
-	"airport":["d5d3c8","2f5f86","HAVALİMANI",2,4.2],"barracks":["b9b294","5c6343","KOĞUŞ",1,3.2],"hq":["b9b294","5c6343","KARARGAH",2,3.4],"bunker":["8f8c82","4a4e46","",1,2.7]}
+	"airport":["d5d3c8","2f5f86","HAVALİMANI",2,4.2],"barracks":["b9b294","5c6343","KOĞUŞ",1,3.2],"hq":["b9b294","5c6343","KARARGAH",2,3.4],"bunker":["8f8c82","4a4e46","",1,2.7],"vault":["85837a","3f443d","",2,2.7]}
 static func civic(rng:RandomNumberGenerator,kind:String,w:float,d:float)->Dictionary:
 	var c=CIVIC[kind]
 	var s=blank("public",kind,w,d,c[3],rng.randi()&0x7fffffff)
@@ -579,7 +579,8 @@ static func scars(b,s:Dictionary,p:Vector2,top:float):
 static func mound(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 	var hw=s.w*.5
 	var hd=s.d*.5
-	var land=2.08
+	# How far the ground lies above the floor.
+	var land=2.08 if s.kind=="bunker" else 4.58
 	var turf=Color("6f7a45")
 	var over=top+.35
 	# Rounded banks: three rings of points, the front cut straight at the way down.
@@ -607,7 +608,16 @@ static func mound(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 	b.box(Vector3(0,top*.5+.2,hd+.35),Vector3(4.4,top+.4,.5),CONCRETE)
 	card(b,s,0,0.,1.25,.62,1.9,2.4,Color("4a4e46"))
 	for k in 3:card(b,s,0,0.,.6+k*.7,.65,1.7,.12,Color("6b6f64"))
-	Sign.text(b,0,top-.15,hd+.64,"17",.12,Color("c9a03c"))
+	if s.kind=="vault":
+		# A second door frame of steel, warning stripes and dead lamps over the way in.
+		for x in [-1.75,1.75]:
+			b.box(Vector3(x,1.35,hd+.75),Vector3(.5,2.7,.5),CONCRETE*.9)
+			for k in 5:b.box(Vector3(x,.35+k*.5,hd+1.01),Vector3(.5,.22,.012),Color("c9a03c") if k%2==0 else Color("2b2e30"))
+		b.box(Vector3(0,2.85,hd+.75),Vector3(4.,.4,.6),CONCRETE*.95)
+		for x in [-1.1,1.1]:
+			b.box(Vector3(x,3.25,hd+.8),Vector3(.5,.22,.3),Color("5b5f5c"))
+			b.box(Vector3(x,3.2,hd+.96),Vector3(.4,.14,.03),Color("7a2f2b"))
+	Sign.text(b,0,(top-.15) if s.kind=="bunker" else top-1.4,hd+.64,"17" if s.kind=="bunker" else "K-%d"%(3+int(s.seed)%40),.12 if s.kind=="bunker" else .2,Color("c9a03c"))
 	for k in 18:
 		var x=rng.randf_range(-hw-2.,hw+2.)
 		var z=rng.randf_range(-hd-2.,hd-.6)
@@ -656,7 +666,7 @@ static func features(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 			if s.top=="flat" and rng.randf()<.7:Props.solar_heater(b,Vector3(-hw*.3,top+.1,0.),0.)
 		"hut":
 			if rng.randf()<.6:b.rod(Vector3(hw*.5,top,-hd*.4),Vector3(hw*.5,top+1.9,-hd*.4),.1,Color("4a4d4c"),6)
-		"public" when s.kind=="bunker":mound(b,s,rng,top)
+		"public" when s.kind in Plans.BURIED:mound(b,s,rng,top)
 		"public":
 			Sign.board(b,0.,4.05,hd+.06,s.label,1.5)
 			if not s.kind in ["office","tower","mall","carpark","cinema","hotel","bank"]:
