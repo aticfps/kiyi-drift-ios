@@ -346,7 +346,7 @@ func course(h:Dictionary,a:Dictionary,p:Vector2)->Vector2:
 				var k=u.between(a.p,at)
 				if k!=null:
 					var q=life.builds.pieces[k]
-					if q.kind=="fence" and a.kind==Beasts.WOLF:
+					if q.kind in ["fence","wicket","sandbags","barricade"] and a.kind==Beasts.WOLF:
 						# Over it in one bound.
 						leap(a,a.p,a.p+(at-a.p).normalized()*2.1)
 						return Vector2.ZERO

@@ -16,8 +16,8 @@ const HANDLE:=[["stick",1],["lace",1]]
 const PARTS:=[["scrap",1],["wire",1]]
 const FIXED:=.4
 # Wrecks and other iron outdoors that a grinder cuts up: hours and what is left of them.
-const WRECK:={"car":[.7,[["scrap",7],["wire",2],["hose",1]]],"army_truck":[1.1,[["scrap",11],["wire",3],["hose",1]]],"container":[1.,[["scrap",9]]],
-	"wagon":[1.2,[["scrap",10],["plank",3]]],"tank_car":[1.2,[["scrap",12]]],"plane":[1.3,[["scrap",10],["wire",6]]],"copter":[1.1,[["scrap",8],["wire",5],["chip",2]]],"long_coach":[1.2,[["scrap",10],["wire",3],["cloth",4]]],"tram":[1.2,[["scrap",10],["wire",4]]]}
+const WRECK:={"car":[.7,[["scrap",7],["tin",2],["wire",2],["hose",1]]],"army_truck":[1.1,[["scrap",11],["wire",3],["hose",1]]],"container":[1.,[["scrap",8],["tin",6]]],
+	"wagon":[1.2,[["scrap",10],["tin",3],["plank",3]]],"tank_car":[1.2,[["scrap",12]]],"plane":[1.3,[["scrap",10],["wire",6]]],"copter":[1.1,[["scrap",8],["wire",5],["chip",2]]],"long_coach":[1.2,[["scrap",10],["wire",3],["cloth",4]]],"tram":[1.2,[["scrap",10],["wire",4]]]}
 # Furniture made of sheet and motors, for the grinder and the screwdriver; the rest is wood.
 const IRON:=["rack","cabinet","locker","stove","fridge","washer","cooler","machine","barber","cot","bunk","console","maptable","genset","cistern","gunrack","suits"]
 const WIRED:=["tv","stove","fridge","washer","cooler","machine","console","genset"]

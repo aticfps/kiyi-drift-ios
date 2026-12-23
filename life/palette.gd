@@ -16,8 +16,8 @@ const CARD:=196.
 const AMBER:=Color("e9a13b")
 const FADED:=Color("8b979c")
 const PIECE_SHELVES:=["HEPSİ","DUVAR","EV","ÇİFTLİK","İŞLİK","ELEKTRİK"]
-const EDGES:=["fence","wattle","logs","planks","bricks","door","stone","palisade"]
-const HOME:=["roof","hearth","bunk","bench","tower","chest"]
+const HOME:=["roof","tin","deck","paving","hearth","stove","bunk","cot","bench","table","shelf","chest"]
+const GUARD:=["ditch","tower","hut"]
 const LIVING:=[["deer","Geyik"],["rabbit","Tavşan"],["boar","Yaban domuzu"],["wolf","Kurt"],["partridge","Keklik"],["duck","Yaban ördeği"],["sheep","Koyun"],["hen","Tavuk"],["bear","Ayı"]]
 
 var hud
@@ -149,7 +149,7 @@ func pieces()->Array:
 	var want=PIECE_SHELVES[shelf.pieces]
 	var out=[]
 	for k in Builds.KIND:
-		var where="DUVAR" if k in EDGES else ("EV" if k in HOME else ("ELEKTRİK" if k in Builds.ELECTRIC else ("İŞLİK" if k in Builds.WORKSHOP else "ÇİFTLİK")))
+		var where="DUVAR" if Builds.on_edge(k) or k in GUARD else ("EV" if k in HOME else ("ELEKTRİK" if k in Builds.ELECTRIC else ("İŞLİK" if k in Builds.WORKSHOP else "ÇİFTLİK")))
 		if want!="HEPSİ" and want!=where:continue
 		out.append({"name":Builds.KIND[k].name,"sign":"#"+k,"note":Builds.KIND[k].note,"acts":[["BİTMİŞ YERLEŞTİR","plan",[k,true]],["ŞANTİYE KUR","plan",[k,false]]]})
 	if want=="HEPSİ":out.append({"name":"Yapı kaldır","sign":"stone_hammer","note":"Yanında durduğun yapıyı iz bırakmadan kaldırır","acts":[["KALDIR","raze",null]]})
@@ -336,7 +336,7 @@ func run(what:String,with):
 			c.clear_all()
 			out="Ortalık boşaldı"
 		"plan":
-			if life.driving() or not life.home.is_empty() or life.house.inside:
+			if life.driving() or not life.home.is_empty() or life.house.inside and not Builds.INDOOR.has(with[0]):
 				told="Yapı için dışarı çık"
 				return
 			c.whole=with[1]

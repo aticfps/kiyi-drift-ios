@@ -53,7 +53,7 @@ func go():
 	for i in all.size():
 		b.placing=all[i]
 		b.turned=0
-		b.spot=Vector3i(0,0,Builds.ALONG if Builds.on_edge(all[i]) else (Builds.ROOF if all[i] in ["roof","tower"] else Builds.STAND))
+		b.spot=Vector3i(0,0,Builds.ALONG if Builds.on_edge(all[i]) else Builds.slot(all[i]))
 		b.show_ghost()
 		body.mesh=b.ghost.mesh
 		var box=Transform3D(eye.basis.inverse(),Vector3.ZERO)*body.mesh.get_aabb()

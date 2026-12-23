@@ -305,7 +305,7 @@ func screen():
 				if not c.jump(to[0],to[1]):bad.append([r.text,to])
 			c.page.make=k
 			c.fresh()
-	t.test(bad.is_empty() and c.PAGES.size()==11,"eleven pages, and what is missing leads to where it is made: %s"%[bad])
+	t.test(bad.is_empty() and c.PAGES.size()==12,"twelve pages, and what is missing leads to where it is made: %s"%[bad])
 	h.life_screen.close()
 
 # The list counts everything once; asked one by one the answers are the same.

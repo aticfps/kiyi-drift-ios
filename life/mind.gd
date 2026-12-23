@@ -196,6 +196,10 @@ func ate(item:Dictionary):
 		if same>=3:joy=minf(joy*.3,0.)-.012*(same-2)
 		meals.append(item.id)
 		if meals.size()>8:meals.pop_front()
+	# At a laid table it tastes of better days.
+	if joy>=0. and not life.builds.piece_near("table",life.here()).is_empty():
+		joy+=.035
+		stress=maxf(0.,stress-.03)
 	lift(joy)
 
 func sipped(item:Dictionary,litres:float):

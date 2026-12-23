@@ -231,7 +231,7 @@ func pieces():
 		s.piles.clear()
 		c.go_to(Creative.field())
 		c.whole=true
-		if kind=="roof":
+		if kind in Builds.ROOFS:
 			b.begin("logs")
 			b.put()
 		b.begin(kind)
@@ -239,7 +239,7 @@ func pieces():
 			b.aim_at()
 			if b.fine:break
 			g.walker.hero.aim=Vector2.from_angle(i*.7)
-			g.walker.hero.p+=Vector2(.35,.1) if i%4==3 and kind!="roof" else Vector2.ZERO
+			g.walker.hero.p+=Vector2(.35,.1) if i%4==3 and not kind in Builds.ROOFS else Vector2.ZERO
 		b.put()
 		b.draw(s.here())
 		b.leave_off()

@@ -14,17 +14,17 @@ const HOME:={"novel":3,"cards":2,"harmonica":1,"linden":3,"salt":6,"beans":9,"tu
 	"tee":4,"shirt":5,"sweater":5,"jacket":3,"parka":2,"raincoat":2,"knife":5,"axe":2,"shovel":2,"jeans":4,"cargo":3,"thermal":2,"boots":3,"sneakers":3,"beanie":4,"cap":2,"fur":1,"gloves":3,"scarf":4,"bag":2,"satchel":2,"vest":2,"bat":3,"pistol":1,"rounds":1,"bulb":4,"heater":2,"wire":1,"coolbox":1,"thread":4,"needle":3,"candle":4,"soap":4,"leather_jacket":1,"hammer":2,"nail":2}
 const SHOP:={"linden":4,"cards":2,"salt":7,"beans":14,"tuna":12,"compote":9,"biscuits":14,"chocolate":9,"soda":12,"clean_water":9,"apricot":6,"honey":4,"matches":8,"lighter":5,"paper":6,"cologne":6,"tea_bag":7,"bread":5,"candle":5,"soap":6,"thread":3}
 const DRUGS:={"calmer":6,"antibiotic":8,"painkiller":12,"syrup":10,"charcoal":8,"bandage":16,"cologne":9,"vitamins":8}
-const SHED:={"dead_generator":2,"dead_heater":2,"solder":2,"solder_iron":1,"rag":12,"axe":8,"shovel":9,"knife":4,"cord":8,"lighter":5,"matches":6,"boots":6,"rubber":6,"gloves":9,"cargo":5,"jacket":4,"raincoat":5,"bottle":8,"flashlight":5,"blanket":3,"paper":4,"vest":4,"satchel":3,"painkiller":2,"crowbar":5,"shells":3,"shotgun":1,"wrench":5,"hose":4,"canister":4,"pump":3,"seeds":9,"hoe":6,"bucket":8,"wire":6,"bulb":4,"heater":2,"generator":2,"radio":2,"hammer":7,"saw":5,"nail":10,"whetstone":4,"scrap":8,"sickle":3,"plank":4,"cartridges":3,"rifle":1,"gun_oil":3,"choke":1,"pickaxe":4,"sledge":3,"rake":6,"pitchfork":5,"scythe":3,"screwdriver":5,"pliers":5,"tape":5,"chainsaw":1,"power_drill":1}
+const SHED:={"tin":5,"cement":5,"mesh":3,"barbed":3,"sack":7,"glass":3,"dead_generator":2,"dead_heater":2,"solder":2,"solder_iron":1,"rag":12,"axe":8,"shovel":9,"knife":4,"cord":8,"lighter":5,"matches":6,"boots":6,"rubber":6,"gloves":9,"cargo":5,"jacket":4,"raincoat":5,"bottle":8,"flashlight":5,"blanket":3,"paper":4,"vest":4,"satchel":3,"painkiller":2,"crowbar":5,"shells":3,"shotgun":1,"wrench":5,"hose":4,"canister":4,"pump":3,"seeds":9,"hoe":6,"bucket":8,"wire":6,"bulb":4,"heater":2,"generator":2,"radio":2,"hammer":7,"saw":5,"nail":10,"whetstone":4,"scrap":8,"sickle":3,"plank":4,"cartridges":3,"rifle":1,"gun_oil":3,"choke":1,"pickaxe":4,"sledge":3,"rake":6,"pitchfork":5,"scythe":3,"screwdriver":5,"pliers":5,"tape":5,"chainsaw":1,"power_drill":1}
 const CAR:={"rag":8,"knife":2,"cord":2,"bottle":7,"clean_water":3,"paper":6,"lighter":5,"blanket":4,"jacket":3,"cap":3,"soda":3,"biscuits":4,"bandage":4,"flashlight":4,"painkiller":2,"cologne":4,"gloves":2,"raincoat":2,"chocolate":2,"wrench":2,"crowbar":2,"bat":1,"jack":5,"patch":3,"oil":2,"canister":2,"scrap":3,"screwdriver":2,"pliers":2,"tape":3}
 # What a workshop for cars has on its shelves.
-const AUTO:={"dead_generator":2,"solder":2,"solder_iron":2,"crowbar":5,"tow_rope":4,"wrench":9,"jack":6,"hose":7,"canister":8,"pump":6,"patch":8,"oil":10,"antifreeze":6,"battery":5,"belt":6,"tyre":4,"lamp":5,"rag":6,"gloves":5,"wire":6,"bulb":3,"generator":3,"scrap":10,"hammer":5,"nail":4,"leather":1,"screwdriver":8,"pliers":8,"tape":7,"power_drill":2,"grinder":2,"sledge":2}
+const AUTO:={"tin":4,"glass":2,"dead_generator":2,"solder":2,"solder_iron":2,"crowbar":5,"tow_rope":4,"wrench":9,"jack":6,"hose":7,"canister":8,"pump":6,"patch":8,"oil":10,"antifreeze":6,"battery":5,"belt":6,"tyre":4,"lamp":5,"rag":6,"gloves":5,"wire":6,"bulb":3,"generator":3,"scrap":10,"hammer":5,"nail":4,"leather":1,"screwdriver":8,"pliers":8,"tape":7,"power_drill":2,"grinder":2,"sledge":2}
 # What somebody who mends sets and radios keeps.
 const TECH:={"chip":14,"circuit":5,"solder":10,"solder_iron":5,"wire":9,"bulb":6,"cell":6,"dead_set":9,"dead_radio":7,"dead_flashlight":6,"dead_heater":3,"radio":2,"flashlight":3,"magazine":16,"book":12,"battery":1,"screwdriver":8,"pliers":5,"tape":4,"multitool":1}
 # The shelves of a library: whoever wants to learn goes there.
 const SHELVES:={"book":16,"magazine":14,"novel":8,"paper":5}
 # What an army left: more to wear and to eat than to shoot with.
 # Seldom something an army alone had.
-const ARMY:={"batteries":3,"filter":2,"camo_top":4,"camo_legs":4,"combat_boots":4,"helmet":2,"army_pack":1,"ration":6,"medkit":1,"mil_rounds":3,"bayonet":1,"binoculars":1,"field_radio":1,"boots":8,"vest":7,"jacket":6,"cargo":6,"gloves":6,"flashlight":7,"dead_radio":4,"circuit":2,"bandage":9,"painkiller":5,"antibiotic":3,"beans":9,"clean_water":7,"biscuits":5,"radio":4,"battery":3,"cord":5,"wire":4,"blanket":6,"pack":2,"parka":3,"cartridges":4,"rounds":5,"shells":3,"rifle":1,"pistol":2,"scope":1,"gun_oil":4,"matches":5}
+const ARMY:={"barbed":4,"sack":5,"batteries":3,"filter":2,"camo_top":4,"camo_legs":4,"combat_boots":4,"helmet":2,"army_pack":1,"ration":6,"medkit":1,"mil_rounds":3,"bayonet":1,"binoculars":1,"field_radio":1,"boots":8,"vest":7,"jacket":6,"cargo":6,"gloves":6,"flashlight":7,"dead_radio":4,"circuit":2,"bandage":9,"painkiller":5,"antibiotic":3,"beans":9,"clean_water":7,"biscuits":5,"radio":4,"battery":3,"cord":5,"wire":4,"blanket":6,"pack":2,"parka":3,"cartridges":4,"rounds":5,"shells":3,"rifle":1,"pistol":2,"scope":1,"gun_oil":4,"matches":5}
 # The store rooms of a base under the ground: here lies what nobody finds elsewhere.
 const VAULT:={"ration":16,"batteries":9,"filter":9,"mil_rounds":11,"rounds":7,"cartridges":4,"medkit":6,"camo_top":6,"camo_legs":6,"combat_boots":6,"helmet":6,"gasmask":6,"army_pack":3,"plate_vest":3,"nvg":2,"heatgog":1,"binoculars":4,"field_radio":3,"carbine":3,"smg":2,"grenade":3,"bayonet":4,"gun_oil":5,"scope":2,"silencer":1,"clean_water":8,"candle":4,"blanket":5,"flashlight":5}
 const GUNS:={"mil_rounds":16,"rounds":8,"carbine":5,"smg":3,"rifle":2,"pistol":4,"grenade":4,"gun_oil":8,"scope":3,"silencer":2,"gunlamp":3,"strap":4,"bayonet":5,"plate_vest":2,"helmet":3}
@@ -61,18 +61,18 @@ const PLACE:={
 	# The country's larger places: world/landmark.gd, world/outpost.gd.
 	"airport":["Havalimanı",7.,2,6,.3,{"bag":10,"satchel":8,"jacket":6,"soda":7,"chocolate":6,"biscuits":6,"cologne":6,"novel":5,"radio":3,"painkiller":4,"clean_water":6,"flashlight":4,"scarf":4,"letter":4}],
 	"plane":["Uçak",7.,2,5,.15,{"blanket":10,"bag":8,"clean_water":7,"biscuits":7,"bandage":6,"painkiller":4,"flashlight":5,"radio":4,"scrap":8,"wire":7,"satchel":5,"soda":5,"battery":3}],
-	"hangar":["Hangar",7.,2,5,.3,{"cell":5,"circuit":4,"solder":4,"dead_generator":2,"wrench":9,"scrap":10,"wire":8,"oil":8,"canister":7,"hose":5,"battery":6,"gloves":6,"crowbar":5,"hammer":5,"bulb":5,"generator":2,"flashlight":4,"power_drill":3,"grinder":2,"screwdriver":6,"pliers":5,"tape":5}],
+	"hangar":["Hangar",7.,2,5,.3,{"tin":8,"mesh":5,"cement":4,"cell":5,"circuit":4,"solder":4,"dead_generator":2,"wrench":9,"scrap":10,"wire":8,"oil":8,"canister":7,"hose":5,"battery":6,"gloves":6,"crowbar":5,"hammer":5,"bulb":5,"generator":2,"flashlight":4,"power_drill":3,"grinder":2,"screwdriver":6,"pliers":5,"tape":5}],
 	"control":["Kontrol kulesi",6.,2,5,.4,{"chip":9,"circuit":6,"cell":5,"dead_set":7,"dead_radio":6,"magazine":3,"radio":7,"wire":8,"battery":6,"paper":7,"flashlight":6,"bulb":5,"tea_bag":4,"jacket":4,"scope":1}],
 	"luggage":["Bavullar",4.,1,3,0.,CLOTHES],
 	"copter":["Helikopter",6.,1,4,.1,{"radio":7,"wire":7,"scrap":8,"bandage":7,"flashlight":5,"rounds":4,"cord":6,"vest":4,"battery":4,"parka":3}],
 	"barracks":["Koğuş",7.,2,5,.4,ARMY],"hq":["Karargâh",7.,2,5,.5,ARMY],"bunker":["Sığınak",8.,3,6,.75,RATIONS],"vault":["Yeraltı üssü",9.,3,6,.8,VAULT],
 	"army_truck":["Askerî araç",5.,1,3,.1,ARMY],"army_box":["Sandık",5.,1,3,.35,ARMY],"army_tent":["Askerî çadır",5.,1,4,0.,{"bandage":14,"painkiller":9,"antibiotic":5,"blanket":10,"beans":7,"clean_water":7,"flashlight":5,"boots":4,"syrup":5,"calmer":4,"pot":3}],
 	"gatehouse":["Nöbetçi kulübesi",4.,0,3,.3,{"flashlight":8,"raincoat":7,"tea_bag":7,"radio":4,"rounds":3,"matches":6,"cap":5,"paper":6}],
-	"container":["Konteyner",7.,1,5,.6,{"beans":7,"tuna":6,"salt":6,"flour":5,"soda":6,"boots":5,"sneakers":5,"jacket":5,"blanket":5,"tyre":4,"wire":6,"nail":6,"hammer":3,"scrap":8,"cord":6,"generator":1,"soap":5,"clean_water":5,"battery":3}],
+	"container":["Konteyner",7.,1,5,.6,{"tin":5,"cement":6,"mesh":4,"barbed":4,"glass":4,"sack":5,"beans":7,"tuna":6,"salt":6,"flour":5,"soda":6,"boots":5,"sneakers":5,"jacket":5,"blanket":5,"tyre":4,"wire":6,"nail":6,"hammer":3,"scrap":8,"cord":6,"generator":1,"soap":5,"clean_water":5,"battery":3}],
 	"ship":["Gemi",8.,2,6,.25,{"cord":10,"raincoat":8,"rubber":7,"tuna":7,"beans":6,"flashlight":6,"radio":5,"rod":5,"blanket":6,"knife":4,"wrench":5,"scrap":7,"salt":5,"clean_water":5,"canister":4}],
 	"mill_tower":["Yel değirmeni",5.,0,3,.15,{"flour":12,"wheat":9,"cord":6,"plank":7,"nail":5,"basket":3,"cloth_bag":5}],
 	# Trains: what travelled in them, and what kept them going.
-	"wagon":["Yük vagonu",6.,1,5,.35,{"beans":9,"tuna":6,"salt":5,"flour":5,"scrap":10,"nail":8,"wire":6,"cord":7,"blanket":5,"boots":4,"crowbar":4,"tyre":2,"clean_water":5,"shovel":4,"axe":2}],
+	"wagon":["Yük vagonu",6.,1,5,.35,{"cement":9,"tin":6,"sack":7,"mesh":3,"beans":9,"tuna":6,"salt":5,"flour":5,"scrap":10,"nail":8,"wire":6,"cord":7,"blanket":5,"boots":4,"crowbar":4,"tyre":2,"clean_water":5,"shovel":4,"axe":2}],
 	"coach":["Yolcu vagonu",5.,1,4,.1,{"bag":8,"satchel":5,"novel":7,"cards":4,"bottle":8,"clean_water":4,"biscuits":6,"jacket":5,"scarf":4,"cap":4,"letter":5,"painkiller":4,"soda":5,"paper":7,"blanket":4}],
 	"engine":["Lokomotif",6.,1,4,.3,{"wrench":7,"oil":9,"wire":7,"bulb":4,"hose":5,"gloves":6,"flashlight":6,"scrap":9,"rag":8,"crowbar":4,"canister":5,"belt":4,"sledge":3,"pliers":4,"screwdriver":4}],
 	"tank_car":["Tanker vagon",4.,0,2,0.,{"rag":8,"hose":7,"gloves":6,"canister":4,"paper":5}],
@@ -179,7 +179,8 @@ static func draw(r:RandomNumberGenerator,table:Dictionary,n:int,today:float)->Ar
 				"chainsaw":item.petrol=snappedf(maxf(0.,r.randf_range(-.2,.4)),.01)
 				"nail":item.n=r.randi_range(8,24)
 				"thread":item.n=r.randi_range(3,9)
-				"scrap","candle","plank","cloth":item.n=r.randi_range(1,3)
+				"scrap","candle","plank","cloth","tin","cement":item.n=r.randi_range(1,3)
+				"sack":item.n=r.randi_range(2,6)
 				"generator":
 					item.wear=snappedf(r.randf_range(.25,.9),.01)
 					item.petrol=snappedf(r.randf_range(0.,2.5),.1)

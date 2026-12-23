@@ -234,7 +234,10 @@ func step(dt,game,stick:Vector2,quick:=true,able:=1.):
 			sunk=smoothstep(6.,45.,deep)
 			# A marsh holds on to the boots, until it freezes.
 			mired=L.bog(hero.p) if not under and not deck and game.felt_chill<game.climate.ice else 0.
+			if mired>0. and game.life.on and game.life.builds.underfoot(hero.p)!="":mired=0.
 			allowed*=1.-.38*mired
+			# Down into a trench and out of it again.
+			if game.life.on and not under and game.life.builds.dug(hero.p)>0:allowed*=.38
 			# Uphill is slow and hard work; steep downhill is slow too.
 			climb=(L.slope(hero.p) if not deck else Flyover.slope(hero.p,feet+Flyover.STEP_UP)).dot(walk.normalized()) if not under else 0.
 			allowed*=clampf(exp(-1.5*(absf(climb+.05)-.05)),.34,1.04)

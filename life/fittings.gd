@@ -64,6 +64,16 @@ static func build(list:Array)->Batch:
 			if int(o.get("curtain",0))>0:b.box(at-n*(Plans.OUTER+.08)+Vector3.UP*(h*.5+.17),(r*(w+.4)+n*.04+Vector3.UP*.04).abs(),Color("4a3a2c"))
 		b.chill=.7
 		b.tag.x=10.
+		if o.get("bars",false):
+			var iron=Color("3b4145")
+			for k in maxi(3,roundi(w/.17)):
+				var x=-w*.5+w*(k+.5)/maxi(3,roundi(w/.17))
+				b.box(at+n*.09+r*x,(r*.032+n*.032+Vector3.UP*(h+.16)).abs(),iron)
+			for y in [-.4,0.,.4]:b.box(at+n*.105+Vector3.UP*h*y,(r*(w+.2)+n*.03+Vector3.UP*.045).abs(),iron*1.25)
+		if o.get("plate",false) and not o.get("ajar",false):
+			for face in [.03,-Plans.OUTER+.02]:
+				b.box(at+n*face,(r*(w-.12)+n*.025+Vector3.UP*(h-.25)).abs(),Color("77828a"))
+				for y in [-.42,0.,.42]:b.box(at+n*(face+signf(face)*.018)+Vector3.UP*h*y,(r*(w-.06)+n*.02+Vector3.UP*.07).abs(),Color("4a5257"))
 		for k in int(o.get("boards",0)):
 			var lean=[.07,-.05,.04][k%3]
 			var x=r.rotated(n,lean)
@@ -79,7 +89,13 @@ func refresh(p:Vector2):
 		var f=house.fits[key]
 		if Vector2(f.at[0],f.at[1]).distance_to(p)>FAR:continue
 		var list=[]
-		for id in f.gaps:list.append([f.gaps[id].g,f.gaps[id]])
+		for id in f.gaps:
+			var o=f.gaps[id]
+			# The sheet on a door swings away with it.
+			if o.get("plate",false) and (int(house.doors.get(key,[0,0])[0])>>int(id))&1==1:
+				o=o.duplicate()
+				o.ajar=true
+			list.append([f.gaps[id].g,o])
 		want[key]=[f.at,list]
 	if house.ready_:
 		# Curtains nobody touched yet are seen from close by only.

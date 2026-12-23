@@ -18,7 +18,7 @@ const WIDE:=80
 const GREENS:=5.
 const GONE:=17.
 # Seconds in the fire a sound piece of wood stands.
-const BURNS:={"fence":26.,"wattle":34.,"logs":170.,"door":55.,"roof":45.,"planks":70.,"palisade":190.,"tower":120.,"bunk":32.,"bench":40.,"chest":45.,"coop":40.,"feeder":25.,"scarecrow":12.}
+const BURNS:={"fence":26.,"wattle":34.,"logs":170.,"door":55.,"roof":45.,"planks":70.,"palisade":190.,"tower":120.,"bunk":32.,"bench":40.,"chest":45.,"coop":40.,"feeder":25.,"scarecrow":12.,"wicket":18.,"gate":90.,"spikes":60.,"barricade":70.,"hut":90.,"deck":60.,"shelf":35.,"table":30.,"cot":35.}
 const AROUND:=[Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1),Vector2i(1,1),Vector2i(1,-1),Vector2i(-1,1),Vector2i(-1,-1)]
 
 # Whether fires start by themselves; the checks of other things turn it off.
@@ -227,7 +227,7 @@ func hours(h:float):
 	if dry<.2:return
 	if days>1.5 and life.time>next:
 		for f in life.fires.list:
-			if not f.lit or f.heat<.5 or f.has("camp") or f.get("roof",0.)>.3 or f.get("calm",0.)>.6:continue
+			if not f.lit or f.heat<.5 or f.has("camp") or f.has("stove") or f.get("roof",0.)>.3 or f.get("calm",0.)>.6:continue
 			if not life.body.asleep and f.p.distance_to(life.here())<14. or life.builds.hearth_near(f.p).size()>0:continue
 			if dice.randf()>h*.09*dry*clampf(game.weather.gust*2.2,.1,1.3):continue
 			var way=wind_way()

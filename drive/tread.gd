@@ -29,6 +29,8 @@ static func ground(p:Vector2,game,room=null)->String:
 	var road=L.road_at(p)
 	var over=L.on_bridge(p)
 	var c=game.climate
+	var laid=game.life.builds.underfoot(p) if game.life.on else ""
+	if laid!="" and (game.life.builds.cover_at(p)>.5 or L.covered(L.snow_depth(p,c.depth,road))<=.45):return laid
 	if not over and L.dist(p)<0. and game.felt_chill>c.ice and not L.salty(p):return "hard"
 	if L.covered(L.snow_depth(p,c.depth,road))>.45:return "snow"
 	if over:return "wood" if Bridge.way_at(p) in [Bridge.TIMBER,Bridge.TRUSS] else "hard"

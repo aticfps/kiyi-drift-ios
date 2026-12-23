@@ -240,7 +240,7 @@ func marks()->Array:
 		var beds=[]
 		for k in life.builds.pieces:
 			var q=life.builds.pieces[k]
-			if q.kind!="bunk" or q.n<life.builds.steps("bunk"):continue
+			if not q.kind in life.builds.BEDS or q.n<life.builds.steps(q.kind):continue
 			var p=life.builds.middle(k)
 			if beds.all(func(b):return b.distance_to(p)>25.):beds.append(p)
 		for p in beds:out.append(["home",p,"Ev"])

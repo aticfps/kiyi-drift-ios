@@ -117,7 +117,7 @@ world  PASS villages by the line have a halt
 world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 11, "seat": 8, "rolling": 7 })
 world  PASS every car of a train can be searched (7)
 world  PASS and is solid
-world  PASS no piece of railway takes long to build (247 ms)
+world  PASS no piece of railway takes long to build (270 ms)
 world  PASS there is something to find in: engine
 world  PASS there is something to find in: coach
 world  PASS there is something to find in: wagon
@@ -1076,7 +1076,7 @@ farm   PASS the mood is saved
 farm   PASS an older life starts in good spirits
 farm   PASS a fall leaves him shaken
 farm   PASS all four have their words
-craft  PASS 70 of 117 recipes from the wild alone, the rest wants iron, tins or salt: []
+craft  PASS 71 of 122 recipes from the wild alone, the rest wants iron, tins or salt: []
 craft  PASS pot, leather, charcoal, saw, needle and hammer among them
 craft  PASS nothing in the tables is unknown or too long: []
 craft  PASS yarrow stops the blood and cleans
@@ -1087,14 +1087,14 @@ craft  PASS clothes full of holes warm half as well: 0.34 of 0.79
 craft  PASS a pot dries in half a day
 craft  PASS wet clay bursts in the kiln, dry clay seldom does
 craft  PASS a jug holds water like a bottle
-craft  PASS all 117 recipes give what they say and use what they ask: []
+craft  PASS all 122 recipes give what they say and use what they ask: []
 craft  PASS an axe of iron wants a practised hand
 craft  PASS a cold forge is no fire
 craft  PASS and iron does not get hot without one
 craft  PASS once lit it burns on for the next piece
 craft  PASS the hammer is in his hand at the anvil
 craft  PASS sixteen nails, and the blows are heard far off
-craft  PASS eleven pages, and what is missing leads to where it is made: []
+craft  PASS twelve pages, and what is missing leads to where it is made: []
 craft  PASS the list and the single recipe agree on what is there: []
 craft  PASS jug, flask and bottle are filled
 craft  PASS the jug keeps its name, a clay pot boils it
@@ -1122,7 +1122,7 @@ craft  PASS a fire drill is locked though all is at hand
 craft  PASS and cannot be begun
 craft  PASS what is open stands first, then the nearest step: [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]
 craft  PASS the locked button does nothing
-craft  PASS two hours of work open it, and he is told: ["El işi: 1. seviye. Açıldı: ateş çubuğu, taş balta ve 18 şey daha"]
+craft  PASS two hours of work open it, and he is told: ["El işi: 1. seviye. Açıldı: ateş çubuğu, taş balta ve 19 şey daha"]
 craft  PASS the first string teaches most, the twentieth little
 craft  PASS soup makes a cook, no craftsman
 craft  PASS walls and roofs wait, a bench and a fence do not
@@ -1198,7 +1198,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 5324 ms
+map    PASS a sheet of coast is drawn the same twice, 4562 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1216,9 +1216,9 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 80 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 48 squares
+map    PASS a new survivor knows nothing but the place he woke at: 45 squares
 map    PASS a special place is marked when he comes to it, and stays in the save
-map    PASS far from a tower, less at night: 260, 62, 28 m
+map    PASS far from a tower, less at night: 260, 61, 27 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1603,9 +1603,9 @@ creative PASS kept in a file of its own, the survivor still waits: Yaz 1. gün
 creative PASS he knows everything and has tools
 creative PASS the button opens the panel and the world waits
 creative PASS and closes it
-creative PASS everything there is lies in it: 295 kinds, 325 cells
+creative PASS everything there is lies in it: 303 kinds, 333 cells
 creative PASS sorted on shelves, none of them empty
-creative PASS two of each go into the bag, all fresh: 827 kg
+creative PASS two of each go into the bag, all fresh: 865 kg
 creative PASS and weigh nothing on him
 creative PASS they can be saved
 creative PASS the shelf of arms
@@ -1616,7 +1616,7 @@ creative PASS down to the last one
 creative PASS coupe comes ready to drive
 creative PASS pickup comes ready to drive
 creative PASS van comes ready to drive
-creative PASS or with parts missing: Akü marşa yetmez
+creative PASS or with parts missing: Akü yok
 creative PASS the one beside him
 creative PASS is mended and filled
 creative PASS he gets in
@@ -1638,14 +1638,14 @@ creative PASS Tavuk stands before him
 creative PASS Ayı stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 2 after him
+creative PASS until he shows himself: 3 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
 creative PASS needy comes along
 creative PASS robbers comes along
 creative PASS and leaves again
-creative PASS every one of 28 pieces stands finished at once []
+creative PASS every one of 49 pieces stands finished at once []
 creative PASS generator can be used
 creative PASS chest can be used
 creative PASS bed can be used
@@ -1667,21 +1667,21 @@ creative PASS grass burns
 creative PASS field: KARABEL BOZKIRI, 0 m, found in 0 ms
 creative PASS camp: GÖKÇAY ORMANI, 2403 m, found in 0 ms
 creative PASS village: AYISU, 790 m, found in 0 ms
-creative PASS town: YEŞİLTEPE, 2025 m, found in 1 ms
-creative PASS big: ÇAMÖREN, 4628 m, found in 199 ms
+creative PASS town: YEŞİLTEPE, 2025 m, found in 0 ms
+creative PASS big: ÇAMÖREN, 4628 m, found in 232 ms
 creative PASS city: YILDIZŞEHİR, 6605 m, found in 3 ms
 creative PASS road: KARABEL ORMANI, 324 m, found in 0 ms
-creative PASS bridge: AYISU SAHİLİ, 420 m, found in 1 ms
+creative PASS bridge: AYISU SAHİLİ, 420 m, found in 0 ms
 creative PASS river: KARABEL OVASI, 225 m, found in 0 ms
 creative PASS lake: AYISU OVASI, 405 m, found in 0 ms
-creative PASS kıyı: KARABEL SAHİLİ, 280 m, found in 5 ms
-creative PASS orman: KARABEL ORMANI, 210 m, found in 1 ms
-creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 9 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 110 ms
-creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 15 ms
-creative PASS bozkır: KARABEL BOZKIRI, 210 m, found in 0 ms
+creative PASS kıyı: KARABEL SAHİLİ, 280 m, found in 4 ms
+creative PASS orman: KARABEL ORMANI, 210 m, found in 0 ms
+creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 14 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 87 ms
+creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 11 ms
+creative PASS bozkır: KARABEL BOZKIRI, 210 m, found in 1 ms
 creative PASS ova: KARABEL OVASI, 210 m, found in 1 ms
-creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 29558 ms
+creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 23038 ms
 creative PASS port: YILDIZŞEHİR BOZKIRI, 4750 m, found in 0 ms
 creative PASS base: CEVİZYAKA BOZKIRI, 13225 m, found in 0 ms
 creative PASS bunker: GÖLYAYLA OVASI, 1593 m, found in 0 ms
@@ -1711,8 +1711,8 @@ creative PASS nothing kills the immortal
 creative PASS he runs as fast as he likes: 6.1 and 15.8 m
 creative PASS the land can have its own dead
 creative PASS or none
-creative PASS all 145 things to make are open to him
-creative PASS 117 recipes from nothing []
+creative PASS all 171 things to make are open to him
+creative PASS 122 recipes from nothing []
 creative PASS there is always something to shoot
 creative PASS or it takes what it takes
 creative PASS nothing of it stays outside
@@ -1877,7 +1877,7 @@ shelf  PASS and back again
 shelf  PASS the ground under a base is remembered
 shelf  PASS in the same version nothing is touched
 shelf  PASS a save from an older generator opens
-shelf  PASS his walls stand on the ground as it is now (-0.18 to 0.28 m)
+shelf  PASS his walls stand on the ground as it is now (-0.10 to 0.23 m)
 shelf  PASS no house and no tree has come into it
 shelf  PASS nobody wakes in a wall
 shelf  PASS from now on it is a save of this version
@@ -1916,7 +1916,7 @@ streets PASS and none stands in a wall
 streets PASS and a car always finds a way past: 5.4 m at the narrowest of 20 places 
 streets PASS and the same street has the same things every time
 streets PASS towns have their share: { 1: 0, 2: 37, 3: 65 } things in { 1: 0, 2: 3, 3: 3 } of them
-streets PASS and they cost a chunk little: 17 ms at most in the background
+streets PASS and they cost a chunk little: 16 ms at most in the background
 streets PASS a machine or a case can be searched, but nobody climbs into it
 army   PASS underground bases are few and none is at the start (7)
 army   PASS every one lies two floors down, and the way there can be walked (0.32)
@@ -1931,7 +1931,7 @@ army   PASS none of it lies in homes, cars and shops
 army   PASS an army truck has the plain things only
 army   PASS a base has all of it, the best seldom (1.4% night glasses)
 army   PASS some filters are used up, some plates cracked (49 of 258, 59)
-army   PASS every sound that is asked for exists (215): []
+army   PASS every sound that is asked for exists (218): []
 army   PASS plates keep teeth from the chest, not from the arms
 army   PASS a bullet loses two thirds in them (0.32)
 army   PASS and every hit cracks them more
@@ -1953,7 +1953,7 @@ army   PASS puts them down again
 army   PASS three leave it at a pull, then what is left
 army   PASS a grenade in hand
 army   PASS thrown
-army   PASS goes off after 3.4 s, 10 m away
+army   PASS goes off after 3.4 s, 13 m away
 army   PASS near him it tears him apart (0.84), at six metres hardly
 army   PASS the army's kit cleans, wraps and eases
 army   PASS he stands in the base
@@ -2007,3 +2007,89 @@ tools  PASS the free mode keeps them with the tools []
 tools  PASS seven of them can be made
 tools  PASS the heavy ones are weapons that tire
 tools  PASS petrol, charge and mends are kept
+stead  PASS every piece is made of things there are, and stands in a list: []
+stead  PASS there are 49 things to build
+stead  PASS the new material is found or made, has a price and a word: []
+stead  PASS every page of the work list has its sign: []
+stead  PASS and none is empty
+stead  PASS each has its picture: []
+stead  PASS iron outlasts wood and concrete outlasts brick
+stead  PASS every step of the work shows: []
+stead  PASS none of them costs more than a car: 2400 triangles
+stead  PASS bahçe kapısı is built from what it costs
+stead  PASS tel çit is built from what it costs
+stead  PASS sac duvar is built from what it costs
+stead  PASS beton duvar is built from what it costs
+stead  PASS araç kapısı is built from what it costs
+stead  PASS kazıklı engel is built from what it costs
+stead  PASS kum torbası siperi is built from what it costs
+stead  PASS hurda barikat is built from what it costs
+stead  PASS hendek is built from what it costs
+stead  PASS nöbetçi kulübesi is built from what it costs
+stead  PASS kuyu is built from what it costs
+stead  PASS su deposu is built from what it costs
+stead  PASS sac çatı is built from what it costs
+stead  PASS tahta döşeme is built from what it costs
+stead  PASS taş döşeme is built from what it costs
+stead  PASS raf is built from what it costs
+stead  PASS masa ve tabure is built from what it costs
+stead  PASS yatak is built from what it costs
+stead  PASS kuzine is built from what it costs
+stead  PASS projektör is built from what it costs
+stead  PASS rüzgâr türbini is built from what it costs
+stead  PASS the wings of a gate know each other
+stead  PASS both open at once and leave a way for a car: 8, 0
+stead  PASS they do not shut on a car
+stead  PASS and shut together
+stead  PASS no wing is left hanging alone
+stead  PASS one of the dead falls into the trench and hurts itself on the stakes (13.7 s, 0.66)
+stead  PASS he wades through it: 0.55 m where he walks 0.91
+stead  PASS nobody on foot is stopped by it
+stead  PASS who leans on the stakes bleeds: 3 of 3
+stead  PASS concrete does not mind them
+stead  PASS one goes into the hut
+stead  PASS and is hidden in it
+stead  PASS he sees further from there, may sit down and leave
+stead  PASS no rain comes in
+stead  PASS but it is boards, and the dead beat on it
+stead  PASS and out again
+stead  PASS a well gives clean water
+stead  PASS into the bottle as well
+stead  PASS a tank fills, far faster beside a roof: 12 and 49 litres an hour
+stead  PASS he can draw from it
+stead  PASS the wheel gives nothing in a calm and 488 watts in a wind
+stead  PASS it lights the yard
+stead  PASS and turns
+stead  PASS taken down, its head goes too
+stead  PASS Çatı closes a room
+stead  PASS Sac çatı closes a room
+stead  PASS under sheet it is colder than under thatch: 75 and 69
+stead  PASS a wooden floor keeps the frost out
+stead  PASS a stove can be lit
+stead  PASS the fire burns in it
+stead  PASS and warms the room by 23 degrees
+stead  PASS a trench is no wall for him
+stead  PASS what lies on a shelf counts when he builds
+stead  PASS a house to live in
+stead  PASS he is in it
+stead  PASS stove, bed, shelf and table find their place
+stead  PASS no log wall in a parlour
+stead  PASS nothing stands in anything else: []
+stead  PASS and he cannot walk through it
+stead  PASS the stove in a house can be lit: ["drape", "sash", "fire"]
+stead  PASS its fire belongs to the house
+stead  PASS the house gets warmer by 24 degrees
+stead  PASS and cold again when it is out
+stead  PASS he may lie down in his own bed
+stead  PASS and does
+stead  PASS he gets up in the same room
+stead  PASS this is where he lives now
+stead  PASS the shelf holds his things: ["drape", "sash", "store"], [P: (-3.8, -2.48), S: (1.6, 0.46)] from (-2.981393, -3.022256)
+stead  PASS iron bars go before a window: ["drape", "sash", "bars", "tell"]
+stead  PASS they are up and nobody climbs through
+stead  PASS they hold 434 blows
+stead  PASS a new pane fits the broken window
+stead  PASS and shuts it
+stead  PASS sheet iron goes on the door: ["door", "plate", "tell", "bunk"]
+stead  PASS which then stands 305 blows and not 95
+stead  PASS 4 pieces are the same after the save

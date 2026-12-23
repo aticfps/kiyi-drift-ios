@@ -374,7 +374,8 @@ func complete(k:Vector3i):
 	if q.kind=="generator":q.petrol=5.
 	if q.kind in b.WORKSHOP:q.load={}
 	if q.kind=="bed":q.merge(Farm.fresh())
-	if q.kind=="chest":q.store=[]
+	if b.STORES.has(q.kind):q.store=[]
+	if q.has("hinge"):b.twin(k).merge({"n":q.n,"fit":1.},true)
 	b.touch(k)
 	life.works.settle_walker()
 

@@ -25,6 +25,8 @@ const PACKETS:=["carrot","cabbage","tomato","pumpkin"]
 # Seasons in which to sow, for the list. In days of the year.
 const SOW:={"potato":[25.,36.],"wheat":[8.,14.,24.,30.],"carrot":[25.,37.],"cabbage":[25.,37.],"onion":[24.,33.],"drybean":[27.,37.],"tomato":[27.,34.],"pumpkin":[27.,33.]}
 const TROUGH:=60.
+# Litres a trough and a tank hold.
+const HOLD:={"trough":60.,"tank":400.}
 const BUCKET:=10.
 # Ripe that long, then it starts to fall and rot.
 const HOLDS:=3.
@@ -70,9 +72,11 @@ func hours(h:float):
 		var q=life.builds.pieces.get(k)
 		if q==null or q.n<1:continue
 		if q.kind=="bed":grow(k,q,h)
-		elif q.kind=="trough":
+		elif HOLD.has(q.kind) and q.n>=Builds.steps(q.kind):
 			var before=stage(q)
-			if game.climate.air_at(L.cold(Builds.middle(k)))>-1.:q.water=snappedf(clampf(q.get("water",0.)+h*(7.*game.weather.rain-.05),0.,TROUGH),.01)
+			# A tank is fed by its funnel, and far faster by the roofs next to it.
+			var comes=7. if q.kind=="trough" else 11.+38.*Builds.NEXT.filter(func(s):return life.builds.cover_at((Vector2(k.x,k.y)+Vector2(s)+Vector2(.5,.5))*Builds.CELL)>.5).size()
+			if game.climate.air_at(L.cold(Builds.middle(k)))>-1.:q.water=snappedf(clampf(q.get("water",0.)+h*(comes*game.weather.rain-(.05 if q.kind=="trough" else 0.)),0.,HOLD[q.kind]),.01)
 			if stage(q)!=before:life.builds.touch(k)
 
 func grow(k:Vector3i,q:Dictionary,h:float):
@@ -132,7 +136,7 @@ func watched(p:Vector2)->bool:
 
 # What it looks like, for when to draw it anew.
 static func stage(q:Dictionary)->int:
-	if q.kind=="trough":return ceili(q.get("water",0.)/TROUGH*5.)
+	if HOLD.has(q.kind):return ceili(q.get("water",0.)/HOLD[q.kind]*(5. if q.kind=="trough" else 12.))
 	return hash([q.crop,int(q.grow*7.),int(q.weed*3.9),q.water>.3,q.health<=0.,int(q.health*2.9)])
 
 static func ready(q:Dictionary)->bool:
@@ -191,14 +195,14 @@ func offers(p:Vector2)->Array:
 		if q.weed>.25:out.append(life.offer("weed","OT YOL","%s, yabani ot %%%d"%[name,roundi(q.weed*100.)],[k]))
 		if q.soil<.7 and life.has("manure"):out.append(life.offer("manure","GÜBRELE","Toprak %%%d verimli"%roundi(q.soil*100.),[k]))
 		out.append(life.offer("tell","BAK",name,describe(q)))
-	found=b.at_hand(p,func(q):return q.kind=="trough" and q.n>0)
+	found=b.at_hand(p,func(q):return HOLD.has(q.kind) and q.n>=Builds.steps(q.kind))
 	if not found.is_empty():
 		var q=b.pieces[found[0]]
 		var some=q.get("water",0.)
-		if some>=1. and (life.vessel() or not bucket().is_empty() and bucket().get("water",0.)<BUCKET-.5):out.append(life.offer("fill","DOLDUR","Yalak, %d L"%int(some),found[0]))
-		if some<TROUGH-5. and not bucket(1.).is_empty():out.append(life.offer("pour","BOŞALT","Yalağa, %d L var"%int(some),found[0]))
-	found=b.at_hand(p,func(q):return q.kind=="chest" and q.n>=2)
-	if not found.is_empty():out.append(life.offer("store","SANDIK","%.0f kg içinde"%Items.weight(store(found[0])),found[0]))
+		if some>=1. and (life.vessel() or not bucket().is_empty() and bucket().get("water",0.)<BUCKET-.5):out.append(life.offer("fill","DOLDUR","%s, %d L"%[Builds.KIND[q.kind].name,int(some)],found[0]))
+		if some<HOLD[q.kind]-5. and not bucket(1.).is_empty():out.append(life.offer("pour","BOŞALT","%s, %d L var"%["Yalağa" if q.kind=="trough" else "Depoya",int(some)],found[0]))
+	found=b.at_hand(p,func(q):return Builds.STORES.has(q.kind) and q.n>=Builds.steps(q.kind))
+	if not found.is_empty():out.append(life.offer("store","SANDIK" if b.pieces[found[0]].kind=="chest" else "RAF","%.0f kg içinde"%Items.weight(store(found[0])),found[0]))
 	return out
 
 func store(k:Vector3i)->Array:
@@ -325,7 +329,7 @@ func pour(k:Vector3i):
 	var q=life.builds.pieces[k]
 	var b=bucket(.1)
 	if b.is_empty():return
-	var n=minf(b.water,TROUGH-q.get("water",0.))
+	var n=minf(b.water,HOLD[q.kind]-q.get("water",0.))
 	b.water=snappedf(b.water-n,.01)
 	q.water=snappedf(q.get("water",0.)+n,.01)
 	life.builds.touch(k)

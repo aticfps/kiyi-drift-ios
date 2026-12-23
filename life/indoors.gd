@@ -46,6 +46,9 @@ const WIN:=100
 const BOARDS:=3
 const BOARD_HITS:=45.
 const GLASS_HITS:=14.
+# Iron bars before a window, and what sheet on a door is worth.
+const BAR_HITS:=420.
+const PLATED:=3.2
 var gaps=[]
 # What was done to them: house -> {"at": [x, z, height, turn],"gaps": {id -> {"g","broken",
 # "clear","open","free","boards","wear","hits","curtain"}}}.
@@ -169,6 +172,7 @@ func collect(f:int,now:=false):
 	node.transform=Transform3D(Basis(Vector3.UP,-s.yaw),Vector3(s.p.x,s.y,s.p.y))
 	node.visible=false
 	add_child(node)
+	life.builds.fitted=[]
 	storeys[f]={"plan":box.plan,"node":node,"rects":rects(box.plan),"discs":[],"walls":box.plan.walls.size()}
 	if f==0 and not ready_:
 		ready_=true
@@ -244,10 +248,18 @@ func pound(k:int,share:float)->bool:
 			game.fx.play_sound("crush",.5,1.3)
 			life.say("Bir tahta kırıldı, %d kaldı"%o.boards if o.boards>0 else "Son tahta da kırıldı!",4.)
 			fittings.scan=0.
-		return k>=WIN and o.boards==0
+		return k>=WIN and o.boards==0 and not o.get("bars",false)
+	if o.get("bars",false):
+		o.bent=o.get("bent",0.)+hits
+		if o.bent<BAR_HITS:return false
+		o.erase("bars")
+		o.bent=0.
+		game.fx.play_sound("crush",.6,.8)
+		life.say("Pencerenin parmaklığını söktüler!",5.)
+		fittings.scan=0.
 	if k>=WIN:return true
 	var key=[key_of(s),k]
-	knocks[key]=knocks.get(key,0.)+share
+	knocks[key]=knocks.get(key,0.)+share/(PLATED if o.get("plate",false) else 1.)
 	if knocks[key]<1.:return false
 	break_door(k)
 	game.fx.play_sound("crush",.6,1.2)
@@ -336,7 +348,7 @@ func hung(id:int)->int:
 func passable(id:int)->bool:
 	if id<WIN:return is_open(id)
 	var o=state(id)
-	return o.get("boards",0)==0 and (o.get("open",false) or o.get("broken",false))
+	return o.get("boards",0)==0 and not o.get("bars",false) and (o.get("open",false) or o.get("broken",false))
 
 # Nobody looks in or out here.
 func covered(id:int)->bool:
@@ -397,6 +409,12 @@ func can_board()->bool:
 
 func board_offers(id:int,out:Array):
 	var o=state(id)
+	var tapped=life.works.power("hammer")>0.
+	if inside and tapped and o.get("boards",0)==0:
+		if id>=WIN:
+			if o.get("bars",false):out.append(life.offer("unbar","PARMAKLIĞI SÖK","Demir",id))
+			elif life.builds.stock("scrap",life.here())>=4:out.append(life.offer("bars","PARMAKLIK","4 hurda demir",id))
+		elif not o.get("plate",false) and not is_open(id) and life.builds.stock("tin",life.here())>=1 and life.builds.stock("nail",life.here())>=4:out.append(life.offer("plate","SAC KAPLA","Kapı üç kat dayanır",id))
 	if inside and o.get("boards",0)<BOARDS and not is_open(id):
 		if can_board():out.append(life.offer("nailup","TAHTA ÇAK","%d / %d"%[o.get("boards",0),BOARDS],id))
 		elif life.works.power("hammer")>0. or life.has("plank"):out.append(life.offer("tell","TAHTA ÇAK","Malzeme eksik","Tahta çakmak için 1 tahta, 2 çivi ve çekiç gerek"))
@@ -411,8 +429,12 @@ func window_offers(p:Vector2)->Array:
 		if passable(id):
 			out.append(life.offer("vault","ÇIK" if inside else "GİR","Pencere",id))
 			if o.get("broken",false):
+				if inside and life.builds.stock("glass",life.here())>=1:out.append(life.offer("glaze","CAM TAK","Yeni cam",id))
 				if not o.get("clear",false):out.append(life.offer("shards","CAMI TEMİZLE","Kesmesin",id))
 			else:out.append(life.offer("sash","KAPAT","Pencere",id))
+		elif o.get("bars",false):
+			if inside and o.get("broken",false) and life.builds.stock("glass",life.here())>=1:out.append(life.offer("glaze","CAM TAK","Yeni cam",id))
+			elif not inside:out.append(life.offer("tell","PARMAKLI","Demir parmaklık","Pencerede demir parmaklık var, buradan girilmez"))
 		elif inside or not is_locked_window(id):out.append(life.offer("sash","AÇ","Pencere",id))
 		else:out.append(life.offer("smash","CAMI KIR","Kilitli, ses çıkarır",id))
 	if inside:
@@ -452,6 +474,49 @@ func board(id:int):
 	game.fx.play_sound("wood",.6,1.25)
 	life.sound(life.here(),32.)
 	life.say("%d tahta çakıldı"%o.boards if o.boards<BOARDS else "Sağlamca kapandı")
+	life.sense=0.
+
+# Iron across a window: light comes in, nobody else does.
+func bar(id:int):
+	if life.builds.stock("scrap",life.here())<4:return
+	life.builds.spend("scrap",4,life.here())
+	var o=touch(id)
+	o.bars=true
+	o.bent=0.
+	life.hunt.dull(held_hammer(),3)
+	worked("Pencereye demir parmaklık takıldı",.7)
+
+func unbar(id:int):
+	touch(id).erase("bars")
+	life.leave_or_gain(Items.make("scrap",3))
+	worked("Parmaklık söküldü",.9)
+
+# Sheet iron nailed over the door.
+func plate(id:int):
+	if life.builds.stock("tin",life.here())<1 or life.builds.stock("nail",life.here())<4:return
+	life.builds.spend("tin",1,life.here())
+	life.builds.spend("nail",4,life.here())
+	touch(id).plate=true
+	knocks.erase([key_of(s),id])
+	life.hunt.dull(held_hammer(),3)
+	worked("Kapı sacla kaplandı, üç kat uzun dayanır",.8)
+
+# A new pane for a broken window.
+func glaze(id:int):
+	if life.builds.stock("glass",life.here())<1:return
+	life.builds.spend("glass",1,life.here())
+	var o=touch(id)
+	o.broken=false
+	o.clear=false
+	o.open=false
+	o.free=true
+	o.hits=0.
+	worked("Yeni cam takıldı, rüzgâr girmez",1.6)
+
+func worked(text:String,rate:float):
+	game.fx.play_sound("knap" if rate>1. else "wood",.5,rate)
+	life.sound(life.here(),30.)
+	life.say(text,5.)
 	life.sense=0.
 
 func held_hammer()->String:
@@ -526,6 +591,7 @@ func step(dt:float,p:Vector2):
 		return
 	for f in pending.keys():collect(f)
 	if not ready_:return
+	life.builds.fit_in()
 	var q=to_own(p)
 	var was=inside
 	inside=absf(q.x)<s.w*.5-.12 and absf(q.y)<s.d*.5-.12

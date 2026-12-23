@@ -6,10 +6,10 @@ const Items=preload("res://life/items.gd")
 const Works=preload("res://life/works.gd")
 const Builds=preload("res://life/builds.gd")
 const PIECES=preload("res://art/builds.png")
-const PAGES:=["KAMP","MALZEME","ALET","AV","GİYSİ","OCAK","İLAÇ","DEMİR","YAPI","ÇİFTLİK","ELEKTRİK"]
-const PAGE_SIGN:=["matches","cord","stone_axe","bow","sweater","stew","poultice","hammer","#logs","#trough","bulb"]
+const PAGES:=["KAMP","MALZEME","ALET","AV","GİYSİ","OCAK","İLAÇ","DEMİR","YAPI","SUR","ÇİFTLİK","ELEKTRİK"]
+const PAGE_SIGN:=["matches","cord","stone_axe","bow","sweater","stew","poultice","hammer","#logs","#sandbags","#trough","bulb"]
 # The skill each page asks for.
-const PAGE_SKILL:=["build","craft","craft","craft","craft","cook","care","craft","build","build","electro"]
+const PAGE_SKILL:=["build","craft","craft","craft","craft","cook","care","craft","build","build","build","electro"]
 const Skills=preload("res://life/skills.gd")
 const POUCHES:=["HEPSİ","GİYSİ","YİYECEK","SAĞLIK","ALET","MALZEME"]
 const POUCH_SIGN:=["bag","sweater","apple","bandage","knife","stick"]
@@ -23,7 +23,7 @@ const ROW:=42.
 # Where things come from, for whoever lacks them.
 const FOUND:={"flashlight":"Evlerde, karakolda, atölyede ara","cologne":"Evlerde banyo ve dolaplarda ara","stick":"Yerden topla ya da ağaçtan kır","grass":"Açık çayırdan topla","flint":"Yerde koyu renkli taş","stone":"Yerden topla",
 	"cira":"Çamdan kopar, kökten ya da kuru ağaçtan çıkar","log":"Baltayla ağaç devir","bough":"Yapraklı ağaçtan ya da çamdan kır","thatch":"Ağaçtan yapraklı dal kır ya da ot topla",
-	"withy":"Ağaçtan dal kır","clay":"Su kıyısında kürekle kaz","hide":"Geyik, domuz ve kurttan yüzülür","pelt":"Tavşandan yüzülür","feather":"Kuş avla","wool":"Koyun kırkılır",
+	"withy":"Ağaçtan dal kır","cement":"Hangar, vagon ve konteynerlerde ara","tyre":"Tamirhanede ve hurda arabada","lamp":"Hurda arabanın önünden sök","binder":"Hangar, vagon ve konteynerde çimento; ya da taş kırıp fırında kireç yak","mesh":"Hangar ve konteynerlerde, ya da demirci ocağında ör","barbed":"Askerî depolarda, ya da demirci ocağında bük","tin":"Hurda araç ve konteyner kes, ya da teneke aç","glass":"Depo, konteyner ve tamirhanelerde","sack":"Depolarda ara ya da kumaştan dik","clay":"Su kıyısında kürekle kaz","hide":"Geyik, domuz ve kurttan yüzülür","pelt":"Tavşandan yüzülür","feather":"Kuş avla","wool":"Koyun kırkılır",
 	"wheat":"Tarlada yetişir","bone":"Avdan çıkar","meat":"Avlan ya da balık tut","potato":"Tarladan, evlerden","salt":"Mutfaklarda; deniz suyundan da kaynar","tea_bag":"Mutfaklarda ara","linden":"Mutfaklarda ve bakkalda ara",
 	"pot":"Mutfaklarda ara","rag":"Tişört ya da gömlek yırt","dirty_water":"Şişeyi pınardan doldur","generator":"Depo ve garajlarda","bulb":"Evlerde ara","wire":"Garaj ve depolarda",
 	"coolbox":"Evlerde ara","heater":"Evlerde ara","fire_drill":"Ateş çubuğu yap ya da evlerde kibrit ara",
@@ -309,7 +309,7 @@ func picture(id:String,c:Vector2,wide:float,dim:=1.,item=null):
 	if id.begins_with("@"):screen.icon(id.substr(1),Vector2.ZERO,hud.GOLD)
 	elif item!=null:screen.thing(item,Vector2.ZERO)
 	else:
-		id={"thatch":"bough","withy":"bough","tie":"cord","kettle":"pot","bludgeon":"club","water":"dirty_water","raw":"raw_pot"}.get(id,id)
+		id={"thatch":"bough","withy":"bough","tie":"cord","kettle":"pot","bludgeon":"club","binder":"cement","water":"dirty_water","raw":"raw_pot"}.get(id,id)
 		if Works.RECIPES.has(id):id=Works.Recipes.gives(id)
 		var one={"id":id,"n":1,"about":"farm"}
 		if Items.DEF.get(id,{}).has("empties"):one.full=.8

@@ -25,8 +25,10 @@ func load_from(saved:Array):
 	clear()
 	for f in saved:add(f.duplicate())
 
-func start(p:Vector2,wood:float)->Dictionary:
+# extra: "stove", the piece it burns in, with "y" its floor, "mouth" its door and "room" its house.
+func start(p:Vector2,wood:float,extra:={})->Dictionary:
 	var f={"p":p,"wood":wood,"heat":.25,"lit":true,"ash":0.,"damp":0.}
+	f.merge(extra)
 	add(f)
 	return f
 
@@ -42,6 +44,16 @@ func add(f:Dictionary):
 	list.append(f)
 	var root=Node3D.new()
 	add_child(root)
+	if f.has("stove"):
+		# Behind the grate of an iron stove: a small flame and nothing else.
+		root.position=Vector3(f.mouth.x,f.y+.36,f.mouth.y)
+		root.set_meta("wood",Node3D.new())
+		root.add_child(root.get_meta("wood"))
+		root.set_meta("flame",flame())
+		root.get_meta("flame").scale=Vector3(.26,.24,.26)
+		root.add_child(root.get_meta("flame"))
+		nodes.append(root)
+		return
 	root.position=L.xyz(f.p)
 	var b=Batch.new()
 	b.chill=0.
@@ -115,7 +127,7 @@ func burn(hours:float,rain:float,wind:float):
 			continue
 		var goal=clampf(.3+f.wood*.32,.3,1.3)*(1.-.85*f.damp)
 		f.heat=move_toward(f.heat,goal,hours*(5. if goal>f.heat else 2.2))
-		var burns=hours*(.55+.5*f.heat+.35*wind*(1.-f.get("calm",0.)))
+		var burns=hours*(.55+.5*f.heat+.35*wind*(1.-f.get("calm",0.)))*(.5 if f.has("stove") else 1.)
 		f.wood-=burns
 		f.burnt=snappedf(minf(24.,f.get("burnt",0.)+burns),.01)
 		if f.wood<=0. or f.heat<.14:
@@ -167,7 +179,7 @@ func draw(dt:float,game):
 		var flame=root.get_meta("flame")
 		flame.visible=f.lit or f.heat>.08
 		if not flame.visible:continue
-		show_flame(flame,f.heat if f.lit else 0.,clampf(.35+.7*f.damp+.5*(1.-f.heat),0.,1.)*(1. if f.lit else .6),sun,game)
+		show_flame(flame,f.heat if f.lit else 0.,(0. if f.has("stove") else clampf(.35+.7*f.damp+.5*(1.-f.heat),0.,1.)*(1. if f.lit else .6)),sun,game)
 
 func show_flame(node:GeometryInstance3D,heat:float,smoke:float,daylight:Vector3,game):
 	var m=node.material_override

@@ -461,8 +461,8 @@ func lair(from:Vector2)->Vector2:
 	var best=Vector2.INF
 	for k in builds.pieces:
 		var q=builds.pieces[k]
-		if q.kind!="bunk" or q.n<Builds.steps("bunk"):continue
-		var p=Builds.middle(k)
+		if not q.kind in Builds.BEDS or q.n<Builds.steps(q.kind):continue
+		var p=q.get("door",Builds.middle(k))
 		if p.distance_to(from)<best.distance_to(from):best=p
 	if best!=Vector2.INF:return best
 	for q in shelters.list:
@@ -740,7 +740,7 @@ func around()->Dictionary:
 		e.snow=0.
 		e.sun=0.
 		e.shelter=.82 if house.drafty() else 1.
-		e.air=lerpf(e.air,c.mean_air(c.time)-(game.felt_chill-c.MIDDLE)/c.DEGREE+3.,.45 if house.drafty() else ROOM.house[1])
+		e.air=lerpf(e.air,c.mean_air(c.time)-(game.felt_chill-c.MIDDLE)/c.DEGREE+3.,.45 if house.drafty() else ROOM.house[1])+builds.warmth(here())
 		# The earth keeps the same coolness all the year.
 		if kit.buried():e.air=lerpf(e.air,13.,.8)
 	if up_high():e.wind=minf(1.6,e.wind*1.5+.1)
@@ -766,14 +766,14 @@ func around()->Dictionary:
 # Shelter, how little it follows the weather, how good a bed it is.
 # Searched from outside; nobody fits into them.
 const SMALL:=["bin","boat","luggage","army_box","vending","toolbox"]
-const ROOM:={"house":[1.,.75,.9],"car":[.92,.2,.4],"van":[.94,.3,.72],"tent":[.8,.15,.5]}
+const ROOM:={"house":[1.,.75,.9],"car":[.92,.2,.4],"van":[.94,.3,.72],"tent":[.8,.15,.5],"hut":[.95,.5,.5]}
 
 func bed()->float:
 	if in_lean():return minf(.9,.14+.46*roof().get("bed",0.)+(.25 if has("blanket") else 0.)+(.12 if fires.warmth(here())>4. else 0.))
 	if hidden():return ROOM.get(home.kind,ROOM.house)[2]
 	if on_bunk and house.inside:return minf(1.,soft_bed+(.05 if has("blanket") else 0.))
 	if house.inside:return .45+(.2 if has("blanket") else 0.)
-	if on_bunk:return minf(.95,.66+(.18 if has("blanket") else 0.)+(.12 if builds.warmth(here())+fires.warmth(here())>4. else 0.))
+	if on_bunk:return minf(1.,soft_bed+(.18 if has("blanket") else 0.)+(.12 if builds.warmth(here())+fires.warmth(here())>4. else 0.))
 	return (.3 if has("blanket") else 0.)+(.15 if fires.warmth(here())>4. else 0.)
 
 func watts()->float:
@@ -995,7 +995,8 @@ func find_offers()->Array:
 		out.append(offer("out","ÇIK","Barınak"))
 		return out
 	if not home.is_empty():
-		out.append(offer("out","ÇIK","Minibüs" if home.kind_of=="van" else Loot.of(home.kind_of)[0]))
+		out.append(offer("out","ÇIK","Kulübe" if home.kind=="hut" else ("Minibüs" if home.kind_of=="van" else Loot.of(home.kind_of)[0])))
+		if home.kind=="hut":out.append(offer("rest","DİNLEN","Kulübe"))
 		var kept=searched.get(home.key)
 		if kept!=null and not kept.things.is_empty():out.append(offer("look","BAK","%d eşya"%kept.things.size(),kept.things))
 		return out
@@ -1003,6 +1004,7 @@ func find_offers()->Array:
 	if wet_to>.3:return water_offers(p)
 	if house.inside:
 		out=house.offers(p)
+		out.append_array(builds.indoor_offers(p))
 		var heap=pile_at_hand(p)
 		if heap>=0:out.append(offer("look","BAK","Ceset" if piles[heap].has("who") else "Yerdekiler",piles[heap].things))
 		dead_offers(p,out)
@@ -1248,7 +1250,7 @@ func list_crafts()->Array:
 	var plans=func(list):
 		for id in list:
 			var needs=builds.needs_of(id,here())
-			var may=(id!="bed" or works.power("spade")>0.) and builds.learned(id)
+			var may=(not id in ["bed","ditch","well"] or works.power("spade")>0.) and builds.learned(id)
 			out.append({"do":"plan","text":Builds.KIND[id].name,"needs":needs,"note":Builds.KIND[id].note,"ok":may,"icon":id,"arg":id})
 	out.append({"head":"KAMP"})
 	add.call("fire","Ateş yak",[["Kibrit, çakmak ya da ateş çubuğu",has_spark(),{"id":"fire_drill"}],["Kuru ot ya da çıra",kindling()!="",{"id":"grass"}],part.call("stick",3),open],
@@ -1297,6 +1299,8 @@ func list_crafts()->Array:
 	plans.call(Builds.ORDER)
 	var mine=builds.at_hand(here(),func(_q):return true)
 	if not mine.is_empty():add.call("raze","Sök: %s"%Builds.KIND[builds.pieces[mine[0]].kind].name,[["Çekiç ya da balta",works.power("hammer")+works.power("axe")>0.,{"tool":"hammer"}]] if builds.pieces[mine[0]].kind in Builds.FAST and builds.pieces[mine[0]].n>0 else [],"Malzemenin yarısından çoğu geri gelir",builds.pieces[mine[0]].kind,mine[0])
+	out.append({"head":"SUR"})
+	plans.call(Builds.DEFENCE)
 	out.append({"head":"ÇİFTLİK"})
 	plans.call(Builds.YARD)
 	add.call("mow","Ot biç",[["Bıçak ya da orak",works.power("knife")>0. or works.power("sickle")>0.,{"tool":"knife"}],[stock.no_grass(here()) if stock.no_grass(here())!="" else "Otluk yer",stock.no_grass(here())==""]],"Bir demet kuru ot: hayvana yem, çatıya örtü","grass")
@@ -1306,7 +1310,7 @@ func list_crafts()->Array:
 	return out
 
 # Seconds and pose of each piece of work.
-const WORK:={"hitch":[4.,"kneel"],"unhitch":[2.4,"kneel"],"vault":[1.5,""],"smash":[1.1,""],"shards":[2.6,""],"curtain":[2.6,""],"nailup":[3.6,""],"unboard":[3.,""],"frisk":[2.6,"kneel"],"fix":[7.,""],"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
+const WORK:={"hitch":[4.,"kneel"],"unhitch":[2.4,"kneel"],"vault":[1.5,""],"smash":[1.1,""],"shards":[2.6,""],"curtain":[2.6,""],"nailup":[3.6,""],"bars":[7.,""],"unbar":[4.,""],"plate":[7.,""],"glaze":[6.,""],"unboard":[3.,""],"frisk":[2.6,"kneel"],"fix":[7.,""],"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
 	"search":[4.,""],"force":[5.,""],"boil":[10.,"kneel"],"tea":[9.,"kneel"],"roast":[7.,"kneel"],"broth":[9.,"kneel"],"boil_salt":[10.,"kneel"],"stew":[11.,"kneel"],"bake":[8.,"kneel"],"water":[2.4,""],"pour":[1.8,""],"quench":[1.3,""],"smother":[2.,""],"stamp":[2.8,""],"alight":[1.6,"kneel"],"unpack":[3.,"kneel"],"grab":[.9,"kneel"],"noose":[1.4,""],"slay":[2.4,"kneel"],"fodder":[2.,""],"pull":[1.5,""],"refuel":[2.6,"kneel"],"cell":[2.4,"kneel"],"eggs":[1.8,"kneel"],"muck":[3.,""],"salt":[5.,"kneel"],
 	"hang":[4.,""],"unhang":[3.,""],"unrack":[4.,""],"empty":[1.6,"kneel"],"unset":[2.,"kneel"],"pluck":[.6,""],"trap":[4.,"kneel"],"dressing":[8.,"kneel"],
 	"tune":[2.6,""],"crank":[7.,"kneel"],"call":[3.,""],"aboard":[1.6,""],"stay":[1.2,""],"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"kit":[2.2,""],"fillup":[3.,"kneel"],"wash":[3.,"kneel"],"clean":[2.4,""],"poultice":[3.2,""],"oil":[2.6,""],"splint":[5.,"kneel"],"charge":[5.,"kneel"],"uncharge":[3.4,"kneel"],"rake":[2.6,"kneel"],"wrap":[3.6,""],"tear":[2.4,""],"attach":[2.6,""],"detach":[2.2,""],"scour":[7.,"kneel"],"sawoff":[8.,"kneel"]}
@@ -1362,8 +1366,10 @@ func start(what:String,arg=null,text:=""):
 			return
 		"store":
 			stop()
-			var cold=builds.pieces[arg].kind=="fridge"
-			game.hud.life_screen.open_store(farm.store(arg),"Buzdolabı" if cold else "Sandık",40. if cold else CHEST)
+			var kept=builds.pieces[arg].kind
+			var cold=kept=="fridge"
+			builds.looked=arg
+			game.hud.life_screen.open_store(farm.store(arg),Builds.KIND[kept].name,40. if cold else Builds.STORES[kept])
 			return
 		"stow":
 			stow(arg)
@@ -1399,8 +1405,8 @@ func start(what:String,arg=null,text:=""):
 			if not builds.learned(arg):
 				say("Önce %s %d. seviye"%[Skills.WHAT[Builds.RANK[arg][0]][0],Builds.RANK[arg][1]])
 				return
-			if house.inside:
-				say("Burada yapı kuramazsın")
+			if house.inside and not Builds.INDOOR.has(arg):
+				say("Bunu dışarıda kur. Ev içine mobilya, kuzine, lamba ve buzdolabı konur",7.)
 				return
 			builds.begin(arg)
 			offers=find_offers()
@@ -1417,6 +1423,9 @@ func start(what:String,arg=null,text:=""):
 			return
 		"climb":
 			climb(arg)
+			return
+		"sentry":
+			keep_watch(arg)
 			return
 		"bunk":
 			lie_on(arg)
@@ -1463,8 +1472,8 @@ func start(what:String,arg=null,text:=""):
 		if miss!="":
 			say("Gereken: %s"%miss)
 			return
-	if house.inside and what in ["fire","camp","dig","quarry"]:
-		say("Burada ateş yakılmaz, ev tutuşur" if what=="fire" else "Bunu dışarıda yapman gerek")
+	if house.inside and what in ["fire","camp","dig","quarry"] and (what!="fire" or builds.hearth_near(here()).is_empty()):
+		say("Burada ateş yakılmaz, ev tutuşur. Kuzine kurarsan olur" if what=="fire" else "Bunu dışarıda yapman gerek")
 		return
 	if what=="enjoy" and arg.id!="harmonica" and game.lights.dark>.45 and not lamplit():
 		say("Bunun için ışık gerek")
@@ -1516,7 +1525,8 @@ func start(what:String,arg=null,text:=""):
 		"drink":game.fx.play_sound("gulp",.5)
 		"search","rummage","frisk","fix","force","break","wear","off","clean","wrap","poultice","oil","splint","tear","attach","detach","scour","sawoff","shards","curtain","unboard":m.act("work",secs)
 		"smash":m.act("push",.45)
-		"nailup":m.act("hew",secs)
+		"nailup","bars","plate","unbar":m.act("hew",secs)
+		"glaze":m.act("push",.8)
 	if what in ["force","break"]:
 		game.fx.play_sound("wood",.35,.8)
 		sound(here(),30.)
@@ -1763,6 +1773,10 @@ func finish():
 			offers=find_offers()
 		"curtain":house.hang_curtain(arg)
 		"nailup":house.board(arg)
+		"bars":house.bar(arg)
+		"unbar":house.unbar(arg)
+		"plate":house.plate(arg)
+		"glaze":house.glaze(arg)
 		"unboard":house.unboard(arg)
 		"break":
 			game.fx.play_sound("wood",.7,.75)
@@ -1904,7 +1918,7 @@ func troubles()->Array:
 
 func at_spring()->bool:
 	var f=forage.at_hand(here())
-	return not f.is_empty() and f[0]==Forage.SPRING
+	return not f.is_empty() and f[0]==Forage.SPRING or not builds.piece_near("well",here()).is_empty()
 
 func sip(item:Dictionary):
 	var full=item.get("full",1.)
@@ -2139,16 +2153,21 @@ func up_high()->bool:
 
 # How much more of the land is in view.
 func outlook()->float:
-	return (1.9 if on and (up_high() or fight.ahead>3.) else 1.)*creative.view()
+	return (1.9 if on and (up_high() or fight.ahead>3.) else (1.45 if on and home.get("kind","")=="hut" else 1.))*creative.view()
 
 func swing_door(k:Vector3i):
 	var q=builds.pieces[k]
-	if q.open and builds.gap(k,here())<.62:
+	var two=[k] if not q.has("hinge") else [k,builds.mate(k,q)]
+	if q.open and two.any(func(o):return builds.gap(o,here())<.62):
 		say("Kapının önünden çekil")
 		return
+	if q.open and q.has("hinge") and cars.list.any(func(c):return two.any(func(o):return Builds.middle(o).distance_to(c.p)<2.6)):
+		say("Kapı arasında araç var")
+		return
 	q.open=not q.open
+	if q.has("hinge"):builds.twin(k).open=q.open
 	builds.touch(k)
-	game.fx.play_sound("wood",.22,1.25 if q.open else 1.05)
+	game.fx.play_sound("wood",.22 if not q.has("hinge") else .5,(1.25 if q.open else 1.05)*(1. if not q.has("hinge") else .72))
 	sense=0.
 
 func climb(k:Vector3i):
@@ -2157,11 +2176,20 @@ func climb(k:Vector3i):
 	settle_in()
 	game.fx.play_sound("wood",.2,1.2)
 
+# Into the guard hut, to look out of its windows.
+func keep_watch(k:Vector3i):
+	stop()
+	home={"kind":"hut","kind_of":"hut","p":Builds.middle(k),"at":game.walker.hero.p,"key":Vector2i.ZERO}
+	game.walker.hero.body.hide()
+	game.walker.velocity=Vector2.ZERO
+	game.fx.play_sound("wood",.2,.95)
+
 # On the bunk and asleep.
 var on_bunk:=false
 func lie_on(k:Vector3i):
 	var q=builds.pieces[k]
-	lie_at(Builds.seat(q),.4,Vector2(Builds.NEXT[q.turn]).orthogonal())
+	soft_bed=.66 if q.kind=="bunk" else .84
+	lie_at(Builds.seat(q),.4+(house.height if q.has("room") else 0.)+(.1 if q.kind=="cot" else 0.),Vector2(Builds.NEXT[q.turn]).orthogonal().rotated(q.get("yaw",0.)))
 
 # How good the bed in a house is.
 var soft_bed:=.9
@@ -2245,7 +2273,12 @@ func make_fire():
 	var cold_one=-1 if hearth.is_empty() else fires.nearest(Builds.seat(hearth),.5)
 	if not hearth.is_empty():p=Builds.seat(hearth)
 	if cold_one>=0:fires.list[cold_one].merge({"wood":fires.list[cold_one].wood+3.*Items.DEF.stick.burn,"lit":true,"heat":.3,"damp":0.},true)
-	else:fires.start(p.snappedf(.01),3.*Items.DEF.stick.burn)
+	else:
+		var extra={}
+		if not hearth.is_empty() and hearth.kind=="stove":
+			extra={"stove":hearth.at,"y":hearth.level if hearth.has("room") else L.y(p),"mouth":p-Vector2(Builds.NEXT[hearth.turn]).rotated(hearth.get("yaw",0.))*.27,"roof":1.,"calm":1.}
+			if hearth.has("room"):extra.room=hearth.room
+		fires.start(p.snappedf(.01),3.*Items.DEF.stick.burn,extra)
 	say("Ateş tuttu")
 	unsaved=SAVE_EVERY
 

@@ -396,7 +396,7 @@ func survey(p:Vector2):
 	for k in life.builds.pieces:
 		if k.z>1:continue
 		var q=life.builds.pieces[k]
-		if q.kind=="fence" or q.n<3 or q.open:continue
+		if q.kind in life.builds.LOW or q.n<3 or q.open:continue
 		var e=life.builds.ends(k)
 		for i in 5:
 			var at=e[0].lerp(e[1],.1+.2*i)
@@ -441,7 +441,7 @@ func clear_between(a:Vector2,b:Vector2,floor_:int)->bool:
 
 # --- Ways -------------------------------------------------------------------------------
 
-const RATHER:={"fence":8,"wattle":24,"logs":70,"door":28,"stone":120,"palisade":80,"planks":44,"bricks":150}
+const RATHER:={"fence":8,"wattle":24,"logs":70,"door":28,"stone":120,"palisade":80,"planks":44,"bricks":150,"wicket":8,"chainlink":60,"sheet":76,"concrete":255,"gate":64,"spikes":40,"sandbags":110,"barricade":60}
 
 func ways(dt:float):
 	for k in tasks.keys():
@@ -504,7 +504,7 @@ func outside():
 	for k in life.builds.pieces:
 		if k.z>1:continue
 		var q=life.builds.pieces[k]
-		if q.n<(1 if q.kind=="stone" else 2) or q.kind=="door" and q.open:continue
+		if q.n<(1 if q.kind=="stone" else 2) or q.open:continue
 		var cost=maxi(4,ceili(RATHER.get(q.kind,60)*(.3+.7*q.hp)))
 		var x=roundi(k.x*2.-f.from.x)
 		var y=roundi(k.y*2.-f.from.y)
@@ -512,6 +512,15 @@ func outside():
 			if k.z==0:
 				if x+i>=0 and x+i<n and y>0 and y<=n:f.down[(y-1)*n+x+i]=cost
 			elif y+i>=0 and y+i<n and x>0 and x<=n:f.right[(y+i)*n+x-1]=cost
+	# They do not know a trench from a shadow, but the way round one is a little easier.
+	life.builds.dug(p)
+	for c in life.builds.trenches:
+		var x=roundi(c.x*2.-f.from.x)
+		var y=roundi(c.y*2.-f.from.y)
+		for i in 2:
+			for e in [0,2]:
+				if x+i>=0 and x+i<n and y+e>0 and y+e<=n:f.down[(y+e-1)*n+x+i]=maxi(f.down[(y+e-1)*n+x+i],5)
+				if y+i>=0 and y+i<n and x+e>0 and x+e<=n:f.right[(y+i)*n+x+e-1]=maxi(f.right[(y+i)*n+x+e-1],5)
 	if house.inside:
 		for g in house.gaps:f.aim(house.to_world(g.at+g.n*.7),worth(g))
 	else:f.aim(p)
@@ -974,6 +983,19 @@ func level(z:Dictionary)->bool:
 # Moves as far as it can, along a wall if need be. Returns how far.
 func slide(z:Dictionary,by:Vector2)->float:
 	var from=z.p
+	if not life.builds.trenches.is_empty() and z.floor<0:
+		var deep=life.builds.dug(from)
+		if deep>0:
+			by*=.3
+			if not z.get("sunk",false):
+				# In it goes, onto the stakes if there are any.
+				z.sunk=true
+				if deep>1 and not z.low:
+					wound(z,dice.randf_range(.25,.6),by.normalized(),.8)
+					if z.mood=="dead":return 0.
+				if not z.mood in ["down","rise","dead"] and dice.randf()<.75:topple(z,by.normalized())
+				return 0.
+		else:z.sunk=false
 	for axis in 2:
 		var q=z.p
 		q[axis]+=by[axis]
@@ -1277,11 +1299,19 @@ func beat(z:Dictionary,dt:float):
 		"door":
 			if life.house.ready_ and life.house.key_of(life.house.s)==z.what[2] and not life.house.passable(z.what[1]):over_=life.house.pound(z.what[1],1./DOOR_HITS)
 		"piece":
-			if life.builds.pieces.has(z.what[1]) and not life.builds.pieces[z.what[1]].open:over_=life.builds.pound(z.what[1],1.)
+			if life.builds.pieces.has(z.what[1]) and not life.builds.pieces[z.what[1]].open:
+				var q=life.builds.pieces[z.what[1]]
+				var sharp=q.kind=="spikes" and q.n>1
+				over_=life.builds.pound(z.what[1],1.)
+				# It leans on the stakes with all its weight.
+				if sharp and dice.randf()<.16:
+					wound(z,dice.randf_range(.14,.4),(z.p-life.builds.middle(z.what[1])).normalized(),.25)
+					return
 		"tower":
 			if life.up_high():over_=life.builds.pound_near(life.here(),1.)
 		"home":
-			if life.hidden() and not life.driving():
+			if life.home.get("kind","")=="hut":over_=life.builds.pound_near(life.here(),1.)
+			elif life.hidden() and not life.driving():
 				home_hits+=1.
 				over_=home_hits>{"tent":4.,"car":26.,"van":34.}.get(life.home.get("kind",""),60.)
 				if over_:

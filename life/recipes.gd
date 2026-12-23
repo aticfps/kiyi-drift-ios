@@ -24,6 +24,9 @@ const ALL:={
 	"raw_jar":{"head":"MALZEME","text":"Küp biçimle","from":[["clay",3],["grass",1]],"hours":1.2,"note":"Turşu ve reçel için kapaklı küp"},
 	"raw_lamp":{"head":"MALZEME","text":"Kandil biçimle","n":2,"from":[["clay",1]],"hours":.3,"note":"Fırınlanınca iç yağıyla yanar"},
 	"raw_brick":{"head":"MALZEME","text":"Tuğla dök","n":6,"from":[["clay",4],["grass",2]],"hours":.6,"note":"Kurut ve fırınla; tuğla duvar olur"},
+	"raw_lime":{"head":"MALZEME","text":"Kireçtaşı kır","from":[["stone",3]],"tool":["hammer"],"hours":.4,"note":"Fırınlanınca kireç olur; kireç çimento yerine geçer"},
+	"tin_can":{"head":"MALZEME","text":"Tenekeden sac yap","gives":"tin","from":[["can",12],["nail",6]],"tool":["hammer"],"hours":.7,"note":"Açılıp çakılan on iki teneke bir sac eder"},
+	"sack":{"head":"MALZEME","text":"Çuval dik","n":2,"from":[["cloth",2],["thread",1]],"tool":["needle"],"hours":.5,"note":"Toprakla dolunca kum torbası olur"},
 	"scrap_can":{"head":"MALZEME","text":"Tenekeleri döv","gives":"scrap","from":[["can",5]],"tool":["hammer"],"hours":.2,"note":"Beş boş teneke bir hurda demir"},
 	# --- Tools ---
 	"stone_knife":{"head":"ALET","text":"Taş bıçak yont","from":[["flint",1]],"need":["stone"],"hours":.3,"knap":true,"fails":[.12,"Çakmaktaşı yanlış kırıldı, bir daha dene"],"note":"Dal yontar, ağaçtan çıra çıkarır"},
@@ -100,6 +103,8 @@ const ALL:={
 	"soap":{"head":"İLAÇ","text":"Sabun kaynat","from":[["fat",2],["ash",3],["water",1]],"need":["kettle"],"fire":true,"hours":1.2,"note":"Yarayı suyla yıkamaktan çok daha temiz"},
 	# --- Iron ---
 	"nail":{"head":"DEMİR","forge":true,"text":"Çivi döv","n":16,"from":[["scrap",1],["coal",1]],"tool":["hammer"],"hours":.6,"note":"Tahta duvar ve çivili sopa ister"},
+	"mesh":{"head":"DEMİR","forge":true,"text":"Kafes tel ör","from":[["scrap",4],["coal",3]],"tool":["hammer","pliers"],"hours":1.8,"note":"Tel çitin iki metresi"},
+	"barbed":{"head":"DEMİR","forge":true,"text":"Dikenli tel bük","from":[["scrap",2],["coal",1]],"tool":["hammer","pliers"],"hours":1.,"note":"Tel çitin üstüne gerilir"},
 	"needle":{"head":"DEMİR","forge":true,"text":"İğne çek","from":[["scrap",1],["coal",1]],"tool":["hammer"],"hours":.4,"note":"Kemik iğneden çok daha uzun dayanır"},
 	"hammer":{"head":"DEMİR","forge":true,"text":"Çekiç döv","from":[["scrap",3],["stick",1],["coal",3]],"tool":["hammer"],"hours":1.2,"note":"Demir işini ve çivi çakmayı hızlandırır"},
 	"iron_knife":{"head":"DEMİR","forge":true,"text":"Bıçak döv","from":[["scrap",1],["stick",1],["lace",1],["coal",2]],"tool":["hammer"],"hours":1.4,"note":"Taş bıçaktan keskin, bilenir"},
@@ -143,6 +148,7 @@ const RANK:={
 	"rake":2,"screwdriver":3,"pliers":4,"pitchfork":4,"iron_pick":4,"sledge":5,"scythe":5,
 	"iron_axe":5,"saw":5,"leather_jacket":5,
 	"solder_iron":1,"fix_flashlight":1,"flashlight_built":2,"fix_heater":2,"lure":2,"circuit":3,"dynamo":3,"fix_radio":3,"fix_coolbox":4,"sensor":4,"fix_generator":5,"radio_built":5,"solar_panel":6,"generator_built":8,
+	"sack":1,"raw_lime":2,"tin_can":2,"mesh":4,"barbed":4,
 	"yogurt":1,"pickles":1,"cheese_made":2,"jam":2,"wort_oil":1,"soap":1}
 
 # The skill a thing is made with, and which it teaches.

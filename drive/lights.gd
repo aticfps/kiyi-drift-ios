@@ -196,11 +196,12 @@ func near_fires(game,eye:Vector2):
 			set_glow(from+i,L.xyz(order[i][1][0],order[i][1][1]),order[i][1][2]*2.,fires.GLOW,order[i][1][3] if order[i][1].size()>3 else 6.5)
 			continue
 		if order[i][1] is Array:
-			set_glow(from+i,L.xyz(order[i][1][0],2.1),1.25,game.life.power.LIGHT,13.)
+			var l=order[i][1]
+			set_glow(from+i,L.xyz(l[0],l[1].y),1.25*l[1].x,game.life.power.LIGHT,13. if l[1].x<1.5 else 24.)
 			continue
 		var f=fires.list[order[i][1]]
 		var power=fires.bright[order[i][1]]
-		set_glow(from+i,L.xyz(f.p,.55),power*2.3,fires.GLOW,5.5+5.5*minf(1.,f.heat))
+		set_glow(from+i,L.xyz(f.p,.55) if not f.has("y") else Vector3(f.p.x,f.y+.6,f.p.y),power*2.3,fires.GLOW,5.5+5.5*minf(1.,f.heat))
 
 # Marks, for every direction of every lit beam, how far the light gets.
 func shade(game,on_foot:bool):

@@ -188,7 +188,7 @@ Oyuncunun 14 maddelik "Kapsamlı Dünya Geliştirmeleri, Hayatta Kalma Mekanikle
 - **60 — Gerçekçi sokaklar (yapıldı, madde 4):** mahalleye göre değişen kaldırım ve yol eşyası, trafik levhaları, park ve durma çizgileri, çıkmaz sokaklar, çamaşır ipli ara sokaklar.
 - **61 — Askerî bölgeler, bunkerler, nadir ekipman (yapıldı, madde 8):** iki katlı yeraltı üssü, kirli hava ve gaz maskesi, gece ve ısı görüşü, dürbün, balistik yelek, kamuflaj, piyade tüfeği, makineli tabanca, el bombası.
 - **62 — Araç gereç çeşitliliği (yapıldı, madde 9):** 13 yeni alet, motorlu testere, akülü matkap ve taşlama, onarım, yeni hareketler, iki elle tutuş, 22 yeni ses.
-- **63 — İnşaat ve üs kurma (madde 10).**
+- **63 — İnşaat ve üs kurma (yapıldı, madde 10):** 21 yeni yapı (kapılar, tel, sac ve beton duvar, hendek, kazık, kuyu, su deposu, türbin, projektör, kuzine, mobilya), dünyadaki evleri güçlendirme ve döşeme.
 - **64 — NPC yerleşimleri ve nadir güvenli bölgeler (madde 1).**
 - **65 — İklim ve hava olayları (madde 5).**
 - **66 — İnsan, zombi ve hayvan modelleri, hareketler (madde 11).**

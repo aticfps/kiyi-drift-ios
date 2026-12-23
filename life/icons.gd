@@ -225,6 +225,38 @@ static func draw(hud,i:Dictionary,c:Vector2)->bool:
 			poly(hud,c,[v(-9,1),v(-3,-7),v(5,-5),v(8,2),v(1,5),v(-4,8)],Color("7d6a5c"))
 			line(hud,c,v(-6,7),v(9,-7),Color("9aa3a8"),3.4)
 			dot(hud,c,v(0,0),1.8,Color("3c3632"))
+		"mesh":
+			hud.pen.arc(c+v(-3,0),8.,0,TAU,18,Color("8e999c"),2.2,true)
+			hud.pen.arc(c+v(-3,0),4.4,0,TAU,14,Color("6d767a"),1.6,true)
+			for k in 4:
+				line(hud,c,v(-1+k*3.2,-8),v(4+k*3.2,8),Color("a9b4b7"),1.1)
+				line(hud,c,v(4+k*3.2,-8),v(-1+k*3.2,8),Color("a9b4b7"),1.1)
+		"barbed":
+			for k in 3:hud.pen.arc(c,9.-k*2.4,0,TAU,20,Color("8a6a55").lightened(.08*k),1.6,true)
+			for k in 7:
+				var a=k*TAU/7.
+				line(hud,c,v(cos(a)*6.5,sin(a)*6.5),v(cos(a+.25)*11.,sin(a+.25)*11.),STEEL,1.3)
+		"cement","lime","sack":
+			var bag=Color("a8b0ae") if i.id=="cement" else (Color("e4e0d4") if i.id=="lime" else Color("b39a68"))
+			poly(hud,c,[v(-7,-9),v(7,-9),v(9,-3),v(8,9),v(-8,9),v(-9,-3)],bag)
+			line(hud,c,v(-7,-6),v(7,-6),bag.darkened(.3),1.6)
+			if i.id=="cement":hud.draw_rect(Rect2(c+v(-5,-1),v(10,5)),Color("3d6a8a"))
+			elif i.id=="lime":hud.draw_rect(Rect2(c+v(-5,-1),v(10,5)),Color("8a8f7d"))
+			else:
+				for k in 3:line(hud,c,v(-7,-1+k*3.6),v(7,-1+k*3.6),bag.darkened(.14),1.1)
+		"raw_lime":
+			for q in [[-4,3,6.],[5,4,5.],[1,-4,5.5]]:
+				poly(hud,c+v(q[0],q[1]),[v(-q[2],0),v(-q[2]*.4,-q[2]*.8),v(q[2]*.7,-q[2]*.6),v(q[2],q[2]*.3),v(0,q[2]*.8)],Color("d2ccba"))
+				line(hud,c+v(q[0],q[1]),v(-q[2]*.4,-q[2]*.5),v(q[2]*.4,-q[2]*.3),Color("a8a290"),1.2)
+		"tin":
+			poly(hud,c,[v(-10,-5),v(6,-10),v(10,5),v(-6,10)],Color("8e999c"))
+			for k in 5:line(hud,c,v(-8+k*3.4,-5.4-k*1.05),v(-4+k*3.4,9.2-k*1.05),Color("646f73"),1.4)
+			dot(hud,c,v(5,2),1.6,Color("8a5636"))
+		"glass":
+			poly(hud,c,[v(-7,-10),v(8,-8),v(7,10),v(-8,8)],Color("9fd0d6",.55))
+			line(hud,c,v(-4,2),v(3,-6),Color("eafcff"),1.8)
+			line(hud,c,v(-1,5),v(5,-2),Color("eafcff"),1.2)
+			for q in [[-7,-10,8,-8],[8,-8,7,10],[7,10,-8,8],[-8,8,-7,-10]]:line(hud,c,v(q[0],q[1]),v(q[2],q[3]),Color("d5eef0"),1.4)
 		"can":
 			hud.draw_rect(Rect2(c+v(-6,-6),v(12,14)),Color("b9c0c0"))
 			for k in 3:line(hud,c,v(-6,-2+k*3.4),v(6,-2+k*3.4),Color("8b979c"),1.2)

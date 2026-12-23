@@ -71,6 +71,7 @@ func settle():
 	var all=life.builds.pieces
 	var rise={}
 	for k in all:
+		if k.z>=Builds.HOUSED:continue
 		var p=Builds.middle(k)
 		var now=L.y(p)
 		if all[k].has("soil"):
@@ -79,6 +80,7 @@ func settle():
 			rise[c].append(now-all[k].soil)
 		all[k].soil=snappedf(now,.01)
 	for k in all:
+		if k.z>=Builds.HOUSED:continue
 		var c=Vector2i((Builds.middle(k)/12.).floor())
 		var list=[]
 		for x in [-1,0,1]:
