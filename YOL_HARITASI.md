@@ -179,6 +179,25 @@ Sırayla ve teker teker yapılır; hepsi bitince Build 20. Araç fiziği ve FPS 
 - **56 — Engellerden atlama ve tırmanma (yapıldı):** beş hareket, bedene bağlı sınırlar, zombiler de.
 - **57 — Metropoller ve bina çeşitliliği (yapıldı):** on bölge, kıvrılan caddeler, tramvaylı bulvar, on üç yeni kamu yapısı, on iki konut tarzı.
 
+## Sekizinci liste — dünya, hayatta kalma ve genel denetim (23 Aralık 2026)
+
+Oyuncunun 14 maddelik "Kapsamlı Dünya Geliştirmeleri, Hayatta Kalma Mekanikleri ve Genel Sistem Denetimi" belgesi. Sıra: önce kayıtları koruyan temel, sonra dünyayı değiştirenler, en sonda denetim.
+
+- **58 — Dünya tohumu ve kayıt koruması (madde 7).**
+- **59 — Çok katlı kavşaklar, rampalar, spiral ve dağ yolları (madde 2).**
+- **60 — Gerçekçi sokaklar (madde 4).**
+- **61 — Askerî bölgeler, bunkerler, nadir ekipman (madde 8).**
+- **62 — Araç gereç çeşitliliği (madde 9).**
+- **63 — İnşaat ve üs kurma (madde 10).**
+- **64 — NPC yerleşimleri ve nadir güvenli bölgeler (madde 1).**
+- **65 — İklim ve hava olayları (madde 5).**
+- **66 — İnsan, zombi ve hayvan modelleri, hareketler (madde 11).**
+- **67 — Bütün yapıların ayrıntılandırılması (madde 3).**
+- **68 — Serbest modlar (madde 6).**
+- **69 — Mantık hataları, genel denetim, performans (madde 12, 13, 14).**
+
+Her güncellemede geçerli: çevrimdışı oyun, sonsuz dünya, izometrik piksel tarz, mobil performans; ileride PC ve Steam sürümünü zorlaştıracak karar yok; açık onay olmadan ücretli hizmet yok.
+
 ## İstek nereye gitti
 
 | İstek | Güncelleme |
