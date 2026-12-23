@@ -17,7 +17,10 @@ func info(kind:int,what:int)->int:
 func spin(n:int)->float:
 	if quick:n=1
 	var from=Time.get_ticks_usec()
-	for i in n:await process_frame
+	for i in n:
+		# Physics stands still here, and that is what has the instruments drawn anew.
+		if g!=null and g.hud.visible:g.hud.refresh()
+		await process_frame
 	return (Time.get_ticks_usec()-from)/1000./n
 
 # The middle one of several short runs, so that a hiccup of the machine does not count.
@@ -127,9 +130,11 @@ func instruments():
 		await measure("hud from the sheet")
 		g.hud.visible=false
 		await measure("no hud")
-	for kind in ["box","circle","line","rect","word","rain"]:
-		await probe(kind,true)
-		await probe(kind,false)
+	print("SHEET shapes ",g.hud.pen.known.size()," restarts ",g.hud.pen.restarts)
+	# What the wheels throw up on dry earth.
+	for k in 90:g.dust.puff(g.aim+Vector3(k%10-5.,.3,k/10-4.),Vector3.ZERO,600.,.5,.8,0.)
+	await measure("90 puffs of dust")
+	g.dust.clear()
 	g.pixel.hide()
 	await measure("no pixel layer")
 	g.pixel.show()
@@ -178,6 +183,9 @@ func run():
 	print("CHIP ",RS.get_video_adapter_name()," / ",RS.get_video_adapter_api_version()," / ",DisplayServer.screen_get_size())
 	await spot("wood",wood())
 	await instruments()
+	g.set_process(false)
+	await measure("nothing sent to materials")
+	g.set_process(true)
 	await forest(1.)
 	root.size=Vector2i(1792,828)
 	g.fit_resolution()

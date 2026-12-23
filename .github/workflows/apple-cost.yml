@@ -25,5 +25,5 @@ jobs:
             "$G" --rendering-driver $d --rendering-method gl_compatibility --audio-driver Dummy --disable-vsync --path . --resolution 896x414 --script res://tests/cost.gd > "$d.log" 2>&1 & p=$!
             ( sleep 1200; kill $p 2>/dev/null ) & w=$!
             wait $p || true; kill $w 2>/dev/null || true
-            grep -E "^(COST|CHIP|== )|ERROR" "$d.log" | cut -c1-300 | head -n 150
+            grep -E "^(COST|CHIP|SHEET|== )|ERROR" "$d.log" | cut -c1-300 | head -n 150
           done

@@ -335,9 +335,18 @@ func lit(x:float,z:float)->float:
 		if glow_at[i].w>.001:best=maxf(best,glow_at[i].w*.6*(1.-Vector2(x-glow_at[i].x,z-glow_at[i].z).length()/glow_tint[i].w))
 	return minf(best,1.)
 
+var by_day:={}
 func feed(material:ShaderMaterial):
+	var id=material.get_instance_id()
+	if dark<=.001:
+		# By day once is enough.
+		if by_day.has(id):return
+		if by_day.size()>600:by_day.clear()
+		by_day[id]=true
+		material.set_shader_parameter("dark",0.)
+		return
+	by_day.erase(id)
 	material.set_shader_parameter("dark",dark)
-	if dark<=.001:return
 	material.set_shader_parameter("beam_at",at)
 	material.set_shader_parameter("beam_to",to)
 	material.set_shader_parameter("beam_lift",lift)

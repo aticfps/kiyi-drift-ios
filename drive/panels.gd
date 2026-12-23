@@ -60,7 +60,11 @@ func blanket(body):
 	cover.hide()
 
 # Shows the snow of drive/coat.gd.
+var lying:=[]
 func snow(coat):
+	var now=[coat.cm.duplicate(),coat.sides]
+	if now==lying:return
+	lying=now
 	coat.show(material)
 	cover.visible=coat.total()+coat.cm[1]*.3+coat.cm[3]*.3>.35
 

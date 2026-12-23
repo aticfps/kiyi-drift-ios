@@ -981,8 +981,29 @@ func place_camera(fraction:=-1.):
 	camera.position=eye
 	eye_shown=eye
 
+# Whatever is sent to a material makes the graphics driver copy all of its values anew. Most of
+# them hardly change from one frame to the next, so only what is new goes out.
+var told:={}
+func tell(m:ShaderMaterial,what:StringName,value):
+	var of=told.get(m.get_instance_id())
+	if of==null:
+		if told.size()>400:told.clear()
+		of={}
+		told[m.get_instance_id()]=of
+	if of.has(what) and of[what]==value:return
+	# Lists may be changed in place: keep a copy.
+	of[what]=value.duplicate() if value is PackedFloat32Array else value
+	m.set_shader_parameter(what,value)
+
+# Season, weather and hour, the same for everything that is lit, and which materials know it.
+var air_of:=[]
+var knows:={}
+# Fine enough that no step is seen.
+static func fine(v:float,steps:=512.)->float:return roundf(v*steps)/steps
+
 # Shader inputs only change what is drawn, so they are sent once per rendered frame.
 const NIGHT:=Vector3(.012,.017,.03)
+const AIR:=[&"daylight",&"soft",&"level",&"gain",&"winter",&"fall",&"spring",&"snow_depth",&"snow_crown",&"thaw_line"]
 func paint():
 	var high=climate.sun
 	var bright=smoothstep(-.12,.24,high)
@@ -1012,6 +1033,7 @@ func paint():
 		var show=Vector3(.29,.96,-.96)
 		light.look_at(light.global_position-show,Vector3.UP)
 		sun_from=show.normalized()
+	sun=(sun*4096.).round()/4096.
 	lights.dark=clampf(1.-maxf(sun.x,sun.y),0.,1.)
 	lights.tick(0. if paused else get_process_delta_time(),self)
 	# The relay sits under the dashboard: only who is in the car hears it.
@@ -1043,18 +1065,18 @@ func paint():
 		veil.material.set_shader_parameter("tint",pale+Vector3(.035,.047,.055)*(1.-.85*black))
 	var breeze=Vector2(weather.clock,weather.wind.x*(.18+weather.gust))
 	for m in [scene.mat,scene.sward,scene.shade]:m.set_shader_parameter("breeze",breeze)
-	scene.shade.set_shader_parameter("winter",climate.bare)
-	scene.sward.set_shader_parameter("parched",climate.parched)
+	tell(scene.shade,&"winter",fine(climate.bare))
+	tell(scene.sward,&"parched",fine(climate.parched))
 	scene.sward.set_shader_parameter("bodies",in_the_grass())
 	scene.set_lush(1.-.6*smoothstep(26.,60.,camera.size))
-	scene.coast.set_shader_parameter("rain",weather.rain)
-	scene.coast.set_shader_parameter("wetness",weather.wetness)
+	tell(scene.coast,&"rain",fine(weather.rain))
+	tell(scene.coast,&"wetness",fine(weather.wetness))
 	car.panels.snow(coat)
 	dust.set_light(sun,lights)
-	pixel.material.set_shader_parameter("lift",1.-.8*black)
-	pixel.material.set_shader_parameter("haze",Vector3(.78,.83,.92)*sun)
-	scene.coast.set_shader_parameter("parched",climate.parched)
-	scene.coast.set_shader_parameter("ice_line",climate.ice)
+	tell(pixel.material,&"lift",fine(1.-.8*black))
+	tell(pixel.material,&"haze",Vector3(.78,.83,.92)*sun)
+	tell(scene.coast,&"parched",fine(climate.parched))
+	tell(scene.coast,&"ice_line",fine(climate.ice))
 	# A closed cover of clouds leaves no shadows at all.
 	var soft=0. if home else maxf(climate.cloud*lerpf(.85,1.,smoothstep(.7,.95,climate.cloud)),1.-smoothstep(-.02,.17,high))
 	soft=minf(soft,1.-hard)
@@ -1062,18 +1084,16 @@ func paint():
 	# shadows off: that would have every shader made anew at dusk and at dawn.
 	light.shadow_caster_mask=0 if soft>.95 else 0xffffffff
 	var level=sun_from.y
+	var air=[sun,fine(soft),level,clampf(.692/level,.85,1.4),fine(climate.bare),fine(climate.fall),fine(climate.spring),climate.depth.duplicate(),climate.crown.duplicate(),fine(climate.thaw_line(),16.)]
+	if air!=air_of:
+		air_of=air
+		knows.clear()
+		told.get(car.panels.material.get_instance_id(),{}).erase(&"daylight")
 	for m in lit():
-		m.set_shader_parameter("daylight",sun)
-		m.set_shader_parameter("soft",soft)
-		m.set_shader_parameter("level",level)
-		m.set_shader_parameter("gain",clampf(.692/level,.85,1.4))
 		lights.feed(m)
-		m.set_shader_parameter("winter",climate.bare)
-		m.set_shader_parameter("fall",climate.fall)
-		m.set_shader_parameter("spring",climate.spring)
-		m.set_shader_parameter("snow_depth",climate.depth)
-		m.set_shader_parameter("snow_crown",climate.crown)
-		m.set_shader_parameter("thaw_line",climate.thaw_line())
+		if knows.has(m.get_instance_id()):continue
+		knows[m.get_instance_id()]=true
+		for i in AIR.size():m.set_shader_parameter(AIR[i],air[i])
 	# Crowns, walls and roofs between the walker and the camera open up around him.
 	var seek=Vector4.ZERO
 	if walker.active and not life.hidden():
@@ -1085,8 +1105,8 @@ func paint():
 		seek=Vector4(roof.x,roof.y,roof.z,3.1)
 	# The walls of the room he is in are cut low before him (world/rooms.gdshader).
 	for m in [scene.mat,life.builds.mat,life.house.mat]+life.house.fittings.lit():
-		m.set_shader_parameter("seek",seek)
-		m.set_shader_parameter("toward",camera.basis.z)
+		tell(m,&"seek",seek)
+		tell(m,&"toward",camera.basis.z)
 	# Buildings come down as a whole, and only those that hide him.
 	var houses=[scene.settlement.intact]+scene.settlement.damaged+life.house.lit()
 	if home:cutaway.clear()
@@ -1098,21 +1118,21 @@ func paint():
 	elif not home:
 		var roof=L.xyz(sim.p,.8)
 		wide=Vector4(roof.x,roof.y,roof.z,4.5)
-	scene.settlement.shelter.set_shader_parameter("seek",wide)
+	tell(scene.settlement.shelter,&"seek",wide)
 	for m in scene.settlement.damaged:
-		if m.get_meta("open",false):m.set_shader_parameter("seek",wide)
+		if m.get_meta("open",false):tell(m,&"seek",wide)
 	for m in houses+[scene.settlement.shelter]:
-		m.set_shader_parameter("toward",camera.basis.z)
-		m.set_shader_parameter("roof_shed",climate.shed)
-		m.set_shader_parameter("ice_hang",climate.hang)
-		m.set_shader_parameter("damp",weather.wetness)
-		m.set_shader_parameter("parched",climate.parched)
+		tell(m,&"toward",camera.basis.z)
+		tell(m,&"roof_shed",climate.shed)
+		tell(m,&"ice_hang",climate.hang)
+		tell(m,&"damp",fine(weather.wetness))
+		tell(m,&"parched",fine(climate.parched))
 	# The driver knows where the car is: its body keeps a hint of light of its own.
 	var hint=.42 if paused and not home else .1
-	car.panels.material.set_shader_parameter("daylight",sun.max(Vector3(.86,.93,1.1)*hint))
-	car.panels.material.set_shader_parameter("lens",lights.lens)
-	car.panels.material.set_shader_parameter("fog_lens",lights.fog_power)
-	car.panels.material.set_shader_parameter("blink",lights.blinkers.glow)
+	tell(car.panels.material,&"daylight",sun.max(Vector3(.86,.93,1.1)*hint))
+	tell(car.panels.material,&"lens",lights.lens)
+	tell(car.panels.material,&"fog_lens",lights.fog_power)
+	tell(car.panels.material,&"blink",lights.blinkers.glow)
 
 # What should not disappear behind a building: him, then the ground around him.
 var cutaway=preload("res://world/cutaway.gd").new()
