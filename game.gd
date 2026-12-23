@@ -1003,6 +1003,7 @@ static func fine(v:float,steps:=512.)->float:return roundf(v*steps)/steps
 
 # Shader inputs only change what is drawn, so they are sent once per rendered frame.
 const NIGHT:=Vector3(.012,.017,.03)
+const FAINT:=.06
 const AIR:=[&"daylight",&"soft",&"level",&"gain",&"winter",&"fall",&"spring",&"snow_depth",&"snow_crown",&"thaw_line"]
 func paint():
 	var high=climate.sun
@@ -1034,7 +1035,9 @@ func paint():
 		light.look_at(light.global_position-show,Vector3.UP)
 		sun_from=show.normalized()
 	sun=(sun*4096.).round()/4096.
-	lights.dark=clampf(1.-maxf(sun.x,sun.y),0.,1.)
+	# Half of the day is a little less than fully bright; no lamp is seen in that, and working
+	# them out for every dot of the picture has to stop.
+	lights.dark=clampf((1.-maxf(sun.x,sun.y)-FAINT)/(1.-FAINT),0.,1.)
 	lights.tick(0. if paused else get_process_delta_time(),self)
 	# The relay sits under the dashboard: only who is in the car hears it.
 	if lights.blinkers.heard!="" and not walker.active and not paused:

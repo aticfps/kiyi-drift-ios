@@ -129,6 +129,77 @@ func shader_room():
 			if n>most[0]:most=[n,f]
 	test(most[0]>4 and most[0]<=10 and lists.is_empty(),"no shader asks more of a phone than it has: %d in %s %s"%[most[0],most[1],lists])
 
+# What was found to cost the most on Apple's graphics chip (tests/cost.gd) stays away.
+func light_load(g):
+	# Round and slanted shapes of the HUD come from one sheet, never each on its own.
+	var bare=[]
+	for d in ["drive","life"]:
+		for f in DirAccess.get_files_at("res://"+d):
+			if not f.ends_with(".gd") or f=="pen.gd":continue
+			for line in FileAccess.get_file_as_string("res://%s/%s"%[d,f]).split("\n"):
+				for w in ["draw_circle(","draw_arc(","draw_polyline(","draw_colored_polygon("]:
+					if w in line:bare.append(f)
+	test(bare.is_empty(),"every shape of the HUD goes through the pen %s"%[bare])
+	var pen=g.hud.pen
+	pen.fine=g.hud.get_viewport().get_final_transform()*g.hud.get_global_transform_with_canvas()
+	pen.restart()
+	var key=func(k):return [pen.CIRCLE,Vector2(30.+k,40.),6.,-1.]
+	var box=Rect2(20,30,20,20)
+	var early=[pen.find(key.call(0),box),pen.find(key.call(0),box)]
+	var e=pen.find(key.call(0),box)
+	test(not early[0] and not early[1] and e and e[0].encloses(box) and e[1].size.x<pen.LARGEST and is_same(pen.find(key.call(0),box),e),"what is drawn a third time in one place lies on the sheet")
+	for k in 3:pen.find([pen.CIRCLE,Vector2(400,200),380.,-1.],Rect2(0,0,800,800))
+	test(pen.known.values().has(false) and pen.known.size()==2,"nothing huge does")
+	var apart=true
+	for i in range(1,400):
+		for k in 3:pen.find(key.call(i),Rect2(20+i%7,30,20+i%30,20+i%50))
+	var all=pen.known.values().filter(func(q):return q)
+	for i in all.size():
+		if not Rect2(0,0,pen.SIDE,pen.SIDE).encloses(all[i][1]):apart=false
+		for j in range(maxi(0,i-60),i):if all[i][1].intersects(all[j][1]):apart=false
+	test(all.size()>150 and apart,"pieces on the sheet do not touch: %d"%all.size())
+	var big=0
+	while not pen.full and big<300:
+		big+=1
+		for k in 3:pen.find([pen.CIRCLE,Vector2(big,0.),150.,-1.],Rect2(0,0,300,300))
+	var before=pen.restarts
+	pen.begin()
+	test(pen.restarts==before+1 and pen.known.is_empty() and not pen.full,"a full sheet is begun anew")
+	# Materials hear what is new, and all of it.
+	var had=g.climate.time
+	g.set_date(4.5)
+	g.paint()
+	var noon=g.scene.mat.get_shader_parameter("daylight")
+	g.climate.depth[g.climate.depth.size()/2]+=3.
+	g.set_date(4.02)
+	g.paint()
+	var right=true
+	for m in g.lit():
+		if m==g.car.panels.material:continue
+		right=right and m.get_shader_parameter("daylight")==g.air_of[0] and m.get_shader_parameter("snow_depth")==g.climate.depth and m.get_shader_parameter("dark")==g.lights.dark
+	test(right and g.scene.mat.get_shader_parameter("daylight")!=noon and g.lights.dark>.8,"hour and snow reach everything that is lit")
+	var on=0
+	for i in 40:
+		g.set_date(4.3+i*.01)
+		g.weather.reset(g.climate)
+		g.climate.forced=[0.,0.,0.,0.]
+		g.climate.refresh()
+		g.paint()
+		if g.lights.dark>0. or g.scene.mat.get_shader_parameter("dark")>0.:on+=1
+	test(on==0,"no lamp is worked out on a clear day: %d of 40"%on)
+	g.climate.forced=[]
+	# Puffs are written down once and end on their own.
+	var d=g.dust
+	d.clear()
+	for i in d.MAX_PUFF+20:d.puff(Vector3(i,1.,2.),Vector3.UP,1.,.5,.4,.5)
+	d.draw_puffs()
+	test(d.clouds.size()==d.MAX_PUFF and d.used==d.MAX_PUFF and d.smoke.visible_instance_count==d.MAX_PUFF and d.smoke_buf[19*12]==d.MAX_PUFF+19. and d.smoke_buf[20*12]==20.,"the oldest puffs give way")
+	d.elapsed+=1.1
+	d.draw_puffs()
+	test(d.clouds.is_empty() and d.smoke.visible_instance_count==0,"when all are gone nothing is drawn")
+	d.clear()
+	g.set_date(had)
+
 func whole_shader(path:String,had:Dictionary)->String:
 	had[path]=true
 	var out=[]
@@ -2582,6 +2653,7 @@ func dust_tests(g):
 	test(g.distance>100 and g.best>5.,"drift and distance tracking")
 	g.restart()
 	test(g.dust.retired.is_empty() and g.dust.clouds.is_empty() and g.distance==0,"clean reset")
+	light_load(g)
 
 func impact_tests(g):
 	var f=g.fx

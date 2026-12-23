@@ -187,6 +187,18 @@ func run():
 	await measure("nothing sent to materials")
 	g.set_process(true)
 	await forest(1.)
+	# The lamps, which half of the day once had worked out for nothing, and a night.
+	g.set_process(false)
+	for m in g.lit():m.set_shader_parameter("dark",.02)
+	await measure("lamps nobody sees")
+	g.lights.by_day.clear()
+	g.set_process(true)
+	await measure("no lamps")
+	g.set_date(4.)
+	g.lights.state=g.lights.HIGH_BEAM
+	await spin(20)
+	await measure("night, high beam")
+	g.set_date(4.5)
 	root.size=Vector2i(1792,828)
 	g.fit_resolution()
 	await measure("large window, no hud")

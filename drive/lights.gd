@@ -164,7 +164,7 @@ func tick(dt:float,game):
 		if maxf(blinkers.glow[(i+2)%4 if i<2 else i-4],0.)>.05:glowing.append(i)
 	for i in range(FIRES,GLOWS):
 		if glow_at[i].w>.001:glowing.append(i)
-	if dark>.001:shade(game,on_foot)
+	if dark>.001 and (not burning.is_empty() or glow_at[FIRES].w+glow_at[FIRES+1].w>.001):shade(game,on_foot)
 	casts.flush(self)
 
 # A torch in the hand, and the nearest fires that burn.
