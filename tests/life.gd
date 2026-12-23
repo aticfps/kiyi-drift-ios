@@ -284,13 +284,13 @@ func far_from_people(p:Vector2)->float:
 func place_tests():
 	var near=9999.
 	var woods=true
-	for p in Life.SPOTS:
+	for p in L.camps:
 		near=minf(near,far_from_people(p))
 		if L.sample(p)[3]<.5 or L.dist(p)<20.:woods=false
 	print("Nearest road or town to a starting place: ",roundi(near)," m")
 	t.test(near>550. and woods,"every life begins deep in the woods")
 	# Around one of them there is enough for a fire, and water not too far.
-	var at=Life.SPOTS[0]
+	var at=L.camps[0]
 	var key=Vector2i(floori(at.x/64.),floori(at.y/64.))
 	var counts=[]
 	counts.resize(Forage.WHAT.size())
@@ -311,7 +311,7 @@ func place_tests():
 	t.test(same and free,"finds follow from the seed and lie on dry ground")
 	t.test(counts[Forage.STICK]>=20 and counts[Forage.GRASS]>=6 and counts[Forage.STONE]>=6 and counts[Forage.FLINT]>=2 and most<=100,"sticks, dry grass, stones and flint are near")
 	var springs=0
-	for p in Life.SPOTS.slice(0,5):
+	for p in L.camps.slice(0,5):
 		var wet=L.shore_distance(p)<330.
 		var k=Vector2i(floori(p.x/64.),floori(p.y/64.))
 		for ring in 5:
@@ -682,9 +682,10 @@ func played(tree:SceneTree):
 	press(h,9,h.menu_rect(0).get_center())
 	t.test(h.mode=="maker" and not s.on,"who he is comes first")
 	h.maker.teach=false
+	h.maker.pad.choose(L.HOME)
 	press(h,9,h.maker.go_box().get_center())
 	t.test(s.on and h.mode=="foot" and not g.paused and g.walker.active and not g.car.visible and not g.walker.has_car,"a life begins on foot without a car")
-	t.test(s.at in Life.SPOTS and absf(g.climate.time-Life.START)<.01 and L.sample(s.at)[3]>.5,"in the woods on a summer morning")
+	t.test(s.at in L.camps and absf(g.climate.time-Life.START)<.01 and L.sample(s.at)[3]>.5,"in the woods on a summer morning")
 	play(g,.5)
 	t.test(not s.forage.near.is_empty() and s.forage.plants[0].visible_instance_count>0,"things lie about")
 	# Walking with the stick; running needs the finger beyond the ring.
@@ -1003,6 +1004,7 @@ func save_tests(g,h,date:float):
 	var old=bytes_to_var(var_to_bytes(data))
 	old.erase("yard")
 	old.erase("planted")
+	old.erase("made")
 	old.felled={Vector2i(1,1):{0:[0.,0.,1]}}
 	old.shelters=[{"p":Vector2(900,-700),"turn":0.,"cover":0.,"bed":0.,"day":0.}]
 	var wet=L.find(Vector2(1400,900),25.,160,func(q):return L.river(q)<-3. and L.still_distance(q)>60.)
@@ -1021,7 +1023,7 @@ func save_tests(g,h,date:float):
 	s.builds.pieces[bunk]={"kind":"bunk","at":bunk,"n":s.Builds.steps("bunk"),"hp":1.,"daub":0,"level":0.,"open":false,"turn":0,"day":0.}
 	t.test(s.lair(where)==s.Builds.middle(bunk),"with a bed of his own he wakes there")
 	s.builds.pieces.erase(bunk)
-	for spot in s.SPOTS:
+	for spot in L.camps:
 		var p=s.aside(spot)
 		if L.drive_dist(p)<4. or p.distance_to(spot)<100.:t.test(false,"he wakes on dry land")
 	s.unpack(data)

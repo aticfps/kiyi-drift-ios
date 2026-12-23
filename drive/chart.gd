@@ -77,6 +77,15 @@ static func full_mask()->Image:
 	i.fill(Color.WHITE)
 	return i
 
+# The land is about to be another: nothing drawn of this one is right any more.
+func leave():
+	if job!=null:WorkerThreadPool.wait_for_task_completion(job.task)
+	job=null
+	sheets={}
+	small={}
+	masks={}
+	named={}
+
 func _exit_tree():
 	if job!=null:WorkerThreadPool.wait_for_task_completion(job.task)
 	job=null

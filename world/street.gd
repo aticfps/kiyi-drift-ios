@@ -24,7 +24,7 @@ static func populate(chunk,spec,yaw,town,i,j):
 	var front=Vector2(-dir.y,dir.x)
 	var center=p+front*13.
 	var rng=RandomNumberGenerator.new()
-	rng.seed=hash(Vector4i(town.cell.x,town.cell.y,i,j))^742301
+	rng.seed=hash(Vector4i(town.cell.x,town.cell.y,i,j))^742301^L.SEED^L.HOME
 	var rich=Identity.wealth(town,i,j)
 	var b=chunk.shadow
 	b.chill=spec.batch.chill

@@ -42,8 +42,6 @@ var life
 var game
 # Cell -> camp or {}; follows from the seed.
 static var sites:={}
-# Where lives begin: no robbers near there.
-static var quiet=[]
 # key -> what has passed between him and one of them. See fresh().
 var met={}
 # Places somebody told him of: [kind, place, word].
@@ -63,7 +61,6 @@ var dice=RandomNumberGenerator.new()
 func setup(to):
 	life=to
 	game=to.game
-	quiet=to.SPOTS
 	dice.seed=41
 
 func _exit_tree():errand.end()
@@ -115,7 +112,8 @@ static func survey_cell(c:Vector2i)->Dictionary:
 		if gap<(11. if kind=="trader" else 30.) or kind=="trader" and gap>120.:continue
 		var n=L.nearest_node(p)
 		if not n.is_empty() and p.distance_to(n.p)<n.radius+(18. if kind=="trader" else 60.):continue
-		if kind=="robbers" and quiet.any(func(q):return p.distance_to(q)<380.):kind="loner"
+		# No robbers near where lives begin.
+		if kind=="robbers" and L.camps.any(func(q):return p.distance_to(q)<380.):kind="loner"
 		return {"key":"%d,%d"%[c.x,c.y],"p":p,"kind":kind,"turn":L.hash2(c.x,c.y,1103)*TAU,"n":{"loner":1,"pair":2,"trader":1,"robbers":2+int(L.hash2(c.x,c.y,1104)*1.6)}[kind]}
 	return {}
 

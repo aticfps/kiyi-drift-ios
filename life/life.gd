@@ -2,6 +2,7 @@ extends Node3D
 # Survival: one person, what they carry, and a world that remembers what was done to it.
 # game.gd runs it in place of the plain walk; life/screen.gd shows it and takes the taps.
 const L=preload("res://world/land.gd")
+const Genesis=preload("res://world/genesis.gd")
 const Items=preload("res://life/items.gd")
 const Body=preload("res://life/body.gd")
 const Loot=preload("res://life/loot.gd")
@@ -31,7 +32,6 @@ const HOUR:=150.
 # Morning of the first day of summer.
 const START:=.36
 # Deep in the woods, at least 600 m from any road or town. tests/check.gd keeps them honest.
-const SPOTS:=L.CAMPS
 # How fast time runs while resting and asleep.
 const REST_PACE:=14.
 const SLEEP_PACE:=70.
@@ -135,8 +135,17 @@ var unsaved:=0.
 var stumble:=0.
 var heaps={}
 
+const Keeper=preload("res://life/keeper.gd")
+var keeper=Keeper.new()
+var shelf=preload("res://life/shelf.gd").new()
+# Above 0: the next one begins in a new world with this seed.
+var next_seed:=0
+
 func setup(to):
 	game=to
+	keeper.setup(self)
+	shelf.setup(self)
+	game.scene.outdated=keeper.outdated
 	add_child(fires)
 	fires.setup(game)
 	add_child(forage)
@@ -250,7 +259,14 @@ func enter(fresh:bool)->Vector2:
 	notes.clear()
 	if not on:
 		blank()
-		saved=read()
+		if next_seed>0:
+			# The old world stays on the shelf.
+			shelf.store("creative" if creative.on else "life")
+			game.inhabit(next_seed)
+		else:
+			saved=read()
+			if not saved.is_empty():game.inhabit(saved.get("seed",Genesis.HOME))
+	next_seed=0
 	on=true
 	if not saved.is_empty():unpack(saved)
 	if fresh or lives==0 or over==Story.GONE:
@@ -288,6 +304,7 @@ func blank():
 	wrecked={}
 	scars={}
 	yard={}
+	keeper.clear()
 	home={}
 	flare=0.
 	shelters.clear()
@@ -297,6 +314,13 @@ func blank():
 	cars.clear()
 	for part in [wild,hunt,angling,larder,undead,folk,blaze,events,fight,skills,lesson,mind,stock,power,story,stations]:part.clear()
 	upstairs=-1
+
+# No thread of this life asks about the land any more (game.gd, inhabit).
+func still():
+	for part in [wild,folk]:part.errand.end()
+	undead.finish_tasks()
+	story.settle()
+	if not on:house.drop()
 
 func leave():
 	if not on:return
@@ -357,7 +381,7 @@ func create():
 		at=creative.first()
 		say("Yaratıcı mod: sağ üstteki değnekle her şeye ulaşırsın",9.)
 		return
-	at=SPOTS[dice.randi()%SPOTS.size()]
+	at=L.camps[dice.randi()%L.camps.size()]
 	say("Ormanda uyandın. Üstündekilerden başka hiçbir şeyin yok.",8.)
 
 # Clothes for the season wherever he wears none.
@@ -444,8 +468,8 @@ func aside(from:Vector2)->Vector2:
 			var town=L.nearest_node(p)
 			if not town.is_empty() and p.distance_to(town.p)<town.radius+70.:continue
 			return p
-	var best=SPOTS[0]
-	for p in SPOTS:
+	var best=L.camps[0]
+	for p in L.camps:
 		if p.distance_to(from)<best.distance_to(from):best=p
 	return best
 
@@ -508,10 +532,13 @@ func lasted()->String:
 
 func pack()->Dictionary:
 	forage.prune()
-	return {"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"home":home,"body":body.pack(),"bag":bag,
+	keeper.look_around()
+	var own=keeper.pack()
+	own.merge({"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"home":home,"body":body.pack(),"bag":bag,
 		"fires":fires.list.filter(func(f):return not f.has("camp")),"folk":folk.pack(),"blaze":blaze.pack(),"events":events.pack(),"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,"wrecked":wrecked,"scars":scars,"standing":STANDING,"yard":yard,"planted":PLANTED,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,"wick":wick,
-		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"creative":creative.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1}
+		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"creative":creative.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1})
+	return own
 
 func unpack(from:Dictionary):
 	time=from.time
@@ -544,17 +571,6 @@ func unpack(from:Dictionary):
 		works.cuts={}
 		works.stripped={}
 		works.chipped={}
-		# A river may run now where he stood.
-		if L.river(at)<4.:
-			var bank=L.find(at,4.,40,func(q):return L.dist(q)>6. and L.slope(q).length()<.5)
-			if bank!=Vector2.INF:at=bank
-		var spots=[at]
-		for k in builds.pieces:spots.append(builds.middle(k))
-		for s in shelters.list:spots.append(s.p)
-		if not home.is_empty():spots.append(home.p)
-		for p in spots:
-			for x in [-2.6,0.,2.6]:
-				for y in [-2.6,0.,2.6]:yard[Vector2i(((p+Vector2(x,y))/4.).floor())]=true
 	house.doors=from.get("doors",{})
 	house.fits=from.get("fits",{})
 	cars.unpack(from.get("cars",{}))
@@ -581,6 +597,7 @@ func unpack(from:Dictionary):
 	if not from.has("map"):remember()
 	numb=from.get("numb",0.)
 	upstairs=from.get("floor",-1)
+	keeper.unpack(from)
 
 # A life from before there was a map still knows where its own things stand.
 func remember():
@@ -648,10 +665,19 @@ func read(from:=path())->Dictionary:
 		if data is Dictionary and data.get("version",0)==VERSION and data.has_all(["time","began","lives","over","at","body","bag","fires","taken","searched","piles","felled"]):return data
 	return {}
 
+# The seed of a saved world, 0 without one.
+func seed_in(path:String)->int:
+	var saved=read(path) if path!="" else {}
+	return 0 if saved.is_empty() else saved.get("seed",Genesis.HOME)
+
 # For the menu: "" without a living character, else how long it has lasted.
+# peek: its world, and where he is; empty without one.
+var peek:={}
 func waiting()->String:
 	var saved=read(file)
+	peek={}
 	if saved.is_empty() or saved.over==Story.GONE:return ""
+	peek={"seed":saved.get("seed",Genesis.HOME),"at":saved.at,"yard":saved.get("yard",{}),"made":saved.get("made",0)}
 	return "%s %d. gün"%[game.climate.SEASONS[game.climate.season_of(saved.time)],int(fmod(fposmod(saved.time,32.),8.))+1]
 
 # --- What is around ---------------------------------------------------------------------

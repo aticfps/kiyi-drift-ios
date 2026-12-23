@@ -2,7 +2,8 @@ extends RefCounted
 # The page before a new life: trade, traits, looks, difficulty. Drawn on drive/touch.gd, to
 # the left of the person himself, who stands where the car stood in the menu.
 const Person=preload("res://life/person.gd")
-const TABS:=[["job","MESLEK"],["trait","ÖZELLİK"],["look","GÖRÜNÜŞ"],["rule","ZORLUK"]]
+const Genesis=preload("res://world/genesis.gd")
+const TABS:=[["world","DÜNYA"],["job","MESLEK"],["trait","ÖZELLİK"],["look","GÖRÜNÜŞ"],["rule","ZORLUK"]]
 const LEFT:=62.
 const WIDE:=520.
 const TOP:=92.
@@ -14,13 +15,25 @@ var told:=""
 # Whether the first steps are shown (life/lesson.gd).
 var teach:=true
 
-func setup(to):hud=to
+# Which world: the one that is there already, with all that was built in it, or a new one.
+var pad=preload("res://drive/seedpad.gd").new()
+var fresh:=true
+var there:=0
+
+func setup(to):
+	hud=to
+	pad.setup(to)
 
 func person():
 	return hud.game.life.person
 
-func open():
-	tab="job"
+func open(new_world:=false):
+	there=hud.game.life.seed_in(hud.game.life.file)
+	fresh=there==0 or new_world
+	pad.choose(Genesis.any())
+	# Below the choice between the two worlds, if there is one.
+	pad.at=Vector2(LEFT,TOP+(38 if there!=0 else 12))
+	tab="world" if fresh else "job"
 	told=""
 	hud.game.show_person()
 
@@ -30,7 +43,7 @@ func back_box()->Rect2:
 	return Rect2(LEFT,20,46,44)
 
 func tab_box(i:int)->Rect2:
-	return Rect2(LEFT+56+i*116,20,110,44)
+	return Rect2(LEFT+56+i*104,20,99,44)
 
 func go_box()->Rect2:
 	return Rect2(hud.size.x-262,hud.size.y-76,200,52)
@@ -52,6 +65,14 @@ func rule_box(row:int,i:int,n:int)->Rect2:
 
 func level_box(i:int)->Rect2:
 	return Rect2(LEFT+i*174,TOP-2,168,46)
+
+func world_box(i:int)->Rect2:
+	return Rect2(LEFT+i*262,TOP-14,256,40)
+
+func strike(e:InputEventKey):
+	if tab=="world" and fresh and pad.strike(e):hud.queue_redraw()
+	elif e.keycode==KEY_ESCAPE:hud.action.emit("home")
+	elif e.keycode in [KEY_ENTER,KEY_KP_ENTER]:touch(go_box().get_center())
 
 func teach_box()->Rect2:
 	return Rect2(LEFT,TOP+228,WIDE-18,32)
@@ -76,6 +97,13 @@ func touch(p:Vector2):
 		hud.action.emit("home")
 		return
 	if go_box().grow(3).has_point(p):
+		if pad.typing:pad.settle()
+		var full=fresh and there!=0 and hud.game.life.shelf.full("life")
+		if full:
+			tab="world"
+			told="full"
+			return
+		hud.game.life.next_seed=pad.code if fresh else 0
 		hud.action.emit("life_made")
 		return
 	if dice_box().grow(3).has_point(p):
@@ -86,6 +114,10 @@ func touch(p:Vector2):
 			tab=TABS[i][0]
 			told=""
 	match tab:
+		"world":
+			if there!=0:
+				for i in 2:if world_box(i).has_point(p):fresh=i==1
+			if fresh:pad.touch(p)
 		"job":
 			for i in Person.JOBS.size():
 				if job_box(i).has_point(p):
@@ -152,6 +184,21 @@ func draw():
 		hud.label(r.get_center()+Vector2(0,5),TABS[i][1],13,hud.INK if on else hud.WHITE,true)
 	var words=""
 	match tab:
+		"world":
+			if there!=0:
+				for i in 2:
+					chosen(world_box(i),fresh==(i==1))
+					hud.label(world_box(i).get_center()+Vector2(0,5),["BU DÜNYADA KAL","YENİ DÜNYA"][i],14,hud.WHITE,true)
+			if fresh:
+				pad.draw()
+				words="Yeni dünya kurulur, eskisi rafta kalır" if there!=0 else "Yeni bir dünya: numarasını paylaşabilirsin"
+				if told=="full":words="Raf dolu: DÜNYALAR sayfasından birini sil"
+			else:
+				pad.draw_map(Rect2(LEFT+316,TOP+38,204,204),there)
+				hud.label(Vector2(LEFT+2,TOP+60),"TOHUM",11,hud.DIM)
+				hud.label(Vector2(LEFT+2,TOP+88),Genesis.show(there),24,hud.WHITE)
+				for i in 3:hud.label(Vector2(LEFT+2,TOP+118+i*19),["Öncekinin üssü, eşyaları ve","haritadaki izleri yerinde durur.","Yeni kişi başka bir sabah uyanır."][i],13,hud.DIM)
+				words="Aynı dünyada yeni bir hayat"
 		"job":
 			for i in Person.JOBS.size():
 				var id=Person.JOBS.keys()[i]

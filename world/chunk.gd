@@ -36,6 +36,9 @@ const SIZE:=64.
 # Cells of 4 m where nothing wild may stand: what a survivor built there is older than the
 # plants (life/life.gd). Set while no chunk is being made.
 static var yard:={}
+# Houses that stood beside it already, by twice their place: those stay (life/keeper.gd).
+static var beside:={}
+const UNSURE:=Vector2i(1<<29,0)
 const N:=32
 const STEP:=SIZE/N
 
@@ -107,6 +110,7 @@ func build(k:Vector2i)->Dictionary:
 	Rural.plant(self,Rural.field(self))
 	scatter()
 	take()
+	if not yard.is_empty():make_way()
 	left_behind()
 	var meadow=Meadow.sow(self)
 	var stems=[]
@@ -119,7 +123,31 @@ func build(k:Vector2i)->Dictionary:
 	for spec in props:
 		for o in spec.get("low",[]):tops[o[0]]=o[1]
 		if spec.kind=="house" and spec.plan!="stop" and not spec.has("build"):places.append([spec.get("label","") if spec.get("label","")!="" else spec.plan,spec.p,spec.solids])
-	return {"key":key,"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees,"places":places,"rocks":rocks,"tops":tops,"finds":Forage.list(self),"stems":stems,"meadow":meadow,"swards":Meadow.split(meadow,origin,SIZE),"parts":shadow.parts.map(func(o):return Breakage.pack(shadow,o))}
+	var finds=Forage.list(self)
+	return {"key":key,"print":print_of(finds),"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees,"places":places,"rocks":rocks,"tops":tops,"finds":finds,"stems":stems,"meadow":meadow,"swards":Meadow.split(meadow,origin,SIZE),"parts":shadow.parts.map(func(o):return Breakage.pack(shadow,o))}
+
+# What a newer version of the generator put where he has built goes again.
+func make_way():
+	var mine=false
+	for x in 16:
+		for y in 16:if yard.has(Vector2i(((origin+Vector2(x*4.+2.,y*4.+2.))/4.).floor())):mine=true
+	if not mine:return
+	var hit=func(o):return yard.has(Vector2i(floori(o.x/4.),floori(o.y/4.)))
+	props=props.filter(func(s):
+		if beside.has(Vector2i(roundi(s.p.x*2.),roundi(s.p.y*2.))):return true
+		if beside.has(UNSURE) and L.urban(s.p)==0.:return true
+		return not s.solids.any(hit))
+	solids=solids.filter(func(o):return not hit.call(o))
+
+# How everything that is known by its number came out: felled trees, broken things, stones
+# and finds. Another print than last time, and the numbers mean something else.
+func print_of(finds:Array)->int:
+	var all=PackedVector2Array()
+	for t in trees:all.append(t[0])
+	for r in rocks:all.append(r[0])
+	for f in finds:all.append(f[1])
+	for o in shadow.parts:all.append(Vector2(o.at.x,o.at.z))
+	return hash([trees.size(),rocks.size(),finds.size(),all])
 
 # In villages and small towns a car that could run again stands on the verge now and then.
 # Draws no dice of its own, so nothing else in the chunk depends on it.

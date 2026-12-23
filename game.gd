@@ -1,5 +1,6 @@
 extends Node3D
 const L=preload("res://world/land.gd")
+const Genesis=preload("res://world/genesis.gd")
 var sim=preload("res://drive/handling.gd").new()
 var scene=preload("res://world/world.gd").new()
 var car=preload("res://drive/coupe.gd").new()
@@ -10,6 +11,9 @@ var weather=preload("res://world/weather.gd").new()
 # The free drive's own date while the snow mode runs on another.
 var kept_time:=.35
 var kept_felled={}
+# Its world, and how the chunks with something felled came out (world/world.gd).
+var kept_seed:int=Genesis.HOME
+var kept_prints={}
 # What the free drive has seen of the world; a survivor has a map of his own.
 var kept_atlas=preload("res://drive/atlas.gd").new()
 var look_wait:=0.
@@ -166,8 +170,55 @@ func _ready():
 		climate.jump(kept_time)
 		AudioServer.set_bus_mute(0,not sound)
 	if preview:restart("beach" in args)
-	else:on_action("home")
+	else:
+		# The menu stands in the world he will most likely go on in.
+		hud.waiting=life.waiting()
+		inhabit(life.peek.get("seed",Genesis.HOME) if not life.peek.is_empty() else kept_seed)
+		on_action("home")
 	print("SCENE_READY ms=",Time.get_ticks_msec()-begin," solids=",sim.surfaces.size())
+
+# --- Worlds -------------------------------------------------------------------------------
+
+# Goes to the world of another seed. All that was made of this one is dropped first, and
+# every thread that asks about the land comes home: from here on it answers otherwise.
+func inhabit(code:int):
+	if Genesis.fit(code)==L.SEED:return
+	cutaway.clear()
+	if hud!=null:hud.chart.leave()
+	life.still()
+	if not snow_search.is_empty():
+		snow_halt=true
+		WorkerThreadPool.wait_for_task_completion(snow_search[0])
+		snow_halt=false
+		snow_search=[]
+	scene.depart()
+	Genesis.use(code)
+	climate.known.clear()
+	climate.refresh()
+	spawns={}
+	felt_at=Vector2.INF
+	dust.clear()
+
+# Which world an entry of the menu leads to; 0 if it does not matter.
+func world_of(what:String)->int:
+	match what:
+		"free","snow":return kept_seed
+		"life_made":return life.next_seed
+		"life":return life.seed_in(life.file)
+		"creative":return life.next_seed if life.next_seed>0 else life.seed_in(life.creative.file_of(life.file) if life.file!="" else "")
+	return 0
+
+# The free drive moves to another world: its trees and its map begin anew.
+func settle_free(code:int):
+	if Genesis.fit(code)==kept_seed:return
+	kept_seed=Genesis.fit(code)
+	kept_felled={}
+	kept_prints={}
+	kept_atlas.clear()
+	save_prefs()
+
+# Shown while the land of another world is made: that takes a few seconds.
+var moving_to:=0
 
 # Where a mode starts: a gravel road near the world origin, or the nearest snowy road.
 var spawns={}
@@ -178,7 +229,7 @@ func spawn(kind:String)->Array:
 		spawns.snow=snow_search[1].spot
 		snow_search=[]
 		return spawns.snow
-	var spot=L.road_spot(Vector2.ZERO,L.GRAVEL)
+	var spot=first_road()
 	if kind=="snow":spot=snowy_road()
 	elif kind=="beach":
 		var q=L.find(spot[0],24.,60,func(q):
@@ -188,8 +239,16 @@ func spawn(kind:String)->Array:
 	spawns[kind]=spot
 	return spot
 
+# The nearest gravel road, or any road at all: other worlds may begin in the sea.
+func first_road()->Array:
+	for kind in [[L.GRAVEL,3],[-1,3],[L.GRAVEL,9],[-1,14]]:
+		var spot=L.road_spot(Vector2.ZERO,kind[0],kind[1])
+		if spot[0]!=Vector2.ZERO:return spot
+	return [life.Keeper.ashore(Vector2.ZERO),Vector2.UP]
+
 func snowy_road()->Array:
 	for ring in 12:
+		if snow_halt:return [Vector2.ZERO,Vector2.UP]
 		for dx in range(-ring,ring+1):
 			for dy in range(-ring,ring+1):
 				if maxi(absi(dx),absi(dy))!=ring:continue
@@ -198,20 +257,23 @@ func snowy_road()->Array:
 					for k in range(2,pts.size()-2,3):
 						# On a level stretch: nobody wants to begin on a steep icy one.
 						if L.alpine(pts[k])>.97 and absf(e.hs[k+1]-e.hs[k-1])<.05*pts[k+1].distance_to(pts[k-1]):return [pts[k],(pts[k+1]-pts[k]).normalized()]
-	return L.road_spot(Vector2.ZERO)
+	return first_road()
 
 # While the menu is up, get both starting places ready and draw every effect once, too
 # small to see. Otherwise the first second of driving pays for all of it.
 var warmed:=false
 func prepare_start():
 	if DisplayServer.get_name()=="headless":return
-	scene.prefetch(spawn("free")[0],70.)
-	if spawns.has("snow"):scene.prefetch(spawns.snow[0],70.)
-	elif snow_search.is_empty():
+	# The living one goes on where he stood.
+	if life.peek.get("seed",0)==L.SEED and life.peek.yard.is_empty():scene.prefetch(life.peek.at,70.)
+	var own=L.SEED==kept_seed
+	if own:scene.prefetch(spawn("free")[0],70.)
+	if own and spawns.has("snow"):scene.prefetch(spawns.snow[0],70.)
+	elif own and snow_search.is_empty():
 		var found={}
 		snow_search=[WorkerThreadPool.add_task(func():
 			found.spot=snowy_road()
-			snow_found.call_deferred()),found]
+			snow_found.call_deferred(found)),found]
 	if warmed:return
 	warmed=true
 	# After on_action has set up the menu's own view.
@@ -219,8 +281,9 @@ func prepare_start():
 
 # The search for a snowy road takes most of a second, so it runs on a worker: [task, result].
 var snow_search=[]
-func snow_found():
-	if hud.mode=="home":scene.prefetch(spawn("snow")[0],70.)
+var snow_halt:=false
+func snow_found(which):
+	if hud.mode=="home" and not snow_search.is_empty() and is_same(snow_search[1],which):scene.prefetch(spawn("snow")[0],70.)
 
 func warm_up():
 	var tiny=Node3D.new()
@@ -261,8 +324,8 @@ func warm_up():
 	walker.hero.body.scale=Vector3.ONE
 	if not walker.active:walker.hide()
 	life.cool()
-	if hud.mode in ["home","maker"]:veil.hide()
-	pixel.visible=pixel_style and not hud.mode in ["home","maker"]
+	if hud.mode in ["home","maker","worlds"]:veil.hide()
+	pixel.visible=pixel_style and not hud.mode in ["home","maker","worlds"]
 	fit_resolution()
 
 func place_car(spot:Array):
@@ -293,12 +356,15 @@ func start_life(fresh:bool):
 	hud.reset_input()
 	var p=life.enter(fresh)
 	set_date(life.time)
-	scene.windfall.use(life.felled,life.yard)
+	scene.windfall.use(life.felled,life.yard,life.keeper.prints,life.keeper.beside)
 	scene.breakage.use(life.wrecked)
 	scene.settlement.use(life.scars)
 	weather.reset(climate)
 	sim.pack.clear()
 	stand_at(p)
+	if life.keeper.set_free():
+		p=life.at
+		stand_at(p)
 	life.settle_in()
 	if life.body.asleep:life.body.asleep=false
 	view_on_foot(0.,true)
@@ -363,7 +429,9 @@ func restart(beach=false):
 	skysound.quiet()
 	# Snow mode is a morning in the middle of winter; the free drive keeps its own date.
 	set_date(WINTER_DRIVE if snow_start else kept_time)
-	scene.windfall.use({} if snow_start else kept_felled)
+	# What lies felled belongs to its own world; the menu may stand in another.
+	var own=L.SEED==kept_seed and not snow_start
+	scene.windfall.use(kept_felled if own else {},{},kept_prints if own else {})
 	scene.breakage.use({})
 	weather.reset(climate)
 	coat.clear()
@@ -421,7 +489,7 @@ func controls():
 
 func _physics_process(dt):
 	if paused:
-		if hud and hud.mode in ["home","maker"]:birds.tick(dt,sim.p)
+		if hud and hud.mode in ["home","maker","worlds"]:birds.tick(dt,sim.p)
 		return
 	advance(dt)
 	look_wait-=dt
@@ -693,6 +761,10 @@ func save_prefs():
 func write_world():
 	config.set_value("driver","time",kept_time)
 	config.set_value("world","felled",kept_felled)
+	config.set_value("world","seed",kept_seed)
+	var marks={}
+	for k in kept_felled:if kept_prints.has(k):marks[k]=kept_prints[k]
+	config.set_value("world","prints",marks)
 	config.set_value("world","map",kept_atlas.pack())
 
 func read_world():
@@ -701,6 +773,9 @@ func read_world():
 	kept_time=maxf(0.,float(config.get_value("driver","time",old)))
 	var down=config.get_value("world","felled",{})
 	if down is Dictionary:kept_felled=down
+	kept_seed=Genesis.fit(int(config.get_value("world","seed",Genesis.HOME)))
+	var marks=config.get_value("world","prints",{})
+	if marks is Dictionary:kept_prints=marks
 	var map=config.get_value("world","map",{})
 	if map is Dictionary:kept_atlas.unpack(map)
 
@@ -1023,7 +1098,7 @@ func paint():
 	var black=pitch()
 	var sun=Vector3(.22,.31,.53).lerp(NIGHT,black).lerp(Vector3(.95,.97,1.01).lerp(Vector3.ONE,smoothstep(.35,.75,high)),bright)
 	sun+=Vector3(.26,.055,-.075)*(1.-smoothstep(.0,.24,absf(high-.02)))*(1.-.7*climate.cloud)
-	var home=hud!=null and hud.mode in ["home","maker"]
+	var home=hud!=null and hud.mode in ["home","maker","worlds"]
 	var front=0. if home else maxf(weather.storm,climate.cloud*.6)
 	sun*=Vector3.ONE.lerp(Vector3(.6,.665,.745),front)
 	if not home:
@@ -1204,6 +1279,15 @@ func inspect_car():
 	camera.position=L.xyz(sim.p,.8)+camera.basis.z*back-Vector3(2.8,0,.55)
 	jump_camera()
 func on_action(what:String):
+	if moving_to!=0:return
+	var world=world_of(what)
+	if world!=0 and world!=L.SEED and DisplayServer.get_name()!="headless":
+		# Said first, then done: nothing else is drawn meanwhile.
+		moving_to=world
+		hud.queue_redraw()
+		for i in 3:await get_tree().process_frame
+		inhabit(world)
+		moving_to=0
 	# Switches that must not lift the fingers off the pedals.
 	if what=="view":
 		if hud.mode!="drive" or paused:return
@@ -1245,12 +1329,18 @@ func on_action(what:String):
 				else:change_seat(true)
 		"right":
 			if not walker.active and not life.on:set_right()
-		"maker":
+		"maker","maker_new":
 			life.person.clear()
 			paused=true
 			hud.mode="maker"
 			hud.sure=false
-			hud.maker.open()
+			hud.maker.open(what=="maker_new")
+		"worlds":
+			paused=true
+			hud.mode="worlds"
+			hud.sure=false
+			hud.worlds.open(hud.worlds.tab)
+			car.hide()
 		"life","life_new","life_made":
 			snow_start=false
 			paused=false
@@ -1261,8 +1351,8 @@ func on_action(what:String):
 		"creative","creative_new":
 			life.leave()
 			if what=="creative_new" and life.file!="":
-				life.written()
-				for end in ["",".old",".new"]:DirAccess.remove_absolute(life.creative.file_of(life.file)+end)
+				life.shelf.drop("creative",0)
+				life.next_seed=L.SEED
 			life.creative.begin()
 			snow_start=false
 			paused=false
@@ -1327,6 +1417,7 @@ func on_action(what:String):
 				view_on_foot(0.,true)
 		"free","snow":
 			life.leave()
+			inhabit(kept_seed)
 			snow_start=what=="snow"
 			paused=false
 			hud.mode="drive"
@@ -1341,7 +1432,7 @@ func on_action(what:String):
 			sound=not sound
 			hud.music=sound
 			save_prefs()
-	pixel.visible=pixel_style and not hud.mode in ["home","maker"]
+	pixel.visible=pixel_style and not hud.mode in ["home","maker","worlds"]
 	pixel.material.set_shader_parameter("lines",300. if walker.active else 307.)
 	fit_resolution()
 	pixel.material.set_shader_parameter("hurt",0.)

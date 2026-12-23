@@ -7,7 +7,7 @@ const Fight=preload("res://life/fight.gd")
 const Skills=preload("res://life/skills.gd")
 const Farm=preload("res://life/farm.gd")
 const Gadgets=preload("res://life/gadgets.gd")
-const SEED:=preload("res://world/land.gd").SEED
+const L=preload("res://world/land.gd")
 # kind -> [name on screen, seconds to search, least and most finds, chance it is locked, table]
 const HOME:={"novel":3,"cards":2,"harmonica":1,"linden":3,"salt":6,"beans":9,"tuna":5,"compote":5,"biscuits":7,"honey":3,"apricot":4,"bread":3,"cheese":2,"tea_bag":5,"bottle":8,"clean_water":3,"soda":4,
 	"bandage":5,"painkiller":4,"syrup":3,"cologne":8,"antibiotic":1,"matches":7,"lighter":4,"paper":7,"rag":8,"blanket":5,"pot":6,"flashlight":3,
@@ -129,7 +129,7 @@ static func of(kind:String)->Array:
 
 static func dice(p:Vector2,salt:=0)->RandomNumberGenerator:
 	var r=RandomNumberGenerator.new()
-	r.seed=hash(Vector4i(roundi(p.x*4.),roundi(p.y*4.),salt,SEED))
+	r.seed=hash(Vector4i(roundi(p.x*4.),roundi(p.y*4.),salt,L.SEED))
 	return r
 
 static func locked(kind:String,p:Vector2)->bool:

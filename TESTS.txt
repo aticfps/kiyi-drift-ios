@@ -117,7 +117,7 @@ world  PASS villages by the line have a halt
 world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 11, "seat": 8, "rolling": 7 })
 world  PASS every car of a train can be searched (7)
 world  PASS and is solid
-world  PASS no piece of railway takes long to build (263 ms)
+world  PASS no piece of railway takes long to build (302 ms)
 world  PASS there is something to find in: engine
 world  PASS there is something to find in: coach
 world  PASS there is something to find in: wagon
@@ -1197,7 +1197,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 2682 ms
+map    PASS a sheet of coast is drawn the same twice, 2706 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1215,9 +1215,9 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 80 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 16 squares
+map    PASS a new survivor knows nothing but the place he woke at: 49 squares
 map    PASS a special place is marked when he comes to it, and stays in the save
-map    PASS far from a tower, less at night: 260, 37, 22 m
+map    PASS far from a tower, less at night: 260, 62, 28 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1243,6 +1243,7 @@ person PASS in a hard world thirst comes sooner
 person PASS used to the cold, or feeling it
 person PASS cupboards hold 58, 101, 142 things
 person PASS the page shows the person in the place of the car
+person PASS and first a world of its own, by lot
 person PASS its fields lie side by side on the screen
 person PASS a lumberjack in a red shirt
 person PASS traits by touch
@@ -1273,7 +1274,7 @@ folk   PASS they own and want things there are
 folk   PASS everything has a price: []
 folk   PASS worn things are worth less, rotten ones nothing
 folk   PASS friends pay less
-folk   PASS camps stand dry and off the road: { "robbers": 11, "loner": 31, "pair": 15, "trader": 1 }
+folk   PASS camps stand dry and off the road: { "robbers": 10, "loner": 32, "pair": 15, "trader": 1 }
 folk   PASS who is who follows from the place
 folk   PASS two of them at a fire
 folk   PASS the tent stands clear of trees
@@ -1636,7 +1637,7 @@ creative PASS Tavuk stands before him
 creative PASS Ayı stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 3 after him
+creative PASS until he shows himself: 2 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
@@ -1664,29 +1665,29 @@ creative PASS a crate falls
 creative PASS grass burns
 creative PASS field: KARABEL OVASI, 0 m, found in 0 ms
 creative PASS camp: KIZILKÖY ORMANI, 2153 m, found in 0 ms
-creative PASS village: AYISU, 1097 m, found in 0 ms
-creative PASS town: YEŞİLTEPE, 2204 m, found in 236 ms
+creative PASS village: AYISU, 1097 m, found in 1 ms
+creative PASS town: YEŞİLTEPE, 2204 m, found in 223 ms
 creative PASS big: ÇAMÖREN, 4303 m, found in 1 ms
 creative PASS city: YILDIZŞEHİR, 6937 m, found in 3 ms
 creative PASS road: KARABEL ORMANI, 580 m, found in 0 ms
-creative PASS bridge: AYISU SAHİLİ, 705 m, found in 1 ms
-creative PASS river: KARABEL, 270 m, found in 0 ms
+creative PASS bridge: AYISU SAHİLİ, 705 m, found in 0 ms
+creative PASS river: KARABEL, 270 m, found in 1 ms
 creative PASS lake: KARABEL SAHİLİ, 315 m, found in 0 ms
-creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 17 ms
+creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 13 ms
 creative PASS orman: KARABEL, 210 m, found in 2 ms
-creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 18 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 78 ms
-creative PASS bataklık: KARABEL BATAKLIĞI, 210 m, found in 3 ms
-creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 13 ms
-creative PASS ova: KARABEL OVASI, 210 m, found in 1 ms
-creative PASS airport: MEŞEYURT BOZKIRI, 25991 m, found in 9703 ms
-creative PASS port: YILDIZŞEHİR BOZKIRI, 5080 m, found in 0 ms
-creative PASS base: CEVİZYAKA BOZKIRI, 13113 m, found in 1 ms
+creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 17 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 81 ms
+creative PASS bataklık: KARABEL BATAKLIĞI, 210 m, found in 2 ms
+creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 10 ms
+creative PASS ova: KARABEL OVASI, 210 m, found in 0 ms
+creative PASS airport: MEŞEYURT BOZKIRI, 25991 m, found in 12070 ms
+creative PASS port: YILDIZŞEHİR BOZKIRI, 5080 m, found in 1 ms
+creative PASS base: CEVİZYAKA BOZKIRI, 13113 m, found in 0 ms
 creative PASS bunker: GÖLYAYLA OVASI, 1497 m, found in 0 ms
 creative PASS mill: KARABEL OVASI, 284 m, found in 0 ms
 creative PASS tower: KARABEL OVASI, 395 m, found in 0 ms
 creative PASS pier: GÖLYAYLA SAHİLİ, 1018 m, found in 0 ms
-creative PASS stadium: YILDIZŞEHİR, 6209 m, found in 0 ms
+creative PASS stadium: YILDIZŞEHİR, 6209 m, found in 1 ms
 creative PASS zoo: YILDIZŞEHİR, 7737 m, found in 0 ms
 creative PASS fair: GÖLKENT, 19476 m, found in 0 ms
 creative PASS a pin on the map can be gone to
@@ -1830,3 +1831,52 @@ over   PASS a fence keeps the lame ones out
 over   PASS only runners get over a high wall, nobody over a higher one
 over   PASS none of them goes through it
 over   PASS a blow knocks one off the fence
+worlds PASS a seed is read with and without gaps
+worlds PASS and shown so that it can be read again
+worlds PASS words are a world too
+worlds PASS nothing else breaks it
+worlds PASS the lot draws numbers of nine digits
+worlds PASS all that scripts remember of a world is forgotten with it []
+worlds PASS another seed is another world, in all of it
+worlds PASS even the next number
+worlds PASS and the first world is the same as ever when he comes back
+worlds PASS so is the other one
+worlds PASS going there does not take long
+worlds PASS every world has woods to begin in, roads and cities
+worlds PASS a world can be looked at from another
+worlds PASS and its sea, mountains, marshes and cities are the real ones
+shelf  PASS a new life begins with its world
+shelf  PASS the first world can be asked for
+shelf  PASS or one by lot
+shelf  PASS or typed on its own keys
+shelf  PASS and the life begins there
+shelf  PASS the save knows its world
+shelf  PASS he stands on its ground
+shelf  PASS the menu stays in the world he will go on in
+shelf  PASS somebody new wakes in the same world
+shelf  PASS or in a new one, where nobody has been
+shelf  PASS both are listed
+shelf  PASS its fields lie side by side on the screen
+shelf  PASS and he goes on in the other one, where he was
+shelf  PASS giving one up is asked twice
+shelf  PASS then it is gone, and only that one
+shelf  PASS none in the creative mode yet
+shelf  PASS one is made there
+shelf  PASS beginning anew keeps to its seed
+shelf  PASS a full shelf loses nothing
+shelf  PASS the free drive has a world too
+shelf  PASS and drives in another one
+shelf  PASS on a road
+shelf  PASS it is remembered
+shelf  PASS the seed can be copied while he rests
+shelf  PASS and the survivor is where he belongs
+shelf  PASS and back again
+shelf  PASS the ground under a base is remembered
+shelf  PASS in the same version nothing is touched
+shelf  PASS a save from an older generator opens
+shelf  PASS his walls stand on the ground as it is now
+shelf  PASS no house and no tree has come into it
+shelf  PASS nobody wakes in a wall
+shelf  PASS from now on it is a save of this version
+shelf  PASS the changed chunks are marked in the save
+shelf  PASS what is known by number goes only where the count is another

@@ -187,7 +187,7 @@ static func room_for(c:Vector2,yaw:float,half:Vector2,road:float,spread:float,ro
 			if n.is_empty() or n.size==0:continue
 			var q=(n.p-c).rotated(-yaw).abs()-half
 			if q.max(Vector2.ZERO).length()<n.radius+(room if n.size<4 else 210.):return NAN
-	for q in L.CAMPS:if q.distance_to(c)<half.length()+230.:return NAN
+	for q in L.camps:if q.distance_to(c)<half.length()+230.:return NAN
 	if c.length()<half.length()+260.:return NAN
 	var nx=maxi(2,ceili(half.x*2./42.))
 	var nz=maxi(2,ceili(half.y*2./42.))

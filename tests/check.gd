@@ -101,7 +101,7 @@ func run():
 	if part=="" or "places" in parts:landmark_tests()
 	if part=="" or "game" in parts:await game_part(true,false)
 	if part=="" or "sky" in parts:await game_part(false,true)
-	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over"]:
+	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf"]:
 		if part!="" and not name in parts:continue
 		# A script that does not load would leave the run hanging.
 		var set=load("res://tests/%s.gd"%name)
@@ -598,7 +598,7 @@ func motorway_tests():
 				for b in range(-1,2):
 					var n=L.place(int(c.x)+a,int(c.y)+b)
 					if not n.is_empty() and n.size>0 and n.size<4:close=minf(close,n.p.distance_to(w.pts[i])-n.radius)
-			for camp in L.CAMPS:camps=minf(camps,camp.distance_to(w.pts[i]))
+			for camp in L.camps:camps=minf(camps,camp.distance_to(w.pts[i]))
 	test(grade<.08,"no motorway is steeper than lorries can take (%.3f)"%grade)
 	test(tight>80.,"their bends are wide (%d m at least)"%tight)
 	test(close>40.,"they pass the villages by (%d m at least)"%close)

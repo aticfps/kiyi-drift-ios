@@ -194,7 +194,7 @@ static func search(p:Vector2,q:Vector2,a:Dictionary,b:Dictionary,beside:=[])->Pa
 	# People live there, or begin there.
 	var shun=[[a.p,a.radius+140.],[b.p,b.radius+140.]]
 	for n in villages(p,q,a,b):shun.append([n.p,n.radius+(150. if n.size<4 else 200.)])
-	for c in L.CAMPS:shun.append([c,520.])
+	for c in L.camps:shun.append([c,520.])
 	for y in range(-ny,ny+1):
 		for x in range(-back,nx+back+1):
 			var k=(y+ny)*w+x+back

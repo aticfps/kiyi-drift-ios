@@ -14,6 +14,7 @@ var sprint=false
 var game
 var life_screen=preload("res://life/screen.gd").new()
 var maker=preload("res://life/maker.gd").new()
+var worlds=preload("res://drive/worlds.gd").new()
 var palette=preload("res://life/palette.gd").new()
 var chart=preload("res://drive/chart.gd").new()
 var looks=preload("res://drive/looks.gd").new()
@@ -44,6 +45,7 @@ func _ready():
 	looks.setup(self)
 	life_screen.setup(self,game.life)
 	maker.setup(self)
+	worlds.setup(self)
 	palette.setup(self)
 	add_child(chart)
 	chart.setup(self)
@@ -137,6 +139,13 @@ func menu_rect(i):
 func anew_rect():
 	return Rect2(354,size.y*.5+15,104,50)
 
+# The page of worlds; and the seed of this one on the pause screen, to be copied.
+func worlds_rect():
+	return Rect2(354,size.y*.5+15+56,226,50)
+func seed_rect():
+	return Rect2(354,size.y*.5+15+56,226,50)
+var copied:=0
+
 func positions():
 	return {"left":Vector2(100,size.y-67),"right":Vector2(193,size.y-67),"reverse":Vector2(size.x-191,size.y-67),"gas":Vector2(size.x-98,size.y-76),"brake":Vector2(size.x-191,size.y-146)}
 
@@ -209,6 +218,11 @@ func at(p):
 			sure=true
 			return ""
 		sure=false
+		if mode=="home" and worlds_rect().has_point(p):return "worlds"
+		if mode=="pause" and seed_rect().has_point(p):
+			DisplayServer.clipboard_set(str(game.L.SEED))
+			copied=game.L.SEED
+			return ""
 		if mode=="pause" and not game.life.on:
 			for i in SKIPS.size():
 				if skip_rect(i).has_point(p):return SKIPS[i][0]
@@ -217,8 +231,15 @@ func at(p):
 	return ""
 
 func _input(e):
+	if game.moving_to!=0:return
 	if e is InputEventKey:
 		if e.pressed and not e.echo:
+			if mode=="worlds":
+				worlds.strike(e)
+				return
+			if mode=="maker":
+				maker.strike(e)
+				return
 			if mode=="map":
 				if e.keycode in [KEY_ESCAPE,KEY_M,KEY_ENTER]:action.emit("play")
 				return
@@ -268,6 +289,9 @@ func _input(e):
 		return
 	if mode=="maker":
 		if down and not drag:maker.touch(p)
+		return
+	if mode=="worlds":
+		if down and not drag:worlds.touch(p)
 		return
 	if mode=="tune":
 		if down and not drag:looks.touch(p)
@@ -718,6 +742,10 @@ func draw_mark(what:String,c:Vector2,col:Color):
 				pen.line(c-d,c+d,col,2.,true)
 				for s in [-1.,1.]:
 					for a in [.8,-.8]:pen.line(c+d*s*.62,c+d*s*.62+(d*s).rotated(a)*.36,col,1.6,true)
+		"worlds":
+			pen.arc(c,10.,0.,TAU,28,col,2.,true)
+			pen.line(c+Vector2(-10,0),c+Vector2(10,0),col,1.5,true)
+			for s in [-1.,1.]:pen.path(PackedVector2Array([c+Vector2(0,-10),c+Vector2(4.4*s,-5.5),c+Vector2(5.6*s,0),c+Vector2(4.4*s,5.5),c+Vector2(0,10)]),col,1.5,true)
 		"tune":
 			for k in 3:
 				var y=-6.+k*6.
@@ -751,9 +779,19 @@ func face():
 	if mode=="map":
 		chart.full()
 		return
+	if game.moving_to!=0:
+		backdrop(WIDTH)
+		label(Vector2(64,size.y*.5-14),"DÜNYA KURULUYOR",28,GOLD)
+		label(Vector2(66,size.y*.5+14),"Tohum "+game.Genesis.show(game.moving_to),16,WHITE)
+		label(Vector2(66,size.y*.5+36),"Kıyılar, dağlar, yollar ve şehirler çiziliyor",12,DIM)
+		return
 	if mode=="maker":
 		backdrop(WIDTH)
 		maker.draw()
+		return
+	if mode=="worlds":
+		draw_rect(whole(),Color(.026,.088,.123,.9))
+		worlds.draw()
 		return
 	if mode=="wand":
 		palette.draw()
@@ -801,7 +839,19 @@ func face():
 		if mode=="home" and waiting!="":
 			frame(anew_rect(),Color("8d3324") if sure else GLASS,RIM,13)
 			label(anew_rect().get_center()+Vector2(0,5),"EMİN MİSİN?" if sure else "YENİ",13,WHITE,true)
+		if mode=="home":
+			var r=worlds_rect()
+			frame(r,GLASS,RIM,13)
+			draw_mark("worlds",r.position+Vector2(29,25),GOLD)
+			label(r.position+Vector2(56,23),"DÜNYALAR",16,WHITE)
+			label(r.position+Vector2(56,39),"Tohum "+game.Genesis.show(game.L.SEED),11,DIM)
+			arrow(Vector2(r.end.x-24,r.get_center().y),0.,WHITE,.6)
 		if mode=="pause":
+			var r=seed_rect()
+			frame(r,GLASS,RIM,13)
+			draw_mark("worlds",r.position+Vector2(29,25),GOLD)
+			label(r.position+Vector2(56,23),game.Genesis.show(game.L.SEED),16,WHITE)
+			label(r.position+Vector2(56,39),"Tohum kopyalandı" if copied==game.L.SEED else "Dünyanın tohumu: kopyala",11,TEAL if copied==game.L.SEED else DIM)
 			draw_calendar()
 			var rows=game.meter.lines()
 			glass(Rect2(size.x-388,size.y-34-rows.size()*17,339,14+rows.size()*17))
@@ -1003,3 +1053,6 @@ func draw_stick():
 	var full=clampf(body.breath/maxf(.2,body.lung_room()),0.,1.)
 	pen.arc(pad,63,PI*.75,PI*2.25,48,Color(.03,.08,.11,.45),5.,true)
 	pen.arc(pad,63,PI*.75,PI*.75+PI*1.5*full,48,RED if body.winded else TEAL,3.,true)
+
+func _exit_tree():
+	for page in [maker,worlds]:page.pad.finish()

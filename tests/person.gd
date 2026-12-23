@@ -132,9 +132,12 @@ func page():
 	press(h.menu_rect(0).get_center())
 	t.test(h.mode=="maker" and g.paused and not s.on and g.walker.visible and not g.car.visible,"the page shows the person in the place of the car")
 	# Nothing lies over anything else, everything is on the screen and big enough for a finger.
+	t.test(m.tab=="world" and m.fresh and m.pad.code>=100000000,"and first a world of its own, by lot")
+	m.pad.choose(L.HOME)
+	press(m.tab_box(1).get_center())
 	var free=true
 	var screen=Rect2(Vector2.ZERO,h.size)
-	var all={"job":range(12).map(m.job_box),"trait":range(22).map(m.trait_box),"rule":range(3).map(m.level_box)+[m.teach_box()],"look":[]}
+	var all={"world":range(4).map(m.pad.button)+[m.pad.field(),m.pad.map_box()],"job":range(12).map(m.job_box),"trait":range(22).map(m.trait_box),"rule":range(3).map(m.level_box)+[m.teach_box()],"look":[]}
 	var r=0
 	for rule in Person.RULES:
 		var n=Person.RULES[rule][1].size()
@@ -145,22 +148,22 @@ func page():
 		for i in row[1].size():all.look.append(m.swatch(r,i))
 		r+=1
 	for tab in all:
-		var boxes=all[tab]+range(4).map(m.tab_box)+[m.back_box(),m.go_box(),m.dice_box()]
+		var boxes=all[tab]+range(5).map(m.tab_box)+[m.back_box(),m.go_box(),m.dice_box()]
 		for i in boxes.size():
 			free=free and screen.encloses(boxes[i]) and boxes[i].size.y>=32.
 			for k in i:free=free and not boxes[i].intersects(boxes[k])
 	t.test(free,"its fields lie side by side on the screen")
 	press(m.job_box(1).get_center())
 	t.test(s.person.job=="lumber" and g.walker.worn.top.col.is_equal_approx(Color("8b3f33")),"a lumberjack in a red shirt")
-	press(m.tab_box(1).get_center())
+	press(m.tab_box(2).get_center())
 	press(m.trait_box(m.traits().find("timid")).get_center())
 	press(m.trait_box(m.traits().find("strong")).get_center())
 	t.test(s.person.traits==["timid","strong"] and s.person.points()==0,"traits by touch")
-	press(m.tab_box(2).get_center())
+	press(m.tab_box(3).get_center())
 	press(m.swatch(0,3).get_center())
 	press(m.swatch(2,1).get_center())
 	t.test(g.walker.figure.tone.is_equal_approx(Color(Person.SKINS[3])) and g.walker.figure.long,"skin and hair show at once")
-	press(m.tab_box(3).get_center())
+	press(m.tab_box(4).get_center())
 	press(m.level_box(0).get_center())
 	t.test(s.person.level()==0 and is_equal_approx(s.person.k("dead"),.5),"an easy world")
 	press(m.rule_box(0,0,4).get_center())
@@ -180,6 +183,7 @@ func page():
 	press(m.back_box().get_center())
 	t.test(h.mode=="home" and g.car.visible and not g.walker.visible and g.walker.worn.has("coat"),"and back to the menu")
 	press(h.menu_rect(0).get_center())
+	m.pad.choose(L.HOME)
 	s.person.unpack(was)
 
 func begun():

@@ -79,7 +79,7 @@ static func field()->Vector2:
 		if road<12. or road>70. or L.dist(q)<45.:return false
 		var s=L.sample(q)
 		return s[3]<.12 and s[4]<.2)
-	if meadow==Vector2.INF:meadow=L.CAMPS[0]
+	if meadow==Vector2.INF:meadow=L.camps[0]
 	return meadow
 
 # --- The rules --------------------------------------------------------------------------
@@ -425,7 +425,7 @@ func find_place(what:String)->Vector2:
 	match what:
 		"field":return field()
 		"camp":
-			var all=Array(L.CAMPS).filter(func(c):return c.distance_to(me)>60.)
+			var all=Array(L.camps).filter(func(c):return c.distance_to(me)>60.)
 			all.sort_custom(func(a,b):return a.distance_squared_to(me)<b.distance_squared_to(me))
 			return all[0]
 		"village","town","big","city":return town(me,{"village":1,"town":2,"big":3,"city":4}[what])

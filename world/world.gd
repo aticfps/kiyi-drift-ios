@@ -88,6 +88,8 @@ func update(p:Vector2,now:=0.):
 	unload_behind(p,now>0.)
 	if now>0. or scanned.distance_squared_to(p)>9.:
 		scanned=p
+		# Several at once: every core takes one.
+		if now>0.:prefetch(p,now-.01)
 		for k in wanted(p,LOAD):
 			if chunks.has(k):
 				if distance_to(k,p)<now:complete(k)
@@ -110,7 +112,7 @@ func look_ahead(p:Vector2):
 	if scouted.distance_squared_to(p)<40000.:return
 	scouted=p
 	var due=Landmark.due(p)
-	if not due.is_empty():scout=WorkerThreadPool.add_task(func():for m in due:Landmark.of_city(m),false,"scout")
+	if not due.is_empty():scout=WorkerThreadPool.add_task(func():for m in due:if not halt:Landmark.of_city(m),false,"scout")
 
 # Chunks just out of range leave one per call; after a jump everything far goes at once.
 func unload_behind(p:Vector2,all:bool):
@@ -130,6 +132,7 @@ func unload_behind(p:Vector2,all:bool):
 var collected_frame:=-1
 
 func generate(k:Vector2i)->Dictionary:
+	if halt:return {}
 	var t=Time.get_ticks_usec()
 	var data=Chunk.new().build(k)
 	# Vertex work belongs here: on the main thread it is a visible hitch.
@@ -188,6 +191,7 @@ func drop_stock():
 
 func work(k:Vector2i):
 	var data=generate(k)
+	if data.is_empty():return
 	lock.lock()
 	ready_list.append(data)
 	lock.unlock()
@@ -225,9 +229,20 @@ func apply(data:Dictionary):
 	start(data)
 	complete(data.key)
 
+# Chunk -> how it came out last time. outdated: told of one that is different now.
+var prints={}
+var outdated:=Callable()
+func check(k:Vector2i,mark:int):
+	if prints.get(k,mark)!=mark:
+		windfall.felled.erase(k)
+		breakage.wrecks.erase(k)
+		if outdated.is_valid():outdated.call(k)
+	prints[k]=mark
+
 func start(data:Dictionary)->Array:
+	check(data.key,data.print)
 	# meshes: the shadow batch's slices, so a tree in them can be taken out later.
-	var entry={"nodes":[],"solids":[],"items":[],"trees":data.trees,"meshes":[],"places":data.places,"rocks":data.rocks,"finds":data.finds,"parts":data.parts,"stems":data.stems,"heaps":{},"down":{},"grass":[],"done":false}
+	var entry={"print":data.print,"nodes":[],"solids":[],"items":[],"trees":data.trees,"meshes":[],"places":data.places,"rocks":data.rocks,"finds":data.finds,"parts":data.parts,"stems":data.stems,"heaps":{},"down":{},"grass":[],"done":false}
 	chunks[data.key]=entry
 	windfall.patch(data,SLICE)
 	breakage.patch(data,SLICE)
@@ -393,6 +408,23 @@ func clear():
 	unload_all(chunks.keys())
 	pending.clear()
 	scanned=Vector2.INF
+
+# Before the land changes to another world: nothing of this one stays, and no thread still
+# asks about it. What has not begun yet comes back at once with nothing.
+var halt:=false
+func depart():
+	halt=true
+	shutdown()
+	halt=false
+	lock.lock()
+	ready_list=[]
+	lock.unlock()
+	unload_all(chunks.keys())
+	jobs=[]
+	pending.clear()
+	scanned=Vector2.INF
+	scouted=Vector2.INF
+	collected_frame=-1
 
 func shutdown():
 	drop_stock()

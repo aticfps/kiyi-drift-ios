@@ -1,5 +1,5 @@
 extends RefCounted
-# The world is generated without limits from a fixed seed. Every place is a function
+# The world is generated without limits from one number, its seed. Every place is a function
 # of its position, so chunks can be built in any order, on any thread, and match.
 #
 # Three slow fields decide the land: elevation (sea, plains, hills, mountains),
@@ -8,7 +8,9 @@ extends RefCounted
 const Cityplan=preload("res://world/cityplan.gd")
 const Townplan=preload("res://world/townplan.gd")
 const Landmark=preload("res://world/landmark.gd")
-const SEED:=1453
+# The world everybody began in; others are sown by world/genesis.gd.
+const HOME:=1453
+static var SEED:=HOME
 const CELL:=1100.
 const BUCKET:=32.
 
@@ -55,6 +57,32 @@ static var edge_cache:={}
 static func forsaken(p:Vector2)->float:
 	return smoothstep(-.7,1.5,sin(p.x*.021+1.7*sin(p.y*.0131))+sin(p.y*.0243-1.3*sin(p.x*.0117)+2.1))
 
+# Another world: the fields are drawn anew and nothing found out about the old one is kept.
+# Only through Genesis.use(), while no thread asks about the land.
+static func sow(code:int):
+	SEED=code
+	n_cont=_noise(1,1./2600.,3)
+	n_lake=_noise(2,1./650.,2)
+	n_lift=_noise(3,1./1900.,2)
+	n_hill=_noise(4,1./240.,3)
+	n_mtn=_noise(5,1./2300.,2)
+	n_ridge=_noise(6,1./1700.,3,false,.35)
+	n_temp=_noise(7,1./3400.,2)
+	n_moist=_noise(8,1./1500.,3)
+	n_pool=_noise(9,1./38.,2)
+	n_wiggle=_noise(10,1./260.,2)
+	n_river=_noise(11,1./1500.,2,false,.3)
+	n_form=_noise(12,1./1700.,2)
+	n_rise=_noise(13,1./720.,2,false,.42)
+	n_gully=_noise(14,1./640.,3,false,.45)
+	forget()
+	camps=HOME_CAMPS if code==HOME else find_camps()
+	camp_squares=squares_of(camps)
+	forget()
+
+static func forget():
+	for known in [nodes,buckets,built,edges_done,edge_cache,cities,places,pads,trunk_cache,arm_cache]:known.clear()
+
 static func _noise(k:int,f:float,octaves:int,ridged:=false,gain:=.5)->FastNoiseLite:
 	var n=FastNoiseLite.new()
 	n.seed=SEED*31+k
@@ -67,6 +95,13 @@ static func _noise(k:int,f:float,octaves:int,ridged:=false,gain:=.5)->FastNoiseL
 
 static func hash2(i:int,j:int,k:int)->float:
 	var h=(i*73856093)^(j*19349663)^(k*83492791)^SEED
+	h=(h^(h>>13))*1274126177
+	h=h^(h>>16)
+	return float(h&0xffffff)/16777216.
+
+# The same dice for a world that is not in use (world/genesis.gd).
+static func hash_of(i:int,j:int,k:int,code:int)->float:
+	var h=(i*73856093)^(j*19349663)^(k*83492791)^code
 	h=(h^(h>>13))*1274126177
 	h=h^(h>>16)
 	return float(h&0xffffff)/16777216.
@@ -88,7 +123,7 @@ static func still_distance(p:Vector2)->float:
 # Where the game begins the land has no rivers and no cliffs: people have built there.
 # The camps are where a survivor's life can start (life/life.gd).
 const OLD_LAND:=650.
-const CAMPS:=[Vector2(2461,-2142),Vector2(-1785,-5643),Vector2(-4576,916),Vector2(-3298,-3426),Vector2(3862,-1319),
+const HOME_CAMPS:=[Vector2(2461,-2142),Vector2(-1785,-5643),Vector2(-4576,916),Vector2(-3298,-3426),Vector2(3862,-1319),
 	Vector2(-5514,5700),Vector2(3440,5654),Vector2(-6524,3806),Vector2(-4419,2070),Vector2(2212,-1549),
 	Vector2(-6728,-163),Vector2(-3397,-6741),Vector2(-2540,1687),Vector2(-2017,-1042),Vector2(6670,-260)]
 static func wilds(p:Vector2)->float:
@@ -96,7 +131,40 @@ static func wilds(p:Vector2)->float:
 	# Camps by squares of 1000 m, each listed in all it reaches into.
 	for c in camp_squares.get(Vector2i((p*.001).floor()),[]):out=minf(out,smoothstep(240.,460.,c.distance_to(p)))
 	return out
-static var camp_squares:=squares_of(CAMPS)
+static var camps:Array=HOME_CAMPS
+static var camp_squares:=squares_of(HOME_CAMPS)
+
+# Where a life can begin in another world: deep woods on gentle land with room around, far
+# from every city. Places, roads and motorways keep away from them as in the first world.
+const CAMP_COUNT:=15
+static func find_camps()->Array:
+	camp_squares={}
+	var out=[]
+	# Each round asks for less, so that even a world of steppes and islands has a few.
+	for easy in 4:
+		for k in 420:
+			if out.size()>=CAMP_COUNT:break
+			var p=Vector2.from_angle(TAU*hash2(k,easy,3001))*lerpf(1700.,7200.+1500.*easy,sqrt(hash2(k,easy,3002)))
+			p=p.round()
+			if out.any(func(c):return c.distance_to(p)<1500.-200.*easy):continue
+			if not wooded(p,.14-.045*easy):continue
+			var lonely=true
+			for i in [-1,1]:
+				for j in [-1,1]:
+					var c=city_of(floori((p.x+i*1900.)/CELL),floori((p.y+j*1900.)/CELL))
+					if not c.is_empty() and c.p.distance_to(p)<c.radius+760.:lonely=false
+			if lonely:out.append(p)
+		if out.size()>=CAMP_COUNT-5*easy:break
+	if out.is_empty():out.append(Vector2(1900,0))
+	return out
+
+static func wooded(p:Vector2,moist:float)->bool:
+	for q in [Vector2.ZERO,Vector2(150,0),Vector2(-150,0),Vector2(0,150),Vector2(0,-150),Vector2(290,0),Vector2(-290,0),Vector2(0,290),Vector2(0,-290)]:
+		var f=natural(p+q,false)
+		var near=q.length()<200.
+		if f[1]<(90. if near else 40.) or f[2]>.25 or f[3]>(.25 if near else .6):return false
+		if near and f[4]<(moist if q==Vector2.ZERO else moist-.1):return false
+	return chill_at(p,natural(p,false)[0],natural(p,false)[5])<262.
 static func squares_of(list:Array)->Dictionary:
 	var out={}
 	for c in list:
@@ -266,7 +334,7 @@ static func place(i:int,j:int)->Dictionary:
 		# A town stands beside a river, not across it, if there is room.
 		if k<10 and river(p)<65.+45.*size:continue
 		# And far from where a survivor starts alone in the woods.
-		if CAMPS.any(func(c):return c.distance_to(p)<620.+45.*size):continue
+		if camps.any(func(c):return c.distance_to(p)<620.+45.*size):continue
 		if f[5]<220. and size==0 and hash2(i,j,43)<.25:size=1
 		# No two places near each other share a name.
 		var word=posmod(i*157+j*211+SEED,PREFIX.size()*SUFFIX.size())
@@ -671,6 +739,8 @@ static func make_trunks(i:int,j:int)->Array:
 		# Roads between other places go round a city.
 		var city=city_of(i,j)
 		if not city.is_empty() and a.size<4 and b.size<4 and Geometry2D.get_closest_point_to_segment(city.p,from,to).distance_to(city.p)<city.radius+90.:continue
+		# Nobody ever needed a road where a survivor wakes.
+		if camps.any(func(c):return Geometry2D.get_closest_point_to_segment(c,from,to).distance_to(c)<590.):continue
 		var line=road_line(from,to,a.h if a.size==0 else base_height(from),b.h if b.size==0 else base_height(to),salt,minf(70.,from.distance_to(to)*.07),way_a[1],way_b[1])
 		var hs:PackedFloat32Array=line[1]
 		# Leave out roads that would need deep cuts through mountains.
