@@ -375,15 +375,15 @@ const BRIDGE_END:=5.5
 const BRIDGE_HALF:=4.3
 
 # Whether a road needs a bridge here: water under or right beside its lanes.
-static func wet_road(c:Vector2,dir:Vector2)->bool:
+static func wet_road(c:Vector2,dir:Vector2,narrow:=1.)->bool:
 	var d=shore_distance(c)
 	if d<BRIDGE_END:return true
-	if d>16.:return false
-	var side=dir.orthogonal()*4.5
+	if d>16./minf(1.,narrow):return false
+	var side=dir.orthogonal()*4.5/minf(1.,narrow)
 	return minf(shore_distance(c+side),shore_distance(c-side))<BRIDGE_END
 
-static func by_bridge(c:Vector2,dir:Vector2)->bool:
-	return wet_road(c,dir) or wet_road(c+dir*1.6,dir) or wet_road(c-dir*1.6,dir)
+static func by_bridge(c:Vector2,dir:Vector2,narrow:=1.)->bool:
+	return wet_road(c,dir,narrow) or wet_road(c+dir*1.6,dir,narrow) or wet_road(c-dir*1.6,dir,narrow)
 
 # How high a road must lie at this point.
 static func clear_height(q:Vector2)->float:
@@ -578,6 +578,23 @@ static func trunks_of(i:int,j:int)->Array:
 	trunk_cache[key]=out
 	lock.unlock()
 	return out
+
+# The motorways between cities: a script of its own, which asks this one about the ground.
+static var motorways:GDScript
+static func ways()->GDScript:
+	if motorways==null:motorways=load("res://world/motorway.gd")
+	return motorways
+
+# Is this the number of a motorway.
+static func fast(z:int)->bool:
+	return z>=4 and z<10
+
+# A road between places by its number, motorways included; empty if there is none.
+static func road_of(id:Vector3i)->Dictionary:
+	if fast(id.z):return ways().way(id)
+	for e in trunks_of(id.x,id.y):
+		if e.id==id:return e
+	return {}
 
 # Roads that reach node (i,j) but belong to a neighbour.
 static func incoming(i:int,j:int)->Array:
@@ -952,6 +969,12 @@ static func build_region(r:Vector2i):
 				edges_done[e.id]=true
 				lock.unlock()
 				if fresh:add_edge(e)
+	for e in ways().pieces(r):
+		lock.lock()
+		var fresh=not edges_done.has(e.part)
+		edges_done[e.part]=true
+		lock.unlock()
+		if fresh:add_edge(e)
 	lock.lock()
 	built[r]=true
 	lock.unlock()
@@ -960,8 +983,8 @@ static func add_edge(e):
 	var pts:PackedVector2Array=e.pts
 	var hs:PackedFloat32Array=e.hs
 	var arc=e.get("arc",0.)
-	var urban_start=0. if e.id.z>=10 else [0.,0.,0.,120.,300.][node(e.id.x,e.id.y).size]
-	var urban_end=0. if e.id.z>=10 else [0.,0.,0.,120.,300.][node(e.id.x+(e.id.z&1),e.id.y+(e.id.z>>1)).size]
+	var urban_start=0. if e.id.z>=4 else [0.,0.,0.,120.,300.][node(e.id.x,e.id.y).size]
+	var urban_end=0. if e.id.z>=4 else [0.,0.,0.,120.,300.][node(e.id.x+(e.id.z&1),e.id.y+(e.id.z>>1)).size]
 	for k in pts.size()-1:
 		var a=pts[k]
 		var b=pts[k+1]
@@ -969,6 +992,8 @@ static func add_edge(e):
 		var mid=(a+b)*.5
 		if mid.distance_to(pts[0])<urban_start or mid.distance_to(pts[-1])<urban_end:kind=PAVING
 		var seg=PackedFloat32Array([a.x,a.y,b.x,b.y,hs[k],hs[k+1],kind,arc,float(e.id.z>=10),e.id.x,e.id.y,e.id.z,e.get("narrow",1.)])
+		# Out of the avenue it widens little by little.
+		if e.has("taper"):seg[12]=lerpf(Cityplan.WIDE,e.narrow,smoothstep(0.,220.,minf(arc,e.taper-arc)))
 		arc+=a.distance_to(b)
 		# As far as it shapes the ground; a boulevard does so farther out.
 		var margin=Vector2.ONE*33./minf(1.,seg[12])
@@ -1000,7 +1025,8 @@ static func segments_near(p:Vector2)->Array:
 	lock.unlock()
 	return list
 
-# Nearest road: [signed distance, kind, bed height, arc length, direction x, direction y].
+# Nearest road: [signed distance, kind, bed height, arc length, direction x, direction y, what
+# the distance was multiplied with, 1 if it is a motorway, distance to the nearest motorway].
 # Distance is 999 when no road is within reach.
 static func road_at(p:Vector2)->PackedFloat32Array:
 	# This is the busiest query in the game: the winner is only written out at the end.
@@ -1012,6 +1038,9 @@ static func road_at(p:Vector2)->PackedFloat32Array:
 	var lane=null
 	var lane_t=0.
 	var lane_d=999.
+	var fast_d=999.
+	var fast_=null
+	var fast_t=0.
 	var list=segments_near(p)
 	var ways=PackedVector2Array()
 	ways.resize(list.size())
@@ -1026,6 +1055,10 @@ static func road_at(p:Vector2)->PackedFloat32Array:
 		if dist<main_d and s[8]==0.:
 			main_d=dist
 			main_h=lerpf(s[4],s[5],t)
+		if s[12]<1. and s[8]==0. and dist<fast_d:
+			fast_d=dist
+			fast_=s
+			fast_t=t
 		if s[12]>1.:
 			if dist<lane_d:
 				lane_d=dist
@@ -1041,24 +1074,31 @@ static func road_at(p:Vector2)->PackedFloat32Array:
 		best_d=lane_d
 		hit=lane
 		hit_t=lane_t
-	if hit==null:return PackedFloat32Array([999.,-1.,0.,0.,1.,0.,1.])
+	# The asphalt of a motorway goes through where a track crosses it.
+	if fast_d<4.7 and hit!=fast_ and hit[8]==0.:
+		best_d=fast_d
+		hit=fast_
+		hit_t=fast_t
+	if hit==null:return PackedFloat32Array([999.,-1.,0.,0.,1.,0.,1.,0.,999.])
 	var from=Vector2(hit[0],hit[1])
 	var span=Vector2(hit[2],hit[3])-from
 	var dir=span.normalized()
-	var best=PackedFloat32Array([best_d if dir.cross(p-from)>=0. else -best_d,hit[6],lerpf(hit[4],hit[5],hit_t),hit[7]+span.length()*hit_t,dir.x,dir.y,hit[12]])
+	var best=PackedFloat32Array([best_d if dir.cross(p-from)>=0. else -best_d,hit[6],lerpf(hit[4],hit[5],hit_t),hit[7]+span.length()*hit_t,dir.x,dir.y,hit[12],1. if hit==fast_ else 0.,fast_d])
 	# Local streets follow the levelled town pad. The through road keeps
 	# its continuous bed across every crossing, even at a change of surface.
 	if nearest<28.:
-		best[2]=meet(p,list,ways,nearest,main_d,main_h)
+		best[2]=meet(p,list,ways,nearest,main_d,main_h,fast_d)
 	return best
 
 # Where roads come together the ground belongs to all of them: each counts the more the
 # nearer it is to being the nearest. So there is no step where one takes over from another.
 const MEET:=18.
-static func meet(p:Vector2,list:Array,ways:PackedVector2Array,best_d:float,main_d:float,main_h:float)->float:
+static func meet(p:Vector2,list:Array,ways:PackedVector2Array,best_d:float,main_d:float,main_h:float,fast_d:=999.)->float:
 	# What of every road comes nearest: id -> [distance, is a street, [distance, height] of its parts].
 	var each={}
 	var reach=minf(33.,maxf(best_d,main_d if main_d<32. else 0.)+MEET)
+	# A motorway keeps its bed: other roads climb or sink to it over fifty metres.
+	if fast_d<30.:reach=33.
 	# On the flat they all agree anyway.
 	var low=INF
 	var high=-INF
@@ -1094,6 +1134,10 @@ static func meet(p:Vector2,list:Array,ways:PackedVector2Array,best_d:float,main_
 				h+=w*w*part.y
 			h/=all
 		e[2]=h
+	if fast_d<30.:
+		var bed=0.
+		for id in each:if fast(id.z) and each[id][0]<=fast_d+.001:bed=each[id][2]
+		for id in each:if id.z<4:each[id][2]=lerpf(bed,each[id][2],smoothstep(5.,30.,fast_d))
 	var mains=0.
 	var sum=0.
 	if main_d<32.:
@@ -1136,12 +1180,14 @@ static func sample(p:Vector2)->PackedFloat32Array:
 	# Under a bridge the ground stays at the water; the embankment rises behind its end.
 	if dist<28.:
 		var bed=road[2]
-		if f[1]<18. and dist<8. and road[6]<=1. and by_bridge(on_axis(p,road),Vector2(road[4],road[5])):bed-=.3
+		if f[1]<18. and dist<8. and road[6]<=1. and by_bridge(on_axis(p,road),Vector2(road[4],road[5]),road[6]):bed-=.3 if road[7]>0. or road[8]>32. else .8
 		h=lerpf(h,bed,shoulder(h-bed,dist)*bank(f[1]))
 	var d=f[1]
 	var m=f[4]
 	var swamp=f[3]
 	var pool=(.12-n_pool.get_noise_2dv(p))*30.+(1.-swamp)*60.
+	# Roads through a marsh lie on a dam.
+	if pool<4. and dist<9.:pool=maxf(pool,dam(dist))
 	var forest=smoothstep(-.12,.14,m)*(1.-.75*swamp)
 	var dry=smoothstep(-.29,-.43,m)
 	var farm=smoothstep(-.08,-.24,m)*(1.-f[2])*smoothstep(50.,120.,f[5])*smoothstep(14.,40.,d)*(1.-dry)
@@ -1155,7 +1201,7 @@ static func sample(p:Vector2)->PackedFloat32Array:
 		# The fields begin behind the last houses of a village.
 		for n in pads_near(Vector2i(floori(p.x/CELL),floori(p.y/CELL))):
 			if n[5]==0.:farm*=smoothstep(n[3]-40.,n[3]-8.,p.distance_to(Vector2(n[0],n[1])))
-	return PackedFloat32Array([h,d,chill,forest,swamp,farm,dry,road[0],road[1],f[2],pool])
+	return PackedFloat32Array([h,d,chill,forest,swamp,farm,dry,road[0],road[1]+.45*road[7],f[2],pool])
 
 # Hills are hardly colder than the plain; real cold begins on the mountains.
 static func chill_at(p:Vector2,h:float,d:float)->float:
@@ -1180,7 +1226,7 @@ static func bank(shore:float)->float:
 
 # The point of the centre line beside p.
 static func on_axis(p:Vector2,road:PackedFloat32Array)->Vector2:
-	return p-Vector2(-road[5],road[4])*road[0]
+	return p-Vector2(-road[5],road[4])*(road[0]/road[6])
 
 static func xyz(p:Vector2,lift:=0.)->Vector3:
 	return Vector3(p.x,y(p)+lift,p.y)
@@ -1196,15 +1242,20 @@ static func dist(p:Vector2)->float:
 	var pool=(.12-n_pool.get_noise_2dv(p))*30.+(1.-f[3])*60.
 	return minf(d,maxf(pool,-1.8))
 
+# How far the pools of a marsh stay from who is this far from the middle of a road.
+static func dam(road:float)->float:
+	return lerpf(4.,-2.,smoothstep(5.,8.5,road))
+
 # Water as the car and the walker meet it: a bridge deck is dry.
 static func drive_dist(p:Vector2)->float:
 	var d=dist(p)
-	if d>=2. or shore_distance(p)>=12.:return d
+	if d>=2.:return d
+	if shore_distance(p)>=12.:return maxf(d,dam(absf(road_at(p)[0])))
 	return maxf(d,2.) if on_bridge(p) else d
 
 static func on_bridge(p:Vector2)->bool:
 	var road=road_at(p)
-	return absf(road[0])<BRIDGE_HALF and road[6]<=1. and wet_road(on_axis(p,road),Vector2(road[4],road[5]))
+	return absf(road[0])<BRIDGE_HALF and road[6]<=1. and wet_road(on_axis(p,road),Vector2(road[4],road[5]),road[6])
 
 # Direction from water towards land.
 static func shore_normal(p:Vector2)->Vector2:

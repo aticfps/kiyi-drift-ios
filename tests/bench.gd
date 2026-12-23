@@ -121,6 +121,14 @@ func run():
 	for x in range(-620,621,20):pts.append(town.p+Vector2(x,0).rotated(town.angle))
 	world.update(pts[0],999.)
 	await pass_over(world,sim,pts,"through the city")
+	# From a city past the toll plaza and on along the motorway.
+	var ways=load("res://world/motorway.gd")
+	for way in ways.near(Rect2(town.p-Vector2.ONE*1500.,Vector2.ONE*3000.)) if not town.is_empty() else []:
+		pts=way.pts.duplicate()
+		if way.to.cell==town.cell:pts.reverse()
+		world.update(pts[0],999.)
+		await pass_over(world,sim,pts,"motorway")
+		break
 	world.shutdown()
 	print("nodes ",L.nodes.size()," regions ",L.built.size()," buckets ",L.buckets.size())
 	quit()

@@ -119,6 +119,7 @@ func world_part():
 	climate_tests()
 	wildwood_tests()
 	roof_tests()
+	motorway_tests()
 	aftermath_tests()
 	rural_tests()
 	fleet_tests()
@@ -176,6 +177,139 @@ func wildwood_tests():
 	test(n>many*.01 and n<many*.12,"marshes are rare: %.1f %%"%(n*100./many))
 
 # Snow on the roofs: by pitch and sun, banks clear of the doors, ice that comes and goes.
+# Motorways: where they run, how they lie, and that one can still drive on them.
+func motorway_tests():
+	var M=load("res://world/motorway.gd")
+	var W=load("res://world/wayside.gd")
+	var all=[]
+	var joined=0
+	var towns=0
+	for x in range(-3,3):
+		for y in range(-3,3):
+			var c=M.city(Vector2i(x,y))
+			if c.is_empty():continue
+			towns+=1
+			for k in M.from(Vector2i(x,y)).size():
+				joined+=1
+				var w=M.way(Vector3i(c.cell.x,c.cell.y,M.FIRST+k))
+				if not w.is_empty():all.append(w)
+	test(all.size()>=8 and all.size()==joined,"every pair of neighbouring cities has its motorway (%d for %d cities)"%[all.size(),towns])
+	var grade=0.
+	var tight=INF
+	var close=INF
+	var camps=INF
+	for w in all:
+		for i in range(1,w.pts.size()):
+			grade=maxf(grade,absf(w.hs[i]-w.hs[i-1])/w.pts[i].distance_to(w.pts[i-1]))
+			if i>1 and i<w.pts.size()-1:
+				var turn=absf((w.pts[i]-w.pts[i-1]).angle_to(w.pts[i+1]-w.pts[i]))
+				if turn>.001:tight=minf(tight,w.pts[i].distance_to(w.pts[i+1])/turn)
+			if i%4:continue
+			var c=(w.pts[i]/L.CELL).floor()
+			for a in range(-1,2):
+				for b in range(-1,2):
+					var n=L.place(int(c.x)+a,int(c.y)+b)
+					if not n.is_empty() and n.size>0 and n.size<4:close=minf(close,n.p.distance_to(w.pts[i])-n.radius)
+			for camp in L.CAMPS:camps=minf(camps,camp.distance_to(w.pts[i]))
+	test(grade<.08,"no motorway is steeper than lorries can take (%.3f)"%grade)
+	test(tight>80.,"their bends are wide (%d m at least)"%tight)
+	test(close>40.,"they pass the villages by (%d m at least)"%close)
+	test(camps>300.,"and stay away from where a survivor wakes (%d m)"%camps)
+	var w=all.filter(func(o):return o.length>12000.)[0]
+	M.ways.erase(w.id)
+	test(M.way(w.id).pts==w.pts and M.way(w.id).hs==w.hs,"a motorway found again is the same one")
+	# The ground under the lanes is the bed, also where other roads cross.
+	var bed=0.
+	var step=0.
+	var crossings=W.exits(w,0.,w.length)
+	for x in crossings.slice(0,6):
+		var arc=x[0]-60.
+		while arc<x[0]+60.:
+			var at=W.spot(w,arc)
+			for z in [-7.,-3.,3.,7.]:
+				var q=at[0]+W.right(at[1])*z
+				step=maxf(step,absf(L.y(q+at[1])-L.y(q)))
+				var road=L.road_at(q)
+				if road[7]<1. or int(road[1])!=L.PAVING:bed+=1.
+			arc+=2.
+	test(crossings.size()>=5 and step<.2,"other roads cross it without a step (%d crossings, %.2f m)"%[crossings.size(),step])
+	test(bed==0.,"and its asphalt goes through")
+	test(crossings.any(func(x):return x[2].size()>0 and x[2][0][1]>0.),"exits know which village they lead to")
+	test(W.tolls(w).size()==2,"a toll plaza stands before both cities")
+	var rests=[]
+	for leg in int(w.length/W.LEG)+1:
+		var r=W.service(w,leg)
+		if not r.is_empty():rests.append(r)
+	test(rests.size()>=1,"and a service area on the way (%d)"%rests.size())
+	# From before the toll plaza past the first service area, chunk by chunk.
+	var free=0
+	var shut=[]
+	var solids={}
+	var seen={"rail":0,"house":0,"car":0,"post":0}
+	var slowest=0
+	var stretch=[[W.tolls(w)[0]-120.,W.tolls(w)[0]+160.],[rests[0][2]-140.,rests[0][2]+140.],[60.,420.]]
+	for s in stretch:
+		var arc=s[0]
+		while arc<s[1]:
+			var at=W.spot(w,arc)[0]
+			for o in [Vector2.ZERO,Vector2(20,20),Vector2(-20,20),Vector2(20,-20),Vector2(-20,-20)]:
+				var key=Vector2i(((at+o)/64.).floor())
+				if solids.has(key):continue
+				var t=Time.get_ticks_msec()
+				var c=Chunk.new().build(key)
+				slowest=maxi(slowest,Time.get_ticks_msec()-t)
+				var light=[]
+				for p in c.shadow.parts:
+					if p.stuff=="light":light.append_array(p.solids)
+					if p.stuff=="railing":seen.rail+=1
+					if p.stuff=="post":seen.post+=1
+				solids[key]=c.solids.filter(func(d):return not light.has(d))
+				for q in c.props:
+					if q.kind=="house":
+						seen.house+=1
+						solids[key].append_array(q.solids)
+				for q in c.places:if q[0]=="car":seen.car+=1
+			arc+=20.
+		for dir in [1.,-1.]:
+			# What a car can reach, half a metre to the side for every two along the road.
+			var open=[]
+			for k in 16:open.append(true)
+			arc=s[0]+30.
+			while arc<s[1]-30.:
+				var at=W.spot(w,arc)
+				var next=[]
+				for k in 16:
+					var q=at[0]+W.right(at[1])*dir*(1.4+k*.5)
+					var ok=open[k] or (k>0 and open[k-1]) or (k<15 and open[k+1])
+					if ok:
+						for a in [-10.,0.,10.]:
+							for d in solids.get(Vector2i(((q+Vector2(a,a))/64.).floor()),[]):
+								if Vector2(d.x,d.y).distance_to(q)<d.z+1.:
+									ok=false
+									break
+							if not ok:break
+					next.append(ok)
+				if not next.has(true):
+					shut.append([roundi(arc),dir])
+					next.fill(true)
+				open=next
+				free+=1
+				arc+=2.
+	test(shut.is_empty(),"one lane stays open in each direction (%d places looked at, shut at %s)"%[free,str(shut)])
+	test(seen.rail>40 and seen.house>=3 and seen.car>8 and seen.post>0,"rails, buildings, vehicles and signs stand there %s"%str(seen))
+	print("Slowest chunk of the motorway %d ms"%slowest)
+	# Marshes: a road lies on a dam, a pool beside it does not.
+	var damp=0
+	var pools=0
+	for x in range(-3000,3000,37):
+		var p=Vector2(x,x*.7)
+		var s=L.sample(p)
+		if s[4]<.5 or s[1]<20.:continue
+		if absf(s[7])<4.5 and s[10]<1.:damp+=1
+		if absf(s[7])>9. and s[10]<0.:pools+=1
+	test(damp==0 and L.dam(0.)>=2. and L.dam(20.)<0.,"no pool lies across a road")
+	test(L.fast(4) and not L.fast(3) and not L.fast(10),"motorways are told from other roads by their number")
+
 func roof_tests():
 	var B=load("res://world/building.gd")
 	var R=load("res://world/roofsnow.gd")

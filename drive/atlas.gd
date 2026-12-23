@@ -263,6 +263,7 @@ static func roads(img:Image,from:Vector2):
 		for s in found.values():
 			var alley=s[12]>1. or s[8]>0. and s[6]!=L.PAVING
 			var wide=(4 if s[8]==0. else 3) if not alley else 2
+			if L.fast(int(s[11])):wide=8
 			if rim and alley:continue
 			if not rim:wide=maxi(1,wide-2)
 			var a=(Vector2(s[0],s[1])-from)*.5

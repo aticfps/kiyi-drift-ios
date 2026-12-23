@@ -1,0 +1,314 @@
+extends RefCounted
+# Motorways between cities. Each one looks for its own way over a coarse grid: round lakes and
+# mountains, past the villages, over a river where it is narrow. Two lanes each way.
+# Which cities are joined follows from where they lie, so every region agrees on it.
+const L=preload("res://world/land.gd")
+const Cityplan=preload("res://world/cityplan.gd")
+# What distances across it are multiplied with (see street() in land.gd).
+const WIDE:=.5
+# Numbers its roads carry as id.z: more than any road between places, less than a street.
+const FIRST:=4
+const LAST:=9
+# Cities further apart than this many fields of the city grid are not joined.
+const REACH:=3
+const LONGEST:=21000.
+# The grid the way is looked for on, and how far to the side of the straight line it may go.
+const GRID:=140.
+const ROOM:=3600.
+const STEP:=16.
+const BEND:=95.
+# Added to the ground index in pieces of this many points.
+const PIECE:=48
+const STEEPEST:=.075
+
+static var lock:=Mutex.new()
+static var finding:=Mutex.new()
+static var links:={}
+static var ways:={}
+
+static func field(cell:Vector2i)->Vector2i:
+	return Vector2i(floori(cell.x/float(L.CITY_GRID)),floori(cell.y/float(L.CITY_GRID)))
+
+static func city(m:Vector2i)->Dictionary:
+	return L.city_of(m.x*L.CITY_GRID,m.y*L.CITY_GRID)
+
+# The cities a city sends a motorway to: those with no third one nearer to both.
+static func from(m:Vector2i)->Array:
+	lock.lock()
+	var hit=links.get(m)
+	lock.unlock()
+	if hit!=null:return hit
+	var out=[]
+	var a=city(m)
+	if not a.is_empty():
+		var around=[]
+		for x in range(-REACH,REACH+1):
+			for y in range(-REACH,REACH+1):
+				if x==0 and y==0:continue
+				var c=city(m+Vector2i(x,y))
+				if not c.is_empty() and c.p.distance_to(a.p)<LONGEST:around.append([m+Vector2i(x,y),c.p])
+		for one in around:
+			# Each pair once, from the one further west.
+			if one[0].x<m.x or (one[0].x==m.x and one[0].y<m.y):continue
+			var d=a.p.distance_to(one[1])
+			var direct=true
+			for o in around:
+				if o!=one and maxf(o[1].distance_to(a.p),o[1].distance_to(one[1]))<d:direct=false
+			if direct and out.size()<=LAST-FIRST:out.append(one[0])
+	lock.lock()
+	links[m]=out
+	lock.unlock()
+	return out
+
+# All that may come into a rectangle.
+static func near(area:Rect2)->Array:
+	var out=[]
+	var c=area.get_center()/(L.CELL*L.CITY_GRID)
+	var m=Vector2i(floori(c.x),floori(c.y))
+	var slack=ROOM+area.size.length()*.5
+	for x in range(-REACH-1,REACH+2):
+		for y in range(-REACH-1,REACH+2):
+			var to=from(m+Vector2i(x,y))
+			for k in to.size():
+				var a=city(m+Vector2i(x,y))
+				var b=city(to[k])
+				if Geometry2D.get_closest_point_to_segment(area.get_center(),a.p,b.p).distance_to(area.get_center())>slack:continue
+				var w=way(Vector3i(a.cell.x,a.cell.y,FIRST+k))
+				if not w.is_empty() and w.box.intersects(area):out.append(w)
+	return out
+
+# What of them lies in or beside a region of the ground index, for L.add_edge.
+static func pieces(r:Vector2i)->Array:
+	var out=[]
+	var area=Rect2(Vector2(r)*L.CELL,Vector2.ONE*L.CELL)
+	for w in near(area):
+		var k=0
+		while k<w.pts.size()-1:
+			var end=mini(k+PIECE,w.pts.size()-1)
+			var box=Rect2(w.pts[k],Vector2.ZERO)
+			for i in range(k+1,end+1):box=box.expand(w.pts[i])
+			if box.grow(33./WIDE+L.BUCKET).intersects(area):
+				out.append({"id":w.id,"part":Vector4i(w.id.x,w.id.y,w.id.z,k),"pts":w.pts.slice(k,end+1),"hs":w.hs.slice(k,end+1),"kind":w.kind,"narrow":WIDE,"arc":w.arcs[k],"taper":w.length})
+			k=end
+	return out
+
+# {"id","pts","hs","kind","narrow","arcs","length","from","to","box"}, empty where there is no way.
+static func way(id:Vector3i)->Dictionary:
+	lock.lock()
+	var hit=ways.get(id)
+	lock.unlock()
+	if hit!=null:return hit
+	# Two threads must not look for the same one.
+	finding.lock()
+	lock.lock()
+	hit=ways.get(id)
+	lock.unlock()
+	if hit==null:
+		hit=find(id)
+		lock.lock()
+		ways[id]=hit
+		lock.unlock()
+	finding.unlock()
+	return hit
+
+static func find(id:Vector3i)->Dictionary:
+	var m=field(Vector2i(id.x,id.y))
+	var to=from(m)
+	if id.z-FIRST>=to.size():return {}
+	var a=city(m)
+	var b=city(to[id.z-FIRST])
+	var ga=gate(a,b.p)
+	var gb=gate(b,a.p)
+	if ga.is_empty() or gb.is_empty():return {}
+	# A straight piece out of the avenue first.
+	var from_=ga[0]+ga[1]*260.
+	var to_=gb[0]+gb[1]*260.
+	var rough=search(from_,to_,a,b)
+	if rough.size()<2:return {}
+	var pts=smooth(rough,ga,gb,villages(ga[0],gb[0],a,b))
+	var hs=heights(pts,L.base_height(ga[0]),L.base_height(gb[0]))
+	var arcs=PackedFloat32Array([0.])
+	var box=Rect2(pts[0],Vector2.ZERO)
+	for k in range(1,pts.size()):
+		arcs.append(arcs[-1]+pts[k].distance_to(pts[k-1]))
+		box=box.expand(pts[k])
+	return {"id":id,"pts":pts,"hs":hs,"kind":L.PAVING,"narrow":WIDE,"arcs":arcs,"length":arcs[-1],"from":a,"to":b,"box":box.grow(33./WIDE+4.)}
+
+# Where it leaves a city: an avenue that points there and that no other road uses. [point, way out]
+static func gate(n:Dictionary,goal:Vector2)->Array:
+	var taken=[]
+	for d in [Vector2i(1,0),Vector2i(0,1),Vector2i(1,1),Vector2i(-1,0),Vector2i(0,-1),Vector2i(-1,-1)]:
+		var o=L.place(n.cell.x+d.x,n.cell.y+d.y)
+		if not o.is_empty():taken.append(L.gate(n,o.p)[0])
+	var way_=(goal-n.p).rotated(-n.angle).angle()
+	var best=[]
+	var least=2.6
+	for g in Cityplan.gates():
+		var at=n.p+g[0].rotated(n.angle)
+		var turn=absf(angle_difference(g[0].angle(),way_))+.35*absf(angle_difference((-g[1]).angle(),way_))
+		if turn>=least or taken.any(func(q):return q.distance_to(at)<40.):continue
+		var dry=true
+		for k in range(-4,14):dry=dry and L.dist(n.p+(g[0]+g[1]*22.*k).rotated(n.angle))>=10.
+		if dry:
+			least=turn
+			best=[at,-g[1].rotated(n.angle)]
+	return best
+
+# All places it may come near, but for its two ends.
+static func villages(p:Vector2,q:Vector2,a:Dictionary,b:Dictionary)->Array:
+	var out=[]
+	var middle=((p+q)*.5/L.CELL).floor()
+	var half=ceili((p.distance_to(q)*.5+ROOM)/L.CELL)+1
+	for x in range(-half,half+1):
+		for y in range(-half,half+1):
+			var c=Vector2i(middle)+Vector2i(x,y)
+			var at=(Vector2(c)+Vector2(.5,.5))*L.CELL
+			if Geometry2D.get_closest_point_to_segment(at,p,q).distance_to(at)>ROOM+1200.:continue
+			var n=L.place(c.x,c.y)
+			if not n.is_empty() and n.size>0 and n.cell!=a.cell and n.cell!=b.cell:out.append(n)
+	return out
+
+# The cheapest way over the grid, as points GRID metres apart.
+static func search(p:Vector2,q:Vector2,a:Dictionary,b:Dictionary)->PackedVector2Array:
+	var u=(q-p).normalized()
+	var v=u.orthogonal()
+	var length=p.distance_to(q)
+	var back=ceili(900./GRID)
+	var nx=ceili(length/GRID)
+	var gx=length/nx
+	var ny=ceili(ROOM/GRID)
+	var grid=AStarGrid2D.new()
+	grid.region=Rect2i(-back,-ny,nx+back*2+1,ny*2+1)
+	grid.cell_size=Vector2(gx,GRID)
+	grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_ALWAYS
+	grid.update()
+	var w=grid.region.size.x
+	var high=PackedFloat32Array()
+	var wet=PackedByteArray()
+	for y in range(-ny,ny+1):
+		for x in range(-back,nx+back+1):
+			var f=L.natural(p+u*(x*gx)+v*(y*GRID))
+			high.append(f[0])
+			wet.append(1 if f[1]<14. else 0)
+	# People live there, or begin there.
+	var shun=[[a.p,a.radius+140.],[b.p,b.radius+140.]]
+	for n in villages(p,q,a,b):shun.append([n.p,n.radius+(150. if n.size<4 else 200.)])
+	for c in L.CAMPS:shun.append([c,520.])
+	for y in range(-ny,ny+1):
+		for x in range(-back,nx+back+1):
+			var k=(y+ny)*w+x+back
+			var cost=1.
+			if wet[k]:cost+=16.
+			var rise=0.
+			if x>-back:rise=maxf(rise,absf(high[k]-high[k-1]))
+			if x<nx+back:rise=maxf(rise,absf(high[k]-high[k+1]))
+			if y>-ny:rise=maxf(rise,absf(high[k]-high[k-w]))
+			if y<ny:rise=maxf(rise,absf(high[k]-high[k+w]))
+			cost+=1.6*pow(rise/8.,1.8)
+			grid.set_point_weight_scale(Vector2i(x,y),cost)
+	for s in shun:
+		var c=Vector2((s[0]-p).dot(u)/gx,(s[0]-p).dot(v)/GRID)
+		var r=s[1]/minf(gx,GRID)
+		for x in range(maxi(-back,floori(c.x-r)),mini(nx+back,ceili(c.x+r))+1):
+			for y in range(maxi(-ny,floori(c.y-r)),mini(ny,ceili(c.y+r))+1):
+				var at=p+u*(x*gx)+v*(y*GRID)
+				if at.distance_to(s[0])<s[1]:grid.set_point_weight_scale(Vector2i(x,y),grid.get_point_weight_scale(Vector2i(x,y))+40.)
+	var out=PackedVector2Array()
+	for c in grid.get_id_path(Vector2i.ZERO,Vector2i(nx,0)):out.append(p+u*(c.x*gx)+v*(c.y*GRID))
+	return out
+
+static func passes(pts:PackedVector2Array,n:Dictionary)->bool:
+	for k in range(0,pts.size(),4):
+		if pts[k].distance_to(n.p)<n.radius+200.:return true
+	return false
+
+# Long even bends, points STEP metres apart.
+static func smooth(rough:PackedVector2Array,ga:Array,gb:Array,places:Array)->PackedVector2Array:
+	var pts=PackedVector2Array([ga[0],ga[0]+ga[1]*130.])
+	pts.append_array(rough)
+	pts.append_array([gb[0]+gb[1]*130.,gb[0]])
+	# The stairs of the grid go first, then it is drawn finer.
+	for turn in 3:
+		var out=pts.duplicate()
+		for k in range(2,pts.size()-2):out[k]=(pts[k-1]+pts[k]*2.+pts[k+1])*.25
+		pts=out
+	for turn in 3:
+		var out=PackedVector2Array([pts[0]])
+		for k in pts.size()-1:out.append_array([pts[k].lerp(pts[k+1],.25),pts[k].lerp(pts[k+1],.75)])
+		out.append(pts[-1])
+		pts=out
+	var length=0.
+	for k in pts.size()-1:length+=pts[k].distance_to(pts[k+1])
+	var n=maxi(8,ceili(length/STEP))
+	var even=PackedVector2Array([pts[0]])
+	var run=0.
+	for k in pts.size()-1:
+		var d=pts[k].distance_to(pts[k+1])
+		while even.size()<n and run+d>=length*even.size()/n:even.append(pts[k].lerp(pts[k+1],(length*even.size()/n-run)/d))
+		run+=d
+	even.append(pts[-1])
+	var close=places.filter(func(one):return passes(even,one))
+	for turn in 500:
+		var some=false
+		# Bends that were cut short may have come too near to a village.
+		if turn<200:
+			for one in close:
+				for k in range(3,even.size()-3):
+					var off=one.radius+95.-even[k].distance_to(one.p)
+					if off<=0.:continue
+					even[k]+=one.p.direction_to(even[k])*minf(off,4.)
+					some=true
+		for k in range(2,even.size()-2):
+			var s=even[k]-even[k-1]
+			var t=even[k+1]-even[k]
+			if absf(s.angle_to(t))*BEND*2.<s.length()+t.length():continue
+			even[k]=even[k]*.4+(even[k-1]+even[k+1])*.3
+			some=true
+		if not some:break
+	return even
+
+# The bed: halfway between the lowest line that clears every hill and the highest that needs
+# no fill, both no steeper than lorries can take; so it cuts as deep as it heaps up.
+static func heights(pts:PackedVector2Array,ha:float,hb:float)->PackedFloat32Array:
+	var n=pts.size()-1
+	var step=PackedFloat32Array([0.])
+	for k in range(1,n+1):step.append(pts[k].distance_to(pts[k-1])*STEEPEST)
+	var over=PackedFloat32Array()
+	var need=PackedFloat32Array()
+	for k in n+1:
+		over.append(L.base_height(pts[k]))
+		var least=L.clear_height(pts[k])
+		if k>0:least=maxf(least,L.clear_height((pts[k]+pts[k-1])*.5))
+		if k<n:least=maxf(least,L.clear_height((pts[k]+pts[k+1])*.5))
+		need.append(least)
+	over[0]=ha
+	over[n]=hb
+	var under=over.duplicate()
+	for k in range(1,n+1):
+		over[k]=maxf(over[k],over[k-1]-step[k])
+		under[k]=minf(under[k],under[k-1]+step[k])
+		need[k]=maxf(need[k],need[k-1]-step[k])
+	for k in range(n-1,-1,-1):
+		over[k]=maxf(over[k],over[k+1]-step[k+1])
+		under[k]=minf(under[k],under[k+1]+step[k+1])
+		need[k]=maxf(need[k],need[k+1]-step[k+1])
+	var hs=PackedFloat32Array()
+	for k in n+1:hs.append((over[k]+under[k])*.5)
+	for turn in 4:
+		var out=hs.duplicate()
+		for k in range(1,n):
+			var sum=0.
+			for o in range(-3,4):sum+=hs[clampi(k+o,0,n)]
+			out[k]=sum/7.
+		hs=out
+	for k in n+1:hs[k]=maxf(hs[k],need[k])
+	# It meets the avenues at their height.
+	var run=0.
+	for k in n+1:
+		if k>0:run+=step[k]
+		hs[k]=clampf(hs[k],ha-run,ha+run)
+	run=0.
+	for k in range(n,-1,-1):
+		if k<n:run+=step[k+1]
+		hs[k]=clampf(hs[k],hb-run,hb+run)
+	return hs

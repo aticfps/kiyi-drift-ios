@@ -210,7 +210,9 @@ void fragment(){
 	// Far out, two roads may meet with opposite signs; only trust the sign on the road.
 	float across=UV.y<4.?abs(lane+.55*(broad.b-.5)):abs(UV.y+.55*(broad.b-.5));
 	float kind=UV2.y;
-	if(kind>2.5 && across<16.){
+	// A motorway is told from a street by .45; its distances across are halved.
+	bool fast=kind>3.2;
+	if(kind>2.5 && !fast && across<16.){
 		vec2 blocks=p*vec2(1.52,2.62);
 		blocks.x+=.5*mod(floor(blocks.y),2.);
 		vec2 edge=abs(fract(blocks)-.5);
@@ -236,7 +238,7 @@ void fragment(){
 			float cracks=texture(grains,tile*.017).g+.22*(fine.g-.5);
 			vec3 paving=vec3(.262,.269,.302)+.108*(fine.r-.5)+.08*(broad.g-.5);
 			// Faded wheel paths, utility cuts and hairline fractures in world space.
-			float rut=1.-smoothstep(.12,.54,abs(abs(across-2.)-.86));
+			float rut=fast?1.-smoothstep(.06,.3,abs(abs(abs(across-2.17)-.78)-.4)):1.-smoothstep(.12,.54,abs(abs(across-2.)-.86));
 			paving+=rut*.034-.026*smoothstep(3.55,4.35,across);
 			vec2 block=p*vec2(.087,.118);
 			vec3 wear=texture(grains,(floor(block)+.5)*.071).rgb;
@@ -267,7 +269,16 @@ void fragment(){
 			road=mix(road,land,max(in_,mid_)*(.25+.65*lost));
 		}
 		float width=kind<1.5?3.:4.6;
-		if(kind>2.5){
+		if(fast){
+			// The strip in the middle has gone wild; at the sides the asphalt crumbles into gravel.
+			float mid=.5+.16*lost+.12*(fine.r-.5);
+			vec3 strip=mix(vec3(.4,.34,.24)+.1*(fine.g-.5),land,.35+.6*smoothstep(.3,.6,broad.g+.4*lost-.1));
+			road=mix(road,vec3(.5,.49,.45)+.07*(fine.b-.5),smoothstep(.44,.48,UV.y)*(1.-smoothstep(.54,.58,UV.y))*(1.-.6*lost));
+			road=mix(strip,road,smoothstep(mid-.05,mid+.03,across));
+			vec3 gravel=vec3(.47,.43,.36)+.12*(fine.b-.5);
+			road=mix(road,gravel,smoothstep(4.35,4.6,across+.3*(fine.r-.5)));
+			land=mix(road,land,smoothstep(4.95,5.7,across+.7*(fine.r-.5)));
+		}else if(kind>2.5){
 			vec2 joints=abs(fract(p*.82)-.5);
 			float seam=smoothstep(.442,.498,max(joints.x,joints.y));
 			vec3 walk=vec3(.56,.535,.493)+.085*(fine.g-.5)-.074*seam;

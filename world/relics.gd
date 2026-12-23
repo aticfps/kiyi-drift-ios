@@ -23,7 +23,7 @@ static func list(chunk)->Array:
 	var out=[]
 	var middle=chunk.origin+Vector2.ONE*32.
 	for s in chunk.road_segments():
-		if int(s[11])>=10:continue
+		if int(s[11])>=4:continue
 		var a=Vector2(s[0],s[1])
 		var ab=Vector2(s[2],s[3])-a
 		var length=ab.length()

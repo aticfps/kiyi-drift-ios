@@ -5,7 +5,7 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18 TestFlight’ta aktif.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 1621 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 1636 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
@@ -27,6 +27,18 @@
 ### Beşinci liste — yeni içerik, dünya ve hatalar (Güncelleme 38–47)
 
 Oyuncunun 23 Aralık listesi. Sıra: araç fırlaması ve gölgeler (38), ormanda FPS (39), hayvan hızları (40), HUD (41), ormanlar ve bataklıklar (42), çatıda kar ve sarkıt (43), otoyollar (44), demiryolu (45), özel yapılar (46), elektronik öğrenme (47). Teker teker, sormadan yapılır. Oyuncunun sözü: "Her şey bittikten sonra build al ve testflight'a gönder." Yani hepsi bitip bütün testler geçince Build 20 gönderilir. Bu söz main'i anmaz; main için ayrıca sor. Ayrıntılı istek `YOL_HARITASI.md` "Beşinci liste" bölümünde.
+
+### Güncelleme 44 — Otoyollar ve dünya ölçeği
+
+- **`world/motorway.gd` (güzergâh):** birbirine en yakın şehirler bağlanır (aradan ikisine de daha yakın üçüncü şehir geçmiyorsa, en çok 21 km). Yol 140 m'lik ızgarada `AStarGrid2D` ile aranır; su, yamaç, köy (yarıçap + 150 m) ve başlangıç kampı (520 m) pahalıdır. Eğim en çok %7,5, viraj yarıçapı en az 80 m. Bir yol masaüstünde 30–130 ms, bir kez hesaplanır ve `ways` içinde kalır.
+- **Yol numarası:** `id.z` 1–3 köyler arası yol, **4–9 otoyol** (`L.fast(z)`), 10 ve üstü sokak. `s[8]==0` artık otoyolu da kapsar; köyler arası yolu isteyen kod `L.fast(int(s[11]))` ile ayırmalı. `L.road_of(id)` ikisini de verir.
+- `road_at()` sonuna iki değer eklendi: [7] otoyol mu, [8] en yakın otoyola uzaklık. Otoyolda uzaklıklar yarıya iner (`WIDE` 0,5), yani 4,6 = 9,2 m. Zemin gölgelendiricisi otoyolu tür 3,45'ten tanır.
+- Kavşakta otoyol yatağını korur, köy yolu 50 m içinde ona tırmanır ya da iner. Üst geçit yok: zemin tek katlı yükseklik alanıdır.
+- **`world/wayside.gd` (yol kenarı):** korkuluk, çizgi, gerçek köy adı ve uzaklığıyla çıkış tabelası, üst tabela, her şehirden önce gişe, yaklaşık 5 km'de bir dinlenme tesisi (kafe, market, tamirhane, pompa, tır parkı), terk edilmiş araçlar. Her yönde bir şerit hep açıktır ve test edilir.
+- Köprü (`bridge.gd`) `wide` ile genişler; otoyol köprüsü hep beton kirişlidir, ortasında beton duvar vardır.
+- **Düzeltme:** bataklık gölcükleri bütün yolların üstünü kaplayabiliyordu; yol artık set üstünde (`L.dam`).
+- Ölçüm (masaüstü, arayüzsüz): otoyolda kare p99 2,56 ms; otoyol parça başına 2–7 bin üçgen ekler. Telefonda ölçülmedi.
+- **Eski kayıtlar:** otoyolun geçtiği yerde zemin değişti; tam oraya kurulmuş bir üs yolun üstünde kalabilir.
 
 ### Güncelleme 43 — Çatıda kar, sarkıt, erime ve mevsim
 

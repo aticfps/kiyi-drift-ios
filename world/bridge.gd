@@ -30,8 +30,8 @@ static func of(id:Vector3i)->Array:
 	lock.unlock()
 	if hit!=null:return hit
 	var out=[]
-	for e in L.trunks_of(id.x,id.y):
-		if e.id==id:out=find(e)
+	var e=L.road_of(id)
+	if not e.is_empty():out=find(e)
 	lock.lock()
 	if spans.size()>600:spans.clear()
 	spans[id]=out
@@ -52,7 +52,7 @@ static func find(e:Dictionary)->Array:
 		if L.shore_distance((a+b)*.5)<60.:
 			var n=ceili(length/1.5)
 			for m in n:
-				if not L.wet_road(a+dir*(length*m/n),dir):continue
+				if not L.wet_road(a+dir*(length*m/n),dir,e.get("narrow",1.)):continue
 				var at=arc+length*m/n
 				if first>=0. and at-last>9.:
 					out.append([first,last])
@@ -63,7 +63,7 @@ static func find(e:Dictionary)->Array:
 	if first>=0.:out.append([first,last])
 	for k in out.size():
 		var roll=L.hash2(e.id.x*4+e.id.z,e.id.y,930+k)
-		out[k].append(way(out[k][1]-out[k][0],roll,e.kind))
+		out[k].append(GIRDER if L.fast(e.id.z) else way(out[k][1]-out[k][0],roll,e.kind))
 		out[k].append(roll)
 	return out
 
@@ -82,8 +82,8 @@ static func way_at(p:Vector2)->int:
 		if s[8]!=0.:continue
 		var a=Vector2(s[0],s[1])
 		var q=Geometry2D.get_closest_point_to_segment(p,a,Vector2(s[2],s[3]))
-		if p.distance_to(q)<least:
-			least=p.distance_to(q)
+		if p.distance_to(q)*s[12]<least:
+			least=p.distance_to(q)*s[12]
 			best=s
 			at=s[7]+a.distance_to(q)
 	if best==null:return GIRDER
@@ -102,9 +102,11 @@ var hq:float
 var n:int
 var salt:int
 var id:Vector3i
+# How many times as wide as an ordinary road.
+var wide:=1.
 
 func side(off:float,h:float,t:=0.)->Vector3:
-	var w=p.lerp(q,t)+np.lerp(nq,t)*off
+	var w=p.lerp(q,t)+np.lerp(nq,t)*off*wide
 	return Vector3(w.x,lerpf(hp,hq,t)+h,w.y)
 
 # A tone that stays with its place.
@@ -191,7 +193,17 @@ func girder(roll:float):
 		strip(s*3.3,s*4.1,-.28,.95,CONCRETE*.72*tone(int(s)+6,.04))
 		# Rain has left dark runs under the drains.
 		if n%2==0:bar(side(s*(EDGE+.012),.16,.5),side(s*(EDGE+.012),-.3,.5),.3,.02,CONCRETE*.55)
-	rail(Color("8d959a"),[[1.08,.05,.09],[.78,.03,.06],[.5,.03,.06]],.1,1.08,"railing")
+	rail(Color("8d959a"),[[1.08,.05/wide,.09],[.78,.03/wide,.06],[.5,.03/wide,.06]],.1,1.08,"railing")
+	# A wall of concrete between the two directions, and their lines.
+	if wide>1.5:
+		var from=b.verts.size()
+		strip(-.3/wide,.3/wide,.42,.42,CONCRETE*1.12*tone(9,.05))
+		strip(-.15/wide,.15/wide,.86,.46,CONCRETE*1.18*tone(9,.05))
+		var foot=side(0.,0.,.5)
+		b.part(from,"parapet",foot,[[side(0.,0.,.2).x,side(0.,0.,.2).z,.34],[side(0.,0.,.8).x,side(0.,0.,.8).z,.34]],.86)
+		for s in [-1.,1.]:
+			for x in [.65,3.6]:strip(s*x-.035,s*x+.035,.008,.01,Color("b9b6aa"))
+			if n%3==0:strip(s*2.15-.035,s*2.15+.035,.008,.01,Color("b9b6aa"))
 	if n%BAY[GIRDER]==0:strip(-3.9,3.9,.014,.03,Color("37393b"),0.,.05)
 	if n%10==0 and roll>.45:lamp(1. if n%20==0 else -1.)
 
@@ -287,7 +299,7 @@ func pier(kind:int):
 	var across=Vector3(np.x,0,np.y)
 	var turn=Basis(across,Vector3.UP,across.cross(Vector3.UP))
 	var c=side(0.,0.)
-	var at=func(x:float,y:float)->Vector3:return Vector3(c.x+across.x*x,y,c.z+across.z*x)
+	var at=func(x:float,y:float)->Vector3:return Vector3(c.x+across.x*x*wide,y,c.z+across.z*x*wide)
 	match kind:
 		TIMBER:
 			for x in [-3.6,-1.3,1.3,3.6]:
@@ -318,11 +330,11 @@ func pier(kind:int):
 			b.box(at.call(0.,c.y-.42),Vector3(9.9,.3,1.4),CONCRETE*.95,turn)
 			b.box(at.call(0.,.0),Vector3(9.7,.8,1.7),Color("6c6c60"),turn)
 		_:
-			for x in [-2.7,2.7]:
+			for x in ([-2.7,2.7] if wide<1.5 else [-3.2,0.,3.2]):
 				b.rod(at.call(x,bottom),at.call(x,c.y-1.5),.62,CONCRETE*.86*tone(int(x)+97,.06),10)
 				b.rod(at.call(x,-.3),at.call(x,.4),.65,Color("63655a"),10)
-			b.box(at.call(0.,c.y-1.55),Vector3(8.8,.75,1.15),CONCRETE*.93*tone(99,.05),turn)
-			b.box(at.call(0.,bottom*.5),Vector3(7.8,.9-bottom,2.),CONCRETE*.66,turn)
+			b.box(at.call(0.,c.y-1.55),Vector3(8.8*wide,.75,1.15),CONCRETE*.93*tone(99,.05),turn)
+			b.box(at.call(0.,bottom*.5),Vector3(7.8*wide,.9-bottom,2.),CONCRETE*.66,turn)
 
 # Where it meets the bank: a wall under the deck, wings that hold the fill, posts. t 0 at the
 # start of the piece and 1 at its end; away -1 or 1 along the road, towards the land.
@@ -334,9 +346,9 @@ func abutment(t:float,away:float,kind:int):
 	var skin=MASONRY if kind in [STONE,TIMBER] else CONCRETE
 	var turn=Basis(across,Vector3.UP,across.cross(Vector3.UP))
 	var bottom=minf(L.base_height(Vector2(c.x,c.z)),0.)-.8
-	b.box(Vector3(c.x,(c.y-.14+bottom)*.5,c.z)+out*.1,Vector3(EDGE*2.+.3,c.y-.14-bottom,1.5),skin*.88,turn)
+	b.box(Vector3(c.x,(c.y-.14+bottom)*.5,c.z)+out*.1,Vector3(EDGE*2.*wide+.3,c.y-.14-bottom,1.5),skin*.88,turn)
 	for s in [-1.,1.]:
-		var root=c+across*s*(EDGE+.05)+out*.4
+		var root=c+across*s*(EDGE*wide+.05)+out*.4
 		var far=root+(out*.86+across*s*.5)*5.2
 		var end=L.base_height(Vector2(far.x,far.z))+.3
 		var d=(far-root).normalized().cross(Vector3.UP)*.24
@@ -353,7 +365,7 @@ func abutment(t:float,away:float,kind:int):
 			var j=(k+1)%4
 			b.quad(up[k],up[j],down[j],down[k],tint*(.95 if k%2 else .84))
 		# A stone post, or a white one with a red band.
-		var post=c+across*s*RAIL+out*.35
+		var post=c+across*s*RAIL*wide+out*.35
 		if kind==STONE:
 			b.box(post+Vector3(0,.65,0),Vector3(.75,1.3,.75),MASONRY*1.05,turn)
 			b.box(post+Vector3(0,1.36,0),Vector3(.9,.14,.9),MASONRY*1.18,turn)
