@@ -395,6 +395,7 @@ func act(z:Dictionary,dt:float,p:Vector2)->bool:
 		var tower=d.p if up else z.get("tower",z.p)
 		z.tower=tower
 		var base=tower+Vector2(0.,2.).rotated(at.yaw)
+		z.motion.rung=-1.
 		if z.up>=1. and up:
 			if watch(z,dt,p):return true
 			routine(z,dt)
@@ -406,9 +407,10 @@ func act(z:Dictionary,dt:float,p:Vector2)->bool:
 		z.y=L.y(tower)+5.68*minf(1.,z.up/.83)
 		z.aim=at.yaw
 		z.carry=""
-		if z.motion.left<=0.:z.motion.act("push",.6)
+		z.motion.rung=5.*z.up/.83 if z.up<.83 else -1.
 		still(z,dt)
 		if z.up<=0.:
+			z.motion.rung=-1.
 			z.y_at=Vector2.INF
 			z.recheck=0.
 			z.duty={}

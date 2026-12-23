@@ -1291,6 +1291,26 @@ func dress_driver():
 	walker.worn={}
 	walker.wear(walker.DRIVER)
 
+# The nearest place on which one can be seen: nothing grows between it and the camera.
+func open_view(p:Vector2)->Vector2:
+	var tall=[]
+	for k in scene.chunks:
+		var c=scene.chunks[k]
+		if ((Vector2(k)+Vector2.ONE*.5)*scene.Chunk.SIZE).distance_to(p)>150.:continue
+		for q in c.shrubs:tall.append([Vector2(q.x,q.y),q.z*.9])
+		for q in c.trees:tall.append([q[0],clampf(q[3]*.24,.8,2.6)])
+	for i in 40:
+		var q=p+Vector2.RIGHT.rotated(i*2.4)*sqrt(float(i))*.9
+		if L.dist(q)<2. or not scene.solids_near(q,2.).is_empty():continue
+		var free_=true
+		for o in tall:
+			var d=o[0]-q
+			if absf(d.x)<o[1]+.7 and d.y>-o[1]-.4 and d.y<o[1]+3.2:
+				free_=false
+				break
+		if free_:return q
+	return p
+
 # On the page before a new life: the person himself in the place of the car.
 func show_person():
 	car.hide()
@@ -1299,7 +1319,7 @@ func show_person():
 	life.person.paint(walker.figure)
 	walker.worn={}
 	walker.wear(life.Items.outfit(worn))
-	var p=sim.p
+	var p=open_view(sim.p)
 	walker.hero.p=p
 	walker.heading=PI*1.06
 	walker.lift=0.

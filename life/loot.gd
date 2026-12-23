@@ -29,7 +29,7 @@ const ARMY:={"barbed":4,"sack":5,"batteries":3,"filter":2,"camo_top":4,"camo_leg
 const VAULT:={"ration":16,"batteries":9,"filter":9,"mil_rounds":11,"rounds":7,"cartridges":4,"medkit":6,"camo_top":6,"camo_legs":6,"combat_boots":6,"helmet":6,"gasmask":6,"army_pack":3,"plate_vest":3,"nvg":2,"heatgog":1,"binoculars":4,"field_radio":3,"carbine":3,"smg":2,"grenade":3,"bayonet":4,"gun_oil":5,"scope":2,"silencer":1,"clean_water":8,"candle":4,"blanket":5,"flashlight":5}
 const GUNS:={"mil_rounds":16,"rounds":8,"carbine":5,"smg":3,"rifle":2,"pistol":4,"grenade":4,"gun_oil":8,"scope":3,"silencer":2,"gunlamp":3,"strap":4,"bayonet":5,"plate_vest":2,"helmet":3}
 const SUITS:={"gasmask":12,"filter":18,"gloves":7,"rubber":7,"raincoat":6,"flashlight":3}
-const WARD:={"medkit":7,"antibiotic":8,"painkiller":10,"bandage":14,"syrup":5,"calmer":6,"vitamins":6,"charcoal":5}
+const WARD:={"lab_coat":4,"medkit":7,"antibiotic":8,"painkiller":10,"bandage":14,"syrup":5,"calmer":6,"vitamins":6,"charcoal":5}
 const SIGNALS:={"batteries":14,"field_radio":4,"binoculars":4,"chip":10,"circuit":7,"wire":8,"magazine":4,"dead_radio":7,"letter":6,"paper":6,"flashlight":4,"nvg":1}
 const RATIONS:={"beans":14,"tuna":9,"clean_water":13,"biscuits":8,"salt":5,"chocolate":4,"vitamins":5,"candle":7,"matches":6,"blanket":5,"soap":4,"canister":3}
 const ARMED:=["barracks","hq","bunker","vault"]
@@ -81,16 +81,16 @@ const PLACE:={
 const HOUSE:=["Ev",5.5,1,4,.45,HOME]
 
 # --- Furniture ---
-const KITCHEN:={"linden":4,"potato":5,"onion":4,"drybean":6,"flour":5,"salt":9,"beans":10,"tuna":6,"compote":6,"honey":3,"tea_bag":7,"biscuits":7,"apricot":4,"pot":7,"knife":6,"matches":7,"bottle":8,"rag":5,"candle":5,"soap":4}
+const KITCHEN:={"apron":2,"linden":4,"potato":5,"onion":4,"drybean":6,"flour":5,"salt":9,"beans":10,"tuna":6,"compote":6,"honey":3,"tea_bag":7,"biscuits":7,"apricot":4,"pot":7,"knife":6,"matches":7,"bottle":8,"rag":5,"candle":5,"soap":4}
 const FRIDGE:={"soda":8,"clean_water":7,"bottle":6,"bread":3,"cheese":4,"apple":3,"compote":3}
-const CLOTHES:={"tee":7,"shirt":8,"sweater":7,"jacket":5,"parka":2,"raincoat":3,"jeans":7,"cargo":4,"thermal":3,"beanie":4,"scarf":5,"gloves":4,"cap":3,"fur":1,"vest":2,"blanket":7,"bag":2,"satchel":2,"leather_jacket":2,"cloth":4}
+const CLOTHES:={"tee":7,"shirt":8,"sweater":7,"jacket":5,"parka":2,"raincoat":3,"jeans":7,"cargo":4,"thermal":3,"beanie":4,"scarf":5,"gloves":4,"cap":3,"fur":1,"vest":2,"blanket":7,"bag":2,"satchel":2,"leather_jacket":2,"cloth":4,"hoodie":5,"blazer":3,"long_coat":2,"skirt":4,"track":4,"kerchief":3,"flat_cap":2,"shorts":2}
 const DRAWER:={"dead_flashlight":3,"magazine":2,"solder":1,"cards":4,"harmonica":2,"novel":3,"calmer":2,"rounds":1,"paper":9,"lighter":5,"matches":6,"flashlight":4,"cologne":4,"painkiller":4,"knife":2,"rag":4,"cord":4,"scarf":2,"gloves":2,"letter":3,"radio":1,"thread":5,"needle":4,"candle":5,"revolver":1}
 const MEDICINE:={"calmer":3,"bandage":8,"painkiller":7,"cologne":8,"syrup":5,"antibiotic":2,"charcoal":3,"rag":6,"soap":7,"vitamins":4}
 const SHOES:={"boots":7,"sneakers":10,"rubber":4}
-const COATS:={"bat":2,"jacket":7,"parka":3,"raincoat":6,"cap":6,"beanie":5,"scarf":6,"gloves":4,"bag":3,"satchel":2,"leather_jacket":2}
+const COATS:={"blazer":3,"long_coat":4,"flat_cap":4,"hoodie":2,"bat":2,"jacket":7,"parka":3,"raincoat":6,"cap":6,"beanie":5,"scarf":6,"gloves":4,"bag":3,"satchel":2,"leather_jacket":2}
 const PAPER:={"magazine":4,"novel":6,"paper":10,"book":7,"bag":2,"lighter":1,"letter":4}
 const WATER:={"soda":12,"clean_water":9,"bottle":8}
-const WORKWEAR:={"crowbar":3,"boots":7,"jacket":6,"gloves":7,"vest":5,"cargo":5,"flashlight":5,"beanie":3,"bandage":4,"bag":3,"hammer":4,"leather_jacket":1,"screwdriver":3,"pliers":3,"tape":4,"pickaxe":1,"multitool":1}
+const WORKWEAR:={"hivis":5,"hard_hat":5,"crowbar":3,"boots":7,"jacket":6,"gloves":7,"vest":5,"cargo":5,"flashlight":5,"beanie":3,"bandage":4,"bag":3,"hammer":4,"leather_jacket":1,"screwdriver":3,"pliers":3,"tape":4,"pickaxe":1,"multitool":1}
 # kind -> [name, seconds, chance there is nothing, most finds, table]; an empty table takes
 # what the room is for.
 const BOX:={
@@ -171,6 +171,11 @@ static func draw(r:RandomNumberGenerator,table:Dictionary,n:int,today:float)->Ar
 			if d.has("days"):item.born=today-d.days*r.randf_range(.9,3.)
 			var issued=d.has("camo") or d.get("slot","")=="face" or id=="combat_boots"
 			if d.has("slot") and d.slot!="back" and not issued:item.tint=Color(d.col).lerp(Color.from_hsv(r.randf(),.45,.5),.45).to_html(false)
+			# Checks, stripes and knitted bands, by dice of their own.
+			var print_={"shirt":[0,2,1,0,2],"tee":[0,0,1],"sweater":[0,4,1],"skirt":[0,2,0]}.get(id)
+			if print_!=null:
+				var w_=print_[(hash(Vector3i(r.state&0x7fffffff,i,77))&1023)%print_.size()]
+				if w_>0:item.weave=w_
 			# Nobody left new clothes behind. Dice of its own, so that nothing else shifts.
 			if d.has("slot") and not d.slot in ["back","face"]:
 				var worn=(hash(Vector3i(r.state&0x7fffffff,i,id.length()))&1023)/1023.

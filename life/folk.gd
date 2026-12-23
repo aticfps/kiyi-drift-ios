@@ -178,6 +178,14 @@ static func who(key:String,i:int,kind:String)->Dictionary:
 	out.gun=kind=="robbers" and i==0 and r.randf()<.4
 	out.size=r.randf_range(.93,.97) if woman else r.randf_range(.98,1.04)
 	out.hat=["cap","beanie","","",""][r.randi_range(0,4)]
+	# How they are built. Drawn last, so that whoever was known before stays who he was.
+	out.old=r.randf()<.17
+	var hair=[0,0,0,0,4,5][r.randi_range(0,5)]
+	if woman:hair=[1,1,2,2,3,4][r.randi_range(0,5)] if out.look.long else [0,3,2][r.randi_range(0,2)]
+	elif out.old:hair=[0,5,5][r.randi_range(0,2)]
+	out.look.merge({"woman":woman,"style":hair,"fat":[0.,0.,0.,-.012,.02,.04][r.randi_range(0,5)]})
+	out.look.long=hair==1
+	if out.old:out.look.hair=4
 	return out
 
 func dressed(w:Dictionary)->Dictionary:
@@ -190,7 +198,44 @@ func dressed(w:Dictionary)->Dictionary:
 		if not worn.has(slot):worn[slot]=Items.make(id)
 	if not trade.has("top"):worn.top.tint=Person.TOPS[w.look.top]
 	if w.hat!="" and not worn.has("hat"):worn.hat=Items.make(w.hat)
+	vary(w,worn,mean)
 	return worn
+
+# No two wear the same: what else there was in the wardrobe, just as warm.
+const DYES:=["5a4c40","3d434d","4a4f3c","6b4a52","2f3a4a","7a6a52","4c5a68"]
+func vary(w:Dictionary,worn:Dictionary,mean:float):
+	var trade=Person.JOBS[w.job][3]
+	var r=RandomNumberGenerator.new()
+	r.seed=hash([w.name,w.job,snappedf(w.size,.0001)])
+	var dye=func()->String:return DYES[r.randi_range(0,DYES.size()-1)]
+	var put=func(id:String,tint:=""):worn[Items.DEF[id].slot]=Items.make(id,1,{"tint":tint} if tint!="" else {})
+	if not trade.has("top"):
+		var had=worn.top.tint
+		if mean<5.:put.call(["sweater","sweater","hoodie"][r.randi_range(0,2)],had)
+		elif mean<14.:put.call(["shirt","sweater","hoodie"][r.randi_range(0,2)],had)
+		else:put.call(["tee","tee","shirt"][r.randi_range(0,2)],had)
+	if worn.top.id=="shirt":
+		var print_=2 if w.job in ["lumber","farmer"] else (0 if trade.has("top") else [0,1,2][r.randi_range(0,2)])
+		if print_>0:worn.top.weave=print_
+	elif worn.top.id=="sweater" and r.randf()<.5:worn.top.weave=4
+	if mean<5.:put.call(["parka","parka","long_coat"][r.randi_range(0,2)],dye.call())
+	elif mean<14.:
+		var coat=["jacket","jacket","leather_jacket","blazer","vest"][r.randi_range(0,4)]
+		put.call(coat,dye.call() if coat!="leather_jacket" else "")
+	if not trade.has("legs"):
+		if w.look.woman and r.randf()<.4 and mean>=5.:put.call("skirt",dye.call())
+		elif mean>=5.:put.call(["jeans","jeans","cargo","track"][r.randi_range(0,3)])
+	# What one knows a trade by.
+	if mean>=5.:
+		if w.job=="cook":put.call("apron")
+		elif w.job=="nurse":put.call("lab_coat")
+		elif w.job=="teacher":put.call("blazer")
+		elif w.job=="motor" and mean>=14.:put.call("hivis")
+	if w.job=="police":put.call("cap","26303f")
+	elif w.old and mean>=0.:
+		if w.look.woman:put.call("kerchief",["9c4a4a","5d6f8a","c9b98a","6d5a7a"][r.randi_range(0,3)])
+		else:put.call("flat_cap")
+	elif w.job=="farmer" and mean>=14.:put.call("straw_hat")
 
 # What is remembered of one of them, made the first time.
 func memory(z:Dictionary)->Dictionary:
@@ -231,6 +276,7 @@ func appear(key:String,i:int,kind:String,p:Vector2,home,at=null,job:="")->Dictio
 		"hp":1.7 if kind=="robbers" else 1.4,"think":dice.randf()*.3,"sees":false,"wary":0.,"heat":0.,"floor":-1,"low":false,"size":w.size,"stuck":0.,"side":1.,"words":"","speak":0.,"foe":null,"swing":-1.,"rest":0.,"tired":0.,"asked":false,"job":"","node":node,"fig":fig,"motion":Motion.new(fig),"gone":false,"hit":false,"arm":"pistol" if w.gun else w.arm}
 	z.aim=z.yaw
 	z.motion.clock=dice.randf()*9.
+	z.motion.manner(hash(w.name),w.get("old",false),w.look.get("woman",false))
 	list.append(z)
 	version+=1
 	pose(z)
@@ -763,7 +809,7 @@ func wound(z:Dictionary,harm:float,push_way:Vector2,_push:float)->String:
 	if z.hp<=0.:
 		fall(z)
 		return "dead"
-	z.motion.act("push",.35)
+	z.motion.struck(z.p-push_way,1.)
 	if z.hp<.5:
 		z.mood="flee"
 		z.stay=30.
@@ -810,6 +856,7 @@ func bitten(z:Dictionary):
 	z.hp-=dice.randf_range(.12,.3)
 	memory(z).hp=clampf(z.hp/1.4,.1,1.)
 	life.wild.spill(z.p,.6)
+	z.motion.struck(z.p+Vector2.RIGHT.rotated(dice.randf()*TAU),.8)
 	game.fx.play_sound("bite",.35*(1.-smoothstep(6.,40.,z.p.distance_to(life.here()))),.8)
 	if z.hp<=0.:fall(z,false)
 
@@ -843,6 +890,7 @@ func strike_him(z:Dictionary,id:String,k:=1.):
 	if soft<.72 and kind=="cut" and life.dice.randf()<.5:kind="bruise"
 	life.tear_at(place,.08)
 	life.body.hurt(place,kind,.3)
+	game.walker.motion.struck(z.p)
 	# Steel and ceramic stop what cloth does not.
 	if not ARM.has(id):soft*=life.kit.stopped(place)
 	life.body.health-=a[0]*k*soft*life.dice.randf_range(.7,1.2)

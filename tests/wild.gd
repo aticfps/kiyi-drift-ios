@@ -91,7 +91,8 @@ func places():
 			count[q.kind]+=1
 			if herds%9==0 and var_to_str(Wild.draw_up(c))!=var_to_str(q):same=false
 			for p in q.points:
-				if L.dist(p)<3. or not L.nearest_node(p).is_empty() and L.nearest_node(p).p.distance_to(p)<20.:fair=false
+				# Dogs and cats do live between the houses.
+				if L.dist(p)<3. or not q.kind in [Beasts.DOG,Beasts.CAT] and not L.nearest_node(p).is_empty() and L.nearest_node(p).p.distance_to(p)<20.:fair=false
 			if herds<40:moved+=Wild.route(q,3.1).distance_to(Wild.route(q,3.6))
 	print("Herds in 729 cells: ",herds," deer rabbit boar wolf partridge duck ",count," move in 12 h ",roundi(moved/39.)," m")
 	t.test(same and fair,"herds follow from the place and keep out of water and houses")

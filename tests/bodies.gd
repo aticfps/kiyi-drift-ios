@@ -1,0 +1,291 @@
+extends RefCounted
+# PART=bodies: the bodies of people, the dead and animals, what they wear and how they move.
+const L=preload("res://world/land.gd")
+const F=preload("res://life/figure.gd")
+const Motion=preload("res://life/motion.gd")
+const Husk=preload("res://life/husk.gd")
+const Items=preload("res://life/items.gd")
+const Loot=preload("res://life/loot.gd")
+const Fight=preload("res://life/fight.gd")
+const Beasts=preload("res://life/beasts.gd")
+const Pelts=preload("res://life/pelts.gd")
+const Person=preload("res://life/person.gd")
+var t
+var g
+var s
+
+func _init(to):
+	t=to
+
+func run(tree:SceneTree):
+	steps(tree)
+	manners(tree)
+	cloth(tree)
+	crowd()
+	pelts()
+	g=load("res://coast.tscn").instantiate()
+	tree.root.add_child(g)
+	await tree.process_frame
+	g.set_physics_process(false)
+	s=g.life
+	s.file=""
+	g.on_action("life")
+	people()
+	maker()
+	blows()
+	flock()
+	g.queue_free()
+	await tree.process_frame
+
+func body(tree:SceneTree,outfit:={},shape:=Callable())->Array:
+	var node=Node3D.new()
+	tree.root.add_child(node)
+	var f=F.new()
+	if shape.is_valid():shape.call(f)
+	f.build(node,outfit)
+	return [f,Motion.new(f),node]
+
+# How far a foot that is down moves over the ground, as a share of the speed.
+func slide(f,m,v:float)->Array:
+	m.speed=v
+	m.snap()
+	var step=m.long if m.long>0. else Motion.stride_length(v)
+	var dt=1./120.
+	var last=[null,null]
+	var sum=0.
+	var n=0
+	var air=0
+	var low=INF
+	for i in 300:
+		m.stride+=v*dt/step
+		m.tick(dt)
+		var least=INF
+		for side in 2:
+			var heel=f.place(F.FOOT_L+side,Vector3(-.1+.2*side,0.,.07))
+			var toe=f.place(F.FOOT_L+side,Vector3(-.1+.2*side,0.,-.13))
+			var a=heel if heel.y<toe.y else toe
+			var end=heel.y<toe.y
+			least=minf(least,a.y)
+			if a.y<.012 and last[side]!=null and last[side][1]==end:
+				sum+=absf((a.z-last[side][0])/dt-v)
+				n+=1
+			last[side]=[a.z,end] if a.y<.012 else null
+		low=minf(low,least)
+		if least>.02:air+=1
+	return [sum/maxi(n,1)/v,air/300.,low]
+
+func steps(tree):
+	var b=body(tree)
+	var worst=0.
+	var flown=0.
+	for v in [.8,1.1,1.45,1.95,2.4,2.8]:
+		var r=slide(b[0],b[1],v)
+		worst=maxf(worst,r[0])
+		flown=maxf(flown,r[1])
+	t.test(worst<.04 and flown==0.,"a walking foot stays where it was put (slides %.1f%%)"%(worst*100.))
+	worst=0.
+	var least=1.
+	for v in [3.8,4.6,5.25]:
+		var r=slide(b[0],b[1],v)
+		worst=maxf(worst,r[0])
+		least=minf(least,r[1])
+	t.test(worst<.06 and least>.08,"and a running one, with both off the ground between (%.1f%%, %.0f%%)"%[worst*100.,least*100.])
+	t.test(slide(b[0],b[1],.5)[0]<.25,"creeping along slides hardly either")
+	# From standing to walking and back: no joint jumps.
+	var m=b[1]
+	m.speed=0.
+	m.snap()
+	m.tick(0.)
+	var was=b[0].place(F.FOOT_L,Vector3(-.1,0.,0.))
+	var jump=0.
+	for i in 240:
+		m.speed=clampf(1.95*(1.-absf(i-120.)/90.),0.,1.95)
+		if m.speed<.12:m.speed=0.
+		m.stride+=m.speed/60./Motion.stride_length(maxf(.3,m.speed))
+		m.tick(1./60.)
+		var at=b[0].place(F.FOOT_L,Vector3(-.1,0.,0.))
+		jump=maxf(jump,at.distance_to(was))
+		was=at
+	t.test(jump<.13,"setting off and stopping go over smoothly (%.3f m a frame at most)"%jump)
+	b[2].free()
+
+func manners(tree):
+	var b=body(tree)
+	var m=b[1]
+	var head=func()->Vector3:return b[0].place(F.HEAD,Vector3(0.,1.6,0.))
+	m.snap()
+	m.tick(0.)
+	var up=head.call()
+	m.struck(Vector2(2.,0.),1.)
+	var most=0.
+	for i in 60:
+		m.tick(1./60.)
+		most=maxf(most,head.call().distance_to(up))
+	t.test(most>.04 and m.shock==0. and head.call().distance_to(up)<.03,"a blow throws him and he is upright again")
+	# Into the wind, back, and inward.
+	m.speed=0.
+	m.snap()
+	m.tick(1./60.)
+	for i in 20:
+		m.speed+=.15
+		m.tick(1./60.)
+	var on=m.push
+	for i in 60:m.tick(1./60.)
+	for i in 14:
+		m.speed-=.15
+		m.tick(1./60.)
+	t.test(on>.1 and m.push<-.1,"he leans into it gathering speed and back braking")
+	m.speed=4.
+	m.snap()
+	for i in 20:
+		b[2].rotation.y+=.05
+		m.tick(1./60.)
+	var one=m.bank
+	for i in 40:
+		b[2].rotation.y-=.05
+		m.tick(1./60.)
+	t.test(absf(one)>.05 and one*m.bank<0.,"and into a bend, to the side it goes")
+	m.speed=0.
+	m.snap()
+	var lifted=0.
+	for i in 60:
+		b[2].rotation.y+=.05
+		m.tick(1./60.)
+		lifted=maxf(lifted,absf(b[0].place(F.FOOT_L,Vector3(-.1,0.,0.)).y-b[0].place(F.FOOT_R,Vector3(.1,0.,0.)).y))
+	t.test(lifted>.03,"turning on the spot he takes small steps (%.2f m)"%lifted)
+	m.rung=.15
+	for i in 60:m.tick(1./60.)
+	var hand=b[0].place(F.FOOT_L,Vector3(-.1,0.,0.)).y
+	m.rung=.45
+	for i in 60:m.tick(1./60.)
+	t.test(m.weight.ladder>.95 and absf(b[0].place(F.FOOT_L,Vector3(-.1,0.,0.)).y-hand)>.1,"up a ladder one foot goes after the other")
+	m.rung=-1.
+	m.manner(5,true)
+	var old=[m.stoop_of,m.shuffle]
+	m.manner(5)
+	t.test(old[0]>.5 and old[1]>.3 and m.stoop_of<.4 and m.shuffle==0.,"the old go bent and with short steps")
+	b[2].free()
+
+func cloth(tree):
+	var odd=[]
+	var cuts={}
+	for id in Items.DEF:
+		var d=Items.DEF[id]
+		if not d.has("slot") or d.slot=="back":continue
+		cuts[d.cut]=true
+		for woman in [false,true]:
+			var b=body(tree,Items.outfit({d.slot:Items.make(id)}),func(f):f.woman=woman)
+			var box=b[0].node.mesh.get_aabb()
+			if box.size.y<1.6 or box.size.y>2.15 or box.position.y<-.03 or box.size.x>1.2:odd.append(id)
+			b[2].free()
+	t.test(odd.is_empty() and cuts.size()>=26,"every garment fits a man and a woman (%d cuts) %s"%[cuts.size(),odd])
+	var found={}
+	for table in [Loot.CLOTHES,Loot.COATS,Loot.WORKWEAR,Loot.HOME,Loot.KITCHEN,Loot.WARD]:
+		for id in table:
+			found[id]=true
+			if not Items.DEF.has(id):odd.append(id)
+	for id in ["hoodie","blazer","long_coat","skirt","track","hivis","lab_coat","apron","hard_hat","flat_cap","kerchief"]:
+		if not found.has(id):odd.append("nowhere "+id)
+		var d=Items.DEF[id]
+		if d.slot!="hat" and not Fight.COVER.has(d.cut):odd.append("cover "+id)
+	t.test(odd.is_empty(),"the new clothes are found and protect %s"%[odd])
+	var r=RandomNumberGenerator.new()
+	r.seed=4
+	var woven=0
+	for i in 80:
+		for item in Loot.draw(r,Loot.CLOTHES,3,8.):
+			if item.has("weave"):woven+=1
+	t.test(woven>8,"some shirts and sweaters have a pattern (%d)"%woven)
+	t.test(Items.outfit({"legs":Items.make("jeans")}).legs.weave==6 and Items.outfit({"top":Items.make("shirt",1,{"weave":2})}).top.weave==2,"and wear it")
+
+func crowd():
+	var odd=[]
+	for i in Husk.LOOKS.size():
+		var look=Husk.LOOKS[i]
+		for k in look:
+			if look[k] is Array and k!="lacks" and look[k].size()>3:odd.append([i,k])
+		for id in look.get("has",{}):if not Items.DEF.has(id):odd.append([i,id])
+	t.test(Husk.LOOKS.size()>=19 and odd.is_empty(),"%d kinds of the dead, with what they carry %s"%[Husk.LOOKS.size(),odd])
+	var seen={}
+	for where in Husk.CROWD:
+		for who in 400:
+			var n=Husk.pick(where,who)
+			if n<0 or n>=Husk.LOOKS.size():odd.append(where)
+			seen[n]=true
+	t.test(odd.is_empty() and seen.size()==Husk.LOOKS.size(),"every one of them is met somewhere (%d)"%seen.size())
+	var n=0
+	for who in 200:if Husk.pick("army",who)==10:n+=1
+	t.test(n>90,"soldiers about a base (%d of 200)"%n)
+
+func pelts():
+	var odd=[]
+	for kind in Beasts.WHAT.size():
+		for male in [false,true]:
+			var box=Beasts.body(kind,male).mesh.get_aabb()
+			if box.position.y<-.03 or box.position.y>.06:odd.append([Beasts.WHAT[kind],snappedf(box.position.y,.001)])
+	t.test(odd.is_empty(),"animals stand on the ground %s"%[odd])
+
+func people():
+	var styles={}
+	var women=0
+	var old=0
+	var wear={}
+	var weaves={}
+	for i in 160:
+		var w=s.folk.who("bodies",i,"loner")
+		styles[w.look.style]=true
+		if w.look.woman:
+			women+=1
+			if w.look.style==5:styles.bad=true
+		if w.old:old+=1
+		var worn=s.folk.dressed(w)
+		for slot in worn:
+			wear[worn[slot].id]=true
+			if worn[slot].has("weave"):weaves[worn[slot].weave]=true
+	t.test(styles.size()>=6 and not styles.has("bad") and women>45 and women<115 and old>8,"men and women, young and old, six kinds of hair (%d women, %d old)"%[women,old])
+	t.test(wear.size()>=14 and weaves.size()>=2,"no two dressed the same (%d garments)"%wear.size())
+	var w=s.folk.who("bodies",7,"loner")
+	var a=s.folk.dressed(w)
+	var b=s.folk.dressed(w)
+	t.test(str(a)==str(b),"and each always dresses alike")
+
+func maker():
+	var p=s.person
+	p.look=Person.plain_look()
+	p.unpack({"look":{"skin":1,"hair":0,"long":true,"beard":0,"top":0}})
+	t.test(p.look.style==1 and not p.look.woman,"an old save keeps its long hair")
+	p.look.woman=true
+	p.look.style=3
+	var f=F.new()
+	Person.colour(f,p.look)
+	t.test(f.woman and f.style==3,"the figure is as it was made")
+	p.look=Person.plain_look()
+	# On that page nothing may stand between him and the camera.
+	var hidden=0
+	var c=g.scene.chunks.values().filter(func(c):return c.shrubs.size()>3)
+	for i in mini(12,c.size()):
+		var b=c[i].shrubs[0]
+		var q=g.open_view(Vector2(b.x,b.y))
+		for o in c[i].shrubs:
+			var d=Vector2(o.x,o.y)-q
+			if absf(d.x)<o.z*.5+.3 and d.y>0. and d.y<2.5:hidden+=1
+	t.test(c.size()>0 and hidden==0,"nothing hides him on the page of his looks (%d thickets)"%mini(12,c.size()))
+
+func blows():
+	g.walker.motion.shock=0.
+	s.body.health=1.
+	var z=s.undead.rise(s.here()+Vector2(.8,0.),0,3)
+	for i in 30:
+		s.fight.bitten(z)
+		if g.walker.motion.shock>0.:break
+	t.test(g.walker.motion.shock>0.,"teeth make him flinch")
+	s.undead.list.clear()
+
+func flock():
+	var stock=s.stock
+	var odd=[]
+	for kind in [stock.GOAT,stock.COW]:
+		var way=stock.WAY[kind]
+		if not way.has("milk") or way.milk<=0. or way.udder<=0:odd.append(kind)
+	t.test(odd.is_empty() and stock.WAY[stock.COW].milk>stock.WAY[stock.GOAT].milk,"goats and cows give milk, a cow more")
+	t.test(Beasts.tame(stock.COW) and not Beasts.tame(Beasts.WOLF),"a cow is tame, a wolf is not")

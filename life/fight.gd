@@ -48,7 +48,7 @@ const GUN:={
 const FIT:={"scope":["rifle","carbine"],"silencer":["rifle","pistol","carbine","smg"],"choke":["shotgun"],"gunlamp":["rifle","carbine","smg","shotgun","sawn","pistol","revolver"],"strap":["rifle","carbine","shotgun"]}
 const EMPTY:={"rounds":"Tabanca mermin yok","shells":"Av fişeğin yok","cartridges":"Tüfek mermin yok","mil_rounds":"Piyade mermin yok"}
 # How much of a bite each cut of clothing stops, and where it covers.
-const COVER:={"jacket":.42,"parka":.55,"rain":.2,"vest":.36,"sweater":.18,"shirt":.07,"tee":.03,"jeans":.24,"cargo":.24,"thermal":.12,"shorts":.03,"boots":.16,"rubber":.12,"sneakers":.03}
+const COVER:={"blazer":.26,"coat":.48,"lab":.1,"hivis":.06,"apron":.08,"hoodie":.16,"skirt":.05,"track":.14,"jacket":.42,"parka":.55,"rain":.2,"vest":.36,"sweater":.18,"shirt":.07,"tee":.03,"jeans":.24,"cargo":.24,"thermal":.12,"shorts":.03,"boots":.16,"rubber":.12,"sneakers":.03}
 const WORN:={"arm_l":["top","coat","hands"],"arm_r":["top","coat","hands"],"chest":["top","coat"],"head":["hat","face","neck"],"leg_l":["legs","feet"],"leg_r":["legs","feet"]}
 const PUSH_REACH:=1.35
 
@@ -484,6 +484,7 @@ func bitten(z:Dictionary):
 	var kind="scratch" if r<.45 else ("cut" if r<.75 else "bite")
 	life.tear_at(place,.14)
 	body.hurt(place,kind,.9 if kind=="bite" else .55)
+	game.walker.motion.struck(z.p)
 	body.health-=(.015 if kind=="scratch" else .035)*many
 	life.wild.spill(life.here(),.7)
 	game.fx.play_sound("bite",.5,.7)

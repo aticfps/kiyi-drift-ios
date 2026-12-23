@@ -106,7 +106,7 @@ func corpse(off:Vector2,kind:=0)->Dictionary:
 
 func tables():
 	var bear=Beasts.WHAT[Beasts.BEAR]
-	t.test(Beasts.WHAT.size()==9 and bear.kg>Beasts.WHAT[Beasts.BOAR].kg and bear.hp>Beasts.WHAT[Beasts.BOAR].hp,"there is a bear, the biggest of them")
+	t.test(Beasts.WHAT.size()==14 and bear.kg>Beasts.WHAT[Beasts.BOAR].kg and bear.hp>Beasts.WHAT[Beasts.BOAR].hp,"there is a bear, the biggest of them")
 	t.test(Beasts.tame(Beasts.HEN) and Beasts.tame(Beasts.SHEEP) and not Beasts.tame(Beasts.BEAR),"a bear is nobody's livestock")
 	var short=[]
 	for kind in Beasts.WHAT.size():

@@ -334,7 +334,9 @@ func game_of(kind:int)->Dictionary:
 	if p==Vector2.INF:return {}
 	serial+=1
 	var b=life.wild.beast(kind,p,serial*7919)
-	return life.wild.lay(kind,b.male,p,b.yaw,b.size)
+	var c=life.wild.lay(kind,b.male,p,b.yaw,b.size)
+	c.tone=b.tone
+	return c
 
 func zombies(kind:int,n:int)->int:
 	var u=life.undead

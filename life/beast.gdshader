@@ -23,6 +23,10 @@ uniform float graze=1.7;
 uniform float warm=0.;
 // To each side, at a walk, a trot and a run.
 uniform vec3 reach=vec3(.35,.5,.8);
+// Where the ears turn (height, along), how far the tail swings, how the back bends at a run.
+uniform vec2 ears=vec2(1.6,-.8);
+uniform float wag=.1;
+uniform float supple=.04;
 varying float eye;
 varying float gore;
 varying vec3 rest;
@@ -34,6 +38,8 @@ void vertex(){
 	int part=int(UV.x+.5);
 	float low=step(.5,UV.y)*step(UV.y,1.5);
 	eye=step(1.5,UV.y);
+	// Its own small movements: none of them is there when it is dead, and each has its own time.
+	float self_=fract(MODEL_MATRIX[3].x*.37+MODEL_MATRIX[3].z*.23)*40.;
 	gore=COLOR.a;
 	rest=VERTEX;
 	vec4 k=INSTANCE_CUSTOM;
@@ -45,10 +51,30 @@ void vertex(){
 	float limp=max(-k.w,0.);
 	vec3 v=VERTEX;
 	vec3 n=NORMAL;
+	float still=(1.-smoothstep(0.,.4,k.y))*(1.-limp);
+	if(part==9){
+		// An ear turns by itself now and then, and lies back at a run.
+		float beat=TIME*.9+self_+sign(v.x)*1.7;
+		float flick=smoothstep(.93,1.,sin(beat))*sin(TIME*26.)*.5*still-run*.55;
+		mat2 e=turn(flick);
+		vec2 at_=vec2(ears.x,ears.y);
+		v.yz=e*(v.yz-at_)+at_;
+		n.yz=e*n.yz;
+		part=1;
+	}
+	if(part==0)v.x*=1.+.02*sin(TIME*1.9+self_)*still;
 	if(part==1){
+		// Looking about while it stands with its head up; working at the grass when it is down.
+		float side=still*smoothstep(.45,.75,k.z)*.55*sin(TIME*.8+self_)+still*step(-.3,k.z)*.12*sin(TIME*.5+self_);
+		mat2 y=turn(side);
+		v.xz=y*(v.xz-vec2(0.,along.z))+vec2(0.,along.z);
+		n.xz=y*n.xz;
 		vec2 c=vec2(high.z,along.z);
 		float a=k.z<0.?-k.z*graze:-k.z*.22;
 		a+=run*.35+limp*.5;
+		a+=smoothstep(-.55,-.85,k.z)*still*(.05*sin(TIME*6.5+self_)+.07*sin(TIME*1.1+self_));
+		// The head goes with the step.
+		a+=.05*sin(12.5664*k.x)*smoothstep(0.,.3,k.y)*(1.-run)*(1.-limp);
 		mat2 m=turn(-a);
 		v.yz=m*(v.yz-c)+c;
 		n.yz=m*n.yz;
@@ -88,9 +114,15 @@ void vertex(){
 		n.xy=m*n.xy;
 	}else if(part==8){
 		vec2 c=vec2(high.z,along.y+.2);
-		mat2 m=turn(run*.6+.12*sin(6.28318*k.x));
+		mat2 m=turn(run*.6+.12*sin(6.28318*k.x)*(1.-limp));
 		v.yz=m*(v.yz-c)+c;
+		// From side to side against the flies.
+		float far=clamp((v.z-c.y)*1.5+(c.x-v.y)*.8,0.,1.);
+		v.x+=far*wag*high.x*(sin(TIME*3.1+self_)*smoothstep(-.2,.7,sin(TIME*.37+self_))*still+.35*sin(6.28318*k.x)*(1.-limp)*smoothstep(0.,.3,k.y));
 	}
+	// The back arches and stretches with every leap.
+	float along_=(v.z-(along.x+along.y)*.5)/max(.05,along.y-along.x);
+	v.y+=run*(1.-lying)*(1.-limp)*supple*high.x*(.5-along_*along_)*cos(6.28318*(k.x+.2));
 	// A gallop rocks the whole body.
 	float rock=run*(1.-lying)*(1.-limp);
 	mat2 sway=turn(.13*rock*sin(6.28318*(k.x+.2)));

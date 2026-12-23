@@ -80,6 +80,8 @@ var courts=[]
 # Trees that can come down: [point, first vertex and count in the shadow batch, height,
 # random state before it was built, kind, chill]. world/windfall.gd builds the same one again.
 var trees=[]
+# Bushes, for whoever wants a free view: where, how large.
+var shrubs:=PackedVector3Array()
 # Trunks lying in the woods: [end, direction, length].
 var logs=[]
 # Boulders: [point, size]. For who breaks stones off them.
@@ -138,7 +140,7 @@ func build(k:Vector2i)->Dictionary:
 		for o in spec.get("low",[]):tops[o[0]]=o[1]
 		if spec.kind=="house" and spec.plan!="stop" and not spec.has("build"):places.append([spec.get("label","") if spec.get("label","")!="" else spec.plan,spec.p,spec.solids])
 	var finds=Forage.list(self)
-	return {"key":key,"print":print_of(finds),"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees,"places":places,"rocks":rocks,"tops":tops,"levels":levels,"finds":finds,"stems":stems,"meadow":meadow,"swards":Meadow.split(meadow,origin,SIZE),"parts":shadow.parts.map(func(o):return Breakage.pack(shadow,o))}
+	return {"key":key,"print":print_of(finds),"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees,"shrubs":shrubs,"places":places,"rocks":rocks,"tops":tops,"levels":levels,"finds":finds,"stems":stems,"meadow":meadow,"swards":Meadow.split(meadow,origin,SIZE),"parts":shadow.parts.map(func(o):return Breakage.pack(shadow,o))}
 
 # What a newer version of the generator put where he has built goes again.
 func make_way():
@@ -854,6 +856,7 @@ func ledge(p:Vector2,s:PackedFloat32Array,chill:float):
 		stone(q,rng.randf_range(1.5,2.7),rng.randf_range(.75,1.25),sort,chill,-.35)
 
 func shrub(p:Vector2,size:float,sort:int,chill:float):
+	shrubs.append(Vector3(p.x,p.y,size))
 	shadow.chill=chill
 	Flora.bush(shadow,dice(p),p,size,sort)
 

@@ -117,7 +117,7 @@ world  PASS villages by the line have a halt
 world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 11, "seat": 8, "rolling": 7 })
 world  PASS every car of a train can be searched (7)
 world  PASS and is solid
-world  PASS no piece of railway takes long to build (303 ms)
+world  PASS no piece of railway takes long to build (459 ms)
 world  PASS there is something to find in: engine
 world  PASS there is something to find in: coach
 world  PASS there is something to find in: wagon
@@ -522,7 +522,7 @@ life   PASS bread goes stale, then bad
 life   PASS a house always holds the same things
 life   PASS about half the houses are locked, most hold a little
 life   PASS whatever a person does, the lowest part is on the ground
-life   PASS feet do not skate (0.11 m in a step)
+life   PASS feet do not skate (0.01 m in a step)
 life   PASS every life begins deep in the woods
 life   PASS finds follow from the seed and lie on dry ground
 life   PASS sticks, dry grass, stones and flint are near
@@ -888,9 +888,9 @@ undead PASS farther off they are softer and duller: ["0.351/10794", "0.211/7321"
 undead PASS they are heard on the side they are on: [0.7, -0.7, 0.0, 0.12]
 undead PASS never the same recording twice running (calm)
 undead PASS never the same recording twice running (hunt)
-undead PASS in 100 s one that wanders is heard 7 times, one that hunts 19 times
+undead PASS in 100 s one that wanders is heard 9 times, one that hunts 18 times
 undead PASS a blow makes it cry out, its last cry cuts that short: pain, end
-undead PASS forty that wander: 38 sounds in 30 s, at most 4 at once
+undead PASS forty that wander: 35 sounds in 30 s, at most 4 at once
 undead PASS the nearest are heard walking
 undead PASS a horde far off rumbles on its own side
 farm   PASS skills climb in ten steps
@@ -1141,7 +1141,7 @@ craft  PASS patched with thread and cloth: 0.18
 craft  PASS shoes wear out first: 0.07 in a hundred hours
 craft  PASS iron can be whetted, stone cannot
 craft  PASS each time a little less comes back: 515, then 778 of 900
-craft  PASS 65 of 167 clothes found have holes
+craft  PASS 76 of 180 clothes found have holes
 craft  PASS a candle in the hand
 craft  PASS blown out it is kept
 craft  PASS a lamp burns out and can be filled again
@@ -1198,7 +1198,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 5956 ms
+map    PASS a sheet of coast is drawn the same twice, 5846 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1216,7 +1216,7 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 80 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 45 squares
+map    PASS a new survivor knows nothing but the place he woke at: 47 squares
 map    PASS a special place is marked when he comes to it, and stays in the save
 map    PASS far from a tower, less at night: 260, 62, 28 m
 map    PASS the survivor's map opens on foot
@@ -1242,7 +1242,7 @@ person PASS unknown words are left out
 person PASS hunger 759 881 1032 kcal, tiredness 0.52 0.64 0.79
 person PASS in a hard world thirst comes sooner
 person PASS used to the cold, or feeling it
-person PASS cupboards hold 58, 101, 142 things
+person PASS cupboards hold 53, 95, 135 things
 person PASS the page shows the person in the place of the car
 person PASS and first a world of its own, by lot
 person PASS its fields lie side by side on the screen
@@ -1323,7 +1323,7 @@ folk   PASS struck, he drops it
 folk   PASS a caller comes: needy
 folk   PASS a caller comes: trader
 folk   PASS a caller comes: robbers
-folk   PASS one of the dead and one of the living meet: -0.52 0.66
+folk   PASS one of the dead and one of the living meet: -0.72 0.61
 folk   PASS what he was told is on the map, their fire is not
 folk   PASS their fire is not his
 folk   PASS what passed between them is kept
@@ -1537,7 +1537,7 @@ arsenal PASS guns and body are kept in the save
 living PASS there is a bear, the biggest of them
 living PASS a bear is nobody's livestock
 living PASS every kind knows the dead: []
-living PASS bears are rare: 73 of 2916
+living PASS bears are rare: 73 of 3370
 living PASS deer run from one of the dead
 living PASS and get well away from it
 living PASS then they calm down: [["calm", 36, 2.3], ["calm", 41, 3.8], ["calm", 39, 0.7]]
@@ -1603,9 +1603,9 @@ creative PASS kept in a file of its own, the survivor still waits: Yaz 1. gün
 creative PASS he knows everything and has tools
 creative PASS the button opens the panel and the world waits
 creative PASS and closes it
-creative PASS everything there is lies in it: 303 kinds, 333 cells
+creative PASS everything there is lies in it: 314 kinds, 344 cells
 creative PASS sorted on shelves, none of them empty
-creative PASS two of each go into the bag, all fresh: 865 kg
+creative PASS two of each go into the bag, all fresh: 877 kg
 creative PASS and weigh nothing on him
 creative PASS they can be saved
 creative PASS the shelf of arms
@@ -1616,7 +1616,7 @@ creative PASS down to the last one
 creative PASS coupe comes ready to drive
 creative PASS pickup comes ready to drive
 creative PASS van comes ready to drive
-creative PASS or with parts missing: Akü yok
+creative PASS or with parts missing: Akü marşa yetmez
 creative PASS the one beside him
 creative PASS is mended and filled
 creative PASS he gets in
@@ -1636,9 +1636,14 @@ creative PASS Yaban ördeği stands before him
 creative PASS Koyun stands before him
 creative PASS Tavuk stands before him
 creative PASS Ayı stands before him
+creative PASS Tilki stands before him
+creative PASS Başıboş köpek stands before him
+creative PASS Kedi stands before him
+creative PASS Keçi stands before him
+creative PASS İnek stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 3 after him
+creative PASS until he shows himself: 2 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
@@ -1666,35 +1671,35 @@ creative PASS a crate falls
 creative PASS grass burns
 creative PASS field: KARABEL BOZKIRI, 0 m, found in 0 ms
 creative PASS camp: GÖKÇAY ORMANI, 2403 m, found in 0 ms
-creative PASS village: AYISU, 790 m, found in 1 ms
+creative PASS village: AYISU, 790 m, found in 0 ms
 creative PASS town: YEŞİLTEPE, 2025 m, found in 1 ms
-creative PASS big: ÇAMÖREN, 4628 m, found in 203 ms
+creative PASS big: ÇAMÖREN, 4628 m, found in 258 ms
 creative PASS city: YILDIZŞEHİR, 6605 m, found in 3 ms
 creative PASS road: KARABEL ORMANI, 324 m, found in 0 ms
 creative PASS bridge: AYISU SAHİLİ, 420 m, found in 0 ms
 creative PASS river: KARABEL OVASI, 225 m, found in 0 ms
-creative PASS lake: AYISU OVASI, 405 m, found in 1 ms
-creative PASS kıyı: KARABEL SAHİLİ, 280 m, found in 3 ms
+creative PASS lake: AYISU OVASI, 405 m, found in 0 ms
+creative PASS kıyı: KARABEL SAHİLİ, 280 m, found in 5 ms
 creative PASS orman: KARABEL ORMANI, 210 m, found in 1 ms
-creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 9 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 109 ms
-creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 10 ms
+creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 26 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 125 ms
+creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 11 ms
 creative PASS bozkır: KARABEL BOZKIRI, 210 m, found in 1 ms
-creative PASS ova: KARABEL OVASI, 210 m, found in 0 ms
-creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 20924 ms
+creative PASS ova: KARABEL OVASI, 210 m, found in 1 ms
+creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 41999 ms
 creative PASS port: YILDIZŞEHİR BOZKIRI, 4750 m, found in 0 ms
 creative PASS base: CEVİZYAKA BOZKIRI, 13225 m, found in 0 ms
 creative PASS bunker: GÖLYAYLA OVASI, 1593 m, found in 0 ms
 creative PASS vault: AYISU OVASI, 1015 m, found in 0 ms
 creative PASS mill: KARABEL OVASI, 566 m, found in 0 ms
 creative PASS tower: KARABEL OVASI, 415 m, found in 0 ms
-creative PASS pier: GÖLYAYLA SAHİLİ, 1184 m, found in 0 ms
-creative PASS haven: ÇAMÖREN OVASI, 4584 m, found in 438 ms
-creative PASS isle: GÖKYAYLA SAHİLİ, 12303 m, found in 3767 ms
+creative PASS pier: GÖLYAYLA SAHİLİ, 1184 m, found in 1 ms
+creative PASS haven: ÇAMÖREN OVASI, 4584 m, found in 719 ms
+creative PASS isle: GÖKYAYLA SAHİLİ, 12303 m, found in 5455 ms
 creative PASS post: KONTROL NOKTASI, 9106 m, found in 0 ms
-creative PASS lookout: GÖZETLEME KULESİ, 11251 m, found in 1585 ms
+creative PASS lookout: GÖZETLEME KULESİ, 11251 m, found in 3528 ms
 creative PASS stadium: YILDIZŞEHİR, 5879 m, found in 0 ms
-creative PASS zoo: YILDIZŞEHİR, 7403 m, found in 0 ms
+creative PASS zoo: YILDIZŞEHİR, 7403 m, found in 1 ms
 creative PASS fair: GÖLKENT, 19220 m, found in 0 ms
 creative PASS a pin on the map can be gone to
 creative PASS and he is there
@@ -1996,7 +2001,7 @@ tools  PASS work empties and wears it
 tools  PASS the bag offers to fill it
 tools  PASS from the canister, litre for litre
 tools  PASS a searched wreck can be cut up
-tools  PASS once, for 8 pieces of iron
+tools  PASS once, for 6 pieces of iron
 tools  PASS and not twice
 tools  PASS a lock is cut without a scratch
 tools  PASS a good axe needs nothing
@@ -2185,10 +2190,37 @@ skies  PASS the car gets dents, not a wreck: 4, 0.09
 skies  PASS the beginning of a heat wave is told once
 skies  PASS the radio names what is coming
 skies  PASS hail is heard on the ground and on the roof of a car
-skies  PASS it is called by its name: 21°   Şiddetli fırtına
-skies  PASS it is called by its name: 22°   Dolu fırtınası
-skies  PASS it is called by its name: 27°   Kuru fırtına
-skies  PASS it is called by its name: 21°   Sağanak
+skies  PASS it is called by its name: 22°   Şiddetli fırtına
+skies  PASS it is called by its name: 23°   Dolu fırtınası
+skies  PASS it is called by its name: 28°   Kuru fırtına
+skies  PASS it is called by its name: 22°   Sağanak
 skies  PASS each storm has its own look: [[176, 0, true], [72, 230, true], [17, 0, true], [223, 0, true]]
 skies  PASS every sky can be had in the creative mode: []
 skies  PASS and the calendar comes back
+bodies PASS a walking foot stays where it was put (slides 1.2%)
+bodies PASS and a running one, with both off the ground between (1.8%, 16%)
+bodies PASS creeping along slides hardly either
+bodies PASS setting off and stopping go over smoothly (0.079 m a frame at most)
+bodies PASS a blow throws him and he is upright again
+bodies PASS he leans into it gathering speed and back braking
+bodies PASS and into a bend, to the side it goes
+bodies PASS turning on the spot he takes small steps (0.05 m)
+bodies PASS up a ladder one foot goes after the other
+bodies PASS the old go bent and with short steps
+bodies PASS every garment fits a man and a woman (36 cuts) []
+bodies PASS the new clothes are found and protect []
+bodies PASS some shirts and sweaters have a pattern (23)
+bodies PASS and wear it
+bodies PASS 19 kinds of the dead, with what they carry []
+bodies PASS every one of them is met somewhere (19)
+bodies PASS soldiers about a base (139 of 200)
+bodies PASS animals stand on the ground []
+bodies PASS men and women, young and old, six kinds of hair (74 women, 23 old)
+bodies PASS no two dressed the same (19 garments)
+bodies PASS and each always dresses alike
+bodies PASS an old save keeps its long hair
+bodies PASS the figure is as it was made
+bodies PASS nothing hides him on the page of his looks (9 thickets)
+bodies PASS teeth make him flinch
+bodies PASS goats and cows give milk, a cow more
+bodies PASS a cow is tame, a wolf is not

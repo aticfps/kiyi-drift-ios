@@ -24,12 +24,15 @@ uniform float beard=.5;
 uniform vec4 marks[6];
 varying vec3 rest;
 varying vec3 facing;
+varying flat float weave;
+#include "res://life/cloth.gdshaderinc"
 
 vec3 bend(int b,vec4 v){
 	return vec3(dot(bones[b*3],v),dot(bones[b*3+1],v),dot(bones[b*3+2],v));
 }
 void vertex(){
 	rest=VERTEX;
+	weave=UV2.y;
 	int a=int(UV.x+.5);
 	int b=int(UV.y+.5);
 	vec4 p=vec4(VERTEX,1.);
@@ -54,7 +57,7 @@ void fragment(){
 	float cloth=step(.7,kind);
 	if(kind<.5){
 		float line=mix(1.742,1.618,smoothstep(-.075,.05,rest.z));
-		float grown=smoothstep(line-.004,line+.004,rest.y);
+		float grown=smoothstep(line-.004,line+.004,rest.y)*step(weave,8.5);
 		float chin=(1.-smoothstep(1.645,1.66,rest.y))*smoothstep(.03,-.02,rest.z);
 		float across=abs(rest.x);
 		c=mix(c,hair,chin*beard*.8);
@@ -72,6 +75,7 @@ void fragment(){
 		c*=mix(1.,.7,soak*grown);
 	}
 	if(cloth>.5){
+		c=woven(c,int(weave+.5),rest);
 		// Folds, a little wear, and darker when wet.
 		float fold=sin(rest.y*27.+3.4*sin(rest.x*9.+rest.y*5.)+rest.z*11.)*sin(rest.x*21.-rest.z*17.+rest.y*7.);
 		c*=1.+.055*fold*step(.9,kind);

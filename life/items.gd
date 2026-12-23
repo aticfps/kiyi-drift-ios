@@ -20,8 +20,19 @@ const DEF:={
 	"parka":{"name":"Kaban","kg":2.1,"slot":"coat","cut":"parka","col":"4d5b3a","clo":1.15,"wind":.9,"rain":.55},
 	"raincoat":{"name":"Yağmurluk","kg":.6,"slot":"coat","cut":"rain","col":"d9b52c","clo":.26,"wind":.9,"rain":.95},
 	"vest":{"name":"Yelek","kg":.5,"slot":"coat","cut":"vest","col":"7a4a2e","clo":.34,"wind":.4,"rain":.2},
+	"hoodie":{"name":"Kapüşonlu","kg":.6,"slot":"top","cut":"hoodie","col":"56606a","clo":.38,"wind":.1},
+	"blazer":{"name":"Ceket","kg":.9,"slot":"coat","cut":"blazer","col":"3d434d","clo":.36,"wind":.35,"rain":.12},
+	"long_coat":{"name":"Palto","kg":2.2,"slot":"coat","cut":"coat","col":"5a4c40","clo":.92,"wind":.8,"rain":.35},
+	"hivis":{"name":"İkaz yeleği","kg":.2,"slot":"coat","cut":"hivis","col":"d9822b","clo":.06,"rain":.1},
+	"lab_coat":{"name":"Doktor önlüğü","kg":.4,"slot":"coat","cut":"lab","col":"e6e3da","clo":.14},
+	"apron":{"name":"Mutfak önlüğü","kg":.3,"slot":"coat","cut":"apron","col":"d8d2c4","clo":.05},
+	"skirt":{"name":"Etek","kg":.4,"slot":"legs","cut":"skirt","col":"6b4a52","clo":.2},
+	"track":{"name":"Eşofman altı","kg":.4,"slot":"legs","cut":"track","col":"2f3a4a","clo":.2,"weave":7},
+	"hard_hat":{"name":"Baret","kg":.4,"slot":"hat","cut":"hard","col":"e0b03a","clo":.03,"rain":.4,"guard":.5},
+	"flat_cap":{"name":"Kasket","kg":.15,"slot":"hat","cut":"flat","col":"5d564c","clo":.06,"rain":.15,"shade":.3},
+	"kerchief":{"name":"Yazma","kg":.05,"slot":"hat","cut":"kerchief","col":"9c4a4a","clo":.06,"shade":.4},
 	"shorts":{"name":"Şort","kg":.25,"slot":"legs","cut":"shorts","col":"7a6a4a","clo":.08},
-	"jeans":{"name":"Kot pantolon","kg":.6,"slot":"legs","cut":"jeans","col":"4a6484","clo":.22},
+	"jeans":{"name":"Kot pantolon","kg":.6,"slot":"legs","cut":"jeans","col":"4a6484","clo":.22,"weave":6},
 	"cargo":{"name":"Kargo pantolon","kg":.6,"slot":"legs","cut":"cargo","col":"5a5340","clo":.27},
 	"thermal":{"name":"Kışlık pantolon","kg":.9,"slot":"legs","cut":"thermal","col":"3a3f46","clo":.5,"wind":.5,"rain":.3},
 	"sneakers":{"name":"Spor ayakkabı","kg":.6,"slot":"feet","cut":"sneakers","col":"8d9599","clo":.04},
@@ -294,8 +305,8 @@ const DEF:={
 	"nvg":{"name":"Gece görüş gözlüğü","kg":.6,"slot":"face","cut":"nvg","col":"3a4238","clo":0.},
 	"heatgog":{"name":"Termal gözlük","kg":.9,"slot":"face","cut":"heat","col":"33383c","clo":0.},
 	"plate_vest":{"name":"Balistik yelek","kg":7.8,"slot":"coat","cut":"plate","col":"545c40","clo":.24,"wind":.35,"rain":.1,"guard":.72,"plate":.68,"camo":1},
-	"camo_top":{"name":"Kamuflaj gömlek","kg":.5,"slot":"top","cut":"shirt","col":"5d6644","clo":.3,"wind":.2,"guard":.12,"camo":1},
-	"camo_legs":{"name":"Kamuflaj pantolon","kg":.8,"slot":"legs","cut":"cargo","col":"565f3f","clo":.33,"wind":.3,"guard":.28,"camo":1},
+	"camo_top":{"name":"Kamuflaj gömlek","kg":.5,"slot":"top","weave":3,"cut":"shirt","col":"5d6644","clo":.3,"wind":.2,"guard":.12,"camo":1},
+	"camo_legs":{"name":"Kamuflaj pantolon","kg":.8,"slot":"legs","weave":3,"cut":"cargo","col":"565f3f","clo":.33,"wind":.3,"guard":.28,"camo":1},
 	"combat_boots":{"name":"Askerî bot","kg":1.6,"slot":"feet","cut":"boots","col":"2b2723","clo":.15,"rain":.85,"guard":.34},
 	"army_pack":{"name":"Askerî sırt çantası","kg":2.6,"slot":"back","cut":"pack","col":"4e573a","room":28.},
 	"filter":{"name":"Maske filtresi","kg":.25},
@@ -450,5 +461,5 @@ static func outfit(worn:Dictionary)->Dictionary:
 	var out={}
 	for slot in worn:
 		var d=DEF[worn[slot].id]
-		out[slot]={"cut":d.cut,"col":Color(worn[slot].get("tint",d.col))}
+		out[slot]={"cut":d.cut,"col":Color(worn[slot].get("tint",d.col)),"weave":worn[slot].get("weave",d.get("weave",0))}
 	return out

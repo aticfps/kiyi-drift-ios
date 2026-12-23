@@ -15,6 +15,8 @@ uniform sampler2D film:filter_nearest,repeat_disable;
 uniform float snow_on=0.;
 varying vec3 rest;
 varying vec3 facing;
+varying flat float weave;
+#include "res://life/cloth.gdshaderinc"
 varying flat float who;
 varying flat float gore;
 
@@ -28,6 +30,7 @@ float noise(vec3 p){
 }
 void vertex(){
 	rest=VERTEX;
+	weave=UV2.y;
 	int ra=int(INSTANCE_CUSTOM.x+.5);
 	int rb=int(INSTANCE_CUSTOM.y+.5);
 	float k=INSTANCE_CUSTOM.z;
@@ -75,7 +78,7 @@ void fragment(){
 	if(kind<.3)c=hair*(.8+.35*rag);
 	else if(kind<.5){
 		float line=mix(1.742,1.618,smoothstep(-.075,.05,rest.z));
-		float grown=smoothstep(line-.004,line+.004,rest.y)*step(.24*r3,noise(rest*30.+who));
+		float grown=smoothstep(line-.004,line+.004,rest.y)*step(.24*r3,noise(rest*30.+who))*step(weave,8.5);
 		float across=abs(rest.x);
 		if(rest.z<-.045){
 			// Sunken eyes without a colour, and a torn mouth.
@@ -91,6 +94,7 @@ void fragment(){
 		c=mix(c,hair*(.8+.35*rag),grown);
 	}
 	if(kind>.7){
+		c=woven(c,int(weave+.5),rest);
 		float fold=sin(rest.y*27.+3.4*sin(rest.x*9.+rest.y*5.)+rest.z*11.)*sin(rest.x*21.-rest.z*17.+rest.y*7.);
 		c*=.98+.06*fold-.18*rag;
 		// Earth up the legs, holes where the skin shows.

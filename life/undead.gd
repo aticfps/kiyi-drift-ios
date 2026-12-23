@@ -116,6 +116,7 @@ func clear():
 	list=[]
 	bodies=[]
 	shift={}
+	about={}
 	coming=[]
 	housed={}
 	outer=null
@@ -199,8 +200,28 @@ func add(c:Vector2i,n:int):
 	if now==0:shift.erase(c)
 	else:shift[c]=[now,snappedf(life.time,.01)]
 
+# What kind of people were about here.
+func surroundings(p:Vector2)->String:
+	var c=cell_of(p)
+	if not about.has(c):
+		if about.size()>400:about.clear()
+		about[c]=people_of((Vector2(c)+Vector2(.5,.5))*CELL)
+	return about[c]
+
+var about={}
+static func people_of(p:Vector2)->String:
+	for s in L.Landmark.near(Rect2(p,Vector2.ZERO).grow(50.)):
+		if s.kind in ["base","vault"]:return "army"
+		if s.kind in ["depot","port"]:return "works"
+	var town=L.nearest_node(p)
+	if town.is_empty() or town.p.distance_to(p)>town.radius+120.:return "wild"
+	return "village" if town.radius<260. else "town"
+
+# Those of a house belong to it.
+const TRADES:={"barracks":"army","hq":"army","vault":"army","health":"ward","office":"office","bank":"office","school":"office","library":"office","police":"law","mill":"works","depot":"works","garage":"works","fire":"works","hotel":"food"}
+
 func rise(p:Vector2,kind:int,who:int)->Dictionary:
-	var z={"p":p,"was":p,"yaw":dice.randf()*TAU,"aim":0.,"look":who%Husk.LOOKS.size(),"who":who,"kind":kind,"hp":KIND[kind].hp,"gore":0.,
+	var z={"p":p,"was":p,"yaw":dice.randf()*TAU,"aim":0.,"look":Husk.pick(surroundings(p),who),"who":who,"kind":kind,"hp":KIND[kind].hp,"gore":0.,
 		"wary":0.,"vault":[],"clip":"idle","t":dice.randf(),"row":0,"from":0.,"fade":1.,"mood":"idle","heat":0.,"goal":p,"think":dice.randf()*.4,"wait":dice.randf()*8.,"pace":0.,
 		"size":dice.randf_range(.93,1.05),"home":Vector2i.ZERO,"floor":-1,"low":false,"y":L.y(p),"y_at":p,"side":1. if dice.randf()<.5 else -1.,"stuck":0.,"prey":null,"meal":null,"turn":0.,"stay":0.,
 		"climb":[],"over":{},"hits":0,"bored":0.,"sees":false,"held":false,"what":[]}
@@ -1478,6 +1499,7 @@ func indoors():
 				var z=rise(p,kind_for(r.randf()),r.randi()%997)
 				z.floor=f
 				z.home=key
+				if TRADES.has(house.s.kind):z.look=Husk.pick(TRADES[house.s.kind],z.who)
 				z.y=house.s.y+Plans.level(house.s,f)
 				break
 
@@ -1502,6 +1524,9 @@ func search(b:Dictionary):
 	if r.randf()<.5:
 		var table={}
 		for id in POCKETS:table[id]=int(POCKETS[id]*20.)
+		# What he carried in his trade.
+		var own=Husk.LOOKS[b.look].get("has",{})
+		for id in own:table[id]=table.get(id,0)+int(own[id]*60.)
 		b.things=Loot.draw(r,table,1 if r.randf()<.75 else 2,life.time)
 
 # --- Drawing ----------------------------------------------------------------------------

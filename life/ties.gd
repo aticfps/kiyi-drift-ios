@@ -10,7 +10,7 @@ const Builds=preload("res://life/builds.gd")
 const Loot=preload("res://life/loot.gd")
 const Items=preload("res://life/items.gd")
 # From how far each kind keeps away from one of the dead.
-const SHUNS:={Beasts.DEER:24.,Beasts.RABBIT:11.,Beasts.BOAR:9.,Beasts.WOLF:12.,Beasts.PARTRIDGE:9.,Beasts.DUCK:12.,Beasts.SHEEP:11.,Beasts.HEN:6.,Beasts.BEAR:8.}
+const SHUNS:={Beasts.DEER:24.,Beasts.RABBIT:11.,Beasts.BOAR:9.,Beasts.WOLF:12.,Beasts.PARTRIDGE:9.,Beasts.DUCK:12.,Beasts.SHEEP:11.,Beasts.HEN:6.,Beasts.BEAR:8.,Beasts.FOX:12.,Beasts.DOG:9.,Beasts.CAT:7.,Beasts.GOAT:11.,Beasts.COW:8.}
 # What a blow of each is worth against a door or a wall, in blows of one of the dead, and
 # how many before it gives up.
 const CLAWS:={Beasts.WOLF:[.35,11],Beasts.BOAR:[2.5,9],Beasts.BEAR:[4.5,34]}
@@ -70,7 +70,7 @@ func hunter(a:Dictionary):
 	var far=30. if a.kind==Beasts.DEER else 15.
 	var best=null
 	for h in wild.herds.values():
-		if h.kind!=Beasts.WOLF and h.kind!=Beasts.BEAR:continue
+		if h.kind!=Beasts.WOLF and h.kind!=Beasts.BEAR and not (h.kind==Beasts.FOX and a.kind in [Beasts.RABBIT,Beasts.HEN,Beasts.PARTRIDGE,Beasts.DUCK]):continue
 		for w in h.list:
 			var d=w.p.distance_to(a.p)
 			if d<far:
@@ -132,7 +132,9 @@ func mauled(a:Dictionary,harm:float,by:String):
 	wild.spill(a.p,.9)
 	var near=1.-smoothstep(6.,45.,a.p.distance_to(life.here()))
 	game.fx.play_sound("bite",.35*near,.8)
-	if a.kind==Beasts.SHEEP:game.fx.play_sound("bleat",.45*near,1.2)
+	if a.kind in [Beasts.SHEEP,Beasts.GOAT]:game.fx.play_sound("bleat",.45*near,1.2)
+	elif a.kind==Beasts.COW:game.fx.play_sound("moo",.5*near,1.15)
+	elif a.kind==Beasts.DOG:game.fx.play_sound("bark",.5*near,1.3)
 	elif a.kind==Beasts.HEN:game.fx.play_sound("cluck",.45*near,1.3)
 	if a.hp>0. and w.kg>6.:
 		if not a.has("tame"):a.bleed=maxf(a.bleed,.02)

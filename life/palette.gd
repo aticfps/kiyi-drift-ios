@@ -18,7 +18,6 @@ const FADED:=Color("8b979c")
 const PIECE_SHELVES:=["HEPSİ","DUVAR","EV","ÇİFTLİK","İŞLİK","ELEKTRİK"]
 const HOME:=["roof","tin","deck","paving","hearth","stove","bunk","cot","bench","table","shelf","chest"]
 const GUARD:=["ditch","tower","hut"]
-const LIVING:=[["deer","Geyik"],["rabbit","Tavşan"],["boar","Yaban domuzu"],["wolf","Kurt"],["partridge","Keklik"],["duck","Yaban ördeği"],["sheep","Koyun"],["hen","Tavuk"],["bear","Ayı"]]
 
 var hud
 var life
@@ -134,10 +133,10 @@ func cars()->Array:
 
 func living()->Array:
 	var out=[]
-	for i in LIVING.size():
+	for i in Beasts.WHAT.size():
 		var acts=[["1 TANE GETİR","animals",[i,1]],["SÜRÜ GETİR","animals",[i,5]],["AVLANMIŞ GETİR","game_of",i]]
 		if Beasts.tame(i):acts.append(["EVCİL GETİR","tame",i])
-		out.append({"name":LIVING[i][1],"beast":i,"note":{3:"Sürüsüyle avlanır, saldırır",8:"Yalnız gezer, çok güçlü",2:"Sıkışınca saldırır"}.get(i,"Seni fark edince kaçar" if not Beasts.tame(i) else "Ahırda, kümeste beslenir"),"acts":acts})
+		out.append({"name":Beasts.WHAT[i].name,"beast":i,"note":{3:"Sürüsüyle avlanır, saldırır",8:"Yalnız gezer, çok güçlü",2:"Sıkışınca saldırır",10:"Köylerde ve boş şehirlerde; havlar, sesi zombi çeker"}.get(i,"Seni fark edince kaçar" if not Beasts.tame(i) else "Ahırda, kümeste beslenir"),"acts":acts})
 	var z=[["Yürüyen zombi",0,"En sık görülen"],["Aksayan zombi",1,"Ağır ama dayanıklı"],["Koşan zombi",2,"Sen kadar hızlı"],["Karışık zombi",-1,"Hepsinden biraz"]]
 	for q in z:out.append({"name":q[0],"beast":100+q[1],"note":q[2]+". Seni görmesin istersen KURAL sayfasından görünmez ol","acts":[["1 TANE GETİR","zombies",[q[1],1]],["5 TANE GETİR","zombies",[q[1],5]],["20 TANE GETİR","zombies",[q[1],20]]]})
 	for q in [["Gezgin satıcı","trader","Eşya takas eder"],["Yardım isteyen","needy","Bir şey ister, konuşur"],["Haydut","robbers","Eşyanı ister ya da saldırır"]]:
@@ -506,7 +505,7 @@ func draw_car(kind:String,c:Vector2,wide:float):
 		hud.pen.circle(c+Vector2(x,4)*k,3.6*k,Color("14191c"),true,-1,true)
 		hud.pen.circle(c+Vector2(x,4)*k,1.5*k,Color("aeb6b8"),true,-1,true)
 
-const COATS:=["9a6f45","8d7a62","4f4239","767a7d","9b7a52","4d6a4f","e6e0d0","b5603c","55402f"]
+const COATS:=["9a6f45","8d7a62","4f4239","767a7d","9b7a52","4d6a4f","e6e0d0","b5603c","7a5434","cf6f2e","dcbf8e","b3a28a","6a5d54","efe7da"]
 func draw_beast(what:int,c:Vector2,wide:float):
 	var k=wide/30.
 	if what>=99:
@@ -522,8 +521,8 @@ func draw_beast(what:int,c:Vector2,wide:float):
 		return
 	var col=Color(COATS[what])
 	var bird=what in [Beasts.PARTRIDGE,Beasts.DUCK,Beasts.HEN]
-	var size={Beasts.RABBIT:.7,Beasts.BEAR:1.15,Beasts.BOAR:1.}.get(what,1. if not bird else .8)*k
-	var tall=4. if bird else {Beasts.DEER:9.,Beasts.WOLF:6.5,Beasts.RABBIT:3.,Beasts.BOAR:4.,Beasts.BEAR:5.,Beasts.SHEEP:5.}[what]
+	var size={Beasts.RABBIT:.7,Beasts.BEAR:1.15,Beasts.BOAR:1.,Beasts.FOX:.8,Beasts.CAT:.66,Beasts.COW:1.2}.get(what,1. if not bird else .8)*k
+	var tall=4. if bird else {Beasts.DEER:9.,Beasts.WOLF:6.5,Beasts.RABBIT:3.,Beasts.BOAR:4.,Beasts.BEAR:5.,Beasts.SHEEP:5.,Beasts.COW:5.}.get(what,6.)
 	for x in ([-1.,1.5] if bird else [-7.,-5.,5.,7.]):hud.pen.line(c+Vector2(x,2)*size,c+Vector2(x,4+tall)*size,(Color("d08b3a") if bird else col.darkened(.3)),(1.3 if bird else 2.1)*size,true)
 	var body=PackedVector2Array()
 	for i in 20:body.append(c+Vector2(cos(i*TAU/20.)*(7. if bird else 10.),sin(i*TAU/20.)*(5. if what!=Beasts.SHEEP else 6.5)-1.)*size)
@@ -536,10 +535,22 @@ func draw_beast(what:int,c:Vector2,wide:float):
 			for s in [-1.,1.]:hud.pen.path(PackedVector2Array([head+Vector2(0,-3)*size,head+Vector2(-2+s*3,-8)*size,head+Vector2(-1+s*5,-11)*size]),Color("cdb58c"),1.5*size,true)
 		Beasts.RABBIT:
 			for s in [0.,3.]:hud.pen.line(head+Vector2(-1-s,-2)*size,head+Vector2(-3-s,-10)*size,col.lightened(.1),2.2*size,true)
-		Beasts.WOLF,Beasts.BOAR,Beasts.BEAR:
+		Beasts.GOAT,Beasts.COW:
+			hud.pen.line(head,head+Vector2(3.5,2.5)*size,col.darkened(.15),3.4*size,true)
+			for s in [0.,2.]:
+				if what==Beasts.GOAT:hud.pen.path(PackedVector2Array([head+Vector2(-s,-2)*size,head+Vector2(-2.-s,-6)*size,head+Vector2(-5.-s,-8)*size]),Color("c9b489"),1.6*size,true)
+				else:hud.pen.path(PackedVector2Array([head+Vector2(-s,-3)*size,head+Vector2(1.-s*2.,-6)*size,head+Vector2(2.-s*2.,-8)*size]),Color("e6dcc2"),1.6*size,true)
+			if what==Beasts.COW:
+				for q in [Vector3(-4,-2,3.),Vector3(3,1,2.4)]:hud.pen.circle(c+Vector2(q.x,q.y)*size,q.z*size,Color("3b2f2b"),true,-1,true)
+		Beasts.CAT:
+			for s in [0.,3.]:hud.pen.line(head+Vector2(1.-s,-2)*size,head+Vector2(1.-s,-5.4)*size,col.darkened(.1),1.8*size,true)
+			hud.pen.path(PackedVector2Array([c+Vector2(-9,-2)*size,c+Vector2(-14,-6)*size,c+Vector2(-12,-12)*size]),col,2.*size,true)
+		Beasts.WOLF,Beasts.BOAR,Beasts.BEAR,Beasts.FOX,Beasts.DOG:
 			hud.pen.line(head,head+Vector2(5.5,1.5)*size,col.darkened(.12),3.2*size,true)
 			hud.pen.line(head+Vector2(-1,-2)*size,head+Vector2(-2,-6)*size,col.darkened(.15),2.4*size,true)
-			if what==Beasts.WOLF:hud.pen.line(c+Vector2(-9,-2)*size,c+Vector2(-15,4)*size,col,3.*size,true)
+			if what in [Beasts.WOLF,Beasts.FOX]:hud.pen.line(c+Vector2(-9,-2)*size,c+Vector2(-15,4)*size,col,3.*size,true)
+			if what==Beasts.FOX:hud.pen.circle(c+Vector2(-15.5,4.6)*size,2.*size,Color("f4ede0"),true,-1,true)
+			if what==Beasts.DOG:hud.pen.path(PackedVector2Array([c+Vector2(-9,-3)*size,c+Vector2(-13,-8)*size,c+Vector2(-9,-11)*size]),col,2.6*size,true)
 			if what==Beasts.BOAR:hud.pen.line(head+Vector2(4,2)*size,head+Vector2(5,-1)*size,Color("efe6d0"),1.4*size,true)
 		Beasts.HEN,Beasts.PARTRIDGE,Beasts.DUCK:
 			hud.pen.face(PackedVector2Array([head+Vector2(2,-1.2)*size,head+Vector2(6.5,.4)*size,head+Vector2(2,1.6)*size]),Color("e0a03a"))

@@ -58,7 +58,7 @@ func trait_box(i:int)->Rect2:
 	return Rect2(LEFT+(i%4)*131,TOP+(i/4)*41,126,36)
 
 func swatch(row:int,i:int)->Rect2:
-	return Rect2(LEFT+124+i*58,TOP+4+row*50,50,40)
+	return Rect2(LEFT+124+i*58,TOP+row*41,52,34)
 
 func rule_box(row:int,i:int,n:int)->Rect2:
 	return Rect2(LEFT+164+i*(356./n),TOP+52+row*35,356./n-6,32)
@@ -87,7 +87,7 @@ static func traits()->Array:
 	return out
 
 func rows()->Array:
-	return [["TEN",Person.SKINS,"skin"],["SAÇ RENGİ",Person.HAIRS,"hair"],["SAÇ",["KISA","UZUN"],"long"],["SAKAL",["YOK","KİRLİ","GÜR"],"beard"],["ÜST",Person.TOPS,"top"]]
+	return [["TEN",Person.SKINS,"skin"],["SAÇ RENGİ",Person.HAIRS,"hair"],["SAÇ",["KISA","UZUN","KUYRUK","TOPUZ","KIVIR","KEL"],"style"],["SAKAL",["YOK","KİRLİ","GÜR"],"beard"],["ÜST",Person.TOPS,"top"],["BEDEN",["ERKEK","KADIN"],"woman"]]
 
 # --- Touch ------------------------------------------------------------------------------
 
@@ -134,7 +134,10 @@ func touch(p:Vector2):
 			for r in all.size():
 				for i in all[r][1].size():
 					if not swatch(r,i).grow(3).has_point(p):continue
-					who.look[all[r][2]]=i if all[r][2]!="long" else i==1
+					var what=all[r][2]
+					who.look[what]=i if what!="woman" else i==1
+					who.look.long=who.look.style==1
+					if who.look.woman:who.look.beard=0
 					hud.game.show_person()
 		"rule":
 			for i in Person.LEVELS.size():
@@ -164,8 +167,10 @@ func chance():
 		var t=good[r.randi_range(0,good.size()-1)]
 		if not who.traits.has(t):who.toggle(t)
 	who.choose(who.job)
-	who.look={"skin":r.randi_range(0,3),"hair":r.randi_range(0,Person.HAIRS.size()-1),"long":r.randf()<.4,"beard":r.randi_range(0,2),"top":r.randi_range(0,Person.TOPS.size()-1)}
-	if who.look.long:who.look.beard=0
+	who.look={"skin":r.randi_range(0,3),"hair":r.randi_range(0,Person.HAIRS.size()-1),"long":false,"beard":r.randi_range(0,2),"top":r.randi_range(0,Person.TOPS.size()-1),"woman":r.randf()<.5,"style":0}
+	who.look.style=[0,1,1,2,3,4][r.randi_range(0,5)] if who.look.woman else [0,0,0,4,5,1][r.randi_range(0,5)]
+	who.look.long=who.look.style==1
+	if who.look.woman:who.look.beard=0
 	hud.game.show_person()
 
 # --- Drawing ----------------------------------------------------------------------------
@@ -229,9 +234,9 @@ func draw():
 				hud.label(Vector2(LEFT,swatch(r,0).get_center().y+5),all[r][0],13,hud.DIM)
 				for i in all[r][1].size():
 					var b=swatch(r,i)
-					var on=(int(who.look[all[r][2]])==i)
+					var on=int(who.look[all[r][2]])==i
 					var what=all[r][1][i]
-					if all[r][2] in ["long","beard"]:
+					if what is String and not what.is_valid_html_color():
 						chosen(b,on)
 						hud.label(b.get_center()+Vector2(0,4),what,hud.fit(what,11,44.),hud.WHITE,true)
 					else:hud.frame(b,Color(what),Color(hud.TEAL,1.) if on else Color(1.,1.,1.,.18),9,3 if on else 1)

@@ -10,13 +10,44 @@ const CLIPS:={"idle":[20,true],"drag":[24,true],"limp":[24,true],"reach":[24,tru
 	"rise_back":[22,false],"crawl":[24,true],"feed":[18,true],"over":[20,false]}
 # Metres covered by one round of the walks.
 const STRIDE:={"drag":.98,"limp":.82,"reach":1.3,"claw":1.08,"run":2.3,"crawl":.62}
+# Who they were. Each garment: [cut, colour, weave]; has: what such a one still carries.
 const LOOKS:=[
-	{"top":["shirt","7d6a55"],"legs":["jeans","3f5068"],"feet":["boots","3a2c22"]},
-	{"top":["tee","6f7f86"],"legs":["cargo","4d4a3c"],"feet":["sneakers","74787a"]},
-	{"top":["sweater","5c4c46"],"legs":["thermal","33363c"],"feet":["boots","2f2a28"],"long":1},
+	{"top":["shirt","7d6a55",2],"legs":["jeans","3f5068",6],"feet":["boots","3a2c22"]},
+	{"top":["tee","6f7f86",1],"legs":["cargo","4d4a3c"],"feet":["sneakers","74787a"]},
+	{"top":["sweater","5c4c46"],"legs":["thermal","33363c"],"feet":["boots","2f2a28"],"woman":1,"style":1},
 	{"top":["shirt","8b8a80"],"coat":["jacket","46525c"],"legs":["jeans","384559"],"feet":["sneakers","5d5a57"],"hat":["cap","4f4a44"]},
-	{"top":["tee","9a5a4c"],"legs":["jeans","5a6a7c"],"feet":["sneakers","8a8580"],"long":1},
-	{"top":["shirt","5f6b58"],"coat":["vest","a8642c"],"legs":["cargo","43413a"],"feet":["boots","3a2f26"],"hat":["beanie","3a3f46"]}]
+	{"top":["tee","9a5a4c"],"legs":["jeans","5a6a7c",6],"feet":["sneakers","8a8580"],"woman":1,"style":1},
+	{"top":["shirt","5f6b58"],"coat":["vest","a8642c"],"legs":["cargo","43413a"],"feet":["boots","3a2f26"],"hat":["beanie","3a3f46"]},
+	# 6: out of an office, tie and all.
+	{"top":["shirt","c9c6ba"],"coat":["blazer","3d424c"],"legs":["jeans","353a44"],"feet":["boots","26211d"],"style":0,"has":{"paper":8,"lighter":5,"letter":4,"painkiller":3}},
+	{"top":["shirt","5f8f8c"],"legs":["cargo","5a8886"],"feet":["sneakers","b9b6ab"],"woman":1,"style":2,"has":{"bandage":9,"painkiller":6,"antibiotic":2}},
+	{"top":["shirt","7f94a8"],"coat":["lab","d8d4c8"],"legs":["jeans","3f434a"],"feet":["boots","2a2420"],"style":5,"has":{"bandage":7,"painkiller":7,"antibiotic":4,"paper":3}},
+	# 9: a policeman, and 10 a soldier.
+	{"top":["shirt","4a6482"],"legs":["cargo","27303d"],"feet":["boots","1f1c1a"],"hat":["cap","232c3a"],"has":{"rounds":6,"flashlight":5,"bandage":3,"pistol":1}},
+	{"top":["shirt","5d6644",3],"coat":["plate","545c40"],"legs":["cargo","565f3f",3],"feet":["boots","2b2723"],"hat":["helmet","56603f"],"has":{"mil_rounds":6,"ration":5,"bandage":5,"batteries":2,"grenade":.3}},
+	{"top":["tee","6b6d70"],"coat":["hivis","c9752a"],"legs":["jeans","4d5a66",6],"feet":["boots","4a3527"],"hat":["hard","c9a03a"],"lacks":["leg"],"has":{"nail":7,"tape":5,"gloves":6,"screwdriver":3}},
+	{"top":["shirt","84503c",2],"legs":["cargo","5b5340"],"feet":["rubber","36493c"],"hat":["flat","5d564c"],"fat":.02,"has":{"cord":6,"matches":6,"knife":3,"apple":2}},
+	{"top":["sweater","6d5560",4],"legs":["skirt","4d4450"],"feet":["sneakers","5a4c44"],"hat":["kerchief","8f5450"],"woman":1,"has":{"thread":7,"needle":4,"candle":4,"soap":3}},
+	# 14: caught at home, in his vest and without shoes.
+	{"top":["tee","c4c0b2"],"legs":["track","454b55",7],"fat":.045,"style":5,"has":{"lighter":5,"rag":5,"painkiller":3}},
+	{"top":["hoodie","5b4a5e"],"legs":["track","2f3742",7],"feet":["sneakers","a39f94"],"lacks":["arm"],"has":{"chocolate":5,"lighter":4,"cards":4}},
+	{"top":["shirt","cfcabd"],"coat":["apron","bdb6a6"],"legs":["jeans","40454d"],"feet":["boots","2f2a26"],"fat":.03,"has":{"salt":6,"knife":4,"matches":4}},
+	{"top":["tee","a85f4e"],"legs":["skirt","5d6a78",2],"feet":["sneakers","8d8780"],"woman":1,"style":3,"lacks":["arm"],"has":{"cologne":5,"letter":4,"biscuits":3}},
+	{"top":["sweater","4f5a52"],"coat":["coat","4b4038"],"legs":["jeans","3a3d42"],"feet":["boots","2a2420"],"hat":["flat","3f3c38"],"has":{"letter":5,"cologne":4,"painkiller":4}}]
+# Who is met where: numbers of LOOKS, those named more than once are met more often.
+const CROWD:={
+	"town":[0,1,2,3,4,5,6,6,9,11,13,14,15,16,17,18,7],
+	"village":[0,2,3,5,12,12,12,13,13,14,18],
+	"wild":[0,1,3,4,5,12,15,15,11],
+	"army":[10,10,10,10,10,3,9],
+	"ward":[7,7,8,8,14,2,18],
+	"office":[6,6,6,17,18,3],
+	"law":[9,9,9,3],
+	"works":[11,11,11,0,1,5],
+	"food":[16,16,1,17,4]}
+static func pick(where:String,who:int)->int:
+	var from=CROWD[where]
+	return from[posmod(hash(who*7+3),from.size())]
 
 static var starts={}
 static var film:ImageTexture
@@ -62,17 +93,17 @@ static func make():
 static func body(f,look:Dictionary)->ArrayMesh:
 	var outfit={}
 	for k in look:
-		if look[k] is Array:outfit[k]={"cut":look[k][0],"col":Color(look[k][1])}
+		if look[k] is Array and k!="lacks":outfit[k]={"cut":look[k][0],"col":Color(look[k][1]),"weave":look[k][2] if look[k].size()>2 else 0}
+	f.woman=look.has("woman")
+	f.style=look.get("style",0)
+	f.girth=look.get("fat",0.)
+	f.lacks=look.get("lacks",[])
 	f.begin()
 	f.head(outfit.get("hat"),outfit.get("coat"))
+	f.crown(outfit.get("hat"))
 	f.torso(outfit)
 	f.arms(outfit)
 	f.legs(outfit)
-	if look.has("long"):
-		# Hair to the shoulders, matted; painted by the shader like the rest of it.
-		var c=Color(1,1,1)
-		f.tube([[Vector3(0,1.4,.085),.062,.022,F.CHEST,F.HEAD,.35],[Vector3(0,1.5,.082),.082,.034,F.HEAD,F.HEAD,1.],[Vector3(0,1.62,.062),.088,.05,F.HEAD,F.HEAD,1.],[Vector3(0,1.74,.05),.08,.07,F.HEAD,F.HEAD,1.]],c,.2,9)
-		for s in [-1.,1.]:f.tube([[Vector3(.07*s,1.44,-.02),.012,.022,F.HEAD,F.HEAD,1.],[Vector3(.082*s,1.58,-.005),.018,.04,F.HEAD,F.HEAD,1.],[Vector3(.074*s,1.73,.0),.02,.06,F.HEAD,F.HEAD,1.]],c,.2,6)
 	return f.finish()
 
 # --- Movements --------------------------------------------------------------------------
@@ -99,7 +130,7 @@ static func moment(m,name:String,t:float)->Array:
 			M.flat(q)
 		"drag","reach":
 			var fast=name=="reach"
-			step(m,q,t,1.35 if fast else .92,0.)
+			step(m,q,t,1.35 if fast else .92,0.,STRIDE[name])
 			slump(q,.55 if fast else .9)
 			q[F.ROLL]+=(.05 if fast else .075)*sin(w)
 			q[F.LEAN]-=.08*sin(w)
@@ -109,7 +140,7 @@ static func moment(m,name:String,t:float)->Array:
 				q[F.SWING_R]=.02-.12*sin(w)
 		"limp","claw":
 			var fast=name=="claw"
-			step(m,q,t,1.1 if fast else .8,1.)
+			step(m,q,t,1.1 if fast else .8,1.,STRIDE[name])
 			slump(q,.6 if fast else 1.)
 			# The bad leg is dragged along, foot turned out.
 			q[F.WIDE_R]+=.14
@@ -125,12 +156,12 @@ static func moment(m,name:String,t:float)->Array:
 				q[F.IN_L]=.35
 				q[F.SWING_R]=-.1-.1*sin(w)
 		"run":
-			step(m,q,t,3.6,0.)
+			step(m,q,t,3.6,0.,STRIDE[name])
 			q[F.BEND]-=.3
 			q[F.NOD]=.3
 			q[F.ROLL]+=.06*sin(w)
 			out(q,.22*sin(w),1.25,1.05)
-			return [q,-.062-.042*cos(2.*w-.3*TAU)]
+			return [q,m.high(t,1.)-M.HIP_AT]
 		"over":
 			# Hands on the edge, belly on it, head first down the other side.
 			var up=smoothstep(.12,.4,t)*(1.-smoothstep(.7,.86,t))
@@ -236,9 +267,11 @@ static func moment(m,name:String,t:float)->Array:
 	return [q,-1.]
 
 # Legs of a person walking, shortened and set wide.
-static func step(m,q,t:float,v:float,limp:float):
+static func step(m,q,t:float,v:float,limp:float,long_:float):
 	m.speed=v
 	m.stride=t
+	m.long=long_
+	m.shuffle=.0 if v>3. else .75
 	m.limp=limp
 	m.walk(q)
 	q[F.WIDE_L]+=.055

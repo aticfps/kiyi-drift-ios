@@ -250,7 +250,7 @@ func check(k:Vector2i,mark:int):
 func start(data:Dictionary)->Array:
 	check(data.key,data.print)
 	# meshes: the shadow batch's slices, so a tree in them can be taken out later.
-	var entry={"print":data.print,"nodes":[],"solids":[],"items":[],"trees":data.trees,"meshes":[],"places":data.places,"rocks":data.rocks,"finds":data.finds,"parts":data.parts,"stems":data.stems,"heaps":{},"down":{},"grass":[],"done":false}
+	var entry={"print":data.print,"nodes":[],"solids":[],"items":[],"trees":data.trees,"shrubs":data.shrubs,"meshes":[],"places":data.places,"rocks":data.rocks,"finds":data.finds,"parts":data.parts,"stems":data.stems,"heaps":{},"down":{},"grass":[],"done":false}
 	chunks[data.key]=entry
 	windfall.patch(data,SLICE)
 	breakage.patch(data,SLICE)

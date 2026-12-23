@@ -59,16 +59,19 @@ var life
 var job:="none"
 var traits=[]
 var rules=MIDDLE.duplicate()
-var look={"skin":1,"hair":0,"long":false,"beard":1,"top":0}
+var look=plain_look()
 var sums={}
 
 func setup(to):life=to
+
+static func plain_look()->Dictionary:
+	return {"skin":1,"hair":0,"long":false,"style":0,"woman":false,"beard":1,"top":0}
 
 func clear():
 	job="none"
 	traits=[]
 	rules=MIDDLE.duplicate()
-	look={"skin":1,"hair":0,"long":false,"beard":1,"top":0}
+	look=plain_look()
 	sums={}
 
 func pack()->Dictionary:
@@ -81,6 +84,7 @@ func unpack(from:Dictionary):
 	traits=from.get("traits",[]).filter(func(t):return TRAITS.has(t))
 	rules.merge(from.get("rules",{}),true)
 	look.merge(from.get("look",{}),true)
+	if look.long and look.style==0:look.style=1
 	add_up()
 
 # --- Choosing ---------------------------------------------------------------------------
@@ -181,13 +185,18 @@ func paint(figure):
 static func colour(figure,look:Dictionary):
 	figure.tone=Color(SKINS[look.skin])
 	figure.long=look.long
+	figure.style=look.get("style",1 if look.long else 0)
+	figure.woman=look.get("woman",false)
+	if look.has("fat"):figure.girth=look.fat
 	var h=Color(HAIRS[look.hair])
 	figure.material.set_shader_parameter("hair",Vector3(h.r,h.g,h.b))
-	figure.material.set_shader_parameter("beard",[0.,.5,1.][look.beard])
+	figure.material.set_shader_parameter("beard",0. if figure.woman else [0.,.5,1.][look.beard])
 
 static func plain(figure):
 	figure.tone=Color(SKINS[1])
 	figure.long=false
+	figure.style=0
+	figure.woman=false
 	figure.girth=0.
 	figure.material.set_shader_parameter("hair",Vector3(.12,.085,.07))
 	figure.material.set_shader_parameter("beard",.5)

@@ -7,7 +7,7 @@ const L=preload("res://world/land.gd")
 const Cityplan=preload("res://world/cityplan.gd")
 # Raised by one whenever roads, places, buildings or plants come out differently for the same
 # number. A saved life keeps the version it was last played in (life/life.gd, settle_down).
-const VERSION:=64
+const VERSION:=66
 # The world everybody began in.
 const HOME:=L.HOME
 const MOST:=2147483647

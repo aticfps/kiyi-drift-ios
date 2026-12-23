@@ -21,7 +21,7 @@ const DROPS:=160
 const REGROWN:=14.
 const SHY:=.45
 # Which of them can be taken for a stag or a drake.
-const SEXED:=[0,2,5,6,7]
+const SEXED:=[0,2,5,6,7,12,13]
 
 var life
 var game
@@ -68,7 +68,7 @@ func setup(to):
 				mats.append(null)
 				continue
 			var body=Beasts.body(kind,male==1)
-			for k in ["high","along","graze"]:m.set_shader_parameter(k,body[k])
+			for k in ["high","along","graze","ears","wag","supple"]:m.set_shader_parameter(k,body[k])
 			m.set_shader_parameter("reach",Beasts.sweep(kind,body.high.x))
 			sheets.append(sheet(body.mesh,m,true,MANY))
 			mats.append(m)
@@ -116,6 +116,7 @@ func _exit_tree():errand.end()
 func clear():
 	thinned={}
 	shy={}
+	falling={}
 	herds={}
 	dead=[]
 	blood=[]
@@ -170,18 +171,27 @@ static func draw_up(cell:Vector2i)->Dictionary:
 			kind=k
 			break
 	if kind<0 and roll<.02*s[3]*(1.-s[4])+.035*s[9]:kind=Beasts.BEAR
+	elif kind<0 and roll<.02*s[3]*(1.-s[4])+.035*s[9]+.05:kind=Beasts.FOX
 	if not town.is_empty() and room<(60. if kind in [Beasts.RABBIT,Beasts.PARTRIDGE,Beasts.DUCK] else 220.):
-		# What ran off from the villages stays near them; nothing lives in a city.
+		# What ran off from the villages stays near them.
 		kind=-1
 		if town.radius<260.:
 			var luck=r.randf()
 			if room<50. and luck<.42:kind=Beasts.HEN
-			elif room>10. and room<230. and luck>.76:kind=Beasts.SHEEP
+			elif room<60. and luck<.56:kind=Beasts.CAT
+			elif room>10. and room<230. and luck>.86:kind=Beasts.SHEEP
+			elif room>10. and room<230. and luck>.78:kind=Beasts.GOAT
+			elif room>10. and room<230. and luck>.71:kind=Beasts.COW
+			elif room<180. and luck>.62:kind=Beasts.DOG
+		elif room<0.:
+			# Dogs and cats are all that is left in the towns.
+			var luck=r.randf()
+			kind=Beasts.DOG if luck<.2 else (Beasts.CAT if luck<.45 else -1)
 	if kind<0:return {}
 	var points=[]
 	for k in 60:
 		if points.size()==6:break
-		var p=home+Vector2.from_angle(r.randf()*TAU)*sqrt(r.randf())*(30. if kind in [Beasts.RABBIT,Beasts.HEN] else 80.)
+		var p=home+Vector2.from_angle(r.randf()*TAU)*sqrt(r.randf())*(30. if kind in [Beasts.RABBIT,Beasts.HEN,Beasts.CAT] else 80.)
 		if not good(p):continue
 		if kind==Beasts.DUCK and minf(L.shore_distance(p),L.dist(p))>16.:continue
 		points.append(p)
@@ -411,8 +421,8 @@ func mind(h:Dictionary,a:Dictionary,p:Vector2):
 		a.goal=a.p+(a.p-p).normalized()*30.
 		return
 	# A boar that is cornered or hurt comes at him.
-	var fierce=kind in [Beasts.BOAR,Beasts.BEAR] and d<(6.5 if kind==Beasts.BOAR else 9.) or kind==Beasts.WOLF and a.get("floor",-1)==0 and d<4.
-	if fierce and a.fear>.5 and a.size>.8 and not life.hidden() and dice.randf()<(.35 if kind!=Beasts.BEAR else .8):
+	var fierce=kind in [Beasts.BOAR,Beasts.BEAR] and d<(6.5 if kind==Beasts.BOAR else 9.) or kind==Beasts.WOLF and a.get("floor",-1)==0 and d<4. or kind==Beasts.DOG and d<4. and (h.list.size()>2 or a.bleed>0.)
+	if fierce and a.fear>.5 and a.size>.8 and not life.hidden() and dice.randf()<{Beasts.BEAR:.8,Beasts.DOG:.12}.get(kind,.35):
 		a.mood="charge"
 		a.wait=3.
 		if kind==Beasts.BOAR:game.fx.play_sound("rustle",.6,.6)
@@ -428,6 +438,7 @@ func mind(h:Dictionary,a:Dictionary,p:Vector2):
 		alarm(h,a,p)
 		return
 	if a.fear>.32:
+		if a.mood!="alert":voice(a,d)
 		a.mood="alert"
 		a.wait=2.
 		a.aim=Vector2.UP.angle_to(p-a.p)
@@ -748,6 +759,19 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 		var up=game.scene.raised(a.p,a.y-(a.air if Beasts.flies(a.kind) else 0.))
 		a.y=L.y(a.p)+up if up>.05 else L.y(a.p)-(0. if Beasts.flies(a.kind) and a.air>.05 else game.walker.in_snow*.6*a.size)
 		a.y_at=a.p
+		# How the ground lies under its four feet.
+		a.lay=Vector2.ZERO if up>.05 or a.air>.05 else L.slope(a.p)
+
+# What it lets hear when it has seen somebody: a dog barks, and that carries.
+func voice(a:Dictionary,d:float):
+	# A cat complains only close by, and nobody comes for that.
+	if a.kind==Beasts.CAT and d<11. and clock-a.get("spoke",-99.)>17.:
+		a.spoke=clock
+		game.fx.play_sound("meow",.32*(1.-d/14.),.92+.2*fposmod(a.tone*31.,1.))
+	if a.kind!=Beasts.DOG or clock-a.get("spoke",-99.)<6. or d>45.:return
+	a.spoke=clock
+	game.fx.play_sound("bark",.5*(1.-d/60.),.9+.25*fposmod(a.tone*31.,1.))
+	life.sound(a.p,30.)
 
 # Tusks or teeth.
 func strike(h:Dictionary,a:Dictionary):
@@ -763,6 +787,7 @@ func strike(h:Dictionary,a:Dictionary):
 	a.bite=.9
 	if life.over!="":return
 	var body=life.body
+	game.walker.motion.struck(a.p)
 	if a.kind==Beasts.BOAR:
 		body.hurt("leg_l" if dice.randf()<.5 else "leg_r","deep" if dice.randf()<.45 else "bruise",.55)
 		body.health-=.07
@@ -779,7 +804,7 @@ func strike(h:Dictionary,a:Dictionary):
 		body.hurt(place,"deep" if dice.randf()<(.35 if body.worn.get("coat")!=null else .6) else "cut",.7)
 		body.health-=.05
 		h.bold=.72
-		life.say("Kurt ısırdı! Ateş uzak tutar",5.)
+		life.say("Kurt ısırdı! Ateş uzak tutar" if a.kind==Beasts.WOLF else "Köpek ısırdı!",5.)
 	if body.asleep:life.wake()
 	life.stop()
 	game.fx.play_sound("growl" if a.kind!=Beasts.BOAR else "crush",.7,1. if a.kind!=Beasts.BEAR else .55)
@@ -803,6 +828,7 @@ func fell(h:Dictionary,a:Dictionary):
 	a.gone=true
 	thin(h.cell)
 	var c=lay(a.kind,a.male,a.p,a.yaw,a.size)
+	c.tone=snappedf(a.tone,.0001)
 	if a.get("floor",-1)==0:c.y=snappedf(a.y,.01)
 	spill(a.p,1.8)
 
@@ -810,7 +836,10 @@ func lay(kind:int,male:bool,p:Vector2,yaw:float,size:float,snare:=false)->Dictio
 	var c={"kind":kind,"male":male,"p":p.snappedf(.01),"yaw":snappedf(yaw,.01),"day":snappedf(life.time,.001),"size":snappedf(size,.01)}
 	if snare:c.snare=true
 	dead.append(c)
+	falling[c.p]=clock
 	return c
+# Those that are just going down: where, and since when.
+var falling={}
 
 # An arrow or a spear. power: 0..1.5, off: how far beside the middle, 0..1. Returns how it went.
 func wound(h:Dictionary,a:Dictionary,power:float,off:float)->String:
@@ -918,7 +947,7 @@ func run_over():
 			if kg>20.:
 				life.jolted(clampf(v/45.,0.,.5))
 				sim.damage=minf(1.,sim.damage+.0004*kg*v/12.)
-			life.say("%s çarptın"%{Beasts.DEER:"Geyiğe",Beasts.RABBIT:"Tavşana",Beasts.BOAR:"Domuza",Beasts.WOLF:"Kurda",Beasts.PARTRIDGE:"Kekliğe",Beasts.DUCK:"Ördeğe",Beasts.SHEEP:"Koyuna",Beasts.HEN:"Tavuğa",Beasts.BEAR:"Ayıya"}[a.kind],5.)
+			life.say("%s çarptın"%{Beasts.DEER:"Geyiğe",Beasts.RABBIT:"Tavşana",Beasts.BOAR:"Domuza",Beasts.WOLF:"Kurda",Beasts.PARTRIDGE:"Kekliğe",Beasts.DUCK:"Ördeğe",Beasts.SHEEP:"Koyuna",Beasts.HEN:"Tavuğa",Beasts.BEAR:"Ayıya",Beasts.FOX:"Tilkiye",Beasts.DOG:"Köpeğe",Beasts.CAT:"Kediye",Beasts.GOAT:"Keçiye",Beasts.COW:"İneğe"}[a.kind],5.)
 
 # --- Reading the ground -----------------------------------------------------------------
 
@@ -1043,7 +1072,14 @@ func draw(_dt:float):
 			var y=a.y+a.air
 			if a.kind==Beasts.DUCK and a.air<=0. and L.dist(p)<-.3:y-=.07
 			var basis=Basis(Vector3.UP,-a.yaw)
-			var tone=Color(a.tone,a.tone,a.tone,a.gore)
+			if a.air<=0. and a.get("floor",-1)<0:
+				# Uphill the head end is the higher one; into a bend it leans.
+				var lay_=a.get("lay",Vector2.ZERO)
+				a.rise=lerpf(a.get("rise",0.),clampf(atan(lay_.dot(Vector2.UP.rotated(a.yaw))),-.6,.6),.12)
+				a.roll=lerpf(a.get("roll",0.),clampf(a.spin*a.speed*.03,-.26,.26),.2)
+				basis=basis*Basis(Vector3.RIGHT,a.rise)*Basis(Vector3.BACK,-a.roll)
+			var tint=Beasts.tint(a.kind,a.tone)
+			var tone=Color(a.tone*tint.r,a.tone*tint.g,a.tone*tint.b,a.gore)
 			put(k,counts[k],Transform3D(basis.scaled(Vector3.ONE*a.size),Vector3(p.x,y,p.y)),tone,Color(a.phase,a.gait,a.neck,a.lie))
 			counts[k]+=1
 	for c in dead:
@@ -1052,11 +1088,21 @@ func draw(_dt:float):
 		if counts[k]>=MANY:continue
 		var w=Beasts.WHAT[c.kind]
 		# On its side.
-		var basis=Basis(Vector3.UP,-c.yaw)*Basis(Vector3.BACK,PI*.5)
-		put(k,counts[k],Transform3D(basis.scaled(Vector3.ONE*c.size),L.xyz(c.p,w.body.y*c.size*.8)-basis*Vector3(0,w.high*c.size,0)*Vector3(1,1,1)+Vector3(0,c.y-L.y(c.p) if c.has("y") else 0.,0)),Color(1,1,1,.7+1.6*c.get("eaten",0.)),Color(0,0,.1,-1))
+		var over=1.
+		if falling.has(c.p):
+			# The legs give way first, then it rolls over.
+			over=clampf((clock-falling[c.p])/.6,0.,1.)
+			if over>=1.:falling.erase(c.p)
+			over=over*over*(3.-2.*over)
+		var basis=Basis(Vector3.UP,-c.yaw)*Basis(Vector3.BACK,PI*.5*over)
+		put(k,counts[k],Transform3D(basis.scaled(Vector3.ONE*c.size),L.xyz(c.p,lerpf(w.high,w.body.y*.8,over)*c.size)-basis*Vector3(0,w.high*c.size,0)+Vector3(0,c.y-L.y(c.p) if c.has("y") else 0.,0)),coat_of(c),Color(0,0,.1,-1))
 		counts[k]+=1
 	for k in sheets.size():
 		if sheets[k]!=null:sheets[k].visible_instance_count=counts[k]
+
+func coat_of(c:Dictionary)->Color:
+	var t=Beasts.tint(c.kind,c.get("tone",.97))
+	return Color(t.r,t.g,t.b,.7+1.6*c.get("eaten",0.))
 
 func put(k:int,i:int,at:Transform3D,tone:Color,how:Color):
 	sheets[k].set_instance_transform(i,at)

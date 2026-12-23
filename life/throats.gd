@@ -76,7 +76,7 @@ func clear():
 # --- Whose voice it is ------------------------------------------------------------------
 
 static func voice(z:Dictionary)->String:
-	if undead_look(z).has("long"):return "high" if z.who%3!=0 else "dry"
+	if undead_look(z).has("woman"):return "high" if z.who%3!=0 else "dry"
 	return VOICES[z.who%3]
 
 static func undead_look(z:Dictionary)->Dictionary:

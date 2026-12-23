@@ -1,11 +1,9 @@
 extends RefCounted
 # How a person moves: fills the joint angles of life/figure.gd from what the body is doing.
-# Walking and running follow measured hip, knee and ankle angles over one stride.
+# Walking and running are worked out from the feet: a foot that carries him stays where it was
+# put down, and hip and knee follow from that. So nobody slides, at whatever speed.
 const F=preload("res://life/figure.gd")
 const Scramble=preload("res://drive/scramble.gd")
-# Degrees at every tenth of a stride, from heel strike. Forward is positive.
-const WALK:=[[30.,25.,14.,3.,-6.,-11.,-4.,14.,28.,33.],[5.,17.,15.,8.,5.,11.,35.,60.,50.,18.],[0.,-4.,4.,8.,11.,8.,-15.,-10.,0.,2.]]
-const RUN:=[[36.,30.,14.,0.,-12.,-6.,14.,38.,50.,46.],[16.,36.,38.,25.,18.,44.,84.,100.,84.,40.],[4.,16.,22.,6.,-20.,-20.,-8.,0.,3.,5.]]
 
 # What the body is doing, set by whoever moves it.
 var speed:=0.
@@ -47,32 +45,59 @@ var clock:=0.
 var stroke:=0.
 # Held by the dead: he strains against it.
 var tug_of:=0.
+# Metres of one stride if it is not the usual one, and how little the feet leave the ground.
+var long:=0.
+var shuffle:=0.
+# Metres up a ladder; below zero he is on none.
+var rung:=-1.
+# His own way of moving: how far the arms swing, how much he rolls, how bent he goes.
+var arms:=1.
+var roll:=1.
+var stoop_of:=0.
+# Gathering speed and braking, turning, a blow just taken: worked out in tick().
+var push:=0.
+var bank:=0.
+var spin:=0.
+var shock:=0.
+var shock_side:=1.
+var was_speed:=0.
+var was_yaw:=NAN
+var shuffled:=0.
 # What he is getting over (drive/scramble.gd).
 var over:={}
 const HIT:=.62
 
 var figure
 # How far each stance and gesture has taken over.
-var weight={"kneel":0.,"sit":0.,"lie":0.,"fall":0.,"winded":0.,"hold":0.,"hug":0.,"act":0.,"warm":0.,"load":0.,"swim":0.,"aim":0.,"fish":0.,"low":0.}
+var weight={"ladder":0.,"go":0.,"turn":0.,"kneel":0.,"sit":0.,"lie":0.,"fall":0.,"winded":0.,"hold":0.,"hug":0.,"act":0.,"warm":0.,"load":0.,"swim":0.,"aim":0.,"fish":0.,"low":0.}
 var last_gesture:=""
 const BOTH:=["chop","hew","dig","mow","rake","buzz"]
 
 func _init(to):
 	figure=to
 
-static func along(table:Array,x:float)->float:
-	var p=fposmod(x,1.)*10.
-	var i=int(p)
-	var t=p-i
-	var a=table[(i+9)%10]
-	var b=table[i%10]
-	var c=table[(i+1)%10]
-	var d=table[(i+2)%10]
-	return deg_to_rad(b+.5*t*(c-a+t*(2.*a-5.*b+4.*c-d+t*(3.*(b-c)+d-a))))
-
 # Metres covered by one stride (two steps) at this speed.
 static func stride_length(v:float)->float:
 	return lerpf(.55+.62*v,1.05+.44*v,smoothstep(2.6,3.4,v))
+
+# His own gait, always the same for the same number; the old go bent and short.
+func manner(of:int,old:=false,woman:=false):
+	var k=func(n:int)->float:return float(hash(of*31+n)&1023)/1023.
+	arms=lerpf(.7,1.25,k.call(1))*(.75 if old else 1.)
+	roll=lerpf(.6,1.7,k.call(2))*(1.25 if woman else 1.)
+	stoop_of=(lerpf(.6,1.,k.call(3)) if old else maxf(0.,k.call(3)-.7))
+	shuffle=lerpf(.35,.65,k.call(4)) if old else 0.
+
+# Struck from a place, 0..1 how hard.
+func struck(from:Vector2,hard:=1.):
+	if figure.node==null or not figure.node.is_inside_tree():return
+	var at=figure.node.global_position
+	var x=figure.node.global_transform.basis.x
+	flinch((from-Vector2(at.x,at.z)).dot(Vector2(x.x,x.z)),hard)
+
+func flinch(side:float,hard:=1.):
+	shock=maxf(shock,hard)
+	shock_side=-1. if side<0. else 1.
 
 func act(what:String,seconds:float):
 	gesture=what
@@ -81,9 +106,17 @@ func act(what:String,seconds:float):
 # Straight to the new stance, without the movement between.
 func snap():
 	for k in weight:weight[k]=target(k)
+	was_yaw=NAN
+	was_speed=speed
+	push=0.
+	bank=0.
+	spin=0.
 
 func target(k:String)->float:
 	match k:
+		"go":return 1. if speed>.05 and rung<0. else 0.
+		"ladder":return 1. if rung>=0. else 0.
+		"turn":return smoothstep(.7,1.6,absf(spin)) if speed<=.05 and stance=="" else 0.
 		"kneel","sit","lie","fall","swim":return 1. if stance==k else 0.
 		"winded":return winded if stance=="" and speed<.1 else 0.
 		"hold":return holding if stance in ["","kneel","sit"] else 0.
@@ -101,19 +134,26 @@ func tick(dt:float):
 	left=maxf(0.,left-dt)
 	if gesture!="":last_gesture=gesture
 	if left<=0.:gesture=""
+	sway(dt)
 	for k in weight:
-		weight[k]=lerpf(weight[k],target(k),1.-exp(-dt*(9. if k in ["act","aim"] else (3.2 if k in ["lie","sit"] else 6.))))
+		weight[k]=lerpf(weight[k],target(k),1.-exp(-dt*(9. if k in ["act","aim","turn"] else (14. if k=="go" else (3.2 if k in ["lie","sit"] else 6.)))))
 	var q=F.stand()
 	var floor_lift=-1.
-	if speed>.05:
-		walk(q)
+	if weight.go<.995:idle(q)
+	if weight.go>.005:
+		var s=F.stand()
+		walk(s)
+		if weight.go<.995:blend(q,s,weight.go)
+		else:q=s
+		# Between two running steps neither foot is down.
 		var run=smoothstep(2.7,3.7,speed)
-		if run>0.:floor_lift=lerpf(-1.,-.062-.042*cos(TAU*2.*(stride-.15)),run)
-	else:idle(q)
+		if run>.0 and weight.go>.9 and weight.low<.1:floor_lift=lerpf(-1.,high(fposmod(stride,1.),run)-HIP_AT,smoothstep(.0,.35,run))
+	lean(q)
 	bear(q)
 	if weight.low>.002:stoop(q,weight.low)
 	for k in ["kneel","sit","lie","fall","swim"]:
 		if weight[k]>.002:blend(q,call(k),weight[k])
+	if weight.ladder>.002:blend(q,ladder(),weight.ladder)
 	hands(q)
 	# Long handles are held with both hands while they swing.
 	figure.both=weight.act if over.is_empty() and stance!="fall" and last_gesture in BOTH else 0.
@@ -125,30 +165,93 @@ func tick(dt:float):
 static func blend(q:PackedFloat32Array,to:PackedFloat32Array,w:float):
 	for i in F.COUNT:q[i]=lerpf(q[i],to[i],w)
 
+# --- The legs of a walk ------------------------------------------------------------------
+
+# Thigh and shank, the hip and the ankle above the ground, heel and toes before the ankle.
+const THIGH:=.42
+const SHANK:=.415
+const HIP_AT:=.92
+const ANKLE_AT:=.085
+const HEEL:=-.05
+const TOE:=.15
+
+# How much of a stride a foot is down.
+static func duty(v:float,run:float)->float:
+	return lerpf(lerpf(.68,.6,smoothstep(.4,1.9,v)),lerpf(.42,.34,smoothstep(3.4,5.3,v)),run)
+
+# Where the ankle is at x of its stride, the foot coming down at 0: [before the hip, above the
+# ground, toes up]. size: metres of the stride.
+func foot(x:float,size:float,run:float,d:float)->Vector3:
+	var mid=lerpf(.02,.0,run)
+	var lead=size*d*.5+mid
+	# From heel to toe: down in front, flat, and off over the toes.
+	var strike=lerpf(.3,.12,run)*(1.-shuffle)*smoothstep(.3,1.2,size)
+	var off=lerpf(.72,.95,run)*(1.-.55*shuffle)*smoothstep(.15,1.,size)
+	if x<d:
+		var y=x/d
+		return roll_over(lead-size*x,strike*(1.-smoothstep(0.,.2,y))-off*pow(smoothstep(.48,1.,y),1.5))
+	var u=(x-d)/(1.-d)
+	var a=roll_over(lead-size*d,-off)
+	var b=roll_over(lead,strike)
+	# It leaves and meets the ground with the speed of the ground.
+	var m=-size*(1.-d)
+	var u2=u*u
+	var u3=u2*u
+	var f=(2.*u3-3.*u2+1.)*a.x+(u3-2.*u2+u)*m*1.6+(3.*u2-2.*u3)*b.x+(u3-u2)*m
+	var lift=lerpf(.055*(1.-.7*shuffle)+.05*smoothstep(.8,1.8,size),.25,run)+.28*wade
+	var up=sin(PI*pow(u,lerpf(.85,.72,run)))
+	return Vector3(f,lerpf(a.y,b.y,smoothstep(0.,1.,u))+lift*up*up,lerpf(-off,strike,smoothstep(.0,.75,u))-.25*run*up)
+
+# The ankle over a foot that is tipped by tilt (toes up) and touches at its heel or its toes.
+static func roll_over(at:float,tilt:float)->Vector3:
+	var on=HEEL if tilt>0. else TOE
+	var c=cos(tilt)
+	var s=sin(tilt)
+	return Vector3(at+on-(on*c+ANKLE_AT*s),ANKLE_AT*c-on*s,tilt)
+
+# The hip above the ground: as high as the leg that carries him lets it be, so it rises over
+# the foot and sinks between two steps; running it gives way on the foot and flies between.
+func high(x:float,run:float)->float:
+	var size=long if long>0. else stride_length(speed)
+	var d=duty(speed,run)
+	var top=HIP_AT-.012-.03*shuffle
+	var reach_=(THIGH+SHANK)*.992
+	var most=top
+	for side in 2:
+		var y=fposmod(x+side*.5,1.)
+		if y>=d:continue
+		var a=foot(y,size,run,d)
+		var h=sqrt(maxf(.09,reach_*reach_-a.x*a.x))+a.y
+		# A soft corner where one leg takes over from the other.
+		most=-log(exp(-most*40.)+exp(-h*40.))/40.
+	var spring=HIP_AT-.105-.016*cos(TAU*2.*(x-d*.5))
+	return lerpf(most,minf(spring,most+.02),run)-.2*weight.low
+
 func walk(q):
 	var run=smoothstep(2.7,3.7,speed)
 	var size=lerpf(clampf(speed/1.95,.42,1.12),clampf(speed/4.6,.8,1.1),run)
+	var step=long if long>0. else stride_length(speed)
+	var d=duty(speed,run)
+	q[F.PITCH]=-lerpf(.03,.1,run)-.12*wade
+	var hip=high(fposmod(stride,1.),run)
 	for side in 2:
 		var bad=limp*(-1. if side==0 else 1.)>.1
 		var x=fposmod(stride+side*.5,1.)
-		# A bad leg carries the weight as briefly as it can, and stays stiff.
-		if bad:x=pow(x,lerpf(1.,.72,absf(limp)))
-		var angles=[]
-		for j in 3:angles.append(lerpf(along(WALK[j],x),along(RUN[j],x),run)*size)
-		if bad:
-			angles[0]*=lerpf(1.,.55,absf(limp))
-			angles[1]=lerpf(angles[1],.12,.7*absf(limp))
-		if wade>0.:
-			var swing=smoothstep(.52,.72,x)*(1.-smoothstep(.84,.98,x))
-			angles[0]+=.55*wade*swing
-			angles[1]+=.75*wade*swing
+		var a=foot(x,step,run,d)
+		# A bad leg is swung round stiff.
+		if bad and x>=d:a.y-=.04*absf(limp)
+		# Hip and knee so that the ankle comes there.
+		var down=hip-a.y
+		var far=clampf(sqrt(a.x*a.x+down*down),.3,THIGH+SHANK-.0008)
+		var knee=PI-acos(clampf((THIGH*THIGH+SHANK*SHANK-far*far)/(2.*THIGH*SHANK),-1.,1.))
+		var up=atan2(a.x,down)+acos(clampf((THIGH*THIGH+far*far-SHANK*SHANK)/(2.*THIGH*far),-1.,1.))
 		var k=F.STEP_L+side*4
-		q[k]=angles[0]
-		q[k+2]=angles[1]
-		q[k+3]=angles[2]
+		q[k]=up-q[F.PITCH]
+		q[k+2]=knee
+		q[k+3]=clampf(a.z+knee-up,-1.1,.8)
 		q[k+1]=.015
 	var beat=cos(TAU*stride)
-	var arm=lerpf(deg_to_rad(21.)*size,deg_to_rad(42.),run)
+	var arm=lerpf(deg_to_rad(21.)*size,deg_to_rad(42.),run)*arms
 	q[F.SWING_L]=-arm*beat+lerpf(-.03,.1,run)
 	q[F.SWING_R]=arm*beat+lerpf(-.03,.1,run)
 	q[F.ELBOW_L]=lerpf(.3-.14*beat,1.55-.2*beat,run)
@@ -157,12 +260,11 @@ func walk(q):
 	q[F.IN_R]=lerpf(.12,.42,run)
 	q[F.OUT_L]=lerpf(.08,.16,run)
 	q[F.OUT_R]=lerpf(.08,.16,run)
-	q[F.YAW]=-lerpf(.09,.13,run)*beat*size
-	q[F.TWIST]=lerpf(.17,.3,run)*beat*size
+	q[F.YAW]=-lerpf(.06,.1,run)*beat*size
+	q[F.TWIST]=lerpf(.15,.28,run)*beat*size*arms
 	q[F.LOOK]=-lerpf(.08,.17,run)*beat*size
-	q[F.ROLL]=.045*sin(TAU*stride)*size
-	q[F.LEAN]=-.035*sin(TAU*stride)*size
-	q[F.PITCH]=-lerpf(.03,.1,run)-.12*wade
+	q[F.ROLL]=.03*sin(TAU*stride)*size*roll
+	q[F.LEAN]=-.035*sin(TAU*stride)*size*roll
 	q[F.BEND]=-lerpf(.03,.13,run)
 	q[F.NOD]=lerpf(.04,.16,run)
 	if limp!=0.:
@@ -172,6 +274,58 @@ func walk(q):
 		q[F.LEAN]+=-.2*limp*on
 		q[F.BEND]-=.14*absf(limp)*on
 		q[F.NOD]-=.05*absf(limp)
+
+# How speed and direction change, seen from the body itself.
+func sway(dt:float):
+	shock=maxf(0.,shock-dt/.42)
+	if dt<=0.:return
+	var k=1.-exp(-dt*7.)
+	push=lerpf(push,clampf((speed-was_speed)/dt/9.,-1.,1.),k)
+	was_speed=speed
+	var yaw=0.
+	if figure.node!=null and figure.node.is_inside_tree():yaw=figure.node.global_rotation.y
+	if is_nan(was_yaw):was_yaw=yaw
+	var turned=wrapf(yaw-was_yaw,-PI,PI)
+	was_yaw=yaw
+	# Being set down facing elsewhere is no turning.
+	if absf(turned)>.8:turned=0.
+	spin=lerpf(spin,clampf(turned/dt,-9.,9.),k)
+	bank=lerpf(bank,clampf(spin*speed*.022,-.2,.2),k)
+	shuffled+=absf(turned)/1.1
+
+# Into the wind when he gathers speed, back when he brakes, inward in a bend; and what a blow
+# does to him.
+func lean(q):
+	var on=weight.go
+	q[F.BEND]-=.16*maxf(0.,push)*on+.05*minf(0.,push)*on
+	q[F.PITCH]-=.05*push*on
+	q[F.LEAN]+=bank*on
+	q[F.LOOK]+=clampf(spin*.09,-.35,.35)
+	q[F.BEND]-=.2*stoop_of
+	q[F.NOD]+=.1*stoop_of
+	if weight.turn>.01:
+		# Small steps on the spot, one for so much of a turn.
+		for side in 2:
+			var up=maxf(0.,sin(TAU*(shuffled+side*.5)*.5))*weight.turn
+			var k=F.STEP_L+side*4
+			q[k]+=.3*up
+			q[k+2]+=.55*up
+			q[k+3]+=.22*up
+	if shock>.01:
+		var w=sin(PI*pow(1.-shock,.55))*(.4+.6*shock)
+		q[F.BEND]-=.24*w
+		q[F.TWIST]-=.42*w*shock_side
+		q[F.LEAN]-=.14*w*shock_side
+		q[F.NOD]-=.22*w
+		q[F.LOOK]-=.3*w*shock_side
+		q[F.SHRUG]+=.02*w
+		for side in 2:
+			var a=F.SWING_L+side*4
+			q[a]+=.45*w
+			q[a+1]+=.22*w
+			q[a+3]+=.7*w
+			q[F.KNEE_L+side*4]+=.16*w
+			q[F.STEP_L+side*4]+=.08*w
 
 func idle(q):
 	var breath=sin(clock*1.55)
@@ -237,12 +391,14 @@ func bear(q):
 
 # Bent at hip and knee with the head up, arms close; the legs go on walking beneath him.
 func stoop(q,w:float):
+	# Walking he is low already: high() took the hip down.
+	var still=w*(1.-weight.go)
 	for side in 2:
 		var k=F.STEP_L+side*4
-		q[k]=q[k]*lerpf(1.,.85,w)+1.02*w
+		q[k]=q[k]*lerpf(1.,.85,still)+1.02*still+.3*(w-still)
 		q[k+1]+=.1*w
-		q[k+2]=q[k+2]*lerpf(1.,.7,w)+1.36*w
-		q[k+3]+=.34*w
+		q[k+2]=q[k+2]*lerpf(1.,.7,still)+1.36*still
+		q[k+3]+=.34*still
 		var a=F.SWING_L+side*4
 		q[a]=lerpf(q[a],.62+.3*q[a],w)
 		q[a+3]=lerpf(q[a+3],1.1,w)
@@ -563,6 +719,25 @@ func swim()->PackedFloat32Array:
 		q[k+1]=lerpf(.08,.62,tuck)
 		q[k+2]=lerpf(.12,1.9,tuck)
 		q[k+3]=lerpf(-.7,.3,tuck)
+	return q
+
+# Hand over hand, the opposite foot along with it: one rung for .3 m.
+func ladder()->PackedFloat32Array:
+	var q=F.stand()
+	q[F.BEND]=-.08
+	q[F.NOD]=-.22
+	for side in 2:
+		var up=.5+.5*sin(PI*rung/.3+side*PI)
+		var a=F.SWING_L+side*4
+		q[a]=lerpf(1.55,2.55,up)
+		q[a+1]=.04
+		q[a+2]=.1
+		q[a+3]=lerpf(1.35,.45,up)
+		var k=F.STEP_L+(1-side)*4
+		q[k]=lerpf(.12,1.1,up)
+		q[k+1]=.1
+		q[k+2]=lerpf(.2,1.35,up)
+		q[k+3]=lerpf(-.1,.2,up)
 	return q
 
 # Face down where it dropped.

@@ -1,5 +1,5 @@
 extends Node3D
-# Animals that belong to somebody. Hens and sheep that ran off from the villages can be
+# Animals that belong to somebody. Hens, sheep, goats and cows that ran off from the villages can be
 # caught; they eat, drink, lay, give wool and milk and have young, by the hour and however
 # far away he is. What is not fenced in is lost to wolves and foxes at night, or walks off.
 # They are bodies of life/beasts.gd, moved and drawn by life/wild.gd.
@@ -9,22 +9,29 @@ const Beasts=preload("res://life/beasts.gd")
 const Builds=preload("res://life/builds.gd")
 const SHEEP:=Beasts.SHEEP
 const HEN:=Beasts.HEN
+const GOAT:=Beasts.GOAT
+const COW:=Beasts.COW
 # eats: kilograms of dry feed a day. drinks: litres. lasts, thirst: days it does without.
 # grown: days until it is. grazes: how much of its food it finds itself in green summer.
-# cells: of the building grid it needs for that. fear: how far it keeps from a stranger.
+# cells: of the building grid it needs for that. milk: litres a day, udder: how many it holds.
+# carries, nurses: days. names: a young one, the male, the female; called: the same as
+# somebody's own, and as what was taken from him; mother: for the news of a birth.
 const WAY:={
-	Beasts.SHEEP:{"eats":.9,"drinks":3.,"lasts":4.,"thirst":2.,"grown":9.,"grazes":1.25,"cells":9.,"young":"kuzu"},
-	Beasts.HEN:{"eats":.13,"drinks":.25,"lasts":3.,"thirst":1.5,"grown":6.,"grazes":.65,"cells":1.,"young":"civciv"}}
+	Beasts.SHEEP:{"eats":.9,"drinks":3.,"lasts":4.,"thirst":2.,"grown":9.,"grazes":1.25,"cells":9.,"young":"kuzu","milk":1.1,"udder":1.8,"carries":12.,"nurses":9.,"twins":.25,"voice":"bleat","pitch":1.,
+		"names":["Kuzu","Koç","Koyun"],"called":[["Kuzun","Kuzunu"],["Koçun","Koçunu"],["Koyunun","Koyununu"]],"mother":"Koyunun"},
+	Beasts.GOAT:{"eats":.9,"drinks":3.,"lasts":5.,"thirst":3.,"grown":9.,"grazes":1.4,"cells":8.,"young":"oğlak","milk":1.7,"udder":2.4,"carries":12.,"nurses":11.,"twins":.4,"voice":"bleat","pitch":.8,
+		"names":["Oğlak","Teke","Keçi"],"called":[["Oğlağın","Oğlağını"],["Teken","Tekeni"],["Keçin","Keçini"]],"mother":"Keçinin"},
+	Beasts.COW:{"eats":6.,"drinks":24.,"lasts":5.,"thirst":2.,"grown":20.,"grazes":1.25,"cells":25.,"young":"buzağı","milk":7.,"udder":8.,"carries":18.,"nurses":16.,"twins":.03,"voice":"moo","pitch":1.,
+		"names":["Buzağı","Boğa","İnek"],"called":[["Buzağın","Buzağını"],["Boğan","Boğanı"],["İneğin","İneğini"]],"mother":"İneğin"},
+	Beasts.HEN:{"eats":.13,"drinks":.25,"lasts":3.,"thirst":1.5,"grown":6.,"grazes":.65,"cells":1.,"young":"civciv","voice":"cluck","pitch":1.,"names":["Civciv","Horoz","Tavuk"],"called":[["Civcivin","Civcivini"],["Horozun","Horozunu"],["Tavuğun","Tavuğunu"]]}}
 # What they take, and how much a kilogram of it is worth to them.
 const FEED:={"grass":1.,"wheat":1.25,"carrot":.35,"cabbage":.3,"potato":.4,"pumpkin":.3,"apple":.35,"drybean":1.1,"flatbread":1.,"bread":1.}
-const LURES:={Beasts.SHEEP:["grass","carrot","cabbage","apple","wheat","bread","flatbread"],Beasts.HEN:["wheat","bread","flatbread","drybean","worm","biscuits"]}
+const LURES:={Beasts.SHEEP:["grass","carrot","cabbage","apple","wheat","bread","flatbread"],Beasts.GOAT:["grass","carrot","cabbage","apple","wheat","bread","flatbread"],Beasts.COW:["grass","carrot","cabbage","pumpkin","apple","wheat","bread"],Beasts.HEN:["wheat","bread","flatbread","drybean","worm","biscuits"]}
 const RACK:=30.
 const PERCHES:=8
 const EGGS:=24
 const MOST:=40
 const WOOL_DAYS:=14.
-const CARRIES:=12.
-const NURSES:=9.
 const BROODS:=2.
 const FULL_WOOL:=5
 # Eggs a day by season: laying follows the length of the day.
@@ -210,8 +217,8 @@ func pass_time(a:Dictionary,h:float,night:bool):
 	var land=k_dung(a.p)
 	if land!=null:
 		var q=life.builds.pieces[land]
-		q.dung=minf(6.,q.get("dung",0.)+day*(.5 if a.kind==SHEEP else .07)*bulk)
-	if a.kind==SHEEP:sheep_hours(a,day,well)
+		q.dung=minf(6.,q.get("dung",0.)+day*{HEN:.07,COW:2.5}.get(a.kind,.5)*bulk)
+	if a.kind!=HEN:flock_hours(a,day,well)
 	elif adult(a) and not a.male:
 		a.egg+=day*LAYS[game.climate.season_of(life.time)]*well*(1. if coop!=null else .5)
 		if a.egg>=1.:
@@ -227,24 +234,25 @@ func k_dung(p:Vector2):
 	var k=piece(p,"feeder")
 	return k if k!=null else piece(p,"coop")
 
-func sheep_hours(a:Dictionary,day:float,well:float):
-	a.wool=minf(1.,a.wool+day/WOOL_DAYS*well*a.grow)
+func flock_hours(a:Dictionary,day:float,well:float):
+	var w=WAY[a.kind]
+	if a.kind==SHEEP:a.wool=minf(1.,a.wool+day/WOOL_DAYS*well*a.grow)
 	if a.male or not adult(a):return
 	if a.fresh>0.:
 		a.fresh=maxf(0.,a.fresh-day)
-		a.milk=minf(1.8,a.milk+day*1.1*well)
+		a.milk=minf(w.udder,a.milk+day*w.milk*well)
 	else:a.milk=0.
 	if a.carry<=0.:
-		if a.fresh<=0. and list.size()<MOST and list.any(func(b):return b.kind==SHEEP and b.male and adult(b) and beside(a.p,b.p)):a.carry=.001
+		if a.fresh<=0. and list.size()<MOST and list.any(func(b):return b.kind==a.kind and b.male and adult(b) and beside(a.p,b.p)):a.carry=.001
 		return
-	a.carry+=day/CARRIES*lerpf(.4,1.,well)
+	a.carry+=day/w.carries*lerpf(.4,1.,well)
 	if a.carry<1.:return
 	a.carry=0.
-	a.fresh=NURSES
-	a.milk=.4
-	var twins=life.dice.randf()<.25
-	for i in (2 if twins else 1):newborn(SHEEP,a.p+Vector2.from_angle(life.dice.randf()*TAU)*.7,a.tone)
-	tell("Koyunun %s doğurdu"%("ikiz" if twins else "kuzu"),a.p)
+	a.fresh=w.nurses
+	a.milk=w.udder*.22
+	var twins=life.dice.randf()<w.twins
+	for i in (2 if twins else 1):newborn(a.kind,a.p+Vector2.from_angle(life.dice.randf()*TAU)*.7,a.tone)
+	tell("%s %s doğurdu"%[w.mother,"ikiz" if twins else w.young],a.p)
 
 func newborn(kind:int,p:Vector2,tone:float):
 	if list.size()>=MOST:return
@@ -277,28 +285,24 @@ func perils(a:Dictionary,h:float,night:bool,yard:Dictionary,coop):
 	var shut=yard.get("shut",false)
 	var with_him=life.here().distance_to(a.p)<25.
 	if night and not (a.kind==HEN and coop!=null):
-		var risk=.03 if a.kind==HEN else .014
+		var risk={HEN:.03,COW:.004}.get(a.kind,.014)
 		if shut:risk*=.2 if a.kind==HEN else .04
 		if with_him:risk*=.15
 		for f in life.fires.list:
 			if f.lit and f.p.distance_to(a.p)<14.:risk*=.2
 		if life.dice.randf()<risk*h:
-			lose(a,"%s %s kaptı"%[title(a,true),"tilki" if a.kind==HEN else "kurt"],a.kind==SHEEP)
+			lose(a,"%s %s kaptı"%[title(a,true),"tilki" if a.kind==HEN else "kurt"],a.kind!=HEN)
 			return
 	if not shut and not with_him and life.dice.randf()<h*.004:lose(a,"%s kaçmış, yeri açıktı"%title(a),false)
 
 static func title(a:Dictionary,taken:=false)->String:
 	var young=a.grow<.6
-	if a.kind==HEN:
-		if young:return "Civcivini" if taken else "Civcivin"
-		return ("Horozunu" if taken else "Horozun") if a.male else ("Tavuğunu" if taken else "Tavuğun")
-	if young:return "Kuzunu" if taken else "Kuzun"
-	return ("Koçunu" if taken else "Koçun") if a.male else ("Koyununu" if taken else "Koyunun")
+	return WAY[a.kind].called[0 if young else (1 if a.male else 2)][1 if taken else 0]
 
 func lose(a:Dictionary,text:String,there:bool):
 	a.gone=true
 	list.erase(a)
-	if there:life.wild.lay(a.kind,a.male,a.p,a.yaw,a.size)
+	if there:life.wild.lay(a.kind,a.male,a.p,a.yaw,a.size).tone=a.tone
 	tell(text,a.p)
 
 func tell(text:String,p:Vector2):
@@ -370,7 +374,7 @@ func mind(a:Dictionary,p:Vector2):
 	var foe=life.wild.ties.dread(a)
 	if foe==null:foe=life.wild.ties.hunter(a)
 	if foe!=null:
-		if a.mood!="flee" and a.p.distance_to(p)<40. and life.dice.randf()<.6:game.fx.play_sound("cluck" if a.kind==HEN else "bleat",.4,1.25)
+		if a.mood!="flee" and a.p.distance_to(p)<40. and life.dice.randf()<.6:call_of(a,.4,1.25)
 		a.mood="flee"
 		a.off=foe.p
 		return
@@ -431,7 +435,10 @@ func speak(p:Vector2):
 	if near.is_empty() or dark_hour(hour):return
 	var a=near[life.dice.randi()%near.size()]
 	var gain=.32*(1.-a.p.distance_to(p)/30.)
-	game.fx.play_sound("cluck" if a.kind==HEN else "bleat",gain,1.5 if a.get("grow",1.)<.6 else (.82 if a.male else 1.))
+	call_of(a,gain,1.5 if a.get("grow",1.)<.6 else (.82 if a.male else 1.))
+
+func call_of(a:Dictionary,gain:float,rate:float):
+	game.fx.play_sound(WAY[a.kind].voice,gain,rate*WAY[a.kind].pitch)
 
 # --- What can be done with them ---------------------------------------------------------
 
@@ -456,9 +463,9 @@ func offers(p:Vector2)->Array:
 	var got=stray(p,1.75)
 	if not got.is_empty():
 		var a=got[1]
-		if a.kind==HEN:out.append(life.offer("grab","YAKALA","Horoz" if a.male else "Tavuk",got))
-		elif life.has("cord"):out.append(life.offer("noose","İP TAK","Koç" if a.male else "Koyun",got))
-		else:out.append(life.offer("tell","BAK","Koyun","Götürmek için ot ipi gerek"))
+		if a.kind==HEN:out.append(life.offer("grab","YAKALA",name_of(a),got))
+		elif life.has("cord"):out.append(life.offer("noose","İP TAK",name_of(a),got))
+		else:out.append(life.offer("tell","BAK",name_of(a),"Götürmek için ot ipi gerek"))
 	got=stray(p,15.)
 	if not got.is_empty() and lure_for(got[1].kind)!="" and luring<=0.:out.append(life.offer("lure","YEM AT",Items.DEF[lure_for(got[1].kind)].name,got[1].kind))
 	var mine=null
@@ -469,10 +476,10 @@ func offers(p:Vector2)->Array:
 			mine=a
 	if mine!=null:
 		var a=mine
-		if a.kind==SHEEP:
+		if a.kind!=HEN:
 			if a.led:out.push_front(life.offer("untie","İPİ ÇÖZ",name_of(a),a))
 			if a.milk>=.3 and life.vessel():out.append(life.offer("milk","SAĞ","%.1f L süt"%a.milk,a))
-			if a.wool>=.4 and life.works.power("knife")>0.:out.append(life.offer("shear","KIRK","Yün %%%d"%roundi(a.wool*100.),a))
+			if a.kind==SHEEP and a.wool>=.4 and life.works.power("knife")>0.:out.append(life.offer("shear","KIRK","Yün %%%d"%roundi(a.wool*100.),a))
 			if not a.led and life.has("cord"):out.append(life.offer("leash","İP TAK",name_of(a),a))
 		else:out.append(life.offer("grab","AL",name_of(a),[null,a]))
 		out.append(life.offer("tell","BAK",name_of(a),describe(a)))
@@ -498,8 +505,7 @@ func feed_at_hand()->String:
 	return ""
 
 static func name_of(a:Dictionary)->String:
-	if a.kind==HEN:return "Civciv" if a.grow<.6 else ("Horoz" if a.male else "Tavuk")
-	return "Kuzu" if a.grow<.6 else ("Koç" if a.male else "Koyun")
+	return WAY[a.kind].names[0 if a.get("grow",1.)<.6 else (1 if a.male else 2)]
 
 func describe(a:Dictionary)->String:
 	var out=[]
@@ -507,9 +513,9 @@ func describe(a:Dictionary)->String:
 	out.append("suyu var" if a.water>.5 else "susuz")
 	if a.hp<.6:out.append("zayıf")
 	if a.grow<1.:out.append("%d günde büyür"%ceili((1.-a.grow)*WAY[a.kind].grown))
-	if a.carry>.05:out.append("gebe, %d gün"%ceili((1.-a.carry)*CARRIES))
+	if a.carry>.05:out.append("gebe, %d gün"%ceili((1.-a.carry)*WAY[a.kind].carries))
 	if a.kind==SHEEP:out.append("yünü %%%d"%roundi(a.wool*100.))
-	elif roost(a)==null and not a.hidden:out.append("kümesi yok")
+	elif a.kind==HEN and roost(a)==null and not a.hidden:out.append("kümesi yok")
 	if not ring(a.p).get("shut",false):out.append("yeri açık, gece kurt kapabilir")
 	return "%s: %s"%[name_of(a),", ".join(out)]
 
@@ -567,7 +573,7 @@ func noose(got:Array):
 	var luck=.5+.4*life.skills.share("farm")+(.45 if luring>0. or a.lie>.3 else 0.)
 	if life.dice.randf()>luck:
 		life.wild.alarm(got[0],a,life.here())
-		game.fx.play_sound("bleat",.4,1.1)
+		call_of(a,.4,1.1)
 		life.say("Ürktü! Yem atarsan yaklaşır",5.)
 		return
 	var b=tame(a)
@@ -575,14 +581,14 @@ func noose(got:Array):
 	list.append(b)
 	leash(b)
 	life.skills.practise("farm",.4)
-	life.say("Koyun peşinde. Koşma, ip elinden kayar",6.)
+	life.say(name_of(b)+" peşinde. Koşma, ip elinden kayar",6.)
 
 func leash(a:Dictionary):
 	if not Items.take(life.bag,"cord"):return
 	for b in list:
 		if b.led:untie(b)
 	a.led=true
-	game.fx.play_sound("bleat",.35)
+	call_of(a,.35,1.)
 
 func untie(a:Dictionary):
 	a.led=false
@@ -602,7 +608,7 @@ func slay(a:Dictionary):
 	a.gone=true
 	list.erase(a)
 	if a.led:life.gain(Items.make("cord"))
-	life.wild.lay(a.kind,a.male,a.p,a.yaw,a.size)
+	life.wild.lay(a.kind,a.male,a.p,a.yaw,a.size).tone=a.tone
 	life.wild.spill(a.p,1.4)
 	life.works.wear_out("knife",1)
 	game.fx.play_sound("hack",.3,1.2)

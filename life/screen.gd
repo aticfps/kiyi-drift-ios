@@ -891,13 +891,36 @@ func thing(i:Dictionary,c:Vector2):
 		match d.slot:
 			"top","coat":
 				hud.pen.face(PackedVector2Array([c+Vector2(-5,-8),c+Vector2(5,-8),c+Vector2(11,-3),c+Vector2(8,1),c+Vector2(6,-1),c+Vector2(6,9),c+Vector2(-6,9),c+Vector2(-6,-1),c+Vector2(-8,1),c+Vector2(-11,-3)]),col)
-				if d.slot=="coat":hud.pen.line(c+Vector2(0,-8),c+Vector2(0,9),col.darkened(.4),1.6)
+				match d.cut:
+					"blazer","coat","lab":
+						if d.cut!="blazer":hud.pen.face(PackedVector2Array([c+Vector2(-6,7),c+Vector2(6,7),c+Vector2(7.5,12),c+Vector2(-7.5,12)]),col)
+						hud.pen.face(PackedVector2Array([c+Vector2(-3.4,-8),c+Vector2(3.4,-8),c+Vector2(0,1)]),Color("d9d4c6") if d.cut!="lab" else Color("7f94a8"))
+						hud.pen.line(c+Vector2(0,1),c+Vector2(0,11 if d.cut!="blazer" else 9),col.darkened(.4),1.6)
+					"hivis":
+						for s in [-3.6,3.6]:hud.pen.line(c+Vector2(s,-8),c+Vector2(s,9),Color("e9e6cf"),1.8)
+						hud.pen.line(c+Vector2(-6,4),c+Vector2(6,4),Color("e9e6cf"),1.8)
+					"apron":
+						hud.pen.line(c+Vector2(-6,1),c+Vector2(6,1),col.darkened(.35),1.4)
+						hud.box(Rect2(c+Vector2(-3.4,3),Vector2(6.8,4)),col.darkened(.15),1)
+					"hoodie":
+						hud.pen.circle(c+Vector2(0,-7),4.2,col.darkened(.25),true,-1,true)
+						hud.box(Rect2(c+Vector2(-4,3),Vector2(8,4)),col.darkened(.2),1)
+					_:if d.slot=="coat":hud.pen.line(c+Vector2(0,-8),c+Vector2(0,9),col.darkened(.4),1.6)
+			"legs" when d.cut=="skirt":
+				hud.pen.face(PackedVector2Array([c+Vector2(-5,-8),c+Vector2(5,-8),c+Vector2(9.5,8),c+Vector2(-9.5,8)]),col)
+				for s in [-3.,0.,3.]:hud.pen.line(c+Vector2(s*.6,-5),c+Vector2(s*1.7,8),col.darkened(.25),1.2)
 			"legs":hud.pen.face(PackedVector2Array([c+Vector2(-6,-9),c+Vector2(6,-9),c+Vector2(7,9),c+Vector2(1.6,9),c+Vector2(0,-1),c+Vector2(-1.6,9),c+Vector2(-7,9)]),col)
 			"feet":
 				hud.pen.face(PackedVector2Array([c+Vector2(-7,-7),c+Vector2(-1,-7),c+Vector2(0,0),c+Vector2(8,3),c+Vector2(8,7),c+Vector2(-7,7)]),col)
 			"back":
 				hud.box(Rect2(c-Vector2(7,8),Vector2(14,17)),col,4)
 				hud.pen.line(c+Vector2(-5,-1),c+Vector2(5,-1),col.darkened(.4),1.6)
+			"hat" when d.cut=="kerchief":
+				hud.pen.face(PackedVector2Array([c+Vector2(-9,-6),c+Vector2(9,-6),c+Vector2(0,9)]),col)
+				for s in [Vector2(-3,-3),Vector2(3,-3),Vector2(0,2)]:hud.pen.circle(c+s,1.2,col.lightened(.45),true,-1,true)
+			"hat" when d.cut in ["hard","flat"]:
+				hud.pen.face(PackedVector2Array([c+Vector2(-8,3),c+Vector2(-7,-3),c+Vector2(-3,-7),c+Vector2(3,-7),c+Vector2(7,-3),c+Vector2(8,3)]) if d.cut=="hard" else PackedVector2Array([c+Vector2(-8,3),c+Vector2(-7,-1),c+Vector2(0,-4),c+Vector2(8,0),c+Vector2(8,3)]),col)
+				hud.pen.line(c+Vector2(-9 if d.cut=="hard" else -3,4),c+Vector2(11,4),col.darkened(.25),2.4)
 			_:
 				hud.pen.circle(c+Vector2(0,1),7,col,true,-1,true)
 				hud.pen.line(c+Vector2(-8,4),c+Vector2(8,4),col.darkened(.35),2.)
