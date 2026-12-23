@@ -270,7 +270,8 @@ func enter(fresh:bool)->Vector2:
 	notes.clear()
 	if not on:
 		blank()
-		if next_seed>0:
+		if creative.ride!="":time=game.climate.time
+		elif next_seed>0:
 			# The old world stays on the shelf.
 			shelf.store("creative" if creative.on else "life")
 			game.inhabit(next_seed)
@@ -390,7 +391,7 @@ func create():
 	fell=Vector2.INF
 	if creative.on:
 		at=creative.first()
-		say("Yaratıcı mod: sağ üstteki değnekle her şeye ulaşırsın",9.)
+		say("Yaratıcı mod: sağ üstteki değnekle her şeye ulaşırsın" if creative.ride=="" else "Durunca inebilirsin, her şey değnekte",9.)
 		return
 	at=L.camps[dice.randi()%L.camps.size()]
 	say("Ormanda uyandın. Üstündekilerden başka hiçbir şeyin yok.",8.)
@@ -629,7 +630,7 @@ func go_in(p:Vector2):
 var writing:=-1
 func save(aside:=false):
 	unsaved=0.
-	if not on or file=="":return
+	if not on or path()=="":return
 	written()
 	var to=path()
 	if over=="":at=home.at if not home.is_empty() else (bed_from if on_bunk else game.walker.hero.p)
@@ -666,6 +667,7 @@ static func digest(data:PackedByteArray)->PackedByteArray:
 
 # Where this world is kept: the creative one has a file of its own.
 func path()->String:
+	if creative.ride!="":return ""
 	return file if not creative.on or file=="" else creative.file_of(file)
 
 func read(from:=path())->Dictionary:

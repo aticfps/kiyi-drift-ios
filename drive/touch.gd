@@ -128,7 +128,7 @@ func read():
 func options():
 	match mode:
 		"home":return [["life","HAYATTA KAL" if waiting=="" else "DEVAM  "+game.L.upper(waiting)],["creative","YARATICI MOD"],["free","SERBEST SÜRÜŞ"],["snow","KARDA SÜRÜŞ"]]
-		"pause":return [["play","DEVAM ET"],["home","ANA MENÜ"],["tune","GÖSTERGELER"]] if game.life.on else [["play","DEVAM ET"],["restart","ARACA DÖN" if game.walker.active else "ARACI TOPARLA"],["home","ANA MENÜ"],["tune","GÖSTERGELER"]]
+		"pause":return [["play","DEVAM ET"],["home","ANA MENÜ"],["tune","GÖSTERGELER"]] if not game.at_large() else [["play","DEVAM ET"],["restart","ARACA DÖN" if game.walker.active else "ARACI TOPARLA"],["home","ANA MENÜ"],["tune","GÖSTERGELER"]]
 	return []
 
 func menu_rect(i):
@@ -204,7 +204,7 @@ func at(p):
 			if slot(what).grow(2).has_point(p):return what
 		if chart.hit(p):return "map"
 		if game.can_walk() and exit_rect().has_point(p):return "leave"
-		if game.sim.springs.spill.lies and not game.life.on and right_rect().has_point(p):return "right"
+		if game.sim.springs.spill.lies and game.at_large() and right_rect().has_point(p):return "right"
 		if game.life.on and key_rect().has_point(p):return "key"
 		if looks.signals():
 			for i in 3:
@@ -225,7 +225,7 @@ func at(p):
 			DisplayServer.clipboard_set(str(game.L.SEED))
 			copied=game.L.SEED
 			return ""
-		if mode=="pause" and not game.life.on:
+		if mode=="pause" and game.at_large():
 			for i in SKIPS.size():
 				if skip_rect(i).has_point(p):return SKIPS[i][0]
 		for i in options().size():
@@ -643,7 +643,7 @@ func skip_rect(i:int):
 
 func draw_calendar():
 	var c=game.climate
-	var free=not game.life.on
+	var free=game.at_large()
 	glass(Rect2(size.x-304,72,255,112 if free else 60))
 	dial(Vector2(size.x-279,98))
 	label(Vector2(size.x-258,95),"%s   %s"%[c.date(),c.clock()],13)
@@ -779,7 +779,7 @@ func small(c:Vector2,text:String,icon:Callable,rim:=RIM):
 	icon.call(c)
 	if looks.names():word(c+Vector2(0,32),text,fit(text,9,66),WHITE,true)
 
-const SAID={"creative":"Her şey elinde, sınırsız dene","life":"Topla, yap, ısın, dayan","free":"Yollar, şehirler, dağlar","snow":"Kış, kar ve buz"}
+const SAID={"creative":"Her şey elinde, sınırsız dene","life":"Topla, yap, ısın, dayan","free":"Direksiyonda başla, istediğin yerde in","snow":"Kış, kar ve buz"}
 # A stick with a star.
 func wand_icon(c:Vector2,col:Color):
 	pen.line(c+Vector2(-9,9),c+Vector2(1,-1),col,3.,true)
@@ -916,7 +916,7 @@ func face():
 		else:
 			label(Vector2(65,h-76),"MOLA",36)
 			label(Vector2(68,h-39),game.L.region(game.here()),16,GOLD)
-			label(Vector2(68,h-10),"Yaratıcı mod" if game.life.creative.on else game.life.lasted()+" hayattasın" if game.life.on else "Yürüyorsun" if game.walker.active else "HASAR  %d%%     /     DRİFT  %d m" % [game.sim.damage*100,game.total_slide],13)
+			label(Vector2(68,h-10),"Serbest sürüş" if game.life.creative.ride!="" else "Yaratıcı mod" if game.life.creative.on else game.life.lasted()+" hayattasın" if game.life.on else "Yürüyorsun" if game.walker.active else "HASAR  %d%%     /     DRİFT  %d m" % [game.sim.damage*100,game.total_slide],13)
 		for i in options().size():
 			var rect=menu_rect(i)
 			var what=options()[i][0]
@@ -973,7 +973,7 @@ func drive_draw():
 	draw_gauge()
 	if game.sim.springs.spill.lies:
 		var r=right_rect()
-		if game.life.on:word(r.get_center()+Vector2(0,4),"Araba devrildi. İn ve dışarıdan doğrult",13,GOLD,true)
+		if not game.at_large():word(r.get_center()+Vector2(0,4),"Araba devrildi. İn ve dışarıdan doğrult",13,GOLD,true)
 		else:
 			frame(r,Color(GOLD,.94),Color(1.,1.,1.,.35),23)
 			label(r.get_center()+Vector2(0,6),"DOĞRULT",17,INK,true)

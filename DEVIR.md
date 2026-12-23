@@ -9,7 +9,7 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 2250 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=places`, `PART=doors`, `PART=over`, `PART=worlds`, `PART=shelf`, `PART=flyover`, `PART=streets`, `PART=army`, `PART=tools`, `PART=stead`, `PART=haven`, `PART=skies`, `PART=bodies`, `PART=homes`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 2299 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=places`, `PART=doors`, `PART=over`, `PART=worlds`, `PART=shelf`, `PART=flyover`, `PART=streets`, `PART=army`, `PART=tools`, `PART=stead`, `PART=haven`, `PART=skies`, `PART=bodies`, `PART=homes`, `PART=free`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
@@ -35,6 +35,16 @@ Oyuncunun 23 Aralık listesi. Sıra: araç fırlaması ve gölgeler (38), ormand
 ### Altıncı liste — görünmez binalar, sinyaller, yıldırım, hava sesleri (Güncelleme 48–51)
 
 Oyuncunun Build 20 videosuyla gelen "Ek Geliştirme Talepleri ve Tespit Edilen Hatalar" listesi. Oyuncu iş bitince main ve Build 21 için onay verdi ("İşin bitince maine alıp build al").
+
+### Güncelleme 68 — Serbest modlar
+
+- **Serbest sürüş ve karda sürüş artık yaşayan dünya (`game.drive_out`, `creative.ride`):** oyuncu çalışan arabada başlar, durunca iner; evler, hayvanlar, zombiler, insanlar, üretim ve inşaat vardır. Yaratıcı modun kuralları ve değnek paneli geçerlidir. Kayıt tutulmaz (`life.path()` boş döner), hayatta kalan karaktere dokunmaz.
+- **`game.at_large()`:** serbest sürüşte (yaşam açık ya da kapalı) doğru. Mola ekranı, +6 saat, mevsim, fırtına, sıradan harita bunu sorar.
+- **ARACI TOPARLA (`creative.tidy`):** arabayı onarır; oyuncu yürüyorsa arabayı yanına getirir. Suya düşünce araba kuru ve sağlam döner (`dry`).
+- **YERLER sayfası (`world/finder.gd`, `life/palette.gd`):** 89 yer. Liste dünyanın kendi tablolarından çıkar; yeni bir yapı türü eklenince kendiliğinden görünür (adı `Finder.NAMES` içine yazılır, test eksik adı yakalar). Arama telefonda ayrı iş parçacığında sürer ("Aranıyor…"), dünya değişmeden önce `palette.settle()` beklenir.
+- **DÜNYA sayfası:** mevsimin günü, 80 cm kar, yıldırım. **KURAL:** YAKIT BİTMEZ. Yeni araç ve hayvan türleri panelde kendiliğinden çizilir.
+- **Test anahtarı:** `Creative.rides`; `tests/check.gd` kapatır, `tests/free.gd` açar.
+- **Testler:** `tests/free.gd` (`PART=free`): her eşya, araç, hayvan, zombi, yapı parçası ve yer türü panelde var mı, gidilen yerde gerçekten o bina var mı. **Denenmedi:** telefon.
 
 ### Güncelleme 67 — Bütün yapıların ayrıntıları
 
@@ -555,7 +565,7 @@ Oyuncunun 22 Aralık listesi: ışık ve gölge (23), köprüler (24), araç ses
 - **Çekme (`life/tow.gd`, `cars.tow`):** çekme halatı (12 ot ipinden, Zanaat 2; tamirhanelerde de bulunur) öndeki aracın arkasını arkadakinin önüne bağlar. Arkadaki yolu izler, ağırlığı ve inik ya da eksik lastiği hızı düşürür, takılınca öndekini tutar; halat yıpranır ve kopabilir. Kayda girer.
 - **Düzeltilen hata:** araba sürerken yakındaki öbür araçlar görünmüyordu ama çarpılıyordu; artık sürerken de çiziliyor.
 - **Testler (`tests/garage.gd`, `PART=garage`):** 44 kontrol.
-- **Denenmedi:** telefon; çekilen araca zombi ve hayvan çarpması hesaplanmıyor. Serbest sürüşte yalnızca eski araba var.
+- **Denenmedi:** telefon; çekilen araca zombi ve hayvan çarpması hesaplanmıyor. (Serbest sürüş: Güncelleme 68.)
 
 ### Güncelleme 19 — Olaylar
 
@@ -701,7 +711,7 @@ Hepsi yalnız hayatta kalma modunda.
 
 ### Güncelleme 8 — Zombiler
 
-Hepsi yalnız hayatta kalma modunda. Serbest sürüşte zombi yoktur.
+Güncelleme 68'den beri serbest sürüşte de vardır.
 
 - **Çizim (`life/husk.gd`, `husk.gdshader`):** insan iskeletinin aynısı, altı kıyafet. Bütün hareketler önceden tek dokuya yazılır (15 hareket, her an bir satır); her kıyafet tek çizim çağrısıdır. Yeni hareket: `CLIPS` ve `moment()`.
 - **Nüfus (`life/undead.gd`, `crowd`):** 48 m'lik göz başına şehir merkezinde ~5, kenarında ~2, kasabada ~2, kırda 0,02. 92 m içindekiler canlanır, en çok 50. Öldürülen göz üç günde bir kişi geri dolar (`shift`). Evlerin yaklaşık yüzde 40'ında içeride biri vardır (`TENANTS`, `housed`).

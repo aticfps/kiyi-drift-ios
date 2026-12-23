@@ -322,7 +322,7 @@ func travel():
 			"river":ok=ok and L.river(me)<60.
 			"lake":ok=ok and L.still_distance(me)<50.
 			"field","camp","road":pass
-			"airport","port","base","bunker","vault","mill","tower","pier":ok=ok and L.Landmark.near(Rect2(me,Vector2.ZERO).grow(60.)).any(func(o):return o.kind==q[0])
+			"airport","port","base","bunker","vault","depot","mill","tower","pier":ok=ok and L.Landmark.near(Rect2(me,Vector2.ZERO).grow(60.)).any(func(o):return o.kind==q[0])
 			"haven","isle","post","lookout":ok=ok and L.Landmark.near(Rect2(me,Vector2.ZERO).grow(60.)).any(func(o):return o.kind==q[0] and o.alive)
 			"stadium","zoo","fair":
 				var city=L.nearest_node(me)

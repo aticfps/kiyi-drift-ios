@@ -95,6 +95,8 @@ func run():
 	# Fires that start by themselves, helicopters and the great horde: tests/events.gd.
 	load("res://life/blaze.gd").share=0.
 	load("res://life/events.gd").share=0.
+	# Nor does anybody live around the bare free drive; that is in tests/free.gd.
+	load("res://life/creative.gd").rides=false
 	# Animals that moved into houses: tests/living.gd.
 	load("res://life/ties.gd").share=0.
 	var parts=part.split(",",false)
@@ -102,7 +104,7 @@ func run():
 	if part=="" or "places" in parts:landmark_tests()
 	if part=="" or "game" in parts:await game_part(true,false)
 	if part=="" or "sky" in parts:await game_part(false,true)
-	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf","flyover","streets","army","tools","stead","haven","skies","bodies","homes"]:
+	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf","flyover","streets","army","tools","stead","haven","skies","bodies","homes","free"]:
 		if part!="" and not name in parts:continue
 		# A script that does not load would leave the run hanging.
 		var set=load("res://tests/%s.gd"%name)

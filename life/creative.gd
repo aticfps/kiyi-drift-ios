@@ -11,8 +11,9 @@ const Farm=preload("res://life/farm.gd")
 const Story=preload("res://life/story.gd")
 const Skills=preload("res://life/skills.gd")
 const Fight=preload("res://life/fight.gd")
+const Finder=preload("res://world/finder.gd")
 # Each can be put back to how survival has it, to try that as well.
-const RULES:={"god":true,"needs":true,"free":true,"light":true,"unseen":false,"quick":false,"flow":1.,"pace":1.,"view":1.,"sky":0,"paint":0}
+const RULES:={"god":true,"needs":true,"free":true,"light":true,"fuel":true,"unseen":false,"quick":false,"flow":1.,"pace":1.,"view":1.,"sky":0,"paint":0}
 # falling, cloud, severe, omen, then the kind of storm (world/climate.gd), heat, cold and fog;
 # the first is the weather of the calendar. Saves keep the number: new ones go to the end.
 const SKIES:=[[],[0.,0.,0.,0.],[0.,.8,0.,0.],[.7,.95,0.,0.],[1.,1.,1.,0.],[.75,1.,1.,0.,1,0.,0.,0.],[.1,.5,1.,0.,2,0.,0.,0.],[1.,1.,1.,0.,3,0.,0.,0.],[0.,.55,0.,0.,0,0.,0.,1.],[0.,0.,0.,0.,0,1.,0.,0.],[0.,0.,0.,0.,0,0.,1.,0.]]
@@ -24,6 +25,11 @@ const START:=[["axe",1],["knife",1],["hammer",1],["shovel",1],["flashlight",1],[
 var life
 var game
 var on:=false
+# "free" or "snow": the free drive. It is this mode begun behind the wheel, in the world of
+# the menu and without a save: everything there is anywhere is there too.
+var ride:=""
+# The checks of driving alone turn it off (tests/check.gd).
+static var rides:=true
 var rules:=RULES.duplicate()
 # A piece goes up whole as soon as it is put down.
 var whole:=false
@@ -38,13 +44,15 @@ func setup(to):
 static func file_of(file:String)->String:
 	return file.get_basename()+"_yaratici."+file.get_extension()
 
-func begin():
+func begin(way:=""):
 	on=true
+	ride=way
 	rules=RULES.duplicate()
 	whole=false
 
 func finish():
 	on=false
+	ride=""
 	whole=false
 	apply()
 
@@ -66,8 +74,56 @@ func first()->Vector2:
 	life.person.add_up()
 	skill(Skills.STEPS.size())
 	for q in START:Items.put(life.bag,thing(q[0],q[1]))
+	if ride!="":life.person.rules.dead=1
+	life.person.add_up()
 	apply()
-	return field()
+	return field() if ride=="" else game.sim.p
+
+# Behind the wheel, engine running, where the car of the menu stands.
+func seat():
+	var c=Mechanic.blank(game.sim.p,game.sim.yaw)
+	mend(c)
+	c.fuel=Makes.of(c).fuel
+	c.paint=rules.paint
+	c.mine=true
+	c.on=true
+	c.seen=life.time
+	life.cars.claim(c)
+	life.cars.board(c)
+	game.sim.power=1.
+
+# Out of the water again, as if it had never been in.
+func dry():
+	if ride=="":return
+	var c=life.cars.driving
+	mend(c)
+	c.on=true
+	life.cars.from=game.sim.p
+
+# Out of the pause screen: the car whole and on the road, or brought to him where he walks.
+func tidy():
+	var c=life.cars.driving
+	if c==null:
+		c=near_car()
+		if c==null:
+			for o in life.cars.list:if o.get("mine",false) and (c==null or o.get("seen",0.)>c.get("seen",0.)):c=o
+			if c==null:c=car("coupe")
+			if c.is_empty():return
+			var p=spot(5.,2.9)
+			if p!=Vector2.INF:
+				life.cars.claim(c)
+				c.p=p.snappedf(.01)
+				if is_same(life.cars.shown,c):life.cars.shown=null
+		if life.house.inside:life.house.drop()
+		game.board_car(c)
+	mend(c)
+	c.fuel=maxf(c.fuel,Makes.of(c).fuel*.5)
+	c.on=true
+	life.cars.load_sim(c)
+	game.recover()
+	game.sim.power=1.
+	life.cars.from=game.sim.p
+	life.cars.store()
 
 static var meadow:=Vector2.INF
 static func field()->Vector2:
@@ -419,17 +475,37 @@ func to_season(k:int):
 	var t=floorf(life.time/32.)*32.+k*8.+3.+fposmod(life.time,1.)
 	jump_to(t if t>life.time+.5 else t+32.)
 
+# Another day of this season, always ahead.
+func to_day(k:int):
+	var t=floorf(life.time/8.)*8.+k+fposmod(life.time,1.)
+	jump_to(t if t>life.time+.02 else t+32.)
+
 func snow(cm:float):
 	game.climate.depth.fill(cm)
 	game.climate.crown.fill(minf(cm*.8,game.climate.CROWN))
 
 # --- Going somewhere --------------------------------------------------------------------
 
-const PLACES:=[["field","TEST ALANI"],["camp","ORMAN KAMPI"],["village","KÖY"],["town","KASABA"],["big","İLÇE"],["city","ŞEHİR"],["road","YOL"],["bridge","KÖPRÜ"],["river","NEHİR"],["lake","GÖL"],["kıyı","SAHİL"],["orman","ORMAN"],["dağ","DAĞ"],["yayla","YAYLA"],["bataklık","BATAKLIK"],["bozkır","BOZKIR"],["ova","OVA"],["airport","HAVAALANI"],["port","LİMAN"],["base","ASKERÎ ÜS"],["bunker","SIĞINAK"],["vault","YERALTI ÜSSÜ"],["mill","DEĞİRMEN"],["tower","SU KULESİ"],["pier","İSKELE"],["haven","YERLEŞİM"],["isle","ADA"],["post","KONTROL NOKTASI"],["lookout","GÖZETLEME KULESİ"],["stadium","STADYUM"],["zoo","HAYVANAT BAHÇESİ"],["fair","LUNAPARK"]]
+const PLACES:=[["field","TEST ALANI"],["camp","ORMAN KAMPI"],["village","KÖY"],["town","KASABA"],["big","İLÇE"],["city","ŞEHİR"],["road","YOL"],["bridge","KÖPRÜ"],["river","NEHİR"],["lake","GÖL"],["kıyı","SAHİL"],["orman","ORMAN"],["dağ","DAĞ"],["yayla","YAYLA"],["bataklık","BATAKLIK"],["bozkır","BOZKIR"],["ova","OVA"],["airport","HAVAALANI"],["port","LİMAN"],["base","ASKERÎ ÜS"],["bunker","SIĞINAK"],["vault","YERALTI ÜSSÜ"],["depot","SU DEPOSU"],["mill","DEĞİRMEN"],["tower","SU KULESİ"],["pier","İSKELE"],["haven","YERLEŞİM"],["isle","ADA"],["post","KONTROL NOKTASI"],["lookout","GÖZETLEME KULESİ"],["stadium","STADYUM"],["zoo","HAYVANAT BAHÇESİ"],["fair","LUNAPARK"]]
+
+# All of it by headings: what is named here, and all kinds the world itself lists.
+static func places()->Array:
+	var out=[]
+	for g in [["ARAZİ",["field","camp","river","lake","kıyı","orman","dağ","yayla","bataklık","bozkır","ova"]],["YERLEŞİM",["village","town","big","city","haven","isle","post","lookout"]],["TEK BAŞINA",["airport","port","base","bunker","vault","depot","mill","tower","pier"]]]:
+		out.append([g[0],PLACES.filter(func(q):return q[0] in g[1]).map(func(q):return [low(q[1]),q[0]])])
+	out.append_array(Finder.groups())
+	out[-2][1].append_array([["Yol","road"],["Köprü","bridge"]])
+	return out
+
+static func low(text:String)->String:
+	var out=text.left(1)
+	for ch in text.substr(1):out+={"I":"ı","İ":"i"}.get(ch,ch.to_lower())
+	return out
 
 # The nearest one that he is not at already; again and it is the next.
 func find_place(what:String)->Vector2:
 	var me=life.here()
+	if ":" in what:return Finder.find(me,what)
 	match what:
 		"field":return field()
 		"camp":
@@ -437,7 +513,7 @@ func find_place(what:String)->Vector2:
 			all.sort_custom(func(a,b):return a.distance_squared_to(me)<b.distance_squared_to(me))
 			return all[0]
 		"village","town","big","city":return town(me,{"village":1,"town":2,"big":3,"city":4}[what])
-		"airport","port","base","bunker","vault","mill","tower","pier":return landmark(me,what)
+		"airport","port","base","bunker","vault","depot","mill","tower","pier":return landmark(me,what)
 		"haven","isle","post","lookout":return settlement(me,what)
 		"stadium","zoo","fair":return grand(me,what)
 		"road":return L.road_spot(me)[0]
@@ -488,7 +564,7 @@ static func settlement(me:Vector2,kind:String)->Vector2:
 # The nearest place of a kind, at its gate.
 static func landmark(me:Vector2,kind:String)->Vector2:
 	var best={}
-	var wide=kind in ["airport","port","base"]
+	var wide=kind in ["airport","port","base","depot"]
 	var side=L.CELL*L.CITY_GRID if wide else (L.CELL if kind in ["tower","pier"] else L.Landmark.WIDE)
 	var c=Vector2i((me/side).floor())
 	for ring in (5 if wide else 8):

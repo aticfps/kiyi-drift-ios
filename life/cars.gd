@@ -815,8 +815,11 @@ func drive(dt:float,gas:float,velocity:Vector2):
 	var km=sim.p.distance_to(from)/1000.
 	from=sim.p
 	c.engine=maxf(c.engine,sim.engine)
+	var had:float=c.fuel
 	var lamps=0. if game.lights.state==0 else (1. if game.lights.state==1 else 1.2)
 	for what in Mechanic.run(c,h,km,maxf(0.,gas),clampf(sim.ground.y*.3,0.,1.),air_at(c),lamps*float(c.lamps[0]>.25 or c.lamps[1]>.25)+game.lights.blinkers.drain()):life.say(TROUBLE[what],6.)
+	# In the free modes the tank stays as full as it is, unless that is to be tried too.
+	if life.creative.rule("fuel"):c.fuel=maxf(c.fuel,had)
 	sim.engine=c.engine
 	sim.power=Mechanic.power(c)
 	sim.flats=Mechanic.flats(c)

@@ -117,7 +117,7 @@ world  PASS villages by the line have a halt
 world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 21, "seat": 22, "rolling": 7 })
 world  PASS every car of a train can be searched (7)
 world  PASS and is solid
-world  PASS no piece of railway takes long to build (389 ms)
+world  PASS no piece of railway takes long to build (678 ms)
 world  PASS there is something to find in: engine
 world  PASS there is something to find in: coach
 world  PASS there is something to find in: wagon
@@ -1198,7 +1198,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 5547 ms
+map    PASS a sheet of coast is drawn the same twice, 8751 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1216,7 +1216,7 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 80 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 49 squares
+map    PASS a new survivor knows nothing but the place he woke at: 48 squares
 map    PASS a special place is marked when he comes to it, and stays in the save
 map    PASS far from a tower, less at night: 260, 62, 28 m
 map    PASS the survivor's map opens on foot
@@ -1672,32 +1672,33 @@ creative PASS grass burns
 creative PASS field: KARABEL BOZKIRI, 0 m, found in 0 ms
 creative PASS camp: GÖKÇAY ORMANI, 2403 m, found in 0 ms
 creative PASS village: AYISU, 790 m, found in 0 ms
-creative PASS town: YEŞİLTEPE, 2025 m, found in 1 ms
-creative PASS big: ÇAMÖREN, 4628 m, found in 298 ms
+creative PASS town: YEŞİLTEPE, 2025 m, found in 0 ms
+creative PASS big: ÇAMÖREN, 4628 m, found in 229 ms
 creative PASS city: YILDIZŞEHİR, 6605 m, found in 2 ms
 creative PASS road: KARABEL ORMANI, 324 m, found in 0 ms
-creative PASS bridge: AYISU SAHİLİ, 420 m, found in 1 ms
+creative PASS bridge: AYISU SAHİLİ, 420 m, found in 0 ms
 creative PASS river: KARABEL OVASI, 225 m, found in 0 ms
 creative PASS lake: AYISU OVASI, 405 m, found in 1 ms
-creative PASS kıyı: KARABEL SAHİLİ, 280 m, found in 3 ms
-creative PASS orman: KARABEL ORMANI, 210 m, found in 0 ms
-creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 10 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 97 ms
-creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 23 ms
+creative PASS kıyı: KARABEL SAHİLİ, 280 m, found in 5 ms
+creative PASS orman: KARABEL ORMANI, 210 m, found in 1 ms
+creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 13 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 137 ms
+creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 17 ms
 creative PASS bozkır: KARABEL BOZKIRI, 210 m, found in 0 ms
 creative PASS ova: KARABEL OVASI, 210 m, found in 1 ms
-creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 54743 ms
+creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 21986 ms
 creative PASS port: YILDIZŞEHİR BOZKIRI, 4750 m, found in 0 ms
 creative PASS base: CEVİZYAKA BOZKIRI, 13225 m, found in 0 ms
 creative PASS bunker: GÖLYAYLA OVASI, 1593 m, found in 0 ms
 creative PASS vault: AYISU OVASI, 1015 m, found in 0 ms
+creative PASS depot: YILDIZŞEHİR OVASI, 4831 m, found in 1 ms
 creative PASS mill: KARABEL OVASI, 566 m, found in 0 ms
 creative PASS tower: KARABEL OVASI, 415 m, found in 0 ms
 creative PASS pier: GÖLYAYLA SAHİLİ, 1184 m, found in 0 ms
-creative PASS haven: ÇAMÖREN OVASI, 4584 m, found in 936 ms
-creative PASS isle: GÖKYAYLA SAHİLİ, 12303 m, found in 5123 ms
+creative PASS haven: ÇAMÖREN OVASI, 4584 m, found in 381 ms
+creative PASS isle: GÖKYAYLA SAHİLİ, 12303 m, found in 3790 ms
 creative PASS post: KONTROL NOKTASI, 9106 m, found in 0 ms
-creative PASS lookout: GÖZETLEME KULESİ, 11251 m, found in 2135 ms
+creative PASS lookout: GÖZETLEME KULESİ, 11251 m, found in 1722 ms
 creative PASS stadium: YILDIZŞEHİR, 5879 m, found in 0 ms
 creative PASS zoo: YILDIZŞEHİR, 7403 m, found in 0 ms
 creative PASS fair: GÖLKENT, 19220 m, found in 0 ms
@@ -1887,7 +1888,7 @@ shelf  PASS and back again
 shelf  PASS the ground under a base is remembered
 shelf  PASS in the same version nothing is touched
 shelf  PASS a save from an older generator opens
-shelf  PASS his walls stand on the ground as it is now (-0.20 to 0.22 m, before 0.00 to 0.00)
+shelf  PASS his walls stand on the ground as it is now (-0.12 to 0.09 m, before 0.00 to 0.00)
 shelf  PASS no house and no tree has come into it
 shelf  PASS nobody wakes in a wall
 shelf  PASS from now on it is a save of this version
@@ -1926,7 +1927,7 @@ streets PASS and none stands in a wall
 streets PASS and a car always finds a way past: 5.4 m at the narrowest of 20 places 
 streets PASS and the same street has the same things every time
 streets PASS towns have their share: { 1: 0, 2: 37, 3: 65 } things in { 1: 0, 2: 3, 3: 3 } of them
-streets PASS and they cost a chunk little: 24 ms at most in the background
+streets PASS and they cost a chunk little: 29 ms at most in the background
 streets PASS a machine or a case can be searched, but nobody climbs into it
 army   PASS underground bases are few and none is at the start (7)
 army   PASS every one lies two floors down, and the way there can be walked (0.32)
@@ -1963,7 +1964,7 @@ army   PASS puts them down again
 army   PASS three leave it at a pull, then what is left
 army   PASS a grenade in hand
 army   PASS thrown
-army   PASS goes off after 3.4 s, 11 m away
+army   PASS goes off after 3.4 s, 12 m away
 army   PASS near him it tears him apart (0.84), at six metres hardly
 army   PASS the army's kit cleans, wraps and eases
 army   PASS he stands in the base
@@ -2190,10 +2191,10 @@ skies  PASS the car gets dents, not a wreck: 4, 0.09
 skies  PASS the beginning of a heat wave is told once
 skies  PASS the radio names what is coming
 skies  PASS hail is heard on the ground and on the roof of a car
-skies  PASS it is called by its name: 22°   Şiddetli fırtına
-skies  PASS it is called by its name: 23°   Dolu fırtınası
+skies  PASS it is called by its name: 21°   Şiddetli fırtına
+skies  PASS it is called by its name: 22°   Dolu fırtınası
 skies  PASS it is called by its name: 27°   Kuru fırtına
-skies  PASS it is called by its name: 22°   Sağanak
+skies  PASS it is called by its name: 21°   Sağanak
 skies  PASS each storm has its own look: [[176, 0, true], [72, 230, true], [17, 0, true], [223, 0, true]]
 skies  PASS every sky can be had in the creative mode: []
 skies  PASS and the calendar comes back
@@ -2229,7 +2230,7 @@ homes  PASS everything on tables and walls is drawn: []
 homes  PASS no piece stands in another or in a wall: [] []
 homes  PASS no large room is empty: ["armory in hq", "wc in airport"]
 homes  PASS 146 kinds of furniture stand somewhere, at most 102 on a floor
-homes  PASS a floor is planned in 40.6 ms at worst, beside the game
+homes  PASS a floor is planned in 87.7 ms at worst, beside the game
 homes  PASS a house looks the same each time
 homes  PASS six endings, all of them happen: { "fled": 131, "looted": 84, "camp": 43, "sick": 57, "left": 198, "stood": 87 }
 homes  PASS most houses end as their town did, never all: { "orderly": 396, "silent": 396, "panic": 359, "fire": 359, "flood": 359, "siege": 337, "reclaimed": 310 }
@@ -2248,3 +2249,51 @@ homes  PASS nothing is said in a house people live in
 homes  PASS what stands there can be searched
 homes  PASS a letter of those who held out is read
 homes  PASS a piece taken apart leaves the rest as they were
+free   PASS the free drive has a life of its own around it
+free   PASS he sits in a car that runs, on the road
+free   PASS in the world and at the time of the menu
+free   PASS nothing of it is written over the survivor
+free   PASS it drives: 73 m
+free   PASS and the tank stays full
+free   PASS unless he wants to try that as well
+free   PASS the wand is at hand while driving
+free   PASS he can get out: [false, false, "drive", (0.0, 0.0), 0.0]
+free   PASS and walk in the same world
+free   PASS animals and the dead come when called
+free   PASS and live
+free   PASS a village with houses
+free   PASS whose doors open
+free   PASS and all he can make
+free   PASS the pause screen puts him back in his car
+free   PASS the pause screen of the free drive
+free   PASS +6 SAAT is there
+free   PASS MEVSİM is there
+free   PASS FIRTINA is there
+free   PASS six hours pass for all
+free   PASS and the car is whole again: [0.0, [{ "wear": 1.0, "air": 1.0 }, { "wear": 1.0, "air": 1.0 }, { "wear": 1.0, "air": 1.0 }, { "wear": 1.0, "air": 1.0 }], 0.0, 53.8978996276855]
+free   PASS the menu keeps the time of the free drive
+free   PASS and goes on from it
+free   PASS out of the water he stands on the road again: ["drive", 0.0, 53.1964425802231, 1.0]
+free   PASS the snow drive is the same world in winter
+free   PASS and leaves the date of the other alone
+free   PASS the survivor has what he had, and nothing more
+free   PASS all 314 things of the game can be had
+free   PASS each on a shelf
+free   PASS all cars
+free   PASS all animals and all of the dead
+free   PASS all 49 pieces to build
+free   PASS every weather has its name
+free   PASS 89 kinds of places, none left out: []
+free   PASS each by a name of its own: []
+free   PASS in Turkish
+free   PASS any day of the season
+free   PASS deep snow
+free   PASS lightning when he wants it
+free   PASS strikes
+free   PASS the page of places
+free   PASS every one of them within the panel
+free   PASS the land around goes on the map
+free   PASS 59 kinds of places can be gone to: []
+free   PASS the panel says that it is looking
+free   PASS and goes there when it has found it
+free   PASS closed before that, he stays

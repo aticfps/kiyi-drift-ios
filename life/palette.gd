@@ -9,7 +9,8 @@ const Creative=preload("res://life/creative.gd")
 const Fight=preload("res://life/fight.gd")
 const Climate=preload("res://world/climate.gd")
 const Person=preload("res://life/person.gd")
-const PAGES:=[["things","EŞYA","axe"],["cars","ARAÇ","tyre"],["living","CANLI","meat"],["pieces","YAPI","#planks"],["world","DÜNYA","sun"],["body","BEDEN","bandage"],["rules","KURAL","wrench"]]
+const Finder=preload("res://world/finder.gd")
+const PAGES:=[["things","EŞYA","axe"],["cars","ARAÇ","tyre"],["living","CANLI","meat"],["pieces","YAPI","#planks"],["places","YERLER","binoculars"],["world","DÜNYA","sun"],["body","BEDEN","bandage"],["rules","KURAL","wrench"]]
 const TOP:=48.
 const CELL:=Vector2(67,62)
 const CARD:=196.
@@ -34,6 +35,10 @@ var start:=Vector2.ZERO
 var last:=Vector2.ZERO
 var dragged:=false
 var stock=[]
+# A place being looked for on a worker: {"task","box"}; [] of those given up.
+var search:={}
+var late:=[]
+static var workers:=DisplayServer.get_name()!="headless"
 var kept={}
 
 func setup(to):
@@ -48,6 +53,45 @@ func open():
 	finger=-1
 	if stock.is_empty():stock=life.creative.stock()
 	kept.clear()
+
+# Looking for a kind of place may take seconds: the panel says so and goes on being one.
+func look_for(what:String):
+	if not workers:
+		arrive(life.creative.find_place(what))
+		return
+	drop()
+	var box={}
+	search={"box":box,"task":WorkerThreadPool.add_task(func():box.spot=life.creative.find_place(what),false,"place")}
+	told="Aranıyor…"
+
+func drop():
+	if not search.is_empty():late.append(search.task)
+	search={}
+
+# Before the land changes nobody may still be asking about it.
+func settle():
+	drop()
+	for k in late:WorkerThreadPool.wait_for_task_completion(k)
+	late.clear()
+
+func tick():
+	for k in range(late.size()-1,-1,-1):
+		if WorkerThreadPool.is_task_completed(late[k]):
+			WorkerThreadPool.wait_for_task_completion(late[k])
+			late.remove_at(k)
+	if search.is_empty() or not WorkerThreadPool.is_task_completed(search.task):return
+	WorkerThreadPool.wait_for_task_completion(search.task)
+	var found=search.box.get("spot",Vector2.INF)
+	search={}
+	arrive(found)
+	hud.queue_redraw()
+
+func arrive(p:Vector2):
+	if not life.creative.go_to(p):
+		told="Yakında böyle bir yer yok"
+		return
+	life.say(life.L.region(life.here()))
+	hud.action.emit("play")
 
 func name_()->String:return PAGES[page][0]
 func grid()->bool:return page<4
@@ -122,10 +166,10 @@ static func words(item:Dictionary)->String:
 
 func cars()->Array:
 	var out=[]
-	var about={"coupe":"Hızlı, yola bağlı","pickup":"Kasası tomruk alır, yumuşak zeminde iyi","van":"Arkasında yatılır, geniş"}
+	var about={"coupe":"Hızlı, yola bağlı. ","pickup":"Kasası tomruk alır, yumuşak zeminde iyi. ","van":"Arkasında yatılır, geniş. "}
 	for k in Creative.Makes.KINDS:
 		var m=Creative.Makes.KINDS[k]
-		out.append({"name":m.name,"car":k,"note":"%s. Depo %d L, bagaj %d kg"%[about[k],m.fuel,m.boot],
+		out.append({"name":m.name,"car":k,"note":"%sDepo %d L, bagaj %d kg"%[about.get(k,""),m.fuel,m.boot],
 			"acts":[["HAZIR GETİR","car",[k,0]],["EKSİK PARÇALI GETİR","car",[k,1]],["HURDA GETİR","car",[k,2]]]})
 	out.append({"name":"Yakındaki araç","sign":"wrench","note":"14 metre içindeki ya da içinde oturduğun araç",
 		"acts":[["ONAR","to_car","mend"],["DEPOYU DOLDUR","to_car","fill"],["HASAR VER","to_car","harm"],["BU RENGE BOYA","to_car","paint"],["KALDIR","to_car","drop"]]})
@@ -161,14 +205,17 @@ func lines()->Array:
 	var g=life.game
 	var out=[]
 	match name_():
+		"places":
+			for q in Creative.places():out.append([q[0],q[1].map(func(o):return [o[0],"go",o[1]])])
+			out.append(["HARİTA",[["Haritadan seç","map",null],["Çevreyi haritaya işle","chart",null]]])
 		"world":
 			out.append(["SAAT  "+g.climate.clock(),[["Şafak","hour",6.],["Sabah","hour",9.],["Öğle","hour",13.],["Gün batımı","hour",19.],["Gece","hour",23.5],["+1 gün","days",1.],["+7 gün","days",7.]]])
+			out.append(["MEVSİMİN GÜNÜ",range(8).map(func(k):return [str(k+1),"day",k,int(fposmod(life.time,8.))==k])])
 			out.append(["ZAMAN",[["Dursun","flow",0.],["Normal","flow",1.],["20 kat","flow",20.],["200 kat","flow",200.]].map(func(q):return q+[r.flow==q[2]])])
 			out.append(["MEVSİM",range(4).map(func(k):return [Climate.SEASONS[k],"season",k,g.climate.season()==k])])
 			out.append(["HAVA",range(Creative.SKIES.size()).map(func(k):return [Creative.SKY_NAMES[k],"sky",k,r.sky==k])])
-			out.append(["KAR",[["Yok","snow",0.],["10 cm","snow",10.],["40 cm","snow",40.]]])
-			out.append(["OLAY",[["Kamp ateşi","fire",null],["Yangın","burn",null],["Helikopter","heli",null],["Yardım sandığı","crate",null],["Büyük sürü","march",40]]])
-			out.append(["IŞINLAN",Creative.PLACES.map(func(q):return [L_low(q[1]),"go",q[0]])+[["Haritadan seç","map",null]]])
+			out.append(["KAR",[["Yok","snow",0.],["10 cm","snow",10.],["40 cm","snow",40.],["80 cm","snow",80.]]])
+			out.append(["OLAY",[["Kamp ateşi","fire",null],["Yangın","burn",null],["Helikopter","heli",null],["Yardım sandığı","crate",null],["Büyük sürü","march",40],["Yıldırım","bolt",null]]])
 		"body":
 			out.append(["",[["Tamamen iyileş","heal",null],["Çantayı boşalt","empty",null]]])
 			out.append(["AÇLIK",[["Tok","set",["food",0.]],["Acıkmış","set",["food",1500.]],["Bitkin","set",["food",3200.]]]])
@@ -179,13 +226,14 @@ func lines()->Array:
 			out.append(["YARALA",[["Çizik","hurt","scratch"],["Kesik","hurt","cut"],["Derin","hurt","deep"],["Isırık","hurt","bite"],["Yanık","hurt","burn"],["Ezik","hurt","bruise"],["Burkulma","hurt","sprain"]]])
 			out.append(["HASTALIK",[["Nezle","set",["flu",.7]],["Zatürre","set",["lungs",.6]],["Zehirlenme","set",["poison",.5]]]])
 			out.append(["RUH",[["Sakin","mood",0.],["Gergin","mood",.5],["Panik","mood",1.]]])
-			out.append(["DURUŞ",Creative.STANCES.map(func(q):return [L_low(q[1]),"stand",q[0]])])
-			out.append(["HAREKET",Creative.MOVES.map(func(q):return [L_low(q[1]),"move",q[0]])])
+			out.append(["DURUŞ",Creative.STANCES.map(func(q):return [Creative.low(q[1]),"stand",q[0]])])
+			out.append(["HAREKET",Creative.MOVES.map(func(q):return [Creative.low(q[1]),"move",q[0]])])
 		"rules":
 			var yes=func(what,text,no):return [text,[["Açık","rule",[what,true],r[what]],["Kapalı","rule",[what,false],not r[what]]],no]
 			out.append(yes.call("god","ÖLÜMSÜZ","Yara almaz, ölmezsin"))
 			out.append(yes.call("needs","İHTİYAÇ YOK","Açlık, susuzluk, üşüme, yorgunluk işlemez"))
 			out.append(yes.call("free","SINIRSIZ MALZEME","Yapım ve inşaat hiçbir şey istemez"))
+			out.append(yes.call("fuel","YAKIT BİTMEZ","Sürerken depo eksilmez"))
 			out.append(yes.call("light","AĞIRLIK YOK","Çanta dolmaz, yük yavaşlatmaz"))
 			out.append(yes.call("quick","ANINDA İŞ","Kapalıyken hareketleri izlersin"))
 			out.append(yes.call("unseen","GÖRÜNMEZ","Hayvan, zombi ve insan seni fark etmez"))
@@ -195,12 +243,7 @@ func lines()->Array:
 				var all=Person.RULES[what][1]
 				out.append([{"dead":"DÜNYADAKİ ZOMBİ","rob":"DÜNYADAKİ HAYDUT","goods":"DÜNYADAKİ EŞYA"}[what],range(all.size()).map(func(k):return [all[k][0],"level",[what,k],life.person.rules[what]==k]),"Kendiliğinden çıkanlar"])
 			out.append(["BECERİLER",[["Sıfır","skill",0],["Orta","skill",5],["Usta","skill",10]].map(func(q):return q+[life.skills.WHAT.keys().all(func(s):return life.skills.level(s)==q[2])]),"Hepsi birden"])
-			out.append(["BU DÜNYA",[["Emin misin? Hepsi silinir" if sure else "Baştan başlat","anew",null]],"Hayatta kalma kaydına dokunmaz"])
-	return out
-
-static func L_low(text:String)->String:
-	var out=text.left(1)
-	for ch in text.substr(1):out+={"I":"ı","İ":"i"}.get(ch,ch.to_lower())
+			out.append(["BU DÜNYA",[["Emin misin? Hepsi silinir" if sure else "Baştan başlat","anew",null]],"Hayatta kalma kaydına dokunmaz" if c.ride=="" else "Yola baştan çık"])
 	return out
 
 # Where everything on the lines lies: [box, choice, line] and the height of it all.
@@ -368,11 +411,14 @@ func run(what:String,with):
 			c.skill(with)
 			done=false
 		"go":
-			var p=c.find_place(with)
-			if not c.go_to(p):
-				told="Yakında böyle bir yer yok"
-				return
-			out=life.L.region(life.here())
+			look_for(with)
+			return
+		"chart":
+			g.atlas().reveal(life.here(),1500.)
+			told="Haritaya işlendi"
+			return
+		"day":c.to_day(with)
+		"bolt":g.weather.sky.call_down()
 		"map":
 			hud.action.emit("play")
 			hud.action.emit("map")
@@ -401,7 +447,7 @@ func run(what:String,with):
 			if not again:
 				sure=true
 				return
-			hud.action.emit("creative_new")
+			hud.action.emit("creative_new" if c.ride=="" else c.ride)
 			return
 	if out!="":life.say(out)
 	if done:hud.action.emit("play")
@@ -496,8 +542,10 @@ func show_cell(q:Dictionary,c:Vector2,wide:float):
 func draw_car(kind:String,c:Vector2,wide:float):
 	var k=wide/30.
 	var col=Color(life.cars.PAINTS[life.creative.rules.paint])
-	var body={"coupe":[[-15,3],[-15,-1],[-8,-3],[-4,-8],[5,-8],[9,-3],[15,-1],[15,3]],"pickup":[[-15,3],[-15,-3],[-1,-3],[-1,-9],[6,-9],[9,-3],[15,-2],[15,3]],"van":[[-15,3],[-15,-9],[8,-9],[12,-3],[15,-1],[15,3]]}[kind]
-	var glass={"coupe":[[-3,-3],[-1,-7],[4,-7],[7,-3]],"pickup":[[1,-4],[1,-8],[5,-8],[7,-4]],"van":[[2,-3],[2,-8],[7,-8],[10,-3]]}[kind]
+	var body={"coupe":[[-15,3],[-15,-1],[-8,-3],[-4,-8],[5,-8],[9,-3],[15,-1],[15,3]],"pickup":[[-15,3],[-15,-3],[-1,-3],[-1,-9],[6,-9],[9,-3],[15,-2],[15,3]],"van":[[-15,3],[-15,-9],[8,-9],[12,-3],[15,-1],[15,3]]}
+	body=body.get(kind,body.coupe)
+	var glass={"coupe":[[-3,-3],[-1,-7],[4,-7],[7,-3]],"pickup":[[1,-4],[1,-8],[5,-8],[7,-4]],"van":[[2,-3],[2,-8],[7,-8],[10,-3]]}
+	glass=glass.get(kind,glass.coupe)
 	var pts=func(list):return PackedVector2Array(list.map(func(v):return c+Vector2(v[0],v[1])*k))
 	hud.pen.face(pts.call(body),col)
 	hud.pen.face(pts.call(glass),Color("26414d"))
@@ -519,7 +567,7 @@ func draw_beast(what:int,c:Vector2,wide:float):
 			hud.pen.line(c+Vector2(1.8*s,4)*k,c+Vector2(3.*s,13)*k,Color("38424a"),3.*k,true)
 			hud.pen.line(c+Vector2(3*s,-4)*k,c+(Vector2(9,-5.+s*1.5) if dead else Vector2(5*s,4))*k,skin if dead else cloth,2.4*k,true)
 		return
-	var col=Color(COATS[what])
+	var col=Color(COATS[what%COATS.size()])
 	var bird=what in [Beasts.PARTRIDGE,Beasts.DUCK,Beasts.HEN]
 	var size={Beasts.RABBIT:.7,Beasts.BEAR:1.15,Beasts.BOAR:1.,Beasts.FOX:.8,Beasts.CAT:.66,Beasts.COW:1.2}.get(what,1. if not bird else .8)*k
 	var tall=4. if bird else {Beasts.DEER:9.,Beasts.WOLF:6.5,Beasts.RABBIT:3.,Beasts.BOAR:4.,Beasts.BEAR:5.,Beasts.SHEEP:5.,Beasts.COW:5.}.get(what,6.)

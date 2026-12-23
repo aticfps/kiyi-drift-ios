@@ -6,7 +6,7 @@ Dünya sınırsızdır ve tamamı üretilir. Elle çizilmiş bir harita yoktur. 
 
 Menüde **Hayatta kal**, **Yaratıcı mod**, **Serbest sürüş** ve **Karda sürüş** var. Yaratıcı mod ayrı kayıtlı bir deneme dünyasıdır: üstteki değnek düğmesi bütün eşyaları, araçları, canlıları, yapıları, havayı ve kuralları açar. Hayatta kalma modunda ormanda arabasız uyanırsın; soğuk, ıslaklık, açlık, susuzluk, yorgunluk, yaralar ve hastalıklar gerçek saatlerle ilerler (aşağıya bak).
 
-Serbest sürüşte araba, yürüyüş ve onarım: Araba neredeyse durduğunda sağ üstte **İN** düğmesi çıkar, arabadan inip her yerde yürüyebilirsin. Arabanın yanında **BİN** düğmesi çıkar. Duraklatma menüsündeki **Araca dön** seni doğrudan arabaya bindirir. **Aracı toparla** arabayı ve çevredeki kırılanları olduğun yerde onarır.
+Serbest sürüş ve karda sürüş aynı canlı dünyada, çalışan bir arabada başlar; değnek düğmesi orada da vardır, kayıt tutulmaz. Araba neredeyse durduğunda sağ üstte **İN** düğmesi çıkar, arabadan inip her yerde yürüyebilirsin. Arabanın yanında **BİN** düğmesi çıkar. Duraklatma menüsündeki **Araca dön** seni doğrudan arabaya bindirir. **Aracı toparla** arabayı onarır, uzaktaysa yanına getirir.
 
 Hikâye modu ve Dereköy çatışması kaldırıldı, çünkü elle çizilmiş haritaya bağlıydılar. Eski hâli git geçmişinde `b22cfa8` commit'inde duruyor.
 

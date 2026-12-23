@@ -85,6 +85,10 @@ func strike(climate,snowfall:=0.):
 		f.far=pow(dice.randf(),1.5)*5200.+(260. if f.kind=="ground" else 900.)
 	flash(f)
 
+# One that comes down close by, whatever the weather (the free modes).
+func call_down():
+	flash({"seed":dice.randi(),"side":0.,"p":Vector2.INF,"kind":"near","far":18.})
+
 func flash(f:Dictionary):
 	var strokes=[]
 	var at=0.

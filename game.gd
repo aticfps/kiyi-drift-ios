@@ -189,6 +189,7 @@ func inhabit(code:int):
 	cutaway.clear()
 	if hud!=null:hud.chart.leave()
 	life.still()
+	if hud!=null:hud.palette.settle()
 	if not snow_search.is_empty():
 		snow_halt=true
 		WorkerThreadPool.wait_for_task_completion(snow_search[0])
@@ -340,12 +341,34 @@ func here()->Vector2:
 	return walker.hero.p if walker.active else sim.p
 
 func atlas():
-	return life.atlas if life.on else kept_atlas
+	return life.atlas if not at_large() else kept_atlas
+
+# The free drive, whether anybody lives in it or not (life/creative.gd, ride).
+func at_large()->bool:
+	return not life.on or life.creative.ride!=""
 
 func has_lamp()->bool:
 	return not life.on or life.has("flashlight") or life.fight.lamp()
 
 # Survival: on foot, without a car, with its own date and its own fallen trees.
+# The free drive with all that lives: around the car that restart() has put on the road.
+func drive_out(way:String):
+	life.creative.begin(way)
+	life.enter(false)
+	life.time=climate.time
+	life.began=life.time
+	if way=="free":life.felled=kept_felled
+	scene.windfall.use(life.felled,life.yard,kept_prints if way=="free" else {})
+	scene.breakage.use(life.wrecked)
+	scene.settlement.use(life.scars)
+	life.creative.seat()
+	life.cars.look_out()
+	life.dress()
+	walker.exit()
+	hud.mode="drive"
+	view_on_car(0.,true)
+	car.reset_physics_interpolation()
+
 func start_life(fresh:bool):
 	fx.reset()
 	skysound.quiet()
@@ -650,7 +673,8 @@ func sinking(dt:float):
 		elif sim.sunk>4.6 and life.over=="":change_seat(false)
 	elif sim.sunk>5.2:
 		sim.haul()
-		if not life.on:sim.power=1.
+		if at_large():sim.power=1.
+		if life.driving():life.creative.dry()
 		if walker.active:return
 		dust.leave()
 		car.pose(sim.p,sim.yaw,0.,0.,0.,0.,0.,true)
@@ -723,6 +747,7 @@ func scatter_parts(from:Vector3,count:int):
 		part[2]=randf_range(.65,1.45)
 
 func _process(dt):
+	if hud!=null and hud.mode=="wand":hud.palette.tick()
 	if paused:meter.pause()
 	else:meter.frame()
 	place_camera()
@@ -798,13 +823,14 @@ func set_date(t:float):
 # Skip ahead from the pause screen, or to the next season's fourth day, or to just before
 # the next severe storm. The weather there is the weather that would have come anyway.
 func skip(what:String):
-	if life.on:return
+	if not at_large():return
 	var t=climate.time
 	match what:
 		"later":t+=.25
 		"season":t=(floorf(t/climate.SEASON_DAYS)+1.)*climate.SEASON_DAYS+3.+fposmod(t,1.)
 		"storm":t=climate.next_wild(t+.04)-.035
-	set_date(t)
+	if life.on:life.creative.jump_to(t)
+	else:set_date(t)
 	if not snow_start:kept_time=climate.time
 	weather.reset(climate)
 	exposure.clear()
@@ -860,7 +886,7 @@ const GALE:=27.
 # The clock and the weather feed the tyre model, so they advance with physics.
 func advance(dt):
 	climate.advance(dt*life.haste*life.creative.sun())
-	if not snow_start and not life.on:kept_time=climate.time
+	if not snow_start and at_large():kept_time=climate.time
 	var where=Vector2(aim.x,aim.z)
 	feel(where)
 	weather.follow(where,camera.size,camera.rotation.y)
@@ -1383,7 +1409,7 @@ func on_action(what:String):
 		return
 	if what=="map" and (paused or not hud.mode in ["drive","foot"] or life.on and (life.over!="" or life.body.asleep)):return
 	hud.reset_input()
-	if what=="restart" and walker.active:what="board"
+	if what=="restart" and walker.active and not life.on:what="board"
 	match what:
 		"later","season","storm":skip(what)
 		"pixel":
@@ -1396,7 +1422,7 @@ func on_action(what:String):
 				if sim.springs.spill.over():set_right()
 				else:change_seat(true)
 		"right":
-			if not walker.active and not life.on:set_right()
+			if not walker.active and at_large():set_right()
 		"maker","maker_new":
 			life.person.clear()
 			paused=true
@@ -1490,11 +1516,13 @@ func on_action(what:String):
 			paused=false
 			hud.mode="drive"
 			restart()
+			if life.creative.rides:drive_out(what)
 			scene.drop_stock.call_deferred()
 		"restart":
 			paused=false
 			hud.mode="drive"
-			recover()
+			if life.on:life.creative.tidy()
+			else:recover()
 			view_on_car(0.,true)
 		"sound":
 			sound=not sound
