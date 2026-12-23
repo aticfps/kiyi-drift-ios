@@ -47,7 +47,7 @@ static func find(town:Dictionary)->Array:
 		for ring in [town.radius+50.,town.radius+64.,town.radius+80.,town.radius+100.]:
 			var p=town.p+Vector2.from_angle(a)*ring
 			for s in L.segments_near(p):
-				if s[8]!=0. or L.fast(int(s[11])):continue
+				if s[8]!=0. or not L.plain(int(s[11])):continue
 				var sa=Vector2(s[0],s[1])
 				var ab=Vector2(s[2],s[3])-sa
 				var t=clampf((p-sa).dot(ab)/maxf(ab.length_squared(),.0001),0.,1.)

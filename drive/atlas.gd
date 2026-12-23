@@ -264,6 +264,17 @@ static func roads(img:Image,from:Vector2):
 			var alley=s[12]>1. or s[8]>0. and s[6]!=L.PAVING
 			var wide=(4 if s[8]==0. else 3) if not alley else 2
 			if L.fast(int(s[11])):wide=8
+			# Railways: a thin dark line with a gap every few metres.
+			if L.rail(int(s[11])):
+				if rim:continue
+				var p0=(Vector2(s[0],s[1])-from)*.5
+				var p1=(Vector2(s[2],s[3])-from)*.5
+				var many=maxi(1,ceili(p0.distance_to(p1)))
+				for k in many+1:
+					var on=fmod(s[7]*.5+k,6.)<4.
+					var q=p0.lerp(p1,k/float(many))
+					img.fill_rect(Rect2i(roundi(q.x),roundi(q.y),2 if on else 1,2 if on else 1),EDGE)
+				continue
 			if rim and alley:continue
 			if not rim:wide=maxi(1,wide-2)
 			var a=(Vector2(s[0],s[1])-from)*.5

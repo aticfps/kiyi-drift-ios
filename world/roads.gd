@@ -90,18 +90,19 @@ static func bridges(chunk):
 			var p:Vector2=start[0]
 			var q:Vector2=finish[0]
 			if not chunk.inside(p):continue
-			if not L.fast(id.z) and (n==128 or (far_end>145 and n==far_end)):Fleet.queue(chunk,p,(q-p).normalized(),id)
+			if L.plain(id.z) and (n==128 or (far_end>145 and n==far_end)):Fleet.queue(chunk,p,(q-p).normalized(),id)
 			var span=null
 			for one in spans:
 				if t>one[0] and t-STEP<one[1]:span=one
 			if span==null or p.distance_to(q)<.05:continue
 			# Where it meets a motorway the lanes of that go through.
-			if not L.fast(id.z) and (L.road_at(p)[7]>0. or L.road_at(q)[7]>0.):continue
+			if not L.fast(id.z) and (L.road_at(p)[7]==1. or L.road_at(q)[7]==1.):continue
 			var dir=(q-p).normalized()
-			if n%8==0 and not L.fast(id.z):Story.jam(chunk,p,dir,id)
+			if n%8==0 and L.plain(id.z):Story.jam(chunk,p,dir,id)
 			var b=chunk.shadow
 			b.chill=chunk.near(p)[2]
 			var piece=Bridge.new()
+			piece.track=L.rail(id.z)
 			piece.b=b
 			piece.p=p
 			piece.q=q
@@ -300,7 +301,7 @@ static func town_signs(chunk):
 	# Sites just outside: their own chunk builds them, but nothing here may cover them.
 	var beyond=[]
 	for s in chunk.road_segments():
-		if s[8]!=0. or L.fast(int(s[11])):continue
+		if s[8]!=0. or not L.plain(int(s[11])):continue
 		for site in sites(s):
 			var spot:Vector2=site[1]
 			var area=Rect2(chunk.origin,Vector2.ONE*chunk.SIZE)
@@ -373,7 +374,7 @@ static func wire_blocked(a:Vector2,b:Vector2)->bool:
 	var seen={}
 	for p in [a,(a+b)*.5,b]:
 		for s in L.segments_near(p):
-			if s[8]!=0. or L.fast(int(s[11])):continue
+			if s[8]!=0. or not L.plain(int(s[11])):continue
 			var key=Vector4(s[0],s[1],s[2],s[3])
 			if seen.has(key):continue
 			seen[key]=true

@@ -126,7 +126,7 @@ static func find(id:Vector3i)->Dictionary:
 	var rough=search(from_,to_,a,b)
 	if rough.size()<2:return {}
 	var pts=smooth(rough,ga,gb,villages(ga[0],gb[0],a,b))
-	var hs=heights(pts,L.base_height(ga[0]),L.base_height(gb[0]))
+	var hs=heights(pts,L.base_height(ga[0]),L.base_height(gb[0]),STEEPEST)
 	var arcs=PackedFloat32Array([0.])
 	var box=Rect2(pts[0],Vector2.ZERO)
 	for k in range(1,pts.size()):
@@ -169,7 +169,8 @@ static func villages(p:Vector2,q:Vector2,a:Dictionary,b:Dictionary)->Array:
 	return out
 
 # The cheapest way over the grid, as points GRID metres apart.
-static func search(p:Vector2,q:Vector2,a:Dictionary,b:Dictionary)->PackedVector2Array:
+# beside: lines it should not run along, though it may cross them.
+static func search(p:Vector2,q:Vector2,a:Dictionary,b:Dictionary,beside:=[])->PackedVector2Array:
 	var u=(q-p).normalized()
 	var v=u.orthogonal()
 	var length=p.distance_to(q)
@@ -206,6 +207,13 @@ static func search(p:Vector2,q:Vector2,a:Dictionary,b:Dictionary)->PackedVector2
 			if y<ny:rise=maxf(rise,absf(high[k]-high[k+w]))
 			cost+=1.6*pow(rise/8.,1.8)
 			grid.set_point_weight_scale(Vector2i(x,y),cost)
+	for line in beside:
+		var done={}
+		for k in range(0,line.size(),5):
+			var c=Vector2i(roundi((line[k]-p).dot(u)/gx),roundi((line[k]-p).dot(v)/GRID))
+			if done.has(c) or not grid.region.has_point(c):continue
+			done[c]=true
+			grid.set_point_weight_scale(c,grid.get_point_weight_scale(c)+5.)
 	for s in shun:
 		var c=Vector2((s[0]-p).dot(u)/gx,(s[0]-p).dot(v)/GRID)
 		var r=s[1]/minf(gx,GRID)
@@ -223,7 +231,7 @@ static func passes(pts:PackedVector2Array,n:Dictionary)->bool:
 	return false
 
 # Long even bends, points STEP metres apart.
-static func smooth(rough:PackedVector2Array,ga:Array,gb:Array,places:Array)->PackedVector2Array:
+static func smooth(rough:PackedVector2Array,ga:Array,gb:Array,places:Array,bend:=BEND)->PackedVector2Array:
 	var pts=PackedVector2Array([ga[0],ga[0]+ga[1]*130.])
 	pts.append_array(rough)
 	pts.append_array([gb[0]+gb[1]*130.,gb[0]])
@@ -237,6 +245,51 @@ static func smooth(rough:PackedVector2Array,ga:Array,gb:Array,places:Array)->Pac
 		for k in pts.size()-1:out.append_array([pts[k].lerp(pts[k+1],.25),pts[k].lerp(pts[k+1],.75)])
 		out.append(pts[-1])
 		pts=out
+	var even=spaced(pts)
+	even[1]=ga[0]+ga[1]*STEP
+	even[-2]=gb[0]+gb[1]*STEP
+	var close=places.filter(func(one):return passes(even,one))
+	for turn in 200:
+		var some=false
+		# Bends that were cut short may have come too near to a village.
+		for one in close:
+			for k in range(3,even.size()-3):
+				var off=one.radius+95.-even[k].distance_to(one.p)
+				if off<=0.:continue
+				even[k]+=one.p.direction_to(even[k])*minf(off,4.)
+				some=true
+		for k in range(2,even.size()-2):if flatten(even,k,bend):some=true
+		if not some:break
+	# What is still too sharp spreads to its neighbours, and only there is looked again.
+	for round_ in 8:
+		even=spaced(even)
+		var last=even.size()-1
+		var todo=range(2,last-1)
+		var still=false
+		for turn in 1500:
+			var next={}
+			for k in todo:
+				if flatten(even,k,bend):for o in range(maxi(2,k-1),mini(last-2,k+1)+1):next[o]=true
+			# At its ends the line has to leave the way the avenue does.
+			if lead(even,0,1,2,bend):next[2]=true
+			if lead(even,last,last-1,last-2,bend):next[last-2]=true
+			if next.is_empty():break
+			still=true
+			todo=next.keys()
+			todo.sort()
+		if not still:break
+	return spaced(even)
+
+# Bring point c towards the straight line through the fixed points a and b.
+static func lead(even:PackedVector2Array,a:int,b:int,c:int,bend:float)->bool:
+	var s=even[b]-even[a]
+	var t=even[c]-even[b]
+	if absf(s.angle_to(t))*bend*2.<s.length()+t.length():return false
+	even[c]=even[c].lerp(even[b]+s.normalized()*t.length(),.4)
+	return true
+
+# The same line with its points at equal distances.
+static func spaced(pts:PackedVector2Array)->PackedVector2Array:
 	var length=0.
 	for k in pts.size()-1:length+=pts[k].distance_to(pts[k+1])
 	var n=maxi(8,ceili(length/STEP))
@@ -247,32 +300,23 @@ static func smooth(rough:PackedVector2Array,ga:Array,gb:Array,places:Array)->Pac
 		while even.size()<n and run+d>=length*even.size()/n:even.append(pts[k].lerp(pts[k+1],(length*even.size()/n-run)/d))
 		run+=d
 	even.append(pts[-1])
-	var close=places.filter(func(one):return passes(even,one))
-	for turn in 500:
-		var some=false
-		# Bends that were cut short may have come too near to a village.
-		if turn<200:
-			for one in close:
-				for k in range(3,even.size()-3):
-					var off=one.radius+95.-even[k].distance_to(one.p)
-					if off<=0.:continue
-					even[k]+=one.p.direction_to(even[k])*minf(off,4.)
-					some=true
-		for k in range(2,even.size()-2):
-			var s=even[k]-even[k-1]
-			var t=even[k+1]-even[k]
-			if absf(s.angle_to(t))*BEND*2.<s.length()+t.length():continue
-			even[k]=even[k]*.4+(even[k-1]+even[k+1])*.3
-			some=true
-		if not some:break
 	return even
+
+# Flatten point k if the line turns too sharply there.
+static func flatten(even:PackedVector2Array,k:int,bend:float)->bool:
+	var s=even[k]-even[k-1]
+	var t=even[k+1]-even[k]
+	if absf(s.angle_to(t))*bend*2.<s.length()+t.length():return false
+	even[k]=even[k]*.4+(even[k-1]+even[k+1])*.3
+	return true
 
 # The bed: halfway between the lowest line that clears every hill and the highest that needs
 # no fill, both no steeper than lorries can take; so it cuts as deep as it heaps up.
-static func heights(pts:PackedVector2Array,ha:float,hb:float)->PackedFloat32Array:
+# pins: point -> height it has to pass at; wishes: as near to it as the rest allows.
+static func heights(pts:PackedVector2Array,ha:float,hb:float,steepest:float,pins:={},wishes:={})->PackedFloat32Array:
 	var n=pts.size()-1
 	var step=PackedFloat32Array([0.])
-	for k in range(1,n+1):step.append(pts[k].distance_to(pts[k-1])*STEEPEST)
+	for k in range(1,n+1):step.append(pts[k].distance_to(pts[k-1])*steepest)
 	var over=PackedFloat32Array()
 	var need=PackedFloat32Array()
 	for k in n+1:
@@ -281,8 +325,10 @@ static func heights(pts:PackedVector2Array,ha:float,hb:float)->PackedFloat32Arra
 		if k>0:least=maxf(least,L.clear_height((pts[k]+pts[k-1])*.5))
 		if k<n:least=maxf(least,L.clear_height((pts[k]+pts[k+1])*.5))
 		need.append(least)
-	over[0]=ha
-	over[n]=hb
+	pins=pins.duplicate()
+	pins[0]=ha
+	pins[n]=hb
+	for k in pins:over[k]=pins[k]
 	var under=over.duplicate()
 	for k in range(1,n+1):
 		over[k]=maxf(over[k],over[k-1]-step[k])
@@ -302,13 +348,35 @@ static func heights(pts:PackedVector2Array,ha:float,hb:float)->PackedFloat32Arra
 			out[k]=sum/7.
 		hs=out
 	for k in n+1:hs[k]=maxf(hs[k],need[k])
-	# It meets the avenues at their height.
-	var run=0.
-	for k in n+1:
-		if k>0:run+=step[k]
-		hs[k]=clampf(hs[k],ha-run,ha+run)
-	run=0.
-	for k in range(n,-1,-1):
-		if k<n:run+=step[k+1]
-		hs[k]=clampf(hs[k],hb-run,hb+run)
+	# It meets the avenues, and what it crosses, at their height.
+	for pin in pins:hold(hs,step,pin,pins[pin])
+	if wishes.is_empty():return hs
+	var along=PackedFloat32Array([0.])
+	for k in range(1,n+1):along.append(along[-1]+step[k])
+	for k in wishes:
+		if pins.has(k) or absf(hs[k]-wishes[k])<NEAR:continue
+		var h:float=wishes[k]+NEAR*signf(hs[k]-wishes[k])
+		var lo=need[k]
+		var hi=INF
+		for pin in pins:
+			lo=maxf(lo,pins[pin]-absf(along[k]-along[pin]))
+			hi=minf(hi,pins[pin]+absf(along[k]-along[pin]))
+		if lo>hi:continue
+		pins[k]=clampf(h,lo,hi)
+		hold(hs,step,k,pins[k])
 	return hs
+
+# How far it may stay from the roads it would like to meet.
+const NEAR:=3.
+
+# Bend the heights so that they pass point `pin` at height h, no steeper than allowed.
+static func hold(hs:PackedFloat32Array,step:PackedFloat32Array,pin:int,h:float):
+	var n=hs.size()-1
+	for way_ in [-1,1]:
+		var run=0.
+		var k=pin
+		while k>=0 and k<=n:
+			hs[k]=clampf(hs[k],h-run,h+run)
+			k+=way_
+			if k>=0 and k<=n:run+=step[maxi(k,k-way_)]
+			if run>60.:break

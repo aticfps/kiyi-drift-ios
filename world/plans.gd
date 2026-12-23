@@ -52,7 +52,7 @@ const KEEP:={
 	"barn":["hay","hay","trough","shelf","crates","hay"],"depot":["rack","rack","rack","rack","shelf","shelf","crates","crates","crates","drum"],"shed":["bench","shelf","crates"],
 	"class":["board","pew","pew","pew","pew","pew","pew","desk","cabinet"],"canteen":["counter","cooler","table","table","table"],
 	"exam":["cot","desk","cabinet","basin"],"ward":["cot","cot","cot","night","night","cabinet"],"drugs":["drugs","drugs","drugs","desk"],
-	"cell":["cot","wc"],"lockers":["locker","locker","locker","chair3"],"dorm":["cot","cot","cot","locker"],
+	"waiting":["chair3","chair3","chair3","table","cooler","chair3"],"cell":["cot","wc"],"lockers":["locker","locker","locker","chair3"],"dorm":["cot","cot","cot","locker"],
 	"reading":["books","books","books","table","books","books","table","books","chair3"]}
 
 const PUBLIC:={
@@ -61,7 +61,8 @@ const PUBLIC:={
 	"police":[["office","office","office","lockers"],["cell","wc","cell","store"]],
 	"townhall":[["office","office","office","office"],["archive","wc","office","office"]],
 	"fire":[["garage","garage","lockers","office"],["dorm","wc","kitchen","store"]],
-	"library":[["reading","reading","office","reading"],["archive","wc","reading","store"]]}
+	"library":[["reading","reading","office","reading"],["archive","wc","reading","store"]],
+	"station_hall":[["canteen","waiting","office","waiting"],["office","wc","dorm","store"]]}
 
 # Where the floor of a storey is above the ground at the middle of the building.
 static func level(s:Dictionary,f:int)->float:

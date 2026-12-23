@@ -223,7 +223,16 @@ void fragment(){
 	}
 	// How far nature has taken the roads back here: the same sum as Land.forsaken.
 	float lost=smoothstep(-.7,1.5,sin(p.x*.021+1.7*sin(p.y*.0131))+sin(p.y*.0243-1.3*sin(p.x*.0117)+2.1));
-	if(across<7.){
+	// The bed of a railway: grey stone, rusty between the rails, weeds from the sides.
+	bool track=kind>2.12 && kind<2.38;
+	if(track && across<5.){
+		vec3 stone=vec3(.40,.375,.35)+.2*(fine.b-.5)+.1*(fine.g-.5);
+		stone=mix(stone,vec3(.36,.25,.18)+.12*(fine.g-.5),(1.-smoothstep(.9,1.5,across))*.55);
+		float weeds=smoothstep(.62-.3*lost,.8-.25*lost,broad.g*.6+fine.r*.4);
+		stone=mix(stone,land,weeds*(.35+.6*lost));
+		land=mix(stone,land,smoothstep(1.9,3.1,across+.8*(fine.r-.5)));
+	}
+	if(across<7. && !track){
 		vec3 road=kind<1.5?vec3(.47,.37,.26):vec3(.47,.402,.324);
 		road+=.075*(fine.b-.5);
 		if(kind<1.5){

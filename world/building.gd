@@ -111,7 +111,8 @@ static func hall(rng:RandomNumberGenerator,kind:String,w:float,d:float)->Diction
 	return s
 
 const CIVIC:={"school":["e2d3a8","b4553a","OKUL",3,3.3],"health":["e8e6df","2e6e9e","SAGLIK",2,3.2],"police":["c9cdd0","2d3f5c","POLIS",2,3.2],"townhall":["d9cdb3","8a7556","BELEDIYE",3,3.4],"fire":["a2452f","e8e2d0","ITFAIYE",2,3.6],
-	"library":["a5644a","e6dcc6","KÜTÜPHANE",2,3.5]}
+	"library":["a5644a","e6dcc6","KÜTÜPHANE",2,3.5],
+	"station_hall":["d8b06a","7a3a2c","GAR",2,3.9]}
 static func civic(rng:RandomNumberGenerator,kind:String,w:float,d:float)->Dictionary:
 	var c=CIVIC[kind]
 	var s=blank("public",kind,w,d,c[3],rng.randi()&0x7fffffff)

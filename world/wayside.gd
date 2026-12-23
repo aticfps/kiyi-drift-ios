@@ -169,6 +169,10 @@ static func along(chunk):
 		var lo:float=all[id].x
 		var hi:float=all[id].y
 		var gaps=exits(w,lo-40.,hi+40.)
+		# Railways cross it too.
+		for r in L.tracks().near(Rect2(chunk.origin,Vector2.ONE*chunk.SIZE).grow(60.)):
+			for m in r.meets:
+				if m[0]==id and m[1]>lo-40. and m[1]<hi+40.:gaps.append([m[1],7.+5./maxf(.35,m[3]),[]])
 		var area=Rect2(chunk.origin,Vector2.ONE*chunk.SIZE)
 		# Large things first: the rest keeps clear of them.
 		for t in tolls(w):

@@ -5,7 +5,7 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18 TestFlight’ta aktif.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 1636 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 1659 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
@@ -27,6 +27,19 @@
 ### Beşinci liste — yeni içerik, dünya ve hatalar (Güncelleme 38–47)
 
 Oyuncunun 23 Aralık listesi. Sıra: araç fırlaması ve gölgeler (38), ormanda FPS (39), hayvan hızları (40), HUD (41), ormanlar ve bataklıklar (42), çatıda kar ve sarkıt (43), otoyollar (44), demiryolu (45), özel yapılar (46), elektronik öğrenme (47). Teker teker, sormadan yapılır. Oyuncunun sözü: "Her şey bittikten sonra build al ve testflight'a gönder." Yani hepsi bitip bütün testler geçince Build 20 gönderilir. Bu söz main'i anmaz; main için ayrıca sor. Ayrıntılı istek `YOL_HARITASI.md` "Beşinci liste" bölümünde.
+
+### Güncelleme 45 — Demiryolları ve trenler
+
+- **`world/railway.gd` (güzergâh):** otoyolla aynı arama, ama eğim en çok %5 (geçitlerde kısa süre %7), kurp yarıçapı en az 145 m. Her komşu şehir çiftinde hat yok: çiftlerin %78'i istenir, garı sığmayan ya da yolu bulunmayan düşer. Test alanında 11 hattan 8'i kuruldu, 12 şehrin 11'inde gar var.
+- **Hat numarası:** `id.z` **eksidir** (`L.rail(z)`). Köyler arası yolu isteyen kod artık `L.plain(int(s[11]))` kullanmalı; `s[8]==0` üçünü de kapsar. `road_at()[7]`: 0 yol, 1 otoyol, **2 demiryolu**. Zemin gölgelendiricisi demiryolunu tür 2,25'ten tanır.
+- Her hattın her şehirde kendi garı var (`gates_of`). Otoyolla kesiştiği yerde hat otoyolun yüksekliğine iner ya da çıkar.
+- **Köy yolu rampası (`L.ramped`):** köyler arası yol, otoyol ve demiryolu geçidine 50–260 m'lik rampayla ulaşır. Önceden 50 m içinde dik tırmanıyordu; bu otoyol geçitlerini de düzeltti.
+- **`world/trackside.gd`:** ray ve travers (eksik, bükülmüş, sökülmüş yerlerle), hemzemin geçit (kalas, çapraz levha, kolu kırık bariyer), telgraf direği, sinyal, gar (meydan, bina, iki peron, bekleyen tren), köy durağı (ad levhası, su kulesi), trenler. Yaklaşık her 1150 m'lik dilimde bir tren olabilir; yarısı raydan çıkmış. Lokomotif, yolcu, kapalı, tanker, dökme yük ve düz vagon; pas, yosun, sarmaşık.
+- Vagonlar aranır (`wagon`, `coach`, `engine`, `tank_car`), gar binasına girilir (`station_hall`). Tanker vagondan hortum ve bidonla yakıt çekilir.
+- Demiryolu köprüleri taş kemer ya da çelik kafestir. Haritada hat kesik ince çizgidir.
+- `Motorway.smooth` artık her virajı bitene kadar yumuşatır ve noktaları eşit dizer.
+- Ölçüm (masaüstü, arayüzsüz): kare p99 1,54 / 1,34 / 2,60 / 2,15 ms (gidiş, dönüş, şehir, otoyol). İlk bölge kurulurken çevredeki bütün hatlar bir kez aranır, en uzun parça 1,5 sn sürdü (önce 0,84). Telefonda ölçülmedi.
+- Sınır: trenler hareket etmez, üst geçit ve tünel yok; dağda yarma 60–70 m'yi bulabilir. Eski kayıtta hattın geçtiği yerde zemin değişti.
 
 ### Güncelleme 44 — Otoyollar ve dünya ölçeği
 

@@ -17,6 +17,7 @@ const Lots=preload("res://world/lots.gd")
 const Civic=preload("res://world/civic.gd")
 const Relics=preload("res://world/relics.gd")
 const Wayside=preload("res://world/wayside.gd")
+const Trackside=preload("res://world/trackside.gd")
 const Yard=preload("res://world/yard.gd")
 const Parcels=preload("res://world/parcels.gd")
 const Station=preload("res://world/station.gd")
@@ -92,6 +93,7 @@ func build(k:Vector2i)->Dictionary:
 	Roads.town_signs(self)
 	Relics.along(self)
 	Wayside.along(self)
+	Trackside.along(self)
 	roadside()
 	Roads.bridges(self)
 	Roads.markings(self)
@@ -445,6 +447,12 @@ func roadside():
 func place_by_road(p:Vector2,side:Vector2,yaw:float,kind:int,spacing:float,n:int,segment):
 	# A motorway has things of its own (world/wayside.gd).
 	if L.fast(int(segment[11])):return
+	# Beside a railway the wires go from pole to pole; the rest is in world/trackside.gd.
+	if L.rail(int(segment[11])):
+		var q=p+side*5.4
+		if spacing!=42. or not inside(q) or not clear(q,4.8) or L.on_bridge(p):return
+		add_pole(Props.power_pole(q,yaw+PI*.5,near(q)[2]),segment,n,Vector3(-side.x,0,-side.y)*1.2)
+		return
 	if not Rect2(origin,Vector2.ONE*SIZE).grow(9.).has_point(p):return
 	if on_forecourt(p):return
 	var flip=1. if n%2==0 else -1.

@@ -85,9 +85,9 @@ world  PASS every roof can carry snow and ice, no bank lies before a door
 world  PASS no ice in summer
 world  PASS ice grows in winter, a thaw loosens the roofs, new snow covers them again
 world  PASS every pair of neighbouring cities has its motorway (11 for 8 cities)
-world  PASS no motorway is steeper than lorries can take (0.076)
-world  PASS their bends are wide (89 m at least)
-world  PASS they pass the villages by (95 m at least)
+world  PASS no motorway is steeper than lorries can take (0.075)
+world  PASS their bends are wide (99 m at least)
+world  PASS they pass the villages by (94 m at least)
 world  PASS and stay away from where a survivor wakes (612 m)
 world  PASS a motorway found again is the same one
 world  PASS other roads cross it without a step (10 crossings, 0.14 m)
@@ -99,6 +99,29 @@ world  PASS one lane stays open in each direction (740 places looked at, shut at
 world  PASS rails, buildings, vehicles and signs stand there { "rail": 210, "house": 5, "car": 33, "post": 11 }
 world  PASS no pool lies across a road
 world  PASS motorways are told from other roads by their number
+world  PASS railways join the cities (8 of 11 lines found a way)
+world  PASS most cities have a station (11 of 12)
+world  PASS no line is steeper than an engine can take (0.050)
+world  PASS their bends are wider than those of a motorway (173 m at least)
+world  PASS every line ends in a station of its own (1186 m apart)
+world  PASS a railway found again is the same one
+world  PASS rails and motorway cross on the level (0.00 m)
+world  PASS the track runs on an even bed all the way (0.10 m)
+world  PASS which is no asphalt
+world  PASS roads cross it without a cliff (14 crossings, 0.26 m a metre)
+world  PASS trains stand on the line, others have left the rails (25, 27)
+world  PASS none blocks a crossing or lies in the water
+world  PASS engines, coaches and wagons of many kinds (6)
+world  PASS villages by the line have a halt
+world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 6, "seat": 8, "rolling": 6 })
+world  PASS every car of a train can be searched (6)
+world  PASS and is solid
+world  PASS no piece of railway takes long to build (74 ms)
+world  PASS there is something to find in: engine
+world  PASS there is something to find in: coach
+world  PASS there is something to find in: wagon
+world  PASS there is something to find in: tank_car
+world  PASS there is something to find in: station_hall
 world  PASS one emergency scene per service per town
 world  PASS evacuation follows a connected road
 world  PASS persistent geometry and collision for school
@@ -1059,7 +1082,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 819 ms
+map    PASS a sheet of coast is drawn the same twice, 1752 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1077,8 +1100,8 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 80 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 20 squares
-map    PASS far from a tower, less at night: 260, 41, 22 m
+map    PASS a new survivor knows nothing but the place he woke at: 49 squares
+map    PASS far from a tower, less at night: 260, 62, 28 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1474,7 +1497,7 @@ creative PASS Tavuk stands before him
 creative PASS Ayı stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 2 after him
+creative PASS until he shows himself: 3 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
@@ -1503,20 +1526,20 @@ creative PASS grass burns
 creative PASS field: KARABEL OVASI, 0 m, found in 0 ms
 creative PASS camp: KIZILKÖY ORMANI, 2153 m, found in 0 ms
 creative PASS village: AYISU, 1097 m, found in 0 ms
-creative PASS town: YEŞİLTEPE, 2204 m, found in 49 ms
-creative PASS big: ÇAMÖREN, 4303 m, found in 56 ms
-creative PASS city: YILDIZŞEHİR, 6948 m, found in 495 ms
+creative PASS town: YEŞİLTEPE, 2204 m, found in 272 ms
+creative PASS big: ÇAMÖREN, 4303 m, found in 53 ms
+creative PASS city: YILDIZŞEHİR, 6948 m, found in 392 ms
 creative PASS road: KARABEL ORMANI, 580 m, found in 0 ms
-creative PASS bridge: AYISU SAHİLİ, 705 m, found in 0 ms
+creative PASS bridge: AYISU SAHİLİ, 705 m, found in 1 ms
 creative PASS river: KARABEL, 270 m, found in 0 ms
 creative PASS lake: KARABEL SAHİLİ, 315 m, found in 1 ms
-creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 19 ms
+creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 18 ms
 creative PASS orman: KARABEL, 210 m, found in 3 ms
-creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 22 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 89 ms
+creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 15 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 91 ms
 creative PASS bataklık: KARABEL BATAKLIĞI, 210 m, found in 2 ms
-creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 9 ms
-creative PASS ova: KARABEL OVASI, 210 m, found in 0 ms
+creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 6 ms
+creative PASS ova: KARABEL OVASI, 210 m, found in 1 ms
 creative PASS a pin on the map can be gone to
 creative PASS and he is there
 creative PASS a house is near

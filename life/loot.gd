@@ -32,6 +32,12 @@ const PLACE:={
 	"fire":["İtfaiye",6.,1,4,.5,{"boots":9,"axe":9,"parka":6,"blanket":9,"bandage":9,"flashlight":7,"gloves":8,"generator":4,"wire":4,"radio":7}],
 	"school":["Okul",6.,1,4,.4,{"paper":12,"bag":9,"sweater":6,"biscuits":6,"cap":4,"bottle":7}],
 	"townhall":["Belediye",6.,1,3,.5,{"paper":12,"tea_bag":8,"lighter":6,"shirt":5,"cologne":5,"radio":5,"letter":5}],
+	"station_hall":["Gar",6.,1,5,.3,{"soda":9,"biscuits":8,"paper":10,"novel":6,"bag":8,"satchel":5,"jacket":5,"tea_bag":6,"clean_water":6,"cards":4,"flashlight":4,"letter":4}],
+	# Trains: what travelled in them, and what kept them going.
+	"wagon":["Yük vagonu",6.,1,5,.35,{"beans":9,"tuna":6,"salt":5,"flour":5,"scrap":10,"nail":8,"wire":6,"cord":7,"blanket":5,"boots":4,"crowbar":4,"tyre":2,"clean_water":5,"shovel":4,"axe":2}],
+	"coach":["Yolcu vagonu",5.,1,4,.1,{"bag":8,"satchel":5,"novel":7,"cards":4,"bottle":8,"clean_water":4,"biscuits":6,"jacket":5,"scarf":4,"cap":4,"letter":5,"painkiller":4,"soda":5,"paper":7,"blanket":4}],
+	"engine":["Lokomotif",6.,1,4,.3,{"wrench":7,"oil":9,"wire":7,"bulb":4,"hose":5,"gloves":6,"flashlight":6,"scrap":9,"rag":8,"crowbar":4,"canister":5,"belt":4}],
+	"tank_car":["Tanker vagon",4.,0,2,0.,{"rag":8,"hose":7,"gloves":6,"canister":4,"paper":5}],
 	"library":["Kütüphane",6.,1,4,.35,{"novel":9,"paper":12,"book":10,"letter":4,"tea_bag":4,"satchel":3,"lighter":3}],
 	"estate":["Çiftlik",6.,2,5,.3,SHED]}
 const HOUSE:=["Ev",5.5,1,4,.45,HOME]

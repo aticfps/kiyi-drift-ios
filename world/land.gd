@@ -589,9 +589,23 @@ static func ways()->GDScript:
 static func fast(z:int)->bool:
 	return z>=4 and z<10
 
+# Is it a railway: they are numbered below nought.
+static func rail(z:int)->bool:
+	return z<0
+
+# Is it an ordinary road from place to place.
+static func plain(z:int)->bool:
+	return z>=0 and z<4
+
+static var railways:GDScript
+static func tracks()->GDScript:
+	if railways==null:railways=load("res://world/railway.gd")
+	return railways
+
 # A road between places by its number, motorways included; empty if there is none.
 static func road_of(id:Vector3i)->Dictionary:
 	if fast(id.z):return ways().way(id)
+	if rail(id.z):return tracks().way(id)
 	for e in trunks_of(id.x,id.y):
 		if e.id==id:return e
 	return {}
@@ -969,7 +983,7 @@ static func build_region(r:Vector2i):
 				edges_done[e.id]=true
 				lock.unlock()
 				if fresh:add_edge(e)
-	for e in ways().pieces(r):
+	for e in ways().pieces(r)+tracks().pieces(r):
 		lock.lock()
 		var fresh=not edges_done.has(e.part)
 		edges_done[e.part]=true
@@ -979,12 +993,55 @@ static func build_region(r:Vector2i):
 	built[r]=true
 	lock.unlock()
 
+# The heights of a road between places, on ramps to every motorway and railway it crosses.
+static func ramped(e:Dictionary)->PackedFloat32Array:
+	var pts:PackedVector2Array=e.pts
+	var box=Rect2(pts[0],Vector2.ZERO)
+	var arcs=PackedFloat32Array([0.])
+	for k in range(1,pts.size()):
+		box=box.expand(pts[k])
+		arcs.append(arcs[-1]+pts[k].distance_to(pts[k-1]))
+	# [metre, how far the road has to rise there, over what length]
+	var at=[[0.,0.,0.],[arcs[-1],0.,0.]]
+	var hs:PackedFloat32Array=e.hs.duplicate()
+	for w in ways().near(box)+tracks().near(box):
+		for k in pts.size()-1:
+			if not w.box.has_point(pts[k]):continue
+			var j=0
+			while j<w.pts.size()-1:
+				# Its points lie 16 m apart.
+				var d=w.pts[j].distance_to(pts[k])
+				if d>42.:
+					j+=maxi(1,int((d-38.)/17.))
+					continue
+				var c=Geometry2D.segment_intersects_segment(pts[k],pts[k+1],w.pts[j],w.pts[j+1])
+				if c!=null:
+					var t=(arcs[k+1]-arcs[k])
+					var f=pts[k].distance_to(c)/maxf(t,.01)
+					var rise=lerpf(w.hs[j],w.hs[j+1],w.pts[j].distance_to(c)/w.pts[j].distance_to(w.pts[j+1]))-lerpf(hs[k],hs[k+1],f)
+					at.append([arcs[k]+f*t,rise,clampf(absf(rise)*15.,50.,260.)])
+				j+=1
+	if at.size()==2:return hs
+	at.sort_custom(func(a,b):return a[0]<b[0])
+	var i=0
+	for k in pts.size():
+		while i<at.size()-2 and at[i+1][0]<arcs[k]:i+=1
+		var a=at[i]
+		var b=at[i+1]
+		var x=arcs[k]-a[0]
+		var span=b[0]-a[0]
+		if span>a[2]+b[2]:
+			if a[2]>0.:hs[k]+=a[1]*(1.-smoothstep(0.,a[2],x))
+			if b[2]>0.:hs[k]+=b[1]*(1.-smoothstep(0.,b[2],span-x))
+		else:hs[k]+=lerpf(a[1],b[1],smoothstep(0.,1.,x/maxf(span,.01)))
+	return hs
+
 static func add_edge(e):
 	var pts:PackedVector2Array=e.pts
-	var hs:PackedFloat32Array=e.hs
+	var hs:PackedFloat32Array=ramped(e) if plain(e.id.z) else e.hs
 	var arc=e.get("arc",0.)
-	var urban_start=0. if e.id.z>=4 else [0.,0.,0.,120.,300.][node(e.id.x,e.id.y).size]
-	var urban_end=0. if e.id.z>=4 else [0.,0.,0.,120.,300.][node(e.id.x+(e.id.z&1),e.id.y+(e.id.z>>1)).size]
+	var urban_start=0. if not plain(e.id.z) else [0.,0.,0.,120.,300.][node(e.id.x,e.id.y).size]
+	var urban_end=0. if not plain(e.id.z) else [0.,0.,0.,120.,300.][node(e.id.x+(e.id.z&1),e.id.y+(e.id.z>>1)).size]
 	for k in pts.size()-1:
 		var a=pts[k]
 		var b=pts[k+1]
@@ -1026,7 +1083,8 @@ static func segments_near(p:Vector2)->Array:
 	return list
 
 # Nearest road: [signed distance, kind, bed height, arc length, direction x, direction y, what
-# the distance was multiplied with, 1 if it is a motorway, distance to the nearest motorway].
+# the distance was multiplied with, 1 if it is a motorway and 2 if a railway, distance to the
+# nearest motorway].
 # Distance is 999 when no road is within reach.
 static func road_at(p:Vector2)->PackedFloat32Array:
 	# This is the busiest query in the game: the winner is only written out at the end.
@@ -1041,6 +1099,7 @@ static func road_at(p:Vector2)->PackedFloat32Array:
 	var fast_d=999.
 	var fast_=null
 	var fast_t=0.
+	var rail_d=999.
 	var list=segments_near(p)
 	var ways=PackedVector2Array()
 	ways.resize(list.size())
@@ -1055,6 +1114,7 @@ static func road_at(p:Vector2)->PackedFloat32Array:
 		if dist<main_d and s[8]==0.:
 			main_d=dist
 			main_h=lerpf(s[4],s[5],t)
+		if s[11]<0. and dist<rail_d:rail_d=dist
 		if s[12]<1. and s[8]==0. and dist<fast_d:
 			fast_d=dist
 			fast_=s
@@ -1083,22 +1143,22 @@ static func road_at(p:Vector2)->PackedFloat32Array:
 	var from=Vector2(hit[0],hit[1])
 	var span=Vector2(hit[2],hit[3])-from
 	var dir=span.normalized()
-	var best=PackedFloat32Array([best_d if dir.cross(p-from)>=0. else -best_d,hit[6],lerpf(hit[4],hit[5],hit_t),hit[7]+span.length()*hit_t,dir.x,dir.y,hit[12],1. if hit==fast_ else 0.,fast_d])
+	var best=PackedFloat32Array([best_d if dir.cross(p-from)>=0. else -best_d,hit[6],lerpf(hit[4],hit[5],hit_t),hit[7]+span.length()*hit_t,dir.x,dir.y,hit[12],1. if hit==fast_ else (2. if hit[11]<0. else 0.),fast_d])
 	# Local streets follow the levelled town pad. The through road keeps
 	# its continuous bed across every crossing, even at a change of surface.
 	if nearest<28.:
-		best[2]=meet(p,list,ways,nearest,main_d,main_h,fast_d)
+		best[2]=meet(p,list,ways,nearest,main_d,main_h,fast_d,rail_d)
 	return best
 
 # Where roads come together the ground belongs to all of them: each counts the more the
 # nearer it is to being the nearest. So there is no step where one takes over from another.
 const MEET:=18.
-static func meet(p:Vector2,list:Array,ways:PackedVector2Array,best_d:float,main_d:float,main_h:float,fast_d:=999.)->float:
+static func meet(p:Vector2,list:Array,ways:PackedVector2Array,best_d:float,main_d:float,main_h:float,fast_d:=999.,rail_d:=999.)->float:
 	# What of every road comes nearest: id -> [distance, is a street, [distance, height] of its parts].
 	var each={}
 	var reach=minf(33.,maxf(best_d,main_d if main_d<32. else 0.)+MEET)
 	# A motorway keeps its bed: other roads climb or sink to it over fifty metres.
-	if fast_d<30.:reach=33.
+	if fast_d<30. or rail_d<26.:reach=33.
 	# On the flat they all agree anyway.
 	var low=INF
 	var high=-INF
@@ -1138,6 +1198,11 @@ static func meet(p:Vector2,list:Array,ways:PackedVector2Array,best_d:float,main_
 		var bed=0.
 		for id in each:if fast(id.z) and each[id][0]<=fast_d+.001:bed=each[id][2]
 		for id in each:if id.z<4:each[id][2]=lerpf(bed,each[id][2],smoothstep(5.,30.,fast_d))
+	# And so do rails, but for a motorway.
+	if rail_d<26.:
+		var bed=0.
+		for id in each:if id.z<0 and each[id][0]<=rail_d+.001:bed=each[id][2]
+		for id in each:if plain(id.z):each[id][2]=lerpf(bed,each[id][2],smoothstep(3.,26.,rail_d))
 	var mains=0.
 	var sum=0.
 	if main_d<32.:
@@ -1180,7 +1245,7 @@ static func sample(p:Vector2)->PackedFloat32Array:
 	# Under a bridge the ground stays at the water; the embankment rises behind its end.
 	if dist<28.:
 		var bed=road[2]
-		if f[1]<18. and dist<8. and road[6]<=1. and by_bridge(on_axis(p,road),Vector2(road[4],road[5]),road[6]):bed-=.3 if road[7]>0. or road[8]>32. else .8
+		if f[1]<18. and dist<8. and road[6]<=1. and by_bridge(on_axis(p,road),Vector2(road[4],road[5]),road[6]):bed-=.3 if road[7]==1. or road[8]>32. else .8
 		h=lerpf(h,bed,shoulder(h-bed,dist)*bank(f[1]))
 	var d=f[1]
 	var m=f[4]
@@ -1201,7 +1266,7 @@ static func sample(p:Vector2)->PackedFloat32Array:
 		# The fields begin behind the last houses of a village.
 		for n in pads_near(Vector2i(floori(p.x/CELL),floori(p.y/CELL))):
 			if n[5]==0.:farm*=smoothstep(n[3]-40.,n[3]-8.,p.distance_to(Vector2(n[0],n[1])))
-	return PackedFloat32Array([h,d,chill,forest,swamp,farm,dry,road[0],road[1]+.45*road[7],f[2],pool])
+	return PackedFloat32Array([h,d,chill,forest,swamp,farm,dry,road[0],road[1]+[0.,.45,.25][int(road[7])],f[2],pool])
 
 # Hills are hardly colder than the plain; real cold begins on the mountains.
 static func chill_at(p:Vector2,h:float,d:float)->float:

@@ -992,7 +992,7 @@ func find_offers()->Array:
 			if not state.things.is_empty():out.append(offer("look","BAK",kind[0],state.things))
 			if place[0]!="bin" and place[0]!="boat":out.append(offer("in","GİR",kind[0],place))
 		if place[0]=="car":out.append(offer("bonnet","KAPUT","Parça sök",cars.wreck_of(place)))
-		if place[0]=="station" and cars.can_pump():out.append(offer("mechanic","YAKIT ÇEK","Yer altı deposu",{"act":"off","part":"tank","place":place}))
+		if place[0] in ["station","tank_car"] and cars.can_pump():out.append(offer("mechanic","YAKIT ÇEK","Yer altı deposu" if place[0]=="station" else "Vagonun tankı",{"act":"off","part":"tank","place":place}))
 	out.append_array(water_offers(p))
 	out.append_array(blaze.late_offers(p))
 	var told=wild.read_ground(p)

@@ -120,6 +120,7 @@ func world_part():
 	wildwood_tests()
 	roof_tests()
 	motorway_tests()
+	railway_tests()
 	aftermath_tests()
 	rural_tests()
 	fleet_tests()
@@ -178,6 +179,136 @@ func wildwood_tests():
 
 # Snow on the roofs: by pitch and sun, banks clear of the doors, ice that comes and goes.
 # Motorways: where they run, how they lie, and that one can still drive on them.
+func railway_tests():
+	var M=load("res://world/motorway.gd")
+	var R=load("res://world/railway.gd")
+	var T=load("res://world/trackside.gd")
+	var all=[]
+	var wanted=0
+	var cities={}
+	var served={}
+	for x in range(-3,3):
+		for y in range(-3,3):
+			var c=M.city(Vector2i(x,y))
+			if c.is_empty():continue
+			var to=M.from(Vector2i(x,y))
+			for k in to.size():
+				if not R.has_line(Vector2i(x,y),k):continue
+				wanted+=1
+				cities[Vector2i(x,y)]=true
+				cities[to[k]]=true
+				var w=R.way(Vector3i(c.cell.x,c.cell.y,-1-k))
+				if w.is_empty():continue
+				all.append(w)
+				served[Vector2i(x,y)]=true
+				served[to[k]]=true
+	test(all.size()>=wanted*.7 and all.size()>=6,"railways join the cities (%d of %d lines found a way)"%[all.size(),wanted])
+	test(served.size()>=cities.size()*.75,"most cities have a station (%d of %d)"%[served.size(),cities.size()])
+	var grade=0.
+	var tight=INF
+	var ends=[]
+	var apart=INF
+	for w in all:
+		for i in range(1,w.pts.size()):
+			grade=maxf(grade,absf(w.hs[i]-w.hs[i-1])/w.pts[i].distance_to(w.pts[i-1]))
+			if i>1 and i<w.pts.size()-1:
+				var turn=absf((w.pts[i]-w.pts[i-1]).angle_to(w.pts[i+1]-w.pts[i]))
+				if turn>.001:tight=minf(tight,w.pts[i].distance_to(w.pts[i+1])/turn)
+		for q in [w.pts[0],w.pts[-1]]:
+			for o in ends:apart=minf(apart,o.distance_to(q))
+			ends.append(q)
+	test(grade<.075,"no line is steeper than an engine can take (%.3f)"%grade)
+	test(tight>140.,"their bends are wider than those of a motorway (%d m at least)"%tight)
+	test(apart>120.,"every line ends in a station of its own (%d m apart)"%apart)
+	var w=all.filter(func(o):return o.length>9000. and not o.meets.is_empty())[0]
+	R.ways.erase(w.id)
+	R.heads.clear()
+	test(R.way(w.id).pts==w.pts and R.way(w.id).hs==w.hs,"a railway found again is the same one")
+	# Where it crosses a motorway both beds agree, and the ground is the bed of the line elsewhere.
+	var gap=0.
+	for m in w.meets:gap=maxf(gap,absf(L.y(T.spot(w,m[2])[0])-L.y(T.spot(M.way(m[0]),m[1])[0])))
+	test(gap<.2,"rails and motorway cross on the level (%.2f m)"%gap)
+	var step=0.
+	var off=0
+	var arc=0.
+	while arc<w.length:
+		var at=T.spot(w,arc)
+		step=maxf(step,absf(L.y(at[0]+at[1])-L.y(at[0])))
+		if L.road_at(at[0])[7]==0.:off+=1
+		arc+=7.
+	test(step<.13 and off==0,"the track runs on an even bed all the way (%.2f m)"%step)
+	test(L.sample(T.spot(w,w.length*.5)[0])[8]<3.6,"which is no asphalt")
+	# Roads climb to it on ramps.
+	var crossings=T.exits(w,0.,w.length)
+	var climb=0.
+	for x in crossings:
+		var a=T.spot(w,x[0])[0]
+		for s in L.segments_near(a):
+			if not L.plain(int(s[11])) or s[8]!=0.:continue
+			var p=Vector2(s[0],s[1])
+			var d=(Vector2(s[2],s[3])-p).normalized()
+			var o=Geometry2D.get_closest_point_to_segment(a,p,Vector2(s[2],s[3]))
+			if o.distance_to(a)>1.5:continue
+			for u in range(-14,14):climb=maxf(climb,absf(L.y(o+d*(u+1))-L.y(o+d*u)))
+	test(crossings.size()>=4 and climb<.55,"roads cross it without a cliff (%d crossings, %.2f m a metre)"%[crossings.size(),climb])
+	# Trains: some stand on the rails, some left them; none on a crossing or in water.
+	var stood=0
+	var fallen=0
+	var blocked=0
+	var sunk=0
+	var kinds={}
+	for o in all.slice(0,8):
+		for k in int(o.length/T.STRETCH)+1:
+			var t=T.train_of(o,k)
+			if t.is_empty():continue
+			if t.off>0.:fallen+=1
+			else:stood+=1
+			if not T.all_gaps(o,t.at-8.,t.at+t.n*T.PITCH_+8.).is_empty():blocked+=1
+			for i in t.n:
+				var c=T.car_of(o,t,i)
+				kinds[c[3]]=true
+				if L.dist(c[0])<2.:sunk+=1
+				if t.off==0. and L.road_at(c[0])[0]>.6:sunk+=1
+	test(stood>=5 and fallen>=5,"trains stand on the line, others have left the rails (%d, %d)"%[stood,fallen])
+	test(blocked==0 and sunk==0,"none blocks a crossing or lies in the water")
+	test(kinds.size()>=6,"engines, coaches and wagons of many kinds (%d)"%kinds.size())
+	# Built: the terminus, a train, a crossing and a halt.
+	var stop=[]
+	var line=null
+	for o in all:
+		for leg in int(o.length/2600.)+1:
+			var h=T.halts(o,leg)
+			if stop.is_empty() and not h.is_empty():
+				stop=h
+				line=o
+	test(not stop.is_empty(),"villages by the line have a halt")
+	var train={}
+	for k in int(w.length/T.STRETCH)+1:if train.is_empty() or train.n<4:train=T.train_of(w,k)
+	var spots=[T.spot(w,0.),T.spot(w,20.),T.spot(w,45.),T.spot(line,stop[0]),T.spot(w,crossings[1][0])]
+	for i in train.n:spots.append([T.car_of(w,train,i)[0]])
+	var seen={"house":0,"coach":0,"post":0,"seat":0,"rolling":0}
+	var built={}
+	var slowest=0
+	for at in spots:
+		for o in [Vector2.ZERO,T.right(Vector2.RIGHT)*14.,Vector2(-14,0),Vector2(0,-14)]:
+			var key=Vector2i(((at[0]+o)/64.).floor())
+			if built.has(key):continue
+			var t=Time.get_ticks_msec()
+			var c=Chunk.new().build(key)
+			slowest=maxi(slowest,Time.get_ticks_msec()-t)
+			built[key]=c
+			for p in c.shadow.parts:if seen.has(p.stuff):seen[p.stuff]+=1
+			for q in c.props:if q.kind=="house":seen.house+=1
+			for q in c.places:if q[0] in ["engine","coach","wagon","tank_car"]:seen.rolling+=1
+	test(seen.house>=2 and seen.seat>=2 and seen.post>=2,"a station has its hall and benches, a crossing its posts (%s)"%str(seen))
+	test(seen.rolling>=train.n,"every car of a train can be searched (%d)"%seen.rolling)
+	var middle:Vector2=T.car_of(w,train,1)[0]
+	var hold_=built[Vector2i((middle/64.).floor())]
+	test(hold_.solids.any(func(d):return Vector2(d.x,d.y).distance_to(middle)<3.),"and is solid")
+	test(slowest<2500,"no piece of railway takes long to build (%d ms)"%slowest)
+	for kind in ["engine","coach","wagon","tank_car","station_hall"]:
+		test(load("res://life/loot.gd").PLACE.has(kind),"there is something to find in: "+kind)
+
 func motorway_tests():
 	var M=load("res://world/motorway.gd")
 	var W=load("res://world/wayside.gd")

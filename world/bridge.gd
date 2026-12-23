@@ -63,9 +63,14 @@ static func find(e:Dictionary)->Array:
 	if first>=0.:out.append([first,last])
 	for k in out.size():
 		var roll=L.hash2(e.id.x*4+e.id.z,e.id.y,930+k)
-		out[k].append(GIRDER if L.fast(e.id.z) else way(out[k][1]-out[k][0],roll,e.kind))
+		out[k].append(GIRDER if L.fast(e.id.z) else over_rails(out[k][1]-out[k][0],roll) if L.rail(e.id.z) else way(out[k][1]-out[k][0],roll,e.kind))
 		out[k].append(roll)
 	return out
+
+# Railways cross on stone viaducts and steel trusses.
+static func over_rails(length:float,roll:float)->int:
+	if length<190.:return STONE if roll<.55 else (TRUSS if roll<.85 else GIRDER)
+	return TRUSS if roll<.6 else GIRDER
 
 static func way(length:float,roll:float,kind:int)->int:
 	if length<75.:return STONE if roll<.5 else (TIMBER if kind==L.DIRT else GIRDER)
@@ -104,6 +109,7 @@ var salt:int
 var id:Vector3i
 # How many times as wide as an ordinary road.
 var wide:=1.
+var track:=false
 
 func side(off:float,h:float,t:=0.)->Vector3:
 	var w=p.lerp(q,t)+np.lerp(nq,t)*off*wide
@@ -205,7 +211,7 @@ func girder(roll:float):
 			for x in [.65,3.6]:strip(s*x-.035,s*x+.035,.008,.01,Color("b9b6aa"))
 			if n%3==0:strip(s*2.15-.035,s*2.15+.035,.008,.01,Color("b9b6aa"))
 	if n%BAY[GIRDER]==0:strip(-3.9,3.9,.014,.03,Color("37393b"),0.,.05)
-	if n%10==0 and roll>.45:lamp(1. if n%20==0 else -1.)
+	if n%10==0 and roll>.45 and not track:lamp(1. if n%20==0 else -1.)
 
 # A street lamp nobody feeds any more.
 func lamp(s:float):
