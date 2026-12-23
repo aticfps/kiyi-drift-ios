@@ -87,7 +87,7 @@ func draw():
 	hud.label(skip_box().get_center()+Vector2(0,4),"GEÇ",12,hud.GOLD,true)
 	if s[1][1]>0.:
 		var k=.5+.5*sin(since*4.)
-		hud.draw_arc(s[1][0],s[1][1]+3.*k,0,TAU,48,Color(hud.GOLD,.55+.4*k),3.,true)
+		hud.pen.arc(s[1][0],s[1][1]+3.*k,0,TAU,48,Color(hud.GOLD,.55+.4*k),3.,true)
 
 static func halves(t:String)->Array:
 	if t.length()<44:return [t]

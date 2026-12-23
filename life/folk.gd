@@ -1137,5 +1137,5 @@ func bubbles(hud):
 		at.y=clampf(at.y,34.,hud.size.y-60.)
 		var a=minf(1.,z.speak*2.)
 		hud.frame(Rect2(at.x-w*.5,at.y-24,w,24),Color(.95,.93,.87,.93*a),Color(.8,.2,.12,.9*a) if hostile(z) else Color(0.,0.,0.,.2*a),9,2 if hostile(z) else 1)
-		hud.draw_colored_polygon(PackedVector2Array([at+Vector2(-5,-1),at+Vector2(5,-1),at+Vector2(0,6)]),Color(.95,.93,.87,.93*a))
+		hud.pen.face(PackedVector2Array([at+Vector2(-5,-1),at+Vector2(5,-1),at+Vector2(0,6)]),Color(.95,.93,.87,.93*a))
 		hud.draw_string(hud.font,Vector2(at.x-w*.5+10,at.y-8),z.words,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color(.08,.12,.14,a))

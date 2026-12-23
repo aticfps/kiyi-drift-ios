@@ -210,7 +210,7 @@ func draw():
 			hud.label(Vector2(LEFT+164,t.get_center().y+5),"İlk adımları gösterir",12,hud.WHITE)
 			var knob=Rect2(t.end.x-54,t.get_center().y-10,40,20)
 			hud.frame(knob,Color(hud.TEAL,.85) if teach else Color(1.,1.,1.,.12),Color(1.,1.,1.,.2),10)
-			hud.draw_circle(knob.position+Vector2(30 if teach else 10,10),7.4,hud.INK if teach else hud.DIM,true,-1,true)
+			hud.pen.circle(knob.position+Vector2(30 if teach else 10,10),7.4,hud.INK if teach else hud.DIM,true,-1,true)
 			words=Person.LEVELS[l][2] if l>=0 else "Kendi ayarın"
 	hud.label(Vector2(LEFT,hud.size.y-34),words,hud.fit(words,13,WIDE),hud.WHITE)
 	# Who it will be, over the button.
@@ -223,4 +223,4 @@ func draw():
 	hud.frame(dice_box(),hud.GLASS,hud.RIM,14)
 	var c=dice_box().get_center()
 	hud.frame(Rect2(c-Vector2(12,12),Vector2(24,24)),Color(hud.WHITE,.92),Color(1.,1.,1.,.3),5)
-	for q in [Vector2(-6,-6),Vector2(6,6),Vector2(0,0),Vector2(6,-6),Vector2(-6,6)]:hud.draw_circle(c+q,2.4,hud.INK,true,-1,true)
+	for q in [Vector2(-6,-6),Vector2(6,6),Vector2(0,0),Vector2(6,-6),Vector2(-6,6)]:hud.pen.circle(c+q,2.4,hud.INK,true,-1,true)

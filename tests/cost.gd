@@ -89,10 +89,13 @@ class Probe extends Control:
 	var kind:=""
 	var fresh:=true
 	var box:=StyleBoxFlat.new()
+	var shower:=PackedVector2Array()
 	func _process(_d):
 		if fresh:queue_redraw()
 	func _draw():
 		box.set_corner_radius_all(12)
+		if shower.is_empty():
+			for i in 104:shower.append_array([Vector2(i*83%896,i*47%414),Vector2(i*83%896+4,i*47%414+14)])
 		var f=ThemeDB.fallback_font
 		for i in 100:
 			var p=Vector2(20+(i%20)*42,60+(i/20)*60)
@@ -102,7 +105,8 @@ class Probe extends Control:
 				"line":draw_polyline(PackedVector2Array([p,p+Vector2(9,4),p+Vector2(3,12)]),Color.WHITE,3.,true)
 				"rect":draw_rect(Rect2(p,Vector2(30,20)),Color.WHITE)
 				"word":draw_string(f,p,"Kıyı",HORIZONTAL_ALIGNMENT_LEFT,-1,12)
-				"outline":draw_string_outline(f,p,"Kıyı",HORIZONTAL_ALIGNMENT_LEFT,-1,12,4)
+				"rain":
+					if i%50==0:draw_multiline(shower,Color(1.,1.,1.,.2),1.4)
 
 func probe(kind:String,fresh:bool):
 	var c=Probe.new()
@@ -117,14 +121,13 @@ func instruments():
 	print("== instruments ",root.size)
 	for i in 3:
 		g.hud.visible=true
-		g.hud.drawn_in=-9
-		await measure("hud")
-		g.hud.drawn_in=1<<60
-		await measure("hud never redrawn")
-		g.hud.drawn_in=-9
+		g.hud.pen.direct=true
+		await measure("hud, every shape drawn")
+		g.hud.pen.direct=false
+		await measure("hud from the sheet")
 		g.hud.visible=false
 		await measure("no hud")
-	for kind in ["box","circle","line","rect","word","outline"]:
+	for kind in ["box","circle","line","rect","word","rain"]:
 		await probe(kind,true)
 		await probe(kind,false)
 	g.pixel.hide()
@@ -176,7 +179,6 @@ func run():
 	await spot("wood",wood())
 	await instruments()
 	await forest(1.)
-	await forest(2.6)
 	root.size=Vector2i(1792,828)
 	g.fit_resolution()
 	await measure("large window, no hud")

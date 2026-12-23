@@ -539,7 +539,7 @@ func draw():
 	# How full the bag is stands around it.
 	var share=0. if life.creative.light() else clampf(Items.stowed(life.bag)/life.room(),0.,1.)
 	hud.small(bag_button().get_center(),"ÇANTA",func(c):cards.picture("bag",c,25.))
-	if share>.01:hud.draw_arc(bag_button().get_center(),20.,-PI*.5,-PI*.5+TAU*share,40,RED if share>.99 else (AMBER if share>.8 else hud.TEAL),2.4,true)
+	if share>.01:hud.pen.arc(bag_button().get_center(),20.,-PI*.5,-PI*.5+TAU*share,40,RED if share>.99 else (AMBER if share>.8 else hud.TEAL),2.4,true)
 	hud.small(make_button().get_center(),"YAP",func(c):cards.picture("stone_hammer",c,25.))
 	if not arms().is_empty():
 		var held=life.hunt.arm
@@ -550,7 +550,7 @@ func draw():
 		hud.disc(at,46,Color(.03,.085,.115,.78))
 		if life.resting:hud.label(at+Vector2(0,-3),"DİNLENİYOR",11,hud.TEAL,true)
 		else:
-			hud.draw_arc(at,43,-PI*.5,-PI*.5+TAU*(1.-life.doing.left/life.doing.secs),48,hud.GOLD,5.,true)
+			hud.pen.arc(at,43,-PI*.5,-PI*.5+TAU*(1.-life.doing.left/life.doing.secs),48,hud.GOLD,5.,true)
 			hud.label(at+Vector2(0,-3),life.doing.text,hud.fit(life.doing.text,11,76),hud.GOLD,true)
 		if life.doing.has("job"):hud.label(at+Vector2(0,-19),life.game.climate.clock(),11,hud.WHITE,true)
 		hud.label(at+Vector2(0,15),"BIRAK" if not life.resting else "KALK",13,hud.WHITE,true)
@@ -584,7 +584,7 @@ func tip_line(text:String,col:Color):
 	var r=Rect2(72. if hud.chart.RADIUS<=0. else hud.chart.AT.x+hud.chart.RADIUS+8.,68,w+34,23)
 	hud.glass(r,11)
 	var c=r.position+Vector2(13,11.5)
-	hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-4,0),c+Vector2(0,-4),c+Vector2(4,0),c+Vector2(0,4)]),col)
+	hud.pen.face(PackedVector2Array([c+Vector2(-4,0),c+Vector2(0,-4),c+Vector2(4,0),c+Vector2(0,4)]),col)
 	hud.label(r.position+Vector2(24,16),text,11,hud.WHITE if col!=RED else RED)
 
 # The big button with a weapon or the rod in hand, and what goes with it.
@@ -633,14 +633,14 @@ func draw_arms(at:Vector2):
 # How much breath is left for the next blow.
 func draw_breath(at:Vector2):
 	var k=clampf(life.body.breath,0.,1.)
-	hud.draw_arc(at,53,-PI*.5,-PI*.5+TAU*k,48,RED if k<.3 else hud.TEAL,4.,true)
+	hud.pen.arc(at,53,-PI*.5,-PI*.5+TAU*k,48,RED if k<.3 else hud.TEAL,4.,true)
 
 # The switch of a burning torch.
 func draw_flame(c:Vector2):
 	var on=life.flare>0.
 	hud.disc(c,18,Color(.3,.21,.06,.8) if on else hud.GLASS,Color(hud.GOLD,.9) if on else hud.RIM,2 if on else 1)
-	hud.draw_line(c+Vector2(0,11),c+Vector2(0,1),Color("a5743f"),3.4,true)
-	hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-5,0),c+Vector2(-3,-6),c+Vector2(0,-12),c+Vector2(3.5,-6),c+Vector2(5,0),c+Vector2(0,4)]),hud.GOLD if on else hud.DIM)
+	hud.pen.line(c+Vector2(0,11),c+Vector2(0,1),Color("a5743f"),3.4,true)
+	hud.pen.face(PackedVector2Array([c+Vector2(-5,0),c+Vector2(-3,-6),c+Vector2(0,-12),c+Vector2(3.5,-6),c+Vector2(5,0),c+Vector2(0,4)]),hud.GOLD if on else hud.DIM)
 	if on:hud.word(c+Vector2(0,30),"%d dk"%ceili(life.flare*60.),10,hud.GOLD,true)
 
 func big(at:Vector2,col:Color,down:bool):
@@ -652,14 +652,14 @@ func draw_low():
 	var k=life.undead.alert()
 	var col=RED if k>=1. else (AMBER if k>.02 else (hud.TEAL if life.low else hud.WHITE))
 	hud.small(c,"KALK" if life.low else "ÇÖMEL",func(at):eye(at,k,col),Color(col,.9) if life.low or k>.02 else hud.RIM)
-	if k>.02 and k<1.:hud.draw_arc(c,20.,-PI*.5,-PI*.5+TAU*k,40,AMBER,2.4,true)
+	if k>.02 and k<1.:hud.pen.arc(c,20.,-PI*.5,-PI*.5+TAU*k,40,AMBER,2.4,true)
 	# Over the heads of those that begin to wonder.
 	for z in life.undead.list:
 		if z.heat>0. or z.wary<.04:continue
 		hud.tied=true
 		var at=hud.spot(Vector3(z.p.x,z.y+2.15,z.p.y))
-		hud.draw_circle(at,7.,Color(.03,.085,.115,.72),true,-1,true)
-		hud.draw_arc(at,6.,-PI*.5,-PI*.5+TAU*z.wary,20,AMBER,2.4,true)
+		hud.pen.circle(at,7.,Color(.03,.085,.115,.72),true,-1,true)
+		hud.pen.arc(at,6.,-PI*.5,-PI*.5+TAU*z.wary,20,AMBER,2.4,true)
 
 func eye(c:Vector2,open_:float,col:Color):
 	var lid=lerpf(1.6,6.5,open_)
@@ -670,11 +670,11 @@ func eye(c:Vector2,open_:float,col:Color):
 		var y=lid*(1.-x*x/100.)
 		top.append(c+Vector2(x,-y))
 		low_.append(c+Vector2(x,y))
-	hud.draw_polyline(top,col,1.8,true)
-	hud.draw_polyline(low_,col,1.8,true)
-	if open_>.02:hud.draw_circle(c,lerpf(1.4,3.4,open_),col,true,-1,true)
+	hud.pen.path(top,col,1.8,true)
+	hud.pen.path(low_,col,1.8,true)
+	if open_>.02:hud.pen.circle(c,lerpf(1.4,3.4,open_),col,true,-1,true)
 	else:
-		for x in [-6.,0.,6.]:hud.draw_line(c+Vector2(x*.8,2),c+Vector2(x,6),col,1.6,true)
+		for x in [-6.,0.,6.]:hud.pen.line(c+Vector2(x*.8,2),c+Vector2(x,6),col,1.6,true)
 
 func draw_shove():
 	var what=life.fight.close()
@@ -686,7 +686,7 @@ func draw_shove():
 
 func aim_line(at:Vector2,h):
 	var full=h.pull>=.999
-	hud.draw_arc(at,53,-PI*.5,-PI*.5+TAU*h.pull,48,hud.TEAL if full else hud.WHITE,5.,true)
+	hud.pen.arc(at,53,-PI*.5,-PI*.5+TAU*h.pull,48,hud.TEAL if full else hud.WHITE,5.,true)
 	# Dots over the ground where it will go.
 	var c=life.game.camera
 	var p=life.here()
@@ -695,7 +695,7 @@ func aim_line(at:Vector2,h):
 	while k<far:
 		var q=p+h.way*k
 		hud.tied=true
-		hud.draw_circle(hud.spot(life.L.xyz(q,.5)),2.6 if full else 2.,Color(hud.TEAL if full else hud.WHITE,.85*(1.-.6*k/far)),true,-1,true)
+		hud.pen.circle(hud.spot(life.L.xyz(q,.5)),2.6 if full else 2.,Color(hud.TEAL if full else hud.WHITE,.85*(1.-.6*k/far)),true,-1,true)
 		k+=1.5
 
 # At the wheel: how the body does, what happens, and the instruments.
@@ -741,7 +741,7 @@ func draw_sign(t:Dictionary,r:Rect2):
 	var col=level_colour(t.level)
 	var c=r.get_center()
 	hud.disc(c,18,Color(.45,.1,.06,.8) if t.level>=3 and fposmod(life.game.weather.clock,.9)<.45 else hud.GLASS)
-	hud.draw_arc(c,18.,-PI*.5,-PI*.5+TAU*clampf(t.level/4.,.05,1.),32,col,2.4,true)
+	hud.pen.arc(c,18.,-PI*.5,-PI*.5+TAU*clampf(t.level/4.,.05,1.),32,col,2.4,true)
 	icon(t.id,c+Vector2(0,1),col)
 
 # Signs of trouble, about 20 px across.
@@ -751,82 +751,82 @@ func icon(id:String,c:Vector2,col:Color):
 		"blood","wet":
 			for q in ([Vector2.ZERO] if id=="blood" else [Vector2(-5,-2),Vector2(5,-2),Vector2(0,5)]):
 				var s=1.25 if id=="blood" else .7
-				hud.draw_circle(c+q+Vector2(0,3)*s,5*s,col,true,-1,true)
-				hud.draw_colored_polygon(PackedVector2Array([c+q+Vector2(-4.6,1.4)*s,c+q+Vector2(0,-8)*s,c+q+Vector2(4.6,1.4)*s]),col)
+				hud.pen.circle(c+q+Vector2(0,3)*s,5*s,col,true,-1,true)
+				hud.pen.face(PackedVector2Array([c+q+Vector2(-4.6,1.4)*s,c+q+Vector2(0,-8)*s,c+q+Vector2(4.6,1.4)*s]),col)
 		"cold":
 			for k in 3:
 				var d=Vector2.from_angle(k*PI/3.+PI*.5)*10.
-				hud.draw_line(c-d,c+d,col,2.,true)
+				hud.pen.line(c-d,c+d,col,2.,true)
 				for s in [-1.,1.]:
 					var tip=c+d*s*.62
-					hud.draw_line(tip,tip+(d*s).rotated(.8)*.36,col,1.6,true)
-					hud.draw_line(tip,tip+(d*s).rotated(-.8)*.36,col,1.6,true)
+					hud.pen.line(tip,tip+(d*s).rotated(.8)*.36,col,1.6,true)
+					hud.pen.line(tip,tip+(d*s).rotated(-.8)*.36,col,1.6,true)
 		"hot":
-			hud.draw_circle(c,5,col,true,-1,true)
+			hud.pen.circle(c,5,col,true,-1,true)
 			for k in 8:
 				var d=Vector2.from_angle(k*PI/4.)
-				hud.draw_line(c+d*7.5,c+d*11,col,2.,true)
+				hud.pen.line(c+d*7.5,c+d*11,col,2.,true)
 		"thirst":
-			hud.draw_polyline(PackedVector2Array([c+Vector2(-6,-8),c+Vector2(-4.5,8),c+Vector2(4.5,8),c+Vector2(6,-8)]),col,2.,true)
+			hud.pen.path(PackedVector2Array([c+Vector2(-6,-8),c+Vector2(-4.5,8),c+Vector2(4.5,8),c+Vector2(6,-8)]),col,2.,true)
 			hud.draw_rect(Rect2(c.x-4.4,c.y+3,8.8,4),col)
 		"hunger":
-			hud.draw_line(c+Vector2(-5,-9),c+Vector2(-5,9),col,2.,true)
-			for x in [-8,-2]:hud.draw_line(c+Vector2(x,-9),c+Vector2(x,-3),col,1.6,true)
-			hud.draw_line(c+Vector2(-8,-3),c+Vector2(-2,-3),col,1.6,true)
-			hud.draw_line(c+Vector2(6,-9),c+Vector2(6,9),col,2.,true)
-			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(6,-9),c+Vector2(9,-4),c+Vector2(8.5,1),c+Vector2(6,1)]),col)
+			hud.pen.line(c+Vector2(-5,-9),c+Vector2(-5,9),col,2.,true)
+			for x in [-8,-2]:hud.pen.line(c+Vector2(x,-9),c+Vector2(x,-3),col,1.6,true)
+			hud.pen.line(c+Vector2(-8,-3),c+Vector2(-2,-3),col,1.6,true)
+			hud.pen.line(c+Vector2(6,-9),c+Vector2(6,9),col,2.,true)
+			hud.pen.face(PackedVector2Array([c+Vector2(6,-9),c+Vector2(9,-4),c+Vector2(8.5,1),c+Vector2(6,1)]),col)
 		"protein":
-			hud.draw_line(c+Vector2(-9,8),c+Vector2(1,-1),col,3.,true)
-			hud.draw_circle(c+Vector2(4,-4),6.5,col,true,-1,true)
-			hud.draw_circle(c+Vector2(-9,8),2.6,col,true,-1,true)
+			hud.pen.line(c+Vector2(-9,8),c+Vector2(1,-1),col,3.,true)
+			hud.pen.circle(c+Vector2(4,-4),6.5,col,true,-1,true)
+			hud.pen.circle(c+Vector2(-9,8),2.6,col,true,-1,true)
 		"vitamin":
-			hud.draw_circle(c+Vector2(0,3),7.,col,true,-1,true)
-			hud.draw_line(c+Vector2(0,-3),c+Vector2(1,-9),col,1.8,true)
-			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(1,-6),c+Vector2(5,-11),c+Vector2(10,-9),c+Vector2(6,-5)]),col)
+			hud.pen.circle(c+Vector2(0,3),7.,col,true,-1,true)
+			hud.pen.line(c+Vector2(0,-3),c+Vector2(1,-9),col,1.8,true)
+			hud.pen.face(PackedVector2Array([c+Vector2(1,-6),c+Vector2(5,-11),c+Vector2(10,-9),c+Vector2(6,-5)]),col)
 		"thin","stout":
 			var w=3. if id=="thin" else 8.
-			hud.draw_circle(c+Vector2(0,-8),3.4,col,true,-1,true)
-			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-w*.7,-3),c+Vector2(w*.7,-3),c+Vector2(w,4),c+Vector2(w*.6,11),c+Vector2(-w*.6,11),c+Vector2(-w,4)]),col)
+			hud.pen.circle(c+Vector2(0,-8),3.4,col,true,-1,true)
+			hud.pen.face(PackedVector2Array([c+Vector2(-w*.7,-3),c+Vector2(w*.7,-3),c+Vector2(w,4),c+Vector2(w*.6,11),c+Vector2(-w*.6,11),c+Vector2(-w,4)]),col)
 		"tired":
 			for q in [[Vector2(-3,2),6.],[Vector2(6,-6),4.]]:
 				var o=c+q[0]
 				var s=q[1]
-				hud.draw_polyline(PackedVector2Array([o+Vector2(-s,-s),o+Vector2(s,-s),o+Vector2(-s,s),o+Vector2(s,s)]),col,2.,true)
+				hud.pen.path(PackedVector2Array([o+Vector2(-s,-s),o+Vector2(s,-s),o+Vector2(-s,s),o+Vector2(s,s)]),col,2.,true)
 		"flu":
-			hud.draw_circle(c+Vector2(-4,6),4.5,col,true,-1,true)
-			hud.draw_line(c+Vector2(-4,5),c+Vector2(5,-9),col,4.,true)
-			for k in 3:hud.draw_line(c+Vector2(4+k*-2.6,-1+k*3.6),c+Vector2(8+k*-2.6,2+k*3.6),col,1.4,true)
+			hud.pen.circle(c+Vector2(-4,6),4.5,col,true,-1,true)
+			hud.pen.line(c+Vector2(-4,5),c+Vector2(5,-9),col,4.,true)
+			for k in 3:hud.pen.line(c+Vector2(4+k*-2.6,-1+k*3.6),c+Vector2(8+k*-2.6,2+k*3.6),col,1.4,true)
 		"lungs":
-			hud.draw_line(c+Vector2(0,-10),c+Vector2(0,-2),col,2.,true)
+			hud.pen.line(c+Vector2(0,-10),c+Vector2(0,-2),col,2.,true)
 			for s in [-1.,1.]:
-				hud.draw_colored_polygon(PackedVector2Array([c+Vector2(1.6*s,-3),c+Vector2(6*s,-6),c+Vector2(9*s,3),c+Vector2(8*s,9),c+Vector2(2*s,6)]),col)
+				hud.pen.face(PackedVector2Array([c+Vector2(1.6*s,-3),c+Vector2(6*s,-6),c+Vector2(9*s,3),c+Vector2(8*s,9),c+Vector2(2*s,6)]),col)
 		"poison":
-			hud.draw_circle(c+Vector2(0,-2),7.5,col,true,-1,true)
+			hud.pen.circle(c+Vector2(0,-2),7.5,col,true,-1,true)
 			hud.draw_rect(Rect2(c.x-4,c.y+4,8,5),col)
-			for s in [-1.,1.]:hud.draw_circle(c+Vector2(3*s,-2),2.2,hud.INK,true,-1,true)
+			for s in [-1.,1.]:hud.pen.circle(c+Vector2(3*s,-2),2.2,hud.INK,true,-1,true)
 		"pus","wound":
-			hud.draw_set_transform(c,-.7)
+			hud.pen.move(c,-.7)
 			hud.draw_rect(Rect2(-11,-4.5,22,9),col)
 			hud.draw_rect(Rect2(-3.5,-4.5,7,9),hud.INK)
-			hud.draw_set_transform(Vector2.ZERO)
-			if id=="pus":hud.draw_circle(c+Vector2(7,-7),3,RED,true,-1,true)
+			hud.pen.move(Vector2.ZERO)
+			if id=="pus":hud.pen.circle(c+Vector2(7,-7),3,RED,true,-1,true)
 		"panic":
-			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-3,-10),c+Vector2(3,-10),c+Vector2(1.6,3),c+Vector2(-1.6,3)]),col)
-			hud.draw_circle(c+Vector2(0,8),2.6,col,true,-1,true)
-			for s in [-1.,1.]:hud.draw_line(c+Vector2(7*s,-6),c+Vector2(9*s,2),col,1.8,true)
+			hud.pen.face(PackedVector2Array([c+Vector2(-3,-10),c+Vector2(3,-10),c+Vector2(1.6,3),c+Vector2(-1.6,3)]),col)
+			hud.pen.circle(c+Vector2(0,8),2.6,col,true,-1,true)
+			for s in [-1.,1.]:hud.pen.line(c+Vector2(7*s,-6),c+Vector2(9*s,2),col,1.8,true)
 		"stress":
-			hud.draw_polyline(PackedVector2Array([c+Vector2(-11,1),c+Vector2(-7,1),c+Vector2(-4,-8),c+Vector2(0,8),c+Vector2(3,-5),c+Vector2(5,1),c+Vector2(11,1)]),col,2.,true)
+			hud.pen.path(PackedVector2Array([c+Vector2(-11,1),c+Vector2(-7,1),c+Vector2(-4,-8),c+Vector2(0,8),c+Vector2(3,-5),c+Vector2(5,1),c+Vector2(11,1)]),col,2.,true)
 		"bored":
-			hud.draw_arc(c,9,0,TAU,28,col,2.,true)
-			hud.draw_line(c,c+Vector2(0,-6),col,2.,true)
-			hud.draw_line(c,c+Vector2(4.5,2),col,2.,true)
+			hud.pen.arc(c,9,0,TAU,28,col,2.,true)
+			hud.pen.line(c,c+Vector2(0,-6),col,2.,true)
+			hud.pen.line(c,c+Vector2(4.5,2),col,2.,true)
 		"sad":
-			hud.draw_arc(c,9,0,TAU,28,col,2.,true)
-			for s in [-1.,1.]:hud.draw_circle(c+Vector2(3.4*s,-2),1.5,col,true,-1,true)
-			hud.draw_arc(c+Vector2(0,7),4.4,PI*1.15,PI*1.85,12,col,1.8,true)
+			hud.pen.arc(c,9,0,TAU,28,col,2.,true)
+			for s in [-1.,1.]:hud.pen.circle(c+Vector2(3.4*s,-2),1.5,col,true,-1,true)
+			hud.pen.arc(c+Vector2(0,7),4.4,PI*1.15,PI*1.85,12,col,1.8,true)
 		"health":
-			for s in [-1.,1.]:hud.draw_circle(c+Vector2(4*s,-3),4.6,col,true,-1,true)
-			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-8.4,-1),c+Vector2(8.4,-1),c+Vector2(0,9)]),col)
+			for s in [-1.,1.]:hud.pen.circle(c+Vector2(4*s,-3),4.6,col,true,-1,true)
+			hud.pen.face(PackedVector2Array([c+Vector2(-8.4,-1),c+Vector2(8.4,-1),c+Vector2(0,9)]),col)
 
 # What kind of thing it is, 24 px.
 func thing(i:Dictionary,c:Vector2):
@@ -837,17 +837,17 @@ func thing(i:Dictionary,c:Vector2):
 		var col=Color(i.get("tint",d.col)).lightened(.08)
 		match d.slot:
 			"top","coat":
-				hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-5,-8),c+Vector2(5,-8),c+Vector2(11,-3),c+Vector2(8,1),c+Vector2(6,-1),c+Vector2(6,9),c+Vector2(-6,9),c+Vector2(-6,-1),c+Vector2(-8,1),c+Vector2(-11,-3)]),col)
-				if d.slot=="coat":hud.draw_line(c+Vector2(0,-8),c+Vector2(0,9),col.darkened(.4),1.6)
-			"legs":hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-6,-9),c+Vector2(6,-9),c+Vector2(7,9),c+Vector2(1.6,9),c+Vector2(0,-1),c+Vector2(-1.6,9),c+Vector2(-7,9)]),col)
+				hud.pen.face(PackedVector2Array([c+Vector2(-5,-8),c+Vector2(5,-8),c+Vector2(11,-3),c+Vector2(8,1),c+Vector2(6,-1),c+Vector2(6,9),c+Vector2(-6,9),c+Vector2(-6,-1),c+Vector2(-8,1),c+Vector2(-11,-3)]),col)
+				if d.slot=="coat":hud.pen.line(c+Vector2(0,-8),c+Vector2(0,9),col.darkened(.4),1.6)
+			"legs":hud.pen.face(PackedVector2Array([c+Vector2(-6,-9),c+Vector2(6,-9),c+Vector2(7,9),c+Vector2(1.6,9),c+Vector2(0,-1),c+Vector2(-1.6,9),c+Vector2(-7,9)]),col)
 			"feet":
-				hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-7,-7),c+Vector2(-1,-7),c+Vector2(0,0),c+Vector2(8,3),c+Vector2(8,7),c+Vector2(-7,7)]),col)
+				hud.pen.face(PackedVector2Array([c+Vector2(-7,-7),c+Vector2(-1,-7),c+Vector2(0,0),c+Vector2(8,3),c+Vector2(8,7),c+Vector2(-7,7)]),col)
 			"back":
 				hud.box(Rect2(c-Vector2(7,8),Vector2(14,17)),col,4)
-				hud.draw_line(c+Vector2(-5,-1),c+Vector2(5,-1),col.darkened(.4),1.6)
+				hud.pen.line(c+Vector2(-5,-1),c+Vector2(5,-1),col.darkened(.4),1.6)
 			_:
-				hud.draw_circle(c+Vector2(0,1),7,col,true,-1,true)
-				hud.draw_line(c+Vector2(-8,4),c+Vector2(8,4),col.darkened(.35),2.)
+				hud.pen.circle(c+Vector2(0,1),7,col,true,-1,true)
+				hud.pen.line(c+Vector2(-8,4),c+Vector2(8,4),col.darkened(.35),2.)
 		return
 	if d.has("holds") or i.has("full") or d.has("empties"):
 		var full=i.get("full",0.)
@@ -868,105 +868,105 @@ func thing(i:Dictionary,c:Vector2):
 		hud.draw_rect(Rect2(c.x-10,c.y-6,20,3),Color("c9563f"))
 		for s in [-6,3]:hud.draw_rect(Rect2(c.x+s,c.y-9,3,4),ink)
 	elif i.id=="tyre":
-		hud.draw_circle(c,8,Color("2b2a2e"),false,5.,true)
-		hud.draw_circle(c,3.6,Color("a9a59d"),true,-1,true)
+		hud.pen.circle(c,8,Color("2b2a2e"),false,5.,true)
+		hud.pen.circle(c,3.6,Color("a9a59d"),true,-1,true)
 	elif i.id=="belt":
-		hud.draw_arc(c+Vector2(-5,0),5,PI*.5,PI*1.5,12,Color("6f6a64"),2.6,true)
-		hud.draw_arc(c+Vector2(5,0),5,-PI*.5,PI*.5,12,Color("6f6a64"),2.6,true)
-		for s in [-5,5]:hud.draw_line(c+Vector2(-5,s),c+Vector2(5,s),Color("6f6a64"),2.6,true)
+		hud.pen.arc(c+Vector2(-5,0),5,PI*.5,PI*1.5,12,Color("6f6a64"),2.6,true)
+		hud.pen.arc(c+Vector2(5,0),5,-PI*.5,PI*.5,12,Color("6f6a64"),2.6,true)
+		for s in [-5,5]:hud.pen.line(c+Vector2(-5,s),c+Vector2(5,s),Color("6f6a64"),2.6,true)
 	elif i.id in ["oil","antifreeze","canister","water"]:
 		var col=Color({"oil":"b98a3d","antifreeze":"4fae9a","canister":"b8483c","water":"6fb7c9"}[i.id])
 		hud.box(Rect2(c-Vector2(7,6),Vector2(14,16)),col,3)
 		hud.draw_rect(Rect2(c.x-6,c.y-10,5,4),ink)
-		hud.draw_line(c+Vector2(1,-8),c+Vector2(7,-8),col,2.4)
+		hud.pen.line(c+Vector2(1,-8),c+Vector2(7,-8),col,2.4)
 	elif i.id=="lamp":
-		hud.draw_circle(c+Vector2(-1,0),8,Color("a9b2b6"),true,-1,true)
-		hud.draw_circle(c+Vector2(-1,0),5.4,Color("fff3cf"),true,-1,true)
+		hud.pen.circle(c+Vector2(-1,0),8,Color("a9b2b6"),true,-1,true)
+		hud.pen.circle(c+Vector2(-1,0),5.4,Color("fff3cf"),true,-1,true)
 	elif i.id in ["wrench","jack","pump"]:
-		hud.draw_line(c+Vector2(-7,7),c+Vector2(4,-4),Color("a9b2b6"),4.,true)
-		hud.draw_arc(c+Vector2(6,-6),4.4,-.2,4.9,12,Color("a9b2b6"),3.,true)
+		hud.pen.line(c+Vector2(-7,7),c+Vector2(4,-4),Color("a9b2b6"),4.,true)
+		hud.pen.arc(c+Vector2(6,-6),4.4,-.2,4.9,12,Color("a9b2b6"),3.,true)
 	elif i.id=="tow_rope":
-		for k in 3:hud.draw_arc(c+Vector2(0,k*3-3),8.-k*.6,0,TAU,20,Color("c8b48a") if k%2==0 else Color("a08c62"),2.6,true)
-		hud.draw_line(c+Vector2(5,6),c+Vector2(10,10),Color("a9b2b6"),2.6,true)
+		for k in 3:hud.pen.arc(c+Vector2(0,k*3-3),8.-k*.6,0,TAU,20,Color("c8b48a") if k%2==0 else Color("a08c62"),2.6,true)
+		hud.pen.line(c+Vector2(5,6),c+Vector2(10,10),Color("a9b2b6"),2.6,true)
 	elif i.id=="hose":
-		for k in 2:hud.draw_arc(c+Vector2(0,k*3-1),7.5-k*2.,0,TAU,20,Color("4f8061"),2.4,true)
+		for k in 2:hud.pen.arc(c+Vector2(0,k*3-1),7.5-k*2.,0,TAU,20,Color("4f8061"),2.4,true)
 	elif i.id=="log":
-		hud.draw_line(c+Vector2(-9,4),c+Vector2(7,-4),Color("6b4c33"),10.,true)
-		hud.draw_circle(c+Vector2(7,-4),5.,Color("c79a63"),true,-1,true)
+		hud.pen.line(c+Vector2(-9,4),c+Vector2(7,-4),Color("6b4c33"),10.,true)
+		hud.pen.circle(c+Vector2(7,-4),5.,Color("c79a63"),true,-1,true)
 	elif i.id=="clay":
-		hud.draw_circle(c+Vector2(-2,2),8.,Color("9a8462"),true,-1,true)
-		hud.draw_circle(c+Vector2(5,4),5.,Color("8a7455"),true,-1,true)
+		hud.pen.circle(c+Vector2(-2,2),8.,Color("9a8462"),true,-1,true)
+		hud.pen.circle(c+Vector2(5,4),5.,Color("8a7455"),true,-1,true)
 	elif d.get("tool","")=="spade":
-		hud.draw_line(c+Vector2(-7,-9),c+Vector2(2,2),Color("8a6238"),3.,true)
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(0,3),c+Vector2(4,-1),c+Vector2(9,5),c+Vector2(9,10),c+Vector2(4,9)]),Color("9aa3a8"))
+		hud.pen.line(c+Vector2(-7,-9),c+Vector2(2,2),Color("8a6238"),3.,true)
+		hud.pen.face(PackedVector2Array([c+Vector2(0,3),c+Vector2(4,-1),c+Vector2(9,5),c+Vector2(9,10),c+Vector2(4,9)]),Color("9aa3a8"))
 	elif i.id in ["stone","flint"]:
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-9,4),c+Vector2(-6,-5),c+Vector2(2,-8),c+Vector2(9,-1),c+Vector2(6,7),c+Vector2(-4,8)]),Color("9a988e") if i.id=="stone" else Color("52606b"))
-		hud.draw_line(c+Vector2(-6,-5),c+Vector2(1,1),Color(1.,1.,1.,.3),1.6,true)
+		hud.pen.face(PackedVector2Array([c+Vector2(-9,4),c+Vector2(-6,-5),c+Vector2(2,-8),c+Vector2(9,-1),c+Vector2(6,7),c+Vector2(-4,8)]),Color("9a988e") if i.id=="stone" else Color("52606b"))
+		hud.pen.line(c+Vector2(-6,-5),c+Vector2(1,1),Color(1.,1.,1.,.3),1.6,true)
 	elif d.get("tool","")=="axe":
-		hud.draw_line(c+Vector2(-7,9),c+Vector2(4,-8),Color("8a6238"),3.,true)
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(0,-9),c+Vector2(9,-7),c+Vector2(10,1),c+Vector2(3,-2)]),Color("6d7a85") if i.id in ["stone_axe","pitch_axe"] else Color("c3ccd0"))
+		hud.pen.line(c+Vector2(-7,9),c+Vector2(4,-8),Color("8a6238"),3.,true)
+		hud.pen.face(PackedVector2Array([c+Vector2(0,-9),c+Vector2(9,-7),c+Vector2(10,1),c+Vector2(3,-2)]),Color("6d7a85") if i.id in ["stone_axe","pitch_axe"] else Color("c3ccd0"))
 	elif d.get("tool","")=="knife":
-		hud.draw_line(c+Vector2(-8,8),c+Vector2(-2,2),Color("8a6238"),4.,true)
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-4,1),c+Vector2(7,-10),c+Vector2(8,-6),c+Vector2(0,4)]),Color("6d7a85") if i.id=="stone_knife" else Color("c3ccd0"))
+		hud.pen.line(c+Vector2(-8,8),c+Vector2(-2,2),Color("8a6238"),4.,true)
+		hud.pen.face(PackedVector2Array([c+Vector2(-4,1),c+Vector2(7,-10),c+Vector2(8,-6),c+Vector2(0,4)]),Color("6d7a85") if i.id=="stone_knife" else Color("c3ccd0"))
 	elif i.id=="fire_drill":
-		hud.draw_arc(c+Vector2(-3,0),10,-1.1,1.1,12,Color("8a6238"),2.6,true)
-		hud.draw_line(c+Vector2(1.5,-9),c+Vector2(1.5,9),Color("cdb877"),1.4,true)
-		hud.draw_line(c+Vector2(-9,1),c+Vector2(6,-1),Color("6b4c33"),3.,true)
+		hud.pen.arc(c+Vector2(-3,0),10,-1.1,1.1,12,Color("8a6238"),2.6,true)
+		hud.pen.line(c+Vector2(1.5,-9),c+Vector2(1.5,9),Color("cdb877"),1.4,true)
+		hud.pen.line(c+Vector2(-9,1),c+Vector2(6,-1),Color("6b4c33"),3.,true)
 	elif i.id=="torch":
-		hud.draw_line(c+Vector2(-6,10),c+Vector2(2,-2),Color("8a6238"),3.,true)
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-3,-1),c+Vector2(4,-12),c+Vector2(8,-2),c+Vector2(3,3)]),hud.GOLD)
+		hud.pen.line(c+Vector2(-6,10),c+Vector2(2,-2),Color("8a6238"),3.,true)
+		hud.pen.face(PackedVector2Array([c+Vector2(-3,-1),c+Vector2(4,-12),c+Vector2(8,-2),c+Vector2(3,3)]),hud.GOLD)
 	elif i.id in ["bough","grass","cord","cira"]:
 		match i.id:
 			"cord":
-				for k in 3:hud.draw_arc(c+Vector2(0,k*3-3),7,0,TAU,18,Color("cdb877"),1.8,true)
+				for k in 3:hud.pen.arc(c+Vector2(0,k*3-3),7,0,TAU,18,Color("cdb877"),1.8,true)
 			"cira":
-				for k in 3:hud.draw_line(c+Vector2(-7+k*4,8),c+Vector2(-3+k*4,-8),Color("d08a3e"),2.6,true)
+				for k in 3:hud.pen.line(c+Vector2(-7+k*4,8),c+Vector2(-3+k*4,-8),Color("d08a3e"),2.6,true)
 			_:
 				var leaf=Color("4f8061") if i.id=="bough" else Color("d3c07c")
-				hud.draw_line(c+Vector2(-6,9),c+Vector2(4,-9),leaf.darkened(.3),2.,true)
+				hud.pen.line(c+Vector2(-6,9),c+Vector2(4,-9),leaf.darkened(.3),2.,true)
 				for k in 3:
 					var o=c+Vector2(-6,9).lerp(Vector2(4,-9),.25+.25*k)
-					hud.draw_line(o,o+Vector2(-7,-4),leaf,2.2,true)
-					hud.draw_line(o,o+Vector2(6,-1),leaf,2.2,true)
+					hud.pen.line(o,o+Vector2(-7,-4),leaf,2.2,true)
+					hud.pen.line(o,o+Vector2(6,-1),leaf,2.2,true)
 	elif i.id in ["meat","small_meat","salted_meat","cooked_meat","jerky"]:
 		var col=Color({"meat":"b8433d","small_meat":"c06a5c","salted_meat":"b9736a","cooked_meat":"7d4a2c","jerky":"5a2f27"}[i.id])
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-9,-1),c+Vector2(-4,-8),c+Vector2(5,-7),c+Vector2(9,0),c+Vector2(5,7),c+Vector2(-6,7)]),col)
-		hud.draw_circle(c+Vector2(3,-1),2.8,Color("e9dcc6"),true,-1,true)
+		hud.pen.face(PackedVector2Array([c+Vector2(-9,-1),c+Vector2(-4,-8),c+Vector2(5,-7),c+Vector2(9,0),c+Vector2(5,7),c+Vector2(-6,7)]),col)
+		hud.pen.circle(c+Vector2(3,-1),2.8,Color("e9dcc6"),true,-1,true)
 	elif i.id in ["fish","cooked_fish","salted_fish","dried_fish"]:
 		var col=Color({"fish":"8fa9b3","cooked_fish":"a0713f","salted_fish":"c4c6c0","dried_fish":"8a7350"}[i.id])
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-10,0),c+Vector2(-4,-5),c+Vector2(3,-4),c+Vector2(6,0),c+Vector2(3,4),c+Vector2(-4,5)]),col)
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(5,0),c+Vector2(11,-5),c+Vector2(11,5)]),col)
-		hud.draw_circle(c+Vector2(-6,-1),1.3,hud.INK,true,-1,true)
+		hud.pen.face(PackedVector2Array([c+Vector2(-10,0),c+Vector2(-4,-5),c+Vector2(3,-4),c+Vector2(6,0),c+Vector2(3,4),c+Vector2(-4,5)]),col)
+		hud.pen.face(PackedVector2Array([c+Vector2(5,0),c+Vector2(11,-5),c+Vector2(11,5)]),col)
+		hud.pen.circle(c+Vector2(-6,-1),1.3,hud.INK,true,-1,true)
 	elif i.id in ["bow","rod"]:
 		if i.id=="bow":
-			hud.draw_arc(c+Vector2(-7,0),12,-1.05,1.05,14,Color("8a6238"),2.8,true)
-			hud.draw_line(c+Vector2(-1,-10.4),c+Vector2(-1,10.4),Color("d8d2bf"),1.2,true)
+			hud.pen.arc(c+Vector2(-7,0),12,-1.05,1.05,14,Color("8a6238"),2.8,true)
+			hud.pen.line(c+Vector2(-1,-10.4),c+Vector2(-1,10.4),Color("d8d2bf"),1.2,true)
 		else:
-			hud.draw_line(c+Vector2(-9,9),c+Vector2(7,-10),Color("8a6238"),2.4,true)
-			hud.draw_line(c+Vector2(7,-10),c+Vector2(8,6),Color("d8d2bf"),1.,true)
+			hud.pen.line(c+Vector2(-9,9),c+Vector2(7,-10),Color("8a6238"),2.4,true)
+			hud.pen.line(c+Vector2(7,-10),c+Vector2(8,6),Color("d8d2bf"),1.,true)
 	elif i.id in ["arrow","fletched","spear"]:
-		hud.draw_line(c+Vector2(-9,9),c+Vector2(6,-6),Color("a98a5a"),3. if i.id=="spear" else 1.8,true)
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(4,-7),c+Vector2(10,-10),c+Vector2(7,-4)]),Color("52606b"))
+		hud.pen.line(c+Vector2(-9,9),c+Vector2(6,-6),Color("a98a5a"),3. if i.id=="spear" else 1.8,true)
+		hud.pen.face(PackedVector2Array([c+Vector2(4,-7),c+Vector2(10,-10),c+Vector2(7,-4)]),Color("52606b"))
 		if i.id=="fletched":
-			for k in 2:hud.draw_line(c+Vector2(-9+k*3,9-k*3),c+Vector2(-10+k*3,3-k*3),Color("e6ddca"),2.2,true)
+			for k in 2:hud.pen.line(c+Vector2(-9+k*3,9-k*3),c+Vector2(-10+k*3,3-k*3),Color("e6ddca"),2.2,true)
 	elif i.id in ["hide","pelt"]:
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-9,-8),c+Vector2(-3,-5),c+Vector2(3,-5),c+Vector2(9,-8),c+Vector2(6,0),c+Vector2(9,8),c+Vector2(0,5),c+Vector2(-9,8),c+Vector2(-6,0)]),Color("8d5f3c") if i.id=="hide" else Color("a89070"))
+		hud.pen.face(PackedVector2Array([c+Vector2(-9,-8),c+Vector2(-3,-5),c+Vector2(3,-5),c+Vector2(9,-8),c+Vector2(6,0),c+Vector2(9,8),c+Vector2(0,5),c+Vector2(-9,8),c+Vector2(-6,0)]),Color("8d5f3c") if i.id=="hide" else Color("a89070"))
 	elif i.id=="bone":
-		hud.draw_line(c+Vector2(-6,5),c+Vector2(6,-5),Color("e3dcc8"),3.6,true)
-		for q in [Vector2(-8,3),Vector2(-5,7),Vector2(8,-3),Vector2(5,-7)]:hud.draw_circle(c+q,2.8,Color("e3dcc8"),true,-1,true)
+		hud.pen.line(c+Vector2(-6,5),c+Vector2(6,-5),Color("e3dcc8"),3.6,true)
+		for q in [Vector2(-8,3),Vector2(-5,7),Vector2(8,-3),Vector2(5,-7)]:hud.pen.circle(c+q,2.8,Color("e3dcc8"),true,-1,true)
 	elif i.id=="feather":
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-7,8),c+Vector2(-5,-2),c+Vector2(7,-10),c+Vector2(4,2)]),Color("cfc4ae"))
-		hud.draw_line(c+Vector2(-9,10),c+Vector2(6,-9),Color("8a7a68"),1.4,true)
+		hud.pen.face(PackedVector2Array([c+Vector2(-7,8),c+Vector2(-5,-2),c+Vector2(7,-10),c+Vector2(4,2)]),Color("cfc4ae"))
+		hud.pen.line(c+Vector2(-9,10),c+Vector2(6,-9),Color("8a7a68"),1.4,true)
 	elif i.id=="worm":
-		hud.draw_polyline(PackedVector2Array([c+Vector2(-9,3),c+Vector2(-5,-3),c+Vector2(-1,2),c+Vector2(3,-3),c+Vector2(8,2)]),Color("c4837a"),3.,true)
+		hud.pen.path(PackedVector2Array([c+Vector2(-9,3),c+Vector2(-5,-3),c+Vector2(-1,2),c+Vector2(3,-3),c+Vector2(8,2)]),Color("c4837a"),3.,true)
 	elif i.id=="book":
 		var col=Color.from_hsv(fposmod(hash(i.about)*.618,1.),.45,.62)
 		hud.box(Rect2(c-Vector2(8,9),Vector2(16,18)),col,3)
 		hud.draw_rect(Rect2(c.x+5,c.y-7,2,14),Color("eee7d6"))
 		hud.draw_rect(Rect2(c.x-5,c.y-4,7,2),Color(1.,1.,1.,.55))
 	elif i.id=="bucket":
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-8,-6),c+Vector2(8,-6),c+Vector2(6,9),c+Vector2(-6,9)]),Color("8a6238"))
-		hud.draw_arc(c+Vector2(0,-6),7.5,PI,TAU,12,ink,1.6,true)
+		hud.pen.face(PackedVector2Array([c+Vector2(-8,-6),c+Vector2(8,-6),c+Vector2(6,9),c+Vector2(-6,9)]),Color("8a6238"))
+		hud.pen.arc(c+Vector2(0,-6),7.5,PI,TAU,12,ink,1.6,true)
 		if i.get("water",0.)>.2:hud.draw_rect(Rect2(c.x-7,c.y-6,14,3),Color("6fb7c9"))
 	elif i.id=="generator":
 		hud.box(Rect2(c-Vector2(10,2),Vector2(20,11)),Color("5d646b"),2)
@@ -974,84 +974,84 @@ func thing(i:Dictionary,c:Vector2):
 		hud.draw_rect(Rect2(c.x-11,c.y-10,22,20),ink,false,1.6)
 	elif i.id=="coolbox":
 		hud.box(Rect2(c-Vector2(7,10),Vector2(14,20)),Color("d8dad2"),2)
-		hud.draw_line(c+Vector2(4,-6),c+Vector2(4,0),Color("7f878c"),2.)
+		hud.pen.line(c+Vector2(4,-6),c+Vector2(4,0),Color("7f878c"),2.)
 	elif i.id=="heater":
 		hud.box(Rect2(c-Vector2(10,6),Vector2(20,13)),Color("c9c3b2"),2)
-		for k in 3:hud.draw_line(c+Vector2(-7,-3+k*4),c+Vector2(7,-3+k*4),Color("e8662a"),1.8)
+		for k in 3:hud.pen.line(c+Vector2(-7,-3+k*4),c+Vector2(7,-3+k*4),Color("e8662a"),1.8)
 	elif i.id=="radio":
 		hud.box(Rect2(c-Vector2(6,6),Vector2(12,17)),Color("3d4a45"),2)
-		hud.draw_line(c+Vector2(4,-6),c+Vector2(4,-13),ink,1.8)
+		hud.pen.line(c+Vector2(4,-6),c+Vector2(4,-13),ink,1.8)
 		hud.draw_rect(Rect2(c.x-4,c.y-4,8,4),Color("9fd08a"))
-		for k in 3:hud.draw_line(c+Vector2(-3,3+k*2.4),c+Vector2(3,3+k*2.4),Color("8b979c"),1.)
+		for k in 3:hud.pen.line(c+Vector2(-3,3+k*2.4),c+Vector2(3,3+k*2.4),Color("8b979c"),1.)
 	elif i.id=="letter":
 		hud.box(Rect2(c-Vector2(7,9),Vector2(14,18)),Color("e9e0c6"),1)
-		for k in 4:hud.draw_line(c+Vector2(-4,-5+k*3.4),c+Vector2(4 if k<3 else 0,-5+k*3.4),Color("7a6f5a"),1.)
+		for k in 4:hud.pen.line(c+Vector2(-4,-5+k*3.4),c+Vector2(4 if k<3 else 0,-5+k*3.4),Color("7a6f5a"),1.)
 	elif i.id=="valve":
 		hud.box(Rect2(c-Vector2(5,9),Vector2(10,14)),Color(.8,.9,.9,.55),4)
-		hud.draw_line(c+Vector2(0,-5),c+Vector2(0,3),hud.GOLD,2.)
+		hud.pen.line(c+Vector2(0,-5),c+Vector2(0,3),hud.GOLD,2.)
 		hud.draw_rect(Rect2(c.x-5,c.y+5,10,4),Color("5a4636"))
 	elif i.id=="bulb":
-		hud.draw_circle(c+Vector2(0,-3),6.,Color("f2e3a2"),true,-1,true)
+		hud.pen.circle(c+Vector2(0,-3),6.,Color("f2e3a2"),true,-1,true)
 		hud.draw_rect(Rect2(c.x-3,c.y+3,6,6),Color("8a9096"))
 	elif i.id=="wire":
-		for k in 3:hud.draw_arc(c,4.+k*2.4,0,TAU,20,Color("d0682e"),1.8,true)
+		for k in 3:hud.pen.arc(c,4.+k*2.4,0,TAU,20,Color("d0682e"),1.8,true)
 	elif i.id=="hen":
-		hud.draw_circle(c+Vector2(1,3),7.,Color("a5683c"),true,-1,true)
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(5,0),c+Vector2(11,-7),c+Vector2(8,4)]),Color("6d4026"))
-		hud.draw_circle(c+Vector2(-5,-5),3.8,Color("b87a4a"),true,-1,true)
-		hud.draw_circle(c+Vector2(-5,-9),1.9,Color("b8322a"),true,-1,true)
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-8,-6),c+Vector2(-12,-4),c+Vector2(-8,-3)]),Color("d9a63a"))
+		hud.pen.circle(c+Vector2(1,3),7.,Color("a5683c"),true,-1,true)
+		hud.pen.face(PackedVector2Array([c+Vector2(5,0),c+Vector2(11,-7),c+Vector2(8,4)]),Color("6d4026"))
+		hud.pen.circle(c+Vector2(-5,-5),3.8,Color("b87a4a"),true,-1,true)
+		hud.pen.circle(c+Vector2(-5,-9),1.9,Color("b8322a"),true,-1,true)
+		hud.pen.face(PackedVector2Array([c+Vector2(-8,-6),c+Vector2(-12,-4),c+Vector2(-8,-3)]),Color("d9a63a"))
 	elif i.id in ["egg","baked_egg"]:
-		hud.draw_circle(c+Vector2(0,2),6.4,Color("efe0c8") if i.id=="egg" else Color("b98a5a"),true,-1,true)
-		hud.draw_circle(c+Vector2(0,-2),5.,Color("efe0c8") if i.id=="egg" else Color("b98a5a"),true,-1,true)
+		hud.pen.circle(c+Vector2(0,2),6.4,Color("efe0c8") if i.id=="egg" else Color("b98a5a"),true,-1,true)
+		hud.pen.circle(c+Vector2(0,-2),5.,Color("efe0c8") if i.id=="egg" else Color("b98a5a"),true,-1,true)
 	elif i.id=="wool":
-		for q in [Vector2(-5,2),Vector2(4,3),Vector2(0,-4),Vector2(-1,5),Vector2(6,-2)]:hud.draw_circle(c+q,5.,Color("e6ddca"),true,-1,true)
-		hud.draw_arc(c,5.5,.4,2.6,10,Color("b8ab90"),1.4,true)
+		for q in [Vector2(-5,2),Vector2(4,3),Vector2(0,-4),Vector2(-1,5),Vector2(6,-2)]:hud.pen.circle(c+q,5.,Color("e6ddca"),true,-1,true)
+		hud.pen.arc(c,5.5,.4,2.6,10,Color("b8ab90"),1.4,true)
 	elif i.id=="seeds":
 		hud.box(Rect2(c-Vector2(7,9),Vector2(14,18)),Color("e6dcc0"),2)
 		hud.draw_rect(Rect2(c.x-7,c.y-9,14,5),Color("4f8061"))
-		hud.draw_circle(c+Vector2(0,3),3.6,Color({"carrot":"e07b2c","cabbage":"8dbb6c","tomato":"d23a26","pumpkin":"e0862b"}.get(i.about,"d9b25a")),true,-1,true)
+		hud.pen.circle(c+Vector2(0,3),3.6,Color({"carrot":"e07b2c","cabbage":"8dbb6c","tomato":"d23a26","pumpkin":"e0862b"}.get(i.about,"d9b25a")),true,-1,true)
 	elif i.id in ["wheat","flour","drybean","manure"]:
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-7,-5),c+Vector2(-3,-9),c+Vector2(3,-9),c+Vector2(7,-5),c+Vector2(8,9),c+Vector2(-8,9)]),Color({"wheat":"d9b25a","flour":"efe8d8","drybean":"b98a5a","manure":"5a4331"}[i.id]))
-		hud.draw_line(c+Vector2(-5,-5),c+Vector2(5,-5),Color("8a6238"),2.)
+		hud.pen.face(PackedVector2Array([c+Vector2(-7,-5),c+Vector2(-3,-9),c+Vector2(3,-9),c+Vector2(7,-5),c+Vector2(8,9),c+Vector2(-8,9)]),Color({"wheat":"d9b25a","flour":"efe8d8","drybean":"b98a5a","manure":"5a4331"}[i.id]))
+		hud.pen.line(c+Vector2(-5,-5),c+Vector2(5,-5),Color("8a6238"),2.)
 	elif i.id in ["carrot","cabbage","onion","tomato","potato","baked_potato","pumpkin","baked_pumpkin"]:
 		var col=Color({"carrot":"e07b2c","cabbage":"9cc47c","onion":"d9a860","tomato":"d23a26","potato":"b98f5c","baked_potato":"7d5432","pumpkin":"e0862b","baked_pumpkin":"a85f22"}[i.id])
 		if i.id=="carrot":
-			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(1,-7),c+Vector2(7,-1),c+Vector2(-8,9)]),col)
-			for k in 3:hud.draw_line(c+Vector2(4,-4),c+Vector2(4+k*3,-11+k*2),Color("5f9a3f"),1.8,true)
+			hud.pen.face(PackedVector2Array([c+Vector2(1,-7),c+Vector2(7,-1),c+Vector2(-8,9)]),col)
+			for k in 3:hud.pen.line(c+Vector2(4,-4),c+Vector2(4+k*3,-11+k*2),Color("5f9a3f"),1.8,true)
 		else:
-			hud.draw_circle(c+Vector2(0,1),8. if i.id!="tomato" else 7.,col,true,-1,true)
-			hud.draw_arc(c+Vector2(0,1),4.5,-1.2,1.2,8,col.darkened(.25),1.6,true)
-			if i.id in ["tomato","onion","pumpkin"]:hud.draw_line(c+Vector2(0,-6),c+Vector2(1,-11),Color("5f8a3f"),2.2,true)
+			hud.pen.circle(c+Vector2(0,1),8. if i.id!="tomato" else 7.,col,true,-1,true)
+			hud.pen.arc(c+Vector2(0,1),4.5,-1.2,1.2,8,col.darkened(.25),1.6,true)
+			if i.id in ["tomato","onion","pumpkin"]:hud.pen.line(c+Vector2(0,-6),c+Vector2(1,-11),Color("5f8a3f"),2.2,true)
 	elif i.id=="pot":
-		hud.draw_arc(c+Vector2(0,-3),7.,PI,TAU,12,ink,1.8,true)
+		hud.pen.arc(c+Vector2(0,-3),7.,PI,TAU,12,ink,1.8,true)
 		hud.draw_rect(Rect2(c.x-9,c.y-4,18,3),Color("d5dada"))
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-8,-1),c+Vector2(8,-1),c+Vector2(7,8),c+Vector2(-7,8)]),Color("9aa3a8"))
+		hud.pen.face(PackedVector2Array([c+Vector2(-8,-1),c+Vector2(8,-1),c+Vector2(7,8),c+Vector2(-7,8)]),Color("9aa3a8"))
 	elif i.id=="tea_bag":
 		hud.box(Rect2(c-Vector2(7,3),Vector2(12,12)),Color("a4552a"),2)
-		hud.draw_line(c+Vector2(-1,-3),c+Vector2(5,-10),ink,1.2,true)
+		hud.pen.line(c+Vector2(-1,-3),c+Vector2(5,-10),ink,1.2,true)
 		hud.draw_rect(Rect2(c.x+3,c.y-12,6,5),Color("c94a3a"))
 	elif d.get("tool","")=="club":
 		var col=Color({"club":"8a6238","bat":"c79a63"}.get(i.id,"5d646b"))
 		if i.id=="crowbar":
-			hud.draw_line(c+Vector2(-8,9),c+Vector2(5,-6),col.lightened(.2),3.4,true)
-			hud.draw_line(c+Vector2(5,-6),c+Vector2(9,-3),col.lightened(.2),3.4,true)
+			hud.pen.line(c+Vector2(-8,9),c+Vector2(5,-6),col.lightened(.2),3.4,true)
+			hud.pen.line(c+Vector2(5,-6),c+Vector2(9,-3),col.lightened(.2),3.4,true)
 		else:
-			hud.draw_line(c+Vector2(-8,9),c+Vector2(0,0),col,3.,true)
-			hud.draw_line(c+Vector2(0,0),c+Vector2(8,-9),col,7.,true)
+			hud.pen.line(c+Vector2(-8,9),c+Vector2(0,0),col,3.,true)
+			hud.pen.line(c+Vector2(0,0),c+Vector2(8,-9),col,7.,true)
 	elif d.get("tool","")=="gun":
 		var steel=Color("8b979c")
 		if i.id in ["revolver","rifle","sawn"]:Icons.gun(hud,i.id,c)
 		elif i.id=="pistol":
-			hud.draw_line(c+Vector2(-7,-4),c+Vector2(9,-4),steel,5.)
-			hud.draw_line(c+Vector2(-5,-2),c+Vector2(-7,8),Color("4a3527"),5.,true)
+			hud.pen.line(c+Vector2(-7,-4),c+Vector2(9,-4),steel,5.)
+			hud.pen.line(c+Vector2(-5,-2),c+Vector2(-7,8),Color("4a3527"),5.,true)
 		else:
-			hud.draw_line(c+Vector2(-2,2),c+Vector2(11,-9),steel,2.6,true)
-			hud.draw_line(c+Vector2(-10,9),c+Vector2(-1,1),Color("7d5432"),5.,true)
+			hud.pen.line(c+Vector2(-2,2),c+Vector2(11,-9),steel,2.6,true)
+			hud.pen.line(c+Vector2(-10,9),c+Vector2(-1,1),Color("7d5432"),5.,true)
 	elif i.id=="cartridges":
 		for k in 3:
 			hud.draw_rect(Rect2(c.x-9+k*7,c.y-3,4.6,12),Color("c9a04a"))
-			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-9+k*7,-3),c+Vector2(-6.7+k*7,-11),c+Vector2(-4.4+k*7,-3)]),Color("b9764a"))
+			hud.pen.face(PackedVector2Array([c+Vector2(-9+k*7,-3),c+Vector2(-6.7+k*7,-11),c+Vector2(-4.4+k*7,-3)]),Color("b9764a"))
 	elif i.id in ["rounds","shells"]:
 		var col=Color("d9a63a") if i.id=="rounds" else Color("b5392c")
 		for k in 3:
@@ -1060,48 +1060,48 @@ func thing(i:Dictionary,c:Vector2):
 	elif i.id in ["rag","blanket"]:
 		var col=Color("cfc4ae") if i.id=="rag" else Color("8a4a3f")
 		hud.box(Rect2(c-Vector2(9,6),Vector2(18,14)),col,3)
-		for k in 2:hud.draw_line(c+Vector2(-9,-1+k*5),c+Vector2(9,-1+k*5),col.darkened(.25),1.6)
+		for k in 2:hud.pen.line(c+Vector2(-9,-1+k*5),c+Vector2(9,-1+k*5),col.darkened(.25),1.6)
 	elif i.id=="paper":
 		hud.box(Rect2(c-Vector2(9,8),Vector2(18,16)),Color("d9d3c2"),1)
 		hud.draw_rect(Rect2(c.x-7,c.y-6,14,3),Color("5a5a56"))
-		for k in 3:hud.draw_line(c+Vector2(-7,k*3),c+Vector2(7,k*3),Color("8d8a7a"),1.)
+		for k in 3:hud.pen.line(c+Vector2(-7,k*3),c+Vector2(7,k*3),Color("8d8a7a"),1.)
 	elif i.id=="flashlight":
-		hud.draw_line(c+Vector2(-8,8),c+Vector2(1,-1),Color("3d4a45"),5.,true)
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-2,-3),c+Vector2(3,2),c+Vector2(10,-5),c+Vector2(5,-10)]),Color("fff3cf"))
+		hud.pen.line(c+Vector2(-8,8),c+Vector2(1,-1),Color("3d4a45"),5.,true)
+		hud.pen.face(PackedVector2Array([c+Vector2(-2,-3),c+Vector2(3,2),c+Vector2(10,-5),c+Vector2(5,-10)]),Color("fff3cf"))
 	elif i.id=="patch":
 		hud.box(Rect2(c-Vector2(8,6),Vector2(16,12)),Color("b8483c"),3)
-		hud.draw_circle(c,3.6,Color("2b2a2e"),true,-1,true)
+		hud.pen.circle(c,3.6,Color("2b2a2e"),true,-1,true)
 	elif i.id in ["bread","flatbread","biscuits"]:
 		var col=Color({"bread":"b9783a","flatbread":"d9b077","biscuits":"c99a5a"}[i.id])
 		hud.box(Rect2(c-Vector2(10,5),Vector2(20,11)),col,5)
-		for k in 3:hud.draw_line(c+Vector2(-5+k*5,-3),c+Vector2(-3+k*5,3),col.darkened(.3),1.6,true)
-	elif i.id=="cheese":hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-9,6),c+Vector2(9,6),c+Vector2(9,-1),c+Vector2(2,-7),c+Vector2(-9,-1)]),Color("e8c45a"))
+		for k in 3:hud.pen.line(c+Vector2(-5+k*5,-3),c+Vector2(-3+k*5,3),col.darkened(.3),1.6,true)
+	elif i.id=="cheese":hud.pen.face(PackedVector2Array([c+Vector2(-9,6),c+Vector2(9,6),c+Vector2(9,-1),c+Vector2(2,-7),c+Vector2(-9,-1)]),Color("e8c45a"))
 	elif i.id=="stew":
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-9,-2),c+Vector2(9,-2),c+Vector2(5,8),c+Vector2(-5,8)]),Color("b9c0c0"))
+		hud.pen.face(PackedVector2Array([c+Vector2(-9,-2),c+Vector2(9,-2),c+Vector2(5,8),c+Vector2(-5,8)]),Color("b9c0c0"))
 		hud.draw_rect(Rect2(c.x-8,c.y-4,16,3),Color("b8602c"))
 	elif i.id=="fat":hud.box(Rect2(c-Vector2(8,6),Vector2(16,12)),Color("ece0bd"),4)
 	elif i.id=="salt":
 		hud.box(Rect2(c-Vector2(6,8),Vector2(12,17)),Color("e8ecec"),3)
 		hud.draw_rect(Rect2(c.x-6,c.y-2,12,5),Color("3d7fa8"))
 	elif i.id=="snare":
-		hud.draw_arc(c+Vector2(0,2),6.5,0,TAU,20,Color("cdb877"),1.8,true)
-		hud.draw_line(c+Vector2(0,-4),c+Vector2(6,-11),Color("8a6238"),2.4,true)
+		hud.pen.arc(c+Vector2(0,2),6.5,0,TAU,20,Color("cdb877"),1.8,true)
+		hud.pen.line(c+Vector2(0,-4),c+Vector2(6,-11),Color("8a6238"),2.4,true)
 	elif i.id=="basket":
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-9,-7),c+Vector2(-9,7),c+Vector2(9,3),c+Vector2(9,-3)]),Color("9a7a4c"))
-		for x in [-5,0,5]:hud.draw_line(c+Vector2(x,-6),c+Vector2(x,6),Color("5d4a31"),1.4,true)
+		hud.pen.face(PackedVector2Array([c+Vector2(-9,-7),c+Vector2(-9,7),c+Vector2(9,3),c+Vector2(9,-3)]),Color("9a7a4c"))
+		for x in [-5,0,5]:hud.pen.line(c+Vector2(x,-6),c+Vector2(x,6),Color("5d4a31"),1.4,true)
 	elif i.id=="stick":
-		hud.draw_line(c+Vector2(-9,6),c+Vector2(9,-6),Color("8a6238"),4.,true)
-		hud.draw_line(c+Vector2(1,-1),c+Vector2(3,-8),Color("8a6238"),2.6,true)
+		hud.pen.line(c+Vector2(-9,6),c+Vector2(9,-6),Color("8a6238"),4.,true)
+		hud.pen.line(c+Vector2(1,-1),c+Vector2(3,-8),Color("8a6238"),2.6,true)
 	elif i.id in ["matches","lighter"]:
 		hud.draw_rect(Rect2(c.x-4,c.y-2,8,12),Color("c9853a"))
-		hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-3.6,-3),c+Vector2(0,-11),c+Vector2(3.6,-3)]),hud.GOLD)
+		hud.pen.face(PackedVector2Array([c+Vector2(-3.6,-3),c+Vector2(0,-11),c+Vector2(3.6,-3)]),hud.GOLD)
 	elif d.has("kcal"):
 		var col=Color("c98a4a")
 		if i.id in ["berries"]:col=Color("6a3a72")
 		elif i.id in ["rosehip","apple"]:col=Color("cc4a34")
 		elif i.id=="chocolate":col=Color("6b4028")
-		hud.draw_circle(c+Vector2(0,1),7.5,col,true,-1,true)
-		hud.draw_circle(c+Vector2(-2,-1.5),2.2,col.lightened(.35),true,-1,true)
+		hud.pen.circle(c+Vector2(0,1),7.5,col,true,-1,true)
+		hud.pen.circle(c+Vector2(-2,-1.5),2.2,col.lightened(.35),true,-1,true)
 	else:hud.box(Rect2(c-Vector2(8,7),Vector2(16,14)),Color("8d8a7a"),4)
 
 func draw_panel():
@@ -1121,11 +1121,11 @@ func draw_panel():
 		hud.box(all,hud.TEAL,14)
 		hud.label(all.get_center()+Vector2(0,5),"HEPSİNİ AL",12,hud.INK,true)
 	var x=r.end-Vector2(28,r.size.y-20)
-	hud.draw_line(x-Vector2(7,7),x+Vector2(7,7),hud.WHITE,3.,true)
-	hud.draw_line(x+Vector2(-7,7),x+Vector2(7,-7),hud.WHITE,3.,true)
+	hud.pen.line(x-Vector2(7,7),x+Vector2(7,7),hud.WHITE,3.,true)
+	hud.pen.line(x+Vector2(-7,7),x+Vector2(7,-7),hud.WHITE,3.,true)
 	var top=r.position.y+42
 	var bottom=r.end.y-4
-	hud.draw_line(Vector2(r.position.x+10,top),Vector2(r.end.x-10,top),LINE,1.)
+	hud.pen.line(Vector2(r.position.x+10,top),Vector2(r.end.x-10,top),LINE,1.)
 	var y=top+2-scroll
 	tall=0.
 	for l in lines():

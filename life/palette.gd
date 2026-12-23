@@ -423,8 +423,8 @@ func draw():
 		if here:hud.draw_rect(Rect2(r.position.x+18,r.end.y+1,r.size.x-36,2),hud.GOLD)
 	var x=Vector2(b.end.x-25,b.position.y+25)
 	hud.box(Rect2(x-Vector2(15,15),Vector2(30,30)),Color(1.,1.,1.,.08),9)
-	for s in [-1.,1.]:hud.draw_line(x+Vector2(-6*s,-6),x+Vector2(6*s,6),hud.WHITE,2.6,true)
-	hud.draw_line(Vector2(b.position.x+8,b.position.y+TOP-1),Vector2(b.end.x-8,b.position.y+TOP-1),cards.LINE,1.)
+	for s in [-1.,1.]:hud.pen.line(x+Vector2(-6*s,-6),x+Vector2(6*s,6),hud.WHITE,2.6,true)
+	hud.pen.line(Vector2(b.position.x+8,b.position.y+TOP-1),Vector2(b.end.x-8,b.position.y+TOP-1),cards.LINE,1.)
 	scroll=clampf(scroll,0.,far())
 	if grid():
 		draw_shelves()
@@ -439,10 +439,10 @@ func draw():
 func sign_(id:String,c:Vector2,wide:float,dim:=1.,item=null):
 	if id=="sun":
 		var col=Color(hud.GOLD,dim)
-		hud.draw_circle(c,wide*.2,col,true,-1,true)
+		hud.pen.circle(c,wide*.2,col,true,-1,true)
 		for k in 8:
 			var d=Vector2.from_angle(k*TAU/8.)
-			hud.draw_line(c+d*wide*.3,c+d*wide*.45,col,2.,true)
+			hud.pen.line(c+d*wide*.3,c+d*wide*.45,col,2.,true)
 	else:cards.picture(id,c,wide,dim,item)
 
 func draw_shelves():
@@ -501,11 +501,11 @@ func draw_car(kind:String,c:Vector2,wide:float):
 	var body={"coupe":[[-15,3],[-15,-1],[-8,-3],[-4,-8],[5,-8],[9,-3],[15,-1],[15,3]],"pickup":[[-15,3],[-15,-3],[-1,-3],[-1,-9],[6,-9],[9,-3],[15,-2],[15,3]],"van":[[-15,3],[-15,-9],[8,-9],[12,-3],[15,-1],[15,3]]}[kind]
 	var glass={"coupe":[[-3,-3],[-1,-7],[4,-7],[7,-3]],"pickup":[[1,-4],[1,-8],[5,-8],[7,-4]],"van":[[2,-3],[2,-8],[7,-8],[10,-3]]}[kind]
 	var pts=func(list):return PackedVector2Array(list.map(func(v):return c+Vector2(v[0],v[1])*k))
-	hud.draw_colored_polygon(pts.call(body),col)
-	hud.draw_colored_polygon(pts.call(glass),Color("26414d"))
+	hud.pen.face(pts.call(body),col)
+	hud.pen.face(pts.call(glass),Color("26414d"))
 	for x in [-9.,9.]:
-		hud.draw_circle(c+Vector2(x,4)*k,3.6*k,Color("14191c"),true,-1,true)
-		hud.draw_circle(c+Vector2(x,4)*k,1.5*k,Color("aeb6b8"),true,-1,true)
+		hud.pen.circle(c+Vector2(x,4)*k,3.6*k,Color("14191c"),true,-1,true)
+		hud.pen.circle(c+Vector2(x,4)*k,1.5*k,Color("aeb6b8"),true,-1,true)
 
 const COATS:=["9a6f45","8d7a62","4f4239","767a7d","9b7a52","4d6a4f","e6e0d0","b5603c","55402f"]
 func draw_beast(what:int,c:Vector2,wide:float):
@@ -515,42 +515,42 @@ func draw_beast(what:int,c:Vector2,wide:float):
 		var dead=what<150
 		var skin=Color("8fa07c") if dead else Color("d9a57e")
 		var cloth=Color(["5d6b57","6b5f4c","704a40","56606b"][(what-99)%4]) if dead else Color("3f6f8f")
-		hud.draw_circle(c+Vector2(0,-9)*k,3.8*k,skin,true,-1,true)
-		hud.draw_line(c+Vector2(0,-4)*k,c+Vector2(0,4)*k,cloth,7.*k,true)
+		hud.pen.circle(c+Vector2(0,-9)*k,3.8*k,skin,true,-1,true)
+		hud.pen.line(c+Vector2(0,-4)*k,c+Vector2(0,4)*k,cloth,7.*k,true)
 		for s in [-1.,1.]:
-			hud.draw_line(c+Vector2(1.8*s,4)*k,c+Vector2(3.*s,13)*k,Color("38424a"),3.*k,true)
-			hud.draw_line(c+Vector2(3*s,-4)*k,c+(Vector2(9,-5.+s*1.5) if dead else Vector2(5*s,4))*k,skin if dead else cloth,2.4*k,true)
+			hud.pen.line(c+Vector2(1.8*s,4)*k,c+Vector2(3.*s,13)*k,Color("38424a"),3.*k,true)
+			hud.pen.line(c+Vector2(3*s,-4)*k,c+(Vector2(9,-5.+s*1.5) if dead else Vector2(5*s,4))*k,skin if dead else cloth,2.4*k,true)
 		return
 	var col=Color(COATS[what])
 	var bird=what in [Beasts.PARTRIDGE,Beasts.DUCK,Beasts.HEN]
 	var size={Beasts.RABBIT:.7,Beasts.BEAR:1.15,Beasts.BOAR:1.}.get(what,1. if not bird else .8)*k
 	var tall=4. if bird else {Beasts.DEER:9.,Beasts.WOLF:6.5,Beasts.RABBIT:3.,Beasts.BOAR:4.,Beasts.BEAR:5.,Beasts.SHEEP:5.}[what]
-	for x in ([-1.,1.5] if bird else [-7.,-5.,5.,7.]):hud.draw_line(c+Vector2(x,2)*size,c+Vector2(x,4+tall)*size,(Color("d08b3a") if bird else col.darkened(.3)),(1.3 if bird else 2.1)*size,true)
+	for x in ([-1.,1.5] if bird else [-7.,-5.,5.,7.]):hud.pen.line(c+Vector2(x,2)*size,c+Vector2(x,4+tall)*size,(Color("d08b3a") if bird else col.darkened(.3)),(1.3 if bird else 2.1)*size,true)
 	var body=PackedVector2Array()
 	for i in 20:body.append(c+Vector2(cos(i*TAU/20.)*(7. if bird else 10.),sin(i*TAU/20.)*(5. if what!=Beasts.SHEEP else 6.5)-1.)*size)
-	hud.draw_colored_polygon(body,col)
+	hud.pen.face(body,col)
 	var head=c+(Vector2(8,-7) if bird else (Vector2(12,-9) if what==Beasts.DEER else Vector2(11,-4)))*size
-	hud.draw_line(c+Vector2(5 if bird else 7,-3)*size,head,col,(3.4 if bird or what==Beasts.DEER else 5.5)*size,true)
-	hud.draw_circle(head,(2.7 if bird else 3.6)*size,col.lightened(.07) if what!=Beasts.SHEEP else Color("4a423b"),true,-1,true)
+	hud.pen.line(c+Vector2(5 if bird else 7,-3)*size,head,col,(3.4 if bird or what==Beasts.DEER else 5.5)*size,true)
+	hud.pen.circle(head,(2.7 if bird else 3.6)*size,col.lightened(.07) if what!=Beasts.SHEEP else Color("4a423b"),true,-1,true)
 	match what:
 		Beasts.DEER:
-			for s in [-1.,1.]:hud.draw_polyline(PackedVector2Array([head+Vector2(0,-3)*size,head+Vector2(-2+s*3,-8)*size,head+Vector2(-1+s*5,-11)*size]),Color("cdb58c"),1.5*size,true)
+			for s in [-1.,1.]:hud.pen.path(PackedVector2Array([head+Vector2(0,-3)*size,head+Vector2(-2+s*3,-8)*size,head+Vector2(-1+s*5,-11)*size]),Color("cdb58c"),1.5*size,true)
 		Beasts.RABBIT:
-			for s in [0.,3.]:hud.draw_line(head+Vector2(-1-s,-2)*size,head+Vector2(-3-s,-10)*size,col.lightened(.1),2.2*size,true)
+			for s in [0.,3.]:hud.pen.line(head+Vector2(-1-s,-2)*size,head+Vector2(-3-s,-10)*size,col.lightened(.1),2.2*size,true)
 		Beasts.WOLF,Beasts.BOAR,Beasts.BEAR:
-			hud.draw_line(head,head+Vector2(5.5,1.5)*size,col.darkened(.12),3.2*size,true)
-			hud.draw_line(head+Vector2(-1,-2)*size,head+Vector2(-2,-6)*size,col.darkened(.15),2.4*size,true)
-			if what==Beasts.WOLF:hud.draw_line(c+Vector2(-9,-2)*size,c+Vector2(-15,4)*size,col,3.*size,true)
-			if what==Beasts.BOAR:hud.draw_line(head+Vector2(4,2)*size,head+Vector2(5,-1)*size,Color("efe6d0"),1.4*size,true)
+			hud.pen.line(head,head+Vector2(5.5,1.5)*size,col.darkened(.12),3.2*size,true)
+			hud.pen.line(head+Vector2(-1,-2)*size,head+Vector2(-2,-6)*size,col.darkened(.15),2.4*size,true)
+			if what==Beasts.WOLF:hud.pen.line(c+Vector2(-9,-2)*size,c+Vector2(-15,4)*size,col,3.*size,true)
+			if what==Beasts.BOAR:hud.pen.line(head+Vector2(4,2)*size,head+Vector2(5,-1)*size,Color("efe6d0"),1.4*size,true)
 		Beasts.HEN,Beasts.PARTRIDGE,Beasts.DUCK:
-			hud.draw_colored_polygon(PackedVector2Array([head+Vector2(2,-1.2)*size,head+Vector2(6.5,.4)*size,head+Vector2(2,1.6)*size]),Color("e0a03a"))
-			hud.draw_line(c+Vector2(-6,-2)*size,c+Vector2(-11,-6)*size,col.darkened(.15),3.4*size,true)
-			if what==Beasts.HEN:hud.draw_circle(head+Vector2(0,-3)*size,1.6*size,Color("cf3b2e"),true,-1,true)
-			if what==Beasts.DUCK:hud.draw_circle(head,2.7*size,Color("2f6b4d"),true,-1,true)
+			hud.pen.face(PackedVector2Array([head+Vector2(2,-1.2)*size,head+Vector2(6.5,.4)*size,head+Vector2(2,1.6)*size]),Color("e0a03a"))
+			hud.pen.line(c+Vector2(-6,-2)*size,c+Vector2(-11,-6)*size,col.darkened(.15),3.4*size,true)
+			if what==Beasts.HEN:hud.pen.circle(head+Vector2(0,-3)*size,1.6*size,Color("cf3b2e"),true,-1,true)
+			if what==Beasts.DUCK:hud.pen.circle(head,2.7*size,Color("2f6b4d"),true,-1,true)
 
 func draw_card():
 	var c=card()
-	hud.draw_line(Vector2(c.position.x-7,c.position.y+4),Vector2(c.position.x-7,c.end.y),cards.LINE,1.)
+	hud.pen.line(Vector2(c.position.x-7,c.position.y+4),Vector2(c.position.x-7,c.end.y),cards.LINE,1.)
 	var q=now()
 	if q.is_empty():return
 	var slot=Rect2(c.position.x,c.position.y+2,64,64)

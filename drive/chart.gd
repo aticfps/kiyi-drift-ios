@@ -162,11 +162,22 @@ func redraw():
 	# The shader counts in the units of the view.
 	var k=hud.scale.x
 	var at=hud.to_view(mid)
+	drawn_at=place
+	ground.position=Vector2.ZERO
+	fog.position=Vector2.ZERO
 	for c in [ground,fog]:
 		c.material.set_shader_parameter("disc",Vector3(at.x,at.y,disc*k))
 		c.material.set_shader_parameter("spread",spread/k)
 		c.material.set_shader_parameter("origin",Vector2(fposmod(place.x,1e5),fposmod(place.y,1e5))-place+Vector2(corner())*S)
 		c.queue_redraw()
+
+# Between two drawings the sheets are only pushed along under him.
+var drawn_at:=Vector2.ZERO
+func glide():
+	if disc<=0.:return
+	var way=((drawn_at-game.here()).rotated(turn)/spread).limit_length(24.)
+	ground.position=way
+	fog.position=way
 
 func corner()->Vector2i:
 	return Atlas.sheet_of(place)
@@ -244,55 +255,55 @@ func sign_of(kind:String,c:Vector2,k:=1.):
 	match kind:
 		"car":hud.car_icon(c,hud.TEAL,.62*k)
 		"home":
-			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-7,0)*k,c+Vector2(0,-7)*k,c+Vector2(7,0)*k]),gold)
+			hud.pen.face(PackedVector2Array([c+Vector2(-7,0)*k,c+Vector2(0,-7)*k,c+Vector2(7,0)*k]),gold)
 			hud.draw_rect(Rect2(c+Vector2(-4.6,0)*k,Vector2(9.2,6)*k),gold)
-		"camp":hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-7,6)*k,c+Vector2(0,-7)*k,c+Vector2(7,6)*k]),Color("c9d48a"))
-		"fire":hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-4.5,2)*k,c+Vector2(-2,-3)*k,c+Vector2(0,-8)*k,c+Vector2(3,-3)*k,c+Vector2(4.5,2)*k,c+Vector2(0,6)*k]),Color("ff7a4d"))
+		"camp":hud.pen.face(PackedVector2Array([c+Vector2(-7,6)*k,c+Vector2(0,-7)*k,c+Vector2(7,6)*k]),Color("c9d48a"))
+		"fire":hud.pen.face(PackedVector2Array([c+Vector2(-4.5,2)*k,c+Vector2(-2,-3)*k,c+Vector2(0,-8)*k,c+Vector2(3,-3)*k,c+Vector2(4.5,2)*k,c+Vector2(0,6)*k]),Color("ff7a4d"))
 		"trap":
-			hud.draw_arc(c,3.4*k,0.,TAU,16,hud.INK,3.4*k,true)
-			hud.draw_arc(c,3.4*k,0.,TAU,16,hud.WHITE,1.6*k,true)
+			hud.pen.arc(c,3.4*k,0.,TAU,16,hud.INK,3.4*k,true)
+			hud.pen.arc(c,3.4*k,0.,TAU,16,hud.WHITE,1.6*k,true)
 		"bag":
 			hud.draw_style_box(hud.plain(Color("e2482f"),3),Rect2(c-Vector2(5.5,5)*k,Vector2(11,11)*k))
-			hud.draw_arc(c+Vector2(0,-5)*k,3.*k,PI,TAU,10,Color("e2482f"),2.*k,true)
+			hud.pen.arc(c+Vector2(0,-5)*k,3.*k,PI,TAU,10,Color("e2482f"),2.*k,true)
 		"blaze":
 			for q in [[8.5,Color("e2482f")],[5.2,Color("ffb347")]]:
-				hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-q[0]*.62,q[0]*.35)*k,c+Vector2(-q[0]*.3,-q[0]*.35)*k,c+Vector2(q[0]*.05,-q[0])*k,c+Vector2(q[0]*.45,-q[0]*.2)*k,c+Vector2(q[0]*.62,q[0]*.35)*k,c+Vector2(0,q[0]*.8)*k]),q[1])
+				hud.pen.face(PackedVector2Array([c+Vector2(-q[0]*.62,q[0]*.35)*k,c+Vector2(-q[0]*.3,-q[0]*.35)*k,c+Vector2(q[0]*.05,-q[0])*k,c+Vector2(q[0]*.45,-q[0]*.2)*k,c+Vector2(q[0]*.62,q[0]*.35)*k,c+Vector2(0,q[0]*.8)*k]),q[1])
 		"crate":
 			hud.draw_rect(Rect2(c-Vector2(6,5)*k,Vector2(12,10)*k),Color("d8752c"))
 			hud.draw_rect(Rect2(c-Vector2(4,1)*k,Vector2(8,2)*k),hud.WHITE)
 			hud.draw_rect(Rect2(c-Vector2(1,4)*k,Vector2(2,8)*k),hud.WHITE)
 		"danger":
-			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-7,6)*k,c+Vector2(0,-7)*k,c+Vector2(7,6)*k]),Color("e2482f"))
-			hud.draw_line(c+Vector2(0,-3)*k,c+Vector2(0,1.4)*k,hud.WHITE,1.8*k,true)
-			hud.draw_circle(c+Vector2(0,4)*k,1.1*k,hud.WHITE,true,-1,true)
+			hud.pen.face(PackedVector2Array([c+Vector2(-7,6)*k,c+Vector2(0,-7)*k,c+Vector2(7,6)*k]),Color("e2482f"))
+			hud.pen.line(c+Vector2(0,-3)*k,c+Vector2(0,1.4)*k,hud.WHITE,1.8*k,true)
+			hud.pen.circle(c+Vector2(0,4)*k,1.1*k,hud.WHITE,true,-1,true)
 		"folk","trader":
 			var col=Color("8fc7ff") if kind=="folk" else gold
-			hud.draw_circle(c+Vector2(0,-3)*k,3.2*k,col,true,-1,true)
-			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(-5.5,6)*k,c+Vector2(-3.4,1.2)*k,c+Vector2(3.4,1.2)*k,c+Vector2(5.5,6)*k]),col)
+			hud.pen.circle(c+Vector2(0,-3)*k,3.2*k,col,true,-1,true)
+			hud.pen.face(PackedVector2Array([c+Vector2(-5.5,6)*k,c+Vector2(-3.4,1.2)*k,c+Vector2(3.4,1.2)*k,c+Vector2(5.5,6)*k]),col)
 		"town":
 			for q in [Rect2(-6,-2,5,8),Rect2(0,-6,6,12)]:hud.draw_rect(Rect2(c+q.position*k,q.size*k),Color("fff1cf"))
 		"sight":
-			hud.draw_circle(c,5.*k,hud.INK,true,-1,true)
-			hud.draw_colored_polygon(PackedVector2Array([c+Vector2(0,-4)*k,c+Vector2(3.4,0)*k,c+Vector2(0,4)*k,c+Vector2(-3.4,0)*k]),Color("ffd98a"))
+			hud.pen.circle(c,5.*k,hud.INK,true,-1,true)
+			hud.pen.face(PackedVector2Array([c+Vector2(0,-4)*k,c+Vector2(3.4,0)*k,c+Vector2(0,4)*k,c+Vector2(-3.4,0)*k]),Color("ffd98a"))
 		"pin":
 			var tip=c
 			c-=Vector2(0,11)*k
-			hud.draw_colored_polygon(PackedVector2Array([tip,c+Vector2(-4.6,2.6)*k,c+Vector2(4.6,2.6)*k]),gold)
-			hud.draw_circle(c,5.4*k,gold,true,-1,true)
-			hud.draw_circle(c,2.1*k,hud.INK,true,-1,true)
+			hud.pen.face(PackedVector2Array([tip,c+Vector2(-4.6,2.6)*k,c+Vector2(4.6,2.6)*k]),gold)
+			hud.pen.circle(c,5.4*k,gold,true,-1,true)
+			hud.pen.circle(c,2.1*k,hud.INK,true,-1,true)
 
 func me(c:Vector2,k:=1.):
 	var way=(game.walker.hero.aim if game.walker.active else Vector2.UP.rotated(game.sim.yaw)).rotated(turn).angle()
 	var pts=PackedVector2Array()
 	for v in [Vector2(9,0),Vector2(-6,-6),Vector2(-3,0),Vector2(-6,6)]:pts.append(c+v.rotated(way)*k)
-	hud.draw_colored_polygon(pts,hud.WHITE)
+	hud.pen.face(pts,hud.WHITE)
 	pts.append(pts[0])
-	hud.draw_polyline(pts,hud.INK,1.6,true)
+	hud.pen.path(pts,hud.INK,1.6,true)
 
 func north(c:Vector2):
 	var up=Vector2.UP.rotated(turn)
-	hud.draw_circle(c,6.5,hud.INK,true,-1,true)
-	hud.draw_colored_polygon(PackedVector2Array([c+up*10.5,c+up.rotated(.5)*6.2,c+up.rotated(-.5)*6.2]),hud.RED)
+	hud.pen.circle(c,6.5,hud.INK,true,-1,true)
+	hud.pen.face(PackedVector2Array([c+up*10.5,c+up.rotated(.5)*6.2,c+up.rotated(-.5)*6.2]),hud.RED)
 	hud.label(c+Vector2(0,3.6),"K",9,hud.WHITE,true)
 
 # --- Small ------------------------------------------------------------------------------
@@ -316,8 +327,8 @@ func mini():
 		var off=q-AT
 		sign_of(m[0],AT+off.limit_length(RADIUS-5.)+(Vector2(0,5) if m[0]=="pin" and off.length()>RADIUS-5. else Vector2.ZERO),.8)
 	me(AT,.8)
-	hud.draw_arc(AT,RADIUS,0.,TAU,64,Color(.035,.09,.12,.85),4.,true)
-	hud.draw_arc(AT,RADIUS+1.6,0.,TAU,64,Color(1.,1.,1.,.32),1.,true)
+	hud.pen.arc(AT,RADIUS,0.,TAU,64,Color(.035,.09,.12,.85),4.,true)
+	hud.pen.arc(AT,RADIUS+1.6,0.,TAU,64,Color(1.,1.,1.,.32),1.,true)
 	north(AT+Vector2.UP.rotated(turn)*RADIUS)
 
 # --- Whole screen -----------------------------------------------------------------------
@@ -379,15 +390,15 @@ func full():
 		hud.disc(c,22)
 		match b[1]:
 			"x":
-				for s in [-1.,1.]:hud.draw_line(c+Vector2(-7,-7*s),c+Vector2(7,7*s),hud.WHITE,3.,true)
+				for s in [-1.,1.]:hud.pen.line(c+Vector2(-7,-7*s),c+Vector2(7,7*s),hud.WHITE,3.,true)
 			"me":
-				hud.draw_arc(c,7.,0.,TAU,24,hud.TEAL,2.,true)
-				hud.draw_circle(c,2.4,hud.TEAL,true,-1,true)
-				for k in 4:hud.draw_line(c+Vector2.from_angle(k*PI*.5)*7.,c+Vector2.from_angle(k*PI*.5)*12.,hud.TEAL,2.,true)
+				hud.pen.arc(c,7.,0.,TAU,24,hud.TEAL,2.,true)
+				hud.pen.circle(c,2.4,hud.TEAL,true,-1,true)
+				for k in 4:hud.pen.line(c+Vector2.from_angle(k*PI*.5)*7.,c+Vector2.from_angle(k*PI*.5)*12.,hud.TEAL,2.,true)
 			_:
 				var able=zoom>CLOSEST+.01 if b[1]=="+" else zoom<WIDEST-.01
-				hud.draw_line(c-Vector2(7,0),c+Vector2(7,0),hud.WHITE if able else hud.DIM,3.,true)
-				if b[1]=="+":hud.draw_line(c-Vector2(0,7),c+Vector2(0,7),hud.WHITE if able else hud.DIM,3.,true)
+				hud.pen.line(c-Vector2(7,0),c+Vector2(7,0),hud.WHITE if able else hud.DIM,3.,true)
+				if b[1]=="+":hud.pen.line(c-Vector2(0,7),c+Vector2(0,7),hud.WHITE if able else hud.DIM,3.,true)
 	ruler()
 	var low=drop_box()
 	hud.glass(low,14)
@@ -415,7 +426,7 @@ func ruler():
 	var end=Vector2(hud.size.x-62,hud.size.y-30)
 	var from=end-Vector2(m/spread,0)
 	for c in [[Color(hud.INK,.8),5.],[hud.WHITE,2.]]:
-		hud.draw_polyline(PackedVector2Array([from-Vector2(0,5),from,end,end-Vector2(0,5)]),c[0],c[1])
+		hud.pen.path(PackedVector2Array([from-Vector2(0,5),from,end,end-Vector2(0,5)]),c[0],c[1])
 	hud.word((from+end)*.5-Vector2(0,9),span(m),11,hud.WHITE,true)
 
 # Places he has been to are named.

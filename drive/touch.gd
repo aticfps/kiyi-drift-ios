@@ -17,6 +17,7 @@ var maker=preload("res://life/maker.gd").new()
 var palette=preload("res://life/palette.gd").new()
 var chart=preload("res://drive/chart.gd").new()
 var looks=preload("res://drive/looks.gd").new()
+var pen=preload("res://drive/pen.gd").new()
 # When the saved survivor is, for the menu; empty without one.
 var waiting:=""
 # Asked once whether the living one shall be given up.
@@ -39,6 +40,7 @@ func _ready():
 	font=FontVariation.new()
 	font.base_font=ThemeDB.fallback_font
 	font.variation_embolden=.6
+	pen.setup(self)
 	looks.setup(self)
 	life_screen.setup(self,game.life)
 	maker.setup(self)
@@ -52,8 +54,10 @@ func _ready():
 	add_child(air)
 
 # Rain and snow move with the ground under them, so they are drawn anew every frame. The
-# buttons and words take longer to draw and hardly change: every other frame is enough,
-# unless something among them hangs over a place in the world (tied).
+# buttons and words take longer to draw and hardly change: every fourth frame is enough, and
+# at once when a finger moves, unless something among them hangs over a place in the world
+# (tied). The map glides along in between.
+const REST:=4
 var air:=Control.new()
 var tied:=false
 var drawn_in:=-9
@@ -62,7 +66,8 @@ func refresh():
 	lay_out()
 	air.visible=rain_count()+snow_flakes()>0
 	if air.visible:air.queue_redraw()
-	if tied or Engine.get_process_frames()>=drawn_in+2:queue_redraw()
+	if tied or Engine.get_process_frames()>=drawn_in+REST:queue_redraw()
+	elif chart.visible:chart.glide()
 
 # Drives or walks, with no page over the view.
 func playing()->bool:
@@ -175,11 +180,11 @@ func torch_rect():return slot("torch")
 
 # A lamp with its rays, seen from the side; dead rays are left out.
 func lamp_icon(p:Vector2,col:Color,rays:int,rise:=0.):
-	draw_arc(p,6.5,-PI*.5,PI*.5,12,col,2.2,true)
-	draw_line(p+Vector2(0,-6.5),p+Vector2(0,6.5),col,2.2)
+	pen.arc(p,6.5,-PI*.5,PI*.5,12,col,2.2,true)
+	pen.line(p+Vector2(0,-6.5),p+Vector2(0,6.5),col,2.2)
 	for i in rays:
 		var y=(i-(rays-1)*.5)*4.6
-		draw_line(p+Vector2(9.5,y),p+Vector2(16,y+rise),col,1.8,true)
+		pen.line(p+Vector2(9.5,y),p+Vector2(16,y+rise),col,1.8,true)
 
 func at(p):
 	if mode=="drive":
@@ -306,6 +311,9 @@ func box(rect,color,r=12):
 
 # A box with a thin rim and a soft shadow.
 func frame(rect,color,rim,r=12,wide=1):
+	pen.pane(rect,color,rim,r,wide,style.bind(color,rim,r,wide))
+
+func style(color,rim,r,wide)->StyleBoxFlat:
 	var key=[color,rim,r,wide]
 	var s=styles.get(key)
 	if s==null:
@@ -318,7 +326,7 @@ func frame(rect,color,rim,r=12,wide=1):
 		s.shadow_color=Color(0.,.02,.04,.2*color.a)
 		s.shadow_size=5
 		styles[key]=s
-	draw_style_box(s,rect)
+	return s
 
 func glass(rect,r=12):
 	frame(rect,GLASS,RIM,r)
@@ -348,9 +356,11 @@ func label(p,t,px=14,col=WHITE,center=false):
 func arrow(p,angle,col,scale_factor=1.):
 	var pts=PackedVector2Array()
 	for v in [Vector2(-6,-10),Vector2(5,0),Vector2(-6,10)]:pts.append(p+v.rotated(angle)*scale_factor)
-	draw_polyline(pts,col,4.,true)
+	pen.path(pts,col,4.,true)
 
 const MAX_FLAKES:=330
+# A round flake with a faint edge, twice as wide as the flake itself.
+const FLAKE:=preload("res://art/flake.tres")
 # Three depths of flakes: parallax against the ground, size, opacity, fall speed.
 const FLAKE_LAYERS:=[[.78,.55,.45,.55],[.9,.85,.68,.8],[1.05,1.35,.9,1.15]]
 
@@ -411,8 +421,7 @@ func draw_snow():
 			tints[big-1].append(col)
 		else:
 			var r=(1.5+1.6*seed)*layer[1]*scale_px
-			air.draw_circle(Vector2(x0,y0),r*2.,Color(col.r,col.g,col.b,col.a*.16),true,-1.,true)
-			air.draw_circle(Vector2(x0,y0),r,col,true,-1.,true)
+			air.draw_texture_rect(FLAKE,Rect2(x0-r*2.,y0-r*2.,r*4.,r*4.),false,col)
 	for k in 3:
 		if not tints[k].is_empty():air.draw_multiline_colors(dots[k],tints[k],texel*(k+1))
 
@@ -546,27 +555,28 @@ func draw_calendar():
 
 # A clock without figures: noon above, midnight below, the sun or the moon within.
 func dial(at:Vector2,k_:=1.):
-	draw_set_transform(at,0.,Vector2(k_,k_))
+	pen.move(at,0.,Vector2(k_,k_))
 	var p=Vector2.ZERO
-	draw_arc(p,13.,0.,TAU,40,Color(1.,1.,1.,.2),1.5,true)
-	var day=fposmod(game.climate.time,1.)
-	draw_arc(p,13.,PI*.5,PI*.5+TAU*day,40,Color(GOLD,.75),1.5,true)
-	draw_circle(p+Vector2.from_angle(PI*.5+TAU*day)*13.,2.6,WHITE,true,-1,true)
+	pen.arc(p,13.,0.,TAU,40,Color(1.,1.,1.,.2),1.5,true)
+	# In steps of ten minutes, so that it is the same shape for a while.
+	var day=snappedf(fposmod(game.climate.time,1.),1./144.)
+	pen.arc(p,13.,PI*.5,PI*.5+TAU*day,40,Color(GOLD,.75),1.5,true)
+	pen.circle(p+Vector2.from_angle(PI*.5+TAU*day)*13.,2.6,WHITE,true,-1,true)
 	if game.night()<.5:
-		draw_circle(p,4.2,GOLD,true,-1,true)
+		pen.circle(p,4.2,GOLD,true,-1,true)
 		for k in 8:
 			var d=Vector2.from_angle(k*PI/4.)
-			draw_line(p+d*5.8,p+d*7.8,GOLD,1.4,true)
+			pen.line(p+d*5.8,p+d*7.8,GOLD,1.4,true)
 	else:
 		var moon=PackedVector2Array()
 		for k in 13:moon.append(p+Vector2(1.5,0.)+Vector2.from_angle(PI*.5+PI*k/12.)*6.5)
 		for k in range(1,12):moon.append(p+Vector2(1.5,0.)+Vector2.from_angle(PI*1.5-PI*k/12.)*Vector2(2.6,6.5))
-		draw_colored_polygon(moon,Color("dfe8f2"))
-	draw_set_transform(Vector2.ZERO)
+		pen.face(moon,Color("dfe8f2"))
+	pen.move(Vector2.ZERO)
 
 func draw_plate():
 	disc(Vector2(83,43),18)
-	for dx in [-4.,4.]:draw_line(Vector2(83+dx,37),Vector2(83+dx,49),WHITE,3.2,true)
+	for dx in [-4.,4.]:pen.line(Vector2(83+dx,37),Vector2(83+dx,49),WHITE,3.2,true)
 	if looks.time():
 		var bad=looks.storm()
 		frame(PLATE,GLASS,Color(ALARM,.8) if bad else RIM,16)
@@ -596,7 +606,7 @@ func draw_row():
 				if game.sim.lamps[0]<.75 or game.sim.lamps[1]<.75:
 					for i in 2:
 						var lens=game.sim.lamps[i]
-						draw_circle(c+Vector2(-4+i*8,13),2.6,TEAL if lens>=.75 else (GOLD if lens>.25 else RED),true,-1,true)
+						pen.circle(c+Vector2(-4+i*8,13),2.6,TEAL if lens>=.75 else (GOLD if lens>.25 else RED),true,-1,true)
 			"fog":draw_fog()
 			"view":draw_view()
 			"torch":draw_lamp(slot(what),game.lights.torch)
@@ -606,12 +616,12 @@ func draw_row():
 				disc(c,18)
 				for k in 3:
 					var x=-8.+k*5.4
-					draw_colored_polygon(PackedVector2Array([c+Vector2(x,-6. if k%2==0 else -3.),c+Vector2(x+5.,-3. if k%2==0 else -6.),c+Vector2(x+5.,8. if k%2==0 else 5.),c+Vector2(x,5. if k%2==0 else 8.)]),Color(WHITE,.95 if k%2==0 else .7))
+					pen.face(PackedVector2Array([c+Vector2(x,-6. if k%2==0 else -3.),c+Vector2(x+5.,-3. if k%2==0 else -6.),c+Vector2(x+5.,8. if k%2==0 else 5.),c+Vector2(x,5. if k%2==0 else 8.)]),Color(WHITE,.95 if k%2==0 else .7))
 			"more":
 				var open=looks.tray()
 				if open:disc(c,18,Color(TEAL,.85),RIM)
 				else:disc(c,18,Color(GLASS,.4),Color(1.,1.,1.,.1))
-				for k in 3:draw_circle(c+Vector2(-6.5+6.5*k,0),2.2,INK if open else Color(WHITE,.85),true,-1,true)
+				for k in 3:pen.circle(c+Vector2(-6.5+6.5*k,0),2.2,INK if open else Color(WHITE,.85),true,-1,true)
 
 # A round switch with a lamp in it.
 func draw_lamp(at:Rect2,on:bool,rise:=0.,col:=GOLD):
@@ -657,10 +667,10 @@ func small(c:Vector2,text:String,icon:Callable,rim:=RIM):
 const SAID={"creative":"Her şey elinde, sınırsız dene","life":"Topla, yap, ısın, dayan","free":"Yollar, şehirler, dağlar","snow":"Kış, kar ve buz"}
 # A stick with a star.
 func wand_icon(c:Vector2,col:Color):
-	draw_line(c+Vector2(-9,9),c+Vector2(1,-1),col,3.,true)
+	pen.line(c+Vector2(-9,9),c+Vector2(1,-1),col,3.,true)
 	var star=PackedVector2Array()
 	for k in 8:star.append(c+Vector2(4,-4)+Vector2.from_angle(k*PI/4.-PI*.5)*(8. if k%2==0 else 2.9))
-	draw_colored_polygon(star,col)
+	pen.face(star,col)
 
 # A lamp whose rays bend down through a wavy line.
 func draw_fog():
@@ -669,12 +679,12 @@ func draw_fog():
 	var c=fog_rect().get_center()
 	disc(c,18,Color(.3,.21,.06,.8) if on else GLASS,Color(col,.9) if on else RIM,2 if on else 1)
 	c.x-=6.
-	draw_arc(c,6.5,-PI*.5,PI*.5,12,col,2.2,true)
-	draw_line(c+Vector2(0,-6.5),c+Vector2(0,6.5),col,2.2)
-	for i in 3:draw_line(c+Vector2(9.5,-5.+i*4.6),c+Vector2(17.,-2.6+i*4.6),col,1.8,true)
+	pen.arc(c,6.5,-PI*.5,PI*.5,12,col,2.2,true)
+	pen.line(c+Vector2(0,-6.5),c+Vector2(0,6.5),col,2.2)
+	for i in 3:pen.line(c+Vector2(9.5,-5.+i*4.6),c+Vector2(17.,-2.6+i*4.6),col,1.8,true)
 	var wave=PackedVector2Array()
 	for k in 9:wave.append(c+Vector2(13.+1.6*sin(k*1.6),-8.+k*2.2))
-	draw_polyline(wave,col,1.6,true)
+	pen.path(wave,col,1.6,true)
 
 # A frame around the car: wide for the high view, tight for the close one.
 func draw_view():
@@ -685,7 +695,7 @@ func draw_view():
 	for x in [-1.,1.]:
 		for y in [-1.,1.]:
 			var q=c+Vector2(x*far,y*far*.8)
-			draw_polyline(PackedVector2Array([q-Vector2(x*4.5,0),q,q-Vector2(0,y*4.5)]),WHITE,1.8,true)
+			pen.path(PackedVector2Array([q-Vector2(x*4.5,0),q,q-Vector2(0,y*4.5)]),WHITE,1.8,true)
 	var s=1. if game.close_view else .55
 	draw_rect(Rect2(c-Vector2(4.,6.)*s,Vector2(8.,12.)*s),col)
 	draw_rect(Rect2(c-Vector2(2.6,2.4)*s,Vector2(5.2,2.4)*s),INK)
@@ -698,31 +708,32 @@ func draw_wand():
 func draw_mark(what:String,c:Vector2,col:Color):
 	match what:
 		"life":
-			draw_colored_polygon(PackedVector2Array([c+Vector2(-6,3),c+Vector2(-3.5,-4),c+Vector2(0,-10),c+Vector2(2.5,-4.5),c+Vector2(4.5,-6),c+Vector2(6.5,3),c+Vector2(3.5,7),c+Vector2(-3.5,7)]),col)
-			for s in [-1.,1.]:draw_line(c+Vector2(-9,12.+s*1.2),c+Vector2(9,12.-s*1.2),col,2.4,true)
+			pen.face(PackedVector2Array([c+Vector2(-6,3),c+Vector2(-3.5,-4),c+Vector2(0,-10),c+Vector2(2.5,-4.5),c+Vector2(4.5,-6),c+Vector2(6.5,3),c+Vector2(3.5,7),c+Vector2(-3.5,7)]),col)
+			for s in [-1.,1.]:pen.line(c+Vector2(-9,12.+s*1.2),c+Vector2(9,12.-s*1.2),col,2.4,true)
 		"creative":wand_icon(c,col)
 		"free","restart":car_icon(c,col)
 		"snow":
 			for k in 3:
 				var d=Vector2.from_angle(k*PI/3.+PI*.5)*10.
-				draw_line(c-d,c+d,col,2.,true)
+				pen.line(c-d,c+d,col,2.,true)
 				for s in [-1.,1.]:
-					for a in [.8,-.8]:draw_line(c+d*s*.62,c+d*s*.62+(d*s).rotated(a)*.36,col,1.6,true)
+					for a in [.8,-.8]:pen.line(c+d*s*.62,c+d*s*.62+(d*s).rotated(a)*.36,col,1.6,true)
 		"tune":
 			for k in 3:
 				var y=-6.+k*6.
-				draw_line(c+Vector2(-10,y),c+Vector2(10,y),Color(col,.6),1.8,true)
-				draw_circle(c+Vector2([-4.,5.,-1.][k],y),3.,col,true,-1,true)
-		"play":draw_colored_polygon(PackedVector2Array([c+Vector2(-6,-9),c+Vector2(9,0),c+Vector2(-6,9)]),col)
+				pen.line(c+Vector2(-10,y),c+Vector2(10,y),Color(col,.6),1.8,true)
+				pen.circle(c+Vector2([-4.,5.,-1.][k],y),3.,col,true,-1,true)
+		"play":pen.face(PackedVector2Array([c+Vector2(-6,-9),c+Vector2(9,0),c+Vector2(-6,9)]),col)
 		"home":
-			draw_polyline(PackedVector2Array([c+Vector2(-10,0),c+Vector2(0,-9),c+Vector2(10,0)]),col,2.4,true)
-			draw_polyline(PackedVector2Array([c+Vector2(-7,0),c+Vector2(-7,9),c+Vector2(7,9),c+Vector2(7,0)]),col,2.4,true)
+			pen.path(PackedVector2Array([c+Vector2(-10,0),c+Vector2(0,-9),c+Vector2(10,0)]),col,2.4,true)
+			pen.path(PackedVector2Array([c+Vector2(-7,0),c+Vector2(-7,9),c+Vector2(7,9),c+Vector2(7,0)]),col,2.4,true)
 
 func _draw():
 	if not game:return
 	chart.wanted=false
 	tied=false
 	drawn_in=Engine.get_process_frames()
+	pen.begin()
 	if rain_count()+snow_flakes()==0:air.hide()
 	face()
 	if chart.visible!=chart.wanted:chart.visible=chart.wanted
@@ -766,8 +777,8 @@ func face():
 			label(r.position+Vector2(17,24),q[1],12,WHITE if q[2] else DIM)
 			var knob=Rect2(r.end.x-48,r.position.y+10,34,18)
 			frame(knob,Color(TEAL,.85) if q[2] else Color(1.,1.,1.,.12),Color(1.,1.,1.,.2),9)
-			draw_circle(knob.position+Vector2(25 if q[2] else 9,9),6.4,INK if q[2] else DIM,true,-1,true)
-		for i in 3:draw_colored_polygon(PackedVector2Array([Vector2(68+13*i,h-146),Vector2(77+13*i,h-146),Vector2(84+13*i,h-161),Vector2(75+13*i,h-161)]),GOLD)
+			pen.circle(knob.position+Vector2(25 if q[2] else 9,9),6.4,INK if q[2] else DIM,true,-1,true)
+		for i in 3:pen.face(PackedVector2Array([Vector2(68+13*i,h-146),Vector2(77+13*i,h-146),Vector2(84+13*i,h-161),Vector2(75+13*i,h-161)]),GOLD)
 		label(Vector2(120,h-148),"SINIRSIZ DÜNYA",12,GOLD)
 		if mode=="home":
 			label(Vector2(64,h-80),"KIYI",61)
@@ -809,10 +820,10 @@ func draw_stalk():
 		if i==1:
 			var tri=PackedVector2Array()
 			for k in 4:tri.append(c+Vector2(0,1.5)+Vector2.from_angle(-PI*.5+TAU*k/3.)*9.5)
-			draw_polyline(tri,col,2.2,true)
+			pen.path(tri,col,2.2,true)
 		else:
 			var s=float(i-1)
-			draw_colored_polygon(PackedVector2Array([c+Vector2(9.5*s,0),c+Vector2(0,-8.5),c+Vector2(0,-3.6),c+Vector2(-8.*s,-3.6),c+Vector2(-8.*s,3.6),c+Vector2(0,3.6),c+Vector2(0,8.5)]),col)
+			pen.face(PackedVector2Array([c+Vector2(9.5*s,0),c+Vector2(0,-8.5),c+Vector2(0,-3.6),c+Vector2(-8.*s,-3.6),c+Vector2(-8.*s,3.6),c+Vector2(0,3.6),c+Vector2(0,8.5)]),col)
 
 func drive_draw():
 	draw_plate()
@@ -857,7 +868,7 @@ func drive_draw():
 			label(pos+Vector2(0,1),"FREN",14,col,true)
 			label(pos+Vector2(0,16),"GERİ",10,Color(col,.75),true)
 		else:
-			draw_arc(pos+Vector2(0,-7),8.5,0.,TAU,28,Color("ff7a4d") if not active else INK,1.8,true)
+			pen.arc(pos+Vector2(0,-7),8.5,0.,TAU,28,Color("ff7a4d") if not active else INK,1.8,true)
 			label(pos+Vector2(0,-3),"P",11,Color("ff7a4d") if not active else INK,true)
 			label(pos+Vector2(0,17),"EL FRENİ",10,col,true)
 
@@ -910,11 +921,11 @@ func draw_tyres(at:Vector2):
 		label(at+Vector2(40,30),"PATLAK",11,RED)
 
 func man_icon(p:Vector2,col:Color):
-	draw_circle(p+Vector2(1,-8),3.2,col,true,-1,true)
-	draw_line(p+Vector2(0,-4),p+Vector2(-1,3),col,3.6,true)
-	draw_polyline(PackedVector2Array([p+Vector2(-1,3),p+Vector2(4,6),p+Vector2(4,11)]),col,2.4,true)
-	draw_polyline(PackedVector2Array([p+Vector2(-1,3),p+Vector2(-4,7),p+Vector2(-7,10)]),col,2.4,true)
-	draw_polyline(PackedVector2Array([p+Vector2(0,-3),p+Vector2(5,0),p+Vector2(8,-2)]),col,2.,true)
+	pen.circle(p+Vector2(1,-8),3.2,col,true,-1,true)
+	pen.line(p+Vector2(0,-4),p+Vector2(-1,3),col,3.6,true)
+	pen.path(PackedVector2Array([p+Vector2(-1,3),p+Vector2(4,6),p+Vector2(4,11)]),col,2.4,true)
+	pen.path(PackedVector2Array([p+Vector2(-1,3),p+Vector2(-4,7),p+Vector2(-7,10)]),col,2.4,true)
+	pen.path(PackedVector2Array([p+Vector2(0,-3),p+Vector2(5,0),p+Vector2(8,-2)]),col,2.,true)
 
 const RUN_AT:=.97
 # A survivor's breath is short: there the finger has to leave the ring.
@@ -972,7 +983,7 @@ func foot_draw():
 		disc(clamped,20)
 		var tip=PackedVector2Array()
 		for v in [Vector2(30,0),Vector2(22.5,-6),Vector2(22.5,6)]:tip.append(clamped+v.rotated(way.angle()))
-		draw_colored_polygon(tip,GOLD)
+		pen.face(tip,GOLD)
 		car_icon(clamped,GOLD,.85)
 		word(clamped+Vector2(0,33),"%d m"%roundi(a.car_pos.distance_to(a.hero.p)),11,WHITE,true)
 	if a.can_board():act(Vector2(size.x-119,size.y-89),"DOĞRULT" if game.sim.springs.spill.over() else "BİN","",func(p):car_icon(p,TEAL))
@@ -990,5 +1001,5 @@ func draw_stick():
 	var body=game.life.body
 	if body.breath>=.97:return
 	var full=clampf(body.breath/maxf(.2,body.lung_room()),0.,1.)
-	draw_arc(pad,63,PI*.75,PI*2.25,48,Color(.03,.08,.11,.45),5.,true)
-	draw_arc(pad,63,PI*.75,PI*.75+PI*1.5*full,48,RED if body.winded else TEAL,3.,true)
+	pen.arc(pad,63,PI*.75,PI*2.25,48,Color(.03,.08,.11,.45),5.,true)
+	pen.arc(pad,63,PI*.75,PI*.75+PI*1.5*full,48,RED if body.winded else TEAL,3.,true)

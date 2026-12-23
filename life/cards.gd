@@ -133,7 +133,7 @@ static func skill_of(r:Dictionary)->String:
 	return ""
 
 func lock_sign(c:Vector2,k:float,col:Color):
-	hud.draw_arc(c-Vector2(0,2.5)*k,3.4*k,PI,TAU,12,col,1.7*k,true)
+	hud.pen.arc(c-Vector2(0,2.5)*k,3.4*k,PI,TAU,12,col,1.7*k,true)
 	hud.box(Rect2(c+Vector2(-5,-2.5)*k,Vector2(10,8)*k),col,int(2*k))
 
 static func pouch(i:Dictionary)->String:
@@ -305,7 +305,7 @@ func picture(id:String,c:Vector2,wide:float,dim:=1.,item=null):
 		var k=Builds.KIND.keys().find(id.substr(1))
 		if k>=0:hud.draw_texture_rect_region(PIECES,Rect2(c-Vector2.ONE*wide*.5,Vector2.ONE*wide),Rect2((k%6)*128,(k/6)*128,128,128),Color(1.,1.,1.,dim))
 		return
-	hud.draw_set_transform(c,0.,Vector2.ONE*wide/27.)
+	hud.pen.move(c,0.,Vector2.ONE*wide/27.)
 	if id.begins_with("@"):screen.icon(id.substr(1),Vector2.ZERO,hud.GOLD)
 	elif item!=null:screen.thing(item,Vector2.ZERO)
 	else:
@@ -314,8 +314,8 @@ func picture(id:String,c:Vector2,wide:float,dim:=1.,item=null):
 		var one={"id":id,"n":1,"about":"farm"}
 		if Items.DEF.get(id,{}).has("empties"):one.full=.8
 		screen.thing(one,Vector2.ZERO)
-	hud.draw_set_transform(Vector2.ZERO)
-	if dim<1.:hud.draw_circle(c,wide*.5,Color(.05,.12,.16,1.-dim),true)
+	hud.pen.move(Vector2.ZERO)
+	if dim<1.:hud.pen.circle(c,wide*.5,Color(.05,.12,.16,1.-dim),true)
 
 func sign_of(r:Dictionary)->String:
 	return ("#" if r.do in ["plan","raze"] else "")+r.icon
@@ -334,11 +334,11 @@ func draw():
 		if here:hud.draw_rect(Rect2(r.position.x+10,r.end.y+1,r.size.x-20,2),hud.GOLD)
 	var x=Vector2(b.end.x-25,b.position.y+25)
 	hud.box(Rect2(x-Vector2(15,15),Vector2(30,30)),Color(1.,1.,1.,.08),9)
-	for s in [-1.,1.]:hud.draw_line(x+Vector2(-6*s,-6),x+Vector2(6*s,6),hud.WHITE,2.6,true)
-	hud.draw_line(Vector2(b.position.x+8,b.position.y+TOP-1),Vector2(b.end.x-8,b.position.y+TOP-1),LINE,1.)
+	for s in [-1.,1.]:hud.pen.line(x+Vector2(-6*s,-6),x+Vector2(6*s,6),hud.WHITE,2.6,true)
+	hud.pen.line(Vector2(b.position.x+8,b.position.y+TOP-1),Vector2(b.end.x-8,b.position.y+TOP-1),LINE,1.)
 	draw_list()
 	var c=card()
-	hud.draw_line(Vector2(c.position.x-8,c.position.y+6),Vector2(c.position.x-8,c.end.y),LINE,1.)
+	hud.pen.line(Vector2(c.position.x-8,c.position.y+6),Vector2(c.position.x-8,c.end.y),LINE,1.)
 	var r=now()
 	if r.is_empty():
 		hud.label(c.get_center(),"Burada bir şey yok",13,FADED,true)
@@ -461,7 +461,7 @@ func has_piece(kind:String)->bool:
 func draw_need(n:Array,at:Rect2):
 	var more=n[2] if n.size()>2 else {}
 	var mid=at.get_center().y
-	hud.draw_line(at.position,Vector2(at.end.x,at.position.y),LINE,1.)
+	hud.pen.line(at.position,Vector2(at.end.x,at.position.y),LINE,1.)
 	var id="#"+more.piece if more.has("piece") else ("matches" if more.has("fire") else (TOOLS[more.tool][0] if more.has("tool") else more.get("id","")))
 	if more.has("rank"):
 		draw_lock(n,at)
@@ -486,12 +486,12 @@ func draw_need(n:Array,at:Rect2):
 	elif hint!="":hud.label(Vector2(x,mid+11),short(hint,9,at.size.x-(x-at.position.x)-24),9,FADED)
 	var end=at.end.x-4
 	if not way_to(n).is_empty():
-		hud.draw_polyline(PackedVector2Array([Vector2(end-5,mid-5),Vector2(end,mid),Vector2(end-5,mid+5)]),hud.GOLD,2.,true)
+		hud.pen.path(PackedVector2Array([Vector2(end-5,mid-5),Vector2(end,mid),Vector2(end-5,mid+5)]),hud.GOLD,2.,true)
 		end-=14
 	if more.has("want") and not more.has("kept"):right(end,mid+5,"%d / %d"%[more.have,more.want],13,hud.TEAL if n[1] else RED)
-	elif n[1]:hud.draw_polyline(PackedVector2Array([Vector2(end-12,mid),Vector2(end-8,mid+4),Vector2(end,mid-5)]),hud.TEAL,2.4,true)
+	elif n[1]:hud.pen.path(PackedVector2Array([Vector2(end-12,mid),Vector2(end-8,mid+4),Vector2(end,mid-5)]),hud.TEAL,2.4,true)
 	else:
-		for s in [-1.,1.]:hud.draw_line(Vector2(end-9,mid-4*s),Vector2(end-1,mid+4*s),RED,2.2,true)
+		for s in [-1.,1.]:hud.pen.line(Vector2(end-9,mid-4*s),Vector2(end-1,mid+4*s),RED,2.2,true)
 
 # What has to be learned first, how far he is, and how it is learned.
 func draw_lock(n:Array,at:Rect2):
@@ -526,7 +526,7 @@ func draw_thing(r:Dictionary,c:Rect2):
 		y+=20
 	for p in parts:
 		if y>use_box(0,r.uses.size()).position.y-8:break
-		hud.draw_circle(Vector2(c.position.x+3,y-4),2.,hud.TEAL,true,-1,true)
+		hud.pen.circle(Vector2(c.position.x+3,y-4),2.,hud.TEAL,true,-1,true)
 		y=write(Vector2(c.position.x+11,y),p.left(1).to_upper()+p.substr(1),11,c.size.x-12,Color(1.,1.,1.,.8),2)+4
 	for k in r.uses.size():
 		var b=use_box(k,r.uses.size())

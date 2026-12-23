@@ -211,9 +211,9 @@ func draw():
 		hud.frame(r,Color(hud.GOLD,.95) if on else hud.GLASS,hud.RIM,11)
 		hud.label(r.get_center()+Vector2(0,5),["KONUŞ","TAKAS"][i],12,hud.INK if on else hud.WHITE,true)
 	var x=close_box().get_center()
-	hud.draw_line(x-Vector2(7,7),x+Vector2(7,7),hud.WHITE,3.,true)
-	hud.draw_line(x+Vector2(-7,7),x+Vector2(7,-7),hud.WHITE,3.,true)
-	hud.draw_line(b.position+Vector2(10,TOP),Vector2(b.end.x-10,b.position.y+TOP),screen.LINE,1.)
+	hud.pen.line(x-Vector2(7,7),x+Vector2(7,7),hud.WHITE,3.,true)
+	hud.pen.line(x+Vector2(-7,7),x+Vector2(7,-7),hud.WHITE,3.,true)
+	hud.pen.line(b.position+Vector2(10,TOP),Vector2(b.end.x-10,b.position.y+TOP),screen.LINE,1.)
 	if page=="talk":draw_talk(b,trust)
 	else:draw_trade(b)
 
@@ -260,7 +260,7 @@ func draw_trade(b:Rect2):
 		var tall=all.size()*ROW
 		if tall>r.size.y:hud.draw_rect(Rect2(r.end.x-2,r.position.y+r.size.y*scroll[c]/tall,3,r.size.y*r.size.y/tall),Color(1.,1.,1.,.3))
 	var y=b.end.y-54
-	hud.draw_line(Vector2(b.position.x+10,y),Vector2(b.end.x-10,y),screen.LINE,1.)
+	hud.pen.line(Vector2(b.position.x+10,y),Vector2(b.end.x-10,y),screen.LINE,1.)
 	var f=life.folk
 	var give=0.
 	for q in mine:give+=f.value(q[0],life.time)*q[1]

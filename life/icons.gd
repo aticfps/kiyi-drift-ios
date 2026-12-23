@@ -15,13 +15,13 @@ static func v(x:float,y:float)->Vector2:
 static func poly(hud,c:Vector2,pts:Array,col:Color):
 	var out=PackedVector2Array()
 	for p in pts:out.append(c+p)
-	hud.draw_colored_polygon(out,col)
+	hud.pen.face(out,col)
 
 static func line(hud,c:Vector2,a:Vector2,b:Vector2,col:Color,w:=2.):
-	hud.draw_line(c+a,c+b,col,w,true)
+	hud.pen.line(c+a,c+b,col,w,true)
 
 static func dot(hud,c:Vector2,at:Vector2,r:float,col:Color):
-	hud.draw_circle(c+at,r,col,true,-1,true)
+	hud.pen.circle(c+at,r,col,true,-1,true)
 
 # A pot, jug or jar: half widths at heights from the top down.
 static func vase(hud,c:Vector2,shape:Array,col:Color):
@@ -72,7 +72,7 @@ static func draw(hud,i:Dictionary,c:Vector2)->bool:
 			line(hud,c,v(9,-3),v(9,9),Color("fff0b8"),2.4)
 			line(hud,c,v(-6,-5),v(4,-5),HIDE,3.)
 		"strap":
-			hud.draw_arc(c+v(0,-4),9.,.1,PI-.1,18,HIDE,4.,true)
+			hud.pen.arc(c+v(0,-4),9.,.1,PI-.1,18,HIDE,4.,true)
 			for s in [-1.,1.]:dot(hud,c,v(9*s,-4),2.6,STEEL)
 		"gun_oil":
 			vase(hud,c,[[2,-9],[2,-5],[6,-2],[6,9]],Color("3f5d3a"))
@@ -134,7 +134,7 @@ static func draw(hud,i:Dictionary,c:Vector2)->bool:
 			if i.id=="leather":
 				for k in 4:line(hud,c,v(-5+k*3.3,-2),v(-4+k*3.3,2),col.lightened(.35),1.2)
 		"lace":
-			for k in 3:hud.draw_arc(c+v(-1,k*2-2),7.5-k,0,TAU,18,HIDE.lightened(.12),1.8,true)
+			for k in 3:hud.pen.arc(c+v(-1,k*2-2),7.5-k,0,TAU,18,HIDE.lightened(.12),1.8,true)
 			line(hud,c,v(5,3),v(10,10),HIDE.lightened(.12),2.)
 		"plank":
 			for k in 3:
@@ -163,7 +163,7 @@ static func draw(hud,i:Dictionary,c:Vector2)->bool:
 			match i.id.get_slice("_",1) if i.id!="brick" else "brick":
 				"pot":vase(hud,c,[[7,-6],[9,0],[8,5],[4,8]],col)
 				"jug":
-					hud.draw_arc(c+v(6,-2),4.4,-1.4,1.6,10,col,2.2,true)
+					hud.pen.arc(c+v(6,-2),4.4,-1.4,1.6,10,col,2.2,true)
 					vase(hud,c,[[3,-10],[3,-5],[7,0],[7,5],[4,9]],col)
 				"jar":
 					vase(hud,c,[[6,-7],[8,-3],[8,5],[6,9]],col)
@@ -178,7 +178,7 @@ static func draw(hud,i:Dictionary,c:Vector2)->bool:
 		"flask":
 			poly(hud,c,[v(-2,-7),v(2,-7),v(7,0),v(6,7),v(-6,7),v(-7,0)],HIDE)
 			line(hud,c,v(0,-11),v(0,-7),STRAW,3.)
-			hud.draw_arc(c+v(0,-4),8.,PI*1.1,TAU*.95,12,HIDE.lightened(.2),1.6,true)
+			hud.pen.arc(c+v(0,-4),8.,PI*1.1,TAU*.95,12,HIDE.lightened(.2),1.6,true)
 		"hammer","stone_hammer":
 			line(hud,c,v(-6,10),v(3,-5),WOOD,3.)
 			poly(hud,c,[v(-4,-9),v(5,-12),v(10,-3),v(3,0)] if i.id=="stone_hammer" else [v(-5,-9),v(-3,-12),v(10,-5),v(8,-1)],Color("85847c") if i.id=="stone_hammer" else STEEL)
@@ -188,12 +188,12 @@ static func draw(hud,i:Dictionary,c:Vector2)->bool:
 			for k in 4:poly(hud,c,[v(1+k*2.5,4.6-k*2.8),v(4+k*2.5,2.-k*2.8),v(4+k*2.4,5.6-k*2.8)],STEEL if i.id=="saw" else FLINT)
 		"sickle":
 			line(hud,c,v(-7,10),v(-3,3),WOOD,4.)
-			hud.draw_arc(c+v(2,-2),8.,PI*.75,PI*1.95,16,STEEL,3.,true)
+			hud.pen.arc(c+v(2,-2),8.,PI*.75,PI*1.95,16,STEEL,3.,true)
 		"needle","bone_needle":
 			var col=STEEL if i.id=="needle" else Color("e3dcc8")
 			line(hud,c,v(-8,8),v(8,-8),col,2.2)
 			dot(hud,c,v(7,-7),2.6,col)
-			hud.draw_arc(c+v(1,2),6.,-.6,2.6,12,STRAW,1.4,true)
+			hud.pen.arc(c+v(1,2),6.,-.6,2.6,12,STRAW,1.4,true)
 		"whetstone":
 			poly(hud,c,[v(-10,2),v(5,-7),v(10,-3),v(-5,7)],Color("8b979c"))
 			line(hud,c,v(-6,3),v(6,-4),Color("c3ccd0"),1.6)
@@ -203,7 +203,7 @@ static func draw(hud,i:Dictionary,c:Vector2)->bool:
 			poly(hud,c,[v(-2.4,-6),v(0,-12),v(2.4,-6),v(0,-4)],hud.GOLD)
 		"snowshoes":
 			for x in [-5,5]:
-				hud.draw_arc(c+v(x,-2),4.6,PI,TAU,12,WOOD,2.,true)
+				hud.pen.arc(c+v(x,-2),4.6,PI,TAU,12,WOOD,2.,true)
 				for s in [-4.6,4.6]:line(hud,c,v(x+s,-2),v(x,10),WOOD,2.)
 				for k in 3:line(hud,c,v(x-4+k,-1+k*3),v(x+4-k,-1+k*3),STRAW,1.2)
 		"nailed_bat":
@@ -215,7 +215,7 @@ static func draw(hud,i:Dictionary,c:Vector2)->bool:
 			poly(hud,c,[v(-5,10),v(-5,3),v(5,3),v(5,10)],Color("d9a441"))
 			poly(hud,c,[v(-3,-7),v(-4,-11),v(0,-15),v(4,-10),v(3,-7)],Color("ff8a3c"))
 		"sling":
-			hud.draw_arc(c+v(0,-2),7.,-.4,PI+.4,14,HIDE.lightened(.2),1.8,true)
+			hud.pen.arc(c+v(0,-2),7.,-.4,PI+.4,14,HIDE.lightened(.2),1.8,true)
 			line(hud,c,v(-6,-5),v(2,-11),HIDE.lightened(.2),1.8)
 			line(hud,c,v(6,-5),v(4,-11),HIDE.lightened(.2),1.8)
 			dot(hud,c,v(0,5),4.,Color("9a988e"))
@@ -232,7 +232,7 @@ static func draw(hud,i:Dictionary,c:Vector2)->bool:
 			vase(hud,c,[[9,-2],[8,3],[5,8]],Color("b9c0c0"))
 			poly(hud,c,[v(-8,-4),v(8,-4),v(8,-1),v(-8,-1)],Color("6f9a48"))
 		"omelette":
-			hud.draw_arc(c+v(0,2),8.,PI,TAU,16,Color("e8c45a"),1.,true)
+			hud.pen.arc(c+v(0,2),8.,PI,TAU,16,Color("e8c45a"),1.,true)
 			poly(hud,c,[v(-10,4),v(-7,-4),v(0,-7),v(7,-4),v(10,4)],Color("e8c45a"))
 			for q in [v(-3,-1),v(3,1),v(1,-4)]:dot(hud,c,q,1.5,Color("b9783a"))
 		"pickles","jam":
@@ -244,7 +244,7 @@ static func draw(hud,i:Dictionary,c:Vector2)->bool:
 			var col=Color("b08a62") if i.id=="dried_mushroom" else Color("e2c890")
 			for q in [v(-5,-3),v(4,-5),v(-2,5),v(6,4)]:
 				dot(hud,c,q,4.4,col)
-				hud.draw_arc(c+q,2.4,0,TAU,10,col.darkened(.3),1.2,true)
+				hud.pen.arc(c+q,2.4,0,TAU,10,col.darkened(.3),1.2,true)
 		"poultice":
 			poly(hud,c,[v(-9,-4),v(6,-7),v(9,4),v(-6,7)],Color("e6ddca"))
 			dot(hud,c,v(0,0),4.6,Color("5f7d48"))
@@ -257,7 +257,7 @@ static func draw(hud,i:Dictionary,c:Vector2)->bool:
 			for y in [-5,1,7]:line(hud,c,v(-8,y),v(8,y-1),Color("e6ddca"),3.)
 		"soap":
 			hud.box(Rect2(c+v(-9,-3),v(18,10)),Color("e8dfc4"),4)
-			for q in [[-4,-7,2.6],[3,-8,3.4],[8,-5,1.8]]:hud.draw_circle(c+v(q[0],q[1]),q[2],Color(1.,1.,1.,.75),false,1.2,true)
+			for q in [[-4,-7,2.6],[3,-8,3.4],[8,-5,1.8]]:hud.pen.circle(c+v(q[0],q[1]),q[2],Color(1.,1.,1.,.75),false,1.2,true)
 		"magazine":
 			hud.box(Rect2(c+v(-8,-10),v(16,20)),Color("e6dcc4"),1)
 			hud.draw_rect(Rect2(c+v(-8,-10),v(16,6)),Color("c0392b"))
@@ -273,7 +273,7 @@ static func draw(hud,i:Dictionary,c:Vector2)->bool:
 			hud.draw_rect(Rect2(c+v(-5,-2),v(6,4)),Color("23272b"))
 			for q in [v(-7,-4),v(6,5),v(-7,3)]:dot(hud,c,q,1.6,Color("e8e2c8"))
 		"solder":
-			for k in 3:hud.draw_arc(c+v(0,2),3.+k*2.4,0,TAU,20,Color("c3cacd"),1.7,true)
+			for k in 3:hud.pen.arc(c+v(0,2),3.+k*2.4,0,TAU,20,Color("c3cacd"),1.7,true)
 			line(hud,c,v(6,-2),v(10,-10),Color("c3cacd"),1.7)
 		"solder_iron":
 			line(hud,c,v(-9,9),v(-1,1),Color("c0642e"),5.)
@@ -294,12 +294,12 @@ static func draw(hud,i:Dictionary,c:Vector2)->bool:
 			hud.box(Rect2(c+v(-8,-2),v(11,11)),Color("8b9298"),2)
 			poly(hud,c,[v(3,1),v(10,-5),v(10,9),v(3,5)],Color("4a5359"))
 			dot(hud,c,v(-3,3),2.,Color("e04a3a"))
-			for k in 2:hud.draw_arc(c+v(-3,-4),4.+k*3.4,-PI*.8,-PI*.2,10,Color("ffd98a"),1.5,true)
+			for k in 2:hud.pen.arc(c+v(-3,-4),4.+k*3.4,-PI*.8,-PI*.2,10,Color("ffd98a"),1.5,true)
 		"sensor":
 			hud.box(Rect2(c+v(-7,-3),v(14,10)),Color("3d4a45"),2)
-			hud.draw_arc(c+v(0,-3),4.6,PI,TAU,12,Color("e8e2c8"),3.4,true)
+			hud.pen.arc(c+v(0,-3),4.6,PI,TAU,12,Color("e8e2c8"),3.4,true)
 			dot(hud,c,v(0,3),1.9,Color("e04a3a"))
-			for s in [-1.,1.]:hud.draw_arc(c+v(0,-2),10.,-PI*.5+s*.5,-PI*.5+s*1.1,8,Color("ffd98a"),1.5,true)
+			for s in [-1.,1.]:hud.pen.arc(c+v(0,-2),10.,-PI*.5+s*.5,-PI*.5+s*1.1,8,Color("ffd98a"),1.5,true)
 		"dead_set":
 			hud.box(Rect2(c+v(-10,-8),v(20,15)),Color("5a4636"),2)
 			hud.draw_rect(Rect2(c+v(-8,-6),v(12,11)),Color("2a363b"))
