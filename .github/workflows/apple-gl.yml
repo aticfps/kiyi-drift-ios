@@ -1,0 +1,77 @@
+# Draws the game with Apple's own OpenGL and links its shaders on an iOS simulator. Shaders
+# that every other driver takes can still draw nothing on a phone. Uses no secrets, uploads
+# nothing.
+name: Apple graphics
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["ci/shaders/**", ".github/workflows/apple-gl.yml"]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        ref: ["10ced3f", "19800d6", "HEAD"]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libegl1 >/dev/null
+          curl -fsSL --retry 3 -o g.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q g.zip -d "$RUNNER_TEMP"
+          mkdir -p "$RUNNER_TEMP/game" "$RUNNER_TEMP/cap"
+          git archive ${{ matrix.ref }} art drive life world tests coast.tscn project.godot export_presets.cfg game.gd | tar x -C "$RUNNER_TEMP/game"
+          cp ci/shaders/capture.gd "$RUNNER_TEMP/game/"
+          cd "$RUNNER_TEMP/game"; G="$RUNNER_TEMP/Godot_v4.8-stable_linux.x86_64"
+          "$G" --headless --path . --import >/dev/null 2>&1 || true
+          MESA_SHADER_CACHE_DISABLE=1 MESA_SHADER_CAPTURE_PATH="$RUNNER_TEMP/cap" timeout 600 xvfb-run -a -s "-screen 0 1400x700x24" "$G" --rendering-driver opengl3 --audio-driver Dummy --path . --script res://capture.gd | tail -n 3
+          python3 "$GITHUB_WORKSPACE/ci/shaders/split.py" "$RUNNER_TEMP/cap" "$RUNNER_TEMP/es"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: es-${{ matrix.ref }}
+          path: ${{ runner.temp }}/es
+          retention-days: 1
+  link:
+    needs: capture
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: es}
+      - run: |
+          xcrun --sdk iphonesimulator clang -arch arm64 -mios-simulator-version-min=16.0 -fobjc-arc -framework Foundation -framework OpenGLES ci/shaders/link.m -o link
+          codesign -s - link
+          id=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if 'iPhone' in d['name']][-1])")
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" >/dev/null
+          for r in es/es-*; do echo "== $r"; xcrun simctl spawn "$id" "$PWD/link" "$PWD/$r" || true; done
+  draw:
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: ["19800d6", "HEAD"]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: |
+          curl -fsSL --retry 3 -o g.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_macos.universal.zip
+          ditto -x -k g.zip "$RUNNER_TEMP/godot"
+          G=$(find "$RUNNER_TEMP/godot" -path '*/Contents/MacOS/Godot' -type f | head -1)
+          mkdir -p "$RUNNER_TEMP/game"
+          git archive ${{ matrix.ref }} art drive life world tests coast.tscn project.godot export_presets.cfg game.gd | tar x -C "$RUNNER_TEMP/game"
+          cp tests/seen.gd "$RUNNER_TEMP/game/tests/"
+          cd "$RUNNER_TEMP/game"
+          "$G" --headless --path . --import >/dev/null 2>&1 || true
+          for d in opengl3 opengl3_angle; do
+            echo "== $d"
+            SEEN_PICTURE=1 "$G" --rendering-driver $d --rendering-method gl_compatibility --audio-driver Dummy --path . --resolution 1000x462 --script res://tests/seen.gd > "$d.log" 2>&1 & p=$!
+            ( sleep 500; kill $p 2>/dev/null ) & w=$!
+            wait $p || true; kill $w 2>/dev/null || true
+            cut -c1-60000 "$d.log" | tail -n 300
+          done
