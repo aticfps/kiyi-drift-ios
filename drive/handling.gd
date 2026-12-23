@@ -1,5 +1,6 @@
 extends RefCounted
 const L=preload("res://world/land.gd")
+const Flyover=preload("res://world/flyover.gd")
 var p:=Vector2.ZERO
 var v:=Vector2.ZERO
 var yaw:=0.
@@ -193,7 +194,8 @@ func knock_lamps():
 			if set[0][i]<=.25:smashed.append(set[1])
 			elif set[0]==lamps:lamp_bend[i]=clampf(lamp_bend[i]+side*harm*.34,-.3,.3)
 
-func reset(start:Vector2,angle:float):
+# high: how high it stood, if that was on a deck.
+func reset(start:Vector2,angle:float,high:=-INF):
 	pack.clear()
 	powder=0.
 	frost=0.
@@ -231,7 +233,9 @@ func reset(start:Vector2,angle:float):
 	strain=[0.,0.,0.,0.]
 	burst=-1
 	springs.low=[0.,0.,0.,0.]
-	springs.settle(start,angle)
+	springs.settle(start,angle,high+Flyover.STEP_UP)
+	on_deck=Flyover.top(p,reach_up())>-INF
+	Flyover.level=reach_up()
 	sunk=0.
 	aloft=false
 	ashore=[start,angle]
@@ -245,7 +249,7 @@ func reset(start:Vector2,angle:float):
 func loose_depth(axle:Vector2,cover:float,road:=PackedFloat32Array(),depth:=18.)->float:
 	if cover<=0.:return 0.
 	cover*=lerpf(.25,1.,smoothstep(2.,16.,depth))+.4*smoothstep(24.,75.,depth)
-	if road.is_empty():road=L.road_at(axle)
+	if road.is_empty():road=Flyover.road(axle,reach_up())
 	var loose=lerpf(.14,1.,smoothstep(4.,6.4,absf(road[0])))
 	var offset=Vector2.RIGHT.rotated(yaw)*track
 	var packed=(pack.packed_at(axle-offset)+pack.packed_at(axle+offset))*.5
@@ -331,6 +335,7 @@ func gearbox(dt:float,gas:float,u:float):
 
 func step(dt:float,gas:float,steer:float,brake:bool):
 	elapsed+=dt
+	Flyover.level=reach_up()
 	energy=0.
 	hit=0.
 	landed=0.
@@ -351,15 +356,16 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	var u=v.dot(f)
 	var side=v.dot(r)
 	var speed=v.length()
-	var water=L.drive_dist(p)
+	var water=water_at(p)
 	aloft=water<-2. and stand()>.55
 	wet=0. if aloft else 1.-smoothstep(-.93,1.68,water)
-	if water>1.:ashore=[p,yaw]
+	if water>1.:ashore=[p,yaw,stand()]
 	# Separate front and rear contacts so crossing the verge changes grip progressively.
 	var front=p+f*fore
 	var rear=p-f*aft
-	var road_front=L.road_at(front)
-	var road_rear=L.road_at(rear)
+	var up=reach_up()
+	var road_front=Flyover.road(front,up)
+	var road_rear=Flyover.road(rear,up)
 	var lying=0. if snow.is_empty() else snow[-1]
 	var sf=0.
 	var sr=0.
@@ -378,7 +384,8 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	var gf=L.ground(front,road_front).lerp(Vector3(1.,0.,1.),sf)
 	var gr=L.ground(rear,road_rear).lerp(Vector3(1.,0.,1.),sr)
 	ground=(gf+gr)*.5
-	ground_kind=L.ground_kind(p)
+	on_deck=Flyover.top(p,up)>-INF
+	ground_kind=L.ground_kind(p) if not on_deck else L.PAVING
 	var packed_grip=lerpf(1.,.62,frost)
 	var front_bent=minf(1.6,(corners[0]+corners[1])*.5+(flats[0]+flats[2])*.8)
 	var rear_bent=minf(1.6,(corners[2]+corners[3])*.5+(flats[1]+flats[3])*.8)
@@ -470,7 +477,7 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	p+=v*dt
 	rolled=fmod(rolled+v.dot(f)*dt,.415*TAU*64.)
 	ride(dt)
-	var depth=L.drive_dist(p)
+	var depth=water_at(p)
 	if depth< -2.45 and stand()>.55:pass
 	elif depth< -DEEP and aloft:plunge()
 	elif depth< -2.45:
@@ -498,6 +505,8 @@ func against(dt:float,gas:float,f:Vector2,r:Vector2):
 	smashed=[]
 	broke.clear()
 	passed.clear()
+	var levels=world.levels if world!=null else {}
+	var feet=stand()
 	for obj in (close_solids() if extra.is_empty() else close_solids()+extra):
 		var reach=obj.z+body.y+CORNER
 		if abs(obj.x-p.x)>reach or abs(obj.y-p.y)>reach:continue
@@ -511,7 +520,7 @@ func against(dt:float,gas:float,f:Vector2,r:Vector2):
 		var core=p+r*clamped.x+f*clamped.y
 		var offset=core-obstacle
 		var sep=offset.length()
-		if sep>=obj.z+CORNER:continue
+		if sep>=obj.z+CORNER or Flyover.misses(obj,levels,feet,1.5,on_deck):continue
 		var normal=offset/maxf(.0001,sep)
 		if sep<.0001:
 			# Centre of the obstacle is inside the body: leave by the nearest side.
@@ -597,6 +606,7 @@ func go_over(r:Vector2,twist:float):
 
 # Soft ground is not even: now and then a clod or a root stands up in it.
 static func clod(at:Vector2)->bool:
+	if Flyover.covered(at,0.):return false
 	var road=L.road_at(at)
 	if absf(road[0])<4.8 or L.ground_kind(at)!=L.GRASS:return false
 	return preload("res://world/surface.gd").toss(floori(at.x/2.5),floori(at.y/2.5),9)<.07
@@ -630,8 +640,8 @@ func tumble(dt:float,gas:float):
 	slip=0.
 	longitudinal=0.
 	side_acc=0.
-	var depth=L.drive_dist(p)
-	if depth>1.:ashore=[p,yaw]
+	var depth=water_at(p)
+	if depth>1.:ashore=[p,yaw,stand()]
 	if depth< -DEEP and stand()<.55:
 		plunge()
 		return
@@ -652,6 +662,16 @@ var aloft:=false
 var ashore:=[Vector2.ZERO,0.]
 # How fast it hit the water, m/s.
 var plunged:=0.
+
+# On a road above the ground (world/flyover.gd).
+var on_deck:=false
+
+# Up to which height a deck still counts as under its wheels.
+func reach_up()->float:return stand()+Flyover.STEP_UP
+
+# Metres to the shore; on a deck there is none.
+func water_at(q:Vector2)->float:
+	return L.drive_dist(q) if Flyover.top(q,reach_up())==-INF else 99.
 
 # Height of its floor over the sea.
 func stand()->float:
@@ -720,7 +740,7 @@ func haul():
 	turn=0.
 	sunk=0.
 	aloft=false
-	springs.settle(p,yaw)
+	springs.settle(p,yaw,(ashore[2]+Flyover.STEP_UP) if ashore.size()>2 else -INF)
 
 # Puts it on its wheels again, by hand or with a lever.
 func set_right():springs.spill.turn_back()

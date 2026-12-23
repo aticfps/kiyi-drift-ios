@@ -3,6 +3,7 @@ extends Node3D
 # gets back in beside the car. Solids near the walker come from the streamed world.
 # life/figure.gd is the body, life/motion.gd moves it.
 const L=preload("res://world/land.gd")
+const Flyover=preload("res://world/flyover.gd")
 const Figure=preload("res://life/figure.gd")
 const Motion=preload("res://life/motion.gd")
 const Scramble=preload("res://drive/scramble.gd")
@@ -24,6 +25,7 @@ var motion=Motion.new(figure)
 var worn={}
 var car_pos:Vector2
 var car_axis:Vector2
+var car_high:=0.
 # False when there is no car to go back to.
 var has_car:=true
 var blocks=[]
@@ -47,6 +49,8 @@ var heading:=0.
 var velocity:=Vector2.ZERO
 # Above the ground: on a bunk, up a tower.
 var lift:=0.
+# How high over the sea his feet are.
+var feet:=0.
 # Real speed over the ground, a little behind, for the legs.
 var going:=0.
 # His last footprint in the snow (drive/snowpack.gd).
@@ -87,16 +91,21 @@ func exit():
 	hide()
 
 func inside(p:Vector2,r:float,solids=blocks)->bool:
-	if L.drive_dist(p)<-reach:return true
-	if has_car:
+	var deck=Flyover.top(p,feet+Flyover.STEP_UP)>-INF
+	if not deck and L.drive_dist(p)<-reach:return true
+	var levels=world.levels if world!=null else {}
+	if has_car and absf(car_high-feet)<2.2:
 		var nearest=car_pos+car_axis*clampf((p-car_pos).dot(car_axis),-1.38,1.38)
 		if p.distance_squared_to(nearest)<(r+1.02)*(r+1.02):return true
 	if room!=null and room.hits(p,r):return true
 	for o in extra:
-		if p.distance_squared_to(Vector2(o.x,o.y))<(o.z+r)*(o.z+r):return true
+		if p.distance_squared_to(Vector2(o.x,o.y))<(o.z+r)*(o.z+r) and not Flyover.misses(o,levels,feet,1.75,deck):return true
 	for o in solids:
-		if p.distance_squared_to(Vector2(o.x,o.y))<(o.z+r)*(o.z+r):return true
+		if p.distance_squared_to(Vector2(o.x,o.y))<(o.z+r)*(o.z+r) and not Flyover.misses(o,levels,feet,1.75,deck):return true
 	return false
+
+func on_deck()->bool:
+	return Flyover.top(hero.p,feet+Flyover.STEP_UP)>-INF
 
 # On dry land, whatever he can wade through.
 func safe(origin:Vector2)->Vector2:
@@ -116,6 +125,7 @@ func around(origin:Vector2)->Vector2:
 
 # Nobody climbs from the water onto a bridge, or steps off it into the water.
 func ledge(from:Vector2,to:Vector2)->bool:
+	if Flyover.top(to,feet+Flyover.STEP_UP)>-INF:return false
 	var a=L.drive_dist(from)
 	var b=L.drive_dist(to)
 	if a<-.5==(b<-.5):return false
@@ -132,13 +142,16 @@ func gather(around:Vector2,version:=-1):
 	for o in (world.solids_near(around,30.) if world!=null else world_solids):
 		if absf(o.x-around.x)<30. and absf(o.y-around.y)<30. and (room==null or not room.replaces(o)):blocks.append(o)
 
-# Beside the car, or at a place of its own when there is none.
-func start(game,at:=Vector2.INF):
+# Beside the car, or at a place of its own when there is none. high: how high that is, if on a
+# deck.
+func start(game,at:=Vector2.INF,high:=-INF):
 	exit()
 	active=true
 	show()
 	has_car=at==Vector2.INF
 	car_pos=game.sim.p
+	car_high=game.sim.stand()
+	feet=car_high if has_car else (high if high>-INF else L.y(at))
 	car_axis=Vector2.UP.rotated(game.sim.yaw)
 	game.sim.v=Vector2.ZERO
 	game.sim.turn=0.
@@ -159,7 +172,7 @@ func start(game,at:=Vector2.INF):
 	hero.p=safe(car_pos+side*1.74) if has_car else (at if not inside(at,.27) else safe(at))
 	face(Vector2.DOWN)
 	velocity=Vector2.ZERO
-	lift=0.
+	lift=game.scene.raised(hero.p,feet) if on_deck() else 0.
 	going=0.
 	motion.stance=""
 	motion.gesture=""
@@ -176,6 +189,8 @@ func face(dir:Vector2):
 	heading=-Vector2.UP.angle_to(dir)
 
 func pose():
+	feet=L.y(hero.p)+lift
+	Flyover.level=feet+Flyover.STEP_UP
 	hero.body.position=L.xyz(hero.p,lift-(in_snow if absf(lift)<.05 and not (room!=null and room.inside) else 0.))
 	hero.body.rotation.y=heading
 
@@ -212,15 +227,16 @@ func step(dt,game,stick:Vector2,quick:=true,able:=1.):
 		tread-=dt
 		if tread<=0.:
 			tread=.25
+			var deck=on_deck()
 			var deep=L.snow_depth(hero.p,game.climate.depth) if not under else 0.
 			if deep>8. and game.life.on and game.life.has("snowshoes"):deep=8.+(deep-8.)*.25
 			allowed=1.-.5*smoothstep(8.,55.,deep)
 			sunk=smoothstep(6.,45.,deep)
 			# A marsh holds on to the boots, until it freezes.
-			mired=L.bog(hero.p) if not under and game.felt_chill<game.climate.ice else 0.
+			mired=L.bog(hero.p) if not under and not deck and game.felt_chill<game.climate.ice else 0.
 			allowed*=1.-.38*mired
 			# Uphill is slow and hard work; steep downhill is slow too.
-			climb=L.slope(hero.p).dot(walk.normalized()) if not under else 0.
+			climb=(L.slope(hero.p) if not deck else Flyover.slope(hero.p,feet+Flyover.STEP_UP)).dot(walk.normalized()) if not under else 0.
 			allowed*=clampf(exp(-1.5*(absf(climb+.05)-.05)),.34,1.04)
 		pace=lerpf(pace,allowed,1.-exp(-dt*7.))
 		goal=walk*(RUN if quick else WALK)*able*pace*(1.-.42*maxf(0.,-walk.normalized().dot(shove)))
@@ -264,6 +280,7 @@ func obstacle(game,dir:=Vector2.ZERO)->Dictionary:
 	var life=game.life
 	var from=hero.p
 	var top_of=func(o)->float:
+		if Flyover.misses(o,scene.levels,feet,1.7,on_deck()):return -1.
 		if scene.tops.has(o):return scene.tops[o]
 		return life.builds.tops.get(o,life.cars.tops.get(o,-1.)) if life.on else -1.
 	return Scramble.ahead(from,way,L.y(from)+maxf(0.,lift),blocks+extra,top_of,scene.breakage.sort_of,inside.bind(WIDE_LANDING))
@@ -304,7 +321,7 @@ func get_over(dt:float,game):
 	if o.t>=1.:
 		over={}
 		motion.over={}
-		lift=game.scene.raised(hero.p)
+		lift=game.scene.raised(hero.p,feet)
 		if room!=null:room.height=lift
 		going=(RUN if o.run else 0.)*.6
 		velocity=o.way*going

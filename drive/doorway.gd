@@ -3,6 +3,7 @@ extends RefCounted
 # Only seen: the game itself changes over at once (game.change_seat), so the wheel answers
 # from the first moment. It ends early when the car drives off.
 const L=preload("res://world/land.gd")
+const Flyover=preload("res://world/flyover.gd")
 const Makes=preload("res://drive/makes.gd")
 const IN:=.95
 const OUT:=.8
@@ -58,7 +59,7 @@ func tick(dt:float,game):
 		var down=smoothstep(.45,.72,t)
 		walker.hero.p=p
 		walker.pose()
-		walker.hero.body.position.y=L.y(p)-.3*down
+		walker.hero.body.position.y=Flyover.y(p,game.sim.reach_up())-.3*down
 		if t<.36 and at[0].distance_to(from)>.15:walker.face(at[0]-from)
 		else:walker.face(at[1]-at[0])
 		walker.motion.speed=2. if t<.72 else 0.

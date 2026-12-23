@@ -25,6 +25,7 @@ var on:="earth"
 # room: life/indoors.gd when he is in a house, null outside.
 static func ground(p:Vector2,game,room=null)->String:
 	if room!=null and room.inside:return floor_at(p,room)
+	if game.walker.on_deck():return "snow" if L.covered(game.climate.snow_over(L.cold(p)))>.45 else "hard"
 	var road=L.road_at(p)
 	var over=L.on_bridge(p)
 	var c=game.climate

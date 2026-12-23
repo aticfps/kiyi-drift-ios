@@ -4,6 +4,7 @@ extends SceneTree
 const Handling=preload("res://drive/handling.gd")
 const L=preload("res://world/land.gd")
 const Chunk=preload("res://world/chunk.gd")
+const Flyover=preload("res://world/flyover.gd")
 const Identity=preload("res://world/identity.gd")
 const Meadow=preload("res://world/meadow.gd")
 const Roads=preload("res://world/roads.gd")
@@ -101,7 +102,7 @@ func run():
 	if part=="" or "places" in parts:landmark_tests()
 	if part=="" or "game" in parts:await game_part(true,false)
 	if part=="" or "sky" in parts:await game_part(false,true)
-	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf"]:
+	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf","flyover"]:
 		if part!="" and not name in parts:continue
 		# A script that does not load would leave the run hanging.
 		var set=load("res://tests/%s.gd"%name)
@@ -616,9 +617,10 @@ func motorway_tests():
 			var at=W.spot(w,arc)
 			for z in [-7.,-3.,3.,7.]:
 				var q=at[0]+W.right(at[1])*z
-				step=maxf(step,absf(L.y(q+at[1])-L.y(q)))
-				var road=L.road_at(q)
-				if road[7]<1. or int(road[1])!=L.PAVING:bed+=1.
+				var from=Flyover.high(w,arc)+Flyover.STEP_UP
+				step=maxf(step,absf(Flyover.y(q+at[1],from)-Flyover.y(q,from)))
+				var road=Flyover.road(q,from)
+				if road[7]<1. and Flyover.top(q,from)==-INF or int(road[1])!=L.PAVING:bed+=1.
 			arc+=2.
 	test(crossings.size()>=5 and step<.2,"other roads cross it without a step (%d crossings, %.2f m)"%[crossings.size(),step])
 	test(bed==0.,"and its asphalt goes through")
@@ -886,7 +888,8 @@ func bridge_tests():
 						if L.shore_distance(c)<0.:
 							looked+=1
 							if not inside:unmarked+=1
-							least=minf(least,L.y(c)-L.base_height(c))
+							# The road over a motorway may reach out over a river beside it.
+							least=minf(least,maxf(L.y(c),Flyover.top(c,INF))-L.base_height(c))
 							grade=maxf(grade,absf(e.hs[k+1]-e.hs[k])/length)
 							var local=c.posmod(Chunk.SIZE)
 							if place==null and L.shore_distance(c)<-25. and minf(local.x,local.y)>18. and maxf(local.x,local.y)<46.:place=[c,dir]

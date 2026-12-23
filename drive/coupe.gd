@@ -1,6 +1,7 @@
 extends Node3D
 const Batch=preload("res://world/batch.gd")
 const L=preload("res://world/land.gd")
+const Flyover=preload("res://world/flyover.gd")
 const PAINT=Color("fff8e9")
 const TYRE=Color("201d21")
 const GLASS=Color("26303b")
@@ -399,16 +400,18 @@ func dress(col:Color,dust:float,low:Array,bare:=[]):
 # Stands there lying on its side or roof.
 func lay(p:Vector2,yaw:float,angle:float):
 	pose(p,yaw,0.,0.,0.,0.,.01,true)
-	springs.spill.lay(p,yaw,angle)
+	springs.spill.lay(p,yaw,angle,high+Flyover.STEP_UP)
 	pose(p,yaw,0.,0.,0.,0.,.001,false,0.,0.,false,springs)
 
 # from: the springs of the sim; without them the car stands or rolls on its own.
 var springs=preload("res://drive/springs.gd").new()
+# How high the deck is that it stands on; -INF on the ground.
+var high:=-INF
 func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:float,instant:=false,powder:=0.,wheelspin:=0.,locked:=false,from=null):
 	var s=springs if from==null else from
 	if from==null:
 		for i in 4:s.low[i]=sag[i]+.088*powder
-		if instant:s.settle(p,yaw)
+		if instant:s.settle(p,yaw,high+Flyover.STEP_UP)
 		else:s.step(dt,p,yaw,v,Vector2(acc,lateral))
 	for i in 4:marks[i]=p+axles[i].rotated(yaw)
 	tilt=s.tilt
@@ -420,7 +423,7 @@ func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:flo
 		# It turns round its weight, which is where the sim has it.
 		tilt=s.spill.tilt
 		roll=s.spill.roll
-		stand=L.y(p)
+		stand=Flyover.y(p,s.spill.high+.6)
 		body.position=Vector3(sin(roll)*s.spill.tall,s.spill.high-cos(roll)*s.spill.tall-stand,0.)
 	position=Vector3(p.x,stand,p.y)
 	rotation.y=-yaw

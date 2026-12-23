@@ -5,6 +5,7 @@ extends RefCounted
 # car, metres and seconds. drive/springs.gd holds it, drive/handling.gd steps it in place of
 # the wheels; roll as there: above 0 the right side is up.
 const L=preload("res://world/land.gd")
+const Flyover=preload("res://world/flyover.gd")
 const G:=9.81
 const PUSH:=520.
 const SOAK:=21.
@@ -91,21 +92,23 @@ func start(s,spin:float)->float:
 	return -sin(roll)*tall
 
 # Put down as it lay.
-func lay(p:Vector2,yaw:float,angle:float):
+func lay(p:Vector2,yaw:float,angle:float,from:=-INF):
 	clear()
 	lies=true
 	roll=angle
 	rate=0.
 	rise=0.
+	high=from
 	look(p,yaw)
 	high=floor_y+rests_at(angle)
 
 func look(p:Vector2,yaw:float):
 	var r=Vector2.RIGHT.rotated(yaw)
 	var f=Vector2.UP.rotated(yaw)
-	floor_y=L.y(p)
-	side_fall=(L.y(p+r*1.2)-L.y(p-r*1.2))/2.4
-	tilt=atan((L.y(p+f*1.4)-L.y(p-f*1.4))/2.8)
+	var up=high+.6
+	floor_y=Flyover.y(p,up)
+	side_fall=(Flyover.y(p+r*1.2,up)-Flyover.y(p-r*1.2,up))/2.4
+	tilt=atan((Flyover.y(p+f*1.4,up)-Flyover.y(p-f*1.4,up))/2.8)
 
 # How high the weight is over the ground when it just touches, turned by this much.
 func rests_at(angle:float)->float:

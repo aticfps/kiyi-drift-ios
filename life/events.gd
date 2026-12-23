@@ -107,7 +107,7 @@ func fly_in():
 # Whether it makes him out from up there.
 func sees()->bool:
 	if life.house.inside or life.hidden() and not life.driving() or life.over!="":return false
-	if life.builds.cover_at(life.here())>.5 or life.home.get("kind","")=="lean":return false
+	if life.overhead()>.5 or life.home.get("kind","")=="lean":return false
 	if life.canopy>.55 and (life.low or game.walker.going<.3):return false
 	return true
 

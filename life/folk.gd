@@ -4,6 +4,7 @@ extends Node3D
 # one comes to him instead. They sit at their fire, work, sleep, keep the dead off, trade,
 # ask for help and teach their trade; who is robbed, struck or shot at does not forget.
 const L=preload("res://world/land.gd")
+const Flyover=preload("res://world/flyover.gd")
 const Items=preload("res://life/items.gd")
 const Loot=preload("res://life/loot.gd")
 const Person=preload("res://life/person.gd")
@@ -1089,8 +1090,8 @@ func settle(z:Dictionary,dt:float,to:Vector2,speed:float):
 	z.motion.speed=v if v>.12 else 0.
 	if v>.12:z.motion.stride+=v*dt/Motion.stride_length(v)
 	if z.p.distance_squared_to(z.y_at)>.02:
-		var up=game.scene.raised(z.p)
-		z.y=L.y(z.p)+(up if up>.05 else -game.walker.in_snow)-minf(1.,maxf(0.,life.depth_at(z.p)))
+		var up=game.scene.raised(z.p,z.y)
+		z.y=L.y(z.p)+(up if up>.05 else -game.walker.in_snow)-(minf(1.,maxf(0.,life.depth_at(z.p))) if Flyover.top(z.p,z.y+Flyover.STEP_UP)==-INF else 0.)
 		z.y_at=z.p
 
 func slide(z:Dictionary,by:Vector2)->float:
@@ -1098,7 +1099,7 @@ func slide(z:Dictionary,by:Vector2)->float:
 	for axis in 2:
 		var q=z.p
 		q[axis]+=by[axis]
-		if not life.undead.blocked(z,q) and L.drive_dist(q)>-.6:z.p=q
+		if not life.undead.blocked(z,q) and (L.drive_dist(q)>-.6 or Flyover.top(q,z.y+Flyover.STEP_UP)>-INF):z.p=q
 	return from.distance_to(z.p)
 
 # --- Drawing ----------------------------------------------------------------------------

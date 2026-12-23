@@ -687,12 +687,14 @@ func warmth(p:Vector2)->float:
 	return heat[r.key][0] if not r.is_empty() and heat.has(r.key) else 0.
 
 func tick(h:float,here:Vector2):
-	if pieces.is_empty():return
+	if pieces.is_empty():
+		for f in life.fires.list:f.roof=life.cover(f.p)
+		return
 	var active=[]
 	var r=room_at(here)
 	if not r.is_empty():active.append(r)
 	for f in life.fires.list:
-		f.roof=cover_at(f.p)
+		f.roof=life.cover(f.p)
 		var room=room_at(f.p)
 		f.calm=room.get("closed",0.)*f.roof
 		if not room.is_empty() and (f.lit or f.heat>.05) and not active.any(func(o):return is_same(o,room)):active.append(room)

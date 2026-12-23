@@ -1,5 +1,6 @@
 extends Node3D
 const L=preload("res://world/land.gd")
+const Flyover=preload("res://world/flyover.gd")
 const Genesis=preload("res://world/genesis.gd")
 var sim=preload("res://drive/handling.gd").new()
 var scene=preload("res://world/world.gd").new()
@@ -355,13 +356,14 @@ func start_life(fresh:bool):
 	dust.clear()
 	hud.reset_input()
 	var p=life.enter(fresh)
+	var high:float=life.high
 	set_date(life.time)
 	scene.windfall.use(life.felled,life.yard,life.keeper.prints,life.keeper.beside)
 	scene.breakage.use(life.wrecked)
 	scene.settlement.use(life.scars)
 	weather.reset(climate)
 	sim.pack.clear()
-	stand_at(p)
+	stand_at(p,high)
 	if life.keeper.set_free():
 		p=life.at
 		stand_at(p)
@@ -371,7 +373,8 @@ func start_life(fresh:bool):
 	life.save()
 
 # On his feet at this place, with the land around it ready.
-func stand_at(p:Vector2):
+# high: how high, if that is on a deck.
+func stand_at(p:Vector2,high:=-INF):
 	sim.reset(p,0.)
 	scene.update(p,70.)
 	car.hide()
@@ -380,7 +383,7 @@ func stand_at(p:Vector2):
 	life.cars.show_near(p)
 	walker.extra.append_array(life.cars.discs(p))
 	life.go_in(p)
-	walker.start(self,p)
+	walker.start(self,p,high)
 	walker.dusted=0.
 	life.dress()
 	walker.hero.body.visible=not life.hidden()
@@ -520,7 +523,7 @@ func _physics_process(dt):
 	for b in sim.broke:
 		var sound=scene.breakage.strike(b[0],b[1],b[2])
 		if sound!="":fx.give_way(sound,b[2])
-		if b[2]>4.:scatter_parts(Vector3(b[0].x,L.y(Vector2(b[0].x,b[0].y))+.5,b[0].y),mini(8,int(b[2]*.5)))
+		if b[2]>4.:scatter_parts(Vector3(b[0].x,Flyover.y(Vector2(b[0].x,b[0].y),Flyover.level)+.5,b[0].y),mini(8,int(b[2]*.5)))
 	if sim.hit>.45:
 		var object=scene.settlement.entries.get(sim.struck)
 		var kind=object.kind if object!=null else ("wood" if sim.struck.z<.25 else "solid")
@@ -530,10 +533,10 @@ func _physics_process(dt):
 		car.panels.crush(sim.point,sim.inward,sim.energy,car.axles)
 		shake=.26*sqrt(sim.energy)
 		if sim.hit>6.:
-			var impact=L.xyz(sim.p+sim.point.rotated(sim.yaw),.83)
+			var impact=Flyover.xyz(sim.p+sim.point.rotated(sim.yaw),.83)
 			scatter_parts(impact,mini(20,int(sim.hit*1.15)))
 		for lamp in sim.smashed:
-			scatter_parts(L.xyz(sim.p+lamp.rotated(sim.yaw),.8),7)
+			scatter_parts(Flyover.xyz(sim.p+lamp.rotated(sim.yaw),.8),7)
 			fx.play_sound("shards",.2,1.35)
 	for part in parts:
 		if part[2]<=0.:continue
@@ -542,7 +545,7 @@ func _physics_process(dt):
 		part[1].y-=dt*12.
 		node.position+=dt*part[1]
 		node.rotate_x(dt*9.)
-		var floor_y=L.y(Vector2(node.position.x,node.position.z))+.06
+		var floor_y=Flyover.y(Vector2(node.position.x,node.position.z),node.position.y+.5)+.06
 		if node.position.y<floor_y:
 			node.position.y=floor_y
 			part[1]*=Vector3(.73,-.36,.73)
@@ -567,7 +570,7 @@ func _physics_process(dt):
 	if sim.springs.spill.over() or sim.sunk>0.:pass
 	elif sim.frost>.01 and not sim.flying:
 		sim.pack.print_wheels(car.marks,sim.slip,L.snow_depth(sim.p,climate.depth))
-	elif not sim.flying and L.ground_kind(sim.p)==L.GRASS:
+	elif not sim.flying and not sim.on_deck and L.ground_kind(sim.p)==L.GRASS:
 		# Wheels lay the grass flat.
 		sim.pack.print_wheels(car.marks,sim.slip)
 	elif not sim.pack.last.is_empty():sim.pack.last.clear()
@@ -598,13 +601,13 @@ func rolling(dt:float):
 		fx.collide(4.5+o.blow*1.5,0.,"solid")
 		shake=maxf(shake,.05+.16*hard)
 		var at=Vector2(0.,along).rotated(sim.yaw)
-		scatter_parts(L.xyz(sim.p+at,.25),2+int(hard*9.))
+		scatter_parts(Flyover.xyz(sim.p+at,.25),2+int(hard*9.))
 		if hard>.25 and o.spot.y>1.2 and scrape<=0.:fx.play_sound("shards",.25,.95)
 		if life.on:life.jolted(clampf(o.blow*o.blow/62.,0.,1.))
 	if o.rub>2.5 and scrape<=0.:
 		scrape=.32
 		fx.layer("grind",.1+.2*smoothstep(2.,12.,o.rub),randf_range(.85,1.05))
-		if L.ground_kind(sim.p)!=L.GRASS and sim.frost<.3:scatter_parts(L.xyz(sim.p,.1),2)
+		if (sim.on_deck or L.ground_kind(sim.p)!=L.GRASS) and sim.frost<.3:scatter_parts(Flyover.xyz(sim.p,.1),2)
 	if o.lies and life.on:life.cars.toppled()
 
 # Back on its wheels, with a groan and a thud.
@@ -674,7 +677,7 @@ func blow_out(i:int):
 	fx.play_sound("report_soft",.7,.62)
 	fx.layer("panel",.5,1.3,.03)
 	fx.layer("grind",.2,.8,.12)
-	scatter_parts(L.xyz(car.marks[i],.3),6)
+	scatter_parts(Flyover.xyz(car.marks[i],.3),6)
 	sim.turn+=(.5 if i>1 else -.5)*smoothstep(4.,16.,absf(sim.forward_speed))
 
 # What a severe storm breaks near the player, with its noise.
@@ -701,7 +704,7 @@ func crushed(from:Vector2,to:Vector2):
 	if at.distance_to(sim.p)>1.5:return
 	sim.damage=minf(1.,sim.damage+.16)
 	car.panels.crush((at-sim.p).rotated(-sim.yaw),-(to-from).normalized().rotated(-sim.yaw),.3,car.axles)
-	scatter_parts(L.xyz(sim.p,1.),9)
+	scatter_parts(Flyover.xyz(sim.p,1.),9)
 	fx.play_sound("crush",.5,.9)
 	shake=.22
 
@@ -936,21 +939,21 @@ func wear_snow(dt:float):
 	var high=car.Makes.KINDS[car.kind].high[1]
 	if coat.blown>.012 and randf()<minf(.6,coat.blown*9.):
 		var from=sim.p-along*randf_range(-.4,1.6)+along.orthogonal()*randf_range(-.7,.7)
-		dust.cast_off(L.xyz(from,high),Vector3(sim.v.x,0.,sim.v.y)*.45,coat.blown*20.,1 if randf()<.4 else 0)
+		dust.cast_off(Flyover.xyz(from,high),Vector3(sim.v.x,0.,sim.v.y)*.45,coat.blown*20.,1 if randf()<.4 else 0)
 	for s in coat.slid:
 		var from=sim.p+along*(1.3 if s[2]>0. else (-1.6 if s[2]<0. else 0.))
 		var way=sim.v+along*s[2]*1.5
-		for i in clampi(int(s[1]*.4),1,4):dust.cast_off(L.xyz(from+along.orthogonal()*randf_range(-.8,.8),high*.8),Vector3(way.x,0.,way.y),s[1],clampi(int(s[1]*.7),2,8))
+		for i in clampi(int(s[1]*.4),1,4):dust.cast_off(Flyover.xyz(from+along.orthogonal()*randf_range(-.8,.8),high*.8),Vector3(way.x,0.,way.y),s[1],clampi(int(s[1]*.7),2,8))
 		if s[1]>4.:fx.play_sound("thud",.16,1.5)
 
 # Everyone afoot near the camera leaves tracks in the snow.
 func tread_snow():
 	if climate.snow_over(felt_chill)<1.:
-		if walker.active and not life.hidden() and not (walker.room!=null and walker.room.inside) and walker.lift>-.05 and L.ground_kind(walker.hero.p)==L.GRASS:
+		if walker.active and not life.hidden() and not (walker.room!=null and walker.room.inside) and walker.lift>-.05 and not walker.on_deck() and L.ground_kind(walker.hero.p)==L.GRASS:
 			sim.pack.tread(walker.trod,walker.hero.p,.13,Vector2(.16,.24),.36,0.,110,90)
 		return
 	var eye=here()
-	if walker.active and not life.hidden() and not (walker.room!=null and walker.room.inside) and walker.lift>-.05:
+	if walker.active and not life.hidden() and not (walker.room!=null and walker.room.inside) and walker.lift>-.05 and not walker.on_deck():
 		sim.pack.tread(walker.trod,walker.hero.p,.11,Vector2(.075,.16),.38 if walker.going<3. else .62,L.snow_depth(walker.hero.p,climate.depth))
 	if not life.on:return
 	for z in life.undead.list+life.folk.list:
@@ -1143,8 +1146,8 @@ func paint():
 		veil.material.set_shader_parameter("glare",clampf(maxf(lights.at[0].w,lights.at[1].w),0.,1.)*lights.dark*(1. if lights.state==lights.HIGH_BEAM else .3) if shining else 0.)
 		if shining:
 			var tip=sim.p+Vector2.UP.rotated(sim.yaw)*2.4
-			var from=camera.unproject_position(L.xyz(tip,.4))/screen
-			var further=camera.unproject_position(L.xyz(tip+Vector2.UP.rotated(sim.yaw),.4))/screen
+			var from=camera.unproject_position(Flyover.xyz(tip,.4))/screen
+			var further=camera.unproject_position(Flyover.xyz(tip+Vector2.UP.rotated(sim.yaw),.4))/screen
 			var reach=Vector2(screen.x/maxf(1.,screen.y),1.25)*camera.size
 			veil.material.set_shader_parameter("nose",from)
 			veil.material.set_shader_parameter("way",((further-from)*reach).normalized())
@@ -1190,7 +1193,7 @@ func paint():
 		seek=Vector4(chest.x,chest.y,chest.z,1.9)
 	elif not walker.active and not home:
 		# Round the car too, wider and a little ahead of where it goes.
-		var roof=L.xyz(sim.p+sim.v*.08,1.)
+		var roof=Flyover.xyz(sim.p+sim.v*.08,1.)
 		seek=Vector4(roof.x,roof.y,roof.z,3.1)
 	# The walls of the room he is in are cut low before him (world/rooms.gdshader).
 	for m in [scene.mat,life.builds.mat,life.house.mat]+life.house.fittings.lit():
@@ -1205,7 +1208,7 @@ func paint():
 	var wide=seek
 	if walker.active:wide.w=minf(wide.w*2.,2.6)
 	elif not home:
-		var roof=L.xyz(sim.p,.8)
+		var roof=Flyover.xyz(sim.p,.8)
 		wide=Vector4(roof.x,roof.y,roof.z,4.5)
 	tell(scene.settlement.shelter,&"seek",wide)
 	for m in scene.settlement.damaged:
@@ -1231,7 +1234,7 @@ func him()->Array:
 	var at=sim.p+sim.v*.3
 	var nose=Vector2.UP.rotated(sim.yaw)*1.9
 	var flank=Vector2.RIGHT.rotated(sim.yaw)*.8
-	return [L.xyz(at,.8),L.xyz(at+nose,.7),L.xyz(at-nose,.7),L.xyz(at+flank,.6),L.xyz(at-flank,.6)]
+	return [Flyover.xyz(at,.8),Flyover.xyz(at+nose,.7),Flyover.xyz(at-nose,.7),Flyover.xyz(at+flank,.6),Flyover.xyz(at-flank,.6)]
 
 func around_him()->Array:
 	var out=[]
@@ -1276,7 +1279,7 @@ func inspect_car():
 	camera.rotation=Vector3(CAR_PITCH,0.,0.)
 	camera.size=8.2
 	# To the right of the menu, below the calendar.
-	camera.position=L.xyz(sim.p,.8)+camera.basis.z*back-Vector3(2.8,0,.55)
+	camera.position=Flyover.xyz(sim.p,.8)+camera.basis.z*back-Vector3(2.8,0,.55)
 	jump_camera()
 func on_action(what:String):
 	if moving_to!=0:return
@@ -1380,7 +1383,7 @@ func on_action(what:String):
 			car.pose(sim.p,sim.yaw,.42,0.,0.,0.,.01,true)
 			camera.rotation=Vector3(CAR_PITCH,0.,0.)
 			camera.size=7.6
-			camera.position=L.xyz(sim.p,.82)+camera.basis.z*back-Vector3(2.65,0,.35)
+			camera.position=Flyover.xyz(sim.p,.82)+camera.basis.z*back-Vector3(2.65,0,.35)
 			jump_camera()
 			car.reset_physics_interpolation()
 			prepare_start()
@@ -1511,7 +1514,7 @@ func view_on_car(dt:float,instant:=false):
 	var speed=sim.v.length()
 	var size=lerpf(CAR_VIEW+speed*.116,FOOT_VIEW*(life.creative.view() if life.on else 1.)+maxf(0.,speed-2.)*.32,k)
 	var lead=sim.v*lerpf(.11,.36*smoothstep(2.,12.,speed),k)
-	var target=L.xyz(sim.p,.4*k)+Vector3(lead.x,0.,lead.y)
+	var target=Flyover.xyz(sim.p,.4*k)+Vector3(lead.x,0.,lead.y)
 	aim=target if instant else aim.lerp(target,1.-exp(-dt*lerpf(8.,5.,k)))
 	camera.size=size if instant else lerpf(camera.size,size,1.-exp(-dt*2.7))
 	stand_off(dt,instant)
@@ -1575,7 +1578,7 @@ func change_seat(boarding):
 			life.cars.get_out()
 			life.time=climate.time
 			walker.extra.assign(life.builds.discs(sim.p)+life.cars.discs(sim.p))
-			walker.start(self,sim.p+Vector2(-1.3-sim.body.x,.2).rotated(sim.yaw))
+			walker.start(self,sim.p+Vector2(-1.3-sim.body.x,.2).rotated(sim.yaw),sim.stand())
 			engine_audio.silence()
 			life.dress()
 			life.sense=0.

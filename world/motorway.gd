@@ -88,7 +88,7 @@ static func pieces(r:Vector2i)->Array:
 			var box=Rect2(w.pts[k],Vector2.ZERO)
 			for i in range(k+1,end+1):box=box.expand(w.pts[i])
 			if box.grow(33./WIDE+L.BUCKET).intersects(area):
-				out.append({"id":w.id,"part":Vector4i(w.id.x,w.id.y,w.id.z,k),"pts":w.pts.slice(k,end+1),"hs":w.hs.slice(k,end+1),"kind":w.kind,"narrow":WIDE,"arc":w.arcs[k],"taper":w.length})
+				out.append({"id":w.id,"part":Vector4i(w.id.x,w.id.y,w.id.z,k),"pts":w.pts.slice(k,end+1),"hs":w.hs.slice(k,end+1),"kind":w.kind,"narrow":WIDE,"arc":w.arcs[k],"taper":w.length,"w":k})
 			k=end
 	return out
 
@@ -132,7 +132,32 @@ static func find(id:Vector3i)->Dictionary:
 	for k in range(1,pts.size()):
 		arcs.append(arcs[-1]+pts[k].distance_to(pts[k-1]))
 		box=box.expand(pts[k])
-	return {"id":id,"pts":pts,"hs":hs,"kind":L.PAVING,"narrow":WIDE,"arcs":arcs,"length":arcs[-1],"from":a,"to":b,"box":box.grow(33./WIDE+4.)}
+	return {"id":id,"pts":pts,"hs":hs,"kind":L.PAVING,"narrow":WIDE,"arcs":arcs,"length":arcs[-1],"from":a,"to":b,"box":box.grow(33./WIDE+4.),"aloft":valleys(pts,hs,arcs)}
+
+# Where it lies too high above the land for a dam it crosses on piers: [[metre, metre]].
+const HIGH_:=8.
+static func valleys(pts:PackedVector2Array,hs:PackedFloat32Array,arcs:PackedFloat32Array)->Array:
+	var off=PackedFloat32Array()
+	for k in pts.size():off.append(hs[k]-maxf(0.,L.base_height(pts[k])))
+	var out=[]
+	var k=0
+	while k<pts.size():
+		if off[k]<HIGH_ or arcs[k]<700. or arcs[k]>arcs[-1]-700.:
+			k+=1
+			continue
+		var a=k
+		var b=k
+		var last=k
+		while b+1<pts.size() and b-last<6 and arcs[b+1]<arcs[-1]-700.:
+			b+=1
+			if off[b]>=HIGH_:last=b
+		b=last
+		if b-a>=4:
+			while off[a]>5.6 and arcs[a]>500. and (out.is_empty() or arcs[a]>out[-1][1]+60.):a-=1
+			while off[b]>5.6 and arcs[b]<arcs[-1]-500.:b+=1
+			out.append([arcs[a],arcs[b]])
+		k=maxi(b,last)+1
+	return out
 
 # Where it leaves a city: an avenue that points there and that no other road uses. [point, way out]
 static func gate(n:Dictionary,goal:Vector2)->Array:
@@ -169,8 +194,9 @@ static func villages(p:Vector2,q:Vector2,a:Dictionary,b:Dictionary)->Array:
 	return out
 
 # The cheapest way over the grid, as points GRID metres apart.
-# beside: lines it should not run along, though it may cross them.
-static func search(p:Vector2,q:Vector2,a:Dictionary,b:Dictionary,beside:=[])->PackedVector2Array:
+# beside: lines it should not run along, though it may cross them. around: told of a way, it
+# names the things on it to go round, as [point, radius].
+static func search(p:Vector2,q:Vector2,a:Dictionary,b:Dictionary,beside:=[],around:=Callable())->PackedVector2Array:
 	var u=(q-p).normalized()
 	var v=u.orthogonal()
 	var length=p.distance_to(q)
@@ -214,16 +240,24 @@ static func search(p:Vector2,q:Vector2,a:Dictionary,b:Dictionary,beside:=[])->Pa
 			if done.has(c) or not grid.region.has_point(c):continue
 			done[c]=true
 			grid.set_point_weight_scale(c,grid.get_point_weight_scale(c)+5.)
-	for s in shun:
+	var avoid=func(s:Array):
 		var c=Vector2((s[0]-p).dot(u)/gx,(s[0]-p).dot(v)/GRID)
 		var r=s[1]/minf(gx,GRID)
 		for x in range(maxi(-back,floori(c.x-r)),mini(nx+back,ceili(c.x+r))+1):
 			for y in range(maxi(-ny,floori(c.y-r)),mini(ny,ceili(c.y+r))+1):
 				var at=p+u*(x*gx)+v*(y*GRID)
 				if at.distance_to(s[0])<s[1]:grid.set_point_weight_scale(Vector2i(x,y),grid.get_point_weight_scale(Vector2i(x,y))+40.)
-	var out=PackedVector2Array()
-	for c in grid.get_id_path(Vector2i.ZERO,Vector2i(nx,0)):out.append(p+u*(c.x*gx)+v*(c.y*GRID))
-	return out
+	for s in shun:avoid.call(s)
+	var known=[]
+	while true:
+		var out=PackedVector2Array()
+		for c in grid.get_id_path(Vector2i.ZERO,Vector2i(nx,0)):out.append(p+u*(c.x*gx)+v*(c.y*GRID))
+		if not around.is_valid() or known.size()>9:return out
+		var more=around.call(out).filter(func(s):return not known.has(s))
+		if more.is_empty():return out
+		for s in more:avoid.call(s)
+		known.append_array(more)
+	return PackedVector2Array()
 
 static func passes(pts:PackedVector2Array,n:Dictionary)->bool:
 	for k in range(0,pts.size(),4):

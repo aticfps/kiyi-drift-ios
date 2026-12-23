@@ -87,7 +87,7 @@ func age(h:float):
 
 func dry(r:Dictionary,hours:float,air:float):
 	var w=game.weather
-	var roof=life.builds.cover_at(r.p)
+	var roof=life.cover(r.p)
 	var wet=w.rain*(1.-roof)
 	var smoke=0.
 	for f in life.fires.list:

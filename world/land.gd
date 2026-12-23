@@ -81,7 +81,7 @@ static func sow(code:int):
 	forget()
 
 static func forget():
-	for known in [nodes,buckets,built,edges_done,edge_cache,cities,places,pads,trunk_cache,arm_cache]:known.clear()
+	for known in [nodes,buckets,built,edges_done,edge_cache,cities,places,pads,trunk_cache,straights,climbs,arm_cache,banks,runs]:known.clear()
 
 static func _noise(k:int,f:float,octaves:int,ridged:=false,gain:=.5)->FastNoiseLite:
 	var n=FastNoiseLite.new()
@@ -670,6 +670,18 @@ static func rail(z:int)->bool:
 static func plain(z:int)->bool:
 	return z>=0 and z<4
 
+# Slip roads and loops of the junctions (world/flyover.gd) carry numbers from here on.
+const RAMP:=1000000
+# Roads that lead to a large junction, from here on. They are like any road between places.
+const FEED:=3000000
+static var junctions:GDScript
+static func flyovers()->GDScript:
+	if junctions==null:junctions=load("res://world/flyover.gd")
+	return junctions
+
+# Ribbons of road that shape the ground around them: cell -> pieces (world/flyover.gd).
+static var banks:={}
+
 static var railways:GDScript
 static func tracks()->GDScript:
 	if railways==null:railways=load("res://world/railway.gd")
@@ -679,6 +691,7 @@ static func tracks()->GDScript:
 static func road_of(id:Vector3i)->Dictionary:
 	if fast(id.z):return ways().way(id)
 	if rail(id.z):return tracks().way(id)
+	if id.z>=RAMP:return flyovers().line_of(id)
 	for e in trunks_of(id.x,id.y):
 		if e.id==id:return e
 	return {}
@@ -721,10 +734,71 @@ static func gate(n:Dictionary,to:Vector2)->Array:
 			best=[n.p+g[0].rotated(n.angle),-g[1].rotated(n.angle)]
 	return best
 
+# All of them: those that run straight, and those that climb over the mountains.
 static func make_trunks(i:int,j:int)->Array:
+	var found=straight(i,j)
+	var out:Array=found[0].duplicate()
+	for o in found[1]:
+		var e=climb_of(o)
+		if not e.is_empty():out.append(e)
+	return out
+
+# The way over the mountains for one of them, looked for once.
+static var climbs:={}
+static func climb_of(o:Dictionary)->Dictionary:
+	lock.lock()
+	var hit=climbs.get(o.id)
+	lock.unlock()
+	if hit!=null:return hit
+	hit=passes().lay(o)
+	lock.lock()
+	if climbs.size()>4000:climbs.clear()
+	climbs[o.id]=hit
+	lock.unlock()
+	return hit
+
+# The roads of a node as far as they matter inside an area. Ways over mountains that cannot
+# get there are not looked for, which takes longer than everything else about a road.
+static func trunks_in(i:int,j:int,area:Rect2)->Array:
+	lock.lock()
+	var hit=trunk_cache.get(Vector2i(i,j))
+	lock.unlock()
+	if hit!=null:return hit
+	var found=straight(i,j)
+	if found[1].is_empty():return trunks_of(i,j)
+	var out:Array=found[0].duplicate()
+	for o in found[1]:
+		if not passes().reach(o).intersects(area):continue
+		var e=climb_of(o)
+		if not e.is_empty():out.append(e)
+	return out
+
+static var over_mountains:GDScript
+static func passes()->GDScript:
+	if over_mountains==null:over_mountains=load("res://world/passes.gd")
+	return over_mountains
+
+# [the roads of a node, what the land was too steep for: {"id","from","to","ha","hb","out_a",
+# "out_b","kind"}].
+static var straights:={}
+static func straight(i:int,j:int)->Array:
+	var key=Vector2i(i,j)
+	lock.lock()
+	var hit=straights.get(key)
+	lock.unlock()
+	if hit!=null:return hit
+	hit=make_straight(i,j)
+	lock.lock()
+	if straights.size()>4000:straights.clear()
+	straights[key]=hit
+	lock.unlock()
+	return hit
+
+static func make_straight(i:int,j:int)->Array:
 	var out=[]
+	var hard=[]
 	var a=node(i,j)
-	if a.is_empty():return out
+	if a.is_empty():return [out,hard]
 	for dir in [Vector2i(1,0),Vector2i(0,1),Vector2i(1,1)]:
 		if dir==Vector2i(1,1) and hash2(i,j,50)>.3:continue
 		var b=node(i+dir.x,j+dir.y)
@@ -747,10 +821,11 @@ static func make_trunks(i:int,j:int)->Array:
 		var steep=false
 		for k in hs.size():
 			if absf(base_height(line[0][k])-hs[k])>16.:steep=true
-		if steep:continue
 		var kind=GRAVEL if a.size+b.size>=3 and hash2(i,j,60+dir.x)>.25 else DIRT
-		out.append({"id":Vector3i(i,j,dir.x+dir.y*2),"pts":line[0],"hs":hs,"kind":kind})
-	return out
+		var id=Vector3i(i,j,dir.x+dir.y*2)
+		if steep:hard.append({"id":id,"from":from,"to":to,"ha":hs[0],"hb":hs[-1],"out_a":way_a[1],"out_b":way_b[1],"kind":kind})
+		else:out.append({"id":id,"pts":line[0],"hs":hs,"kind":kind})
+	return [out,hard]
 
 static func make_edges(i:int,j:int)->Array:
 	var out=trunks_of(i,j).duplicate()
@@ -1067,12 +1142,28 @@ static func build_region(r:Vector2i):
 		edges_done[e.part]=true
 		lock.unlock()
 		if fresh:add_edge(e)
+	flyovers().enter(r)
 	lock.lock()
 	built[r]=true
 	lock.unlock()
 
-# The heights of a road between places, on ramps to every motorway and railway it crosses.
-static func ramped(e:Dictionary)->PackedFloat32Array:
+# The heights of a road between places, on ramps to every motorway and railway it crosses:
+# {"hs","arcs","at"}, at: what it meets and its two ends, [metre, how far it rises there, over
+# what length, number of the other road, metre on that].
+static var runs:={}
+static func run_of(e:Dictionary)->Dictionary:
+	lock.lock()
+	var hit=runs.get(e.id)
+	lock.unlock()
+	if hit!=null:return hit
+	hit=ramped(e)
+	lock.lock()
+	if runs.size()>3000:runs.clear()
+	runs[e.id]=hit
+	lock.unlock()
+	return hit
+
+static func ramped(e:Dictionary)->Dictionary:
 	var pts:PackedVector2Array=e.pts
 	var box=Rect2(pts[0],Vector2.ZERO)
 	var arcs=PackedFloat32Array([0.])
@@ -1086,6 +1177,7 @@ static func ramped(e:Dictionary)->PackedFloat32Array:
 		var rise=lifted(pts[k],hs[k])
 		at.append([arcs[k],rise,clampf(absf(rise)*15.,50.,260.) if rise!=0. else 0.])
 	for w in ways().near(box)+tracks().near(box):
+		var bridged=not w.get("aloft",[]).is_empty()
 		for k in pts.size()-1:
 			if not w.box.has_point(pts[k]):continue
 			var j=0
@@ -1100,9 +1192,11 @@ static func ramped(e:Dictionary)->PackedFloat32Array:
 					var t=(arcs[k+1]-arcs[k])
 					var f=pts[k].distance_to(c)/maxf(t,.01)
 					var rise=lerpf(w.hs[j],w.hs[j+1],w.pts[j].distance_to(c)/w.pts[j].distance_to(w.pts[j+1]))-lerpf(hs[k],hs[k+1],f)
-					at.append([arcs[k]+f*t,rise,clampf(absf(rise)*15.,50.,260.)])
+					# Under a viaduct it goes through, as low as it has to.
+					if bridged and flyovers().aloft(w,w.arcs[j]+w.pts[j].distance_to(c)):rise=minf(0.,rise-6.2)
+					at.append([arcs[k]+f*t,rise,clampf(absf(rise)*15.,50.,260.) if rise!=0. else 0.,w.id,w.arcs[j]+w.pts[j].distance_to(c)])
 				j+=1
-	if at.size()==2 and at[0][1]==0. and at[1][1]==0.:return hs
+	if at.size()==2 and at[0][1]==0. and at[1][1]==0.:return {"hs":hs,"arcs":arcs,"at":at}
 	at.sort_custom(func(a,b):return a[0]<b[0])
 	var i=0
 	for k in pts.size():
@@ -1115,7 +1209,7 @@ static func ramped(e:Dictionary)->PackedFloat32Array:
 			if a[2]>0.:hs[k]+=a[1]*(1.-smoothstep(0.,a[2],x))
 			if b[2]>0.:hs[k]+=b[1]*(1.-smoothstep(0.,b[2],span-x))
 		else:hs[k]+=lerpf(a[1],b[1],smoothstep(0.,1.,x/maxf(span,.01)))
-	return hs
+	return {"hs":hs,"arcs":arcs,"at":at}
 
 # Where roads meet right beside a motorway or a railway all of them have to come to its
 # height together: how far the place moves that lay at height h.
@@ -1131,7 +1225,7 @@ static func lifted(p:Vector2,h:float)->float:
 				continue
 			var c=Geometry2D.get_closest_point_to_segment(p,w.pts[j],w.pts[j+1])
 			d=c.distance_to(p)
-			if d<least:
+			if d<least and not flyovers().aloft(w,w.arcs[j]):
 				least=d
 				rise=lerpf(w.hs[j],w.hs[j+1],w.pts[j].distance_to(c)/maxf(w.pts[j].distance_to(w.pts[j+1]),.01))-h
 			j+=1
@@ -1143,8 +1237,10 @@ static func lifted(p:Vector2,h:float)->float:
 
 static func add_edge(e):
 	var pts:PackedVector2Array=e.pts
-	var hs:PackedFloat32Array=ramped(e) if plain(e.id.z) else e.hs
+	var hs:PackedFloat32Array=run_of(e).hs if plain(e.id.z) else e.hs
 	var arc=e.get("arc",0.)
+	# Where it runs on piers it is no road on the ground.
+	var gone=flyovers().cuts(e) if plain(e.id.z) else flyovers().gaps(road_of(e.id),e.part.w) if fast(e.id.z) else []
 	var urban_start=0. if not plain(e.id.z) else [0.,0.,0.,120.,300.][node(e.id.x,e.id.y).size]
 	var urban_end=0. if not plain(e.id.z) else [0.,0.,0.,120.,300.][node(e.id.x+(e.id.z&1),e.id.y+(e.id.z>>1)).size]
 	for k in pts.size()-1:
@@ -1153,10 +1249,31 @@ static func add_edge(e):
 		var kind=e.kind
 		var mid=(a+b)*.5
 		if mid.distance_to(pts[0])<urban_start or mid.distance_to(pts[-1])<urban_end:kind=PAVING
-		var seg=PackedFloat32Array([a.x,a.y,b.x,b.y,hs[k],hs[k+1],kind,arc,float(e.id.z>=10),e.id.x,e.id.y,e.id.z,e.get("narrow",1.)])
+		var seg=PackedFloat32Array([a.x,a.y,b.x,b.y,hs[k],hs[k+1],kind,arc,float(e.id.z>=10 and e.id.z<RAMP),e.id.x,e.id.y,e.id.z,e.get("narrow",1.)])
 		# Out of the avenue it widens little by little.
 		if e.has("taper"):seg[12]=lerpf(Cityplan.WIDE,e.narrow,smoothstep(0.,220.,minf(arc,e.taper-arc)))
-		arc+=a.distance_to(b)
+		var length=a.distance_to(b)
+		arc+=length
+		if not gone.is_empty():
+			var from=arc-length
+			var to=arc
+			for g in gone:
+				if g[0]<=from and g[1]>=to:to=from
+				elif g[0]>from and g[0]<to:to=g[0]
+				elif g[1]>from and g[1]<to:from=g[1]
+			if to-from<.05:continue
+			if from>arc-length or to<arc:
+				var t0=(from-arc+length)/length
+				var t1=(to-arc+length)/length
+				var ends=[a.lerp(b,t0),a.lerp(b,t1)]
+				var h0=seg[4]
+				var h1=seg[5]
+				a=ends[0]
+				b=ends[1]
+				for i in 4:seg[i]=[a.x,a.y,b.x,b.y][i]
+				seg[4]=lerpf(h0,h1,t0)
+				seg[5]=lerpf(h0,h1,t1)
+				seg[7]=from
 		# As far as it shapes the ground; a boulevard does so farther out.
 		var margin=Vector2.ONE*33./minf(1.,seg[12])
 		var lo=(Vector2(minf(a.x,b.x),minf(a.y,b.y))-margin)/BUCKET
@@ -1189,7 +1306,8 @@ static func segments_near(p:Vector2)->Array:
 
 # Nearest road: [signed distance, kind, bed height, arc length, direction x, direction y, what
 # the distance was multiplied with, 1 if it is a motorway and 2 if a railway, distance to the
-# nearest motorway].
+# nearest motorway, to the nearest road that is no ramp of a junction: those lie on ribbons of
+# their own, and the ground without them is shaped by the others].
 # Distance is 999 when no road is within reach.
 static func road_at(p:Vector2)->PackedFloat32Array:
 	# This is the busiest query in the game: the winner is only written out at the end.
@@ -1205,6 +1323,9 @@ static func road_at(p:Vector2)->PackedFloat32Array:
 	var fast_=null
 	var fast_t=0.
 	var rail_d=999.
+	var ramp_d=999.
+	var ramp=null
+	var ramp_t=0.
 	var list=segments_near(p)
 	var ways=PackedVector2Array()
 	ways.resize(list.size())
@@ -1214,6 +1335,14 @@ static func road_at(p:Vector2)->PackedFloat32Array:
 		var ab=Vector2(s[2],s[3])-a
 		var t=clampf((p-a).dot(ab)/maxf(ab.length_squared(),.0001),0.,1.)
 		var dist=p.distance_to(a+ab*t)*s[12]
+		if s[11]>=RAMP and s[11]<FEED:
+			ways[n]=Vector2(999.,t)
+			n+=1
+			if dist<ramp_d:
+				ramp_d=dist
+				ramp=s
+				ramp_t=t
+			continue
 		ways[n]=Vector2(dist,t)
 		n+=1
 		if dist<main_d and s[8]==0.:
@@ -1244,11 +1373,16 @@ static func road_at(p:Vector2)->PackedFloat32Array:
 		best_d=fast_d
 		hit=fast_
 		hit_t=fast_t
-	if hit==null:return PackedFloat32Array([999.,-1.,0.,0.,1.,0.,1.,0.,999.])
+	if hit==null and ramp==null:return PackedFloat32Array([999.,-1.,0.,0.,1.,0.,1.,0.,999.,999.])
+	var plain_d=best_d
+	if ramp!=null and ramp_d<best_d and fast_d>=4.7:
+		best_d=ramp_d
+		hit=ramp
+		hit_t=ramp_t
 	var from=Vector2(hit[0],hit[1])
 	var span=Vector2(hit[2],hit[3])-from
 	var dir=span.normalized()
-	var best=PackedFloat32Array([best_d if dir.cross(p-from)>=0. else -best_d,hit[6],lerpf(hit[4],hit[5],hit_t),hit[7]+span.length()*hit_t,dir.x,dir.y,hit[12],1. if hit==fast_ else (2. if hit[11]<0. else 0.),fast_d])
+	var best=PackedFloat32Array([best_d if dir.cross(p-from)>=0. else -best_d,hit[6],lerpf(hit[4],hit[5],hit_t),hit[7]+span.length()*hit_t,dir.x,dir.y,hit[12],1. if hit==fast_ else (2. if hit[11]<0. else 0.),fast_d,plain_d])
 	# Local streets follow the levelled town pad. The through road keeps
 	# its continuous bed across every crossing, even at a change of surface.
 	if nearest<28.:
@@ -1346,12 +1480,13 @@ static func sample(p:Vector2)->PackedFloat32Array:
 	var f=natural(p)
 	var h=settlement_pad(p,f[0],f[1])
 	var road=road_at(p)
-	var dist=absf(road[0])
+	var dist=road[9]
 	# Under a bridge the ground stays at the water; the embankment rises behind its end.
 	if dist<28.:
 		var bed=road[2]
 		if f[1]<18. and dist<8. and road[6]<=1. and by_bridge(on_axis(p,road),Vector2(road[4],road[5]),road[6]):bed-=.3 if road[7]==1. or road[8]>32. else .8
 		h=lerpf(h,bed,shoulder(h-bed,dist)*bank(f[1]))
+	h=heaped(p,h,road)
 	h=Landmark.height(p,h,dist,true)
 	var d=Landmark.shore(p,f[1],true)
 	var m=f[4]
@@ -1387,9 +1522,17 @@ static func y(p:Vector2,road:=PackedFloat32Array())->float:
 	var f=natural(p)
 	var h=settlement_pad(p,f[0],f[1])
 	if road.is_empty():road=road_at(p)
-	var dist=absf(road[0])
+	var dist=road[9]
 	if dist<28.:h=lerpf(h,road[2],shoulder(h-road[2],dist)*(1. if dist<4.9 else bank(f[1])))
-	return Landmark.height(p,h,dist)
+	return Landmark.height(p,heaped(p,h,road),dist)
+
+# With the embankments of the junctions.
+static func heaped(p:Vector2,h:float,road:PackedFloat32Array)->float:
+	if banks.is_empty():return h
+	lock.lock()
+	var list=banks.get(Vector2i(floori(p.x/BUCKET),floori(p.y/BUCKET)))
+	lock.unlock()
+	return h if list==null else flyovers().land(p,h,road[8]*2.,list)
 
 # How much of the land beside a road is shaped by it: a deep cutting has wider sides.
 static func shoulder(off:float,dist:float)->float:

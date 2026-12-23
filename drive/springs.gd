@@ -6,6 +6,7 @@ extends RefCounted
 # rear right.
 const L=preload("res://world/land.gd")
 const Surface=preload("res://world/surface.gd")
+const Flyover=preload("res://world/flyover.gd")
 const G:=9.81
 # How far a wheel goes up into its arch, where the rubber stop begins, and how far it hangs.
 const UP:=.1
@@ -70,11 +71,11 @@ func fit(m:Dictionary):
 	roll_mass=m.track*m.track*.62
 	spill.fit(m)
 
-# At rest on the ground as it is.
-func settle(p:Vector2,yaw:float):
+# At rest on the ground as it is, or on a deck that lies no higher than this.
+func settle(p:Vector2,yaw:float,from:=-INF):
 	var mean=0.
 	for i in 4:
-		ground[i]=L.y(p+wheels[i].rotated(yaw))-low[i]
+		ground[i]=Flyover.y(p+wheels[i].rotated(yaw),from)-low[i]
 		bumps[i]=0.
 		last[i]=ground[i]
 		mean+=ground[i]*.25
@@ -107,8 +108,9 @@ func step(dt:float,p:Vector2,yaw:float,speed:float,acc:Vector2,wobble:=0.):
 	var plain=[0.,0.,0.,0.]
 	for i in 4:
 		var at=p+wheels[i].rotated(yaw)
-		var road=L.road_at(at)
-		plain[i]=L.y(at,road)
+		var deck=Flyover.top(at,y+Flyover.STEP_UP)
+		var road=L.road_at(at) if deck==-INF else Flyover.paved_
+		plain[i]=L.y(at,road) if deck==-INF else deck
 		var bump=Surface.bump(at,road)
 		if bump-bumps[i]>.05 and bump-bumps[i]>kick:
 			kicked=i
@@ -201,7 +203,7 @@ func land(p:Vector2,yaw:float):
 	var spin=spill.rate
 	var up=spill.rise
 	var at=spill.high-cos(lean)*tall
-	settle(p,yaw)
+	settle(p,yaw,at+Flyover.STEP_UP)
 	roll=lean
 	roll_rate=clampf(spin,-2.,2.)
 	rise=clampf(up,-2.,2.)

@@ -66,6 +66,14 @@ func page():
 	t.test(m.pad.typing and m.pad.typed=="777000111","or typed on its own keys")
 	press(m.go_box().get_center())
 	t.test(s.on and L.SEED==777000111 and s.at in L.camps and g.scene.ready_at(s.at,40.),"and the life begins there")
+	var held=0
+	for c in L.camps:
+		var key=Vector2i((c/64.).floor())
+		for x in 2:
+			for y in 2:
+				var near=key+Vector2i(x*(1 if posmod(c.x,64.)>32. else -1),y*(1 if posmod(c.y,64.)>32. else -1))
+				for o in Chunk.new().build(near).solids:if Vector2(o.x,o.y).distance_to(c)<o.z+1.:held+=1
+	t.test(held==0,"and in none of its %d camps does one wake in a tree"%L.camps.size())
 	t.test(s.pack().seed==777000111 and s.pack().made==Genesis.VERSION,"the save knows its world")
 	# Walks a little, fells something and looks at the map: all of this world.
 	var at=g.walker.hero.p
@@ -199,9 +207,10 @@ func outlast():
 	Genesis.use(777000111)
 	g.on_action("life")
 	t.test(L.SEED==L.HOME and s.builds.pieces.size()==6,"a save from an older generator opens")
-	var good=true
-	for q in s.builds.pieces.values():good=good and absf(q.level-L.y(Builds.middle(q.at)))<1.
-	t.test(good and lifted.size()==6,"his walls stand on the ground as it is now")
+	# It moves as one, so on another slope one end may stand a little off the ground.
+	var off=s.builds.pieces.values().map(func(q):return q.level-L.y(Builds.middle(q.at)))
+	off.sort()
+	t.test(off.size()==6 and lifted.size()==6 and absf(off[3])<.6 and off[5]-off[0]<2.5,"his walls stand on the ground as it is now (%.2f to %.2f m)"%[off[0],off[5]])
 	var blocked=0
 	for q in s.builds.pieces.values():
 		var p=Builds.middle(q.at)

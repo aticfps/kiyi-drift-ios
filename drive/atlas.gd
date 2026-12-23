@@ -296,6 +296,27 @@ static func roads(img:Image,from:Vector2):
 			for k in steps+1:
 				var q=a.lerp(b,k/float(steps))-Vector2(wide,wide)*.5
 				img.fill_rect(Rect2i(roundi(q.x),roundi(q.y),wide,wide),KERB if rim else WAY[clampi(int(s[6]),0,3)])
+	decks(img,from)
+
+# Roads above roads, the lowest first, each with a dark rim over what it crosses.
+static func decks(img:Image,from:Vector2):
+	var F=L.flyovers()
+	var by={}
+	for o in F.within(Rect2(from,Vector2.ONE*SHEET).grow(12.),F.decks):
+		var line=o[0]
+		if not by.has(line.id):by[line.id]=[line,0.,[]]
+		by[line.id][1]=maxf(by[line.id][1],line.hs[o[1]])
+		by[line.id][2].append(o[1])
+	var order=by.values()
+	order.sort_custom(func(a,b):return a[1]<b[1] if a[1]!=b[1] else a[0].id<b[0].id)
+	for q in order:
+		var wide=8 if q[0].way=="fast" else 5
+		for rim in [true,false]:
+			var w=wide if rim else wide-2
+			for k in q[2]:
+				for i in 3:
+					var p=(q[0].pts[k].lerp(q[0].pts[k+1],i*.5)-from)*.5-Vector2(w,w)*.5
+					img.fill_rect(Rect2i(roundi(p.x),roundi(p.y),w,w),KERB if rim else WAY[3])
 
 # One roof with a dark rim to the lower right.
 static func stamp(img:Image,h:Array):

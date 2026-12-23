@@ -521,7 +521,7 @@ func step(dt:float,p:Vector2):
 	if life.on_bunk:return
 	if item==null:
 		# In water he stands lower; life sets that.
-		height=game.scene.raised(p)
+		height=game.scene.raised(p,game.walker.feet)
 		if life.wet_to<=0.:game.walker.lift=height
 		return
 	for f in pending.keys():collect(f)
@@ -536,7 +536,7 @@ func step(dt:float,p:Vector2):
 	if inside and not was:
 		game.fx.play_sound("wood",.06,1.6)
 		want(1)
-	var goal=s.y+feet()-L.y(p) if inside else game.scene.raised(p)
+	var goal=s.y+feet()-L.y(p) if inside else game.scene.raised(p,game.walker.feet)
 	# The doorstep is short, stairs are followed as they are.
 	height=goal if flight>=0 or absf(goal-height)<.02 or absf(goal-height)>.8 else move_toward(height,goal,dt*(1.6+game.walker.going*.8))
 	game.walker.lift=height

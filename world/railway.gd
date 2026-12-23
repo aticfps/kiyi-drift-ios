@@ -85,7 +85,12 @@ static func find(id:Vector3i)->Dictionary:
 	var from_=ga[0]+ga[1]*300.
 	var to_=gb[0]+gb[1]*300.
 	var roads=Motorway.near(Rect2(from_,Vector2.ZERO).expand(to_).grow(Motorway.ROOM*.6))
-	var rough=Motorway.search(from_,to_,a,b,roads.map(func(w):return w.pts))
+	# Large junctions stand where they stand.
+	var around=func(line:PackedVector2Array)->Array:
+		var out=[]
+		for w in roads:for q in L.flyovers().sites(w,line):out.append([q,350.])
+		return out
+	var rough=Motorway.search(from_,to_,a,b,roads.map(func(w):return w.pts),around)
 	if rough.size()<2:return {}
 	var places=Motorway.villages(ga[0],gb[0],a,b)
 	var pts=PackedVector2Array()
@@ -117,6 +122,10 @@ static func find(id:Vector3i)->Dictionary:
 				var c=Geometry2D.segment_intersects_segment(pts[i],pts[i+1],w.pts[j],w.pts[j+1])
 				if c!=null:
 					var t=w.pts[j].distance_to(c)/w.pts[j].distance_to(w.pts[j+1])
+					# Below a viaduct it goes through.
+					if L.flyovers().aloft(w,w.arcs[j]+w.pts[j].distance_to(c),-20.):
+						j+=1
+						continue
 					pins[i]=lerpf(w.hs[j],w.hs[j+1],t)
 					pins[i+1]=pins[i]
 					meets.append([w.id,w.arcs[j]+w.pts[j].distance_to(c),arcs[i]+pts[i].distance_to(c),absf((pts[i+1]-pts[i]).normalized().cross((w.pts[j+1]-w.pts[j]).normalized()))])

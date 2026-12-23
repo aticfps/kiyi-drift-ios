@@ -1024,7 +1024,7 @@ func foot_draw():
 		life_screen.draw()
 		return
 	# Where the car waits, once it is out of sight.
-	var point=spot(game.L.xyz(a.car_pos,1.4))
+	var point=spot(Vector3(a.car_pos.x,a.car_high+1.4,a.car_pos.y))
 	var clamped=point.clamp(Vector2(80,104),size-Vector2(80,80))
 	# Keep clear of the map.
 	if clamped.x<190. and clamped.y<240.:clamped.x=190.

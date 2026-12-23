@@ -2,6 +2,7 @@ extends Node3D
 # Weapons and traps: the bow and the spear in hand, what flies and where it sticks, snares
 # for rabbits and baskets for fish, and cutting up what was taken.
 const L=preload("res://world/land.gd")
+const Flyover=preload("res://world/flyover.gd")
 const Items=preload("res://life/items.gd")
 const Beasts=preload("res://life/beasts.gd")
 const Batch=preload("res://world/batch.gd")
@@ -224,9 +225,9 @@ func loose():
 	var aim=way.rotated(life.dice.randfn(0.,spread))
 	var v=a.speed*lerpf(.45,1.,power)
 	var mark=life.wild.quarry(p,way,a.far+10.)
-	var from=L.xyz(p+aim*.5,1.38 if arm=="bow" else 1.6)
+	var from=L.xyz(p+aim*.5,game.walker.lift+(1.38 if arm=="bow" else 1.6))
 	var to=from+Vector3(aim.x,0,aim.y)*a.far*.55
-	to.y=L.y(Vector2(to.x,to.z))+.4
+	to.y=Flyover.y(Vector2(to.x,to.z),game.walker.feet+Flyover.STEP_UP)+.4
 	var foe=life.fight.before(p,way,a.far+6.,.16)
 	if foe!=null and (mark==null or absf(way.angle_to(mark.p-p))>=.16 or foe.p.distance_to(p)<mark.p.distance_to(p)):
 		to=Vector3(foe.p.x,foe.y+(.25 if foe.mood=="down" or foe.low else 1.3)*foe.size,foe.p.y)
@@ -362,6 +363,7 @@ func in_way(p:Vector2,aim:Vector2,far:float)->Array:
 
 func fly(f:Dictionary,dt:float):
 	f.age+=dt
+	var deck=Flyover.covered(Vector2(f.p.x,f.p.z),0.)
 	var n=ceili(f.v.length()*dt/.6)
 	for i in n:
 		var from=f.p
@@ -370,7 +372,7 @@ func fly(f:Dictionary,dt:float):
 		var foe=life.fight.met(from,to)
 		if f.id=="molotov":
 			var at=Vector2(to.x,to.z)
-			if not foe.is_empty() or to.y<=L.y(at)+.1 or f.age>4. or f.solids.any(func(o):return to.y<L.y(at)+2.4 and at.distance_squared_to(Vector2(o.x,o.y))<o.z*o.z):
+			if not foe.is_empty() or to.y<=Flyover.y(at,to.y+.4)+.1 or f.age>4. or f.solids.any(func(o):return to.y<Flyover.y(at,to.y)+2.4 and not Flyover.misses(o,game.scene.levels,to.y,0.,deck) and at.distance_squared_to(Vector2(o.x,o.y))<o.z*o.z):
 				flying.erase(f)
 				life.blaze.splash(at)
 				return
@@ -394,9 +396,9 @@ func fly(f:Dictionary,dt:float):
 			else:game.fx.play_sound("snap",.3)
 			return
 		var p=Vector2(to.x,to.z)
-		var ground=L.y(p)
+		var ground=Flyover.y(p,to.y+.4)
 		for o in f.solids:
-			if to.y<ground+2.4 and p.distance_squared_to(Vector2(o.x,o.y))<o.z*o.z:
+			if to.y<ground+2.4 and not Flyover.misses(o,game.scene.levels,to.y,0.,deck) and p.distance_squared_to(Vector2(o.x,o.y))<o.z*o.z:
 				flying.erase(f)
 				game.fx.play_sound("chop0",.4,1.5)
 				if life.dice.randf()<.6 or f.id=="spear":land(f,Vector2(from.x,from.z))
@@ -415,7 +417,7 @@ func land(f:Dictionary,p:Vector2):
 	if f.item.has("left"):
 		f.item.left-=2
 		if f.item.left<=0:return
-	stuck.append({"p":p.snappedf(.01),"y":{"arrow":.22,"stone":.05}.get(f.id,.55),"yaw":snappedf(-Vector2.UP.angle_to(Vector2(f.v.x,f.v.z)),.01),"id":f.id,"item":f.item})
+	stuck.append({"p":p.snappedf(.01),"y":snappedf({"arrow":.22,"stone":.05}.get(f.id,.55)+Flyover.y(p,f.p.y+.4)-L.y(p),.01),"yaw":snappedf(-Vector2.UP.angle_to(Vector2(f.v.x,f.v.z)),.01),"id":f.id,"item":f.item})
 
 # --- Traps ------------------------------------------------------------------------------
 

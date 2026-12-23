@@ -3,6 +3,7 @@ extends Node3D
 # their tracks lie where they really went. Close by they come alive: graze, look up, smell
 # the wind, run, bleed; boars charge and hungry wolves follow at night.
 const L=preload("res://world/land.gd")
+const Flyover=preload("res://world/flyover.gd")
 const Ties=preload("res://life/ties.gd")
 const Beasts=preload("res://life/beasts.gd")
 const Batch=preload("res://world/batch.gd")
@@ -715,12 +716,13 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 			var r=w.body.y*a.size+.05
 			var grid=ties.mapped(a)
 			if grid:next=ties.slide(a,next,r)
+			var deck=Flyover.top(next,a.y+Flyover.STEP_UP)>-INF
 			for o in (h.solids if not grid else []):
 				var q=Vector2(o.x,o.y)
 				var off=next-q
 				var reach=o.z+r
-				if off.length_squared()<reach*reach:next=q+(off.normalized() if off.length()>.001 else way.orthogonal())*reach
-			if a.kind!=Beasts.DUCK and a.think<dt:
+				if off.length_squared()<reach*reach and not Flyover.misses(o,game.scene.levels,a.y,1.5,deck):next=q+(off.normalized() if off.length()>.001 else way.orthogonal())*reach
+			if a.kind!=Beasts.DUCK and a.think<dt and not deck:
 				# Water ahead: it bends away along the shore in time.
 				var far=next+way*maxf(1.,a.speed*.8)
 				if L.drive_dist(far)<.6:
@@ -743,7 +745,7 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 		a.phase=fposmod(a.phase+cover/long,1.)
 		a.gait=Beasts.gait(a.kind,a.speed)
 	if a.get("floor",-1)<0 and a.p.distance_squared_to(a.y_at)>.6:
-		var up=game.scene.raised(a.p)
+		var up=game.scene.raised(a.p,a.y-(a.air if Beasts.flies(a.kind) else 0.))
 		a.y=L.y(a.p)+up if up>.05 else L.y(a.p)-(0. if Beasts.flies(a.kind) and a.air>.05 else game.walker.in_snow*.6*a.size)
 		a.y_at=a.p
 
@@ -907,7 +909,7 @@ func run_over():
 	for h in herds.values():
 		for a in h.list.duplicate():
 			var to=a.p-sim.p
-			if a.air>1.2 or absf(to.dot(way.orthogonal()))>sim.body.x+.05+Beasts.WHAT[a.kind].body.y or absf(to.dot(way))>sim.body.y+.1:continue
+			if a.air>1.2 or absf(a.y-sim.stand())>2.6 and Flyover.covered(a.p,0.) or absf(to.dot(way.orthogonal()))>sim.body.x+.05+Beasts.WHAT[a.kind].body.y or absf(to.dot(way))>sim.body.y+.1:continue
 			var kg=Beasts.WHAT[a.kind].kg*a.size
 			game.fx.play_sound("dent" if kg>20. else "thud",.6)
 			fell(h,a)

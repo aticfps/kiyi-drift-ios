@@ -5,6 +5,7 @@ extends RefCounted
 # so a house or a trunk throws a shadow without another shadow pass; low ones let the light
 # pass over them. Who walks throws a true outline: drive/casts.gd.
 const L=preload("res://world/land.gd")
+const Flyover=preload("res://world/flyover.gd")
 const BINS:=96
 # Each lamp looks slightly to its own side, so two pools show near the car.
 const SPLAY:=.075
@@ -144,7 +145,7 @@ func tick(dt:float,game):
 	# The walker, or the cabin's own faint light: just enough to find yourself.
 	var self_at=game.walker.hero.p if on_foot else sim.p
 	var up=game.walker.lift if on_foot else 0.
-	set_glow(3,L.xyz(self_at,1.1+up),0. if game.life.hidden() else .62 if on_foot else .12,Vector3(.8,.87,1.),2.9 if on_foot else 3.6)
+	set_glow(3,(L.xyz(self_at,1.1+up) if on_foot else Vector3(sim.p.x,sim.stand()+1.1,sim.p.y)),0. if game.life.hidden() else .62 if on_foot else .12,Vector3(.8,.87,1.),2.9 if on_foot else 3.6)
 	var facing=game.walker.hero.aim if on_foot else Vector2.UP
 	var hand=self_at+facing*.42
 	aim_beam(2,hand,L.y(self_at)+1.15+up,facing,TORCH,1.5 if on_foot and torch and game.has_lamp() and not game.life.hidden() else 0.,0.,HELD)

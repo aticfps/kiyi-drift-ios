@@ -4,6 +4,7 @@ extends Node3D
 # an engine, a shot, a light at night. The living are followed, doors and walls beaten
 # down. Who is killed stays dead; the empty place fills up again slowly.
 const L=preload("res://world/land.gd")
+const Flyover=preload("res://world/flyover.gd")
 const Husk=preload("res://life/husk.gd")
 const Field=preload("res://life/field.gd")
 const Plans=preload("res://world/plans.gd")
@@ -137,7 +138,7 @@ func _exit_tree():finish_tasks()
 
 func pack()->Dictionary:
 	var up=[]
-	for z in list:up.append([z.p.snappedf(.01),snappedf(z.yaw,.01),z.look,z.who,z.kind,snappedf(z.hp,.01),snappedf(z.gore,.01),z.home,z.floor,z.low])
+	for z in list:up.append([z.p.snappedf(.01),snappedf(z.yaw,.01),z.look,z.who,z.kind,snappedf(z.hp,.01),snappedf(z.gore,.01),z.home,z.floor,z.low,snappedf(z.y,.01)])
 	return {"up":up,"bodies":bodies,"shift":shift,"coming":coming,"housed":housed,"siege":siege_day}
 
 func unpack(from:Dictionary):
@@ -157,6 +158,7 @@ func unpack(from:Dictionary):
 		z.home=q[7]
 		z.floor=q[8]
 		z.low=q[9]
+		if q.size()>10:z.y=q[10]
 
 func lit()->Array:
 	return [mat]
@@ -412,8 +414,11 @@ func blocked(z:Dictionary,p:Vector2)->bool:
 	var house=life.house
 	if z.floor>=0:return house.hits_on(z.floor,p,.2)
 	if house.ready_ and house.hits_on(0,p,.22):return true
+	var feet:float=z.y if z.has("y") else L.y(p)
+	var deck=Flyover.top(p,feet+Flyover.STEP_UP)>-INF
 	for o in stops.get(Vector2i((p*.5).floor()),[]):
-		if p.distance_squared_to(Vector2(o.x,o.y))<(o.z+.24)*(o.z+.24):return true
+		if p.distance_squared_to(Vector2(o.x,o.y))<(o.z+.24)*(o.z+.24) and not Flyover.misses(o,game.scene.levels,feet,1.7,deck):return true
+	if deck:return false
 	var out=L.drive_dist(p)
 	# After somebody they walk on along the bottom; the others keep to the shallows.
 	return out<-7. and (z.get("heat",0.)<=0. and out<L.drive_dist(z.p) or out<-DEEP)
@@ -478,10 +483,11 @@ func outside():
 	var f=Field.new((p-Vector2(AROUND,AROUND)).floor(),n,n,1.)
 	var far=Rect2(f.from-Vector2(3,3),Vector2(n+6,n+6))
 	var seen={}
+	var deck=Flyover.top(p,game.walker.feet+Flyover.STEP_UP)>-INF
 	for c in stops:
 		if not far.has_point(Vector2(c)*2.):continue
 		for o in stops[c]:
-			if seen.has(o) or o.z<=.21:continue
+			if seen.has(o) or o.z<=.21 or Flyover.misses(o,game.scene.levels,game.walker.feet,1.7,deck):continue
 			seen[o]=true
 			f.disc(Vector2(o.x,o.y),o.z+.3)
 	var house=life.house
@@ -941,7 +947,7 @@ func feed(z:Dictionary,dt:float)->bool:
 
 # How deep in water it stands; on ice not at all.
 func wet(z:Dictionary)->float:
-	if z.floor>=0:return 0.
+	if z.floor>=0 or Flyover.top(z.p,z.y+Flyover.STEP_UP)>-INF:return 0.
 	var deep=life.depth_at(z.p)
 	return 0. if deep>0. and life.frozen(z.p) else deep
 
@@ -962,7 +968,7 @@ func level(z:Dictionary)->bool:
 	# On top of a wall he is out of its reach.
 	if not game.walker.over.is_empty() and game.walker.lift>1.:return false
 	# Below a swimmer it reaches him as long as it stands no deeper than its arms are long.
-	if life.swimming and wet(z)>2.15:return false
+	if life.swimming and wet(z)>2.15 or apart(z,game.walker.feet):return false
 	return z.floor==(life.house.floor_ if life.house.inside else -1)
 
 # Moves as far as it can, along a wall if need be. Returns how far.
@@ -990,7 +996,7 @@ func settle_floor(z:Dictionary):
 	if z.floor>=0:
 		if house.ready_:z.y=house.s.y+Plans.level(house.s,z.floor)
 	elif z.p.distance_squared_to(z.y_at)>.05:
-		var up=game.scene.raised(z.p)
+		var up=game.scene.raised(z.p,z.y)
 		z.y=L.y(z.p)+(up if up>.05 else -game.walker.in_snow)
 		var deep=wet(z)
 		if deep>0.:z.y-=minf(2.4,deep)
@@ -1167,13 +1173,14 @@ func climbs(z:Dictionary,to:Vector2)->bool:
 	if z.low or wet(z)>.4 or z.p.distance_squared_to(stops_at)>1600.:return false
 	var dir=(to-z.p).normalized()
 	var discs=[]
+	var deck=Flyover.top(z.p,z.y+Flyover.STEP_UP)>-INF
 	var c=Vector2i((z.p*.5).floor())
 	for x in range(-2,3):
 		for y in range(-2,3):
 			for o in stops.get(c+Vector2i(x,y),[]):
-				if not discs.has(o):discs.append(o)
+				if not discs.has(o) and not Flyover.misses(o,game.scene.levels,z.y,1.7,deck):discs.append(o)
 	var tops=game.scene.tops
-	var o=Scramble.ahead(z.p,dir,L.y(z.p),discs,func(d)->float:return tops.get(d,-1.),game.scene.breakage.sort_of,func(q):return blocked(z,q))
+	var o=Scramble.ahead(z.p,dir,Flyover.y(z.p,z.y+Flyover.STEP_UP),discs,func(d)->float:return tops.get(d,-1.),game.scene.breakage.sort_of,func(q):return blocked(z,q))
 	if not o.has("kind") or o.h>OVER[z.kind][0]:return false
 	o.secs=OVER[z.kind][1]*lerpf(.7,1.,clampf(o.h,0.,1.))/quick(z)
 	z.over=o
@@ -1339,13 +1346,17 @@ func fell(z:Dictionary,way:Vector2):
 	if z.floor>=0 and housed.has(z.home):housed[z.home][z.floor]=maxi(0,housed[z.home].get(z.floor,1)-1)
 	life.wild.spill(z.p,1.5)
 
+# On a deck above or below somebody whose feet are at this height.
+func apart(z:Dictionary,feet:float)->bool:
+	return z.floor<0 and absf(z.y-feet)>1.8 and Flyover.covered(z.p,0.)
+
 # The nearest one a blow would reach, seen from p along aim. gap: how far off the line.
 func before(p:Vector2,aim:Vector2,reach:float,gap:=1.1):
 	var best=null
 	var least=1e9
 	var floor_=life.house.floor_ if life.house.inside else -1
 	for z in list:
-		if z.floor!=floor_:continue
+		if z.floor!=floor_ or apart(z,game.walker.feet):continue
 		var to=z.p-p
 		var d=to.length()
 		if d>reach:continue
@@ -1382,7 +1393,7 @@ func run_over():
 	if v<2.:return
 	var way=Vector2.UP.rotated(sim.yaw)
 	for z in list.duplicate():
-		if z.floor>=0 or z.mood=="down" and z.stay<1.8 and v<4.:continue
+		if z.floor>=0 or z.mood=="down" and z.stay<1.8 and v<4. or apart(z,sim.stand()):continue
 		var to=z.p-sim.p
 		if absf(to.dot(way.orthogonal()))>sim.body.x+.12 or absf(to.dot(way))>sim.body.y+.05:continue
 		var away=(sim.v.normalized()+to.normalized()*.4).normalized()

@@ -3,6 +3,7 @@ extends RefCounted
 # (world/chunk.gd) and turned into nodes here, a few per frame. Far chunks are freed.
 # obstacles is shared with the car (sim.surfaces) and the walker; it is edited in place.
 const L=preload("res://world/land.gd")
+const Flyover=preload("res://world/flyover.gd")
 const Batch=preload("res://world/batch.gd")
 const Chunk=preload("res://world/chunk.gd")
 const Landmark=preload("res://world/landmark.gd")
@@ -34,6 +35,8 @@ const NEAR:=125.
 # Solids of broken poles and log piles, until they are repaired.
 # Height of the solids a lamp shines over.
 var tops={}
+# Solid -> [from, to] height, where it does not stand on the ground (world/decks.gd).
+var levels={}
 var broken={}
 var chunks={}
 var pending={}
@@ -89,7 +92,7 @@ func update(p:Vector2,now:=0.):
 	if now>0. or scanned.distance_squared_to(p)>9.:
 		scanned=p
 		# Several at once: every core takes one.
-		if now>0.:prefetch(p,now-.01)
+		if now>0.:prefetch(p,minf(now-.01,LOAD))
 		for k in wanted(p,LOAD):
 			if chunks.has(k):
 				if distance_to(k,p)<now:complete(k)
@@ -112,7 +115,12 @@ func look_ahead(p:Vector2):
 	if scouted.distance_squared_to(p)<40000.:return
 	scouted=p
 	var due=Landmark.due(p)
-	if not due.is_empty():scout=WorkerThreadPool.add_task(func():for m in due:if not halt:Landmark.of_city(m),false,"scout")
+	# Finding motorways with their junctions, railways and ways over the mountains takes a
+	# second or two in a new stretch of country: done long before he gets there.
+	scout=WorkerThreadPool.add_task(func():
+		for m in due:if not halt:Landmark.of_city(m)
+		for k in 8:if not halt:L.y(p+Vector2.from_angle(k*TAU/8.)*AHEAD),false,"scout")
+const AHEAD:=950.
 
 # Chunks just out of range leave one per call; after a jump everything far goes at once.
 func unload_behind(p:Vector2,all:bool):
@@ -317,6 +325,7 @@ func advance(job:Array)->bool:
 	if step<first+data.props.size()+data.fallen.size():return false
 	entry.solids.append_array(data.solids)
 	tops.merge(data.tops)
+	levels.merge(data.levels)
 	for item in entry.items:entry.solids.append_array(item.solids)
 	for s in entry.solids:obstacles.append(s)
 	for i in data.wrecked:breakage.fall(data.key,entry,i,true)
@@ -344,6 +353,7 @@ func unload_all(keys:Array):
 			gone[s]=true
 			broken.erase(s)
 			tops.erase(s)
+			levels.erase(s)
 		if distance_to(k,center)<NEAR:version+=1
 	jobs=jobs.filter(func(j):return chunks.has(j[0].key))
 	for item in items:
@@ -358,8 +368,12 @@ func ready_at(p:Vector2,reach:float)->bool:
 	return wanted(p,reach).all(func(k):return chunks.has(k))
 
 # How far above the bare ground one stands: on the steps before a door.
-func raised(p:Vector2)->float:
-	return stoops.raised(p)
+# Whose feet are at a height, in metres over the sea: on the deck of a road above the ground.
+func raised(p:Vector2,feet:=-INF)->float:
+	var up=stoops.raised(p)
+	if feet==-INF:return up
+	var deck=Flyover.top(p,feet+Flyover.STEP_UP)
+	return up if deck==-INF else maxf(up,deck-L.y(p))
 
 # Standing solids of every chunk within reach. Some reach past their chunk's edge.
 func solids_near(p:Vector2,reach:float)->Array:

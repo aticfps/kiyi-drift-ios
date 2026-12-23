@@ -5,6 +5,7 @@ extends Node3D
 # those near, and does the work on them. The nearest one is game.car, so lamps, sounds and
 # dents are the driving game's own; others close by are copies of its meshes.
 const L=preload("res://world/land.gd")
+const Flyover=preload("res://world/flyover.gd")
 const Items=preload("res://life/items.gd")
 const Loot=preload("res://life/loot.gd")
 const Mechanic=preload("res://drive/mechanic.gd")
@@ -170,6 +171,10 @@ func discs(p:Vector2,but=null)->Array:
 		for t in [-far,-far*.5,0.,far*.5,far]:
 			out.append(Vector3((c.p+way*t).x,(c.p+way*t).y,Makes.of(c).half.x-.06))
 			tops[out.back()]=Makes.of(c).high[0 if t==far else 1]
+			if c.has("high"):
+				# On a deck: over the ground far below it, and in nobody's way there.
+				game.scene.levels[out.back()]=Vector2(c.high-.3,c.high+tops[out.back()])
+				tops[out.back()]+=c.high-L.y(c.p+way*t)
 	return out
 
 # --- Showing them -----------------------------------------------------------------------
@@ -191,6 +196,7 @@ func dress(node,c:Dictionary):
 func stand(node,c:Dictionary):
 	dress(node,c)
 	node.show()
+	node.high=c.get("high",-INF)
 	if c.get("roll",0.)!=0.:node.lay(c.p,c.yaw,c.roll)
 	else:node.pose(c.p,c.yaw,0.,0.,0.,0.,.01,true)
 	node.reset_physics_interpolation()
@@ -200,8 +206,8 @@ func stand(node,c:Dictionary):
 func load_sim(c:Dictionary):
 	var sim=game.sim
 	sim.make(c.get("kind","coupe"))
-	sim.reset(c.p,c.yaw)
-	if c.get("roll",0.)!=0.:sim.springs.spill.lay(c.p,c.yaw,c.roll)
+	sim.reset(c.p,c.yaw,c.get("high",-INF))
+	if c.get("roll",0.)!=0.:sim.springs.spill.lay(c.p,c.yaw,c.roll,c.get("high",-INF)+Flyover.STEP_UP)
 	sim.damage=c.damage
 	sim.engine=c.engine
 	sim.lamps=c.lamps
@@ -222,6 +228,8 @@ func store():
 	if sim.sunk>0.:return
 	c.p=sim.p.snappedf(.01)
 	c.yaw=snappedf(sim.yaw,.001)
+	if sim.on_deck:c.high=snappedf(sim.stand(),.01)
+	else:c.erase("high")
 	if sim.springs.spill.lies:c.roll=snappedf(sim.springs.spill.roll,.001)
 	else:c.erase("roll")
 	c.damage=sim.damage
@@ -241,7 +249,7 @@ const Coat=preload("res://drive/coat.gd")
 func snow_on(c:Dictionary)->Coat:
 	var coat=Coat.new()
 	var ground=game.climate.snow_over(L.cold(c.p))
-	var under=life.builds.cover_at(c.p)>.5
+	var under=life.cover(c.p,c.get("high",-INF))>.5
 	var kept=c.get("snow",[])
 	if kept.size()<7:
 		if not under:coat.lay(ground*.9)
@@ -273,7 +281,7 @@ func show_near(p:Vector2):
 			load_sim(shown)
 			stand(game.car,shown)
 			game.coat.unpack(snow_on(shown).pack())
-	roofed=shown!=null and driving==null and life.builds.cover_at(shown.p)>.5
+	roofed=shown!=null and driving==null and life.cover(shown.p,shown.get("high",-INF))>.5
 	stand_by(near)
 
 # The others close by, as copies. The one on the rope always has its own.

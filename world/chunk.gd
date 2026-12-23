@@ -17,6 +17,7 @@ const Lots=preload("res://world/lots.gd")
 const Civic=preload("res://world/civic.gd")
 const Relics=preload("res://world/relics.gd")
 const Wayside=preload("res://world/wayside.gd")
+const Passes=preload("res://world/passes.gd")
 const Trackside=preload("res://world/trackside.gd")
 const Yard=preload("res://world/yard.gd")
 const Landmark=preload("res://world/landmark.gd")
@@ -32,6 +33,8 @@ const City=preload("res://world/city.gd")
 const Building=preload("res://world/building.gd")
 const Breakage=preload("res://world/breakage.gd")
 const Meadow=preload("res://world/meadow.gd")
+const Decks=preload("res://world/decks.gd")
+const Flyover=preload("res://world/flyover.gd")
 const SIZE:=64.
 # Cells of 4 m where nothing wild may stand: what a survivor built there is older than the
 # plants (life/life.gd). Set while no chunk is being made.
@@ -51,6 +54,9 @@ var flat=Batch.new()
 var solids=[]
 # How tall the low ones among them are: lamps shine over those (drive/lights.gd).
 var tops={}
+# Those that belong to a road above the ground, or to what carries it: from which height to
+# which they stand in the way (world/decks.gd).
+var levels={}
 var props=[]
 var forecourts=[]
 var crops=[]
@@ -102,7 +108,9 @@ func build(k:Vector2i)->Dictionary:
 	Roads.town_signs(self)
 	Relics.along(self)
 	Wayside.along(self)
+	Passes.along(self)
 	Trackside.along(self)
+	Decks.along(self)
 	roadside()
 	Roads.bridges(self)
 	Roads.markings(self)
@@ -124,7 +132,7 @@ func build(k:Vector2i)->Dictionary:
 		for o in spec.get("low",[]):tops[o[0]]=o[1]
 		if spec.kind=="house" and spec.plan!="stop" and not spec.has("build"):places.append([spec.get("label","") if spec.get("label","")!="" else spec.plan,spec.p,spec.solids])
 	var finds=Forage.list(self)
-	return {"key":key,"print":print_of(finds),"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees,"places":places,"rocks":rocks,"tops":tops,"finds":finds,"stems":stems,"meadow":meadow,"swards":Meadow.split(meadow,origin,SIZE),"parts":shadow.parts.map(func(o):return Breakage.pack(shadow,o))}
+	return {"key":key,"print":print_of(finds),"ground":ground,"shadow":shadow,"flat":flat,"solids":solids,"props":props,"trees":trees,"places":places,"rocks":rocks,"tops":tops,"levels":levels,"finds":finds,"stems":stems,"meadow":meadow,"swards":Meadow.split(meadow,origin,SIZE),"parts":shadow.parts.map(func(o):return Breakage.pack(shadow,o))}
 
 # What a newer version of the generator put where he has built goes again.
 func make_way():
@@ -511,7 +519,7 @@ func place_by_road(p:Vector2,side:Vector2,yaw:float,kind:int,spacing:float,n:int
 			if kind==L.DIRT or in_town:return
 			for f in [-1.,1.]:
 				var q=p+side*f*5.6
-				if inside(q) and clear(q,5.2):props.append(Props.post(q,near(q)[2]))
+				if inside(q) and clear(q,5.2) and not Flyover.on_ramp(q,L.y(q),.6):props.append(Props.post(q,near(q)[2]))
 		42.:
 			if kind!=L.GRAVEL or in_town:return
 			var q=p+side*7.5
@@ -615,6 +623,8 @@ static func curve()->Array:
 
 func scatter():
 	var cell=SIZE/CELLS
+	# Nobody wakes up in a tree.
+	var beds=L.camps.filter(func(c):return Rect2(origin,Vector2.ONE*SIZE).grow(4.).has_point(c))
 	for at in winding:
 		var i=at.x
 		var j=at.y
@@ -650,6 +660,12 @@ func scatter():
 			elif roll<.5:tuft(p,rng.randf_range(.45,1.1),chill,s[6])
 			continue
 		var steep=Vector2(near(p+Vector2(2,0))[0]-near(p-Vector2(2,0))[0],near(p+Vector2(0,2))[0]-near(p-Vector2(0,2))[0]).length()/4.
+		if Flyover.covered(p,4.):
+			if rng.randf()<.4 and water>2.5 and road>5.5:tuft(p,rng.randf_range(.3,.8),chill)
+			continue
+		if beds.any(func(c):return c.distance_to(p)<3.6):
+			tuft(p,rng.randf_range(.3,.8),chill)
+			continue
 		wild(p,s,road,water,steep,town)
 
 func wild(p:Vector2,s:PackedFloat32Array,road:float,water:float,steep:float,town:Dictionary):

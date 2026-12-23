@@ -9,6 +9,7 @@ const Roads=preload("res://world/roads.gd")
 const Station=preload("res://world/station.gd")
 const Building=preload("res://world/building.gd")
 const Props=preload("res://world/props.gd")
+const Flyover=preload("res://world/flyover.gd")
 const ASPHALT_EDGE:=9.2
 const RIGHT:=6.1
 const LEFT:=2.9
@@ -70,7 +71,7 @@ static func find_exits(w:Dictionary,k:int)->Array:
 	var hi=Vector2i((box.end/L.CELL).floor())
 	for x in range(lo.x,hi.x+1):
 		for y in range(lo.y,hi.y+1):
-			for e in L.trunks_of(x,y):
+			for e in L.trunks_in(x,y,box.grow(60.)):
 				var run=0.
 				for m in e.pts.size()-1:
 					var p:Vector2=e.pts[m]
@@ -107,7 +108,7 @@ static func tolls(w:Dictionary)->Array:
 		return out)
 
 static func plaza_fits(w:Dictionary,arc:float)->bool:
-	if not exits(w,arc-75.,arc+75.).is_empty():return false
+	if not exits(w,arc-75.,arc+75.).is_empty() or Flyover.busy(w,arc,60.):return false
 	var c=spot(w,arc)
 	for x in [-24.,-12.,0.,12.,24.]:
 		var at=spot(w,arc+x)
@@ -134,7 +135,7 @@ static func service(w:Dictionary,leg:int)->Array:
 
 const LOTS:=[[-9.,-13.,15.,11.],[8.5,-13.,13.,10.],[24.,-12.5,12.8,9.]]
 static func rest_fits(w:Dictionary,arc:float,c:Vector2,yaw:float)->bool:
-	if not exits(w,arc-70.,arc+70.).is_empty():return false
+	if not exits(w,arc-70.,arc+70.).is_empty() or Flyover.busy(w,arc,70.):return false
 	var h=L.y(c)
 	for x in [-33.,-22.,-11.,0.,11.,22.,33.]:
 		for z in [-19.,-10.,-3.,4.,12.,21.]:
@@ -168,11 +169,11 @@ static func along(chunk):
 		var w=L.road_of(id)
 		var lo:float=all[id].x
 		var hi:float=all[id].y
-		var gaps=exits(w,lo-40.,hi+40.)
+		var gaps=exits(w,lo-40.,hi+40.).filter(func(x):return not Flyover.parted(w,x[0]))
 		# Railways cross it too.
 		for r in L.tracks().near(Rect2(chunk.origin,Vector2.ONE*chunk.SIZE).grow(60.)):
 			for m in r.meets:
-				if m[0]==id and m[1]>lo-40. and m[1]<hi+40.:gaps.append([m[1],7.+5./maxf(.35,m[3]),[]])
+				if m[0]==id and m[1]>lo-40. and m[1]<hi+40. and not Flyover.parted(w,m[1]):gaps.append([m[1],7.+5./maxf(.35,m[3]),[]])
 		var area=Rect2(chunk.origin,Vector2.ONE*chunk.SIZE)
 		# Large things first: the rest keeps clear of them.
 		for t in tolls(w):
@@ -219,7 +220,7 @@ static func rails(chunk,w:Dictionary,lo:float,hi:float,gaps:Array):
 		t+=4.
 		if not chunk.inside(from[0]) or t>w.length-30. or n<8:continue
 		var to=spot(w,minf(t,w.length))
-		if within(gaps,t-2.,2.) or at_toll(w,t-2.,24.) or L.on_bridge(from[0]) or L.on_bridge(to[0]):continue
+		if Flyover.lifted(w,t-2.,2.) or within(gaps,t-2.,2.) or at_toll(w,t-2.,24.) or L.on_bridge(from[0]) or L.on_bridge(to[0]):continue
 		b.chill=chunk.near(from[0])[2]
 		# Along the middle, but for the places where someone took it or drove through.
 		var gone=L.hash2(floori(n/6.),w.id.x*31+w.id.y*7+w.id.z,941)<.16
@@ -228,7 +229,7 @@ static func rails(chunk,w:Dictionary,lo:float,hi:float,gaps:Array):
 		for s in [-1.,1.]:
 			var q=from[0]+right(from[1])*s*10.1
 			var drop=L.y(from[0])-L.y(from[0]+right(from[1])*s*20.)
-			if drop<2.2 or L.hash2(n/5,int(s)+w.id.x,942)<.12 or chunk.on_forecourt(q):continue
+			if drop<2.2 or L.hash2(n/5,int(s)+w.id.x,942)<.12 or chunk.on_forecourt(q) or Flyover.on_ramp(q,L.y(q),2.):continue
 			piece(b,from,to,s*10.1,n,false)
 	# Posts with a reflector, every fifty metres.
 	t=ceilf(lo/50.)*50.
@@ -236,10 +237,10 @@ static func rails(chunk,w:Dictionary,lo:float,hi:float,gaps:Array):
 		var n=roundi(t/50.)
 		var at=spot(w,t)
 		t+=50.
-		if within(gaps,t-50.,3.) or L.on_bridge(at[0]):continue
+		if within(gaps,t-50.,3.) or L.on_bridge(at[0]) or Flyover.lifted(w,t-50.,3.):continue
 		for s in [-1.,1.]:
 			var q=at[0]+right(at[1])*s*9.7
-			if not chunk.inside(q) or chunk.on_forecourt(q) or L.hash2(n,int(s)+w.id.y,943)<.3:continue
+			if not chunk.inside(q) or chunk.on_forecourt(q) or L.hash2(n,int(s)+w.id.y,943)<.3 or Flyover.on_ramp(q,L.y(q),1.2):continue
 			chunk.props.append(Props.post(q,chunk.near(q)[2]))
 	b.tag=old
 
@@ -271,7 +272,7 @@ static func paint(chunk,w:Dictionary,lo:float,hi:float,gaps:Array):
 		var n=roundi(t/12.)
 		var at=spot(w,t+6.)
 		t+=12.
-		if t>w.length or not chunk.inside(at[0]) or L.on_bridge(at[0]):continue
+		if t>w.length or not chunk.inside(at[0]) or L.on_bridge(at[0]) or Flyover.lifted(w,t-6.,6.):continue
 		b.chill=chunk.near(at[0])[2]
 		var worn=L.forsaken(at[0])
 		var side=right(at[1])
@@ -291,8 +292,29 @@ static func signs(chunk,w:Dictionary,lo:float,hi:float):
 	# Before every exit, for those who come from either side.
 	for x in exits(w,lo-330.,hi+330.):
 		if x[2].is_empty():continue
+		var way=230.
+		if Flyover.parted(w,x[0]):
+			var j=Flyover.built_at(w,x[0])
+			# What only passes over or under leads nowhere from here.
+			if j.is_empty() or j.ribbons.size()<2:continue
+			way=j.reach+64.
 		for s in [1.,-1.]:
-			exit_board(chunk,w,x[0]-s*230.,s,x[2])
+			exit_board(chunk,w,x[0]-s*way,s,x[2])
+	for j in Flyover.large(w,lo-420.,hi+420.):
+		var goals=[]
+		for f in j.ribbons:
+			if f.name!="feeder":continue
+			var e=L.road_of(f.joins[0])
+			var side=1. if (f.pts[-1]-j.p).dot(right(spot(w,j.arc)[1]))>0. else -1.
+			var best=[]
+			for q in 2:
+				var n=L.node(e.id.x,e.id.y) if q==0 else L.node(e.id.x+(e.id.z&1),e.id.y+(e.id.z>>1))
+				if n.is_empty() or n.size<1:continue
+				var far=n.p.distance_to(f.pts[-1])*1.08+f.arcs[-1]
+				if best.is_empty() or far<best[1]:best=[L.upper(n.name),far,side]
+			if not best.is_empty():goals.append(best)
+		if goals.is_empty():continue
+		for s in [1.,-1.]:exit_board(chunk,w,j.arc-s*(j.reach+64.),s,goals)
 	for leg in range(floori((lo-2300.)/LEG),floori((hi+700.)/LEG)+1):
 		if leg<0 or lo>leg*LEG+3400.:continue
 		var r=service(w,leg)
@@ -304,7 +326,7 @@ static func signs(chunk,w:Dictionary,lo:float,hi:float):
 	var g=ceilf((lo-1050.)/2600.)*2600.+1050.
 	while g<hi:
 		var at=spot(w,g)
-		if g>900. and g<w.length-900. and chunk.inside(at[0]) and exits(w,g-30.,g+30.).is_empty() and not L.on_bridge(at[0]) and not chunk.on_forecourt(at[0]):gantry(chunk,w,g,at)
+		if g>900. and g<w.length-900. and chunk.inside(at[0]) and exits(w,g-30.,g+30.).is_empty() and not Flyover.busy(w,g,24.) and not L.on_bridge(at[0]) and not chunk.on_forecourt(at[0]):gantry(chunk,w,g,at)
 		g+=2600.
 
 const LIMIT_BLUE_:=Color("1f4f8f")
@@ -325,7 +347,7 @@ static func board(chunk,w:Dictionary,arc:float,s:float,lines:Array,col:Color):
 	if arc<40. or arc>w.length-40.:return
 	var at=spot(w,arc)
 	var q=at[0]+right(at[1])*s*13.2
-	if not Rect2(chunk.origin,Vector2.ONE*chunk.SIZE).grow(8.).has_point(q) or L.dist(q)<3. or absf(L.road_at(q)[0])<5.4:return
+	if not Rect2(chunk.origin,Vector2.ONE*chunk.SIZE).grow(8.).has_point(q) or L.dist(q)<3. or absf(L.road_at(q)[0])<5.4 or Flyover.lifted(w,arc,12.) or Flyover.on_ramp(q,L.y(q),2.6):return
 	if chunk.on_forecourt(q):return
 	chunk.forecourts.append(Vector3(q.x,q.y,3.4))
 	chunk.views.append([q,3.6])
@@ -561,7 +583,7 @@ static func wrecks(chunk,w:Dictionary,lo:float,hi:float,gaps:Array):
 			var shut=RIGHT if L.hash2(floori(n/float(BLOCK)),int(s)+w.id.x,954)<.68 else LEFT
 			var lane=shut if rng.randf()<.62 and n%BLOCK!=0 else VERGE
 			var p=at[0]+right(at[1])*s*lane
-			if not chunk.inside(p) or within(gaps,arc,5.) or at_toll(w,arc,19.) or L.on_bridge(p) or L.on_bridge(at[0]) or chunk.on_forecourt(p):continue
+			if not chunk.inside(p) or within(gaps,arc,5.) or at_toll(w,arc,19.) or Flyover.lifted(w,arc,9.) or Flyover.on_ramp(p,L.y(p),1.) or L.on_bridge(p) or L.on_bridge(at[0]) or chunk.on_forecourt(p):continue
 			var yaw:float=at[1].angle()+(0. if s>0. else PI)
 			var wear=maxf(.62,Decay.condition_at(p))
 			chunk.forecourts.append(Vector3(p.x,p.y,3.))

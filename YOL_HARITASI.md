@@ -184,7 +184,7 @@ Sırayla ve teker teker yapılır; hepsi bitince Build 20. Araç fiziği ve FPS 
 Oyuncunun 14 maddelik "Kapsamlı Dünya Geliştirmeleri, Hayatta Kalma Mekanikleri ve Genel Sistem Denetimi" belgesi. Sıra: önce kayıtları koruyan temel, sonra dünyayı değiştirenler, en sonda denetim.
 
 - **58 — Dünya tohumu ve kayıt koruması (yapıldı, madde 7):** rastgele ya da elle girilen tohum, küçük harita, kopyalama, her kip için altı saklı dünya, üreteç sürümü değişince korunan üs ve kayıtlar.
-- **59 — Çok katlı kavşaklar, rampalar, spiral ve dağ yolları (madde 2).**
+- **59 — Çok katlı kavşaklar, rampalar, spiral ve dağ yolları (yapıldı, madde 2):** spiral, yonca, elmas ve sade üst geçitler, viyadükler, dağlarda kıvrılan yollar; arabalar, insanlar ve zombiler iki ayrı katta durabilir.
 - **60 — Gerçekçi sokaklar (madde 4).**
 - **61 — Askerî bölgeler, bunkerler, nadir ekipman (madde 8).**
 - **62 — Araç gereç çeşitliliği (madde 9).**

@@ -1,5 +1,6 @@
 extends Node3D
 const L=preload("res://world/land.gd")
+const Flyover=preload("res://world/flyover.gd")
 const MAX_PUFF=352
 const WIDTH=.235
 const MAX_ICE=160
@@ -134,7 +135,7 @@ func stamp(wheels:Array,angle:float,amount:float):
 				dir=line.normalized().orthogonal()
 				if dir.dot(strip.back()[i][2])<0:dir=-dir
 				dir=(dir+strip.back()[i][2]).normalized()
-		row.append([L.xyz(pt-dir*WIDTH,.043),L.xyz(pt+dir*WIDTH,.043),dir,meter,amount])
+		row.append([Flyover.xyz(pt-dir*WIDTH,.043),Flyover.xyz(pt+dir*WIDTH,.043),dir,meter,amount])
 	strip.append(row)
 	extend(row)
 	mark_count+=1
@@ -224,7 +225,7 @@ func settle(p:Vector2):
 	for i in 7:
 		var way=Vector2.from_angle(TAU*i/7.+rng.randf()*.6)
 		var at=p+way*rng.randf_range(.7,1.6)
-		born([L.xyz(at,.2),Vector3(way.x,.2,way.y)*rng.randf_range(.7,1.5),elapsed,rng.randf_range(.8,1.4),rng.randf_range(.5,.9),.45,rng.randf(),0.])
+		born([Flyover.xyz(at,.2),Vector3(way.x,.2,way.y)*rng.randf_range(.7,1.5),elapsed,rng.randf_range(.8,1.4),rng.randf_range(.5,.9),.45,rng.randf(),0.])
 
 # The tracks stay where they are when he leaves the car.
 func leave():
@@ -247,7 +248,7 @@ func breathe(dt:float,game,degrees:float):
 	# The living breathe; the dead do not.
 	if game.life.on:
 		for z in game.life.folk.list:
-			if z.p.distance_squared_to(walker.hero.p)<400. and z.mood!="dead":exhale(z.p,Vector2.UP.rotated(-z.yaw),1.6,cold*.6)
+			if z.p.distance_squared_to(walker.hero.p)<400. and z.mood!="dead":exhale(z.p,Vector2.UP.rotated(-z.yaw),1.6+maxf(0.,z.y-L.y(z.p)),cold*.6)
 
 func exhale(p:Vector2,aim:Vector2,high:float,power:float):
 	for k in 2:puff(L.xyz(p+aim*(.2+.08*k),high),Vector3(aim.x,-.1,aim.y)*(1.1+.5*k),1.2+.3*k,.11,.85*power)
@@ -263,14 +264,14 @@ func exhaust(dt:float,car,sim,gas:float,degrees:float):
 	var back=Vector2.DOWN.rotated(sim.yaw)
 	var at=sim.p+back*(sim.body.y+.05)+back.orthogonal()*-.55
 	var way=back*(1.2+1.8*gas)+sim.v*.35
-	puff(L.xyz(at,.32),Vector3(way.x,0.,way.y),lerpf(.6,1.5,cold),rng.randf_range(.13,.2)*(.7+.6*cold),lerpf(.16,.42,cold)*(1.-.5*smoothstep(4.,16.,sim.v.length())),VAPOUR if cold>.25 else SMOKE)
+	puff(Flyover.xyz(at,.32),Vector3(way.x,0.,way.y),lerpf(.6,1.5,cold),rng.randf_range(.13,.2)*(.7+.6*cold),lerpf(.16,.42,cold)*(1.-.5*smoothstep(4.,16.,sim.v.length())),VAPOUR if cold>.25 else SMOKE)
 
 func tick(dt:float,car,sim,gas:float):
 	elapsed+=dt
 	# A badly hit engine smokes from under the bonnet, more when it misfires.
 	if sim.engine>.4 and rng.randf()<dt*(6.+(10. if sim.misfire else 0.))*sim.engine:
 		var hood=sim.p+Vector2.UP.rotated(sim.yaw)*1.5
-		born([L.xyz(hood,1.),Vector3(sim.v.x,0.,sim.v.y)*.5,elapsed,rng.randf_range(1.3,2.1),rng.randf_range(.6,.95),.95*sim.engine,rng.randf(),SMOKE])
+		born([Flyover.xyz(hood,1.),Vector3(sim.v.x,0.,sim.v.y)*.5,elapsed,rng.randf_range(1.3,2.1),rng.randf_range(.6,.95),.95*sim.engine,rng.randf(),SMOKE])
 	var ground=L.ground_weights(sim.p)
 	earth=lerpf(earth,1.-ground[L.SAND],1.-exp(-dt*2.))
 	if absf(earth-sent_earth)>.004:
@@ -303,9 +304,9 @@ func tick(dt:float,car,sim,gas:float):
 			if i%2==0 or sim.frost>.6:continue
 			# Rubber smokes on dry asphalt when the wheels slide or spin.
 			var burn=clampf(sim.slip*1.1+sim.spin*.8-.35,0.,1.)*paving*(1.-minf(1.,sim.wet*2.))*(1.-smoothstep(.1,.5,damp))
-			if burn>.08:puff(L.xyz(pt+back*.2,.12),Vector3(back.x+out.x*.4,0.,back.y+out.y*.4)*1.3,rng.randf_range(.9,1.5),rng.randf_range(.3,.5)*(.6+burn),.5*burn)
+			if burn>.08:puff(Flyover.xyz(pt+back*.2,.12),Vector3(back.x+out.x*.4,0.,back.y+out.y*.4)*1.3,rng.randf_range(.9,1.5),rng.randf_range(.3,.5)*(.6+burn),.5*burn)
 			var fly:Vector2=back*rng.randf_range(1.8,4.5)+out*rng.randf_range(.17,1.53)-out*sim.v.dot(out)*.63
-			var start=L.xyz(pt+back*.24,.22)
+			var start=Flyover.xyz(pt+back*.24,.22)
 			wet=1.-smoothstep(-.12,1.,L.drive_dist(pt))
 			var life=rng.randf_range(1.15,1.85)*(.83+k*.74)*(1.-.67*wet)
 			var size=rng.randf_range(.76,1.36)*k
@@ -347,7 +348,7 @@ func emit_snow(pt:Vector2,out:Vector2,back:Vector2,sim,front:bool):
 	var force=power*(.24+.76*loose)
 	var push=out*(.6+force*2.8)-out*sim.v.dot(out)*.59
 	var launch=push+back*(.43 if front else 1.1+3.7*sim.spin)
-	var origin=L.xyz(pt+out*.14+back*.11,.13)
+	var origin=Flyover.xyz(pt+out*.14+back*.11,.13)
 	var intensity=force*.71*sim.frost*(.43 if front else .97)*smoothstep(.7,4.,speed)
 	if intensity<.025:return
 	var size=rng.randf_range(.29,.58)*(.51+force)
@@ -369,10 +370,10 @@ func cast_off(at:Vector3,way:Vector3,cm:float,lumps:int):
 # How long a lump flies before it meets the ground, which is taken to slope evenly from
 # where it starts to where it would land on the level.
 func fall_time(at:Vector3,way:Vector3)->float:
-	var ground=L.y(Vector2(at.x,at.z))
+	var ground=Flyover.y(Vector2(at.x,at.z),at.y+.3)
 	var t=drop_time(at.y-ground,way.y)
 	if t<=.01:return t
-	var slope=(L.y(Vector2(at.x+way.x*t,at.z+way.z*t))-ground)/t
+	var slope=(Flyover.y(Vector2(at.x+way.x*t,at.z+way.z*t),at.y+.3)-ground)/t
 	return drop_time(at.y-ground,way.y-slope)
 
 func drop_time(high:float,up:float)->float:

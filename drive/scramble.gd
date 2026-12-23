@@ -4,6 +4,7 @@ extends RefCounted
 # goes over follows from its height and depth, and whether he can from the state he is in.
 # The dead go by the same rules (life/undead.gd).
 const L=preload("res://world/land.gd")
+const Flyover=preload("res://world/flyover.gd")
 # Up to how high (m), how long it takes (s), breath it costs, chance to slip, how far it is
 # heard (m), and between which shares of the time he is above it.
 const HOW:={
@@ -85,8 +86,8 @@ static func ahead(p:Vector2,dir:Vector2,foot:float,discs:Array,top_of:Callable,s
 		out.to=to
 		break
 	if not out.has("to"):return {"no":"Arkasında yer yok","name":out.name}
-	var fall=L.y(out.to)-foot
-	if L.drive_dist(out.to)<-.5 or L.on_bridge(p)!=L.on_bridge(out.to) or fall<-1.7:return {"no":"Arkası boşluk","name":out.name}
+	var fall=Flyover.y(out.to,foot+Flyover.STEP_UP)-foot
+	if L.drive_dist(out.to)<-.5 and Flyover.top(out.to,foot+Flyover.STEP_UP)==-INF or L.on_bridge(p)!=L.on_bridge(out.to) or fall<-1.7:return {"no":"Arkası boşluk","name":out.name}
 	if fall>h+.3:return {}
 	out.y=foot
 	out.fall=fall

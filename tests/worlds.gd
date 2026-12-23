@@ -35,7 +35,7 @@ func numbers():
 
 # Every script variable that could remember a place is either cleared for a new world or
 # known not to depend on it. A new one has to be put into one of the two lists.
-const ELSEWHERE:=["world/genesis.gd","world/meadow.gd:blades","world/land.gd","world/chunk.gd:yard","world/chunk.gd:beside","world/chunk.gd:winding",
+const ELSEWHERE:=["world/genesis.gd","world/flyover.gd:paved_","world/flyover.gd:level","world/meadow.gd:blades","world/land.gd","world/chunk.gd:yard","world/chunk.gd:beside","world/chunk.gd:winding",
 	"world/flora.gd:moulds","world/flora.gd:spheres","life/husk.gd:starts","life/husk.gd:film","life/husk.gd:meshes","life/throats.gd:bank","life/creative.gd:meadow","drive/tread.gd:steps","drive/cloud.gd:weave"]
 func memory():
 	var lost=[]

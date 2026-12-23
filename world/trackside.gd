@@ -18,7 +18,8 @@ const LIVERY:=["a33b32","2f5f7d","4d6b48","b08a3a","7a7f82"]
 
 # Where roads and motorways cross: [metre, gap to either side, goals], sorted by metre.
 static func crossings(w:Dictionary)->Array:
-	return w.meets.map(func(m):return [m[2],10.+10./maxf(.35,m[3]),[]])
+	# A motorway on a bridge over the rails, or a viaduct, does not meet them.
+	return w.meets.filter(func(m):return not Flyover.parted(L.road_of(m[0]),m[1])).map(func(m):return [m[2],10.+10./maxf(.35,m[3]),[]])
 
 static func all_gaps(w:Dictionary,lo:float,hi:float)->Array:
 	var out=exits(w,lo,hi)

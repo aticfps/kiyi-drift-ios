@@ -3,6 +3,7 @@ extends RefCounted
 # breath and wears the tool; a shot is heard for half a kilometre. Whoever is held by one
 # of them has to push it off or be bitten. Clothes keep some of the teeth out.
 const L=preload("res://world/land.gd")
+const Flyover=preload("res://world/flyover.gd")
 const Items=preload("res://life/items.gd")
 # harm: of one of them, whose life is 1. reach in metres. secs for a blow. push: chance
 # it goes down. wide: who else is caught by the swing. dull: uses taken from the tool.
@@ -336,8 +337,9 @@ func fire(way:Vector2,steady:float):
 func trace(p:Vector2,aim:Vector2,g:Dictionary,told:Dictionary):
 	var solids=life.hunt.in_way(p,aim,g.far) if not life.house.inside else []
 	var mark=before(p,aim,g.far,.2)
-	var high=L.y(p)+game.walker.lift+1.35
+	var high:float=L.y(p)+game.walker.lift+1.35
 	var slope=0.
+	var deck:bool=game.walker.on_deck()
 	if mark!=null:slope=(mark.y+(.25 if mark.mood=="down" or mark.low else 1.35)-high)/maxf(.6,mark.p.distance_to(p))
 	else:
 		var a=life.wild.quarry(p,aim,g.far)
@@ -367,9 +369,9 @@ func trace(p:Vector2,aim:Vector2,g:Dictionary,told:Dictionary):
 		if life.house.inside:
 			if life.house.hits_on(life.house.floor_,q,.02,true):return
 		else:
-			if to.y<L.y(q):return
+			if to.y<Flyover.y(q,to.y+.4):return
 			for o in solids:
-				if q.distance_squared_to(Vector2(o.x,o.y))<o.z*o.z:return
+				if q.distance_squared_to(Vector2(o.x,o.y))<o.z*o.z and not Flyover.misses(o,game.scene.levels,to.y,0.,deck):return
 		from=to
 
 # --- What goes on a gun, and its care ---------------------------------------------------
