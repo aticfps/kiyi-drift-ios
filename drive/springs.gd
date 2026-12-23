@@ -11,6 +11,12 @@ const G:=9.81
 const UP:=.1
 const STOP:=.055
 const DOWN:=.13
+# How fast a wheel can go up over something: a round tyre of this size rolls up it, so that
+# depends on how fast it goes. Anything steeper stops the car, it does not throw it.
+const CLIMB:=.62
+const CLIMB_LEAST:=.8
+# What the rubber stop gives back of what it took.
+const GIVE_BACK:=.4
 # How far it leans over from the ground before it is held back.
 const LEAN:=.3
 
@@ -114,6 +120,7 @@ func step(dt:float,p:Vector2,yaw:float,speed:float,acc:Vector2,wobble:=0.):
 	var r=Vector2.RIGHT.rotated(yaw)
 	fall=f*((plain[0]+plain[2]-plain[1]-plain[3])*.5/(wheels[1].y-wheels[0].y))+r*((plain[2]+plain[3]-plain[0]-plain[1])*.25/wheels[2].x)
 	var h=dt*.5
+	var most=CLIMB*absf(speed)+CLIMB_LEAST
 	var mean_load=[0.,0.,0.,0.]
 	for half in 2:
 		var lift=-G
@@ -125,11 +132,11 @@ func step(dt:float,p:Vector2,yaw:float,speed:float,acc:Vector2,wobble:=0.):
 			var g=lerpf(last[i],ground[i],.5+.5*half)
 			var c=g-over(i)
 			# The ground's own speed under the wheel against the body's.
-			var rate=(ground[i]-last[i])/dt-(rise-wheels[i].y*tilt_rate+wheels[i].x*roll_rate)
+			var rate=minf((ground[i]-last[i])/dt,most)-(rise-wheels[i].y*tilt_rate+wheels[i].x*roll_rate)
 			var force=0.
 			if c>-DOWN:
-				force=share[i]*(G+stiff*c+damp*rate*(1.25 if rate<0. else .8))
-				if c>STOP:force+=share[i]*(stiff*9.*(c-STOP)+damp*1.6*maxf(rate,0.))
+				force=share[i]*(G+stiff*minf(c,UP)+damp*rate*(1.25 if rate<0. else .8))
+				if c>STOP:force+=share[i]*(stiff*9.*(minf(c,UP)-STOP)*(1. if rate>0. else GIVE_BACK)+damp*1.6*maxf(rate,0.))
 				force=maxf(force,0.)
 			mean_load[i]+=force*.5
 			lift+=force
@@ -157,7 +164,7 @@ func step(dt:float,p:Vector2,yaw:float,speed:float,acc:Vector2,wobble:=0.):
 		y+=e/give
 		tilt-=e/give*w.y/pitch_mass
 		roll+=e/give*w.x/roll_mass
-		var rate=(ground[worst]-last[worst])/dt-(rise-w.y*tilt_rate+w.x*roll_rate)
+		var rate=minf((ground[worst]-last[worst])/dt,most)-(rise-w.y*tilt_rate+w.x*roll_rate)
 		if rate>0.:
 			rise+=rate/give
 			tilt_rate-=rate/give*w.y/pitch_mass

@@ -159,7 +159,7 @@ static func relief(p:Vector2,shore:float)->float:
 	var table=smoothstep(.12,.32,n_form.get_noise_2dv(p*1.3+Vector2(-5200.,3100.)))*old
 	if table>.01:
 		var edge=rise+.1*n_hill.get_noise_2dv(p*1.7)
-		out=lerpf(out,(17.*smoothstep(.04,.12,edge)+12.*smoothstep(-.26,-.18,edge)+out*.3),table)
+		out=lerpf(out,(17.*smoothstep(.04,.12,edge)+12.*smoothstep(-.26,-.18,edge)+out*.3),(table-.01)/.99)
 	return out
 
 static func mountains(p:Vector2)->float:
@@ -185,11 +185,11 @@ static func natural(p:Vector2,rivers:=true)->PackedFloat32Array:
 	# Mountain sides break into steps: a cliff, then a shelf, then the next cliff.
 	if mtn>.12 and rivers:
 		# Not at the water: there it lies as flat as before.
-		var broken=mtn*wilds(p)*smoothstep(12.,110.,d)*smoothstep(-.32,.02,n_wiggle.get_noise_2dv(p*.5+Vector2(1900.,-700.)))
+		var broken=mtn*smoothstep(.12,.24,mtn)*wilds(p)*smoothstep(12.,110.,d)*smoothstep(-.32,.02,n_wiggle.get_noise_2dv(p*.5+Vector2(1900.,-700.)))
 		if broken>.01:
 			var step=h/STEP_HIGH+n_pool.get_noise_2dv(p*.3)*.7
 			var part=step-floorf(step)
-			h+=STEP_HIGH*broken*((part*3. if part<.2 else .6+(part-.2)*.5)-part)
+			h+=STEP_HIGH*(broken-.01)*((part*3. if part<.2 else .6+(part-.2)*.5)-part)
 	return PackedFloat32Array([h,d,mtn,swamp,m,still])
 
 # --- Settlements --------------------------------------------------------------------
@@ -970,8 +970,10 @@ static func add_edge(e):
 		if mid.distance_to(pts[0])<urban_start or mid.distance_to(pts[-1])<urban_end:kind=PAVING
 		var seg=PackedFloat32Array([a.x,a.y,b.x,b.y,hs[k],hs[k+1],kind,arc,float(e.id.z>=10),e.id.x,e.id.y,e.id.z,e.get("narrow",1.)])
 		arc+=a.distance_to(b)
-		var lo=(Vector2(minf(a.x,b.x),minf(a.y,b.y))-Vector2(33,33))/BUCKET
-		var hi=(Vector2(maxf(a.x,b.x),maxf(a.y,b.y))+Vector2(33,33))/BUCKET
+		# As far as it shapes the ground; a boulevard does so farther out.
+		var margin=Vector2.ONE*33./minf(1.,seg[12])
+		var lo=(Vector2(minf(a.x,b.x),minf(a.y,b.y))-margin)/BUCKET
+		var hi=(Vector2(maxf(a.x,b.x),maxf(a.y,b.y))+margin)/BUCKET
 		lock.lock()
 		for bx in range(floori(lo.x),floori(hi.x)+1):
 			for by in range(floori(lo.y),floori(hi.y)+1):
@@ -1010,11 +1012,17 @@ static func road_at(p:Vector2)->PackedFloat32Array:
 	var lane=null
 	var lane_t=0.
 	var lane_d=999.
-	for s in segments_near(p):
+	var list=segments_near(p)
+	var ways=PackedVector2Array()
+	ways.resize(list.size())
+	var n=0
+	for s in list:
 		var a=Vector2(s[0],s[1])
 		var ab=Vector2(s[2],s[3])-a
 		var t=clampf((p-a).dot(ab)/maxf(ab.length_squared(),.0001),0.,1.)
 		var dist=p.distance_to(a+ab*t)*s[12]
+		ways[n]=Vector2(dist,t)
+		n+=1
 		if dist<main_d and s[8]==0.:
 			main_d=dist
 			main_h=lerpf(s[4],s[5],t)
@@ -1028,6 +1036,7 @@ static func road_at(p:Vector2)->PackedFloat32Array:
 			hit=s
 			hit_t=t
 	# An alley starts on the centre line of its street, but its dirt stops at the kerb.
+	var nearest=minf(best_d,lane_d)
 	if lane_d<best_d and best_d>5.5:
 		best_d=lane_d
 		hit=lane
@@ -1039,10 +1048,81 @@ static func road_at(p:Vector2)->PackedFloat32Array:
 	var best=PackedFloat32Array([best_d if dir.cross(p-from)>=0. else -best_d,hit[6],lerpf(hit[4],hit[5],hit_t),hit[7]+span.length()*hit_t,dir.x,dir.y,hit[12]])
 	# Local streets follow the levelled town pad. The through road keeps
 	# its continuous bed across every crossing, even at a change of surface.
-	if best_d<main_d and best_d<20. and main_d<32.:
-		var pad=base_height(p)
-		best[2]=lerpf(main_h,pad,smoothstep(4.5,17.,main_d)) if main_d<17. else lerpf(pad,best[2],smoothstep(17.,32.,main_d))
+	if nearest<28.:
+		best[2]=meet(p,list,ways,nearest,main_d,main_h)
 	return best
+
+# Where roads come together the ground belongs to all of them: each counts the more the
+# nearer it is to being the nearest. So there is no step where one takes over from another.
+const MEET:=18.
+static func meet(p:Vector2,list:Array,ways:PackedVector2Array,best_d:float,main_d:float,main_h:float)->float:
+	# What of every road comes nearest: id -> [distance, is a street, [distance, height] of its parts].
+	var each={}
+	var reach=minf(33.,maxf(best_d,main_d if main_d<32. else 0.)+MEET)
+	# On the flat they all agree anyway.
+	var low=INF
+	var high=-INF
+	for n in ways.size():
+		if ways[n].x<reach:
+			var h=lerpf(list[n][4],list[n][5],ways[n].y)
+			low=minf(low,h)
+			high=maxf(high,h)
+	if high-low<.02 and main_d>=32.:return (low+high)*.5
+	for n in ways.size():
+		var dist=ways[n].x
+		if dist>=reach:continue
+		var s=list[n]
+		var t=ways[n].y
+		var id=Vector3i(int(s[9]),int(s[10]),int(s[11]))
+		var had=each.get(id)
+		if had==null:each[id]=[dist,s[8]>0.,[Vector2(dist,lerpf(s[4],s[5],t))]]
+		else:
+			had[0]=minf(had[0],dist)
+			had[2].append(Vector2(dist,lerpf(s[4],s[5],t)))
+	# Inside a bend two parts of one road are equally near.
+	for id in each:
+		var e=each[id]
+		var h=e[2][0].y
+		if e[2].size()>1:
+			# No wider than what was gathered, or a part would drop out while it still counts.
+			var wide=minf(.5+e[0]*.8,reach-e[0]+.001)
+			var all=0.
+			h=0.
+			for part in e[2]:
+				var w=maxf(0.,1.-(part.x-e[0])/wide)
+				all+=w*w
+				h+=w*w*part.y
+			h/=all
+		e[2]=h
+	var mains=0.
+	var sum=0.
+	if main_d<32.:
+		for id in each:
+			var e=each[id]
+			if e[1] or e[0]>=main_d+MEET:continue
+			var w=1.-(e[0]-main_d)/MEET
+			w*=w*(1.0001-smoothstep(25.,33.,e[0]))
+			mains+=w
+			sum+=w*e[2]
+	if mains>0.:main_h=sum/mains
+	var total=0.
+	sum=0.
+	var pad=0.
+	var known=false
+	for id in each:
+		var e=each[id]
+		if e[0]>=best_d+MEET:continue
+		var h=e[2]
+		if e[1] and main_d<32.:
+			if not known:
+				known=true
+				pad=base_height(p)
+			h=lerpf(main_h,pad,smoothstep(4.5,17.,main_d)) if main_d<17. else lerpf(pad,h,smoothstep(17.,32.,main_d))
+		var w=1.-(e[0]-best_d)/MEET
+		w*=w*(1.0001-smoothstep(25.,33.,e[0]))
+		total+=w
+		sum+=w*h
+	return sum/total
 
 # --- Everything at a point ------------------------------------------------------------
 

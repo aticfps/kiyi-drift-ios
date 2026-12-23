@@ -147,6 +147,8 @@ world  PASS a kerb to climb, a rough field
 world  PASS a tyre stands some knocks, not all
 world  PASS a burst tyre drags, pulls to its side and lets that corner down
 world  PASS wind pushes by size and weight, it does not throw
+world  PASS no step in the ground where roads meet
+world  PASS no car of any kind is thrown up at a junction
 world  PASS automatic gearbox climbs through the gears
 world  PASS a gravel road can be driven end to end
 world  PASS gear held through a drift
@@ -218,7 +220,7 @@ game   PASS coupe: the door sits behind the front wheel
 game   PASS pickup: the door sits behind the front wheel
 game   PASS van: the door sits behind the front wheel
 game   PASS breath and exhaust are seen in the cold only
-game   PASS a car thrown on its side comes back onto its wheels, 0.51 at most
+game   PASS a car thrown on its side comes back onto its wheels, 0.47 at most
 game   PASS wheels stay in their arches however far it leans
 game   PASS cars, bins, garden walls and bus stops have collision shapes
 game   PASS drive down a built-up street past parked vehicles
@@ -330,6 +332,7 @@ sky    PASS a light tap leaves both headlights working
 sky    PASS backing into something breaks a tail light
 sky    PASS mending the car mends its lamps
 sky    PASS a cracked headlight flickers, a broken one is dark
+sky    PASS shadows stay short in the morning and the evening
 sky    PASS the middle of the night is pitch dark
 sky    PASS only the working headlight shines
 sky    PASS an obstacle shades only its own part of a beam
@@ -541,7 +544,7 @@ life   PASS the same one comes round in the same world
 life   PASS in the morning, somewhere else
 life   PASS on his feet, clear of everything
 life   PASS with all he has learned, and dressed
-life   PASS and is told where his things are: Eşyaların: sola, 170 m
+life   PASS and is told where his things are: Eşyaların: sol alta, 170 m
 life   PASS also after loading
 life   PASS an old save does not wake in a new river
 life   PASS and keeps its yard free of new trees
@@ -993,7 +996,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 541 ms
+map    PASS a sheet of coast is drawn the same twice, 270 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1011,8 +1014,8 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 80 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 23 squares
-map    PASS far from a tower, less at night: 260, 45, 22 m
+map    PASS a new survivor knows nothing but the place he woke at: 18 squares
+map    PASS far from a tower, less at night: 260, 37, 22 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1306,7 +1309,7 @@ arsenal PASS guns and body are kept in the save
 living PASS there is a bear, the biggest of them
 living PASS a bear is nobody's livestock
 living PASS every kind knows the dead: []
-living PASS bears are rare: 74 of 2904
+living PASS bears are rare: 74 of 2903
 living PASS deer run from one of the dead
 living PASS and get well away from it
 living PASS then they calm down: ["alert", "alert", "alert"]
@@ -1385,7 +1388,7 @@ creative PASS down to the last one
 creative PASS coupe comes ready to drive
 creative PASS pickup comes ready to drive
 creative PASS van comes ready to drive
-creative PASS or with parts missing: Akü marşa yetmez
+creative PASS or with parts missing: Akü yok
 creative PASS the one beside him
 creative PASS is mended and filled
 creative PASS he gets in
@@ -1407,7 +1410,7 @@ creative PASS Tavuk stands before him
 creative PASS Ayı stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 1 after him
+creative PASS until he shows himself: 2 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
@@ -1435,20 +1438,20 @@ creative PASS a crate falls
 creative PASS grass burns
 creative PASS field: KARABEL OVASI, 0 m, found in 0 ms
 creative PASS camp: KIZILKÖY ORMANI, 2153 m, found in 0 ms
-creative PASS village: AYISU, 1097 m, found in 0 ms
-creative PASS town: YEŞİLTEPE, 2204 m, found in 19 ms
-creative PASS big: ÇAMÖREN, 4303 m, found in 134 ms
-creative PASS city: YILDIZŞEHİR, 6948 m, found in 301 ms
+creative PASS village: AYISU, 1097 m, found in 1 ms
+creative PASS town: YEŞİLTEPE, 2204 m, found in 16 ms
+creative PASS big: ÇAMÖREN, 4303 m, found in 151 ms
+creative PASS city: YILDIZŞEHİR, 6948 m, found in 4 ms
 creative PASS road: KARABEL ORMANI, 580 m, found in 0 ms
-creative PASS bridge: AYISU SAHİLİ, 705 m, found in 1 ms
+creative PASS bridge: AYISU SAHİLİ, 705 m, found in 0 ms
 creative PASS river: KARABEL, 270 m, found in 1 ms
-creative PASS lake: KARABEL SAHİLİ, 315 m, found in 0 ms
-creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 15 ms
-creative PASS orman: KARABEL, 210 m, found in 1 ms
-creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 13 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 94 ms
-creative PASS bataklık: KARABEL BATAKLIĞI, 210 m, found in 2 ms
-creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 7 ms
+creative PASS lake: KARABEL SAHİLİ, 315 m, found in 1 ms
+creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 19 ms
+creative PASS orman: KARABEL, 210 m, found in 3 ms
+creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 17 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 100 ms
+creative PASS bataklık: KARABEL BATAKLIĞI, 210 m, found in 3 ms
+creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 14 ms
 creative PASS ova: KARABEL OVASI, 210 m, found in 0 ms
 creative PASS a pin on the map can be gone to
 creative PASS and he is there
@@ -1466,7 +1469,7 @@ creative PASS and gets thirsty
 creative PASS and dies
 creative PASS he comes round in the same world, with the rules he set
 creative PASS nothing kills the immortal
-creative PASS he runs as fast as he likes: 8.2 and 28.8 m
+creative PASS he runs as fast as he likes: 9.0 and 31.6 m
 creative PASS the land can have its own dead
 creative PASS or none
 creative PASS all 123 things to make are open to him
@@ -1508,7 +1511,7 @@ breakage PASS its discs can give way
 breakage PASS the rail breaks
 breakage PASS and is no longer in the way
 breakage PASS its pieces lie on the ground
-breakage PASS flat, not in the air: 0.22 m
+breakage PASS flat, not in the air: 0.23 m
 breakage PASS a chunk takes its entries along
 breakage PASS the chunk no longer draws it
 breakage PASS it still lies there when the chunk returns
@@ -1529,7 +1532,7 @@ breakage PASS there is a bridge over deep water
 breakage PASS its sides stand in pieces that can break: 166
 breakage PASS the railing keeps a slow car on the bridge
 breakage PASS a fast one goes through the railing and into the water
-breakage PASS it fell there, at 3.7 m/s
+breakage PASS it fell there, at 3.8 m/s
 breakage PASS in the free drive nobody gets out into the river
 breakage PASS it floats low beside the bridge
 breakage PASS and stands on the bridge again
@@ -1537,7 +1540,7 @@ breakage PASS there is a bridge over deep water
 breakage PASS its sides stand in pieces that can break: 84
 breakage PASS the parapet keeps a slow car on the bridge
 breakage PASS a fast one goes through the parapet and into the water
-breakage PASS it fell there, at 4.0 m/s
+breakage PASS it fell there, at 3.9 m/s
 breakage PASS in the free drive nobody gets out into the river
 breakage PASS it floats low beside the bridge
 breakage PASS and stands on the bridge again

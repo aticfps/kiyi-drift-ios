@@ -148,6 +148,21 @@ Oyuncunun Build 18 sonrası belgesi. Hedef: doğa, araç, fizik, hava ve etkile�
 
 Kalan hafif kasma için ölçüm ve düzeltme; devrilen arabalar; kırılan köprü korkuluğu, otobüs durağı ve bina duvarı; köprüden suya düşen arabanın batması.
 
+## Beşinci liste — yeni içerik, dünya ve hatalar (23 Aralık 2026)
+
+Sırayla ve teker teker yapılır; hepsi bitince Build 20. Araç fiziği ve FPS önceliklidir. Her şehirde aynı özel yapı bulunmaz; büyük yapılar nadir ve bölgeye uygun olur. Bütün yeni yapılar terk edilmiş dünyaya uyar ve keşif, kaynak, hayatta kalma açısından işe yarar.
+
+- **38 — Araç fırlaması ve uzun gölgeler (yapıldı, telefonda henüz denenmedi).**
+- **39 — Ormanda FPS:** ağaç, bitki, gölge, animasyon ve çarpışma maliyeti ayrı ayrı ölçülür; LOD, MultiMesh, eleme, uzakta gereksiz iş yok; görsel yoğunluk korunur; orman, şehir merkezi ve fırtınada denenir.
+- **40 — Hayvanlar:** türe göre gerçek yürüme, koşma ve kaçma hızı; animasyon hızla eşlenir; doğal hızlanma ve dönüş; oyuncuya, araca ve sese tepki; beslenme, dinlenme, dolaşma.
+- **41 — HUD:** sade ve az yer kaplayan; göstergeler gerektiğinde görünür; araç, yaya ve hayatta kalmaya göre değişir; boyut, saydamlık ve görünürlük ayarlanır.
+- **42 — Ormanlar ve bataklıklar:** farklı boy, yaş ve türde ağaçlar, devrilmiş ağaç, kırık dal, yosun, çalılık, açıklık; nadir bataklık: çamur, sazlık, su birikintisi, kendi bitkileri.
+- **43 — Mevsim:** çatı eğimine göre kar yığını, saçakta buz sarkıtı, sıcaklıkla erime.
+- **44 — Otoyollar:** şehirler arası otoban ve bağlantı yolu, gerçek mesafe hissi, benzin istasyonu, dinlenme tesisi, tabela, gişe, terk edilmiş araç.
+- **45 — Demiryolu:** şehirleri bağlayan hat; raydan çıkmış ya da rayda kalmış paslı, yosunlu trenler; tren istasyonları.
+- **46 — Özel yapılar:** yel değirmeni, su tankeri ve deposu, stadyum, askerî bölge ve üs, sığınak, otel, tarihî yapı, hayvanat bahçesi, lunapark, havalimanı, otogar, iskele ve liman.
+- **47 — Elektronik öğrenme:** kitap ve dergi okuyarak bilgi seviyesi; seviyeye göre üretim ve tamir.
+
 ## İstek nereye gitti
 
 | İstek | Güncelleme |

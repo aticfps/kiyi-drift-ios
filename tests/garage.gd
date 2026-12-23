@@ -14,6 +14,7 @@ var by
 var g
 var h
 var s
+var lane:=PackedVector2Array()
 var road:=Vector2.ZERO
 var way:=Vector2.UP
 
@@ -104,17 +105,36 @@ func going():
 		for i in 200:sim.step(1./60.,1.,.5*sin(i*.05),i>150)
 	t.test(plain.p==made.p and plain.yaw==made.yaw,"the car of the free drive goes as it always did")
 
+# The straightest and flattest hundred metres of country road near where the game begins:
+# in a town wrecks stand at the kerbs, and there are streets to turn into.
 func place():
-	var pts=t.route()
-	for i in range(4,pts.size()-10):
-		if [0,2,4,6].all(func(k):return L.slope(pts[i+k]).length()<.06):
-			road=pts[i]
-			way=(pts[i+1]-pts[i]).normalized()
-			break
+	if lane.is_empty():
+		var least=INF
+		for i in range(-3,4):
+			for j in range(-3,4):
+				for e in L.trunks_of(i,j):
+					for k in range(4,e.pts.size()-12):
+						var bad=0.
+						var ahead=e.pts[k].direction_to(e.pts[k+1])
+						for m in range(-1,8):
+							var q=e.pts[k+m]
+							var r=L.road_at(q)
+							if r[1]!=e.kind or L.shore_distance(q)<30. or in_town(q):bad=INF
+							else:bad=maxf(bad,maxf(L.slope(q).length(),absf(ahead.angle_to(q.direction_to(e.pts[k+m+1])))*.6))
+							if bad>=least:break
+						if bad<least:
+							least=bad
+							lane=e.pts
+							road=e.pts[k]
+							way=ahead
+		print("Test lane at ",road,", at most ",snappedf(least,.001)," uphill or round")
 	s.cars.clear()
 	s.builds.clear()
 	s.fires.clear()
 	stand(road+way.orthogonal()*3.)
+
+func in_town(q:Vector2)->bool:
+	return L.pads_near(Vector2i(floori(q.x/L.CELL),floori(q.y/L.CELL))).any(func(n):return q.distance_to(Vector2(n[0],n[1]))<n[3]+30.)
 
 func stand(p:Vector2):
 	g.walker.hero.p=p
@@ -263,7 +283,7 @@ func towing():
 	var least=1e9
 	var most=0.
 	var off=0.
-	var pts=t.route()
+	var pts=lane
 	var from=two[1].p
 	var worst=0
 	for i in 8*60:

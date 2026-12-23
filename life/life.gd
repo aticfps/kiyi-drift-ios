@@ -105,7 +105,7 @@ const STANDING:=6
 # Cells of 4 m kept free of trees and rocks (world/chunk.gd), for what stood there before
 # the plants of the world were drawn anew in update 27.
 var yard={}
-const PLANTED:=36
+const PLANTED:=37
 var at:=Vector2.ZERO
 # Inside something: {"kind","p","at"}, "at" being where to step out.
 var home={}

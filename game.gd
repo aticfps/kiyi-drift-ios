@@ -874,7 +874,9 @@ var sun_from:=Vector3.ZERO
 func turn_sun():
 	var half=acos(clampf(-tan(climate.LATITUDE)*tan(.4091*cos(TAU*(climate.time-3.)/climate.YEAR)),-1.,1.))/TAU*24.
 	var across=clampf((climate.hour()-12.)/maxf(half,1.),-1.,1.)
-	var tall=clampf(asin(clampf(climate.sun,0.,1.)),.33,.96)
+	# Morning and evening shadows are longer than those of noon, but nothing throws one much
+	# longer than it is tall: seen from this near, longer ones only cover the ground with stripes.
+	var tall=lerpf(.66,.98,smoothstep(0.,.96,asin(clampf(climate.sun,0.,1.))))
 	var flat=Vector3(-across*1.25,0.,-.96).normalized()
 	var to=flat*cos(tall)+Vector3.UP*sin(tall)
 	# Small steps: a sun that turns every frame would make shadow edges crawl.
@@ -990,7 +992,7 @@ func paint():
 	pixel.material.set_shader_parameter("haze",Vector3(.78,.83,.92)*sun)
 	scene.coast.set_shader_parameter("parched",climate.parched)
 	scene.coast.set_shader_parameter("ice_line",climate.ice)
-	var soft=0. if home else maxf(.85*climate.cloud,1.-smoothstep(-.02,.1,high))
+	var soft=0. if home else maxf(.85*climate.cloud,1.-smoothstep(-.02,.17,high))
 	var level=sun_from.y
 	for m in lit():
 		m.set_shader_parameter("daylight",sun)

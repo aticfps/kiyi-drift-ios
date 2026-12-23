@@ -271,7 +271,7 @@ func ride(dt:float):
 		drop=minf(drop,springs.rise)
 		if springs.held()>.05:
 			var under=0.
-			for i in 4:under+=(springs.ground[i]-before[i])/dt*.25
+			for i in 4:under+=minf((springs.ground[i]-before[i])/dt,springs.CLIMB*v.length()+springs.CLIMB_LEAST)*.25
 			landed=maxf(0.,under-drop)
 			flying=false
 			airtime=0.
@@ -449,7 +449,8 @@ func step(dt:float,gas:float,steer:float,brake:bool):
 	if power<=0. and speed>1.5:drag+=.5*c
 	var friction=front_force+rear_force
 	var slope=springs.fall
-	var pulled=-slope*springs.G/(1.+slope.length_squared())*c
+	# What pushes it up a hill pushes it back as well: the harder the wheels press, the more.
+	var pulled=-slope*springs.G/(1.+slope.length_squared())*(minf(springs.held(),6.) if c>=1. else c)
 	# Across the hill the tyres hold the car as long as they are not sliding anyway.
 	var aslant=pulled.dot(r)
 	pulled-=r*signf(aslant)*minf(absf(aslant),.55*(front_cap+rear_cap)*.5)*(1.-smoothstep(.6,2.5,absf(side)))
@@ -711,6 +712,10 @@ func sink(dt:float):
 func haul():
 	p=ashore[0]
 	yaw=ashore[1]
+	# Off a bridge the last dry spot is its very edge: back in a lane, not half over the side.
+	var road=L.road_at(p)
+	if absf(road[0])>2.2 and L.on_bridge(L.on_axis(p,road)):
+		p=L.on_axis(p,road)+Vector2(-road[5],road[4])*signf(road[0])*2.
 	v=Vector2.ZERO
 	turn=0.
 	sunk=0.

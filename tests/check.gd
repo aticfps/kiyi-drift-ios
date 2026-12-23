@@ -503,6 +503,14 @@ func lamp_tests(g,h):
 	var kept=[g.climate.time,g.sim.lamps.duplicate(),g.lights.state,g.sim.yaw,h.mode]
 	h.mode="drive"
 	h.size=Vector2(896,414)
+	# No shadow is much longer than what throws it, however low the sun.
+	var longest=0.
+	for i in 48:
+		g.set_date(.5+i/48.)
+		g.turn_sun()
+		longest=maxf(longest,Vector2(g.sun_from.x,g.sun_from.z).length()/g.sun_from.y)
+	print("Longest shadow: %.2f times the height"%longest)
+	test(longest<1.4 and longest>1.,"shadows stay short in the morning and the evening")
 	g.set_date(4.)
 	g.weather.reset(g.climate)
 	g.sim.lamps=[0.,1.]
@@ -827,6 +835,7 @@ func handling_tests():
 	sim.reset(sand,0.)
 	test(sim.corners==[0.,0.,0.,0.] and not sim.misfire,"reset straightens the car")
 	spring_tests()
+	seam_tests()
 	start_on(sim,pts)
 	var ups=0
 	var peak=0.
@@ -2379,6 +2388,64 @@ func storm_tests(g,h):
 	g.on_action("home")
 
 # The body on its springs, the holes in the road, tyres and the wind.
+# Where roads meet the ground has no step, and no car is thrown up there.
+func seam_tests():
+	var Makes=load("res://drive/makes.gd")
+	var most=0.
+	var walked=0
+	var starts=[]
+	for i in range(-7,8):
+		for j in range(-7,8):
+			var out=L.trunks_of(i,j)+L.incoming(i,j)
+			if out.size()<2:continue
+			for e in out:
+				var n=L.node(i,j)
+				var first=e.pts[0].distance_to(n.p)<e.pts[-1].distance_to(n.p)
+				var a=e.pts[0] if first else e.pts[-1]
+				var b=e.pts[3] if first and e.pts.size()>4 else e.pts[maxi(0,e.pts.size()-4)]
+				if L.shore_distance(a)<40. or L.shore_distance(b)<40.:continue
+				# Across, between one road and the next.
+				var way=a.direction_to(b)
+				var last=NAN
+				for k in range(-160,161):
+					var q=b+way.orthogonal()*k*.1
+					var h=L.y(q)
+					if not is_nan(last) and absf(h-last)>.05 and L.shore_distance(q)>8.:
+						# A bank is steep all the way down to the millimetre, a step is not. By the water it
+						# may be the side of a bridge.
+						var from=q-way.orthogonal()*.1
+						var to=q
+						for half in 7:
+							var mid=(from+to)*.5
+							if absf(L.y(mid)-L.y(from))>absf(L.y(to)-L.y(mid)):to=mid
+							else:from=mid
+						most=maxf(most,absf(L.y(to)-L.y(from)))
+					last=h
+					walked+=1
+				starts.append([a-way*2.,b])
+	print("Seams: ",walked," steps of 10 cm, highest ",snappedf(most,.001)," m; ",starts.size()," ways out")
+	test(walked>8000 and most<.03,"no step in the ground where roads meet")
+	var up=0.
+	var high=0.
+	var runs=0
+	for k in starts.size():
+		if k%3!=0:continue
+		for kind in Makes.KINDS:
+			var sim=Handling.new()
+			sim.make(kind)
+			sim.surfaces=[]
+			var way=starts[k][0].direction_to(starts[k][1])
+			sim.reset(starts[k][0],way.angle()+PI*.5)
+			sim.v=way*14.
+			for i in 260:
+				sim.step(1./120.,1. if sim.v.length()<14. else 0.,.35 if i>40 and i<130 and k%2==0 else 0.,false)
+				if L.drive_dist(sim.p)<6. or L.slope(sim.p).length()>.4:break
+				up=maxf(up,sim.springs.rise)
+				high=maxf(high,sim.air)
+			runs+=1
+	print("Through junctions at 50 km/h: ",runs," runs, up ",snappedf(up,.01)," m/s, highest ",snappedf(high,.01)," m off the ground")
+	test(runs>40 and up<6. and high<.8,"no car of any kind is thrown up at a junction")
+
 func spring_tests():
 	var Makes=load("res://drive/makes.gd")
 	var Surface=load("res://world/surface.gd")
