@@ -174,10 +174,10 @@ static func heaps(item:Dictionary)->bool:
 
 # Everything there is: [thing, page]. Letters, books and seeds one by one.
 const SHELVES:=["HEPSİ","SİLAH","ALET","GİYSİ","YİYECEK","SAĞLIK","MALZEME","ARAÇ","KİTAP"]
-const PARTS:=["battery","tyre","belt","oil","antifreeze","canister","tow_rope","wrench","jack","pump","hose","lamp","generator","coolbox","heater","bulb","wire"]
+const PARTS:=["battery","tyre","belt","oil","antifreeze","canister","tow_rope","wrench","jack","pump","hose","lamp","generator","coolbox","heater","bulb","wire","solar"]
 func shelf(id:String,item:Dictionary)->String:
 	if id in PARTS:return "ARAÇ"
-	if id in ["letter","book","seeds","novel","paper"]:return "KİTAP"
+	if id in ["letter","book","magazine","seeds","novel","paper"]:return "KİTAP"
 	if Fight.HAND.has(id) or Fight.GUN.has(id) or id in ["bow","arrow","fletched","spear","sling","molotov","rounds","shells","cartridges","gun_oil"] or Fight.FIT.has(id):return "SİLAH"
 	return game.hud.life_screen.cards.pouch(item)
 
@@ -189,7 +189,10 @@ func stock()->Array:
 			"letter":
 				for k in range(-2,Story.LETTERS.size()):all.append(Story.letter(k))
 			"book":
-				for s in Skills.WHAT:all.append({"id":"book","n":1,"about":s,"name":Skills.title(s)})
+				for s in Skills.WHAT:if s!="electro":all.append({"id":"book","n":1,"about":s,"name":Skills.title(s)})
+				for k in 3:all.append(Skills.Gadgets.book(k+1))
+			"magazine":
+				for k in Skills.Gadgets.ISSUES.size():all.append(Skills.Gadgets.paper(k))
 			"seeds":
 				for c in Farm.PACKETS:all.append(Farm.packet_of(c))
 			_:all.append(thing(id))

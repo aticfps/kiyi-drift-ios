@@ -9,7 +9,7 @@ const PIECES=preload("res://art/builds.png")
 const PAGES:=["KAMP","MALZEME","ALET","AV","GİYSİ","OCAK","İLAÇ","DEMİR","YAPI","ÇİFTLİK","ELEKTRİK"]
 const PAGE_SIGN:=["matches","cord","stone_axe","bow","sweater","stew","poultice","hammer","#logs","#trough","bulb"]
 # The skill each page asks for.
-const PAGE_SKILL:=["build","craft","craft","craft","craft","cook","care","craft","build","build","motor"]
+const PAGE_SKILL:=["build","craft","craft","craft","craft","cook","care","craft","build","build","electro"]
 const Skills=preload("res://life/skills.gd")
 const POUCHES:=["HEPSİ","GİYSİ","YİYECEK","SAĞLIK","ALET","MALZEME"]
 const POUCH_SIGN:=["bag","sweater","apple","bandage","knife","stick"]
@@ -31,11 +31,13 @@ const FOUND:={"flashlight":"Evlerde, karakolda, atölyede ara","cologne":"Evlerd
 	"yarrow":"Yazın çayırda, beyaz çiçekli","wort":"Yazın güneşli yamaçta, sarı çiçekli","thyme":"Kıraç yamaçta, mor çiçekli","scrap":"Hurda arabadan, dolaptan sök","can":"Konserve yiyince kalır",
 	"tie":"Ot ipi bük ya da sırım kes","kettle":"Mutfakta ara ya da çömlek pişir","bludgeon":"Sopa yont","coal":"Kömür çukurunda yakılır, sönen ateşten çıkar","ash":"Sönen ateşin külünü al","leather":"Sepi teknesinde olur",
 	"clay_jar":"Küp biçimle, fırınla","clay_lamp":"Kandil biçimle, fırınla","brick":"Tuğla dök, fırınla","water":"Pınardan ya da dereden doldur","milk":"Koyun sağılır","berries":"Yazın çalılıktan topla","rosehip":"Güz ve kış başı çalıdan",
-	"honey":"Evlerde ve bakkalda ara","cabbage":"Tarlada yetişir","egg":"Tavuk besle ya da evlerde ara","fat":"Avdan çıkar","raw_pot":"MALZEME sayfasından biçimle"}
+	"honey":"Evlerde ve bakkalda ara","cabbage":"Tarlada yetişir","egg":"Tavuk besle ya da evlerde ara","fat":"Avdan çıkar","raw_pot":"MALZEME sayfasından biçimle",
+	"book":"Kütüphane, okul ve elektronikçide ara","magazine":"Elektronikçi, kütüphane ve evlerde ara","chip":"Bozuk cihaz sök: çanta, ALET","solder":"Elektronikçi ve tamirhanede ara","cell":"Elektronikçi, hangar ve kontrol kulesinde","hose":"Tamirhanede ara, çamaşır makinesi sök",
+	"belt":"Arabadan sök, tamirhanede ara","oil":"Tamirhane, hangar ve bagajlarda ara","dead_flashlight":"Çekmecelerde ara","dead_radio":"Karakol, üs ve elektronikçide","dead_heater":"Evlerde ve depolarda","dead_coolbox":"Evlerde ara","dead_generator":"Tamirhane, depo ve hangarda"}
 # What comes out of a place of work.
 const MADE:={"leather":"vat","coal":"pit","clay_pot":"kiln","clay_jar":"kiln","clay_lamp":"kiln","brick":"kiln"}
-const TOOLS:={"axe":["stone_axe","Taş balta yap ya da evlerde ara"],"knife":["stone_knife","Taş bıçak yont ya da mutfaklarda ara"],"spade":["stone_hoe","Taş çapa yap ya da kulübelerde ara"],"hammer":["stone_hammer","Taş çekiç yap ya da depolarda ara"],"saw":["flint_saw","Çakmaktaşı testere yap ya da depolarda ara"],
-	"needle":["bone_needle","Kemik iğne yont ya da çekmecelerde ara"]}
+const TOOLS:={"wrench":["wrench","Tamirhane ve araba bagajında ara"],"axe":["stone_axe","Taş balta yap ya da evlerde ara"],"knife":["stone_knife","Taş bıçak yont ya da mutfaklarda ara"],"spade":["stone_hoe","Taş çapa yap ya da kulübelerde ara"],"hammer":["stone_hammer","Taş çekiç yap ya da depolarda ara"],"saw":["flint_saw","Çakmaktaşı testere yap ya da depolarda ara"],
+	"needle":["bone_needle","Kemik iğne yont ya da çekmecelerde ara"],"solder":["solder_iron","Havya yap ya da elektronikçide ara"]}
 # What the button says.
 const DO:={"plan":"YER SEÇ","fire":"YAK","kindle":"YAK","camp":"KUR","trap":"KUR","rack":"KUR","strike":"SÖK","raze":"SÖK","rest":"DİNLEN","sleep":"UYU","worms":"ARA","mow":"BİÇ",
 	"boil":"KAYNAT","boil_salt":"KAYNAT","tea":"DEMLE","roast":"KÖZLE","stew":"PİŞİR","broth":"KAYNAT","bake":"PİŞİR","salt":"TUZLA","charge":"DOLDUR","dressing":"HAZIRLA"}
@@ -138,7 +140,8 @@ static func pouch(i:Dictionary)->String:
 	var d=Items.DEF[i.id]
 	if d.has("slot") or i.id=="blanket":return "GİYSİ"
 	if i.id in ["bandage","rag","cologne","antibiotic","vitamins","painkiller","syrup","charcoal","poultice","wort_oil","splint","soap","calmer","yarrow","wort","thyme","willow_bark"] or d.has("cure"):return "SAĞLIK"
-	if i.id in ["raw_jug"]:return "MALZEME"
+	if i.id in ["raw_jug","solder"]:return "MALZEME"
+	if i.id in ["magazine","dynamo","lure","sensor","solar"] or i.id.begins_with("dead_"):return "ALET"
 	if d.has("kcal") or d.has("litres") or d.has("holds") or d.has("empties") or i.id in ["tea_bag","linden","salt","flour","wheat","drybean"]:return "YİYECEK"
 	if d.has("tool") or i.id in ["bow","arrow","fletched","spear","rod","snare","basket","rounds","shells","cartridges","gun_oil","scope","silencer","choke","gunlamp","strap","torch","flashlight","lighter","matches","radio","pot","bucket","book","novel","harmonica","cards","letter","jack","pump","patch","sling","iron_arrow","alarm","candle","oil_lamp","whetstone","snowshoes","clay_pot"]:return "ALET"
 	return "MALZEME"
@@ -385,6 +388,10 @@ func draw_step(at:Rect2,id:String):
 	var word="%s %d"%[Skills.WHAT[id][0],n]
 	hud.label(at.position+Vector2(0,14),word,11,hud.GOLD)
 	var from=at.position.x+width(word,11)+8
+	var ask=Skills.Gadgets.next(life.skills) if id=="electro" else ""
+	if ask!="":
+		hud.label(Vector2(from,at.position.y+14),short(ask,9,at.end.x-from),9,AMBER)
+		return
 	hud.draw_rect(Rect2(from,at.position.y+8,at.end.x-from,5),Color(1.,1.,1.,.14))
 	hud.draw_rect(Rect2(from,at.position.y+8,(at.end.x-from)*life.skills.along(id),5),hud.GOLD)
 

@@ -11,26 +11,27 @@ const Salvage=preload("res://life/salvage.gd")
 const Fires=preload("res://life/fires.gd")
 const Motion=preload("res://life/motion.gd")
 const Skills=preload("res://life/skills.gd")
+const Gadgets=preload("res://life/gadgets.gd")
 const Windfall=preload("res://world/windfall.gd")
 const Builds=preload("res://life/builds.gd")
 # pose, gesture, watts, seconds of one stroke (0: none).
 const JOBS:={"fell":["","chop",460.,1.05],"limb":["","hew",400.,1.15],"strip":["","work",240.,0.],"craft":["kneel","knap",150.,.8],
 	"build":["","work",330.,0.],"mend":["","work",280.,0.],"daub":["","work",260.,0.],"raze":["","work",330.,0.],
 	"grub":["","hew",430.,1.2],"dig":["kneel","",300.,0.],"quarry":["","hew",400.,1.3],
-	"mechanic":["","work",240.,0.],"read":["sit","",95.,0.],"enjoy":["sit","",92.,0.],"learn":["","work",150.,0.],
+	"mechanic":["","work",240.,0.],"read":["sit","",95.,0.],"enjoy":["sit","",92.,0.],"learn":["","work",150.,0.],"gut":["kneel","work",150.,0.],
 	"sow":["kneel","",210.,0.],"weed":["kneel","",220.,0.],"reap":["kneel","",260.,0.],"manure":["","work",270.,0.],"clear":["","work",250.,0.],
 	"relay":["","work",300.,0.],"service":["kneel","work",240.,0.],"milk":["kneel","",180.,0.],"shear":["kneel","",240.,0.],"mow":["","work",300.,0.],
 	"skin":["kneel","",240.,0.],"sew":["sit","work",100.,0.],"hone":["kneel","work",150.,0.],"unmake":["","hew",330.,1.2],"worms":["kneel","",260.,0.],"rack":["","work",250.,0.],
 	"camp":["","work",280.,0.],"roof":["","work",230.,0.],"bedding":["kneel","",200.,0.],"strike":["","work",240.,0.],"drill":["kneel","drill",430.,1.7]}
 # Nobody does these with a trunk on the shoulder.
-const TWO_HANDS:=["read","learn","enjoy","relay","service","pull","milk","shear","mow","grab","noose","fodder","slay","sow","weed","reap","manure","clear","water","stew","bake","mechanic","skin","worms","rack","hang","unhang","unrack","trap","basket","empty","salt","boil_salt","broth","sew","hone","unmake","charge","uncharge","rake","splint","cast","fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","rummage","break","couch","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
+const TWO_HANDS:=["gut","read","learn","enjoy","relay","service","pull","milk","shear","mow","grab","noose","fodder","slay","sow","weed","reap","manure","clear","water","stew","bake","mechanic","skin","worms","rack","hang","unhang","unrack","trap","basket","empty","salt","boil_salt","broth","sew","hone","unmake","charge","uncharge","rake","splint","cast","fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","rummage","break","couch","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
 const DRILL_HOURS:=.3
 # What gives light in the hand: [how bright, how far, how much rain and wind take from it].
 const LIGHTS:={"torch":[1.75,8.,1.],"oil_lamp":[.95,5.6,3.],"candle":[.7,4.8,5.]}
 const Recipes=preload("res://life/recipes.gd")
 const RECIPES=Recipes.ALL
 # Kinds of tool in words, and things that come in pinches or litres instead of pieces.
-const TOOL:={"knife":"Bıçak","axe":"Balta","spade":"Kürek ya da çapa","hammer":"Çekiç","saw":"Testere","needle":"İğne","wrench":"Anahtar takımı","sickle":"Orak"}
+const TOOL:={"knife":"Bıçak","axe":"Balta","spade":"Kürek ya da çapa","hammer":"Çekiç","saw":"Testere","needle":"İğne","wrench":"Anahtar takımı","sickle":"Orak","solder":"Havya"}
 const TREE:=["Çam","Yapraklı ağaç","Kuru ağaç"]
 # Times boughs can be broken off one tree, and days until it has them again.
 const STRIPS:=3
@@ -264,6 +265,7 @@ func needs(what:String)->Array:
 	var out=[]
 	var rank=Recipes.RANK.get(what,0)
 	if life.skills.level(Recipes.skill(what))<rank:out.append(lock(Recipes.skill(what),rank))
+	if Recipes.skill(what)=="electro":out.append_array(Gadgets.needs(life.skills,what,rank))
 	for f in r.from:
 		var n=stock(f[0])
 		out.append([name_of(f[0]),n>=f[1],{"id":f[0],"have":n,"want":f[1]}])
@@ -275,7 +277,7 @@ func needs(what:String)->Array:
 	if r.has("forge"):
 		out.append(["Demirci ocağı",at_forge(),{"piece":"forge"}])
 		out.append(["Kibrit, çakmak ya da ateş çubuğu",by_fire() or life.has_spark(),{"id":"fire_drill"}])
-	if fine_work(r) and in_dark():out.append(["Işık: iğne işi karanlıkta olmaz",false])
+	if fine_work(r) and in_dark():out.append(["Işık: ince iş karanlıkta olmaz",false])
 	return life.creative.eased(out)
 
 # A row that says what must be learned first.
@@ -283,7 +285,7 @@ static func lock(skill:String,n:int)->Array:
 	return ["%s %d. seviye"%[Skills.WHAT[skill][0],n],false,{"skill":skill,"rank":n}]
 
 static func fine_work(r:Dictionary)->bool:
-	return "needle" in r.get("tool",[]) or r.from.any(func(f):return f[0]=="thread")
+	return "needle" in r.get("tool",[]) or "solder" in r.get("tool",[]) or r.from.any(func(f):return f[0]=="thread")
 
 # Too dark to see his own hands.
 func in_dark()->bool:
@@ -444,6 +446,7 @@ func hours_of(what:String,arg)->float:
 		"craft":return craft_hours(arg)
 		"sew":return .15+.5*arg.get("hole",0.)
 		"hone":return .25
+		"gut":return Gadgets.HOURS[arg.id]
 		"unmake":return Salvage.WHAT[life.house.things()[arg].k][1]/(1.3 if power("hammer")>1.5 or life.has("crowbar") else 1.)
 		"camp":return .8
 		"roof":return .07*mini(Items.count(life.bag,"bough"),missing(arg))
@@ -670,7 +673,8 @@ func finish(what:String,arg):
 			if not arg.gone:life.folk.taught(arg)
 		"read":
 			var through=life.skills.leaf(arg.about,1.)
-			life.say("Kitabı bitirdin, artık çabuk öğrenirsin" if through else "%%%d okundu"%roundi(100.*life.skills.read[arg.about]/Skills.PAGES),6.)
+			life.say(Gadgets.done(arg.about) if through else "%%%d okundu"%roundi(100.*life.skills.read[arg.about]/Skills.pages_of(arg.about)),7.)
+		"gut":gut(arg)
 		"skin":life.hunt.cut_up(arg)
 		"rack":
 			if not Items.take(life.bag,"stick",6):return
@@ -796,7 +800,7 @@ func craft(what:String):
 	for n in needs(what):
 		if not n[1]:return
 	# A bad blow splits the flint; a practised hand strikes better.
-	if r.has("fails") and not life.creative.open_handed() and life.dice.randf()<r.fails[0]*(1.-.7*life.skills.share("craft")):
+	if r.has("fails") and not life.creative.open_handed() and life.dice.randf()<r.fails[0]*(1.-.7*life.skills.share(Recipes.skill(what))):
 		spend(r.from[0][0],1)
 		life.say(r.fails[1])
 		again=0
@@ -831,6 +835,15 @@ func craft(what:String):
 		var left=again-1
 		life.start("craft",what,r.text)
 		again=left
+
+# A dead device comes apart; the better the hand, the more small parts live through it.
+func gut(item:Dictionary):
+	if not item in life.bag or not Items.take(life.bag,item.id):return
+	var got=Gadgets.parts(item.id,life.skills.level("electro"),life.dice)
+	for i in got:
+		if not life.gain(i):life.leave_at(life.here()+Vector2(.35,.3),[i])
+	life.say(", ".join(got.map(func(i):return Items.label(i).to_lower()))+("" if life.skills.level("electro")>0 else ". Küçük parçalar kırıldı: kitabını okuyan daha çok çıkarır"),6.)
+	game.fx.play_sound("panel",.2,1.5)
 
 # --- Mending ----------------------------------------------------------------------------
 

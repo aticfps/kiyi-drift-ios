@@ -49,20 +49,21 @@ const KIND:={
 	"kiln":{"name":"Çömlek fırını","on":"cell","steps":[[["stone",8]],[["stone",6],["clay",3]],[["clay",4],["grass",3]]],"hours":.5,"tall":1.3,"tight":0.,"leak":0.,"mass":0.,"wear":.001,"torn":0.,"tool":"","sound":"knap","note":"Kuru çömlek, testi, küp ve tuğla pişirir"},
 	"forge":{"name":"Demirci ocağı","on":"cell","steps":[[["stone",8]],[["stone",4],["clay",3]],[["log",1],["stone",2]],[["leather",1],["stick",3]]],"hours":.6,"tall":1.,"tight":0.,"leak":0.,"mass":0.,"wear":.001,"torn":0.,"tool":"","sound":"knap","note":"Körüklü ocak ve örs: kömürle hurda demiri döver"},
 	"planks":{"name":"Tahta duvar","on":"edge","steps":[[["stick",4],["nail",4]],[["plank",3],["nail",6]],[["plank",3],["nail",6]]],"hours":.3,"tall":2.2,"tight":.86,"leak":5.5,"mass":1.,"wear":.0012,"torn":.014,"tool":"hammer","sound":"wood","note":"Çabuk yükselir, rüzgâr geçirmez, kütükten hafif"},
-	"bricks":{"name":"Tuğla duvar","on":"edge","steps":[[["brick",8],["clay",1]],[["brick",8],["clay",1]],[["brick",8],["clay",1]],[["brick",8],["clay",1]]],"hours":.5,"tall":2.2,"tight":.95,"leak":4.2,"mass":4.8,"wear":.0002,"torn":.001,"tool":"","sound":"knap","note":"En sağlam ev duvarı: fırtına işlemez, ısıyı tutar"}}
+	"bricks":{"name":"Tuğla duvar","on":"edge","steps":[[["brick",8],["clay",1]],[["brick",8],["clay",1]],[["brick",8],["clay",1]],[["brick",8],["clay",1]]],"hours":.5,"tall":2.2,"tight":.95,"leak":4.2,"mass":4.8,"wear":.0002,"torn":.001,"tool":"","sound":"knap","note":"En sağlam ev duvarı: fırtına işlemez, ısıyı tutar"},
+	"solar":{"name":"Güneş paneli","on":"cell","steps":[[["solar",1],["wire",1]]],"hours":.3,"tall":1.2,"tight":0.,"leak":0.,"mass":0.,"wear":.0004,"torn":.01,"tool":"","sound":"wood","note":"Sessiz ve yakıtsız: 16 metre içindeki lamba ve buzdolabına yeter"}}
 # What has to be learned before a site of it can be marked out: [skill, step].
 const RANK:={"wattle":["build",1],"door":["build",1],"roof":["build",1],"bunk":["build",1],"chest":["build",1],"stone":["build",1],"pit":["build",1],"vat":["build",1],"trough":["build",1],"feeder":["build",1],
 	"logs":["build",2],"planks":["build",2],"kiln":["build",2],"coop":["build",2],"palisade":["build",3],"forge":["build",3],"tower":["build",3],"bricks":["build",4],
-	"generator":["motor",1],"lamp":["motor",1],"fridge":["motor",2],"heater":["motor",2]}
+	"generator":["motor",1],"lamp":["motor",1],"fridge":["motor",2],"heater":["motor",2],"solar":["electro",4]}
 # Nobody takes these down with bare hands.
 const FAST:=["logs","stone","palisade","bricks","planks","door","tower","forge","kiln","chest","trough","coop","vat"]
 const YARD:=["bed","trough","chest","scarecrow","coop","feeder"]
 const Stock=preload("res://life/stock.gd")
 const Power=preload("res://life/power.gd")
 # What hangs on a generator, and all that stands on open ground.
-const ELECTRIC:=["generator","lamp","fridge","heater"]
+const ELECTRIC:=["generator","solar","lamp","fridge","heater"]
 const WORKSHOP:=["vat","pit","kiln","forge"]
-const GROUND:=["vat","pit","kiln","forge","bed","trough","chest","scarecrow","coop","feeder","generator","lamp","fridge","heater"]
+const GROUND:=["vat","pit","kiln","forge","bed","trough","chest","scarecrow","coop","feeder","generator","solar","lamp","fridge","heater"]
 const Farm=preload("res://life/farm.gd")
 const Stations=preload("res://life/stations.gd")
 const ORDER:=["bench","vat","pit","kiln","forge","fence","wattle","logs","planks","bricks","door","roof","hearth","bunk","stone","palisade","tower"]
@@ -791,7 +792,7 @@ func discs_within(p:Vector2,far:float)->Array:
 			else:
 				var along=Vector2(NEXT[q.turn]).orthogonal()
 				for t in ([-.6,0.,.6] if q.kind!="chest" else [-.3,.3]):out.append(Vector3((at+along*t).x,(at+along*t).y,.34))
-			for i in range(from,out.size()):tops[out[i]]=1.7 if q.kind in ["scarecrow","fridge"] else .9
+			for i in range(from,out.size()):tops[out[i]]=1.7 if q.kind in ["scarecrow","fridge","solar"] else .9
 	return out
 
 # --- Drawing ----------------------------------------------------------------------------
@@ -939,7 +940,7 @@ func model(b,q:Dictionary,from:Vector3,flat:=false):
 		return
 	match q.kind:
 		"tower":tower(b,dice,base,q.n)
-		"bed","trough","chest","scarecrow","coop","feeder","generator","lamp","fridge","heater","vat","pit","kiln","forge":
+		"bed","trough","chest","scarecrow","coop","feeder","generator","solar","lamp","fridge","heater","vat","pit","kiln","forge":
 			var way=NEXT[q.turn]
 			var out=Vector3(way.x,0,way.y)
 			var c=middle(q.at)
@@ -953,7 +954,7 @@ func model(b,q:Dictionary,from:Vector3,flat:=false):
 				"feeder":Stock.feeder(b,base,out,q)
 				"scarecrow":Farm.scarecrow(b,base,out)
 				"vat","pit","kiln","forge":Stations.model(b,dice,base,out,q)
-				"generator","lamp","fridge","heater":Power.model(b,base,out,q)
+				"generator","solar","lamp","fridge","heater":Power.model(b,base,out,q)
 		"hearth","bunk","bench":
 			var way=NEXT[q.turn]
 			var out=Vector3(way.x,0,way.y)

@@ -19,7 +19,7 @@ const IRON:=Color("3c4144")
 const CONCRETE:=Color("8f8b82")
 const RENDER:=["d8c9a8","c98f6b","b9bdae","d6cdbd","9fb0b4","ccac72","b87f69","e4dcca","a9a390","c4b2a6","8fa39a","d2b89a"]
 const TILE:=["8f4531","9d5540","a9613f","7d4132"]
-const TRADES:=["BAKKAL","FIRIN","BERBER","KAFE","ECZANE","GIYIM","HIRDAVAT","MARKET","BANKA","KAFE","BAKKAL","GIYIM"]
+const TRADES:=["BAKKAL","FIRIN","BERBER","KAFE","ECZANE","GIYIM","HIRDAVAT","MARKET","BANKA","KAFE","BAKKAL","TEKNIK"]
 const N:=[Vector3.BACK,Vector3.RIGHT,Vector3.FORWARD,Vector3.LEFT]
 const R:=[Vector3.RIGHT,Vector3.FORWARD,Vector3.LEFT,Vector3.BACK]
 

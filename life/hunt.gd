@@ -39,7 +39,13 @@ func setup(to):
 	# They belong here, not to the herds.
 	for m in life.wild.get_children().slice(-KINDS.size()):m.reparent(self,false)
 
-const KINDS:=["arrow","spear","snare","basket","stone","alarm","molotov"]
+const KINDS:=["arrow","spear","snare","basket","stone","alarm","molotov","lure","sensor"]
+# Those that wait for the dead and not for game.
+const GUARDS:=["alarm","lure","sensor"]
+# The noise maker: seconds until it starts, seconds it goes on, how far it is heard.
+const LURE:=[20.,75.,72.]
+# How near something has to come before the electronic one goes off.
+const SENSE:=6.
 static func model(id:String):
 	var b=Batch.new()
 	b.chill=-1.
@@ -78,6 +84,18 @@ static func model(id:String):
 			for x in [-.4,-.08,.3]:
 				b.rod(Vector3(x,.36,0),Vector3(x,.28,0),.004,Color("c2a868"),3,.004,false)
 				b.rod(Vector3(x,.14,0),Vector3(x,.28,0),.05,Color("b9c0c0") if x<.2 else Color("b8483c"),8,.05)
+		"lure":
+			# A tin with a horn on it and a red eye.
+			b.rod(Vector3(0,0,0),Vector3(0,.2,0),.09,Color("8b9298"),10,.09)
+			b.rod(Vector3(0,.22,0),Vector3(.0,.3,-.16),.03,Color("3a4046"),8,.11)
+			b.box(Vector3(.05,.21,.05),Vector3.ONE*.035,Color("e04a3a"))
+			b.rod(Vector3(-.05,.2,.04),Vector3(-.05,.5,.06),.006,Color("23272b"),3,.004,false)
+		"sensor":
+			# A box on a peg with an eye all round.
+			b.rod(Vector3(0,-.05,0),Vector3(0,.5,0),.02,Color("5a4331"),5,.018)
+			b.box(Vector3(0,.56,0),Vector3(.16,.12,.11),Color("3d4a45"))
+			b.rod(Vector3(0,.62,0),Vector3(0,.67,0),.05,Color("d8dad2"),8,.03)
+			b.box(Vector3(0,.56,.06),Vector3(.03,.03,.02),Color("e04a3a"))
 		"basket":
 			for i in 7:
 				var a=i*TAU/7.
@@ -290,6 +308,8 @@ func listen(dt:float):
 	if ear>0.:return
 	ear=.2
 	for t in traps:
+		if t.kind=="lure":call_out(t)
+		if t.kind=="sensor":sense(t)
 		if t.kind!="alarm" or life.time-t.get("rung",-1.)<.012 or t.p.distance_to(life.here())>90.:continue
 		var way=Vector2.RIGHT.rotated(-t.get("turn",0.))*.8
 		for z in life.undead.list:
@@ -301,6 +321,35 @@ func listen(dt:float):
 			if life.body.asleep and not life.fainted:life.wake("Teneke alarm çaldı!")
 			else:life.say("Teneke alarm çaldı!",6.)
 			break
+
+func call_out(t:Dictionary):
+	if t.has("spent"):return
+	var on=(life.time-t.day)*86400./24.
+	if on<LURE[0]:return
+	if on>LURE[0]+LURE[1]:
+		t.spent=true
+		return
+	if on<t.get("next",0.):return
+	t.next=on+1.6
+	life.sound(t.p,LURE[2])
+	var near=1.-smoothstep(6.,90.,t.p.distance_to(life.here()))
+	if near>0.:game.fx.play_sound("panel",.5*near,2.4)
+
+func sense(t:Dictionary):
+	if life.time-t.get("rung",-1.)<.008 or t.p.distance_to(life.here())>120.:return
+	for z in life.undead.list:
+		if z.floor>=0 or z.mood=="down" or z.p.distance_to(t.p)>SENSE:continue
+		t.rung=snappedf(life.time,.001)
+		var near=1.-smoothstep(10.,120.,t.p.distance_to(life.here()))
+		for k in 2:game.fx.play_sound("panel",.3+.6*near,2.1+.5*k)
+		if life.body.asleep and not life.fainted:life.wake("Hareket alarmı öttü: %s"%side(z.p))
+		else:life.say("Hareket alarmı: %s"%side(z.p),6.)
+		return
+
+# Which way on the screen something is.
+func side(p:Vector2)->String:
+	var d=(p-life.here()).rotated(-game.walker.YAW)
+	return ["sağında","sağ alt yanında","aşağında","sol alt yanında","solunda","sol üst yanında","yukarıda","sağ üst yanında"][posmod(roundi(d.angle()/(PI*.25)),8)]
 
 # Trunks, rocks, walls and what he built along the way it will fly.
 func in_way(p:Vector2,aim:Vector2,far:float)->Array:
@@ -380,7 +429,7 @@ func trap_at(p:Vector2,reach:=1.4):
 
 func why_not(kind:String,p:Vector2)->String:
 	if trap_at(p,2.)!=null:return "Burada zaten tuzak var"
-	if kind=="alarm":return "Burada yer yok" if life.house.inside or L.dist(p)<.5 else ""
+	if kind in GUARDS:return "Burada yer yok" if life.house.inside or L.dist(p)<.5 else ""
 	if kind=="basket":return "" if L.dist(p)<1.6 and life.water_at_hand(p) in ["fresh","salt"] else "Sepeti su kıyısına koy"
 	if L.dist(p)<2. or absf(L.road_at(p)[0])<5.:return "Çalılık ya da otluk bir yer seç"
 	return ""
@@ -394,6 +443,10 @@ func place(kind:String):
 		return
 	if not Items.take(life.bag,kind):return
 	traps.append({"p":p.snappedf(.01),"kind":kind,"day":snappedf(life.time,.001),"caught":null})
+	if kind in ["lure","sensor"]:
+		game.fx.play_sound("knap",.2,1.8)
+		life.say("Yirmi saniye sonra ötecek. Uzaklaş!" if kind=="lure" else "Hareket alarmı kuruldu",6.)
+		return
 	if kind=="alarm":
 		traps[-1].turn=snappedf(-Vector2.UP.angle_to(game.walker.hero.aim),.01)
 		game.fx.play_sound("panel",.2,1.6)
@@ -405,7 +458,7 @@ func place(kind:String):
 # hours went by.
 func set_traps(hours:float):
 	for t in traps.duplicate():
-		if t.kind=="alarm":continue
+		if t.kind in GUARDS:continue
 		if t.caught!=null:
 			# What hangs too long is taken by a fox.
 			if t.kind=="snare" and life.time-t.caught.day>.7 and life.dice.randf()<hours*.05:
@@ -445,6 +498,11 @@ func empty(t:Dictionary):
 	game.fx.play_sound("rustle",.4)
 
 func pick_up(t:Dictionary):
+	if t.kind=="lure" and t.has("day") and (life.time-t.day)*3600.>LURE[0]+LURE[1]:
+		traps.erase(t)
+		for id in ["chip","wire"]:life.gain(Items.make(id))
+		life.say("Pili bitti, parçalarını aldın")
+		return
 	if not life.gain(Items.make(t.kind)):return
 	traps.erase(t)
 
@@ -504,8 +562,8 @@ func offers(p:Vector2)->Array:
 		else:out.append(life.offer("tell","YÜZ","Bıçak gerek","Yüzmek için bıçak gerek"))
 	var t=trap_at(p)
 	if t!=null:
-		if t.kind!="alarm":out.append(life.offer("empty","BAK","Tuzak dolu" if t.caught!=null else "Tuzak",t))
-		if t.caught==null:out.append(life.offer("unset","TUZAĞI AL" if t.kind!="alarm" else "ALARMI AL","",t))
+		if not t.kind in GUARDS:out.append(life.offer("empty","BAK","Tuzak dolu" if t.caught!=null else "Tuzak",t))
+		if t.caught==null:out.append(life.offer("unset",{"alarm":"ALARMI AL","sensor":"ALARMI AL","lure":"SES TUZAĞINI AL"}.get(t.kind,"TUZAĞI AL"),"",t))
 	return out
 
 # --- Drawing ----------------------------------------------------------------------------

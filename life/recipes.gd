@@ -108,7 +108,23 @@ const ALL:={
 	"spear_iron":{"head":"DEMİR","forge":true,"text":"Demir uçlu mızrak yap","gives":"spear","from":[["stick",1],["scrap",2],["tie",2],["coal",2]],"tool":["hammer","knife"],"hours":1.4,"extra":{"left":260,"name":"Demir mızrak","sharp":1.3},"note":"Taş uçludan dört kat uzun dayanır"},
 	"iron_axe":{"head":"DEMİR","forge":true,"text":"Balta döv","from":[["scrap",4],["stick",1],["coal",5]],"tool":["hammer"],"hours":2.4,"note":"Taş baltadan üç kat hızlı keser"},
 	"iron_hoe":{"head":"DEMİR","forge":true,"text":"Çapa döv","gives":"hoe","from":[["scrap",3],["stick",1],["coal",4]],"tool":["hammer"],"hours":1.8,"note":"Tarla taş çapadan iki kat çabuk açılır"},
-	"saw":{"head":"DEMİR","forge":true,"text":"Testere döv","from":[["scrap",3],["stick",1],["coal",4]],"tool":["hammer"],"hours":2.6,"note":"Bir tomruktan dört düzgün tahta"}}
+	"saw":{"head":"DEMİR","forge":true,"text":"Testere döv","from":[["scrap",3],["stick",1],["coal",4]],"tool":["hammer"],"hours":2.6,"note":"Bir tomruktan dört düzgün tahta"},
+	# --- Electronics ---
+	# The small parts come first: they are what burns when a joint goes wrong (life/gadgets.gd).
+	"solder_iron":{"head":"ELEKTRİK","text":"Havya yap","from":[["wire",1],["scrap",1],["stick",1]],"tool":["hammer"],"hours":.6,"note":"Lehim yapar; devre işlerinin hepsi bunu ister"},
+	"fix_flashlight":{"head":"ELEKTRİK","bench":true,"text":"El fenerini onar","gives":"flashlight","from":[["chip",1],["bulb",1],["dead_flashlight",1]],"tool":["solder"],"hours":.3,"fails":[.2,"Parça ısıdan yandı, bir daha dene"],"note":"Ampul ve bir küçük parça değişir"},
+	"flashlight_built":{"head":"ELEKTRİK","bench":true,"text":"El feneri yap","gives":"flashlight","from":[["chip",2],["bulb",1],["wire",1],["can",1]],"tool":["solder"],"hours":.8,"fails":[.2,"Parça ısıdan yandı, bir daha dene"],"note":"Teneke gövdeli, kendi elinden"},
+	"fix_heater":{"head":"ELEKTRİK","bench":true,"text":"Elektrikli sobayı onar","gives":"heater","from":[["chip",1],["wire",1],["dead_heater",1]],"tool":["solder"],"hours":.6,"fails":[.18,"Parça ısıdan yandı, bir daha dene"],"note":"Kopmuş rezistans telini yeniler"},
+	"lure":{"head":"ELEKTRİK","bench":true,"text":"Ses tuzağı kur","from":[["chip",2],["solder",1],["wire",1],["can",1]],"tool":["solder"],"hours":.7,"fails":[.18,"Devre ötmedi, bir parça yandı"],"note":"Bırak ve uzaklaş: öter, zombileri kendine çeker"},
+	"circuit":{"head":"ELEKTRİK","bench":true,"text":"Devre kartı diz","from":[["chip",3],["solder",1],["wire",1]],"tool":["solder"],"hours":.8,"fails":[.2,"Kısa devre oldu, bir parça yandı"],"note":"Karmaşık cihazların kalbi"},
+	"dynamo":{"head":"ELEKTRİK","bench":true,"text":"El dinamosu yap","from":[["chip",1],["wire",2],["scrap",2],["solder",1]],"tool":["solder","hammer"],"hours":1.4,"note":"Kolu çevirince telsiz dolar, jeneratör gerekmez"},
+	"fix_radio":{"head":"ELEKTRİK","bench":true,"text":"Telsizi onar","gives":"radio","from":[["chip",2],["solder",1],["dead_radio",1]],"tool":["solder"],"hours":.8,"fails":[.18,"Parça ısıdan yandı, bir daha dene"],"extra":{"charge":.3},"note":"Hava raporu ve sesler geri gelir"},
+	"fix_coolbox":{"head":"ELEKTRİK","bench":true,"text":"Mini buzdolabını onar","gives":"coolbox","from":[["chip",2],["hose",1],["solder",1],["dead_coolbox",1]],"tool":["solder"],"hours":1.4,"fails":[.18,"Parça ısıdan yandı, bir daha dene"],"note":"Elektrik bulunca yiyecek sekiz kat dayanır"},
+	"sensor":{"head":"ELEKTRİK","bench":true,"text":"Hareket alarmı yap","from":[["circuit",1],["chip",2],["solder",1],["wire",1]],"tool":["solder"],"hours":1.2,"fails":[.15,"Devre yandı, baştan başla"],"note":"Altı metre çevresine zombi girince öter, uyandırır"},
+	"fix_generator":{"head":"ELEKTRİK","bench":true,"text":"Jeneratörü onar","gives":"generator","from":[["chip",2],["wire",2],["oil",1],["dead_generator",1]],"tool":["solder","wrench"],"hours":2.6,"fails":[.15,"Regülatör yandı, bir parça daha gerek"],"extra":{"wear":.55,"petrol":0.},"note":"Sargısı yenilenir, motoru yağlanır"},
+	"radio_built":{"head":"ELEKTRİK","bench":true,"text":"El telsizi yap","gives":"radio","from":[["circuit",1],["chip",3],["solder",2],["wire",1]],"tool":["solder"],"hours":2.4,"fails":[.15,"Devre yandı, baştan başla"],"extra":{"charge":.2},"note":"Kendi devrenden bir alıcı"},
+	"solar_panel":{"head":"ELEKTRİK","bench":true,"text":"Güneş paneli yap","gives":"solar","from":[["circuit",1],["cell",6],["solder",2],["wire",2],["plank",2]],"tool":["solder"],"hours":3.,"note":"Sessiz elektrik: gündüz üretir, akü takılırsa gece de yeter"},
+	"generator_built":{"head":"ELEKTRİK","bench":true,"text":"Jeneratör kur","gives":"generator","from":[["circuit",2],["scrap",12],["wire",4],["belt",1],["oil",1]],"tool":["solder","wrench"],"hours":7.,"extra":{"wear":.8,"petrol":0.},"note":"Hurdadan motor ve sargı: elektronik ustalığının son adımı"}}
 
 # From which step on a thing can be made; what is not here anybody can do. The first ones of
 # each step are named when it is reached.
@@ -118,11 +134,12 @@ const RANK:={
 	"pitch_axe":3,"flint_saw":3,"molotov":3,"tow_rope":2,"fletched":3,"sweater":3,"iron_knife":3,"raw_brick":3,"raw_jar":3,"flask":3,"snowshoes":3,"blanket":3,"sewn_shirt":3,"sewn_pants":3,"fur_vest":3,"sickle":3,"crowbar":3,
 	"spear_iron":4,"arrow_iron":4,"leather_bag":4,"hide_coat":4,"fur_boots":4,"leather_pants":4,"iron_hoe":4,
 	"iron_axe":5,"saw":5,"leather_jacket":5,
+	"solder_iron":1,"fix_flashlight":1,"flashlight_built":2,"fix_heater":2,"lure":2,"circuit":3,"dynamo":3,"fix_radio":3,"fix_coolbox":4,"sensor":4,"fix_generator":5,"radio_built":5,"solar_panel":6,"generator_built":8,
 	"yogurt":1,"pickles":1,"cheese_made":2,"jam":2,"wort_oil":1,"soap":1}
 
 # The skill a thing is made with, and which it teaches.
 static func skill(id:String)->String:
-	return {"OCAK":"cook","İLAÇ":"care"}.get(ALL[id].head,"craft")
+	return {"OCAK":"cook","İLAÇ":"care","ELEKTRİK":"electro"}.get(ALL[id].head,"craft")
 
 static func gives(id:String)->String:
 	return ALL[id].get("gives",id)

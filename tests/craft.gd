@@ -64,7 +64,7 @@ func reach():
 			if Items.DEF.get(id,{}).has("tool"):tools[Items.DEF[id].tool]=true
 	var no=Recipes.ALL.keys().filter(func(id):return not made.has(id))
 	# Iron, salt, honey and tins come from where people lived; everything else from the wild.
-	var town=["scrap","salt","honey","can","nail","rag"]
+	var town=["scrap","salt","honey","can","nail","rag","chip","circuit"]
 	var odd=no.filter(func(id):return not Recipes.ALL[id].from.any(func(f):return f[0] in town or f[0] in ["cloth","linden"]))
 	t.test(made.size()>=50 and odd.is_empty(),"%d of %d recipes from the wild alone, the rest wants iron, tins or salt: %s"%[made.size(),Recipes.ALL.size(),odd])
 	t.test(have.call("clay_pot") and have.call("leather") and have.call("coal") and tools.has("saw") and tools.has("needle") and tools.has("hammer"),"pot, leather, charcoal, saw, needle and hammer among them")
@@ -160,6 +160,7 @@ func played(tree:SceneTree):
 	herbs()
 	weapons()
 	alarm()
+	electronics()
 	kept()
 	furniture()
 	print("Played crafting ",Time.get_ticks_msec()-t0," ms")
@@ -218,6 +219,7 @@ func everything():
 	g.walker.hero.p=Builds.seat(s.builds.pieces[bench])+Vector2(0,1.)
 	s.fires.start(s.here()+Vector2(1.6,.6),8.)
 	s.skills.hours={"craft":200.,"cook":200.,"care":200.}
+	s.skills.at_least("electro",10)
 	s.body.worn={"hands":Items.make("gloves")}
 	var forge=s.builds.pieces[bench].duplicate()
 	var bad=[]
@@ -636,6 +638,152 @@ func alarm():
 	var rack={"p":s.here(),"turn":0.,"things":[{"item":Items.make("mushroom",4,{"born":s.time}),"done":.999},{"item":Items.make("apple",2,{"born":s.time}),"done":.999}]}
 	s.larder.dry(rack,3.,20.)
 	t.test(rack.things[0].item.id=="dried_mushroom" and rack.things[1].item.id=="dried_apple","mushrooms and apples dry too")
+
+# Books in their order, drawings from the magazine, dead things taken apart and mended.
+func electronics():
+	const Gadgets=preload("res://life/gadgets.gd")
+	stand(1.45)
+	s.skills.clear()
+	s.skills.read={}
+	var bench=put("bench",Vector2(0,-1.5))
+	g.walker.hero.p=Builds.seat(s.builds.pieces[bench])+Vector2(0,1.)
+	t.test(Gadgets.ISSUES.all(func(id):return Recipes.ALL.has(id)) and Gadgets.ISSUES.size()==Gadgets.HOLDS.size() and Recipes.ALL.keys().filter(func(id):return Recipes.skill(id)=="electro").all(func(id):return Recipes.RANK.get(id,0)>0),"every drawing belongs to a device, and none is made without learning")
+	# Without a book the hands get nowhere.
+	s.skills.practise("electro",50.)
+	t.test(s.skills.level("electro")==0,"nobody finds out alone how a circuit works")
+	s.bag=[Gadgets.book(2),Gadgets.paper(0)]
+	s.start("read",s.bag[0])
+	var early=s.doing.is_empty()
+	s.start("read",s.bag[1])
+	t.test(early and s.doing.is_empty(),"neither the second volume nor the magazine makes sense before the first")
+	var tops=[]
+	for v in [1,2,3]:
+		for k in 4:s.skills.leaf("electro%d"%v,1.)
+		var after=s.skills.level("electro")
+		s.skills.practise("electro",500.)
+		tops.append([after,s.skills.level("electro")])
+	t.test(tops[0][1]==3 and tops[1][1]==6 and tops[2][1]==10 and tops[0][0]>=1 and tops[1][0]<=tops[1][1],"each volume lifts the ceiling: 3, 6, 10 %s"%str(tops))
+	# A drawing is needed on top of the step.
+	t.test(not row("craft","lure").ok and s.works.needs("lure").any(func(n):return not n[1] and n.size()>2 and n[2].has("learn")),"who has the step still needs the drawing")
+	s.skills.leaf("mag0",1.)
+	s.bag=[]
+	for f in Recipes.ALL.lure.from:give(f[0],f[1])
+	give("solder_iron",1)
+	t.test(row("craft","lure").ok,"with issue %d of the magazine it can be built"%Gadgets.FIRST_ISSUE)
+	# Taking apart: more in better hands, never nothing.
+	var few=0
+	var many=0
+	var kinds={}
+	for k in 60:
+		for id in Gadgets.INSIDE:
+			var low=Gadgets.parts(id,0,s.dice)
+			var high=Gadgets.parts(id,10,s.dice)
+			if low.is_empty() or high.is_empty():few+=9999
+			few+=Items.count(low,"chip")
+			many+=Items.count(high,"chip")
+			for i in high:kinds[i.id]=true
+	t.test(few==0 and many>300 and kinds.has("circuit"),"a beginner breaks the small parts, a master saves them (%d)"%many)
+	s.bag=[Items.make("dead_radio")]
+	s.works.gut(s.bag[0])
+	t.test(not s.has("dead_radio") and not s.bag.is_empty(),"a dead radio becomes parts")
+	# Mending: the same thing as a new one.
+	s.bag=[]
+	for f in Recipes.ALL.fix_radio.from:give(f[0],f[1]+3)
+	give("solder_iron",1)
+	for k in 12:
+		if not s.has("radio"):s.works.craft("fix_radio")
+	t.test(s.has("radio") and s.find("radio").charge>.2,"mended, the radio speaks again")
+	s.find("radio").charge=0.
+	give("dynamo",1)
+	t.test(h.life_screen.uses(s.find("dynamo")).any(func(u):return u[1]=="crank"),"the dynamo has a crank")
+	s.start("crank",s.find("dynamo"))
+	by.play(g,9.)
+	t.test(s.find("radio").charge>.1,"and fills it by hand (%.2f)"%s.find("radio").charge)
+	# A search has to lead somewhere: a library and a shop of sets have the first volume.
+	var found=[0,0]
+	for k in 400:
+		for q in [[0,"books","reading","library"],[1,"shelf","TEKNIK","flat"]]:
+			for i in Loot.box(q[1],q[2],q[3],Vector2(k*13.,k*7.),0,5.):
+				if i.get("about","")=="electro1":found[q[0]]+=1
+	# A library has some forty bookcases: one in thirty is enough for each to have it.
+	t.test(found[0]*30>400 and found[1]>5,"the first volume is there for who looks: %s in 400 shelves"%str(found))
+	guards()
+	panel()
+	# All of it lives through a save.
+	var data=bytes_to_var(var_to_bytes(s.pack()))
+	s.unpack(data)
+	t.test(s.skills.finished("electro3") and s.skills.finished("mag0") and not s.skills.finished("mag1"),"what was read stays read")
+	s.skills.clear()
+
+func guards():
+	s.bag=[Items.make("lure")]
+	s.undead.list.clear()
+	s.hunt.traps.clear()
+	s.hunt.place("lure")
+	var trap=s.hunt.traps[0]
+	var z={"p":trap.p+Vector2(30,0),"floor":-1,"mood":"walk","bored":0.,"heat":0.,"sees":false,"goal":Vector2.ZERO,"think":0.}
+	s.undead.list.append(z)
+	var began=s.time
+	s.hunt.call_out(trap)
+	var quiet=z.heat==0.
+	trap.day=began-30./3600.
+	s.hunt.call_out(trap)
+	t.test(quiet and z.heat>9. and z.goal.distance_to(trap.p)<8.,"the noise maker waits, then calls the dead to itself")
+	trap.day=began-200./3600.
+	s.hunt.call_out(trap)
+	z.heat=0.
+	s.hunt.call_out(trap)
+	s.hunt.pick_up(trap)
+	t.test(z.heat==0. and s.hunt.traps.is_empty() and s.has("chip") and not s.has("lure"),"after a while its battery is flat and parts are left")
+	s.bag=[Items.make("sensor")]
+	s.hunt.place("sensor")
+	s.hunt.sense(s.hunt.traps[0])
+	var still=not s.hunt.traps[0].has("rung")
+	s.body.asleep=true
+	z.p=s.hunt.traps[0].p+Vector2(0,5)
+	s.hunt.sense(s.hunt.traps[0])
+	t.test(still and s.hunt.traps[0].has("rung") and not s.body.asleep,"the motion alarm wakes him at six metres")
+	s.hunt.draw()
+	s.undead.list.clear()
+	s.hunt.pick_up(s.hunt.traps[0])
+	t.test(s.has("sensor"),"and is taken along again")
+
+# Power without petrol and without noise.
+func panel():
+	stand(11.5)
+	g.climate.jump(11.5)
+	s.time=g.climate.time
+	var k=put("solar",Vector2(3,3))
+	var lamp=put("lamp",Vector2(6,3))
+	var warm=put("heater",Vector2(6,6))
+	var had=g.climate.cloud
+	g.climate.cloud=0.
+	s.power.shine(0.)
+	s.power.gather()
+	t.test(s.power.sunshine()>.8 and s.power.current(lamp) and not s.power.current(warm),"at noon the panel feeds the lamp, a heater is too much for it")
+	s.wild.din=0.
+	s.power.hours(1.)
+	t.test(s.wild.din==0.,"and nobody hears it")
+	g.climate.cloud=1.
+	var dull=s.power.sunshine()
+	g.climate.cloud=0.
+	t.test(dull<.3,"clouds take most of it")
+	var q=s.builds.pieces[k]
+	g.walker.hero.p=Builds.middle(k)+Vector2(0,1.1)
+	s.bag=[Items.make("battery",1,{"health":1.,"charge":.1})]
+	s.power.cell(k)
+	for i in 6:s.power.hours(.5)
+	t.test(q.has("cell") and q.cell.charge>.5,"a battery fills in the sun (%.2f)"%q.cell.charge)
+	s.time=floorf(s.time)+.98
+	s.power.hours(.5)
+	s.power.gather()
+	t.test(s.power.sunshine()==0. and s.power.current(lamp),"and lights the lamp at night")
+	q.cell.charge=.021
+	for i in 4:s.power.hours(1.)
+	s.power.gather()
+	t.test(not s.power.current(lamp),"until it is empty")
+	t.test(s.power.thing_of(q).any(func(i):return i.id=="battery") and s.power.thing_of(q).any(func(i):return i.id=="solar"),"taken down it gives back panel and battery")
+	g.climate.cloud=had
 
 # Everything new lives through a save.
 func kept():

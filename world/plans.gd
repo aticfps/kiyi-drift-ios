@@ -46,7 +46,7 @@ const KEEP:={
 	"office":["desk","cabinet","shelf","chair3"],"archive":["shelf","shelf","shelf","cabinet"],
 	"BAKKAL":["till","shelf","cooler","shelf","shelf","crates","rack","rack"],"FIRIN":["till","oven","shelf","crates"],"BERBER":["barber","barber","chair3","cabinet"],
 	"KAFE":["till","table","table","table","cooler"],"ECZANE":["till","drugs","drugs","drugs","chair3"],"BANKA":["till","desk","chair3","cabinet","cabinet"],
-	"MARKET":["till","cooler","cooler","shelf","shelf","crates","rack","rack","rack","rack"],"GIYIM":["till","dresser","shelf","shelf","rack","rack","rack"],"HIRDAVAT":["till","shelf","shelf","shelf","bench","crates","rack","rack"],
+	"MARKET":["till","cooler","cooler","shelf","shelf","crates","rack","rack","rack","rack"],"GIYIM":["till","dresser","shelf","shelf","rack","rack","rack"],"TEKNIK":["till","shelf","shelf","bench","cabinet","rack","crates"],"HIRDAVAT":["till","shelf","shelf","shelf","bench","crates","rack","rack"],
 	"market":["till","till","cooler","cooler","cooler","shelf","shelf","crates","crates","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack","rack"],
 	"garage":["bench","tyres","shelf","drum","tyres","drum","crates","shelf"],"mill":["machine","machine","bench","shelf","crates","drum","crates"],
 	"barn":["hay","hay","trough","shelf","crates","hay"],"depot":["rack","rack","rack","rack","shelf","shelf","crates","crates","crates","drum"],"shed":["bench","shelf","crates"],

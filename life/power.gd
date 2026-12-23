@@ -12,6 +12,12 @@ const TANK:=12.
 const GIVES:=2200.
 const TAKES:={"lamp":60.,"fridge":110.,"heater":1400.}
 const CHARGER:=120.
+# A panel in full sun, watts, and what a car battery holds, watt hours. It carries only what
+# is small; without a battery everything goes out with the light.
+const PANEL:=320.
+const STORE:=720.
+const SMALL:=["lamp","fridge"]
+const Climate=preload("res://world/climate.gd")
 # Litres an hour without load and at full load.
 const IDLE:=.42
 const FULL:=1.25
@@ -28,6 +34,8 @@ var lit=[]
 # Pieces that have current, and the generators that run.
 var fed={}
 var running=[]
+# Panels that give something at the moment.
+var shining=[]
 var owed:=0.
 var look:=0.
 var known:=-1
@@ -78,6 +86,7 @@ func clear():
 	lit=[]
 	fed={}
 	running=[]
+	shining=[]
 	owed=0.
 	fumes=0.
 	known=-1
@@ -99,16 +108,18 @@ func gather():
 	known=life.builds.version
 	fed={}
 	running=[]
+	shining=[]
 	lit=[]
 	for k in life.builds.pieces:
 		var q=life.builds.pieces[k]
 		if q.kind=="generator" and q.n>0 and q.get("on",false):running.append(k)
-	if running.is_empty():return
+		if q.kind=="solar" and q.n>0 and q.get("live",false):shining.append(k)
+	if running.is_empty() and shining.is_empty():return
 	for k in life.builds.pieces:
 		var q=life.builds.pieces[k]
 		if not TAKES.has(q.kind) or q.n<Builds.steps(q.kind) or not q.get("on",true):continue
 		var p=Builds.middle(k)
-		if running.any(func(g):return Builds.middle(g).distance_to(p)<REACH):
+		if running.any(func(g):return Builds.middle(g).distance_to(p)<REACH) or q.kind in SMALL and shining.any(func(g):return Builds.middle(g).distance_to(p)<REACH):
 			fed[k]=true
 			if q.kind=="lamp":lit.append([p+head(q),1.])
 
@@ -119,6 +130,47 @@ static func head(q:Dictionary)->Vector2:
 func current(k:Vector3i)->bool:
 	if known!=life.builds.version:gather()
 	return fed.has(k)
+
+# Watts of what a panel has to carry: a generator that runs takes it off its hands.
+func small_load(k:Vector3i)->float:
+	var out=0.
+	var p=Builds.middle(k)
+	for o in life.builds.pieces:
+		var q=life.builds.pieces[o]
+		if not q.kind in SMALL or q.n<Builds.steps(q.kind) or not q.get("on",true):continue
+		var at=Builds.middle(o)
+		if at.distance_to(p)<REACH and not running.any(func(g):return Builds.middle(g).distance_to(at)<REACH):out+=TAKES[q.kind]
+	return out
+
+# How much of its best a panel gives now: high sun and a clear sky, and no snow on it.
+func sunshine()->float:
+	var c=game.climate
+	return smoothstep(.0,.55,Climate.sun_at(life.time))*(1.-.78*c.cloud)*(1.-.85*smoothstep(2.,10.,c.snow_over(game.felt_chill)))
+
+func shine(h:float):
+	var sun=sunshine()
+	for k in life.builds.pieces.keys():
+		var q=life.builds.pieces[k]
+		if q.kind!="solar" or q.n<Builds.steps("solar"):continue
+		var makes=PANEL*sun*q.get("hp",1.)
+		var takes=small_load(k)
+		var live=makes>=maxf(20.,takes)
+		if q.has("cell"):
+			var c=q.cell
+			var before=c.charge
+			c.charge=clampf(snappedf(c.charge+(makes-takes)*h/(STORE*maxf(.3,c.get("health",1.))),.0001),0.,1.)
+			live=live or c.charge>.02
+			if before<1. and c.charge>=1.:tell("Panelin aküsü doldu",k)
+		if makes>20.:charge_radio(k,h)
+		if live!=q.get("live",false):
+			q.live=live
+			life.builds.touch(k)
+			if not live and takes>0.:tell("Güneş paneli yetmiyor: akü boş" if q.has("cell") else "Güneş gitti, panel durdu. Akü takılırsa gece de yeter",k)
+
+# A hand radio is on the cable while he is about.
+func charge_radio(k:Vector3i,h:float):
+	for i in life.bag:
+		if i.id=="radio" and i.get("charge",0.)<1. and life.here().distance_to(Builds.middle(k))<REACH:i.charge=minf(1.,snappedf(i.get("charge",0.)+h*.5,.001))
 
 # Watts of warmth the heaters give in these cells.
 func warmth_in(cells:Array)->float:
@@ -149,6 +201,9 @@ static func thing_of(q:Dictionary)->Array:
 			if q.has("cell"):out.append(q.cell)
 		"fridge":out.append(Items.make("coolbox"))
 		"heater":out.append(Items.make("heater"))
+		"solar":
+			out.append(Items.make("solar"))
+			if q.has("cell"):out.append(q.cell)
 		"lamp":out.append(Items.make("bulb"))
 	if q.kind!="generator":out.append(Items.make("wire"))
 	return out
@@ -162,6 +217,7 @@ func hours(h:float):
 	h=owed
 	owed=0.
 	if known!=life.builds.version:gather()
+	shine(h)
 	for k in running.duplicate():
 		var q=life.builds.pieces.get(k)
 		if q==null:continue
@@ -176,9 +232,7 @@ func hours(h:float):
 			var before=c.charge
 			c.charge=minf(1.,snappedf(c.charge+h/5.,.001))
 			if before<1. and c.charge>=1.:tell("Akü doldu",k)
-		# A hand radio is on the cable while he is about.
-		for i in life.bag:
-			if i.id=="radio" and i.charge<1. and life.here().distance_to(Builds.middle(k))<REACH:i.charge=minf(1.,snappedf(i.charge+h*.5,.001))
+		charge_radio(k,h)
 		life.sound(Builds.middle(k),MUFFLED if closed(k)>.6 else ROAR)
 		if q.petrol<=0.:halt(k,"Jeneratörün yakıtı bitti")
 		elif q.motor<.3 and life.dice.randf()<h*.1*(1.-q.motor/.3):halt(k,"Jeneratör tekleyip durdu, bakım istiyor")
@@ -275,6 +329,13 @@ func offers(p:Vector2)->Array:
 		elif not empty_battery().is_empty():out.append(life.offer("cell","AKÜ TAK","Dört beş saatte dolar",k))
 		if q.motor<.75 and life.works.power("wrench")>0.:out.append(life.offer("service","BAKIM YAP","Motor %%%d"%roundi(q.motor*100.),k))
 		out.append(life.offer("tell","BAK","Jeneratör",describe(k,q)))
+	found=b.at_hand(p,func(q):return q.kind=="solar" and q.n>0)
+	if not found.is_empty():
+		var k=found[0]
+		var q=b.pieces[k]
+		if q.has("cell"):out.append(life.offer("cell","AKÜYÜ AL","%%%d dolu"%roundi(q.cell.charge*100.),k))
+		elif not spare().is_empty():out.append(life.offer("cell","AKÜ TAK","Gündüz dolar, gece verir",k))
+		out.append(life.offer("tell","BAK","Güneş paneli",sun_words(k,q)))
 	found=b.at_hand(p,func(q):return q.kind=="fridge" and q.n>=Builds.steps("fridge"))
 	if not found.is_empty():
 		var q=b.pieces[found[0]]
@@ -285,6 +346,15 @@ func offers(p:Vector2)->Array:
 		var q=b.pieces[found[0]]
 		out.append(life.offer("flick","KAPAT" if q.get("on",true) else "AÇ","%s%s"%[Builds.KIND[q.kind].name,"" if current(found[0]) or not q.get("on",true) else ", elektrik yok"],found[0]))
 	return out
+
+# Any battery will do for a panel, a full one too.
+func spare()->Dictionary:
+	for i in life.bag:
+		if i.id=="battery":return i
+	return {}
+
+func sun_words(k:Vector3i,q:Dictionary)->String:
+	return "Şu an %d W veriyor, bağlı yük %d W. %s"%[roundi(PANEL*sunshine()*q.get("hp",1.)),roundi(small_load(k)),"Akü %%%d dolu"%roundi(q.cell.charge*100.) if q.has("cell") else "Akü takarsan gece de yeter"]
 
 func describe(k:Vector3i,q:Dictionary)->String:
 	var watts=load_of(k)
@@ -339,13 +409,15 @@ func cell(k:Vector3i):
 	if q==null:return
 	if q.has("cell"):
 		if life.gain(q.cell):q.erase("cell")
+		if q.kind=="solar":shine(0.)
 		return
-	var i=empty_battery()
+	var i=spare() if q.kind=="solar" else empty_battery()
 	if i.is_empty():return
 	life.remove(i)
 	i.n=1
 	q.cell=i
-	life.say("Akü bağlandı%s"%("" if q.on else ", jeneratörü çalıştır"))
+	if q.kind=="solar":shine(0.)
+	life.say("Akü panele bağlandı" if q.kind=="solar" else "Akü bağlandı%s"%("" if q.on else ", jeneratörü çalıştır"))
 
 func service(k:Vector3i):
 	var q=life.builds.pieces.get(k)
@@ -382,6 +454,17 @@ static func model(b,c:Vector3,out:Vector3,q:Dictionary):
 			for i in 2:b.box(c+out*.255+side*(.06+.11*i)+Vector3(0,.24,0),Vector3(.06,.06,.015),Color("d7d2c4"),way)
 			b.box(c+out*.255+side*.21+Vector3(0,.31,0),Vector3(.03,.03,.02),Color("58c26a") if q.get("on",false) else Color("8a2f28"),way)
 			b.rod(c-side*.3-out*.2+Vector3(0,.3,0),c-side*.46-out*.2+Vector3(0,.33,0),.04,Color("6d5348"),6,.035)
+		"solar":
+			# A dark sheet of cells in a tin frame, tilted on two legs.
+			var up=(Vector3.UP*.82+out*.57).normalized()
+			var lean=Basis(side,up,side.cross(up).normalized())
+			var mid=c+Vector3(0,.72,0)
+			b.box(mid,Vector3(1.24,.05,.86),Color("8d949a"),lean)
+			for x in 4:for z in 3:b.box(mid+lean*Vector3((x-1.5)*.29,.03,(z-1)*.26),Vector3(.265,.02,.235),Color("1d2f52") if (x+z)%2 else Color("243a63"),lean)
+			for s in [-1.,1.]:
+				b.rod(c+side*.5*s-out*.26,c+side*.5*s-out*.26+Vector3(0,.92,0),.025,Color("5d646b"),5,.022)
+				b.rod(c+side*.5*s+out*.26,c+side*.5*s+out*.26+Vector3(0,.5,0),.025,Color("5d646b"),5,.022)
+			if q.has("cell"):b.box(c-out*.1+Vector3(0,.14,0),Vector3(.34,.24,.2),Color("23272b"),way)
 		"lamp":
 			var wood=Color("6b4c33")
 			b.rod(c-Vector3(0,.35,0),c+Vector3(0,HIGH+.12,0),.055,wood,6,.045)

@@ -258,5 +258,56 @@ static func draw(hud,i:Dictionary,c:Vector2)->bool:
 		"soap":
 			hud.box(Rect2(c+v(-9,-3),v(18,10)),Color("e8dfc4"),4)
 			for q in [[-4,-7,2.6],[3,-8,3.4],[8,-5,1.8]]:hud.draw_circle(c+v(q[0],q[1]),q[2],Color(1.,1.,1.,.75),false,1.2,true)
+		"magazine":
+			hud.box(Rect2(c+v(-8,-10),v(16,20)),Color("e6dcc4"),1)
+			hud.draw_rect(Rect2(c+v(-8,-10),v(16,6)),Color("c0392b"))
+			hud.draw_rect(Rect2(c+v(-5,-1),v(10,7)),Color("2f6f73"))
+			for k in 2:line(hud,c,v(-3+k*5,-1),v(-3+k*5,-3),Color("2f6f73"),1.4)
+		"chip":
+			hud.box(Rect2(c+v(-7,-5),v(14,10)),Color("23272b"),1)
+			for k in 4:for s in [-1.,1.]:line(hud,c,v(-5+k*3.4,5*s),v(-5+k*3.4,9*s),Color("d5dada"),1.6)
+			dot(hud,c,v(-4,-2),1.3,Color("8b979c"))
+		"circuit":
+			hud.box(Rect2(c+v(-10,-8),v(20,16)),Color("2e7d4f"),2)
+			for q in [[-7,-4,3,-4],[3,-4,3,3],[-7,3,-2,3],[6,-5,6,5]]:line(hud,c,v(q[0],q[1]),v(q[2],q[3]),Color("d9c06a"),1.4)
+			hud.draw_rect(Rect2(c+v(-5,-2),v(6,4)),Color("23272b"))
+			for q in [v(-7,-4),v(6,5),v(-7,3)]:dot(hud,c,q,1.6,Color("e8e2c8"))
+		"solder":
+			for k in 3:hud.draw_arc(c+v(0,2),3.+k*2.4,0,TAU,20,Color("c3cacd"),1.7,true)
+			line(hud,c,v(6,-2),v(10,-10),Color("c3cacd"),1.7)
+		"solder_iron":
+			line(hud,c,v(-9,9),v(-1,1),Color("c0642e"),5.)
+			line(hud,c,v(-1,1),v(7,-7),STEEL,2.8)
+			line(hud,c,v(7,-7),v(10,-10),Color("ff9a4a"),1.8)
+		"cell","solar":
+			hud.box(Rect2(c+v(-10,-8),v(20,16)),Color("9aa3a8"),1)
+			hud.draw_rect(Rect2(c+v(-9,-7),v(18,14)),Color("22396a"))
+			var many=1 if i.id=="cell" else 2
+			for k in range(1,many*2):line(hud,c,v(-9+18./(many*2)*k,-7),v(-9+18./(many*2)*k,7),Color("8fa6c9"),1.)
+			line(hud,c,v(-9,0),v(9,0),Color("8fa6c9"),1.)
+		"dynamo":
+			dot(hud,c,v(-1,2),7.,Color("5d646b"))
+			dot(hud,c,v(-1,2),3.,Color("c0642e"))
+			line(hud,c,v(-1,2),v(8,-6),STEEL,2.4)
+			line(hud,c,v(8,-6),v(8,-11),Color("8a6238"),3.4)
+		"lure":
+			hud.box(Rect2(c+v(-8,-2),v(11,11)),Color("8b9298"),2)
+			poly(hud,c,[v(3,1),v(10,-5),v(10,9),v(3,5)],Color("4a5359"))
+			dot(hud,c,v(-3,3),2.,Color("e04a3a"))
+			for k in 2:hud.draw_arc(c+v(-3,-4),4.+k*3.4,-PI*.8,-PI*.2,10,Color("ffd98a"),1.5,true)
+		"sensor":
+			hud.box(Rect2(c+v(-7,-3),v(14,10)),Color("3d4a45"),2)
+			hud.draw_arc(c+v(0,-3),4.6,PI,TAU,12,Color("e8e2c8"),3.4,true)
+			dot(hud,c,v(0,3),1.9,Color("e04a3a"))
+			for s in [-1.,1.]:hud.draw_arc(c+v(0,-2),10.,-PI*.5+s*.5,-PI*.5+s*1.1,8,Color("ffd98a"),1.5,true)
+		"dead_set":
+			hud.box(Rect2(c+v(-10,-8),v(20,15)),Color("5a4636"),2)
+			hud.draw_rect(Rect2(c+v(-8,-6),v(12,11)),Color("2a363b"))
+			for q in [[-6,-5,-2,0],[-2,0,-5,4],[-2,0,3,1]]:line(hud,c,v(q[0],q[1]),v(q[2],q[3]),Color("a9b8bd"),1.)
+			for k in 2:dot(hud,c,v(7,-3+k*5),1.5,Color("c9a04a"))
+		"dead_flashlight","dead_radio","dead_heater","dead_coolbox","dead_generator":
+			# The device itself, with a red cross on it.
+			hud.life_screen.thing({"id":i.id.substr(5),"n":1},c)
+			for s in [-1.,1.]:line(hud,c,v(4,5-4*s),v(11,5+4*s),Color("ff6a55"),2.6)
 		_:return false
 	return true

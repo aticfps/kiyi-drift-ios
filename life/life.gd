@@ -1213,6 +1213,8 @@ func list_crafts()->Array:
 	out.append({"head":"AV"})
 	recipes.call("AV")
 	if has("snare"):add.call("trap","Tuzağı buraya kur",[["Çalılık ya da otluk yer",hunt.why_not("snare",here())==""]],"Taze tavşan izi olan yerde daha çok tutar","snare","snare")
+	for id in ["lure","sensor"]:
+		if has(id):add.call("trap","%s bırak"%Items.DEF[id].name,[open],"Yirmi saniye sonra öter: uzaklaş, zombiler oraya gider" if id=="lure" else "Altı metre çevresine zombi girince öter",id,id)
 	if has("alarm"):add.call("trap","Alarmı buraya ger",[open],"Zombi çarpınca tenekeler şangırdar, uykundan uyanırsın","alarm","alarm")
 	if has("basket"):add.call("trap","Sepeti suya bırak",[["Su kıyısı",hunt.why_not("basket",here())==""]],"Birkaç saatte bir bak","basket","basket")
 	add.call("worms","Solucan ara",[["Donmamış toprak",game.climate.air_at(game.felt_chill)>1. and home.is_empty() and L.dist(here())>.3]],"Oltaya en iyi yem, yağmurda daha çok","worm")
@@ -1242,6 +1244,7 @@ func list_crafts()->Array:
 	plans.call(Builds.YARD)
 	add.call("mow","Ot biç",[["Bıçak ya da orak",works.power("knife")>0. or works.power("sickle")>0.,{"tool":"knife"}],[stock.no_grass(here()) if stock.no_grass(here())!="" else "Otluk yer",stock.no_grass(here())==""]],"Bir demet kuru ot: hayvana yem, çatıya örtü","grass")
 	out.append({"head":"ELEKTRİK"})
+	recipes.call("ELEKTRİK")
 	plans.call(Builds.ELECTRIC)
 	return out
 
@@ -1249,7 +1252,7 @@ func list_crafts()->Array:
 const WORK:={"hitch":[4.,"kneel"],"unhitch":[2.4,"kneel"],"vault":[1.5,""],"smash":[1.1,""],"shards":[2.6,""],"curtain":[2.6,""],"nailup":[3.6,""],"unboard":[3.,""],"frisk":[2.6,"kneel"],"fix":[7.,""],"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
 	"search":[4.,""],"force":[5.,""],"boil":[10.,"kneel"],"tea":[9.,"kneel"],"roast":[7.,"kneel"],"broth":[9.,"kneel"],"boil_salt":[10.,"kneel"],"stew":[11.,"kneel"],"bake":[8.,"kneel"],"water":[2.4,""],"pour":[1.8,""],"quench":[1.3,""],"smother":[2.,""],"stamp":[2.8,""],"alight":[1.6,"kneel"],"unpack":[3.,"kneel"],"grab":[.9,"kneel"],"noose":[1.4,""],"slay":[2.4,"kneel"],"fodder":[2.,""],"pull":[1.5,""],"refuel":[2.6,"kneel"],"cell":[2.4,"kneel"],"eggs":[1.8,"kneel"],"muck":[3.,""],"salt":[5.,"kneel"],
 	"hang":[4.,""],"unhang":[3.,""],"unrack":[4.,""],"empty":[1.6,"kneel"],"unset":[2.,"kneel"],"pluck":[.6,""],"trap":[4.,"kneel"],"dressing":[8.,"kneel"],
-	"tune":[2.6,""],"call":[3.,""],"aboard":[1.6,""],"stay":[1.2,""],"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"wash":[3.,"kneel"],"clean":[2.4,""],"poultice":[3.2,""],"oil":[2.6,""],"splint":[5.,"kneel"],"charge":[5.,"kneel"],"uncharge":[3.4,"kneel"],"rake":[2.6,"kneel"],"wrap":[3.6,""],"tear":[2.4,""],"attach":[2.6,""],"detach":[2.2,""],"scour":[7.,"kneel"],"sawoff":[8.,"kneel"]}
+	"tune":[2.6,""],"crank":[7.,"kneel"],"call":[3.,""],"aboard":[1.6,""],"stay":[1.2,""],"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"wash":[3.,"kneel"],"clean":[2.4,""],"poultice":[3.2,""],"oil":[2.6,""],"splint":[5.,"kneel"],"charge":[5.,"kneel"],"uncharge":[3.4,"kneel"],"rake":[2.6,"kneel"],"wrap":[3.6,""],"tear":[2.4,""],"attach":[2.6,""],"detach":[2.2,""],"scour":[7.,"kneel"],"sawoff":[8.,"kneel"]}
 
 # Starts something. Quick things happen at once.
 func start(what:String,arg=null,text:=""):
@@ -1303,6 +1306,11 @@ func start(what:String,arg=null,text:=""):
 			stop()
 			folk.yield_all(arg)
 			offers=find_offers()
+			return
+		"mendit":
+			# The page where it is made says what is still missing.
+			game.hud.life_screen.open="make"
+			game.hud.life_screen.cards.jump("craft",arg)
 			return
 		"letter":
 			story.read_letter(arg)
@@ -1395,6 +1403,9 @@ func start(what:String,arg=null,text:=""):
 	if what=="read":
 		if skills.finished(arg.about):
 			say("Bunu okudun, yeni bir şey öğretmez")
+			return
+		if skills.Gadgets.why_not(skills,arg.about)!="":
+			say(skills.Gadgets.why_not(skills,arg.about),7.)
 			return
 		if game.lights.dark>.45 and not lamplit():
 			say("Okumak için ışık gerek")
@@ -1557,6 +1568,13 @@ func finish():
 		"unpack":events.unpack_crate(arg)
 		"pull","refuel","cell":power.call(what,arg)
 		"tune":story.listen(arg)
+		"crank":
+			var set=find("radio")
+			if not set.is_empty():
+				set.charge=minf(1.,snappedf(set.get("charge",0.)+.15,.01))
+				body.breath=maxf(0.,body.breath-.15)
+				say("Telsiz %%%d dolu"%roundi(set.charge*100.))
+				game.fx.play_sound("grind",.12,1.8)
 		"call":story.call_out()
 		"aboard":story.aboard()
 		"stay":story.stay()
