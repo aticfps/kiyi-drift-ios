@@ -50,6 +50,7 @@ func run(tree:SceneTree):
 	toppled()
 	back_to_free()
 	set_right()
+	signals()
 	for name in [FILE,FILE+".old"]:DirAccess.remove_absolute(name)
 	print("Played garage ",Time.get_ticks_msec()-t0," ms")
 	g.hud=null
@@ -483,3 +484,121 @@ func fog_and_flats():
 	s.cars.driving=kept_
 	g.sim.make("coupe")
 	g.sim.flats=[0.,0.,0.,0.]
+
+# Runs the relay for some seconds; yaw(t) turns the car on its way at 8 m/s. Returns the
+# changes heard, the brightest and the darkest each lamp got after the first second.
+func blinking(secs:float,yaw:=Callable(),current:=1.)->Array:
+	var b=g.lights.blinkers
+	var heard=[]
+	var most=Vector4.ZERO
+	var least=Vector4.ONE
+	for i in int(secs*60.):
+		if yaw.is_valid():
+			g.sim.yaw=yaw.call(i/60.)
+			g.sim.v=Vector2.UP.rotated(g.sim.yaw)*8.
+			g.sim.p+=g.sim.v/60.
+		b.tick(1./60.,g.sim,current,true,true)
+		if b.heard!="":heard.append([b.heard,i/60.])
+		if i<60:continue
+		for k in 4:
+			most[k]=maxf(most[k],b.glow[k])
+			least[k]=minf(least[k],b.glow[k])
+	return [heard,most,least]
+
+func signals():
+	var b=g.lights.blinkers
+	var sim=g.sim
+	sim.make("coupe")
+	sim.reset(sim.p,0.)
+	g.paused=false
+	h.mode="drive"
+	b.reset()
+	g.on_action("turn_left")
+	t.test(b.turn==-1 and "stalk" in g.engine_audio.said,"the stalk sets the left signal")
+	var r=blinking(20.)
+	var rate=0
+	for q in r[0]:rate+=int(q[0]=="tick")
+	t.test(rate>=29 and rate<=31,"the relay closes ninety times a minute: %d in 20 s"%rate)
+	t.test(r[1][0]>.95 and r[1][2]>.95 and r[2][0]<.05 and r[1][1]==0. and r[1][3]==0.,"both lamps on the left glow up and go dark, the right ones stay out")
+	var order=true
+	for i in r[0].size():order=order and r[0][i][0]==("tick" if i%2==0 else "tock")
+	t.test(order,"it ticks as it closes and tocks as it opens")
+	t.test(b.turn==-1,"waiting at the junction it goes on")
+	g.on_action("turn_left")
+	t.test(b.turn==0,"the same side again puts the stalk back")
+	# A corner to the left, then straight on; then one the wrong way.
+	g.on_action("turn_left")
+	blinking(3.,func(at):return -PI*.5*smoothstep(1.,2.9,at))
+	var during=b.turn
+	blinking(1.5,func(_at):return -PI*.5)
+	t.test(during==-1 and b.turn==0,"after the turn it goes out by itself, not before")
+	sim.yaw=0.
+	g.on_action("turn_right")
+	blinking(4.,func(at):return -.5*smoothstep(0.,2.,at))
+	t.test(b.turn==1,"a bend to the other side does not put it out")
+	b.reset()
+	sim.yaw=0.
+	g.on_action("turn_right")
+	blinking(5.,func(at):return .2*sin(clampf(at/2.5,0.,1.)*PI))
+	t.test(b.turn==0,"nor does it stay on after changing lanes")
+	# A bulb gone: the relay hurries.
+	b.reset()
+	sim.tails=[1.,0.]
+	g.on_action("turn_right")
+	r=blinking(10.)
+	t.test(r[0].size()>50 and b.glow[3]==-1. and r[1][1]>.8,"with a broken lamp on that side it flashes twice as fast")
+	b.reset()
+	g.on_action("hazard")
+	r=blinking(10.)
+	t.test(r[0].size()<33 and minf(r[1][0],minf(r[1][1],r[1][2]))>.95,"the hazards flash all together at the usual pace")
+	sim.tails=[1.,1.]
+	b.tick(1./60.,sim,1.,false,false)
+	t.test(b.hazard,"and go on with the key out and nobody inside")
+	r=blinking(5.,Callable(),0.)
+	t.test(r[0].is_empty() and r[1].length()<.01,"an empty battery neither lights nor clicks")
+	b.reset()
+	g.on_action("turn_left")
+	b.tick(1./60.,sim,1.,true,false)
+	t.test(b.turn==0,"getting out ends the turn signal")
+	# On the ground at night, and what the fires still get.
+	g.set_date(4.)
+	g.weather.reset(g.climate)
+	g.on_action("hazard")
+	for i in 12:b.tick(1./60.,sim,1.,true,true)
+	g.lights.tick(0.,g)
+	var at=g.lights.glow_at
+	t.test(at[4].w>1. and at[5].w>1. and at[4].x<sim.p.x and at[5].x>sim.p.x and at[4].z<sim.p.y and g.lights.glow_tint[4].y>.4,"at night each front corner throws amber light to its side")
+	t.test(g.lights.FIRES==6 and g.lights.stops.size()==g.lights.BINS*g.lights.ROWS*g.lights.LAYERS,"fires keep lamps and shadows of their own")
+	# The buttons.
+	b.reset()
+	h.size=Vector2(896,414)
+	h.looks.defaults()
+	var hits=[]
+	for i in 3:hits.append(h.at(h.stalk_at(i)))
+	t.test(hits==h.STALK,"three buttons over the steering: %s"%[hits])
+	var clash=[]
+	for k in ["left","right"]:
+		if h.at(h.positions()[k])!=k:clash.append(k)
+	t.test(clash.is_empty(),"which leave the steering free")
+	h.looks.set_.signal=0
+	h.looks.until.clear()
+	t.test(h.at(h.stalk_at(0))=="","and can be switched off")
+	h.looks.defaults()
+	# Which car it was, and the battery.
+	b.hazard=true
+	var c={}
+	s.cars.mark_lights(c)
+	b.hazard=false
+	var d={"hazard":true}
+	s.cars.mark_lights(d)
+	t.test(c.get("hazard",false) and not d.has("hazard"),"a parked car keeps its hazards on, and no other")
+	for what in ["coupe","pickup","van"]:
+		g.car.ready_shape(what)
+		var colours=g.car.shapes[what].skin.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+		var points=g.car.shapes[what].skin.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var corners=[0,0,0,0]
+		for i in colours.size():
+			if absf(colours[i].r-.925)+absf(colours[i].g-.51)+absf(colours[i].b-.11)<.03:corners[int(points[i].x>0.)+2*int(points[i].z>0.)]+=1
+		t.test(corners.min()>20,"%s has amber glass on all four corners %s"%[what,corners])
+	b.reset()
+	g.set_date(2.45)

@@ -173,7 +173,7 @@ static func sit(c:Dictionary,days:float,air:float,coldest:float):
 	if days<=0.:return
 	if c.battery!=null:
 		c.battery.charge=maxf(0.,c.battery.charge-days*.012*(1.4-.4*c.battery.health))
-		if c.beam>0:c.battery.charge=maxf(0.,c.battery.charge-days*24./LAMP_HOURS)
+		if c.beam>0 or c.get("hazard",false):c.battery.charge=maxf(0.,c.battery.charge-days*24./LAMP_HOURS*(1. if c.beam>0 else .4))
 		# An empty one spoils.
 		if c.battery.charge<.08:c.battery.health=maxf(.05,c.battery.health-days*.006)
 	c.stale=minf(1.,c.stale+days*.006)

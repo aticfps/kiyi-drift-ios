@@ -53,6 +53,7 @@ func _ready():
 		var p=AudioStreamPlayer.new()
 		p.stream=BEDS[key]
 		p.volume_db=-80.
+		p.bus="KiyiOutside"
 		add_child(p)
 		if live:
 			p.play(dice.randf()*8.)
@@ -64,6 +65,7 @@ func _ready():
 		var bus=AudioServer.bus_count
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(bus,"KiyiCall%d"%i)
+		AudioServer.set_bus_send(bus,"KiyiOutside")
 		var pan=AudioEffectPanner.new()
 		var far=AudioEffectLowPassFilter.new()
 		AudioServer.add_bus_effect(bus,pan)

@@ -87,6 +87,7 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 - [C-V – Diesel idle 1](https://freesound.org/people/C-V/sounds/565598/) minibüs rölantisi (`van_idle`)
 - [Evilmikie – vw diesel engine](https://freesound.org/people/Evilmikie/sounds/448217/) minibüs sürüş döngüsü (`van_drive`)
 - [craigsmith – Car gear shift lever](https://freesound.org/people/craigsmith/sounds/675264/) vites (`gear0`–`gear2`)
+- [MPierluissi – VEHCar_NISSAN SENTRA-TURNING SIGNAL](https://freesound.org/people/MPierluissi/sounds/446322/) sinyal rölesi ve kolu (`relay_tick`, `relay_tock`, `stalk`)
 - [craigsmith – Car with Squeaky Brakes](https://freesound.org/people/craigsmith/sounds/481702/) fren gıcırtısı (`brake_squeak`)
 - [greatsoundstube – handbrake on](https://freesound.org/people/greatsoundstube/sounds/629323/) el freni (`handbrake`)
 - [soundman9826 – car stop muffler 2](https://freesound.org/people/soundman9826/sounds/410142/) kontak kapanması (`engine_off`)

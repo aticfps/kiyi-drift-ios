@@ -15,15 +15,8 @@ var shove:=Vector2.ZERO
 var drift:=0.
 var travel:=Vector2.ZERO
 var last_eye:=Vector2.INF
-var lightning:=0.
-var thunder_due:=-1.
-# Distance of the coming thunder: 1 overhead, less far away.
-var thunder_near:=1.
-var strike_in:=9.
-var thunder_rng=RandomNumberGenerator.new()
-
-func _init():
-	thunder_rng.seed=7477
+# Flashes and their thunder.
+var sky=preload("res://world/lightning.gd").new()
 
 # The ground starts as wet as the sky suggests; everything else builds up from calm.
 func reset(climate=null):
@@ -37,15 +30,13 @@ func reset(climate=null):
 	gust=0.
 	blind=0.
 	shove=Vector2.ZERO
-	lightning=0.
-	thunder_due=-1.
-	strike_in=thunder_rng.randf_range(6.,13.)
+	sky.clear()
 	if climate!=null and climate.storm>.1:
 		wetness=climate.storm*(1.-climate.snow_share(climate.air))
 		mist=.3*climate.storm
 
-# chill and humidity describe the place. True when thunder is due now.
-func tick(dt:float,climate,chill:float,humidity:float)->bool:
+# chill and humidity describe the place.
+func tick(dt:float,climate,chill:float,humidity:float):
 	clock+=dt
 	storm=climate.storm
 	var severe=climate.severe
@@ -70,25 +61,7 @@ func tick(dt:float,climate,chill:float,humidity:float)->bool:
 	# A shower darkens the ground quickly. Clear dry air takes longer to dry it, frost longest.
 	var drying=lerpf(.013,.005,humidity)*lerpf(.35,1.,smoothstep(0.,14.,degrees))
 	wetness=clampf(wetness+dt*(rain*.05-(1.-minf(1.,rain*3.))*drying),0.,1.)
-	return thunder(dt,climate)
-
-func thunder(dt:float,climate)->bool:
-	lightning=move_toward(lightning,0.,dt*2.3)
-	if thunder_due>=0.:
-		thunder_due-=dt
-		if thunder_due<=0.:
-			thunder_due=-1.
-			return true
-	# Before a severe storm it only rumbles far away.
-	var far=climate.omen>.25 and climate.air>3.
-	if rain>.59 or far:
-		strike_in-=dt*(1.9 if climate.severe>.5 else 1.)
-		if strike_in<=0.:
-			strike_in=thunder_rng.randf_range(19.,42.)
-			thunder_near=.22 if far else 1.
-			lightning=.16 if far else .63
-			thunder_due=thunder_rng.randf_range(3.5,6.) if far else thunder_rng.randf_range(1.3,4.8)
-	return false
+	sky.tick(dt,climate,rain,snowfall)
 
 # Integrate displacement, not absolute coordinates multiplied by live zoom.
 # At distant towns even a small zoom change would fling drops across the view.

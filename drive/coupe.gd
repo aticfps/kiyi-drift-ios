@@ -7,6 +7,8 @@ const GLASS=Color("26303b")
 const BLACK=Color("272328")
 const TRIM=Color("a89c91")
 const STRIPE=Color("35617b")
+# Glass of the turn signals; car.gdshader knows it by this colour.
+const SIGNAL=Color(.925,.51,.11)
 # The wheel arches: how round, and how far in their dark wall stands. car.gdshader cuts the
 # body open outside of it.
 const ARCH:=.485
@@ -291,12 +293,22 @@ func coupe(b):
 	b.box(Vector3(0,.743,-2.357),Vector3(.785,.248,.059),BLACK)
 	b.box(Vector3(0,.539,-2.361),Vector3(1.94,.138,.106),BLACK)
 	for s in [-1,1]:lamp(b,Vector3(s*.42,.47,-2.42))
+	signals(b,[Vector3(.92,.772,-2.29),Vector3(.17,.2,.2)],[Vector3(.93,.785,2.255),Vector3(.15,.2,.19)],Vector3(.998,.77,-1.98))
 	b.box(Vector3(0,.557,2.34),Vector3(1.931,.139,.11),BLACK)
 	b.box(Vector3(0,.785,2.329),Vector3(.475,.16,.027),Color("edad45"))
 	b.box(Vector3(0,1.074,2.132),Vector3(1.818,.093,.168),BLACK)
 	b.box(Vector3(0,1.035,-1.634),Vector3(.14,.02,1.057),Color("bf3b20"))
 	b.box(Vector3(0,1.602,.685),Vector3(.46,.055,.219),PAINT)
 	b.box(Vector3(0,1.609,.57),Vector3(.358,.042,.045),BLACK)
+
+# Turn signals: one round each front corner, one beside each tail lamp, a small one on the
+# wing. front, rear: middle and size on the right hand side.
+func signals(b,front:Array,rear:Array,wing:Vector3):
+	for s in [-1,1]:
+		var side=Vector3(s,1,1)
+		b.box(front[0]*side,front[1],SIGNAL)
+		b.box(rear[0]*side,rear[1],SIGNAL)
+		b.box(wing*side,Vector3(.03,.05,.13),SIGNAL)
 
 # A round fog lamp under the bumper. car.gdshader knows its glass by the colour.
 func lamp(b,at:Vector3):
@@ -336,6 +348,7 @@ func pickup(b):
 	for i in 3:b.box(Vector3(0,.88+.07*i,-2.56),Vector3(.94,.02,.02),TRIM)
 	b.box(Vector3(0,.6,-2.55),Vector3(1.98,.19,.14),TRIM.darkened(.3))
 	for s in [-1,1]:lamp(b,Vector3(s*.5,.63,-2.63))
+	signals(b,[Vector3(.95,.95,-2.47),Vector3(.13,.23,.17)],[Vector3(.92,.93,2.52),Vector3(.15,.26,.1)],Vector3(1.01,.93,-2.2))
 	b.box(Vector3(0,.56,2.56),Vector3(1.8,.14,.12),TRIM.darkened(.3))
 	b.box(Vector3(0,.74,2.55),Vector3(.44,.13,.02),Color("edad45"))
 	b.box(Vector3(0,1.185,-1.86),Vector3(1.1,.05,.8),PAINT)
@@ -365,6 +378,7 @@ func van(b):
 	b.box(Vector3(0,.55,2.7),Vector3(1.98,.18,.12),BLACK)
 	b.box(Vector3(0,.8,2.71),Vector3(.44,.13,.02),Color("edad45"))
 	b.box(Vector3(0,1.5,2.63),Vector3(.05,.62,.03),PAINT)
+	signals(b,[Vector3(.975,.86,-2.61),Vector3(.13,.25,.17)],[Vector3(.86,1.32,2.69),Vector3(.2,.16,.06)],Vector3(1.035,1.,-2.3))
 
 # Another one for a car standing by: the same meshes, its own dents and paint.
 func copy(of):

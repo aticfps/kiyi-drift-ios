@@ -124,7 +124,8 @@ func options():
 
 func menu_rect(i):
 	# The home menu has a fourth line: the snow drive stands beside the free one.
-	if i==3:return Rect2(354,size.y*.5+15+2*56,226,50)
+	# On the pause screen the frame times stand below it.
+	if i==3:return Rect2(354,size.y*.5+15+(2*56 if mode=="home" else 0),226,50)
 	return Rect2(62,size.y*.5+15+i*56,284,50)
 
 # Beside the first line of the menu: give up the living one and begin again.
@@ -133,6 +134,11 @@ func anew_rect():
 
 func positions():
 	return {"left":Vector2(100,size.y-67),"right":Vector2(193,size.y-67),"reverse":Vector2(size.x-191,size.y-67),"gas":Vector2(size.x-98,size.y-76),"brake":Vector2(size.x-191,size.y-146)}
+
+# The stalk of the turn signals over the steering, the hazards between.
+const STALK:=["turn_left","hazard","turn_right"]
+func stalk_at(i:int)->Vector2:
+	return Vector2(100.+46.5*i,size.y-127)
 
 # Steps out; shown only while the car has nearly stopped.
 func exit_rect():
@@ -184,6 +190,9 @@ func at(p):
 		if game.can_walk() and exit_rect().has_point(p):return "leave"
 		if game.sim.springs.spill.lies and not game.life.on and right_rect().has_point(p):return "right"
 		if game.life.on and key_rect().has_point(p):return "key"
+		if looks.signals():
+			for i in 3:
+				if p.distance_to(stalk_at(i))<23:return STALK[i]
 		for k in positions():
 			var d=p-positions()[k]
 			if abs(d.x)<45 and abs(d.y)<(55 if k=="gas" else 39):return k
@@ -221,6 +230,7 @@ func _input(e):
 			if mode=="drive" and e.keycode==KEY_R and game.life.on:action.emit("key")
 			if mode=="drive" and e.keycode==KEY_E and game.can_walk():action.emit("leave")
 			if e.keycode==KEY_G and mode=="drive" and has_fog():action.emit("fog")
+			if mode=="drive" and e.keycode in [KEY_Z,KEY_X,KEY_H]:action.emit({KEY_Z:"turn_left",KEY_X:"turn_right",KEY_H:"hazard"}[e.keycode])
 			if e.keycode==KEY_C and mode=="drive":action.emit("view")
 			if e.keycode==KEY_F and mode in ["drive","foot"]:action.emit("lights" if mode=="drive" else "torch")
 		elif e.keycode==KEY_ENTER and mode not in ["drive","foot"]:action.emit(options()[0][0])
@@ -786,8 +796,27 @@ func face():
 			glass(Rect2(size.x-388,size.y-34-rows.size()*17,339,14+rows.size()*17))
 			for i in rows.size():label(Vector2(size.x-376,size.y-26-(rows.size()-1-i)*17),rows[i],11,WHITE if i==rows.size()-1 else GOLD)
 
+# Arrows and the red triangle, each lit while its lamps are.
+func draw_stalk():
+	if not looks.signals():return
+	var b=game.lights.blinkers
+	for i in 3:
+		var c=stalk_at(i)
+		var chosen=b.hazard if i==1 else b.turn==i-1
+		var lit=b.closed and (b.hazard or chosen)
+		var col=(Color("ff5a3c") if i==1 else Color("63e08a")) if lit else (WHITE if chosen else Color(WHITE,.62))
+		disc(c,18,Color(col.darkened(.72),.85) if lit else Color(GLASS,GLASS.a*.8),Color(col,.9) if chosen else RIM,2 if chosen else 1)
+		if i==1:
+			var tri=PackedVector2Array()
+			for k in 4:tri.append(c+Vector2(0,1.5)+Vector2.from_angle(-PI*.5+TAU*k/3.)*9.5)
+			draw_polyline(tri,col,2.2,true)
+		else:
+			var s=float(i-1)
+			draw_colored_polygon(PackedVector2Array([c+Vector2(9.5*s,0),c+Vector2(0,-8.5),c+Vector2(0,-3.6),c+Vector2(-8.*s,-3.6),c+Vector2(-8.*s,3.6),c+Vector2(0,3.6),c+Vector2(0,8.5)]),col)
+
 func drive_draw():
 	draw_plate()
+	draw_stalk()
 	if looks.radius()>0.:chart.mini()
 	draw_gauge()
 	if game.sim.springs.spill.lies:

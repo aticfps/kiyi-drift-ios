@@ -27,14 +27,18 @@ const TALL:=99.
 const HALOGEN=Vector3(1.,.83,.56)
 const HAND=Vector3(.86,.94,1.)
 const RED=Vector3(1.,.1,.06)
+# A bulb of 21 watts behind amber glass.
+const SIGNAL:=1.15
 enum {OFF,LOW_BEAM,HIGH_BEAM}
 # Slots of the small lamps from here on belong to camp fires (life/fires.gd).
-const FIRES:=4
-const GLOWS:=6
+const FIRES:=6
+const GLOWS:=8
 const ROWS:=5
 
 var state:=LOW_BEAM
 var torch:=true
+# Turn signals; the front ones have the small lamps 4 and 5, the rear ones share with the tail.
+var blinkers=preload("res://drive/blinkers.gd").new()
 # The switch of the fog lamps, and how strongly they burn right now.
 var fog:=false
 var fog_power:=0.
@@ -120,12 +124,21 @@ func tick(dt:float,game):
 	# Brake and reverse only light with someone at the wheel.
 	var pressed=not on_foot and (game.braking or (game.gas<0. and sim.forward_speed>.5))
 	var backing=not on_foot and game.gas<0. and sim.forward_speed<=.5
+	var current=game.life.cars.current() if game.life.on else 1.
+	blinkers.tick(dt,sim,current,not game.life.on or sim.power>0.,not on_foot)
+	var wide=Vector2.RIGHT.rotated(sim.yaw)
 	for i in 2:
 		var alive=sim.tails[i]>.25
 		var power=(1. if pressed else .36*on) if alive else 0.
 		lens[i+2]=power if alive else -1.
 		var p=sim.p+Vector2((make.side+.02)*(-1. if i==0 else 1.),make.rear+.12).rotated(sim.yaw)
-		set_glow(i,Vector3(p.x,y-slope*make.rear,p.y),power*2.6,RED,6.5 if pressed else 5.,-ahead)
+		var out=-1. if i==0 else 1.
+		var amber=maxf(blinkers.glow[i+2],0.)
+		var share=amber*SIGNAL/(amber*SIGNAL+power*2.6+.001)
+		set_glow(i,Vector3(p.x,y-slope*make.rear,p.y),power*2.6+amber*SIGNAL,RED.lerp(blinkers.AMBER,share),lerpf(6.5 if pressed else 5.,6.4,amber),(-ahead+wide*out*.7*share).normalized())
+		# A front one is seen from ahead and from the side.
+		var f=sim.p+Vector2((make.half.x-.02)*out,-make.nose+.12).rotated(sim.yaw)
+		set_glow(4+i,Vector3(f.x,y+slope*make.nose,f.y),maxf(blinkers.glow[i],0.)*SIGNAL,blinkers.AMBER,6.4,(ahead+wide*out*.9).normalized())
 	var back=sim.p+Vector2(0,make.rear+.14).rotated(sim.yaw)
 	set_glow(2,Vector3(back.x,y,back.y),1.4 if backing and maxf(sim.tails[0],sim.tails[1])>.25 else 0.,Vector3(1.,.95,.84),7.5,-ahead)
 	# The walker, or the cabin's own faint light: just enough to find yourself.
@@ -147,6 +160,8 @@ func tick(dt:float,game):
 	for i in 3:
 		if at[i].w>.001:burning.append(i)
 	glowing.clear()
+	for i in [0,1,4,5]:
+		if maxf(blinkers.glow[(i+2)%4 if i<2 else i-4],0.)>.05:glowing.append(i)
 	for i in range(FIRES,GLOWS):
 		if glow_at[i].w>.001:glowing.append(i)
 	if dark>.001:shade(game,on_foot)

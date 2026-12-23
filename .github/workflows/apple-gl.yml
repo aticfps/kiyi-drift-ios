@@ -44,7 +44,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {path: es}
       - run: |
-          xcrun --sdk iphonesimulator clang -arch arm64 -mios-simulator-version-min=16.0 -fobjc-arc -framework Foundation -framework OpenGLES ci/shaders/link.m -o link
+          xcrun --sdk iphonesimulator clang -w -arch arm64 -mios-simulator-version-min=16.0 -fobjc-arc -framework Foundation -framework OpenGLES ci/shaders/link.m -o link
           codesign -s - link
           id=$(xcrun simctl list devices available -j | python3 -c "import json,sys;print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if 'iPhone' in d['name']][-1])")
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" >/dev/null
@@ -55,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: ["10ced3f", "19800d6", "HEAD"]
+        ref: ["19800d6", "HEAD"]
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}

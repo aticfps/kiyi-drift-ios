@@ -231,6 +231,19 @@ func pick(eye:Vector2,dir:Vector2,keep:Array)->Array:
 		elif fits(tree,way,keep):return [k,i,way]
 	return best
 
+# What a stroke of lightning that comes down here finds: [where, how high its top is], and for a
+# tree also its chunk and number. The tallest of what stands around there draws it.
+func tallest(aim:Vector2,eye:Vector2)->Array:
+	var best=[aim,0.]
+	for k in world.chunks:
+		var entry=world.chunks[k]
+		if not entry.done or world.distance_to(k,aim)>6.:continue
+		for i in entry.trees.size():
+			var tree=entry.trees[i]
+			if tree[3]<=best[1] or tree[0].distance_to(aim)>6. or tree[0].distance_to(eye)<7.5 or entry.down.has(i):continue
+			best=[tree[0],tree[3]*.92,k,i]
+	return best
+
 func fits(tree:Array,way:Vector2,keep:Array)->bool:
 	var end=tree[0]+way*tree[3]
 	for p in keep:

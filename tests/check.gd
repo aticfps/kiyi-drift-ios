@@ -127,7 +127,7 @@ func shader_room():
 				# An array of uniforms handed to a function is copied corner by corner.
 				if line.ends_with("{") and "[" in line.get_slice("{",0) and "(" in line and not line.begins_with("for") and not line.begins_with("if") and not ";" in line and not "=" in line and line.get_slice("(",0).count(" ")==1 and not line.get_slice("(",0) in ["else if ","if "]:lists.append(f)
 			if n>most[0]:most=[n,f]
-	test(most[0]>4 and most[0]<=11 and lists.is_empty(),"no shader asks more of a phone than it has: %d in %s %s"%[most[0],most[1],lists])
+	test(most[0]>4 and most[0]<=10 and lists.is_empty(),"no shader asks more of a phone than it has: %d in %s %s"%[most[0],most[1],lists])
 
 func whole_shader(path:String,had:Dictionary)->String:
 	had[path]=true
@@ -1433,6 +1433,7 @@ func handling_tests():
 
 # What is heard where and when.
 func ambience_tests():
+	sky_mix_tests()
 	var A=preload("res://world/ambience.gd")
 	var e={"woods":1.,"marsh":0.,"farm":0.,"dry":0.,"mountain":0.,"height":9.,"shore":400.,"pool":60.,"salty":false,"town":0.,"sun":.7,"morning":false,"season":0,"air":26.,"wind":.4,"rain":0.,"storm":0.}
 	var with=func(change:Dictionary)->Dictionary:
@@ -2780,17 +2781,216 @@ func still(air:float,storm:=0.,severe:=0.):
 	c.omen=0.
 	return c
 
+# An hour of some weather: [flashes, waits between them, all flashes].
+func hour_of(w,storm:float,air:float,severe:float,omen:float)->Array:
+	var c=still(air,storm,severe)
+	c.omen=omen
+	w.reset()
+	var waits=[]
+	var all=[]
+	var since=0.
+	var had=w.sky.count
+	for i in 7200:
+		w.tick(.5,c,225.,.3)
+		since+=.5
+		if w.sky.count!=had:
+			had=w.sky.count
+			waits.append(since)
+			since=0.
+			all.append(w.sky.now)
+	return [all.size(),waits,all]
+
+func lightning_tests(w,c):
+	var Sky=preload("res://world/lightning.gd")
+	var f={"kind":"ground","far":1715.,"side":0.,"seed":3,"p":Vector2.INF}
+	c.storm=.2
+	w.sky.clear()
+	w.sky.flash(f)
+	test(w.sky.light>0. and absf(w.sky.claps[0][0]-5.)<.01,"thunder needs five seconds for 1715 metres")
+	var at=[]
+	for i in 120:
+		w.tick(.1,c,225.,.3)
+		for h in w.sky.heard:at.append((i+1)*.1)
+	test(at.size()==1 and absf(at[0]-5.)<.11 and w.sky.light==0.,"and is heard once, long after the light: %s"%[at])
+	var severe=hour_of(w,1.,18.,1.,0.)
+	var shower=hour_of(w,1.,18.,0.,0.)
+	var drizzle=hour_of(w,.4,18.,0.,0.)
+	var coming=hour_of(w,.1,18.,0.,1.)
+	var blizzard=hour_of(w,1.,-9.,1.,0.)
+	var snow=hour_of(w,1.,-6.,0.,0.)
+	print("Flashes an hour: severe %d, heavy rain %d, drizzle %d, before a storm %d, blizzard %d, snow %d"%[severe[0],shower[0],drizzle[0],coming[0],blizzard[0],snow[0]])
+	test(severe[0]>45 and severe[0]<110 and shower[0]>8 and shower[0]<35,"lightning stays rare, a severe storm has more of it than heavy rain")
+	test(drizzle[0]==0 and snow[0]==0 and blizzard[0]<20,"none in light rain or quiet snow, hardly any in a blizzard")
+	var kinds={}
+	var fars=[]
+	var seeds={}
+	for q in severe[2]:
+		kinds[q.kind]=kinds.get(q.kind,0)+1
+		fars.append(q.far)
+		seeds[q.seed]=true
+	test(kinds.get("near",0)>2 and kinds.near<severe[0]*.35 and kinds.get("cloud",0)>5 and kinds.get("ground",0)>5,"few come down close by, most light up the clouds or strike far off: %s"%[kinds])
+	test(fars.max()-fars.min()>3000. and severe[1].max()>severe[1].min()*4. and seeds.size()==severe[0],"distance, wait and shape differ every time")
+	test(coming[2].all(func(q):return q.far>3000.),"a storm still on its way only flickers on the horizon")
+	# Light: at once, a few strokes, never a strobe; a far one is weaker.
+	var peaks=0
+	var steady=true
+	for q in severe[2]:
+		peaks=maxi(peaks,q.strokes.size())
+		steady=steady and Sky.glare(q,1.6)<.02
+	test(peaks<=3 and steady,"at most three strokes to a flash, dark again within a second and a half")
+	var near=severe[2].filter(func(q):return q.kind=="near")[0]
+	var dim=coming[2][0]
+	test(near.power>dim.power*4.,"what strikes close by lights the land far more")
+	# The drawn channel.
+	var Bolt=preload("res://world/bolt.gd")
+	var one=Bolt.shape(Vector3.ZERO,11)
+	var two=Bolt.shape(Vector3.ZERO,12)
+	var foot=one[0][0][one[0][0].size()-1]
+	var low=1e9
+	for i in range(1,one.size()):
+		for v in one[i][0]:low=minf(low,v.y)
+	test(foot==Vector3.ZERO and one.size()>3 and low>-.5 and (one.size()!=two.size() or one[0][0][20].distance_to(two[0][0][20])>1.),"every bolt has a shape of its own, reaches the ground, its branches do not")
+	# What is played.
+	var Sound=preload("res://world/skysound.gd")
+	var dice=RandomNumberGenerator.new()
+	dice.seed=4
+	var close=Sound.clap(20.,dice)
+	var away=Sound.clap(5000.,dice)
+	test(close[0][0]=="near" and close[0][1]>.9 and away[0][0]=="far" and away[0][1]<.35 and away[0][2]<close[0][2]*.1,"near it cracks, far away it only rumbles dully")
+
+# What rain, snow and wind sound like: by strength, by place and under a roof.
+func sky_mix_tests():
+	var A=preload("res://world/skysound.gd")
+	var e={"woods":0.,"marsh":0.,"mountain":0.,"height":9.,"water":0.,"town":0.,"paved":0.,"season":0,"air":16.,
+		"rain":0.,"snow":0.,"severe":0.,"gust":0.,"wind":.4,"car":0.,"roof":0.,"tin":false,"drafty":false}
+	var of=func(change:Dictionary)->Dictionary:
+		var c=e.duplicate()
+		c.merge(change,true)
+		return A.mix(c)
+	var loud=func(m:Dictionary)->String:
+		var best=""
+		for key in m:
+			if best=="" or m[key]>m[best]:best=key
+		return best
+	var wet=["soft","hard","soil","leaves","water","car","glass","tin","house"]
+	var calm=of.call({})
+	test(wet.all(func(k):return calm[k]==0.) and calm.hush==0. and calm.blizzard==0. and calm.gale==0.,"no rain, snow or storm is heard in fair weather")
+	# Five kinds of weather, each led by a voice of its own.
+	var lead=[loud.call(of.call({"rain":.25})),loud.call(of.call({"rain":1.,"gust":.7,"paved":1.,"town":.3})),loud.call(of.call({"snow":.6,"air":-3.})),
+		loud.call(of.call({"snow":1.,"severe":1.,"gust":1.4,"air":-6.})),loud.call(of.call({"rain":.5,"severe":1.,"gust":1.6,"wind":1.2}))]
+	test(lead==["soft","hard","hush","blizzard","gale"],"light rain, downpour, snow, blizzard and storm each have their own voice: %s"%[lead])
+	# The ground answers.
+	var field=of.call({"rain":.9})
+	var forest=of.call({"rain":.9,"woods":1.})
+	var street=of.call({"rain":.9,"town":1.,"paved":1.})
+	var shore=of.call({"rain":.9,"water":1.})
+	test(loud.call(forest)=="leaves" and forest.soil<.01 and field.leaves==0. and field.soil>.4 and street.soil==0. and street.hard>field.hard*1.8 and shore.water>.35 and field.water==0.,"rain falls on leaves, on soil, on asphalt and on water")
+	test(of.call({"rain":.9,"woods":1.,"season":2}).leaves<.05,"bare trees have no leaves for it to drum on")
+	# Wind.
+	var breeze=of.call({"gust":.15})
+	var blow=of.call({"gust":1.2,"wind":1.})
+	var trees=of.call({"gust":1.2,"wind":1.,"woods":1.})
+	var town=of.call({"gust":1.2,"wind":1.,"town":1.})
+	test(blow.open>breeze.open*4. and trees.trees>trees.open*3. and town.town>town.open*3. and blow.trees==0. and blow.town==0.,"wind grows with its strength and has another voice in the open, in trees and between houses")
+	test(of.call({"gust":.4,"mountain":1.,"height":110.}).open>of.call({"gust":.4}).open*1.5,"and more of it on the heights")
+	# Shelter.
+	var car=of.call({"rain":.9,"car":1.,"gust":.8})
+	var tiles=of.call({"rain":.9,"roof":1.})
+	var iron=of.call({"rain":.9,"roof":1.,"tin":true})
+	test(car.car>.5 and car.glass>.25 and field.car==0. and field.glass==0. and tiles.house>.35 and iron.tin>.5 and iron.house<tiles.house*.4 and tiles.tin==0.,"on the car's roof and glass, on tiles, on sheet iron")
+	test(of.call({"gust":1.2,"roof":1.,"drafty":true}).inside>of.call({"gust":1.2,"roof":1.}).inside*1.5 and blow.inside==0.,"wind whistles in through an open house")
+	# Never too much at once, wherever.
+	var worst=0.
+	var most=0
+	for rain in [0.,.3,1.]:
+		for snow in [0.,1.-rain]:
+			for severe in [0.,1.]:
+				for woods in [0.,.5,1.]:
+					for paved in [0.,1.]:
+						for shell in [[0.,0.],[1.,0.],[0.,1.]]:
+							var m=of.call({"rain":rain,"snow":snow,"severe":severe,"gust":.7+.9*severe,"wind":1.,"woods":woods,"paved":paved,"town":paved,"water":paved,"car":shell[0],"roof":shell[1]})
+							var power=0.
+							var n=0
+							for key in m:
+								var v=m[key]*(1. if key in A.WITHIN else A.through(shell[0],shell[1]))
+								power+=v*v
+								n+=int(v>A.SILENT)
+							worst=maxf(worst,sqrt(power))
+							most=maxi(most,n)
+	print("Weather beds: loudest together %.2f, most at once %d"%[worst,most])
+	test(worst<=A.TOP+.001 and most<=12,"they never add up to a roar that would distort")
+
+# In the game: stepping into the car shuts the rain out and brings it onto the roof.
+func shelter_sounds(g):
+	var s=g.skysound
+	g.on_action("free")
+	g.climate.forced=[1.,1.,.0,0.]
+	g.set_date(4.5)
+	g.climate.refresh()
+	g.weather.reset(g.climate)
+	for i in 10:g.weather.tick(.1,g.climate,0.,.3)
+	g.sim.v=Vector2.ZERO
+	for i in 120:s.tick(.05,g)
+	var car=s.level.duplicate()
+	var shut=s.shut
+	var cut=s.dull.cutoff_hz
+	g.on_action("leave")
+	var walks=g.walker.active
+	for i in 120:s.tick(.05,g)
+	test(walks and car.car>.3 and s.level.car<.01 and shut>.75 and s.shut<.01 and cut<4000. and s.dull.cutoff_hz>14000.,"in the car the rain drums on the roof and outside is dull; out of it, open")
+	var steps=0.
+	var had=s.level.duplicate()
+	g.climate.forced=[.0,.2,0.,0.]
+	g.climate.refresh()
+	g.weather.tick(.1,g.climate,0.,.3)
+	for i in 60:
+		s.tick(1./60.,g)
+		for key in had:steps=maxf(steps,absf(s.level[key]-had[key]))
+		had=s.level.duplicate()
+	test(steps<.04,"weather fades over, it never jumps: %.3f"%steps)
+	test(AudioServer.get_bus_send(AudioServer.get_bus_index("KiyiCall0"))==&"KiyiOutside" and g.ambience.beds.leaves.bus==&"KiyiOutside" and s.beds.car.bus==&"Master","birds, leaves and sea go through the same walls, drops on the roof do not")
+	g.climate.forced=[]
+
+# A bolt in view: where it lands, the light and the shadows, and that all goes back after.
+func near_strike(g):
+	g.on_action("free")
+	g.climate.forced=[1.,1.,1.,0.]
+	g.set_date(4.)
+	g.climate.refresh()
+	g.weather.reset(g.climate)
+	g.paint()
+	var night=g.scene.coast.get_shader_parameter("daylight")
+	var none=g.light.shadow_caster_mask
+	var ok=true
+	for k in 12:
+		var f={"kind":"near","far":20.,"side":0.,"seed":100+k,"p":Vector2.INF}
+		g.weather.sky.flash(f)
+		g.storm_light(0.,g.here())
+		var d=f.p.distance_to(g.here())
+		ok=ok and d>5. and d<g.camera.size*1.6 and g.bolt.visible
+	test(ok,"a near bolt comes down in view and never on him")
+	g.paint()
+	var flare=g.scene.coast.get_shader_parameter("daylight")
+	test(night.z<.1 and flare.z>.9 and none==0 and g.light.shadow_caster_mask!=0 and g.sun_from.is_equal_approx(g.weather.sky.way()),"for a moment the night is lit and the shadows fall away from it")
+	for i in 20:g.weather.sky.tick(.1,still(15.,.1),0.,0.)
+	g.paint()
+	test(not g.bolt.visible and g.scene.coast.get_shader_parameter("daylight").is_equal_approx(night) and g.light.shadow_caster_mask==0,"then it is dark again")
+	g.skysound.said.clear()
+	g.skysound.thunder({"far":30.},1.,0.)
+	var open=g.skysound.said[0]
+	g.skysound.said.clear()
+	g.skysound.thunder({"far":30.},.4,0.)
+	test(g.skysound.said[0][2]<open[2]*.5 and g.skysound.said[0][3]<open[3]*.4 and g.skysound.said[0][1]!=open[1],"indoors it is softer and duller, and never the same clap twice running")
+	g.split=[]
+	g.climate.forced=[]
+
 func atmosphere_tests(g):
 	var w=preload("res://world/weather.gd").new()
 	var c=still(15.,1.)
-	w.strike_in=.1
-	var early=w.tick(.11,c,225.,.3)
-	test(not early and w.lightning>0. and w.thunder_due>1.,"distant lightning precedes thunder")
-	var sounds=0
-	for i in 120:
-		if w.tick(.1,c,225.,.3):sounds+=1
-	test(sounds==1 and w.lightning==0.,"one delayed rumble per strike")
-	for i in 100:w.tick(.1,c,225.,.3)
+	lightning_tests(w,c)
+	c=still(15.,1.)
+	w=preload("res://world/weather.gd").new()
+	for i in 300:w.tick(.1,c,225.,.3)
 	test(w.rain==1. and w.wetness>.98,"warm rain soaks the road")
 	c.air=1.05
 	w.tick(.1,c,225.,.3)
@@ -2813,8 +3013,14 @@ func atmosphere_tests(g):
 	w.follow(Vector2(8200,-45000),27.)
 	test(w.travel==Vector2.ZERO,"changing zoom alone cannot move precipitation")
 	w.reset()
-	test(w.wetness==0. and w.mist==0. and w.thunder_due<0. and w.rain==0. and w.blind==0.,"new game clears weather effects")
-	test(g.rainfall.stream.loop and not g.thunder.stream.loop and g.thunder.stream.get_length()>10.,"recorded rain loops and thunder plays once")
+	test(w.wetness==0. and w.mist==0. and w.sky.claps.is_empty() and w.rain==0. and w.blind==0.,"new game clears weather effects")
+	var once=true
+	for set in [g.skysound.NEAR,g.skysound.MIDDLE,g.skysound.FAR]:
+		for s in set:once=once and not s.loop and s.get_length()>5.
+	test(once,"every clap of thunder is a recording that plays once")
+	test(g.skysound.BEDS.values().all(func(s):return s.loop and s.get_length()>12.) and g.skysound.beds.size()==16,"sixteen beds of rain, snow and wind, each a long loop")
+	shelter_sounds(g)
+	near_strike(g)
 	g.on_action("free")
 	g.aim=L.xyz(Vector2(6326.122,-3003.68))
 	g.set_date(g.climate.next_wild(8.)+.05)
@@ -2825,7 +3031,7 @@ func atmosphere_tests(g):
 	g.hud.mode="foot"
 	test(g.hud.rain_count()>0,"rain on foot")
 	g.on_action("home")
-	test(not g.veil.visible and g.hud.rain_count()==0 and g.weather.thunder_due<0.,"menu clears the veil, drops and thunder")
+	test(not g.veil.visible and g.hud.rain_count()==0 and g.weather.sky.claps.is_empty(),"menu clears the veil, drops and thunder")
 	g.kept_time=.35
 
 # --- Severe storms --------------------------------------------------------------------

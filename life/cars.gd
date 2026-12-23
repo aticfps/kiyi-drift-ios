@@ -77,12 +77,19 @@ func leave():
 	game.sim.extra=[]
 	game.car.dress(Color(PAINTS[0]),0.,[0.,0.,0.,0.])
 	game.lights.state=game.lights.LOW_BEAM
+	game.lights.blinkers.reset()
 	game.coat.clear()
+
+# What of its lamps was left on.
+func mark_lights(c:Dictionary):
+	c.beam=game.lights.state
+	if game.lights.blinkers.hazard:c.hazard=true
+	else:c.erase("hazard")
 
 func pack()->Dictionary:
 	if driving!=null:store()
 	elif shown!=null and shown in list:
-		shown.beam=game.lights.state
+		mark_lights(shown)
 		keep_snow(shown)
 	return {"list":list,"gone":gone,"wrecks":wrecks,"tanks":tanks,"tow":tow.pack()}
 
@@ -205,6 +212,8 @@ func load_sim(c:Dictionary):
 	sim.power=0.
 	sim.flats=Mechanic.flats(c)
 	game.lights.state=c.beam
+	game.lights.blinkers.reset()
+	game.lights.blinkers.hazard=c.get("hazard",false)
 
 func store():
 	var c=driving
@@ -217,7 +226,7 @@ func store():
 	else:c.erase("roll")
 	c.damage=sim.damage
 	c.pull=sim.pull
-	c.beam=game.lights.state
+	mark_lights(c)
 	keep_snow(c)
 	c.dents=game.car.panels.dents
 	c.toe=game.car.panels.toe
@@ -251,7 +260,7 @@ func show_near(p:Vector2):
 	elif shown!=null and first!=null and near.any(func(c):return is_same(c,shown)) and shown.p.distance_to(p)<first.p.distance_to(p)+4.:first=shown
 	if not is_same(first,shown):
 		if shown!=null:
-			shown.beam=game.lights.state
+			mark_lights(shown)
 			keep_snow(shown)
 		shown=first
 		for node in copies:
@@ -537,7 +546,7 @@ func finish(arg:Dictionary):
 		return
 	var c=arg.car
 	claim(c)
-	if not c.has("wreck") and is_same(c,shown):c.beam=game.lights.state
+	if not c.has("wreck") and is_same(c,shown):mark_lights(c)
 	var part=arg.part
 	var fit=arg.act=="fit"
 	var word=""
@@ -697,7 +706,7 @@ func board(c:Dictionary):
 	catch_up(c)
 	if not is_same(c,shown):
 		if shown!=null:
-			shown.beam=game.lights.state
+			mark_lights(shown)
 			keep_snow(shown)
 		shown=c
 		load_sim(c)
@@ -795,7 +804,7 @@ func drive(dt:float,gas:float,velocity:Vector2):
 	from=sim.p
 	c.engine=maxf(c.engine,sim.engine)
 	var lamps=0. if game.lights.state==0 else (1. if game.lights.state==1 else 1.2)
-	for what in Mechanic.run(c,h,km,maxf(0.,gas),clampf(sim.ground.y*.3,0.,1.),air_at(c),lamps*float(c.lamps[0]>.25 or c.lamps[1]>.25)):life.say(TROUBLE[what],6.)
+	for what in Mechanic.run(c,h,km,maxf(0.,gas),clampf(sim.ground.y*.3,0.,1.),air_at(c),lamps*float(c.lamps[0]>.25 or c.lamps[1]>.25)+game.lights.blinkers.drain()):life.say(TROUBLE[what],6.)
 	sim.engine=c.engine
 	sim.power=Mechanic.power(c)
 	sim.flats=Mechanic.flats(c)
@@ -819,5 +828,6 @@ func rest(h:float):
 	if not list.any(func(c):return is_same(c,shown)):return
 	Mechanic.cool(shown,h,air_at(shown))
 	shown.seen=life.time
-	if game.lights.state>0 and shown.battery!=null:
-		shown.battery.charge=maxf(0.,shown.battery.charge-h/Mechanic.LAMP_HOURS/maxf(.1,shown.battery.health))
+	var taken=float(game.lights.state>0)+game.lights.blinkers.drain()
+	if taken>0. and shown.battery!=null:
+		shown.battery.charge=maxf(0.,shown.battery.charge-taken*h/Mechanic.LAMP_HOURS/maxf(.1,shown.battery.health))

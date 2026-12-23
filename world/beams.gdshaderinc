@@ -2,8 +2,8 @@
 // Beams 0 and 1 are the left and right headlight, 2 is the walker's torch.
 // Glows from FIRES on are camp fires: they shine all round and throw shadows.
 const int BEAMS=3;
-const int GLOWS=6;
-const int FIRES=4;
+const int GLOWS=8;
+const int FIRES=6;
 // How dark it is; at 0 (day) nothing here runs.
 uniform float dark=0.;
 // Lens position, strength.
@@ -18,7 +18,7 @@ uniform vec3 beam_tint[BEAMS];
 // top of the nearest thing, then of the tallest. The rows after the beams belong to the
 // fires, once around from +X towards +Z.
 uniform sampler2D beam_stop : filter_nearest, repeat_disable;
-// Small lamps: position, strength / colour, radius / direction (0 shines all round), and for
+// Small lamps (tails, reverse, the walker, front signals, then fires): position, strength / colour, radius / direction (0 shines all round), and for
 // fires the height they throw shadows from.
 uniform vec4 glow_at[GLOWS];
 uniform vec4 glow_tint[GLOWS];

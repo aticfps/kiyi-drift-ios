@@ -14,7 +14,9 @@ const VOICES:={
 	"van":{"idle":preload("res://art/van_idle.ogg"),"drive":preload("res://art/van_drive.ogg"),
 		"revs":.66,"at":[880.,1900.],"bend":.75,"dull":1150.,"open":2100.,"loud":.95,"whine":1.35,"squeak":.75,"heavy":.8}}
 const SHOTS:={"gear0":preload("res://art/gear0.ogg"),"gear1":preload("res://art/gear1.ogg"),"gear2":preload("res://art/gear2.ogg"),
-	"handbrake":preload("res://art/handbrake.ogg"),"squeak":preload("res://art/brake_squeak.ogg"),"off":preload("res://art/engine_off.ogg")}
+	"handbrake":preload("res://art/handbrake.ogg"),"squeak":preload("res://art/brake_squeak.ogg"),"off":preload("res://art/engine_off.ogg"),"stalk":preload("res://art/stalk.ogg")}
+# The relay of the turn signals, closing and opening.
+const RELAY:=[preload("res://art/relay_tock.ogg"),preload("res://art/relay_tick.ogg")]
 # Per ground kind (sand, dirt, gravel, paving, grass): rolling level and pitch.
 const ROLL_GAIN=[.62,.8,1.,.22,.42,.55]
 const ROLL_PITCH=[.68,.84,1.,1.18,.78,.62]
@@ -24,6 +26,7 @@ var squeal:AudioStreamPlayer
 var whine:AudioStreamPlayer
 var rub:AudioStreamPlayer
 var shots:=[]
+var clicker:AudioStreamPlayer
 # What was heard last, for the checks.
 var said:=[]
 var kind:="coupe"
@@ -59,6 +62,8 @@ func _ready():
 		var p=AudioStreamPlayer.new()
 		add_child(p)
 		shots.append(p)
+	clicker=AudioStreamPlayer.new()
+	add_child(clicker)
 
 func _exit_tree():
 	if bus>=0 and AudioServer.get_bus_index("KiyiEngine")==bus:AudioServer.remove_bus(bus)
@@ -92,6 +97,16 @@ func once(key:String,gain:float,rate:=1.):
 	p.volume_db=linear_to_db(maxf(gain,.00001))
 	p.pitch_scale=rate*randf_range(.95,1.05)
 	p.play()
+
+func relay(closing:bool):
+	said.append("tick" if closing else "tock")
+	if said.size()>12:said.pop_front()
+	if not live:return
+	clicker.stream=RELAY[int(closing)]
+	# It is always the same relay, but no two strokes are quite alike.
+	clicker.volume_db=linear_to_db(.3*randf_range(.92,1.05)*(.85 if kind=="van" else 1.))
+	clicker.pitch_scale={"coupe":1.,"pickup":.9,"van":.84}.get(kind,1.)*randf_range(.99,1.01)
+	clicker.play()
 
 func silence():
 	for p in loops.values()+[roll,squeal,whine,rub]:p.volume_db=-80.

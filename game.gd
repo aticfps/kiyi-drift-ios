@@ -51,9 +51,8 @@ var walker=preload("res://drive/walker.gd").new()
 var pixel=ColorRect.new()
 var pixel_style=true
 var total_slide=0.
-var wind
-var rainfall
-var thunder
+var skysound
+var bolt
 var veil=ColorRect.new()
 var crackle
 var fx=preload("res://drive/effects.gd").new()
@@ -134,12 +133,13 @@ func _ready():
 	veil.hide()
 	engine_audio=preload("res://drive/engine_audio.gd").new()
 	add_child(engine_audio)
+	skysound=preload("res://world/skysound.gd").new()
+	add_child(skysound)
 	ambience=preload("res://world/ambience.gd").new()
 	add_child(ambience)
-	rainfall=player(preload("res://art/field_rain.ogg"),-80)
-	thunder=player(preload("res://art/field_thunder.ogg"),0)
+	bolt=preload("res://world/bolt.gd").new()
+	add_child(bolt)
 	crackle=player(preload("res://art/fire_loop.ogg"),-80)
-	wind=player(preload("res://art/field_wind.ogg"),-60)
 	var batch=preload("res://world/batch.gd")
 	for i in 20:
 		var b=batch.new()
@@ -231,6 +231,7 @@ func warm_up():
 	speck.put(tiny,scene.settlement.intact)
 	speck.put(tiny,dust.ruts,false)
 	speck.put(tiny,life.house.mat)
+	speck.put(tiny,bolt.material_override,false)
 	dust.warm(tiny)
 	life.warm(aim)
 	walker.show()
@@ -282,7 +283,7 @@ func has_lamp()->bool:
 # Survival: on foot, without a car, with its own date and its own fallen trees.
 func start_life(fresh:bool):
 	fx.reset()
-	thunder.stop()
+	skysound.quiet()
 	shake=0.
 	for part in parts:
 		part[0].hide()
@@ -359,7 +360,7 @@ func restart(beach=false):
 	shake=0.
 	car.panels.repair()
 	car.sag=[0.,0.,0.,0.]
-	thunder.stop()
+	skysound.quiet()
 	# Snow mode is a morning in the middle of winter; the free drive keeps its own date.
 	set_date(WINTER_DRIVE if snow_start else kept_time)
 	scene.windfall.use({} if snow_start else kept_felled)
@@ -652,12 +653,9 @@ func _process(dt):
 	else:meter.frame()
 	place_camera()
 	# Walls keep some of it out.
-	var muffled=.4 if life.hidden() else (1.-.55*life.indoors if life.on else 1.)
+	var muffled=outside()
 	crackle.volume_db=linear_to_db(maxf(.00001,maxf(life.fire_near()*.8,life.blaze.loud(here())*1.5 if life.on else 0.)*muffled))
-	rainfall.stream_paused=weather.rain<.005
-	rainfall.volume_db=linear_to_db(.00001+.49*weather.rain*muffled)
-	wind.volume_db=linear_to_db(.00001+muffled*minf(1.1,.29*weather.gust+.59*maxf(smoothstep(12.,55.,aim.y),smoothstep(6.,-6.,climate.air_at(felt_chill)))))
-	wind.pitch_scale=1.+.16*minf(1.,weather.shove.length())
+	if not paused or hud.mode=="home":skysound.tick(dt,self)
 	if fx.bang:
 		fx.bang=false
 		ambience.hush=dt+24.
@@ -676,7 +674,7 @@ func _process(dt):
 
 	if preview and sim.elapsed>13.9:
 		var gain=linear_to_db(maxf(.0001,(14.12-sim.elapsed)/.22))
-		for stream in engine_audio.players()+ambience.beds.values():
+		for stream in engine_audio.players()+ambience.beds.values()+skysound.beds.values():
 			stream.volume_db+=gain
 			if sim.elapsed>=14.12 and stream.playing:stream.stop()
 	if preview and sim.elapsed>=14.4:get_tree().quit()
@@ -769,9 +767,8 @@ func advance(dt):
 	var where=Vector2(aim.x,aim.z)
 	feel(where)
 	weather.follow(where,camera.size,camera.rotation.y)
-	if weather.tick(dt,climate,felt_chill,felt_damp) and DisplayServer.get_name()!="headless" and sound:
-		thunder.volume_db=-4.+linear_to_db(weather.thunder_near)
-		thunder.play()
+	weather.tick(dt,climate,felt_chill,felt_damp)
+	storm_light(dt,where)
 	sim.snow=climate.depth
 	sim.gale=weather.shove*GALE
 	var falling=weather.snowfall
@@ -782,6 +779,58 @@ func advance(dt):
 	if lying<.3 and not sim.pack.tiles.is_empty():sim.pack.fill(.0006,dt)
 	elif falling>.02:sim.pack.fill(falling*(.024+.05*climate.severe)/clampf(lying,3.,30.)*3.,dt)
 	wear_snow(dt)
+
+# Lightning that comes down close by finds the tallest thing there, and thunder arrives.
+var split:=[]
+func storm_light(dt:float,where:Vector2):
+	var sky=weather.sky
+	for f in sky.fresh:
+		var goal=scene.windfall.tallest(in_view(f.seed),where)
+		f.p=goal[0]
+		f.side=(f.p-where).angle()
+		f.far=f.p.distance_to(where)
+		bolt.strike(f,L.xyz(f.p,goal[1]),camera.basis.z)
+		ambience.hush=30.
+		# Half of the trees it hits do not stand that.
+		if goal.size()>2 and f.seed%2==0:split=[.25,goal[2],goal[3]]
+		if life.on:life.sound(f.p,70.)
+	sky.fresh.clear()
+	if not split.is_empty():
+		split[0]-=dt
+		if split[0]<=0.:
+			var key=split[1]
+			var entry=scene.chunks.get(key)
+			var i=split[2]
+			split=[]
+			if entry!=null and entry.trees.size()>i and not entry.down.has(i):
+				var tree=entry.trees[i]
+				var away=(tree[0]-where).normalized()
+				if scene.windfall.fits(tree,away,[here(),sim.p]):
+					scene.windfall.bring_down(key,i,away)
+					fx.play_sound("wood",.6,.6)
+	for f in sky.heard:
+		if f.far<60.:shake=maxf(shake,.12)
+		if sound:skysound.thunder(f,outside(),Vector2.from_angle(f.side).dot(Vector2(camera.basis.x.x,camera.basis.x.z)))
+
+# Somewhere on the ground in view, but not at his feet.
+func in_view(seed_:int)->Vector2:
+	var dice=RandomNumberGenerator.new()
+	dice.seed=seed_
+	var screen=get_viewport().get_visible_rect().size
+	var right=Vector2(camera.basis.x.x,camera.basis.x.z)
+	var up=Vector2(-camera.basis.z.x,-camera.basis.z.z).normalized()
+	var tilt=maxf(.3,absf(camera.basis.z.y))
+	var middle=Vector2(aim.x,aim.z)
+	var p=middle
+	for i in 12:
+		p=middle+(right*dice.randf_range(-.43,.43)*screen.x/maxf(1.,screen.y)+up*dice.randf_range(-.34,.2)/tilt)*camera.size
+		if p.distance_to(here())>8.:break
+	return p
+
+# What walls or the car leave of the sounds outside.
+func outside()->float:
+	if hud.mode!="home" and not walker.active:return .5
+	return .4 if life.hidden() else (1.-.55*life.indoors if life.on else 1.)
 
 # What the weather, the warmth of the car and the wind of driving do to the snow on it.
 var last_v:=Vector2.ZERO
@@ -948,8 +997,15 @@ func paint():
 		# A sick yellow-green light before a severe storm, then the day goes dark.
 		sun*=Vector3.ONE.lerp(Vector3(.87,.87,.68),climate.omen)
 		sun*=Vector3.ONE.lerp(Vector3(.66,.67,.69),climate.severe)
-	sun+=Vector3(.62,.71,.87)*weather.lightning
-	turn_sun()
+	var flare=0. if home else weather.sky.light
+	sun+=weather.sky.tint*flare
+	bolt.draw(weather.sky.now,flare)
+	var hard=0. if home else weather.sky.hard()
+	if hard>0.:
+		# For this moment the shadows fall away from the bolt.
+		light.look_at(light.global_position-weather.sky.way(),Vector3.UP)
+		sun_from=weather.sky.way()
+	else:turn_sun()
 	if home:
 		sun=Vector3.ONE
 		black=0.
@@ -958,6 +1014,10 @@ func paint():
 		sun_from=show.normalized()
 	lights.dark=clampf(1.-maxf(sun.x,sun.y),0.,1.)
 	lights.tick(0. if paused else get_process_delta_time(),self)
+	# The relay sits under the dashboard: only who is in the car hears it.
+	if lights.blinkers.heard!="" and not walker.active and not paused:
+		hud.queue_redraw()
+		if sound:engine_audio.relay(lights.blinkers.heard=="tick")
 	veil.visible=not home and maxf(weather.mist,weather.blind)>.018
 	if veil.visible:
 		veil.material.set_shader_parameter("anchor",Vector2(aim.x,aim.z))
@@ -997,6 +1057,7 @@ func paint():
 	scene.coast.set_shader_parameter("ice_line",climate.ice)
 	# A closed cover of clouds leaves no shadows at all.
 	var soft=0. if home else maxf(climate.cloud*lerpf(.85,1.,smoothstep(.7,.95,climate.cloud)),1.-smoothstep(-.02,.17,high))
+	soft=minf(soft,1.-hard)
 	# At night and under heavy clouds nobody sees a shadow of the sun, so nothing is drawn for one. Not by switching the
 	# shadows off: that would have every shader made anew at dusk and at dawn.
 	light.shadow_caster_mask=0 if soft>.95 else 0xffffffff
@@ -1051,6 +1112,7 @@ func paint():
 	car.panels.material.set_shader_parameter("daylight",sun.max(Vector3(.86,.93,1.1)*hint))
 	car.panels.material.set_shader_parameter("lens",lights.lens)
 	car.panels.material.set_shader_parameter("fog_lens",lights.fog_power)
+	car.panels.material.set_shader_parameter("blink",lights.blinkers.glow)
 
 # What should not disappear behind a building: him, then the ground around him.
 var cutaway=preload("res://world/cutaway.gd").new()
@@ -1114,6 +1176,13 @@ func on_action(what:String):
 		close_view=not close_view
 		fx.play_sound("panel",.04,2.2)
 		save_prefs()
+		hud.queue_redraw()
+		return
+	if what in ["turn_left","turn_right","hazard"]:
+		if hud.mode!="drive" or paused:return
+		if what=="hazard":lights.blinkers.warn()
+		else:lights.blinkers.stalk(-1 if what=="turn_left" else 1,sim)
+		engine_audio.once("stalk",.2,.8 if what=="hazard" else 1.)
 		hud.queue_redraw()
 		return
 	if what=="lights" or what=="torch" or what=="fog":
@@ -1279,7 +1348,8 @@ func shutdown():
 	paused=true
 	engine_audio.stop()
 	ambience.stop()
-	for stream in [wind,rainfall,thunder,crackle]:
+	skysound.stop()
+	for stream in [crackle]:
 		if is_instance_valid(stream):stream.stop()
 	await get_tree().create_timer(.12).timeout
 	get_tree().quit()
@@ -1291,7 +1361,8 @@ func _exit_tree():
 		save_prefs()
 	if is_instance_valid(engine_audio):engine_audio.stop()
 	if is_instance_valid(ambience):ambience.stop()
-	for s in [wind,rainfall,thunder,crackle]:
+	if is_instance_valid(skysound):skysound.stop()
+	for s in [crackle]:
 		if is_instance_valid(s):s.stop()
 
 # Two views: the close one, the same on foot and at the wheel, and the high one for driving.

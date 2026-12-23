@@ -28,11 +28,14 @@ uniform float dust=0.;
 varying vec3 paint;
 varying float facing;
 varying vec3 rest;
-// Lamp glass: 1 and 2 front left and right, 3 and 4 at the back; 0 is bodywork.
+// Lamp glass: 1 and 2 front left and right, 3 and 4 at the back, 5 fog lamps, 6 to 9 the
+// turn signals in the order of blink; 0 is bodywork.
 varying float glass;
 varying float body;
 uniform vec4 lens=vec4(0.);
 uniform float fog_lens=0.;
+// Turn signals: front left and right, rear left and right; -1 a broken one.
+uniform vec4 blink=vec4(0.);
 // The axles before and behind the middle, where the arches end inside, how round they are.
 uniform vec4 arch=vec4(0.);
 varying vec3 plain;
@@ -76,6 +79,7 @@ void vertex(){
 	if(distance(paint,vec3(1.,.961,.808))<.03)glass=VERTEX.x<0.?1.:2.;
 	else if(distance(paint,vec3(.863,.212,.137))<.03 && VERTEX.z>2.)glass=VERTEX.x<0.?3.:4.;
 	if(distance(paint,vec3(.949,.824,.478))<.03)glass=5.;
+	if(distance(paint,vec3(.925,.51,.11))<.03)glass=(VERTEX.x<0.?6.:7.)+(VERTEX.z>0.?2.:0.);
 	body=distance(paint,vec3(1.,.973,.914))<.03?1.:0.;
 	if(body>.5)paint=coat;
 	vec3 own=paint;
@@ -150,7 +154,16 @@ void fragment(){
 		cover=max(cover,glass>.5?0.:smoothstep(.35,.75,low*sprayed+.35*(grain-.5)*sprayed));
 		c=mix(c,vec3(.97,1.01,1.07)*(.94+.06*grain),cover);
 	}
-	if(glass>4.5)EMISSION=vec3(1.,.72,.26)*fog_lens*(.4+.65*dark);
+	if(glass>5.5){
+		float on=blink[int(glass+.5)-6];
+		if(on<-.5){
+			vec3 chip=floor(rest*26.);
+			c=vec3(.085,.08,.085)+vec3(.42,.25,.08)*step(.86,fract(sin(dot(chip,vec3(12.99,78.23,37.71)))*43758.55));
+		}else{
+			c*=.8;
+			EMISSION=vec3(1.,.53,.08)*max(on,0.)*(.75+.5*dark);
+		}
+	}else if(glass>4.5)EMISSION=vec3(1.,.72,.26)*fog_lens*(.4+.65*dark);
 	else if(glass>.5){
 		int which=int(glass+.5)-1;
 		float on=lens[which];

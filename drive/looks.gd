@@ -8,6 +8,7 @@ const CHOICES:=[
 	["clock","SAAT VE HAVA",["GEREKİNCE","HEP"],1],
 	["speed","HIZ",["KAPALI","GİDERKEN","HEP"],1],
 	["car","YAKIT, AKÜ, ISI, HASAR",["GEREKİNCE","HEP"],0],
+	["signal","SİNYAL DÜĞMELERİ",["KAPALI","AÇIK"],1],
 	["names","DÜĞME YAZILARI",["KAPALI","BAŞTA","HEP"],1]]
 const SCALE:=[.85,1.,1.15]
 const FAINT:=[1.,.78,.56]
@@ -94,6 +95,8 @@ func time()->bool:
 
 func speed()->bool:
 	return set_.speed==2 or set_.speed==1 and stirred("speed")
+
+func signals()->bool:return set_.signal==1 or tray() or game.lights.blinkers.on()
 
 func names()->bool:
 	return set_.names==2 or set_.names==1 and (clock<100. or tray() or game.life.on and game.life.lesson.at>=0)
