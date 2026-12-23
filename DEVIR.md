@@ -3,7 +3,7 @@
 ## ŞU ANKİ DURUM (en güncel; önce bunu oku)
 
 - **Build 20 TestFlight'ta aktif** (Güncelleme 37–47, kaynak **çalışma dalı** `19800d6`). 23 Aralık 2026 saat 08.03'te (Türkiye) Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51248342230). Oyun dosyaları ilk kez şifreli: `KIYI_SEALED 560 files`, uygulamadaki anahtarla açıldı. Telefonda henüz denenmedi.
-- **Main hâlâ `9b24fa8`** (Güncelleme 37 ve lisans). Güncelleme 38–47 yalnız çalışma dalında; main'e almak için oyuncunun onayı gerekir.
+- **Güncelleme 38–47 main'de** (`c7b66c3`, 23 Aralık 2026, oyuncu onayıyla). Sonraki birleştirme ve gönderim için yine ayrı onay al.
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
