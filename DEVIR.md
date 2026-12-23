@@ -5,7 +5,7 @@
 - **Build 22 TestFlight'ta aktif** (Güncelleme 52, genel optimizasyon; kaynak main `5041e45`, oyuncunun onayıyla: "Denetimler temiz çıkınca maine alıp build al"). 23 Aralık 2026 saat 13.18'de (Türkiye) Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51300063561). iOS simülatöründe 169 çizim programının hepsi bağlandı (`BAD=0`). Oyuncu telefonda yarım saat denedi: "Yarım saattir deniyorum herhangi bir sorun yok". Kare süreleri sayıyla gelmedi.
 - **Build 21** (önceki) (Güncelleme 48–51, kaynak main `d56b547`). 23 Aralık 2026 saat 10.38'de (Türkiye) Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51273276435). Oyuncu telefonda denedi, görünmez binalar için "Düzelmiş" dedi. Kare süreleri ve ses düzeyi yorumu bekleniyor.
 - **Build 20** (Güncelleme 37–47, kaynak **çalışma dalı** `19800d6`). 23 Aralık 2026 saat 08.03'te (Türkiye) Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51248342230). Oyun dosyaları ilk kez şifreli: `KIYI_SEALED 560 files`, uygulamadaki anahtarla açıldı. Oyuncu denedi: birçok bina görünmüyordu (Güncelleme 48).
-- **Güncelleme 38–51 main'de** (`d56b547`, 23 Aralık 2026, oyuncu onayıyla). Sonraki birleştirme ve gönderim için yine ayrı onay al.
+- **Güncelleme 53–57 main'de** (`0446bec`, 23 Aralık 2026, oyuncu onayıyla: "Maine al"). TestFlight'a gönderilmedi; Build 23 için ayrı onay gerekir. Telefonda denenmedi. Sonraki birleştirme için de yine ayrı onay al.
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
@@ -70,7 +70,7 @@ Oyuncunun Build 20 videosuyla gelen "Ek Geliştirme Talepleri ve Tespit Edilen H
 
 ### Güncelleme 53 — Kapı önleri (Build 22 notu, fotoğraf IMG_6325)
 
-Çalışma dalında; main ve Build 23 için ayrı onay gerekir.
+Main'de (`0446bec`); Build 23 için ayrı onay gerekir.
 
 - **Sebep 1, gömülen karakter:** bina, duvarlarının değdiği en yüksek yere göre düz durur (`Building.stands_on`), yani yamaçta kapısı sokaktan yukarıda kalır. Ölçüm: 306 kapının dörtte birinde fark 45 cm'den çok, en çok 1,4 m. Eşik taşı bina yüksekliğinde çiziliyor, karakter ise zeminde yürüyordu.
 - `world/stoop.gd`: her kapıdan zemine inen sahanlık ve basamaklar (`s.stoops`), yükseğinde korkuluk. `scene.raised(p)` çıplak zeminden ne kadar yukarıda durulduğunu verir; oyuncu, zombi, insan ve hayvan bunu kullanır. Yeni bir figür zemine basacaksa `L.y(p)+scene.raised(p)` de. Yandan 42 cm'den yüksek basamağa çıkılmaz (yalnız oyuncu); araba yüksek basamağa çarpar.
