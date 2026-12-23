@@ -159,7 +159,8 @@ func thing(id:String,n:=1)->Dictionary:
 	if Fight.GUN.has(id):out.load=Fight.GUN[id].holds
 	match id:
 		"generator":out.merge({"wear":1.,"petrol":5.})
-		"radio","field_radio","nvg","heatgog":out.charge=1.
+		"radio","field_radio","nvg","heatgog","power_drill","grinder":out.charge=1.
+		"chainsaw":out.petrol=life.tools.TANK
 		"gasmask":out.filter=1.
 		"battery":out.merge({"health":1.,"charge":1.})
 		"tyre":out.merge({"wear":1.,"air":1.})
@@ -179,6 +180,7 @@ const PARTS:=["battery","tyre","belt","oil","antifreeze","canister","tow_rope","
 func shelf(id:String,item:Dictionary)->String:
 	if id in PARTS:return "ARAÇ"
 	if id in ["letter","book","magazine","seeds","novel","paper"]:return "KİTAP"
+	if Items.DEF[id].get("tool","") in ["pick","sledge","rake","fork","driver","motor","sickle","spade"] or id=="multitool":return "ALET"
 	if Fight.HAND.has(id) or Fight.GUN.has(id) or id in ["bow","arrow","fletched","spear","sling","molotov","grenade","mil_rounds","rounds","shells","cartridges","gun_oil"] or Fight.FIT.has(id):return "SİLAH"
 	return game.hud.life_screen.cards.pouch(item)
 
@@ -548,7 +550,7 @@ func skill(n:int):
 	for id in Skills.WHAT:life.skills.at_least(id,n)
 
 # A movement of the body for its own sake.
-const MOVES:=[["drink","İÇ"],["eat","YE"],["work","EL İŞİ"],["hew","VUR"],["slash","SAVUR"],["push","İT"],["stomp","EZ"],["jab","SAPLA"],["drill","ATEŞ SÜRT"],["knap","TAŞ YONT"],["cough","ÖKSÜR"],["sick","KUS"]]
+const MOVES:=[["drink","İÇ"],["eat","YE"],["work","EL İŞİ"],["hew","VUR"],["slash","SAVUR"],["push","İT"],["stomp","EZ"],["jab","SAPLA"],["drill","ATEŞ SÜRT"],["knap","TAŞ YONT"],["saw","TESTERELE"],["dig","KAZ"],["mow","BİÇ"],["rake","TIRMIKLA"],["tap","ÇAK"],["turn","SIK"],["buzz","MOTORLA KES"],["cough","ÖKSÜR"],["sick","KUS"]]
 const STANCES:=[["","AYAKTA"],["kneel","DİZ ÇÖK"],["sit","OTUR"],["lie","YAT"],["fall","DÜŞ"]]
 func move(what:String):
 	life.stop()

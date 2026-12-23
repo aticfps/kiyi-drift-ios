@@ -30,6 +30,15 @@ var material=ShaderMaterial.new()
 var turn:Array[Basis]=[]
 var at:Array[Vector3]=[]
 var rows=PackedVector4Array()
+# How far the left hand has gone to the tool as well, 0..1.
+var both:=0.
+var slid:=1.
+# Where it takes hold, from the right fist: away from it down the handle is minus.
+const GRIP:={"stone_axe":Vector3(0,-.2,0),"axe":Vector3(0,-.2,0),"pitch_axe":Vector3(0,-.2,0),"iron_axe":Vector3(0,-.2,0),
+	"shovel":Vector3(0,-.34,0),"stone_hoe":Vector3(0,-.3,0),"hoe":Vector3(0,-.32,0),"pickaxe":Vector3(0,-.24,0),"iron_pick":Vector3(0,-.24,0),"sledge":Vector3(0,-.26,0),
+	"rake":Vector3(0,-.34,0),"pitchfork":Vector3(0,-.32,0),"scythe":Vector3(0,-.34,.01),"chainsaw":Vector3(-.06,-.2,-.12),"grinder":Vector3(-.03,-.13,.0),"power_drill":Vector3(-.03,-.05,-.05)}
+const FIST_L:=Vector3(-.222,.775,-.03)
+const FIST_R:=Vector3(.222,.775,-.03)
 
 func _init():
 	turn.resize(BONES)
@@ -69,7 +78,8 @@ func settle(q:PackedFloat32Array,floor_lift:=-1.):
 	turn[CHEST]=turn[HIP]*Basis.from_euler(Vector3(q[BEND],q[TWIST],q[LEAN]))
 	turn[HEAD]=turn[CHEST]*Basis.from_euler(Vector3(q[NOD],q[LOOK],q[TILT]))
 	turn[ARM_L]=turn[CHEST]*Basis(Vector3.BACK,-q[OUT_L])*Basis(Vector3.RIGHT,q[SWING_L])*Basis(Vector3.UP,-q[IN_L])
-	turn[ARM_R]=turn[CHEST]*Basis(Vector3.BACK,q[OUT_R])*Basis(Vector3.RIGHT,q[SWING_R])*Basis(Vector3.UP,q[IN_R])
+	# With both hands on it the tool comes before the middle of the body.
+	turn[ARM_R]=turn[CHEST]*Basis(Vector3.UP,.42*both if GRIP.has(held) else 0.)*Basis(Vector3.BACK,q[OUT_R])*Basis(Vector3.RIGHT,q[SWING_R])*Basis(Vector3.UP,q[IN_R])
 	turn[FORE_L]=turn[ARM_L]*Basis(Vector3.RIGHT,q[ELBOW_L])
 	turn[FORE_R]=turn[ARM_R]*Basis(Vector3.RIGHT,q[ELBOW_R])
 	turn[THIGH_L]=turn[HIP]*Basis(Vector3.BACK,-q[WIDE_L])*Basis(Vector3.RIGHT,q[STEP_L])
@@ -84,6 +94,7 @@ func settle(q:PackedFloat32Array,floor_lift:=-1.):
 		var offset=JOINT[b]-JOINT[up]
 		if b==ARM_L or b==ARM_R:offset.y+=q[SHRUG]
 		at[b]=at[up]+turn[up]*offset
+	if both>.002 and GRIP.has(held):reach(GRIP[held],both)
 	var low=INF
 	for t in TOUCH:low=minf(low,place(t[0],t[1]).y)
 	# Between two running steps neither foot is down.
@@ -96,6 +107,45 @@ func settle(q:PackedFloat32Array,floor_lift:=-1.):
 		rows[b*3+1]=Vector4(m.x.y,m.y.y,m.z.y,o.y)
 		rows[b*3+2]=Vector4(m.x.z,m.y.z,m.z.z,o.z)
 	material.set_shader_parameter("bones",rows)
+
+# The left arm goes to a point of what the right hand holds, the elbow hanging out and down.
+# Where it is too short for that, the hand slides up the handle towards the other one.
+func reach(grip:Vector3,share_:float):
+	var s=at[ARM_L]
+	var upper=JOINT[FORE_L]-JOINT[ARM_L]
+	var lower=FIST_L-JOINT[FORE_L]
+	var a=upper.length()
+	var b=lower.length()
+	var goal=place(FORE_R,FIST_R+grip)
+	var near=place(FORE_R,FIST_R+grip*.3)
+	if goal.distance_to(s)>a+b-.004:
+		var from=near-s
+		var way=goal-near
+		var k=from.dot(way)
+		var root=k*k-way.length_squared()*(from.length_squared()-(a+b-.005)*(a+b-.005))
+		slid=clampf((-k+sqrt(root))/way.length_squared(),0.,1.) if root>0. else 0.
+		goal=near+way*slid
+	else:slid=1.
+	var line=goal-s
+	var far=clampf(line.length(),absf(a-b)+.02,a+b-.004)
+	line=line.normalized()
+	var along=(a*a-b*b+far*far)/(2.*far)
+	var side=sqrt(maxf(0.,a*a-along*along))
+	var pole=turn[CHEST]*Vector3(-.62,-.78,.05)
+	pole=(pole-line*pole.dot(line)).normalized()
+	var elbow=s+line*along+pole*side
+	var hand=s+line*far
+	var one=shift((turn[ARM_L]*upper).normalized(),(elbow-s).normalized(),share_)
+	turn[ARM_L]=one*turn[ARM_L]
+	turn[FORE_L]=one*turn[FORE_L]
+	at[FORE_L]=s+turn[ARM_L]*upper
+	turn[FORE_L]=shift((turn[FORE_L]*lower).normalized(),(hand-at[FORE_L]).normalized(),share_)*turn[FORE_L]
+
+# The shortest turn from one direction to another, or a part of it.
+static func shift(from:Vector3,to:Vector3,share_:float)->Basis:
+	var axis=from.cross(to)
+	if axis.length()<.0001:return Basis.IDENTITY
+	return Basis(axis.normalized(),from.angle_to(to)*share_)
 
 # --- Mesh -------------------------------------------------------------------------------
 
@@ -273,6 +323,64 @@ func hold(what:String):
 		"hammer","stone_hammer":
 			tube([[c+Vector3(0,-.34,0),.014,.016,FORE_R,FORE_R,1.],[c+Vector3(0,.08,0),.014,.017,FORE_R,FORE_R,1.]],Color("8a6238"),GEAR,6)
 			box(c+Vector3(-.02,-.34,0),Vector3(.13,.05,.05) if what=="hammer" else Vector3(.15,.085,.085),Color("59636b") if what=="hammer" else Color("85847c"),GEAR,FORE_R)
+		"hoe","stone_hoe":
+			tube([[c+Vector3(0,.3,0),.015,.015,FORE_R,FORE_R,1.],[c+Vector3(0,-.74,0),.016,.016,FORE_R,FORE_R,1.]],Color("a3743f") if what=="hoe" else Color("8a6238"),GEAR,6)
+			box(c+Vector3(0,-.74,.07),Vector3(.16,.02,.15) if what=="hoe" else Vector3(.12,.03,.13),Color("7d878d") if what=="hoe" else Color("4b555d"),GEAR,FORE_R)
+			if what=="stone_hoe":box(c+Vector3(0,-.72,.01),Vector3(.05,.07,.05),Color("c2a868"),GEAR,FORE_R)
+		"pickaxe","iron_pick":
+			tube([[c+Vector3(0,-.62,0),.017,.02,FORE_R,FORE_R,1.],[c+Vector3(0,.12,0),.014,.017,FORE_R,FORE_R,1.]],Color("a3743f"),GEAR,6)
+			var steel=Color("7d878d") if what=="pickaxe" else Color("59636b")
+			for s in [-1.,1.]:
+				tube([[c+Vector3(0,-.6,0),.03,.026,FORE_R,FORE_R,1.],[c+Vector3(s*.16,-.575,0),.022,.018,FORE_R,FORE_R,1.],[c+Vector3(s*.31,-.5,0),.006 if s<0. else .026,.006,FORE_R,FORE_R,1.]],steel,GEAR,6,Vector3.UP,Vector3.BACK)
+		"sledge":
+			tube([[c+Vector3(0,-.66,0),.018,.02,FORE_R,FORE_R,1.],[c+Vector3(0,.16,0),.016,.018,FORE_R,FORE_R,1.]],Color("a3743f"),GEAR,6)
+			box(c+Vector3(0,-.66,0),Vector3(.2,.095,.095),Color("4b555d"),GEAR,FORE_R)
+			for s in [-1.,1.]:box(c+Vector3(s*.1,-.66,0),Vector3(.02,.08,.08),Color("9aa4aa"),GEAR,FORE_R)
+		"saw","flint_saw":
+			box(c+Vector3(0,-.02,0),Vector3(.03,.15,.1),Color("8a6238"),GEAR,FORE_R)
+			# The blade stands on edge, its teeth towards the ground when the arm is held out.
+			for i in 5:box(c+Vector3(0,-.13-i*.1,-.012+i*.006),Vector3(.006,.102,.1-i*.014),Color("aab4b9") if what=="saw" else Color("8a7350"),GEAR,FORE_R)
+			for i in 10:box(c+Vector3(0,-.11-i*.05,.043-i*.0035),Vector3(.008,.02,.014),Color("6d767c") if what=="saw" else Color("4b555d"),GEAR,FORE_R)
+		"wrench":
+			box(c+Vector3(0,-.1,0),Vector3(.016,.3,.028),Color("9aa4aa"),GEAR,FORE_R)
+			for s in [-1.,1.]:box(c+Vector3(0,-.27,s*.024),Vector3(.018,.06,.018),Color("aab4b9"),GEAR,FORE_R)
+		"screwdriver","multitool":
+			tube([[c+Vector3(0,.05,0),.018,.018,FORE_R,FORE_R,1.],[c+Vector3(0,-.06,0),.016,.016,FORE_R,FORE_R,1.]],Color("c8622e") if what=="screwdriver" else Color("6d767c"),GEAR,6)
+			tube([[c+Vector3(0,-.06,0),.006,.006,FORE_R,FORE_R,1.],[c+Vector3(0,-.21,0),.005,.005,FORE_R,FORE_R,1.]],Color("c3ccd0"),GEAR,5)
+		"pliers":
+			for s in [-1.,1.]:
+				tube([[c+Vector3(s*.024,.06,0),.009,.012,FORE_R,FORE_R,1.],[c+Vector3(s*.006,-.08,0),.01,.012,FORE_R,FORE_R,1.]],Color("2f5f8a"),GEAR,5)
+				tube([[c+Vector3(s*.012,-.08,0),.012,.012,FORE_R,FORE_R,1.],[c+Vector3(s*.004,-.17,0),.006,.008,FORE_R,FORE_R,1.]],Color("9aa4aa"),GEAR,5)
+		"rake":
+			tube([[c+Vector3(0,.42,0),.015,.015,FORE_R,FORE_R,1.],[c+Vector3(0,-.86,0),.016,.016,FORE_R,FORE_R,1.]],Color("a3743f"),GEAR,6)
+			box(c+Vector3(0,-.87,0),Vector3(.42,.03,.03),Color("8a6238"),GEAR,FORE_R)
+			for i in 8:box(c+Vector3(-.19+i*.054,-.9,.045),Vector3(.012,.03,.09),Color("6d767c"),GEAR,FORE_R)
+		"pitchfork":
+			tube([[c+Vector3(0,.34,0),.016,.016,FORE_R,FORE_R,1.],[c+Vector3(0,-.68,0),.016,.016,FORE_R,FORE_R,1.]],Color("a3743f"),GEAR,6)
+			box(c+Vector3(0,-.7,0),Vector3(.2,.02,.02),Color("59636b"),GEAR,FORE_R)
+			for i in 4:tube([[c+Vector3(-.09+i*.06,-.69,0),.008,.008,FORE_R,FORE_R,1.],[c+Vector3(-.09+i*.06,-.86,.03),.008,.008,FORE_R,FORE_R,1.],[c+Vector3(-.09+i*.06,-1.02,.01),.003,.003,FORE_R,FORE_R,1.]],Color("8b949a"),GEAR,4)
+		"scythe":
+			tube([[c+Vector3(0,.36,.06),.016,.016,FORE_R,FORE_R,1.],[c+Vector3(0,-.3,0),.017,.017,FORE_R,FORE_R,1.],[c+Vector3(0,-1.,.08),.016,.016,FORE_R,FORE_R,1.]],Color("8a6238"),GEAR,6)
+			box(c+Vector3(.0,.0,-.07),Vector3(.024,.024,.14),Color("8a6238"),GEAR,FORE_R)
+			# The long blade lies flat, across to the left.
+			tube([[c+Vector3(.02,-1.,.08),.05,.008,FORE_R,FORE_R,1.],[c+Vector3(-.26,-1.03,.04),.045,.006,FORE_R,FORE_R,1.],[c+Vector3(-.5,-1.02,-.04),.03,.005,FORE_R,FORE_R,1.],[c+Vector3(-.66,-.99,-.14),.004,.003,FORE_R,FORE_R,1.]],Color("aab4b9"),GEAR,4,Vector3.BACK,Vector3.UP)
+		"chainsaw":
+			box(c+Vector3(-.05,-.14,.02),Vector3(.15,.3,.19),Color("c8622e"),GEAR,FORE_R)
+			box(c+Vector3(-.05,-.05,.0),Vector3(.12,.1,.14),Color("2b3033"),GEAR,FORE_R)
+			tube([[c+Vector3(-.14,-.2,-.1),.012,.012,FORE_R,FORE_R,1.],[c+Vector3(.05,-.2,-.15),.012,.012,FORE_R,FORE_R,1.]],Color("23282a"),GEAR,5)
+			box(c+Vector3(-.03,-.52,.03),Vector3(.022,.5,.1),Color("9aa4aa"),GEAR,FORE_R)
+			box(c+Vector3(-.03,-.52,.03),Vector3(.014,.54,.125),Color("3a4147"),GEAR,FORE_R)
+		"power_drill":
+			box(c,Vector3(.036,.05,.13),Color("2b3033"),GEAR,FORE_R)
+			box(c+Vector3(0,.02,.08),Vector3(.06,.1,.05),Color("23282a"),GEAR,FORE_R)
+			box(c+Vector3(0,-.06,-.07),Vector3(.062,.19,.07),Color("2f7f86"),GEAR,FORE_R)
+			tube([[c+Vector3(0,-.15,-.07),.022,.022,FORE_R,FORE_R,1.],[c+Vector3(0,-.2,-.07),.014,.014,FORE_R,FORE_R,1.]],Color("59636b"),GEAR,7)
+			tube([[c+Vector3(0,-.2,-.07),.005,.005,FORE_R,FORE_R,1.],[c+Vector3(0,-.31,-.07),.004,.004,FORE_R,FORE_R,1.]],Color("c3ccd0"),GEAR,4)
+		"grinder":
+			tube([[c+Vector3(0,.12,0),.034,.034,FORE_R,FORE_R,1.],[c+Vector3(0,-.18,0),.036,.036,FORE_R,FORE_R,1.]],Color("c8a02e"),GEAR,7)
+			box(c+Vector3(0,.15,0),Vector3(.07,.07,.08),Color("23282a"),GEAR,FORE_R)
+			box(c+Vector3(0,-.21,.0),Vector3(.06,.08,.07),Color("59636b"),GEAR,FORE_R)
+			tube([[c+Vector3(-.035,-.24,0),.11,.11,FORE_R,FORE_R,1.],[c+Vector3(-.047,-.24,0),.11,.11,FORE_R,FORE_R,1.]],Color("6b5a4a"),GEAR,12,Vector3.UP,Vector3.BACK)
 		"sickle":
 			tube([[c+Vector3(0,-.1,0),.014,.014,FORE_R,FORE_R,1.],[c+Vector3(0,.07,0),.016,.016,FORE_R,FORE_R,1.]],Color("8a6238"),GEAR,6)
 			var bow=[]

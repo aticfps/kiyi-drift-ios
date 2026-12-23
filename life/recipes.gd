@@ -39,6 +39,7 @@ const ALL:={
 	"candle":{"head":"ALET","text":"Mum dök","n":2,"from":[["fat",1],["thread",1]],"fire":true,"hours":.3,"extra":{"fuel":4.},"note":"Kapalı yerde dört saat yanar, rüzgâr söndürür"},
 	"oil_lamp":{"head":"ALET","text":"Kandili yağla","from":[["clay_lamp",1],["fat",1],["thread",1]],"hours":.08,"extra":{"fuel":8.},"note":"İç yağıyla sekiz saat yanar, bitince yeniden doldur"},
 	"stone_hoe":{"head":"ALET","bench":true,"text":"Taş çapa yap","from":[["flint",1],["stick",1],["tie",1]],"need":["stone"],"tool":["knife"],"hours":.6,"knap":true,"note":"Toprağı kabartır, tarla açar"},
+	"rake":{"head":"ALET","bench":true,"text":"Tahta tırmık yap","from":[["stick",4],["tie",2]],"tool":["knife"],"hours":.9,"note":"Tarladaki otu ve yaprağı iki kat çabuk temizler"},
 	"bucket":{"head":"ALET","bench":true,"text":"Tahta kova oy","from":[["log",1],["tie",2]],"tool":["knife"],"hours":1.6,"note":"On litre su taşır"},
 	"flask":{"head":"ALET","bench":true,"text":"Deri matara dik","from":[["leather",1],["thread",2],["pitch",1]],"tool":["needle"],"hours":.8,"note":"Bir litre su taşır, kırılmaz"},
 	"snowshoes":{"head":"ALET","bench":true,"text":"Kar raketi ör","from":[["stick",4],["lace",4]],"tool":["knife"],"hours":1.5,"note":"Yanındayken derin karda batmazsın"},
@@ -109,6 +110,12 @@ const ALL:={
 	"iron_axe":{"head":"DEMİR","forge":true,"text":"Balta döv","from":[["scrap",4],["stick",1],["coal",5]],"tool":["hammer"],"hours":2.4,"note":"Taş baltadan üç kat hızlı keser"},
 	"iron_hoe":{"head":"DEMİR","forge":true,"text":"Çapa döv","gives":"hoe","from":[["scrap",3],["stick",1],["coal",4]],"tool":["hammer"],"hours":1.8,"note":"Tarla taş çapadan iki kat çabuk açılır"},
 	"saw":{"head":"DEMİR","forge":true,"text":"Testere döv","from":[["scrap",3],["stick",1],["coal",4]],"tool":["hammer"],"hours":2.6,"note":"Bir tomruktan dört düzgün tahta"},
+	"iron_pick":{"head":"DEMİR","forge":true,"text":"Kazma döv","from":[["scrap",4],["stick",1],["coal",4]],"tool":["hammer"],"hours":2.2,"note":"Kaya kırar, kütük söker; taş elde etmenin çabuk yolu"},
+	"sledge":{"head":"DEMİR","forge":true,"text":"Balyoz döv","from":[["scrap",8],["stick",1],["coal",6]],"tool":["hammer"],"hours":2.8,"note":"Duvar yıkar, mobilya parçalar; çok ağır"},
+	"pitchfork":{"head":"DEMİR","forge":true,"text":"Yaba döv","from":[["scrap",2],["stick",1],["coal",3]],"tool":["hammer"],"hours":1.6,"note":"Gübreyi ve otu çabuk taşır, uzağa saplar"},
+	"scythe":{"head":"DEMİR","forge":true,"text":"Tırpan döv","from":[["scrap",3],["stick",2],["coal",5]],"tool":["hammer"],"hours":2.6,"note":"Ot ve ekin oraktan çok daha çabuk biçilir"},
+	"pliers":{"head":"DEMİR","forge":true,"text":"Pense döv","from":[["scrap",2],["coal",2]],"tool":["hammer"],"hours":1.4,"note":"Araba ve cihaz işini çabuklaştırır"},
+	"screwdriver":{"head":"DEMİR","forge":true,"text":"Tornavida döv","from":[["scrap",1],["stick",1],["coal",1]],"tool":["hammer"],"hours":.8,"note":"Cihazlardan daha çok sağlam parça çıkarır"},
 	# --- Electronics ---
 	# The small parts come first: they are what burns when a joint goes wrong (life/gadgets.gd).
 	"solder_iron":{"head":"ELEKTRİK","text":"Havya yap","from":[["wire",1],["scrap",1],["stick",1]],"tool":["hammer"],"hours":.6,"note":"Lehim yapar; devre işlerinin hepsi bunu ister"},
@@ -133,6 +140,7 @@ const RANK:={
 	"bow":2,"arrow":2,"spear":2,"lace":2,"pitch":2,"raw_pot":2,"torch_pitch":2,"bucket":2,"arrow_bone":2,"sling":2,"basket":2,"moccasins":2,"cloth_bag":2,"pack_basket":2,"beanie":2,"scarf":2,"gloves":2,"fur":2,"armguard":2,"strap":2,"gunlamp":2,"nail":2,"needle":2,"hammer":2,"nailed_bat":2,
 	"pitch_axe":3,"flint_saw":3,"molotov":3,"tow_rope":2,"fletched":3,"sweater":3,"iron_knife":3,"raw_brick":3,"raw_jar":3,"flask":3,"snowshoes":3,"blanket":3,"sewn_shirt":3,"sewn_pants":3,"fur_vest":3,"sickle":3,"crowbar":3,
 	"spear_iron":4,"arrow_iron":4,"leather_bag":4,"hide_coat":4,"fur_boots":4,"leather_pants":4,"iron_hoe":4,
+	"rake":2,"screwdriver":3,"pliers":4,"pitchfork":4,"iron_pick":4,"sledge":5,"scythe":5,
 	"iron_axe":5,"saw":5,"leather_jacket":5,
 	"solder_iron":1,"fix_flashlight":1,"flashlight_built":2,"fix_heater":2,"lure":2,"circuit":3,"dynamo":3,"fix_radio":3,"fix_coolbox":4,"sensor":4,"fix_generator":5,"radio_built":5,"solar_panel":6,"generator_built":8,
 	"yogurt":1,"pickles":1,"cheese_made":2,"jam":2,"wort_oil":1,"soap":1}

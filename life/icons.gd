@@ -264,6 +264,64 @@ static func draw(hud,i:Dictionary,c:Vector2)->bool:
 			line(hud,c,v(-9,7),v(-3,3),WOOD,5.)
 			poly(hud,c,[v(-5,0),v(9,-9),v(10,-5),v(-1,6)],STEEL if i.id=="saw" else WOOD.lightened(.2))
 			for k in 4:poly(hud,c,[v(1+k*2.5,4.6-k*2.8),v(4+k*2.5,2.-k*2.8),v(4+k*2.4,5.6-k*2.8)],STEEL if i.id=="saw" else FLINT)
+		"pickaxe","iron_pick":
+			line(hud,c,v(-8,10),v(3,-4),WOOD,3.2)
+			var iron=STEEL if i.id=="pickaxe" else Color("8b949a")
+			hud.pen.arc(c+v(-3,6),14.,-PI*.52,PI*.02,16,iron,3.4,true)
+		"sledge":
+			line(hud,c,v(-9,11),v(4,-5),WOOD,3.4)
+			poly(hud,c,[v(-3,-8),v(2,-13),v(12,-3),v(7,2)],Color("6d767c"))
+			line(hud,c,v(-3,-8),v(2,-13),STEEL,2.)
+			line(hud,c,v(7,2),v(12,-3),STEEL,2.)
+		"screwdriver":
+			line(hud,c,v(-9,9),v(-2,2),Color("c8622e"),6.)
+			line(hud,c,v(-2,2),v(8,-8),STEEL,2.4)
+			line(hud,c,v(1,11),v(5,7),Color("2f7f86"),5.)
+			line(hud,c,v(5,7),v(11,1),STEEL,2.)
+		"pliers":
+			line(hud,c,v(-9,10),v(1,-2),Color("2f5f8a"),3.6)
+			line(hud,c,v(4,11),v(1,-2),Color("2f5f8a"),3.6)
+			poly(hud,c,[v(-2,-2),v(1,-11),v(3,-11),v(3,-3)],STEEL)
+			poly(hud,c,[v(2,0),v(5,-11),v(7,-10),v(6,-1)],STEEL.darkened(.15))
+			dot(hud,c,v(2,-1),2.6,Color("59636b"))
+		"multitool":
+			hud.box(Rect2(c+v(-9,0),v(18,7)),Color("b04434"),3)
+			poly(hud,c,[v(-8,0),v(-10,-9),v(-6,-10),v(-4,0)],STEEL)
+			line(hud,c,v(1,0),v(2,-9),STEEL,2.)
+			poly(hud,c,[v(5,0),v(11,-6),v(12,-3),v(8,1)],STEEL.darkened(.12))
+		"rake":
+			line(hud,c,v(-9,11),v(3,-3),WOOD,2.6)
+			line(hud,c,v(-3,-9),v(9,3),WOOD.lightened(.15),3.)
+			for k in 5:line(hud,c,v(-3+k*3,-9+k*3),v(0+k*3,-12+k*3),STEEL,1.6)
+		"pitchfork":
+			line(hud,c,v(-10,11),v(0,1),WOOD,2.8)
+			line(hud,c,v(-3,-3),v(4,4),STEEL.darkened(.3),2.4)
+			for k in 4:line(hud,c,v(-3+k*2.4,-3+k*2.4),v(5+k*2.2,-11+k*2.2),STEEL,1.7)
+		"scythe":
+			line(hud,c,v(-8,11),v(3,-8),WOOD,2.8)
+			line(hud,c,v(-3,3),v(1,5),WOOD,2.4)
+			poly(hud,c,[v(2,-10),v(5,-10),v(11,-5),v(12,3),v(8,-2),v(3,-6)],STEEL)
+		"tape":
+			dot(hud,c,v(0,0),9.5,Color("a88a4c"))
+			dot(hud,c,v(0,0),5.4,Color("d8c08a"))
+			dot(hud,c,v(0,0),4.2,Color("1f2a30"))
+			line(hud,c,v(3,9),v(11,9),Color("a88a4c"),2.6)
+		"chainsaw":
+			poly(hud,c,[v(-1,-3),v(13,-7),v(14,-4),v(0,3)],STEEL)
+			for k in 4:dot(hud,c,v(2+k*3.2,-5.2-k*.9),.9,Color("3a4147"))
+			hud.box(Rect2(c+v(-11,-4),v(11,10)),Color("c8622e"),3)
+			hud.pen.arc(c+v(-6,-4),4.6,PI,TAU,10,Color("2b3033"),2.4,true)
+		"power_drill":
+			hud.box(Rect2(c+v(-9,-8),v(13,7)),Color("2f7f86"),2)
+			poly(hud,c,[v(-7,-2),v(-2,-2),v(-4,7),v(-9,7)],Color("2b3033"))
+			hud.box(Rect2(c+v(-11,6),v(9,5)),Color("23282a"),1)
+			line(hud,c,v(4,-4.5),v(7,-4.5),Color("59636b"),4.)
+			line(hud,c,v(7,-4.5),v(13,-4.5),STEEL,1.8)
+		"grinder":
+			line(hud,c,v(-9,9),v(1,-1),Color("c8a02e"),6.)
+			dot(hud,c,v(5,-4),7.6,Color("6b5a4a"))
+			dot(hud,c,v(5,-4),5.6,Color("87745f"))
+			dot(hud,c,v(5,-4),1.8,STEEL)
 		"sickle":
 			line(hud,c,v(-7,10),v(-3,3),WOOD,4.)
 			hud.pen.arc(c+v(2,-2),8.,PI*.75,PI*1.95,16,STEEL,3.,true)

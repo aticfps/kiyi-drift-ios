@@ -301,6 +301,20 @@ const DEF:={
 	"mil_rounds":{"name":"Piyade mermisi","kg":.012},
 	"grenade":{"name":"El bombası","kg":.42},
 	"bayonet":{"name":"Süngü","kg":.35,"uses":650,"tool":"knife","power":2.2,"steel":1},
+	# --- More tools: what each is for stands in life/tools.gd ---
+	"pickaxe":{"name":"Kazma","kg":2.8,"uses":800,"tool":"pick","power":2.6,"steel":1},
+	"iron_pick":{"name":"Dövme kazma","kg":3.,"uses":520,"tool":"pick","power":2.,"steel":1},
+	"sledge":{"name":"Balyoz","kg":4.6,"uses":1400,"tool":"sledge","power":1.},
+	"screwdriver":{"name":"Tornavida takımı","kg":.3,"uses":450,"tool":"driver","power":1.},
+	"pliers":{"name":"Pense","kg":.3,"uses":700,"tool":"pliers","power":1.},
+	"multitool":{"name":"Çok amaçlı çakı","kg":.25,"uses":300,"tool":"knife","power":1.4,"also":{"driver":.7,"pliers":.7},"steel":1},
+	"rake":{"name":"Tırmık","kg":1.2,"uses":350,"tool":"rake","power":1.},
+	"pitchfork":{"name":"Yaba","kg":1.7,"uses":600,"tool":"fork","power":1.},
+	"scythe":{"name":"Tırpan","kg":2.4,"uses":650,"tool":"sickle","power":3.6,"steel":1},
+	"tape":{"name":"Koli bandı","kg":.2,"uses":6},
+	"chainsaw":{"name":"Motorlu testere","kg":5.4,"uses":260,"tool":"motor"},
+	"power_drill":{"name":"Akülü matkap","kg":1.6,"uses":420,"tool":"motor"},
+	"grinder":{"name":"Akülü taşlama","kg":2.2,"uses":240,"tool":"motor"},
 }
 const SLOTS:=["hat","face","neck","top","coat","legs","feet","hands","back"]
 # Pockets, without any bag.
@@ -338,6 +352,7 @@ static func label(item:Dictionary,today:=0.)->String:
 	if item.id=="bucket":text+="  boş" if item.get("water",0.)<.2 else "  %.0f L"%item.water
 	if item.has("wear"):text+="  %%%d"%roundi(item.wear*100.)
 	if item.id=="generator" and item.get("petrol",0.)>.05:text+="  %.1f L"%item.petrol
+	if item.id=="chainsaw":text+="  boş" if item.get("petrol",0.)<.02 else "  %.2f L"%item.petrol
 	if item.id=="canister":text+="  boş" if item.get("petrol",0.)<.05 else "  %.1f L yakıt"%item.petrol
 	return text
 

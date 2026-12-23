@@ -284,6 +284,26 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 - [Fission9 – Distant Thunder 4](https://freesound.org/people/Fission9/sounds/581125/) (`thunder_far1`)
 - [Fission9 – Thunderclap](https://freesound.org/people/Fission9/sounds/534023/) (`thunder_far2`)
 
+### Alet sesleri
+
+Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) ile paylaşılmıştır. Yüksek kaliteli önizlemelerden tek tek vuruşlar ve kısa çalışma kesitleri alındı, ses düzeyleri eşitlendi ve Ogg Vorbis olarak paketlendi.
+
+- [RdmnPrd – Crosscut hand saw cutting 2x4](https://freesound.org/people/RdmnPrd/sounds/841708/) (`tool_saw0`, `tool_saw1`)
+- [craigsmith – S04-30 Digging with shovel; poking ground](https://freesound.org/people/craigsmith/sounds/675977/) (`tool_spade0`, `tool_spade1`)
+- [LiezelDippenaar – Shovel in dirt (calm)](https://freesound.org/people/LiezelDippenaar/sounds/707536/) (`tool_soil`)
+- [Sadiquecat – Garden pickaxe hitting rock](https://freesound.org/people/Sadiquecat/sounds/855629/) (`tool_pick0`, `tool_pick1`)
+- [aidansamuel – Hitting nails with Hammer](https://freesound.org/people/aidansamuel/sounds/540139/) (`tool_nail0`, `tool_nail1`)
+- [ldezem – Ratchet drill - Unbranded - Tighten](https://freesound.org/people/ldezem/sounds/386208/) (`tool_ratchet`)
+- [Wax_vibe – Metal pliers](https://freesound.org/people/Wax_vibe/sounds/635867/) (`tool_screw`)
+- [Sadiquecat – Knipex 41 04 180 locking pliers (Wood bite)](https://freesound.org/people/Sadiquecat/sounds/815427/) (`tool_snip`)
+- [kyles – chainsaw start and idle](https://freesound.org/people/kyles/sounds/453259/) (`tool_chainsaw_start`)
+- [pblzr – ChainsawCutting_Close_4824](https://freesound.org/people/pblzr/sounds/512878/) (`tool_chainsaw`)
+- [deleted_user_7146007 – Cordless Drill Drilling Wood](https://freesound.org/people/deleted_user_7146007/sounds/383446/) (`tool_drill`)
+- [Kinoton – Angle grinder on/off grinding](https://freesound.org/people/Kinoton/sounds/347446/) (`tool_grinder`)
+- [blukotek – mowing with a scythe](https://freesound.org/people/blukotek/sounds/251660/) (`tool_scythe0`, `tool_scythe1`)
+- [markbolden – Raking leaves](https://freesound.org/people/markbolden/sounds/421790/) (`tool_rake0`, `tool_rake1`)
+- [Tiagorlp – Hammer breaking concrete](https://freesound.org/people/Tiagorlp/sounds/700981/) (`tool_sledge0`, `tool_sledge1`)
+
 ## Lisans
 
 Tüm hakları saklıdır, ayrıntı `LICENSE` dosyasında. Yukarıda adı geçen ses kayıtları CC0, Godot Engine MIT lisanslıdır.

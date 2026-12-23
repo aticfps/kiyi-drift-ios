@@ -525,13 +525,17 @@ func rows(c:Dictionary)->Array:
 		row.call("hull","scrap","Kaporta sacı","levye, çekiç ya da balta gerek" if not bar else "demirci ocağında dövülür",[["SÖK","off"]] if bar else [])
 	if not old:
 		row.call("engine","wrench","Motor  %%%d sağlam"%roundi((1.-c.engine)*100.),need if need!="" else ("bakım 1 L yağ ister" if c.engine>.12 else ""),[["BAKIM","weld"]] if tool and c.engine>.12 and not can.is_empty() else [])
-		if not c.wired:row.call("key","wrench","Kontak kilitli","bıçak ya da anahtar takımı gerek" if not (tool or life.works.power("knife")>0.) else "telleri birleştir",[["DÜZ KONTAK","fit"]] if tool or life.works.power("knife")>0. else [])
+		if not c.wired:row.call("key","wrench","Kontak kilitli","tornavida, pense, bıçak ya da anahtar takımı gerek" if not (tool or bare_wires()) else "telleri birleştir",[["DÜZ KONTAK","fit"]] if tool or bare_wires() else [])
 	return out
 
 static func grade_battery(b:Dictionary)->String:
 	return "%s, ömrü %%%d"%["boş" if b.charge<.12 else ("zayıf" if b.charge<.4 else "iyi"),roundi(b.health*100.)]
 
 # Game hours of one job.
+# What a wire is bared and turned with.
+func bare_wires()->bool:
+	return ["knife","driver","pliers"].any(func(k):return life.works.power(k)>0.)
+
 func hours_of(arg:Dictionary)->float:
 	match arg.part.left(4):
 		"batt":return .3

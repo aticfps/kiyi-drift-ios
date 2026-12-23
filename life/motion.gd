@@ -28,7 +28,8 @@ var limp:=0.
 var sling:=0.
 # A load on the right shoulder.
 var load:=0.
-# "eat", "drink", "cough", "sick", "work", "chop", "hew", "drill", "knap": a gesture and
+# "eat", "drink", "cough", "sick", "work", "chop", "hew", "drill", "knap", and with a tool
+# "saw", "dig", "mow", "rake", "tap", "turn", "buzz": a gesture and
 # the seconds it has left.
 var gesture:=""
 var left:=0.
@@ -54,6 +55,7 @@ var figure
 # How far each stance and gesture has taken over.
 var weight={"kneel":0.,"sit":0.,"lie":0.,"fall":0.,"winded":0.,"hold":0.,"hug":0.,"act":0.,"warm":0.,"load":0.,"swim":0.,"aim":0.,"fish":0.,"low":0.}
 var last_gesture:=""
+const BOTH:=["chop","hew","dig","mow","rake","buzz"]
 
 func _init(to):
 	figure=to
@@ -113,6 +115,8 @@ func tick(dt:float):
 	for k in ["kneel","sit","lie","fall","swim"]:
 		if weight[k]>.002:blend(q,call(k),weight[k])
 	hands(q)
+	# Long handles are held with both hands while they swing.
+	figure.both=weight.act if over.is_empty() and stance!="fall" and last_gesture in BOTH else 0.
 	if not over.is_empty():
 		cross(q)
 		return
@@ -281,6 +285,118 @@ func swing(q,w:float):
 			s[a+3]=.5
 	flat(s)
 	blend(q,s,w)
+
+# With a tool that is not swung: each of them has its own way.
+func labour(q,w:float,what:String):
+	var s=F.stand()
+	var beat=TAU*stroke
+	s[F.STEP_L]=.38
+	s[F.STEP_R]=-.12
+	for side in 2:
+		s[F.WIDE_L+side*4]=.14
+		s[F.KNEE_L+side*4]=.24
+	match what:
+		"saw":
+			# The whole trunk goes with the arm; the other hand holds the wood.
+			var pull_=cos(beat)
+			s[F.PITCH]=-.16
+			s[F.BEND]=-.42-.07*pull_
+			s[F.TWIST]=.16*pull_
+			s[F.NOD]=-.1
+			s[F.SWING_R]=.72+.42*pull_
+			s[F.ELBOW_R]=1.02-.62*pull_
+			s[F.IN_R]=.08
+			s[F.OUT_R]=.12
+			s[F.SWING_L]=1.05
+			s[F.ELBOW_L]=.35
+			s[F.IN_L]=.35
+		"dig":
+			# Down with the foot on it, a lever, and the load thrown aside.
+			var down=smoothstep(.34,HIT,stroke)*(1.-smoothstep(HIT+.02,.8,stroke))
+			var throw=smoothstep(HIT+.06,.88,stroke)*(1.-smoothstep(.92,1.,stroke))
+			s[F.PITCH]=-.14-.14*down
+			s[F.BEND]=-.4-.34*down+.16*throw
+			s[F.NOD]=-.16
+			s[F.TWIST]=.1+.42*throw
+			s[F.LOOK]=.2*throw
+			s[F.STEP_R]=lerpf(-.12,.62,down)
+			s[F.KNEE_R]=lerpf(.24,.95,down)
+			s[F.SWING_R]=.48+.24*down+.18*throw
+			s[F.ELBOW_R]=.78-.18*down+.22*throw
+			s[F.IN_R]=.3
+			s[F.SWING_L]=.86-.16*down+.55*throw
+			s[F.ELBOW_L]=.62-.4*down+.2*throw
+			s[F.IN_L]=.52
+		"mow":
+			# From the right to the left in one long sweep, then back a step.
+			var sweep=smoothstep(.22,.74,stroke)-smoothstep(.8,1.,stroke)
+			s[F.PITCH]=-.1
+			s[F.BEND]=-.3
+			s[F.NOD]=-.14
+			s[F.YAW]=lerpf(-.22,.22,sweep)
+			s[F.TWIST]=lerpf(-.62,.72,sweep)
+			s[F.LOOK]=-lerpf(-.4,.45,sweep)
+			s[F.SWING_R]=.44
+			s[F.ELBOW_R]=.52
+			s[F.IN_R]=.22
+			s[F.SWING_L]=.9
+			s[F.ELBOW_L]=.5
+			s[F.IN_L]=.4
+		"rake":
+			var draw=smoothstep(.12,.8,stroke)*(1.-smoothstep(.86,1.,stroke))
+			s[F.PITCH]=-.08-.08*(1.-draw)
+			s[F.BEND]=-.42+.2*draw
+			s[F.NOD]=-.12
+			s[F.SWING_R]=lerpf(.94,.1,draw)
+			s[F.ELBOW_R]=lerpf(.2,.84,draw)
+			s[F.IN_R]=.25
+			s[F.SWING_L]=lerpf(1.22,.7,draw)
+			s[F.ELBOW_L]=lerpf(.15,.92,draw)
+			s[F.IN_L]=.45
+		"tap":
+			# Short blows from the elbow; the left hand holds the nail.
+			var lift_=smoothstep(.0,.36,stroke)*(1.-smoothstep(.4,HIT,stroke))
+			s[F.BEND]=-.16
+			s[F.NOD]=-.14
+			s[F.SWING_R]=.98+.32*lift_
+			s[F.ELBOW_R]=.62+1.15*lift_
+			s[F.IN_R]=.34
+			s[F.OUT_R]=.1
+			s[F.SWING_L]=.86
+			s[F.ELBOW_L]=.72
+			s[F.IN_L]=.42
+		"turn":
+			var twist=sin(beat)
+			s[F.PITCH]=-.08
+			s[F.BEND]=-.42
+			s[F.NOD]=-.16
+			s[F.SWING_R]=.86+.2*twist
+			s[F.ELBOW_R]=.9-.16*twist
+			s[F.IN_R]=.3+.34*twist
+			s[F.OUT_R]=.14
+			s[F.SWING_L]=.98
+			s[F.ELBOW_L]=.78
+			s[F.IN_L]=.42
+		"buzz":
+			# Leaning into it with straight arms, and shaken by it.
+			var sway=sin(clock*1.3)
+			var shake=sin(clock*83.)*.012
+			s[F.PITCH]=-.12
+			s[F.BEND]=-.34+.05*sway
+			s[F.NOD]=-.08
+			s[F.TWIST]=.1*sway
+			s[F.SWING_R]=.92+.1*sway+shake
+			s[F.ELBOW_R]=.62
+			s[F.IN_R]=.2
+			s[F.SWING_L]=1.12+.1*sway-shake
+			s[F.ELBOW_L]=.5
+			s[F.IN_L]=.52
+	if stance=="":
+		flat(s)
+		blend(q,s,w)
+		return
+	# Kneeling he does it with the arms and the back alone.
+	for k in [F.TWIST,F.BEND,F.NOD,F.SWING_L,F.SWING_R,F.ELBOW_L,F.ELBOW_R,F.IN_L,F.IN_R,F.OUT_L,F.OUT_R]:q[k]=lerpf(q[k],s[k],w)
 
 # One hand, from over the shoulder down across.
 func slash(q,w:float):
@@ -673,6 +789,7 @@ func hands(q):
 					q[a+2]=lerpf(q[a+2],.42,w)
 					q[a+3]=lerpf(q[a+3],1.02-.14*stir*(1. if side==0 else -1.),w)
 			"chop","hew":swing(q,w)
+			"saw","dig","mow","rake","tap","turn","buzz":labour(q,w,last_gesture)
 			"slash":slash(q,w)
 			"push":
 				var out=smoothstep(.45,.3,left)*smoothstep(0.,.14,left)

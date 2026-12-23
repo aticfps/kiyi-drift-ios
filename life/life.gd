@@ -24,6 +24,7 @@ const Larder=preload("res://life/larder.gd")
 const Undead=preload("res://life/undead.gd")
 const Fight=preload("res://life/fight.gd")
 const Kit=preload("res://life/kit.gd")
+const Tools=preload("res://life/tools.gd")
 const Skills=preload("res://life/skills.gd")
 const Farm=preload("res://life/farm.gd")
 const Stock=preload("res://life/stock.gd")
@@ -62,6 +63,7 @@ var larder=Larder.new()
 var undead=Undead.new()
 var fight=Fight.new()
 var kit=Kit.new()
+var tools=Tools.new()
 # Others who are still alive.
 var folk=preload("res://life/folk.gd").new()
 # Fire that got away, and what comes from outside.
@@ -171,6 +173,7 @@ func setup(to):
 		part.setup(self)
 	fight.setup(self)
 	kit.setup(self)
+	tools.setup(self)
 	skills.setup(self)
 	person.setup(self)
 	lesson.setup(self)
@@ -1047,6 +1050,7 @@ func find_offers()->Array:
 			if Loot.locked(place[0],place[1]):out.append(offer("force","ZORLA",kind[0]+" kilitli",place))
 			else:out.append(offer("search","ARA",kind[0],place))
 		else:
+			out.append_array(tools.wreck_offer(place,state))
 			if not state.things.is_empty():out.append(offer("look","BAK",kind[0],state.things))
 			if place[0] not in SMALL:out.append(offer("in","GİR",kind[0],place))
 		if place[0]=="car":out.append(offer("bonnet","KAPUT","Parça sök",cars.wreck_of(place)))
@@ -1305,7 +1309,7 @@ func list_crafts()->Array:
 const WORK:={"hitch":[4.,"kneel"],"unhitch":[2.4,"kneel"],"vault":[1.5,""],"smash":[1.1,""],"shards":[2.6,""],"curtain":[2.6,""],"nailup":[3.6,""],"unboard":[3.,""],"frisk":[2.6,"kneel"],"fix":[7.,""],"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
 	"search":[4.,""],"force":[5.,""],"boil":[10.,"kneel"],"tea":[9.,"kneel"],"roast":[7.,"kneel"],"broth":[9.,"kneel"],"boil_salt":[10.,"kneel"],"stew":[11.,"kneel"],"bake":[8.,"kneel"],"water":[2.4,""],"pour":[1.8,""],"quench":[1.3,""],"smother":[2.,""],"stamp":[2.8,""],"alight":[1.6,"kneel"],"unpack":[3.,"kneel"],"grab":[.9,"kneel"],"noose":[1.4,""],"slay":[2.4,"kneel"],"fodder":[2.,""],"pull":[1.5,""],"refuel":[2.6,"kneel"],"cell":[2.4,"kneel"],"eggs":[1.8,"kneel"],"muck":[3.,""],"salt":[5.,"kneel"],
 	"hang":[4.,""],"unhang":[3.,""],"unrack":[4.,""],"empty":[1.6,"kneel"],"unset":[2.,"kneel"],"pluck":[.6,""],"trap":[4.,"kneel"],"dressing":[8.,"kneel"],
-	"tune":[2.6,""],"crank":[7.,"kneel"],"call":[3.,""],"aboard":[1.6,""],"stay":[1.2,""],"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"kit":[2.2,""],"wash":[3.,"kneel"],"clean":[2.4,""],"poultice":[3.2,""],"oil":[2.6,""],"splint":[5.,"kneel"],"charge":[5.,"kneel"],"uncharge":[3.4,"kneel"],"rake":[2.6,"kneel"],"wrap":[3.6,""],"tear":[2.4,""],"attach":[2.6,""],"detach":[2.2,""],"scour":[7.,"kneel"],"sawoff":[8.,"kneel"]}
+	"tune":[2.6,""],"crank":[7.,"kneel"],"call":[3.,""],"aboard":[1.6,""],"stay":[1.2,""],"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"kit":[2.2,""],"fillup":[3.,"kneel"],"wash":[3.,"kneel"],"clean":[2.4,""],"poultice":[3.2,""],"oil":[2.6,""],"splint":[5.,"kneel"],"charge":[5.,"kneel"],"uncharge":[3.4,"kneel"],"rake":[2.6,"kneel"],"wrap":[3.6,""],"tear":[2.4,""],"attach":[2.6,""],"detach":[2.2,""],"scour":[7.,"kneel"],"sawoff":[8.,"kneel"]}
 
 # Starts something. Quick things happen at once.
 func start(what:String,arg=null,text:=""):
@@ -1487,7 +1491,7 @@ func start(what:String,arg=null,text:=""):
 	var how=WORK[what]
 	var secs=how[0]
 	if what=="pick":secs=Forage.WHAT[arg[0]].secs*(1.7 if Forage.WHAT[arg[0]].has("sting") and body.worn.get("hands")==null else 1.)
-	elif what in ["search","force"]:secs=Loot.of(arg[0])[1]*(1.3 if what=="force" else 1.)
+	elif what in ["search","force"]:secs=Loot.of(arg[0])[1]*((.6 if has("crowbar") else 1.3) if what=="force" else 1.)
 	elif what=="rummage":secs=Loot.BOX[house.things()[arg].k][1]
 	elif what=="eat" and Items.DEF[arg.id].has("tin"):secs=6.
 	secs/=body.grip()
@@ -1605,9 +1609,10 @@ func finish():
 	var arg=doing.arg
 	if doing.has("job"):doing.left=0.
 	else:skills.deed(what)
+	var job=doing
 	stop()
 	if what in works.JOBS:
-		works.finish(what,arg)
+		works.finish(what,arg,job)
 		return
 	match what:
 		"pick":
@@ -1702,9 +1707,17 @@ func finish():
 		"fire":make_fire()
 		"force":
 			var place=arg
-			game.fx.play_sound("shards",.3,1.1)
 			var gloves=body.worn.get("hands")!=null
-			if dice.randf()<(.07 if gloves else .3):
+			# A disc goes through the bolt and leaves the glass alone.
+			if not tools.motor("grinder").is_empty() and not has("crowbar"):
+				game.fx.play_sound("tool_grinder",.5)
+				sound(here(),tools.MOTORS.grinder.loud)
+				tools.burn("grinder",.08)
+				open_place(place)
+				return
+			game.fx.play_sound("shards",.3,1.1)
+			# A bar keeps the hands off the glass.
+			if dice.randf()<(.07 if gloves else .3)*(.25 if has("crowbar") else 1.):
 				body.hurt("arm_r","cut" if dice.randf()<.6 else "scratch",.35)
 				say("Cam elini kesti")
 			open_place(place)
@@ -1755,7 +1768,7 @@ func finish():
 			game.fx.play_sound("wood",.7,.75)
 			game.fx.play_sound("panel",.4,.7)
 			body.breath=maxf(0.,body.breath-(.35 if not has("crowbar") else .12))
-			if dice.randf()<(.45 if not has("crowbar") else .85):
+			if dice.randf()<(.45 if not has("crowbar") and not has("sledge") else .85):
 				house.set_door(arg,true)
 				say("Kilit kırıldı, kapı açıldı")
 			else:
@@ -1852,6 +1865,7 @@ func finish():
 		"scour":fight.clean(arg)
 		"sawoff":fight.saw_off(arg)
 		"kit":kit.act(arg)
+		"fillup":tools.fill_up(arg)
 		"tear":
 			remove(arg)
 			Items.put(bag,Items.make("rag",3))

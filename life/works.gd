@@ -22,16 +22,17 @@ const JOBS:={"fell":["","chop",460.,1.05],"limb":["","hew",400.,1.15],"strip":["
 	"sow":["kneel","",210.,0.],"weed":["kneel","",220.,0.],"reap":["kneel","",260.,0.],"manure":["","work",270.,0.],"clear":["","work",250.,0.],
 	"relay":["","work",300.,0.],"service":["kneel","work",240.,0.],"milk":["kneel","",180.,0.],"shear":["kneel","",240.,0.],"mow":["","work",300.,0.],
 	"skin":["kneel","",240.,0.],"sew":["sit","work",100.,0.],"hone":["kneel","work",150.,0.],"unmake":["","hew",330.,1.2],"worms":["kneel","",260.,0.],"rack":["","work",250.,0.],
+	"fixup":["kneel","work",150.,0.],"wreck":["","work",380.,0.],
 	"camp":["","work",280.,0.],"roof":["","work",230.,0.],"bedding":["kneel","",200.,0.],"strike":["","work",240.,0.],"drill":["kneel","drill",430.,1.7]}
 # Nobody does these with a trunk on the shoulder.
-const TWO_HANDS:=["gut","read","learn","enjoy","relay","service","pull","milk","shear","mow","grab","noose","fodder","slay","sow","weed","reap","manure","clear","water","stew","bake","mechanic","skin","worms","rack","hang","unhang","unrack","trap","basket","empty","salt","boil_salt","broth","sew","hone","unmake","charge","uncharge","rake","splint","cast","fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","rummage","break","couch","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
+const TWO_HANDS:=["fixup","wreck","gut","read","learn","enjoy","relay","service","pull","milk","shear","mow","grab","noose","fodder","slay","sow","weed","reap","manure","clear","water","stew","bake","mechanic","skin","worms","rack","hang","unhang","unrack","trap","basket","empty","salt","boil_salt","broth","sew","hone","unmake","charge","uncharge","rake","splint","cast","fell","limb","strip","craft","camp","roof","bedding","strike","fire","relight","rest","sleep","force","search","rummage","break","couch","boil","tea","roast","dressing","wear","off","in","crawl","mend","daub","raze","grub","dig","quarry","climb","bunk"]
 const DRILL_HOURS:=.3
 # What gives light in the hand: [how bright, how far, how much rain and wind take from it].
 const LIGHTS:={"torch":[1.75,8.,1.],"oil_lamp":[.95,5.6,3.],"candle":[.7,4.8,5.]}
 const Recipes=preload("res://life/recipes.gd")
 const RECIPES=Recipes.ALL
 # Kinds of tool in words, and things that come in pinches or litres instead of pieces.
-const TOOL:={"knife":"Bıçak","axe":"Balta","spade":"Kürek ya da çapa","hammer":"Çekiç","saw":"Testere","needle":"İğne","wrench":"Anahtar takımı","sickle":"Orak","solder":"Havya"}
+const TOOL:={"knife":"Bıçak","axe":"Balta","spade":"Kürek ya da çapa","hammer":"Çekiç","saw":"Testere","needle":"İğne","wrench":"Anahtar takımı","sickle":"Orak","solder":"Havya","pick":"Kazma","sledge":"Balyoz","driver":"Tornavida","pliers":"Pense","rake":"Tırmık","fork":"Yaba"}
 const TREE:=["Çam","Yapraklı ağaç","Kuru ağaç"]
 # Times boughs can be broken off one tree, and days until it has them again.
 const STRIPS:=3
@@ -196,8 +197,14 @@ func tool(kind:String)->Dictionary:
 	var best={}
 	for i in life.bag:
 		var d=Items.DEF[i.id]
-		if d.get("tool","")==kind and (best.is_empty() or d.power>Items.DEF[best.id].power):best=i
+		var how=worth(d,kind)
+		if how>0. and (best.is_empty() or how>worth(Items.DEF[best.id],kind)):best=i
 	return best
+
+# How well a thing serves as this kind of tool; some serve as several.
+static func worth(d:Dictionary,kind:String)->float:
+	if d.get("tool","")==kind:return d.get("power",1.)
+	return d.get("also",{}).get(kind,0.)
 
 func power(kind:String)->float:
 	if tally==null:return look_power(kind)
@@ -205,7 +212,7 @@ func power(kind:String)->float:
 	return tally["#"+kind]
 func look_power(kind:String)->float:
 	var t=tool(kind)
-	return (2. if life.creative.open_handed() else 0.) if t.is_empty() else Items.DEF[t.id].get("power",1.)
+	return (2. if life.creative.open_handed() else 0.) if t.is_empty() else worth(Items.DEF[t.id],kind)
 
 func wear_out(kind:String,uses:int):
 	if life.creative.open_handed():return
@@ -229,14 +236,17 @@ func strips_left(tree:Array)->int:
 
 func tree_offers(p:Vector2)->Array:
 	var out=[]
-	var axe=power("axe")
+	var axe=life.tools.cutting()
+	var chain=not life.tools.motor("chainsaw").is_empty()
+	var dig=life.tools.gain("grub",null) if power("axe")+power("pick")>0. else 0.
 	var root=stump_at(p)
 	var lying=trunk_at(p)
 	if not lying.is_empty() and axe>0.:
 		out.append(life.offer("limb","DOĞRA",words(limb_hours(lying[2])/axe),lying))
-	if not root.is_empty() and axe>0.:out.append(life.offer("grub","KÜTÜĞÜ SÖK",words((.35+.5*fell_hours(root[2]))/sqrt(axe)),root))
+	if not lying.is_empty() and chain:out.append(life.offer("limb","MOTORLA DOĞRA",words(limb_hours(lying[2])/life.tools.MOTORS.chainsaw.power),lying+["chainsaw"]))
+	if not root.is_empty() and dig>0.:out.append(life.offer("grub","KÜTÜĞÜ SÖK",words((.35+.5*fell_hours(root[2]))/dig),root))
 	var rock=rock_at(p)
-	if not rock.is_empty() and life.has("stone"):out.append(life.offer("quarry","TAŞ KIR","Kaya",rock))
+	if not rock.is_empty() and (life.has("stone") or power("pick")+power("sledge")>0.):out.append(life.offer("quarry","TAŞ KIR","Kaya",rock))
 	if clay_here(p):out.append(life.offer("dig","KİL KAZ","Islak toprak"))
 	var tree=tree_at(p)
 	if tree.is_empty():return out
@@ -244,6 +254,7 @@ func tree_offers(p:Vector2)->Array:
 	if axe>0.:
 		var left=1.-cuts.get(id(tree),0.)
 		out.append(life.offer("fell","KES","%s, %s"%[TREE[row[5]],words(fell_hours(row)*left/axe)],tree))
+	if chain:out.append(life.offer("fell","MOTORLA KES",words(fell_hours(row)*(1.-cuts.get(id(tree),0.))/life.tools.MOTORS.chainsaw.power),tree+["chainsaw"]))
 	if strips_left(tree)>0 and (leafy(row) or row[5]==Flora.DEAD):out.append(life.offer("strip","DAL KIR",TREE[row[5]],tree))
 	return out
 
@@ -440,14 +451,16 @@ func most(what:String)->int:
 
 func hours_of(what:String,arg)->float:
 	match what:
-		"fell":return fell_hours(arg[2])*(1.-cuts.get(id(arg),0.))/maxf(.1,power("axe"))
-		"limb":return limb_hours(arg[2])/maxf(.1,power("axe"))
+		"fell":return fell_hours(arg[2])*(1.-cuts.get(id(arg),0.))/life.tools.gain(what,arg)
+		"limb":return limb_hours(arg[2])/life.tools.gain(what,arg)
 		"strip":return .1 if power("knife")+power("axe")>0. else .16
 		"craft":return craft_hours(arg)
 		"sew":return .15+.5*arg.get("hole",0.)
 		"hone":return .25
-		"gut":return Gadgets.HOURS[arg.id]
-		"unmake":return Salvage.WHAT[life.house.things()[arg].k][1]/(1.3 if power("hammer")>1.5 or life.has("crowbar") else 1.)
+		"gut":return Gadgets.HOURS[arg.id]/life.tools.gain(what,arg)
+		"fixup":return .4
+		"wreck":return life.tools.WRECK[arg[0]][0]
+		"unmake":return Salvage.WHAT[life.house.things()[arg].k][1]/life.tools.gain(what,arg)
 		"camp":return .8
 		"roof":return .07*mini(Items.count(life.bag,"bough"),missing(arg))
 		"bedding":return .15
@@ -456,18 +469,18 @@ func hours_of(what:String,arg)->float:
 		"worms":return .25/sqrt(maxf(1.,power("spade")))
 		"rack":return .6
 		"drill":return DRILL_HOURS
-		"grub":return (.35+.5*fell_hours(arg[2]))/sqrt(maxf(1.,power("axe")))
-		"mechanic":return life.cars.hours_of(arg)
+		"grub":return (.35+.5*fell_hours(arg[2]))/life.tools.gain(what,arg)
+		"mechanic":return life.cars.hours_of(arg)/life.tools.gain(what,arg)
 		"read":return 1./life.body.grip()/life.person.reads()
 		"enjoy":return life.mind.PASTIME[arg.id][0]*life.body.grip()
 		"learn":return 1.
 		"dig":return .3/maxf(1.,power("spade"))
-		"quarry":return .3
-		"build","mend","daub","raze":return life.builds.hours_of(what,arg)
-		"sow","weed","reap","manure","clear":return life.farm.HOURS[what]/(2. if what=="reap" and power("sickle")>0. else 1.)
+		"quarry":return .3/life.tools.gain(what,arg)
+		"build","mend","daub","raze":return life.builds.hours_of(what,arg)/life.tools.gain(what,arg)
+		"sow","weed","reap","manure","clear":return life.farm.HOURS[what]/life.tools.gain(what,arg)
 		"relay":return 2.
-		"service":return .6
-		"milk","shear","mow":return life.stock.HOURS[what]/(2. if what=="mow" and power("sickle")>0. else 1.)
+		"service":return .6/life.tools.gain(what,arg)
+		"milk","shear","mow":return life.stock.HOURS[what]/life.tools.gain(what,arg)
 	return .1
 
 # A better edge, a better hammer and a bench save time.
@@ -526,11 +539,23 @@ func start(what:String,arg,text:String):
 		if sound=="chop":
 			gesture="hew"
 			life.doing.every=1.15
+	var how=life.tools.manner(what,arg)
+	var stand=job[0]
+	life.doing.worked=hours
+	if not how.is_empty():
+		life.doing.how=how
+		life.doing.every=how.every
+		# A heavy tool tires more.
+		life.doing.watts+=22.*Items.DEF[how.id].kg if how.id!="" else 0.
+		life.doing.erase("sound")
+		gesture=how.move
+		if how.move in ["dig","rake","mow","buzz","hew"]:stand=""
+		life.tools.begin(how)
 	if life.home.is_empty():
-		m.stance="" if what in ["craft","sew","hone"] and at_place() else job[0]
+		m.stance="" if what in ["craft","sew","hone"] and at_place() else stand
 		var to=target(what,arg)
 		if to!=Vector2.INF:game.walker.face((to-game.walker.hero.p).normalized())
-	m.act("work" if what=="craft" and not beats(arg) else ("hew" if what=="craft" and RECIPES[arg].has("forge") else gesture),99.)
+	m.act("work" if how.is_empty() and what=="craft" and not beats(arg) else ("hew" if what=="craft" and RECIPES[arg].has("forge") else gesture),99.)
 	m.stroke=0.
 	match what:
 		"enjoy" when arg.id=="harmonica":
@@ -564,6 +589,7 @@ func step(dt:float):
 	var d=life.doing
 	d.left-=dt*life.haste/d.pace
 	life.skills.job(d.do,dt*life.haste/life.HOUR,d.arg)
+	life.tools.step(dt)
 	if d.every>0.:
 		var before=d.beat/d.every-Motion.HIT
 		d.beat+=dt
@@ -588,6 +614,9 @@ func strike(d:Dictionary):
 	blow+=1
 	var walker=game.walker
 	var ahead=walker.hero.aim
+	if d.has("how"):
+		life.tools.strike(d,blow)
+		return
 	match d.do:
 		"quarry":
 			game.fx.play_sound("knap",.5,.75+.04*(blow%4))
@@ -619,12 +648,17 @@ func throw(from:Vector3,way:Vector3,col:Color):
 func leave_off():
 	var d=life.doing
 	if d.left>0.:again=0
+	if d.left>0. and life.tools.MOTORS.has(d.get("how",{}).get("id","")):life.tools.burn(d.how.id,d.get("worked",0.)*(1.-d.left/d.secs))
 	if d.do=="fell" and d.left>0.:
 		var before=cuts.get(id(d.arg),0.)
 		cuts[id(d.arg)]=snappedf(before+(1.-before)*(1.-d.left/d.secs),.001)
 
-func finish(what:String,arg):
+# job: what life.doing held while it lasted.
+func finish(what:String,arg,job:={}):
+	life.tools.pay(what,job.get("worked",0.),job.get("how",{}))
 	match what:
+		"fixup":life.tools.fixup(arg)
+		"wreck":life.tools.cut_up(arg)
 		"fell":fell(arg)
 		"limb":limb(arg)
 		"strip":strip(arg)
@@ -691,7 +725,7 @@ func finish(what:String,arg):
 			game.scene.windfall.grub(arg[0],arg[1])
 			life.gain(Items.make("stick",2))
 			if arg[2][5]==Flora.PINE and life.gain(Items.make("cira")):life.say("Kökten çıra çıktı")
-			wear_out("axe",maxi(3,roundi(fell_hours(arg[2])*8.)))
+			if job.get("how",{}).is_empty():wear_out("axe",maxi(3,roundi(fell_hours(arg[2])*8.)))
 			game.walker.gathered=Vector2(1e9,1e9)
 		"dig":
 			var n=2 if power("spade")<=0. else 4
@@ -705,8 +739,9 @@ func finish(what:String,arg):
 		"quarry":
 			if not chipped.has(arg[0]):chipped[arg[0]]={}
 			chipped[arg[0]][arg[1]]=chipped[arg[0]].get(arg[1],0)+1
-			var got=[Items.make("stone",3)]
-			if life.dice.randf()<.2:got.append(Items.make("flint"))
+			var steel=power("pick")+power("sledge")>0.
+			var got=[Items.make("stone",5 if steel else 3)]
+			if life.dice.randf()<(.34 if power("pick")>0. else .2):got.append(Items.make("flint"))
 			for i in got:
 				if not life.gain(i):life.leave_at(life.here()+Vector2(.4,.2),[i])
 		"drill":
@@ -734,7 +769,7 @@ func fell(tree:Array):
 	game.scene.windfall.today=life.time
 	game.scene.windfall.bring_down(tree[0],tree[1],way,Windfall.CUT)
 	cuts.erase(id(tree))
-	wear_out("axe",maxi(4,roundi(fell_hours(row)*13.)))
+	if not life.tools.by_motor(tree):wear_out(life.tools.cutter(),maxi(4,roundi(fell_hours(row)*13.)))
 	game.fx.play_sound("tree_fall",.75)
 	life.say("Devriliyor!",2.)
 
@@ -769,7 +804,7 @@ func limb(tree:Array):
 	game.scene.windfall.clear_trunk(tree[0],tree[1])
 	life.leave_at(from+way*.38,got[0])
 	life.leave_at(from+way*.74,got[1])
-	wear_out("axe",maxi(3,roundi(limb_hours(row)*9.)))
+	if not life.tools.by_motor(tree):wear_out(life.tools.cutter(),maxi(3,roundi(limb_hours(row)*9.)))
 	life.say("%d tomruk çıktı"%got[0][0].n)
 
 func strip(tree:Array):
@@ -839,7 +874,8 @@ func craft(what:String):
 # A dead device comes apart; the better the hand, the more small parts live through it.
 func gut(item:Dictionary):
 	if not item in life.bag or not Items.take(life.bag,item.id):return
-	var got=Gadgets.parts(item.id,life.skills.level("electro"),life.dice)
+	# With the right screwdriver less is torn out.
+	var got=Gadgets.parts(item.id,life.skills.level("electro")+(1 if power("driver")>0. and life.skills.level("electro")>0 else 0),life.dice)
 	for i in got:
 		if not life.gain(i):life.leave_at(life.here()+Vector2(.35,.3),[i])
 	life.say(", ".join(got.map(func(i):return Items.label(i).to_lower()))+("" if life.skills.level("electro")>0 else ". Küçük parçalar kırıldı: kitabını okuyan daha çok çıkarır"),6.)
@@ -978,6 +1014,7 @@ func burn(hours:float):
 # What the figure holds: a tool at work, a trunk, the torch.
 func in_hand()->String:
 	if life.hidden() or life.body.asleep or life.over!="":return ""
+	if life.doing.has("how"):return life.doing.how.id
 	match life.doing.get("do",""):
 		"fell","limb","grub":return tool("axe").get("id","")
 		"quarry":return "stone"

@@ -117,7 +117,7 @@ world  PASS villages by the line have a halt
 world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 11, "seat": 8, "rolling": 7 })
 world  PASS every car of a train can be searched (7)
 world  PASS and is solid
-world  PASS no piece of railway takes long to build (254 ms)
+world  PASS no piece of railway takes long to build (247 ms)
 world  PASS there is something to find in: engine
 world  PASS there is something to find in: coach
 world  PASS there is something to find in: wagon
@@ -872,7 +872,7 @@ undead PASS bent low he is slow, 1.3 against 2.3 m/s, and quiet, 3 against 21 m
 undead PASS upright he is seen at once, low after a while: 0.1 and 8.1 s
 undead PASS one that wonders turns away again: 0.83, then 0.00
 undead PASS the button says it will be silent
-undead PASS from behind one stab is enough, and hardly heard: 1.0 against 2.5
+undead PASS from behind one stab is enough, and hardly heard: 1.0 against 2.8
 undead PASS creeping past them teaches it
 undead PASS resting ends it
 undead PASS a car runs one down and feels it: 11.0 to 10.0 m/s
@@ -881,16 +881,16 @@ undead PASS they do not stand in one another: 4
 undead PASS the first ones have him
 undead PASS the save keeps them
 undead PASS every one of them is drawn: 61
-undead PASS five of them kill him in 7 s: Zombiler
+undead PASS five of them kill him in 6 s: Zombiler
 undead PASS the free drive is as it was
-undead PASS the dead have throats of their own: 18 pitches, 4 voices, 49 recordings
+undead PASS the dead have throats of their own: 16 pitches, 4 voices, 49 recordings
 undead PASS farther off they are softer and duller: ["0.351/10794", "0.211/7321", "0.065/4140", "0.004/2150"]
 undead PASS they are heard on the side they are on: [0.7, -0.7, 0.0, 0.12]
 undead PASS never the same recording twice running (calm)
 undead PASS never the same recording twice running (hunt)
-undead PASS in 100 s one that wanders is heard 10 times, one that hunts 17 times
+undead PASS in 100 s one that wanders is heard 7 times, one that hunts 19 times
 undead PASS a blow makes it cry out, its last cry cuts that short: pain, end
-undead PASS forty that wander: 34 sounds in 30 s, at most 4 at once
+undead PASS forty that wander: 38 sounds in 30 s, at most 4 at once
 undead PASS the nearest are heard walking
 undead PASS a horde far off rumbles on its own side
 farm   PASS skills climb in ten steps
@@ -940,7 +940,7 @@ farm   PASS harvested
 farm   PASS 38 potatoes, what does not fit lies beside it
 farm   PASS and something learned
 farm   PASS an old field still bears: 4 places to pick
-farm   PASS two summer days: 25% grown
+farm   PASS two summer days: 24% grown
 farm   PASS without water it withers
 farm   PASS weeds and poor soil hold it back
 farm   PASS weeds come by themselves
@@ -1008,7 +1008,7 @@ farm   PASS a pull or two and it runs
 farm   PASS what is within sixteen metres has current
 farm   PASS at night it lights the ground, and is seen from afar
 farm   PASS switched off it is dark
-farm   PASS ten hours with 170 W take 4.9 litres
+farm   PASS ten hours with 170 W take 4.8 litres
 farm   PASS and everybody hears it
 farm   PASS meat keeps in the fridge
 farm   PASS out of petrol it stops
@@ -1076,7 +1076,7 @@ farm   PASS the mood is saved
 farm   PASS an older life starts in good spirits
 farm   PASS a fall leaves him shaken
 farm   PASS all four have their words
-craft  PASS 69 of 110 recipes from the wild alone, the rest wants iron, tins or salt: []
+craft  PASS 70 of 117 recipes from the wild alone, the rest wants iron, tins or salt: []
 craft  PASS pot, leather, charcoal, saw, needle and hammer among them
 craft  PASS nothing in the tables is unknown or too long: []
 craft  PASS yarrow stops the blood and cleans
@@ -1087,7 +1087,7 @@ craft  PASS clothes full of holes warm half as well: 0.34 of 0.79
 craft  PASS a pot dries in half a day
 craft  PASS wet clay bursts in the kiln, dry clay seldom does
 craft  PASS a jug holds water like a bottle
-craft  PASS all 110 recipes give what they say and use what they ask: []
+craft  PASS all 117 recipes give what they say and use what they ask: []
 craft  PASS an axe of iron wants a practised hand
 craft  PASS a cold forge is no fire
 craft  PASS and iron does not get hot without one
@@ -1120,7 +1120,7 @@ craft  PASS only things there are have a lock
 craft  PASS nothing opens before what it is made of: []
 craft  PASS a fire drill is locked though all is at hand
 craft  PASS and cannot be begun
-craft  PASS what is open stands first, then the nearest step: [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3]
+craft  PASS what is open stands first, then the nearest step: [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]
 craft  PASS the locked button does nothing
 craft  PASS two hours of work open it, and he is told: ["El işi: 1. seviye. Açıldı: ateş çubuğu, taş balta ve 18 şey daha"]
 craft  PASS the first string teaches most, the twentieth little
@@ -1171,7 +1171,7 @@ craft  PASS a dead radio becomes parts
 craft  PASS mended, the radio speaks again
 craft  PASS the dynamo has a crank
 craft  PASS and fills it by hand (0.15)
-craft  PASS the first volume is there for who looks: [20, 10] in 400 shelves
+craft  PASS the first volume is there for who looks: [20, 7] in 400 shelves
 craft  PASS the noise maker waits, then calls the dead to itself
 craft  PASS after a while its battery is flat and parts are left
 craft  PASS the motion alarm wakes him at six metres
@@ -1198,7 +1198,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 5534 ms
+map    PASS a sheet of coast is drawn the same twice, 5324 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1603,9 +1603,9 @@ creative PASS kept in a file of its own, the survivor still waits: Yaz 1. gün
 creative PASS he knows everything and has tools
 creative PASS the button opens the panel and the world waits
 creative PASS and closes it
-creative PASS everything there is lies in it: 282 kinds, 312 cells
+creative PASS everything there is lies in it: 295 kinds, 325 cells
 creative PASS sorted on shelves, none of them empty
-creative PASS two of each go into the bag, all fresh: 775 kg
+creative PASS two of each go into the bag, all fresh: 827 kg
 creative PASS and weigh nothing on him
 creative PASS they can be saved
 creative PASS the shelf of arms
@@ -1638,7 +1638,7 @@ creative PASS Tavuk stands before him
 creative PASS Ayı stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 3 after him
+creative PASS until he shows himself: 2 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
@@ -1667,21 +1667,21 @@ creative PASS grass burns
 creative PASS field: KARABEL BOZKIRI, 0 m, found in 0 ms
 creative PASS camp: GÖKÇAY ORMANI, 2403 m, found in 0 ms
 creative PASS village: AYISU, 790 m, found in 0 ms
-creative PASS town: YEŞİLTEPE, 2025 m, found in 0 ms
-creative PASS big: ÇAMÖREN, 4628 m, found in 299 ms
-creative PASS city: YILDIZŞEHİR, 6605 m, found in 7 ms
+creative PASS town: YEŞİLTEPE, 2025 m, found in 1 ms
+creative PASS big: ÇAMÖREN, 4628 m, found in 199 ms
+creative PASS city: YILDIZŞEHİR, 6605 m, found in 3 ms
 creative PASS road: KARABEL ORMANI, 324 m, found in 0 ms
-creative PASS bridge: AYISU SAHİLİ, 420 m, found in 0 ms
+creative PASS bridge: AYISU SAHİLİ, 420 m, found in 1 ms
 creative PASS river: KARABEL OVASI, 225 m, found in 0 ms
 creative PASS lake: AYISU OVASI, 405 m, found in 0 ms
-creative PASS kıyı: KARABEL SAHİLİ, 280 m, found in 8 ms
-creative PASS orman: KARABEL ORMANI, 210 m, found in 0 ms
-creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 10 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 165 ms
-creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 12 ms
+creative PASS kıyı: KARABEL SAHİLİ, 280 m, found in 5 ms
+creative PASS orman: KARABEL ORMANI, 210 m, found in 1 ms
+creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 9 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 110 ms
+creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 15 ms
 creative PASS bozkır: KARABEL BOZKIRI, 210 m, found in 0 ms
-creative PASS ova: KARABEL OVASI, 210 m, found in 0 ms
-creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 28071 ms
+creative PASS ova: KARABEL OVASI, 210 m, found in 1 ms
+creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 29558 ms
 creative PASS port: YILDIZŞEHİR BOZKIRI, 4750 m, found in 0 ms
 creative PASS base: CEVİZYAKA BOZKIRI, 13225 m, found in 0 ms
 creative PASS bunker: GÖLYAYLA OVASI, 1593 m, found in 0 ms
@@ -1700,7 +1700,7 @@ creative PASS he can be made hungry
 creative PASS and hurt where one wants it
 creative PASS it stays as it was set
 creative PASS and all well again
-creative PASS 12 movements play
+creative PASS 19 movements play
 creative PASS he sits down
 creative PASS he can be made mortal
 creative PASS then he can be hurt
@@ -1708,11 +1708,11 @@ creative PASS and gets thirsty
 creative PASS and dies
 creative PASS he comes round in the same world, with the rules he set
 creative PASS nothing kills the immortal
-creative PASS he runs as fast as he likes: 6.3 and 16.5 m
+creative PASS he runs as fast as he likes: 6.1 and 15.8 m
 creative PASS the land can have its own dead
 creative PASS or none
-creative PASS all 138 things to make are open to him
-creative PASS 110 recipes from nothing []
+creative PASS all 145 things to make are open to him
+creative PASS 117 recipes from nothing []
 creative PASS there is always something to shoot
 creative PASS or it takes what it takes
 creative PASS nothing of it stays outside
@@ -1877,7 +1877,7 @@ shelf  PASS and back again
 shelf  PASS the ground under a base is remembered
 shelf  PASS in the same version nothing is touched
 shelf  PASS a save from an older generator opens
-shelf  PASS his walls stand on the ground as it is now (-0.03 to 0.58 m)
+shelf  PASS his walls stand on the ground as it is now (-0.18 to 0.28 m)
 shelf  PASS no house and no tree has come into it
 shelf  PASS nobody wakes in a wall
 shelf  PASS from now on it is a save of this version
@@ -1916,7 +1916,7 @@ streets PASS and none stands in a wall
 streets PASS and a car always finds a way past: 5.4 m at the narrowest of 20 places 
 streets PASS and the same street has the same things every time
 streets PASS towns have their share: { 1: 0, 2: 37, 3: 65 } things in { 1: 0, 2: 3, 3: 3 } of them
-streets PASS and they cost a chunk little: 10 ms at most in the background
+streets PASS and they cost a chunk little: 17 ms at most in the background
 streets PASS a machine or a case can be searched, but nobody climbs into it
 army   PASS underground bases are few and none is at the start (7)
 army   PASS every one lies two floors down, and the way there can be walked (0.32)
@@ -1931,7 +1931,7 @@ army   PASS none of it lies in homes, cars and shops
 army   PASS an army truck has the plain things only
 army   PASS a base has all of it, the best seldom (1.4% night glasses)
 army   PASS some filters are used up, some plates cracked (49 of 258, 59)
-army   PASS every sound that is asked for exists (211): []
+army   PASS every sound that is asked for exists (215): []
 army   PASS plates keep teeth from the chest, not from the arms
 army   PASS a bullet loses two thirds in them (0.32)
 army   PASS and every hit cracks them more
@@ -1965,3 +1965,45 @@ army   PASS an empty one is none
 army   PASS hours after the door was opened one can breathe
 army   PASS outside all is well
 army   PASS all of it is kept
+tools  PASS every new tool has a name, a price and a word of what it is for []
+tools  PASS each can be found or made []
+tools  PASS the kinds have names
+tools  PASS each way of working is heard []
+tools  PASS each is seen in the hand []
+tools  PASS each speeds up its own work []
+tools  PASS the pocket knife stands in for three
+tools  PASS but gives way to the real thing
+tools  PASS without tools the old way stays
+tools  PASS a saw fells a tree as well, sawing
+tools  PASS the machine is a choice of its own
+tools  PASS and 9 times faster than a hand saw
+tools  PASS it is held and shakes him
+tools  PASS everybody hears it: 130 m
+tools  PASS the tree lies, petrol went 0.50 to 0.45 L, the axe is as sharp as before
+tools  PASS a cut that is broken off costs petrol too
+tools  PASS empty, it cuts nothing
+tools  PASS a pick breaks rock without a stone in the hand
+tools  PASS five stones, and the pick wears
+tools  PASS a charged drill puts up a logs faster
+tools  PASS a flat one does not
+tools  PASS a running generator fills it: 1.00
+tools  PASS work empties and wears it
+tools  PASS the bag offers to fill it
+tools  PASS from the canister, litre for litre
+tools  PASS a searched wreck can be cut up
+tools  PASS once, for 6 pieces of iron
+tools  PASS and not twice
+tools  PASS a lock is cut without a scratch
+tools  PASS a good axe needs nothing
+tools  PASS a worn one can be mended
+tools  PASS with tape: 450 of 900
+tools  PASS less every time, also with wood and a strap
+tools  PASS a machine wants a screwdriver
+tools  PASS the seven ways of working move smoothly []
+tools  PASS and do move []
+tools  PASS two hands on every handle []
+tools  PASS scythe, rake and shovel work at the ground []
+tools  PASS the free mode keeps them with the tools []
+tools  PASS seven of them can be made
+tools  PASS the heavy ones are weapons that tire
+tools  PASS petrol, charge and mends are kept

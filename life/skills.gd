@@ -19,7 +19,7 @@ const WHAT:={
 const STEPS:=[2.,5.,9.,15.,23.,33.,46.,62.,80.,100.]
 # Which work teaches what.
 const JOB:={"gut":"electro","fell":"wood","limb":"wood","strip":"wood","grub":"wood","craft":"craft","drill":"craft","camp":"build","roof":"build","build":"build","mend":"build","daub":"build","quarry":"build","dig":"build",
-	"mechanic":"motor","skin":"hunt","rack":"cook","till":"farm","sow":"farm","weed":"farm","water":"farm","reap":"farm","manure":"farm","grind":"cook","trough":"build","shear":"farm","milk":"farm","mow":"farm","service":"motor","relay":"motor","sew":"craft","hone":"craft","unmake":"craft"}
+	"mechanic":"motor","skin":"hunt","rack":"cook","till":"farm","sow":"farm","weed":"farm","water":"farm","reap":"farm","manure":"farm","grind":"cook","trough":"build","shear":"farm","milk":"farm","mow":"farm","service":"motor","relay":"motor","sew":"craft","hone":"craft","unmake":"craft","fixup":"craft","wreck":"craft"}
 # Quick things, in hours of practice.
 const DEED:={"roast":["cook",.3],"broth":["cook",.4],"tea":["cook",.1],"boil":["cook",.05],"salt":["cook",.3],"stew":["cook",.6],"bake":["cook",.6],
 	"trap":["hunt",.3],"empty":["hunt",.3],"wash":["care",.4],"clean":["care",.5],"wrap":["care",.7],"dressing":["care",.2],"dose":["care",.2],"poultice":["care",.4],"oil":["care",.3],"splint":["care",.6],"fix":["build",.3],"nailup":["build",.15],"charge":["craft",.3]}

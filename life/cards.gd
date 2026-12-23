@@ -37,7 +37,7 @@ const FOUND:={"flashlight":"Evlerde, karakolda, atölyede ara","cologne":"Evlerd
 # What comes out of a place of work.
 const MADE:={"leather":"vat","coal":"pit","clay_pot":"kiln","clay_jar":"kiln","clay_lamp":"kiln","brick":"kiln"}
 const TOOLS:={"wrench":["wrench","Tamirhane ve araba bagajında ara"],"axe":["stone_axe","Taş balta yap ya da evlerde ara"],"knife":["stone_knife","Taş bıçak yont ya da mutfaklarda ara"],"spade":["stone_hoe","Taş çapa yap ya da kulübelerde ara"],"hammer":["stone_hammer","Taş çekiç yap ya da depolarda ara"],"saw":["flint_saw","Çakmaktaşı testere yap ya da depolarda ara"],
-	"needle":["bone_needle","Kemik iğne yont ya da çekmecelerde ara"],"solder":["solder_iron","Havya yap ya da elektronikçide ara"]}
+	"needle":["bone_needle","Kemik iğne yont ya da çekmecelerde ara"],"solder":["solder_iron","Havya yap ya da elektronikçide ara"],"pick":["pickaxe","Kazma döv ya da depolarda ara"],"sledge":["sledge","Balyoz döv ya da itfaiyede ara"],"driver":["screwdriver","Tornavida döv ya da tamirhanede ara"],"pliers":["pliers","Pense döv ya da tamirhanede ara"],"rake":["rake","Tırmık yap ya da kulübelerde ara"],"fork":["pitchfork","Yaba döv ya da ahırda ara"]}
 # What the button says.
 const DO:={"plan":"YER SEÇ","fire":"YAK","kindle":"YAK","camp":"KUR","trap":"KUR","rack":"KUR","strike":"SÖK","raze":"SÖK","rest":"DİNLEN","sleep":"UYU","worms":"ARA","mow":"BİÇ",
 	"boil":"KAYNAT","boil_salt":"KAYNAT","tea":"DEMLE","roast":"KÖZLE","stew":"PİŞİR","broth":"KAYNAT","bake":"PİŞİR","salt":"TUZLA","charge":"DOLDUR","dressing":"HAZIRLA"}

@@ -22,6 +22,14 @@ const HAND:={
 	"iron_knife":{"word":"DÖVME BIÇAK","harm":.34,"reach":1.15,"secs":.55,"breath":.05,"push":.04,"wide":0.,"dull":2,"move":"slash","sound":"thud"},
 	"bayonet":{"word":"SÜNGÜ","harm":.44,"reach":1.25,"secs":.55,"breath":.05,"push":.05,"wide":0.,"dull":2,"move":"slash","sound":"thud"},
 	"shovel":{"word":"KÜREK","harm":.5,"reach":1.75,"secs":1.05,"breath":.11,"push":.38,"wide":.5,"dull":5,"move":"hew","sound":"thud"},
+	"pickaxe":{"word":"KAZMA","harm":1.05,"reach":1.7,"secs":1.2,"breath":.14,"push":.3,"wide":0.,"dull":3,"move":"hew","sound":"thud"},
+	"iron_pick":{"word":"DÖVME KAZMA","harm":.98,"reach":1.7,"secs":1.25,"breath":.145,"push":.3,"wide":0.,"dull":3,"move":"hew","sound":"thud"},
+	"sledge":{"word":"BALYOZ","harm":1.25,"reach":1.7,"secs":1.45,"breath":.19,"push":.7,"wide":.4,"dull":2,"move":"hew","sound":"thud"},
+	"pitchfork":{"word":"YABA","harm":.66,"reach":2.05,"secs":.9,"breath":.085,"push":.3,"wide":0.,"dull":3,"move":"jab","sound":"thud"},
+	"scythe":{"word":"TIRPAN","harm":.7,"reach":1.95,"secs":1.25,"breath":.12,"push":.12,"wide":.7,"dull":5,"move":"slash","sound":"thud"},
+	"rake":{"word":"TIRMIK","harm":.26,"reach":1.9,"secs":.95,"breath":.08,"push":.35,"wide":.2,"dull":6,"move":"hew","sound":"thud"},
+	"screwdriver":{"word":"TORNAVİDA","harm":.24,"reach":1.1,"secs":.5,"breath":.045,"push":.02,"wide":0.,"dull":3,"move":"slash","sound":"thud"},
+	"multitool":{"word":"ÇAKI","harm":.26,"reach":1.1,"secs":.5,"breath":.045,"push":.02,"wide":0.,"dull":4,"move":"slash","sound":"thud"},
 	"knife":{"word":"BIÇAK","harm":.36,"reach":1.15,"secs":.55,"breath":.05,"push":.04,"wide":0.,"dull":2,"move":"slash","sound":"thud"},
 	"stone_knife":{"word":"TAŞ BIÇAK","harm":.28,"reach":1.15,"secs":.55,"breath":.05,"push":.04,"wide":0.,"dull":2,"move":"slash","sound":"thud"}}
 # loud: metres it is heard. rest: until the next shot. soot: dirt a shot leaves; a dirty one
