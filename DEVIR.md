@@ -2,7 +2,8 @@
 
 ## ŞU ANKİ DURUM (en güncel; önce bunu oku)
 
-- **Build 21 TestFlight'ta aktif** (Güncelleme 48–51, kaynak main `d56b547`). 23 Aralık 2026 saat 10.38'de (Türkiye) Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51273276435). Oyuncu telefonda denedi, görünmez binalar için "Düzelmiş" dedi. Kare süreleri ve ses düzeyi yorumu bekleniyor.
+- **Build 22 TestFlight'ta aktif** (Güncelleme 52, genel optimizasyon; kaynak main `5041e45`, oyuncunun onayıyla: "Denetimler temiz çıkınca maine alıp build al"). 23 Aralık 2026 saat 13.18'de (Türkiye) Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51300063561). iOS simülatöründe 169 çizim programının hepsi bağlandı (`BAD=0`). Telefonda henüz denenmedi: ormanda kare sürelerini iste.
+- **Build 21** (önceki) (Güncelleme 48–51, kaynak main `d56b547`). 23 Aralık 2026 saat 10.38'de (Türkiye) Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51273276435). Oyuncu telefonda denedi, görünmez binalar için "Düzelmiş" dedi. Kare süreleri ve ses düzeyi yorumu bekleniyor.
 - **Build 20** (Güncelleme 37–47, kaynak **çalışma dalı** `19800d6`). 23 Aralık 2026 saat 08.03'te (Türkiye) Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51248342230). Oyun dosyaları ilk kez şifreli: `KIYI_SEALED 560 files`, uygulamadaki anahtarla açıldı. Oyuncu denedi: birçok bina görünmüyordu (Güncelleme 48).
 - **Güncelleme 38–51 main'de** (`d56b547`, 23 Aralık 2026, oyuncu onayıyla). Sonraki birleştirme ve gönderim için yine ayrı onay al.
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
@@ -23,7 +24,7 @@
 
 ### Yeni oturum için iş sırası
 
-1. **Build 21'in telefonda denenmesi.** Binaların düzeldiği doğrulandı. Hava seslerinin düzeyini, sonra araçların tümsekte fırlamadığını ve ormanda kare sürelerini sor. Oyuncudan ilk dakikanın "en uzun" değerini (Build 16'da 231 ms) ve sık ormanda, gece zombili şehir merkezinde ve fırtınada kare sürelerini iste. Ayak seslerini, bina diplerini ve yeni HUD'u da sor.
+1. **Build 22'nin telefonda denenmesi.** Önce ormanda kare süreleri. Binaların düzeldiği Build 21'de doğrulandı. Hava seslerinin düzeyini, sonra araçların tümsekte fırlamadığını ve ormanda kare sürelerini sor. Oyuncudan ilk dakikanın "en uzun" değerini (Build 16'da 231 ms) ve sık ormanda, gece zombili şehir merkezinde ve fırtınada kare sürelerini iste. Ayak seslerini, bina diplerini ve yeni HUD'u da sor.
 2. **Takılma bildirilirse.** Yalnız p99 veya en uzun kare yüksekse `World.BUDGET` ve `World.SLICE` değerlerini küçült, sürekli yüksekse gölgelere bak.
 3. **Sonra.** `YOL_HARITASI.md` sırası. Güncelleme 1–22 bitti. Oyuncu ikinci listenin (15–22) hepsini sırayla istedi ("Hepsini sıra sıra yapalım"); "İkinci liste" tamamlandı, sıradaki iş kullanıcıyla seçilecek.
 
@@ -37,7 +38,7 @@ Oyuncunun Build 20 videosuyla gelen "Ek Geliştirme Talepleri ve Tespit Edilen H
 
 ### Güncelleme 52 — Genel optimizasyon
 
-Oyuncunun Build 21 notu: "az önce 15-20 dk oynadım kasma yoktu sonra ormanlardan geçince kasmalar olmaya başladı fps düştü baya". Çalışma dalında; main ve Build 22 için ayrı onay gerekir.
+Oyuncunun Build 21 notu: "az önce 15-20 dk oynadım kasma yoktu sonra ormanlardan geçince kasmalar olmaya başladı fps düştü baya". Main'de (`5041e45`) ve Build 22'de.
 
 - **Zamanla birikme yok:** 20 dakikalık benzetimde aynı ormanda kare hesabı artmadı (2,21 → 1,82 ms), nesne ve bellek düzeyi sabitlendi.
 - **En pahalı şey HUD'du.** Apple çipinde (`tests/cost.gd`, "Apple cost" işi) orman karesi: şekiller tek tek çizilince 10,3–15,8 ms, tek sayfadan 3,7–5,2 ms, HUD'suz 3,4–5,2 ms. Ağaçlar, gölgeler ve ot tek tek kapatılınca belirgin kazanç çıkmadı. **Sınır:** bu sanal bir Mac ve ANGLE sürücüsü, telefon değil; oranlara bak, süreye değil. Telefonda doğrulanmadı.
@@ -45,6 +46,8 @@ Oyuncunun Build 21 notu: "az önce 15-20 dk oynadım kasma yoktu sonra ormanlard
 - `game.gd` `tell()`: malzemeye yalnız değişen değer gider. `FAINT`: gündüzün çok hafif loşluğu gece sayılmaz, lambalar açık gündüzde hesaplanmaz (önceden gündüz saatlerinin %53'ünde boşuna hesaplanıyordu; kare süresine etkisi yazılım çizicisinde ölçülemedi).
 - `drive/puff.gdshaderinc`, `drive/chip.gdshader`: toz ve kar parçacıkları doğarken bir kez yazılır, hareketi ekran kartı hesaplar. Tekerlek izi her adımda baştan kurulmaz, ucuna eklenir. Bir parçacığın ineceği an doğarken bulunur (sapma ortanca 0,1 mm, p99 10 cm; uçurum kenarında daha çok).
 - Masaüstünde kare başına oyun hesabı, ormanda arabayla: ortanca 4,70 → 4,04 ms, p95 7,55 → 6,43 ms; yürürken 2,00 → 1,93 ms.
+- Lambaların Apple çipindeki etkisi ölçülemedi: "Apple cost" işi 23 Aralık'ta iki kez boş Mac bulamadı. GitHub böyle durumda işi hiç başlatmadan "cancelled" yapar; bu bir hata sonucu değildir, `rerun-failed-jobs` ile yeniden dene.
+- **Deneme betiği tuzağı:** arabayı `sim.reset` ile uzağa taşıyınca `view_on_car(0., true)` çağır. `jump_camera()` yetmez: kamera süzülürken hedefteki arazi boşalır ve kareler zeminsiz çıkar.
 - **Oyuncudan iste:** ormanda birkaç dakika sürdükten sonra duraklatma ekranındaki kare süreleri.
 
 ### Güncelleme 51 — Hava ve çevre sesleri
