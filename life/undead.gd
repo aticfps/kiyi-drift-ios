@@ -48,7 +48,8 @@ var clock:=0.
 var look:=0.
 var called:=0.
 var last_reach:=0.
-var moan:=5.
+# What they are heard doing.
+var throats=preload("res://life/throats.gd").new()
 var warned:=0.
 var rests:=0.
 var warned_wet:=0.
@@ -84,6 +85,8 @@ func setup(to):
 	life=to
 	game=to.game
 	dice.seed=23
+	add_child(throats)
+	throats.setup(self)
 	Husk.make()
 	mat.shader=preload("res://life/husk.gdshader")
 	mat.set_shader_parameter("film",Husk.film)
@@ -118,6 +121,7 @@ func clear():
 	after_for=0.
 	home_hits=0.
 	siege_day=-1.
+	throats.clear()
 	stops_at=Vector2(1e9,1e9)
 	cool()
 
@@ -306,7 +310,7 @@ func arrive(p:Vector2):
 		if came>=6 and warned<=0.:
 			warned=60.
 			life.say("%s iniltiler yaklaşıyor: %d kadar"%[life.wild.side(way),came],8.)
-			groan(.8,.9)
+			for k in 3:throats.far_off(-way if way==Vector2.ZERO else way,.5)
 		if came>0 and asleep:rouse()
 
 # One that is up to something within a stone's throw, or any at all in the same room.
@@ -607,7 +611,7 @@ func mind(z:Dictionary,p:Vector2):
 		z.hits=0
 		z.bored=0.
 		if not was:
-			if chasing==0:groan(.55,1.05)
+			throats.cry(z,"see" if z.kind!=RUNNER else "scream")
 			# The others look where it looks.
 			for o in list:
 				if o.heat<=0. and o.floor==z.floor and o.p.distance_squared_to(z.p)<80.:
@@ -697,13 +701,7 @@ func step(dt:float):
 			rests=5.
 			life.stop()
 			life.say("Zombi geliyor!",3.)
-	moan-=dt
-	if moan<=0.:
-		moan=dice.randf_range(3.5,9.)
-		var best=26.
-		for z in list:
-			if z.mood!="down":best=minf(best,z.p.distance_to(p))
-		if best<26.:groan(.5*(1.-best/28.),dice.randf_range(.86,1.12))
+	throats.tick(dt)
 
 func count_on(dt:float):
 	if chasing>=after:
@@ -724,9 +722,6 @@ func stealing(dt:float,p:Vector2):
 		if z.heat>0. and z.sees:return
 		near=near or z.heat<=0. and z.p.distance_squared_to(p)<330.
 	if near:life.skills.practise("sneak",dt/75.)
-
-func groan(gain:float,rate:float):
-	game.fx.play_sound("groan%d"%dice.randi_range(0,2),gain,rate)
 
 # Two that stand in one place move apart.
 func press(a:Dictionary,b:Dictionary):
@@ -795,6 +790,7 @@ func go(z:Dictionary,dt:float,p:Vector2):
 		z.held=false
 		z.pace=0.
 		play(z,"grab")
+		throats.cry(z,"bite")
 		return
 	var way=Vector2.ZERO
 	var speed=0.
@@ -947,7 +943,9 @@ func swiped(z:Dictionary,harm:float,way:Vector2):
 	life.wild.spill(z.p+way*.4,.8)
 	game.fx.play_sound("thud",.5*(1.-smoothstep(5.,45.,z.p.distance_to(life.here()))),.8)
 	if z.hp<=0.:fell(z,way)
-	else:topple(z,way)
+	else:
+		throats.cry(z,"pain")
+		topple(z,way)
 
 func level(z:Dictionary)->bool:
 	if life.up_high() or life.hidden() and not life.driving():return false
@@ -1204,8 +1202,7 @@ func beat(z:Dictionary,dt:float):
 		z.mood="idle"
 		return
 	var near=z.p.distance_to(life.here())
-	var gain=.55*(1.-smoothstep(4.,40.,near))
-	game.fx.play_sound("pound" if z.what[0]!="car" else "panel",gain,dice.randf_range(.85,1.1))
+	throats.noise("pound" if z.what[0]!="car" else "panel",z.p,z.floor,.6,42.,dice.randf_range(.85,1.1))
 	# The others hear it too.
 	if dice.randf()<.2:hear(z.p,22.)
 	var over_=true
@@ -1243,6 +1240,7 @@ func wound(z:Dictionary,harm:float,way:Vector2,push:float)->String:
 	if z.hp<=0.:
 		fell(z,way)
 		return "dead"
+	throats.cry(z,"pain")
 	if dice.randf()<push:
 		topple(z,way)
 		return "down"
@@ -1271,6 +1269,7 @@ func topple(z:Dictionary,way:Vector2):
 
 func fell(z:Dictionary,way:Vector2):
 	z.mood="dead"
+	throats.cry(z,"end")
 	list.erase(z)
 	var lies=z.clip in ["back","front","crawl"]
 	var clip=z.clip if lies and z.clip!="crawl" else ("front" if z.clip=="crawl" or Vector2.UP.rotated(z.yaw).dot(way)>0. else "back")

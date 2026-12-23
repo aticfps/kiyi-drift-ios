@@ -179,10 +179,12 @@ func played(tree:SceneTree):
 	guns()
 	walls()
 	houses()
+	behind_doors()
 	openings()
 	creeping()
 	cars()
 	crowds()
+	voices()
 	print("Played the dead ",Time.get_ticks_msec()-t0," ms")
 	g.hud=null
 	g.queue_free()
@@ -335,6 +337,123 @@ func chase():
 	s.sleep()
 	t.test(not s.body.asleep,"nobody falls asleep with one near")
 var bare:=0.
+
+# What is heard of them: whose, from where, and what walls leave of it.
+func voices():
+	var h_=u.throats
+	stand(field)
+	u.list.clear()
+	h_.clear()
+	var here=s.here()
+	var x=g.camera.basis.x
+	var right=Vector2(x.x,x.z).normalized()
+	# Each throat its own.
+	var tones={}
+	var kinds={}
+	for k in 24:
+		var z=put(Vector2(300.+k,0),0,false)
+		z.who=k*37
+		z.look=k%Husk.LOOKS.size()
+		tones[snappedf(h_.pitch(z),.01)]=true
+		kinds[h_.voice(z)]=true
+	t.test(tones.size()>=14 and kinds.size()==4 and h_.recordings().size()==49 and not h_.recordings().values().has(null),"the dead have throats of their own: %d pitches, %d voices, %d recordings"%[tones.size(),kinds.size(),h_.recordings().size()])
+	u.list.clear()
+	# Nearer is louder and brighter, and it comes from its side.
+	var rows=[]
+	for d in [3.,10.,20.,28.]:
+		var w=h_.way(here+right*d,-1)
+		w[0]=1.
+		w[1]=20000.
+		rows.append(h_.heard(w,.42,30.))
+	t.test(range(1,4).all(func(k):return rows[k][0]<rows[k-1][0]*.75 and rows[k][2]<rows[k-1][2]),"farther off they are softer and duller: %s"%[rows.map(func(r):return "%.3f/%d"%[r[0],r[2]])])
+	var sides=[h_.side(here+right*12.),h_.side(here-right*12.),h_.side(here+right.orthogonal()*12.),h_.side(here+right*.4)]
+	t.test(sides[0]>.6 and sides[1]<-.6 and absf(sides[2])<.05 and absf(sides[3])<.2,"they are heard on the side they are on: %s"%[sides.map(func(v):return snappedf(v,.01))])
+	# What it is up to sets the sort of sound, and how often.
+	var z=put(Vector2(9,0),0,false)
+	z.stay=1e6
+	var count={}
+	var told={}
+	for state in ["calm","hunt"]:
+		h_.clear()
+		z.mute=0.
+		z.cry=""
+		var n=0
+		var twice=false
+		var last=""
+		for k in 6000:
+			z.p=here+right*9.
+			z.heat=20. if state=="hunt" else 0.
+			z.mood="idle"
+			h_.said.clear()
+			h_.tick(1./60.)
+			for c in h_.said:
+				n+=1
+				twice=twice or c[1]==last
+				last=c[1]
+				told[c[0]]=true
+		count[state]=n
+		t.test(not twice,"never the same recording twice running (%s)"%state)
+	t.test(count.calm>=4 and count.calm<=16 and count.hunt>=count.calm*1.7 and told.has("calm") and told.has("pant") and told.has("hunt") and not told.has("see"),"in 100 s one that wanders is heard %d times, one that hunts %d times"%[count.calm,count.hunt])
+	# Struck, and struck dead.
+	h_.clear()
+	z.hp=5.
+	z.mood="idle"
+	u.wound(z,.1,right,0.)
+	var ow=h_.said.back()[0]
+	z.hp=.01
+	u.wound(z,1.,right,0.)
+	t.test(ow=="pain" and h_.said.back()[0]=="end" and h_.mouths.filter(func(m):return m.left>0.).size()==1,"a blow makes it cry out, its last cry cuts that short: %s, %s"%[ow,h_.said.back()[0]])
+	# A crowd does not fill the ears.
+	u.list.clear()
+	h_.clear()
+	for k in 40:put(Vector2.from_angle(k*.7)*(8.+k*.5),0,false)
+	var heard_=0
+	var most=0
+	for k in 1800:
+		h_.said.clear()
+		h_.tick(1./60.)
+		heard_+=h_.said.size()
+		most=maxi(most,h_.mouths.filter(func(m):return m.left>0.).size())
+	t.test(heard_>=10 and heard_<=66 and most<=h_.MOUTHS,"forty that wander: %d sounds in 30 s, at most %d at once"%[heard_,most])
+	var steps_=0
+	for k in 40:
+		u.list[k].pace=.5
+		u.list[k].clip="drag"
+	for k in 600:
+		for one in u.list:one.t=fposmod(one.t+.012,1.)
+		h_.tick(1./60.)
+		steps_=maxi(steps_,h_.feet.filter(func(m):return m.left>0.).size())
+	t.test(steps_>0 and steps_<=h_.FEET,"the nearest are heard walking")
+	# The far horde comes from its own side.
+	h_.clear()
+	h_.far_off(right,.6)
+	var r_=h_.said.back()
+	h_.far_off(-right,.6)
+	t.test(r_[3]>.4 and h_.said.back()[3]<-.4 and r_[4]<=1500.,"a horde far off rumbles on its own side")
+	u.list.clear()
+	h_.clear()
+
+# In a house: through the wall next to nothing, through an open door plainly and from there.
+func behind_doors():
+	if home_with_window()<0:return
+	var house=s.house
+	var h_=u.throats
+	var way=house.ways[0]
+	for k in house.ways.size():house.set_door(k,false)
+	be(Vector2(way.x,way.z-1.4))
+	t.test(house.inside,"inside, behind the front door")
+	var p=house.to_world(Vector2(way.x+2.,way.z+5.))
+	var shut=h_.heard(h_.way(p,-1),.6,44.)
+	house.set_door(0,true)
+	var w=h_.way(p,-1)
+	var open=h_.heard(w,.6,44.)
+	var door=house.to_world(Vector2(way.x,way.z))
+	house.set_door(0,false)
+	t.test(open[0]>shut[0]*1.4 and open[2]>shut[2]*2. and w[3].distance_to(door)<w[3].distance_to(p),"behind a shut door it is %.2f at %d Hz, through the open one %.2f at %d Hz and from the door"%[shut[0],shut[2],open[0],open[2]])
+	if house.s.floors>1:
+		var up=h_.heard(h_.way(s.here(),1),.6,44.)
+		t.test(up[0]<.35 and up[0]>.02 and up[2]<1300.,"steps overhead come dull through the ceiling: %.2f at %d Hz"%[up[0],up[2]])
+	h_.clear()
 
 func pushing():
 	stand(field)

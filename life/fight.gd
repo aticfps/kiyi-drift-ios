@@ -452,7 +452,7 @@ func bitten(z:Dictionary):
 	elif r<.84:place="chest"
 	elif r<.93:place="head"
 	else:place="leg_l"
-	game.fx.play_sound("snarl",.6,life.dice.randf_range(.9,1.1))
+	if life.undead.list.has(z):life.undead.throats.cry(z,"bite")
 	# Several at once: he can no longer turn away.
 	var many=1.+.2*maxi(0,life.undead.holding-1)
 	if life.dice.randf()<.2*strength():return

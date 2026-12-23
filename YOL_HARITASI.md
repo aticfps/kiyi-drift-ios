@@ -175,7 +175,7 @@ Sırayla ve teker teker yapılır; hepsi bitince Build 20. Araç fiziği ve FPS 
 
 - **53 — Kapı önleri (yapıldı):** yamaçtaki kapılara basamak, açıkta kalan tabelalar, kapanmayan kapı önleri.
 - **54 — Titreyen uyarılar (yapıldı):** zombi uyarısı ve durum simgeleri sabit.
-- **55 — Zombi sesleri.**
+- **55 — Zombi sesleri (yapıldı):** kişiye özel ses, duruma göre tür, yön, uzaklık, duvar ve kapı.
 - **56 — Engellerden atlama ve tırmanma.**
 - **57 — Metropoller ve bina çeşitliliği (cami yok).**
 

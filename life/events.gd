@@ -225,7 +225,7 @@ func walk(dt:float):
 	if m.moan<=0.:
 		m.moan=dice.randf_range(1.2,3.)
 		var gain=.25+.55*(1.-m.wait/45.) if m.wait>0. else .75
-		life.undead.groan(gain*(.5 if life.house.inside else 1.),dice.randf_range(.72,1.))
+		life.undead.throats.far_off(-m.way,gain)
 	if m.wait>0.:
 		m.wait-=dt
 		return
