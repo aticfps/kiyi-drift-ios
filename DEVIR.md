@@ -5,7 +5,7 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18 TestFlight’ta aktif.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 1606 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 1615 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
@@ -27,6 +27,15 @@
 ### Beşinci liste — yeni içerik, dünya ve hatalar (Güncelleme 38–47)
 
 Oyuncunun 23 Aralık listesi. Sıra: araç fırlaması ve gölgeler (38), ormanda FPS (39), hayvan hızları (40), HUD (41), ormanlar ve bataklıklar (42), çatıda kar ve sarkıt (43), otoyollar (44), demiryolu (45), özel yapılar (46), elektronik öğrenme (47). Teker teker, sormadan yapılır. Oyuncunun sözü: "Her şey bittikten sonra build al ve testflight'a gönder." Yani hepsi bitip bütün testler geçince Build 20 gönderilir. Bu söz main'i anmaz; main için ayrıca sor. Ayrıntılı istek `YOL_HARITASI.md` "Beşinci liste" bölümünde.
+
+### Güncelleme 42 — Ormanlar ve bataklıklar
+
+- **`world/wildwood.gd`:** ormanın ve bataklığın karakteri tek yerde. `stand(p)` = [yaş, açıklık, fırtına devriği]: genç sık orman, karışık orman, altında fidan bekleyen birkaç dev ağaçlı yaşlı orman, açıklıklar ve kökleriyle devrilmiş ağaçların yan yana yattığı yerler. `floor()` orman tabanını koyar: eğrelti yatakları, böğürtlen, fidan, yosun, mantar halkası, kopmuş kalın dal, kütük. Kalın yaşlı gövdelerin dibinde yosun var.
+- **Bataklık:** `wet(p)` = [sazlık, ıslak koru, açık turbalık]. Uzun kamış, su mercimeği ve nilüfer, kızılağaç, söğüt, huş ve boğulmuş kuru ağaçlar, pamuk otu, yosun. Zeminde (`coast.gdshader`) çamur ve duran su. Göller büyüdü: `pool` formülündeki .12 üç yerde (`land.gd`) aynı olmalı.
+- **Etkisi:** `L.bog(p)` 0..1. Bataklık yayayı en çok %38 yavaşlatır ve ayakkabıyı ıslatır, donunca taşır. Araba için zaten MUD zemini var.
+- Bataklık karanın yaklaşık %7–8'i; oranı değiştirmedik, çünkü yeryüzü yüksekliği ona bağlı ve eski kayıtlardaki yapılar yerinden oynardı.
+- Gölge dahil orman karesi yazılım çiziminde 138 → 153 ms oldu (telefonda ölçülmedi). `bench` süreleri aynı.
+- Testte ağaç seçerken boyuna bak: genç ağaç artık çok (2,3 m'den başlar).
 
 ### Güncelleme 41 — Sade ve ayarlanabilir HUD
 

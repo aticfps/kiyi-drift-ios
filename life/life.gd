@@ -868,6 +868,10 @@ func wade(dt:float):
 			var from={"feet":.02,"legs":.2,"hands":.95,"top":.95,"coat":.8,"neck":1.25,"hat":9.,"back":1.1}[slot]
 			if wet_to>from:body.worn[slot].wet=minf(1.,body.worn[slot].get("wet",0.)+dt*.35)
 		if wet_to>.9:body.skin=1.
+	elif walker.mired>.3 and walker.going>.3 and body.worn.has("feet"):
+		# Marsh water comes in over the boots.
+		var shoes=body.worn.feet
+		if shoes.get("wet",0.)<.7:shoes.wet=minf(.7,shoes.get("wet",0.)+dt*.03*walker.mired)
 	if not swimming:
 		numb=maxf(0.,numb-dt*haste/HOUR*1.6)
 		under=0.

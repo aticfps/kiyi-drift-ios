@@ -117,6 +117,7 @@ func world_part():
 	plan_tests()
 	relic_tests()
 	climate_tests()
+	wildwood_tests()
 	aftermath_tests()
 	rural_tests()
 	fleet_tests()
@@ -125,6 +126,53 @@ func world_part():
 	else:test(false,"tests/town.gd loads")
 	handling_tests()
 	print("Generator and handling checks ",Time.get_ticks_msec()-t0," ms")
+
+# Woods of different age, clearings, windfall; marshes with reeds, wet ground and dead trees.
+func wildwood_tests():
+	var W=load("res://world/wildwood.gd")
+	var Chunk=load("res://world/chunk.gd")
+	var raise=func(want:Callable):
+		var q=spot(want,Vector2.ZERO,47.,190)
+		var c=Chunk.new()
+		c.build(Vector2i((q/c.SIZE).floor()))
+		return c
+	var wood=func(q):
+		var s=L.sample(q)
+		return s[3]>.9 and s[4]<.05 and s[9]<.1 and absf(s[7])>60. and s[1]>80.
+	var middle=func(q,want):return wood.call(q) and want.call(W.stand(q)) and [Vector2(24,0),Vector2(0,24),Vector2(-24,0),Vector2(0,-24)].all(func(o):return want.call(W.stand(q+o)))
+	var old=raise.call(func(q):return middle.call(q,func(k):return k[0]>.8 and k[1]<.2 and k[2]<.2))
+	var young=raise.call(func(q):return middle.call(q,func(k):return k[0]<.2 and k[1]<.2))
+	var open=raise.call(func(q):return middle.call(q,func(k):return k[1]>.5))
+	var blown=raise.call(func(q):return middle.call(q,func(k):return k[2]>.6 and k[1]<.2))
+	var high=func(c):return c.trees.filter(func(t):return t[3]>10.5).size()
+	test(old.trees.size()>8 and high.call(old)>=3 and high.call(young)==0 and young.trees.size()>8,"old woods have giants, young ones none")
+	test(open.trees.size()<old.trees.size()*.8,"a clearing is open")
+	var ways=blown.logs.filter(func(o):return o[2]>5.45).map(func(o):return o[1])
+	var alike=true
+	for w in ways:alike=alike and w.dot(ways[0])>.5
+	test(ways.size()>=2 and alike,"a storm threw the trunks side by side")
+	var barred=true
+	for o in blown.logs:
+		var m=o[0]+o[1]*o[2]*.5
+		barred=barred and blown.solids.any(func(d):return Vector2(d.x,d.y).distance_to(m)<.6)
+	test(barred,"a thrown trunk is in the way")
+	var again=Chunk.new()
+	again.build(blown.key)
+	test(again.trees==blown.trees and again.solids==blown.solids and again.flat.verts==blown.flat.verts,"the same wood every time")
+	var bog=raise.call(func(q):return L.sample(q)[4]>.95 and absf(L.sample(q)[10])<3. and absf(L.sample(q)[7])>60.)
+	var marsh_trees=bog.trees.filter(func(t):return bog.near(t[0])[4]>.4)
+	test(marsh_trees.size()>0 and marsh_trees.all(func(t):return t[5]==load("res://world/flora.gd").DEAD or t[7] in [3,4,9]),"wet woodland is alder, willow, birch and what drowned")
+	var wet=spot(func(q):return L.bog(q)>.9,Vector2.ZERO,20.,260)
+	test(L.bog(wet)>.9 and L.bog(old.origin+Vector2(32,32))<.01,"only the marsh is boggy")
+	# Rare, but there.
+	var n=0
+	var many=0
+	for i in 3000:
+		var s=L.natural(Vector2.from_angle(i*2.4)*sqrt(i)*70.)
+		if s[1]<0.:continue
+		many+=1
+		if s[3]>.4:n+=1
+	test(n>many*.01 and n<many*.12,"marshes are rare: %.1f %%"%(n*100./many))
 
 # Loads the game; then driving and the streets, or the weather and the lamps.
 # Trees, stones, rivers and cliffs.
@@ -2361,6 +2409,21 @@ func storm_tests(g,h):
 	c.jump(c.time)
 	print("Half a second on foot: with the wind, against it, in 60 cm of snow ",walked.map(func(x):return snappedf(x,.01)))
 	test(walked[0]>walked[1]*2. and walked[1]>.4 and walked[2]<1.6 and walked[2]>.8,"wind and deep snow slow the walker, never to a stop")
+	# A marsh holds on to the boots; frozen hard it carries.
+	var mire=L.find(field,24.,260,func(q):return L.bog(q)>.95 and L.dist(q)>1. and L.slope(q).length()<.05 and L.bog(q+Vector2(3,0))>.95 and absf(L.road_at(q)[0])>12.)
+	var strode=[]
+	for cold in [225.,900.]:
+		a.hero.p=mire
+		a.gathered=Vector2(1e9,1e9)
+		a.velocity=Vector2.ZERO
+		a.tread=0.
+		a.pace=1.
+		g.felt_chill=cold
+		var was=a.hero.p
+		for i in 90:a.step(dt,g,Vector2.RIGHT.rotated(a.YAW))
+		strode.append(a.hero.p.distance_to(was))
+	print("Three quarters of a second in the marsh, and frozen: ",strode.map(func(x):return snappedf(x,.01)))
+	test(mire!=Vector2.INF and strode[0]<strode[1]*.88 and strode[0]>strode[1]*.4,"a marsh slows the walker")
 	g.change_seat(true)
 	# One tree comes down in the forest.
 	var forest=spot(func(q):return L.sample(q)[3]>.85 and L.alpine(q)<.01 and L.dist(q)>12. and L.dist(q)<26.,Vector2.ZERO,30.,120)
@@ -2368,8 +2431,8 @@ func storm_tests(g,h):
 	s.finish()
 	fall.today=c.time
 	var choice=[]
-	for i in 12:
-		if choice.is_empty():choice=fall.pick(forest,Vector2(.8,.6),[forest])
+	for i in 40:
+		if choice.is_empty() or s.chunks[choice[0]].trees[choice[1]][3]<5.:choice=fall.pick(forest,Vector2(.8,.6),[forest])
 	test(not choice.is_empty(),"a storm finds a tree to break")
 	if choice.is_empty():return
 	var key=choice[0]

@@ -36,6 +36,8 @@ var pace=1.
 var allowed=1.
 # How deep the legs sink, 0..1, for the way they are lifted.
 var sunk=0.
+# How deep the boots sink into a marsh, 0..1.
+var mired:=0.
 # How steeply the ground rises the way he walks.
 var climb:=0.
 var foot=0
@@ -196,6 +198,9 @@ func step(dt,game,stick:Vector2,quick:=true,able:=1.):
 			if deep>8. and game.life.on and game.life.has("snowshoes"):deep=8.+(deep-8.)*.25
 			allowed=1.-.5*smoothstep(8.,55.,deep)
 			sunk=smoothstep(6.,45.,deep)
+			# A marsh holds on to the boots, until it freezes.
+			mired=L.bog(hero.p) if not under and game.felt_chill<game.climate.ice else 0.
+			allowed*=1.-.38*mired
 			# Uphill is slow and hard work; steep downhill is slow too.
 			climb=L.slope(hero.p).dot(walk.normalized()) if not under else 0.
 			allowed*=clampf(exp(-1.5*(absf(climb+.05)-.05)),.34,1.04)

@@ -576,7 +576,7 @@ static func clump(b,rng:RandomNumberGenerator,c:Vector3,r:float,tall:float,leaf:
 		face(b,a,d,e,leaf*lerpf(.7,1.12,out.normalized().y*.5+.5)*rng.randf_range(.92,1.07),out)
 
 # Small green things, one bunch at a time. dry: how much of it is straw, in four steps.
-enum {TUFT,FERN,SEDGE,PLUME}
+enum {TUFT,FERN,SEDGE,PLUME,REED,COTTON}
 static func blades(b,rng:RandomNumberGenerator,at:Vector3,size:float,sort:int,dry:=0.):
 	var straw=clampi(roundi(dry*3.),0,3)
 	var m=mould(Vector4i(BLADES,sort,straw,rng.randi()%SHAPES),func(o,dice):bunch(o,dice,sort,straw/3.))
@@ -637,11 +637,44 @@ static func bunch(b,rng:RandomNumberGenerator,sort:int,dry:float):
 				var side=Vector3(-out.z,0,out.x)*.05
 				var tip=root+out*rng.randf_range(.2,.75)+Vector3.UP*rng.randf_range(.7,1.05)
 				b.tri(root-side*1.5,root+side*1.5,tip,(Color("e6d9b0") if j%4==0 else straw)*rng.randf_range(.74,1.08))
+		REED:
+			# Common reed: stiff stems of a man's height and more, long leaves, brown plumes.
+			var green=Color("748442").lerp(Color("a99a5c"),rng.randf()*.6+dry)
+			for j in 9:
+				var a=rng.randf()*TAU
+				var root=Vector3(cos(a),0,sin(a))*rng.randf_range(0.,.34)
+				var h=rng.randf_range(1.5,2.5)
+				var lean=Vector3(rng.randf_range(-.22,.22),h,rng.randf_range(-.22,.22))
+				var side=Vector3(cos(a*3.),0,sin(a*3.))*.035
+				var col=green*rng.randf_range(.72,1.12)
+				b.tri(root-side,root+side,root+lean,col)
+				for k in 2:
+					var at=root+lean*rng.randf_range(.35,.75)
+					var way=Vector3(cos(a*5.+k*2.6),0,sin(a*5.+k*2.6))
+					b.tri(at,at+Vector3.UP*.07,at+way*rng.randf_range(.3,.55)+Vector3.UP*rng.randf_range(.05,.3),col*1.06)
+				if j%3!=0:
+					var top=root+lean
+					var brown=Color("6b4a34").lerp(Color("9a7650"),rng.randf())
+					b.tri(top-Vector3.UP*.12-side*1.6,top-Vector3.UP*.12+side*1.6,top+Vector3(lean.x*.6,.3,lean.z*.6),brown)
+		COTTON:
+			# Cotton grass: thin stalks, white tufts that nod.
+			var green=Color("6d7a42").lerp(Color("8f8c50"),rng.randf())
+			for j in 9:
+				var a=rng.randf()*TAU
+				var out=Vector3(cos(a),0,sin(a))
+				var root=out*rng.randf_range(0.,.4)
+				var top=root+out*rng.randf_range(.05,.25)+Vector3.UP*rng.randf_range(.6,1.)
+				var side=Vector3(-out.z,0,out.x)*.03
+				b.tri(root-side,root+side,top,green*rng.randf_range(.8,1.1))
+				if j%2==0:
+					var r=rng.randf_range(.08,.13)
+					b.tri(top+Vector3(-r,-.03,0),top+Vector3(r,-.03,0),top+Vector3(0,r*1.3,0),Color("f1ede0"))
+					b.tri(top+Vector3(0,-.03,-r),top+Vector3(0,-.03,r),top+Vector3(0,r*1.2,0),Color("dcd6c6"))
 	# Thin blades are lit like the ground they grow from, not each by its own side.
 	for i in b.normals.size():b.normals[i]=Vector3.UP
 
 # A bush, about `size` metres high.
-enum {HAZEL,MAQUIS,LOW_JUNIPER,THORN,ROSEBAY,BROOM,HEATHER}
+enum {HAZEL,MAQUIS,LOW_JUNIPER,THORN,ROSEBAY,BROOM,HEATHER,BRAMBLE}
 static func bush(b,rng:RandomNumberGenerator,p:Vector2,size:float,sort:int):
 	var m=mould(Vector4i(BUSH,sort,0,rng.randi()%SHAPES),func(o,dice):thicket(o,dice,sort))
 	var turn=Basis(Vector3.UP,rng.randf()*TAU)
@@ -650,15 +683,24 @@ static func bush(b,rng:RandomNumberGenerator,p:Vector2,size:float,sort:int):
 static func thicket(b,rng:RandomNumberGenerator,sort:int):
 	var base=Vector3.ZERO
 	var size=1.
-	b.tag=Vector2([LEAVES,NEEDLES,NEEDLES,LAWN,BLOSSOM,BLOSSOM,LAWN][sort],rng.randf())
-	var col=[Color("5a7636"),Color("4f6338"),Color("3f5a48"),Color("8b8a58"),Color("3f5c33"),Color("6a7a3a"),Color("6b5a5e")][sort].lerp([Color("6f8a3e"),Color("66743f"),Color("4d6a50"),Color("a09a68"),Color("4b6a3a"),Color("7d8a42"),Color("86667a")][sort],rng.randf())
-	var tall=[1.05,.8,.55,.62,.95,1.,.5][sort]
+	b.tag=Vector2([LEAVES,NEEDLES,NEEDLES,LAWN,BLOSSOM,BLOSSOM,LAWN,LEAVES][sort],rng.randf())
+	var col=[Color("5a7636"),Color("4f6338"),Color("3f5a48"),Color("8b8a58"),Color("3f5c33"),Color("6a7a3a"),Color("6b5a5e"),Color("41602f")][sort].lerp([Color("6f8a3e"),Color("66743f"),Color("4d6a50"),Color("a09a68"),Color("4b6a3a"),Color("7d8a42"),Color("86667a"),Color("587536")][sort],rng.randf())
+	var tall=[1.05,.8,.55,.62,.95,1.,.5,.58][sort]
 	var n=rng.randi_range(2,3)
 	var a=rng.randf_range(0.,TAU)
 	for i in n:
 		var r=size*rng.randf_range(.46,.62)
 		var off=Vector3(cos(a+i*TAU/n),0,sin(a+i*TAU/n))*size*rng.randf_range(.36,.55)
-		crown(b,rng,base+off+Vector3.UP*r*tall*.72,Vector3(r,r*tall,r),col*rng.randf_range(.9,1.1),12,[.3,-.2,-.5,-.3,.1,-.6,-.5][sort],[1.05,.95,.95,.8,1.05,.85,.75][sort])
+		crown(b,rng,base+off+Vector3.UP*r*tall*.72,Vector3(r,r*tall,r),col*rng.randf_range(.9,1.1),12,[.3,-.2,-.5,-.3,.1,-.6,-.5,.35][sort],[1.05,.95,.95,.8,1.05,.85,.75,.85][sort])
+	if sort==BRAMBLE:
+		# Long arched shoots that root again where they touch the ground.
+		b.tag=Vector2(0.,rng.randf())
+		for i in 5:
+			var w=i*TAU/5.+rng.randf_range(-.4,.4)
+			var out=Vector3(cos(w),0,sin(w))
+			var high_=out*.7+Vector3.UP*rng.randf_range(.6,.85)
+			b.rod(out*.3+Vector3.UP*.25,high_,.022,Color("6b4438"),3,.016,false)
+			b.rod(high_,out*rng.randf_range(1.15,1.45),.016,Color("7a5040"),3,.008,false)
 	if sort==ROSEBAY or sort==BROOM:
 		# Its own flowers, of whatever month: some always hang on.
 		b.tag=Vector2(LAWN,rng.randf())
@@ -709,11 +751,52 @@ static func fallen(b,rng:RandomNumberGenerator,p:Vector2,dir:Vector2,length:floa
 		var up=Vector3.UP*r*1.02
 		var w=side*r*.62
 		var drop=Vector3.UP*r*.28
-		var moss=Color("6d8a3c").lerp(Color("56743a"),rng.randf())
+		var moss=Color("5d7437").lerp(Color("496035"),rng.randf())
 		face(b,from+up,to+up,to+up+w-drop,moss,Vector3.UP+side)
 		face(b,from+up,to+up+w-drop,from+up+w-drop,moss,Vector3.UP+side)
 		face(b,from+up,to+up,to+up-w-drop,moss*.94,Vector3.UP-side)
 		face(b,from+up,to+up-w-drop,from+up-w-drop,moss*.94,Vector3.UP-side)
+	b.tag=old
+
+# Thrown by a storm: the same trunk with its branches and the plate of earth and roots that
+# came up with it, standing on edge.
+static func uprooted(b,rng:RandomNumberGenerator,p:Vector2,dir:Vector2,length:float,r:float):
+	fallen(b,rng,p,dir,length,r)
+	var old=b.tag
+	var a=L.xyz(p,r*.62)
+	var c=L.xyz(p+dir*length,r*.45)
+	var along=(c-a).normalized()
+	var side=Vector3(-dir.y,0,dir.x)
+	var up=side.cross(along).normalized()
+	if up.y<0.:up=-up
+	b.tag=Vector2(0.,rng.randf())
+	var bark=Color("5a4933").lerp(Color("75644c"),rng.randf())
+	# Dead branches along the upper half.
+	for i in 6:
+		var at=a.lerp(c,rng.randf_range(.45,.98))
+		var way=(side*(1. if i%2==0 else -1.)*rng.randf_range(.4,1.)+up*rng.randf_range(.3,1.)+along*rng.randf_range(.1,.7)).normalized()
+		var long=rng.randf_range(.7,1.7)
+		var tip=at+way*long
+		b.rod(at,tip,r*.26,bark,4,.03,false)
+		b.rod(at.lerp(tip,.5),tip+along*long*.45,.035,bark*1.1,3,.01,false)
+	# The plate.
+	var wide=r*rng.randf_range(4.,5.4)
+	var mid=a-along*.12+up*wide*.25
+	var earth=Color("4d3b2a").lerp(Color("66503a"),rng.randf())
+	var rim=[]
+	for i in 11:
+		var w=i*TAU/11.
+		rim.append(mid+(side*cos(w)+up*sin(w))*wide*rng.randf_range(.72,1.1)-along*rng.randf_range(-.05,.12))
+	for i in 11:
+		var q=rim[i]
+		var n=rim[(i+1)%11]
+		face(b,mid-along*.34,q,n,earth*rng.randf_range(.85,1.12),-along)
+		face(b,mid+along*.22,q,n,earth*rng.randf_range(.7,.9),along)
+	for i in 9:
+		var w=i*TAU/9.+rng.randf_range(-.3,.3)
+		var out=side*cos(w)+up*sin(w)
+		var from=mid+out*wide*rng.randf_range(.2,.7)-along*.2
+		b.rod(from,from+out*wide*rng.randf_range(.3,.75)-along*rng.randf_range(.15,.6),.05,Color("6b553d"),4,.012,false)
 	b.tag=old
 
 static var spheres:={}

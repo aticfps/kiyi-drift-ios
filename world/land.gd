@@ -1141,7 +1141,7 @@ static func sample(p:Vector2)->PackedFloat32Array:
 	var d=f[1]
 	var m=f[4]
 	var swamp=f[3]
-	var pool=(.22-n_pool.get_noise_2dv(p))*30.+(1.-swamp)*60.
+	var pool=(.12-n_pool.get_noise_2dv(p))*30.+(1.-swamp)*60.
 	var forest=smoothstep(-.12,.14,m)*(1.-.75*swamp)
 	var dry=smoothstep(-.29,-.43,m)
 	var farm=smoothstep(-.08,-.24,m)*(1.-f[2])*smoothstep(50.,120.,f[5])*smoothstep(14.,40.,d)*(1.-dry)
@@ -1193,7 +1193,7 @@ static func slope(p:Vector2)->Vector2:
 static func dist(p:Vector2)->float:
 	var d=shore_distance(p)
 	var f=natural(p)
-	var pool=(.22-n_pool.get_noise_2dv(p))*30.+(1.-f[3])*60.
+	var pool=(.12-n_pool.get_noise_2dv(p))*30.+(1.-f[3])*60.
 	return minf(d,maxf(pool,-1.8))
 
 # Water as the car and the walker meet it: a bridge deck is dry.
@@ -1308,7 +1308,7 @@ static func ground_weights(p:Vector2,road:=PackedFloat32Array())->PackedFloat32A
 	var beach=1.-smoothstep(lerpf(14.,1.2,soft),lerpf(26.,5.,soft),d)
 	w[SAND]+=off*beach
 	var f=natural(p)
-	var pool=(.22-n_pool.get_noise_2dv(p))*30.+(1.-f[3])*60.
+	var pool=(.12-n_pool.get_noise_2dv(p))*30.+(1.-f[3])*60.
 	var mud=f[3]*(1.-smoothstep(2.,9.,pool))
 	w[MUD]+=off*(1.-beach)*mud
 	w[GRASS]+=off*(1.-beach)*(1.-mud)
@@ -1319,6 +1319,10 @@ static func ground(p:Vector2,road:=PackedFloat32Array())->Vector3:
 	var g=Vector3.ZERO
 	for i in w.size():g+=GROUND[i]*w[i]
 	return g
+
+# How boggy the ground is under a foot, 0..1. Roads and pavements are firm.
+static func bog(p:Vector2)->float:
+	return ground_weights(p)[MUD]
 
 static func ground_kind(p:Vector2)->int:
 	var w=ground_weights(p)

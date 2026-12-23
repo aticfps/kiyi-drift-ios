@@ -181,9 +181,9 @@ void fragment(){
 	pasture=mix(pasture,litter,forest*smoothstep(.3,.6,broad.r+.3*fine.g));
 	vec3 mud=vec3(.29,.27,.17)+.12*(broad.r-.5)+.08*(fine.g-.5);
 	// Wet moss and sedge in patches, black mud between them.
-	vec3 moss=mix(vec3(.33,.4,.17),vec3(.41,.37,.21),max(fall,winter))+.2*(broad.b-.5)+.1*(fine.g-.5);
-	pasture=mix(pasture,moss,swamp*.85);
-	pasture=mix(pasture,mud,swamp*smoothstep(.42,.72,broad.g+.4*(fine.r-.5)));
+	vec3 moss=mix(vec3(.33,.355,.17),vec3(.41,.35,.21),max(fall,winter))+.24*(broad.b-.5)+.12*(fine.g-.5);
+	pasture=mix(pasture,moss,swamp*.94);
+	pasture=mix(pasture,mud,swamp*smoothstep(.36,.6,broad.g+.4*(fine.r-.5)));
 	vec3 stone=vec3(.44,.45,.465)+.16*(broad.r-.5)+.1*(fine.b-.5);
 	// Short alpine grass above the trees, then scree and bare rock.
 	float high=smoothstep(302.,345.,chill+34.*(broad.g-.5));
@@ -298,6 +298,16 @@ void fragment(){
 			land=mix(land,land*.8,(1.-smoothstep(.95,1.22,rim))*(1.-smoothstep(3.6,4.4,across)));
 			land=mix(land,grit*(.86-.42*dot(pit.yz,normalize(vec2(.5,.85)))*smoothstep(.25,.8,rim)),hole);
 		}
+	}
+
+	// In a marsh water stands between the tussocks whatever the weather.
+	if(swamp>.35 && d>1.45 && across>5. && norm.y>.9){
+		float seep=.7*texture(grains,p*.041+.31).g+.3*fine.r;
+		float stand=smoothstep(.545,.575,seep)*smoothstep(.35,.75,swamp)*smoothstep(5.,7.,across);
+		land*=1.-.34*smoothstep(.48,.55,seep)*smoothstep(.35,.75,swamp);
+		vec3 brown=mix(vec3(.13,.155,.115),vec3(.25,.315,.29),smoothstep(.35,.7,broad.g+.3*(fine.g-.5)));
+		brown=mix(brown,vec3(.66,.74,.78),smoothstep(-14.,14.,chill-ice_line));
+		land=mix(land,brown,.86*stand*(1.-frost));
 	}
 
 	// Water collects in irregular depressions and tyre grooves. Do not

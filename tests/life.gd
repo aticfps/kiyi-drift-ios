@@ -472,7 +472,7 @@ func felling_tests(g,h):
 		var entry=g.scene.chunks[k]
 		for i in entry.trees.size():
 			var d=entry.trees[i][0].distance_to(fire)
-			if entry.trees[i][5]==0 and d>7. and d<least:
+			if entry.trees[i][5]==0 and entry.trees[i][3]>4.8 and d>7. and d<least:
 				least=d
 				tree=[k,i,entry.trees[i]]
 	walk_to(g,tree[2][0]+Vector2(.6,.5))

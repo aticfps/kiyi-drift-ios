@@ -70,6 +70,14 @@ world  PASS a date always brings the same weather and snow
 world  PASS playing to a moment and skipping to it agree
 world  PASS the heights are colder, and cold decides between rain and snow
 world  PASS the calendar turns with the days
+world  PASS old woods have giants, young ones none
+world  PASS a clearing is open
+world  PASS a storm threw the trunks side by side
+world  PASS a thrown trunk is in the way
+world  PASS the same wood every time
+world  PASS wet woodland is alder, willow, birch and what drowned
+world  PASS only the marsh is boggy
+world  PASS marshes are rare: 8.0 %
 world  PASS one emergency scene per service per town
 world  PASS evacuation follows a connected road
 world  PASS persistent geometry and collision for school
@@ -322,6 +330,7 @@ sky    PASS a severe storm blows hard and shuts the view
 sky    PASS a storm pushes a moving car; a parked one stays
 sky    PASS snow, sand, gravel, asphalt and leaves each sound their own way ["snow", "sand", "gravel", "hard", "leaf"]
 sky    PASS wind and deep snow slow the walker, never to a stop
+sky    PASS a marsh slows the walker
 sky    PASS a storm finds a tree to break
 sky    PASS it would not fall on the player
 sky    PASS the broken tree is the tree that stood there
@@ -423,13 +432,13 @@ life   PASS things lie about
 life   PASS the ring walks
 life   PASS beyond the ring runs
 life   PASS walking is slow, running costs breath
-life   PASS out of breath he settles into a walk (1 changes of pace)
+life   PASS out of breath he settles into a walk (0 changes of pace)
 life   PASS it begins with nothing but clothes
 life   PASS and with a hint what to look for
 life   PASS a stone knife from flint
 life   PASS no fire drill from hands that have made nothing yet
 life   PASS he is told what to practise on: YAP: sopa yont (2 dal). Elin alıştıkça yenileri açılır
-life   PASS a knife, string, a club and a hammer teach the first step: 2.88 hours, 11:30
+life   PASS a knife, string, a club and a hammer teach the first step: 2.88 hours, 11:14
 life   PASS a fire drill from sticks and string
 life   PASS what was picked is gone
 life   PASS a fire without matches before dark
@@ -1029,7 +1038,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 312 ms
+map    PASS a sheet of coast is drawn the same twice, 281 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1047,8 +1056,8 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 80 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 43 squares
-map    PASS far from a tower, less at night: 260, 59, 27 m
+map    PASS a new survivor knows nothing but the place he woke at: 16 squares
+map    PASS far from a tower, less at night: 260, 37, 22 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1175,7 +1184,7 @@ events PASS it is hot there
 events PASS seen, heard, and it gives light
 events PASS who stands in it is burnt
 events PASS so are the dead
-events PASS nothing is left to gather: 38, 2
+events PASS nothing is left to gather: 33, 3
 events PASS burnt trees have no leaves
 events PASS black ground is drawn
 events PASS and costs nothing without fire
@@ -1201,7 +1210,7 @@ events PASS down, it can be opened
 events PASS what was in it lies there
 events PASS a rumble first
 events PASS 30 of them walk
-events PASS all one way: 8.9 m in 10 s
+events PASS all one way: 9.0 m in 10 s
 events PASS and are gone
 events PASS nothing in the first days
 events PASS the radio warns: Duyuru: yarın bölge üzerinde keşif uçuşu yapılacak. Açıkta kalmayın, ses sürüleri çeker.
@@ -1309,7 +1318,7 @@ arsenal PASS on a strap it weighs less
 arsenal PASS the silencer wears, and few hear it
 arsenal PASS until it falls apart
 arsenal PASS off again, and in the bag
-arsenal PASS a choke tells at 20 m: 3.1 shots, not 3.4
+arsenal PASS a choke tells at 20 m: 2.1 shots, not 4.1
 arsenal PASS he sees farther the way he aims
 arsenal PASS and back
 arsenal PASS forty shots leave dirt: 0.44
@@ -1343,7 +1352,7 @@ arsenal PASS guns and body are kept in the save
 living PASS there is a bear, the biggest of them
 living PASS a bear is nobody's livestock
 living PASS every kind knows the dead: []
-living PASS bears are rare: 74 of 2903
+living PASS bears are rare: 73 of 2918
 living PASS deer run from one of the dead
 living PASS and get well away from it
 living PASS then they calm down: [["calm", 36, 2.3], ["calm", 41, 3.8], ["calm", 39, 0.7]]
@@ -1444,7 +1453,7 @@ creative PASS Tavuk stands before him
 creative PASS Ayı stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 2 after him
+creative PASS until he shows himself: 3 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
@@ -1472,20 +1481,20 @@ creative PASS a crate falls
 creative PASS grass burns
 creative PASS field: KARABEL OVASI, 0 m, found in 0 ms
 creative PASS camp: KIZILKÖY ORMANI, 2153 m, found in 0 ms
-creative PASS village: AYISU, 1097 m, found in 1 ms
-creative PASS town: YEŞİLTEPE, 2204 m, found in 31 ms
-creative PASS big: ÇAMÖREN, 4303 m, found in 113 ms
-creative PASS city: YILDIZŞEHİR, 6948 m, found in 315 ms
+creative PASS village: AYISU, 1097 m, found in 0 ms
+creative PASS town: YEŞİLTEPE, 2204 m, found in 41 ms
+creative PASS big: ÇAMÖREN, 4303 m, found in 1 ms
+creative PASS city: YILDIZŞEHİR, 6948 m, found in 301 ms
 creative PASS road: KARABEL ORMANI, 580 m, found in 0 ms
 creative PASS bridge: AYISU SAHİLİ, 705 m, found in 0 ms
 creative PASS river: KARABEL, 270 m, found in 1 ms
-creative PASS lake: KARABEL SAHİLİ, 315 m, found in 1 ms
-creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 13 ms
-creative PASS orman: KARABEL, 210 m, found in 1 ms
-creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 19 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 116 ms
-creative PASS bataklık: KARABEL BATAKLIĞI, 210 m, found in 1 ms
-creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 7 ms
+creative PASS lake: KARABEL SAHİLİ, 315 m, found in 0 ms
+creative PASS kıyı: KARABEL SAHİLİ, 420 m, found in 15 ms
+creative PASS orman: KARABEL, 210 m, found in 2 ms
+creative PASS dağ: KARABEL DAĞLARI, 490 m, found in 22 ms
+creative PASS yayla: GÖLYAYLA YAYLASI, 1190 m, found in 82 ms
+creative PASS bataklık: KARABEL BATAKLIĞI, 210 m, found in 2 ms
+creative PASS bozkır: KARABEL BOZKIRI, 350 m, found in 9 ms
 creative PASS ova: KARABEL OVASI, 210 m, found in 0 ms
 creative PASS a pin on the map can be gone to
 creative PASS and he is there
@@ -1556,7 +1565,7 @@ breakage PASS what is heavy is shoved and stays an obstacle
 breakage PASS by 0.8 m
 breakage PASS and can be shoved again
 breakage PASS young trees can be run down
-breakage PASS the taller the tree, the more it takes: 3.5 and 14.4 m/s
+breakage PASS the taller the tree, the more it takes: 3.0 and 14.6 m/s
 breakage PASS a grown tree stands
 breakage PASS it comes down as a storm would bring it down
 breakage PASS its thin stem does not stop the car

@@ -7,6 +7,7 @@ const Story=preload("res://world/aftermath.gd")
 # two object batches (with and without shadows), fixed solids and breakable specs.
 # The same chunk key always gives the same result.
 const L=preload("res://world/land.gd")
+const Wildwood=preload("res://world/wildwood.gd")
 const Batch=preload("res://world/batch.gd")
 const Flora=preload("res://world/flora.gd")
 const Props=preload("res://world/props.gd")
@@ -607,17 +608,9 @@ func wild(p:Vector2,s:PackedFloat32Array,road:float,water:float,steep:float,town
 	var chill=s[2]
 	var woods=s[3]
 	var marsh=s[4]>.4
-	if marsh and s[1]>14.:
-		# Lilies float on the pools, reeds stand in and around them.
-		if s[10]<=-1.2:
-			if roll<.3 and s[10]>-9.:lilies(p,chill)
-			elif roll<.36:reeds(p,chill)
-			return
-		if s[10]<9. and road>5.5:
-			if roll<1.15-s[10]*.07:
-				for k in (2 if s[10]<4.5 else 1):reeds(p+Vector2(rng.randf_range(-1.4,1.4),rng.randf_range(-1.4,1.4))*k,chill)
-			else:tussock(p,chill)
-			return
+	if marsh and s[1]>14. and s[10]<=-1.2:
+		Wildwood.marsh(self,p,s,road)
+		return
 	if s[1]<9. and road>5.5 and L.stream(p)!=Vector2.ZERO:
 		bank(p,s,roll,chill)
 		if s[1]<2.5:return
@@ -626,22 +619,23 @@ func wild(p:Vector2,s:PackedFloat32Array,road:float,water:float,steep:float,town
 		return
 	for q in stacks:
 		if p.distance_squared_to(q)<16.:return
+	if marsh and Wildwood.marsh(self,p,s,road):return
 	var thick=thicket(p)
+	var wood=Wildwood.stand(p)
 	var treeline=1.-smoothstep(296.,338.,chill)
 	# Fields and steppe stay open: room to drift.
 	var open=maxf(s[5],s[6])
-	var tree=(woods*lerpf(.26,.72,thick)*treeline+.013+.05*s[9]*treeline)*(1.-.92*open)
-	if marsh:tree=.13
+	var tree=(woods*lerpf(.26,.72,thick)*Wildwood.crowd(wood)*treeline+.013+.05*s[9]*treeline)*(1.-.92*open)
 	# Rivers draw a line of trees through open country.
-	elif s[1]<24. and s[1]<s[10] and open<.9 and L.fresh(p)>.5:tree=maxf(tree,.2*treeline)
+	if s[1]<24. and s[1]<s[10] and open<.9 and L.fresh(p)>.5:tree=maxf(tree,.2*treeline)
 	if steep>1.1:tree*=.25
 	if roll<tree:
 		if hides_view(p):return
 		var pick=species(p,s)
-		# Young trees crowd the thickets; a few old ones stand over them.
-		var age=rng.randf()
-		var height=rng.randf_range(2.4,4.4) if age<.3*thick*woods else (rng.randf_range(4.6,8.8) if age<.82 else rng.randf_range(8.8,12.4))
-		plant(p,maxf(2.2,height*pick[2]*(1.-.45*smoothstep(288.,338.,chill))),pick[0],chill,pick[1])
+		var height=Wildwood.height(rng,wood,thick*woods)
+		height=maxf(2.2,height*pick[2]*(1.-.45*smoothstep(288.,338.,chill)))
+		plant(p,height,pick[0],chill,pick[1])
+		if height>8. and woods>.7 and wood[0]>.4 and rng.randf()<.55:Wildwood.overgrow(self,p,height,.12+height*.012,chill)
 		return
 	roll=rng.randf()
 	# Boulders lie in fields, with open slopes between them.
@@ -672,13 +666,6 @@ func wild(p:Vector2,s:PackedFloat32Array,road:float,water:float,steep:float,town
 		Rural.margin(self,p,chill,roll/.15)
 		return
 	roll=rng.randf()
-	if marsh:
-		if roll<.66:
-			for k in 2:tussock(p+Vector2(rng.randf_range(-1.4,1.4),rng.randf_range(-1.4,1.4))*k,chill)
-		elif roll<.76:reeds(p,chill)
-		elif roll<.83:shrub(p,.9,Flora.HAZEL,chill)
-		elif roll<.85:log_at(p,road,chill)
-		return
 	if chill>318.:
 		# Above the trees: juniper, short grass, then only stone.
 		var alive=1.-smoothstep(352.,470.,chill)
@@ -699,7 +686,7 @@ func wild(p:Vector2,s:PackedFloat32Array,road:float,water:float,steep:float,town
 	if chill<232. and s[1]<150. and s[1]>13. and roll<.13:
 		shrub(p,rng.randf_range(.6,1.2),Flora.MAQUIS if roll<.1 else Flora.BROOM,chill)
 		return
-	if woods>.35 and roll<.17*woods*(1.25-thick*.6):
+	if woods>.35 and roll<.12*woods*(1.25-thick*.6)*(1.-wood[1]):
 		# Rosebay in the damp mountain woods, hazel everywhere else.
 		shrub(p,rng.randf_range(.6,1.35),Flora.ROSEBAY if woods>.8 and L.n_pool.get_noise_2dv(p*.3+Vector2(77.,19.))>.12 else Flora.HAZEL,chill)
 		return
@@ -707,23 +694,8 @@ func wild(p:Vector2,s:PackedFloat32Array,road:float,water:float,steep:float,town
 		shrub(p,rng.randf_range(.6,1.),Flora.BROOM if chill<235. else Flora.HAZEL,chill)
 		return
 	roll=rng.randf()
-	if woods>.5 and roll<.016:
-		log_at(p,road,chill)
-		return
-	if woods>.4 and roll>.975:
-		var r=rng.randf_range(.16,.3)
-		shadow.chill=chill
-		Flora.stump(shadow,dice(p),p,r)
-		low(Vector3(p.x,p.y,r+.03),.55)
-		return
 	if woods>.5:
-		# Under the trees: ferns in the damp, twigs and seedlings elsewhere, moss on stones.
-		if roll<.3+.25*thick:
-			fern(p,chill)
-			if roll<.24:fern(p+Vector2(rng.randf_range(-1.2,1.2),rng.randf_range(-1.2,1.2)),chill)
-		elif roll<.63:twigs(p,chill)
-		elif roll<.67:seedling(p,chill)
-		elif roll<.7:pebbles(p,chill)
+		Wildwood.floor(self,p,s,road,wood,thick)
 		return
 	# Open ground: flowers and single tufts in the grass (world/meadow.gd).
 	var lush=smoothstep(-.25,.3,L.n_pool.get_noise_2dv(p*.32+Vector2(-93.,402.)))*(1.-.75*s[5])
@@ -761,7 +733,7 @@ func low(disc:Vector3,high:float):
 
 func plant(p:Vector2,height:float,kind:int,chill:float,sort:int):
 	grow(p,height,kind,chill,sort)
-	solids.append(Vector3(p.x,p.y,.23 if height<9. else .3))
+	solids.append(Vector3(p.x,p.y,.23 if height<9. else (.3 if height<12.5 else .38)))
 
 # A stone; on the mountains bigger, on steep ground a crag of several.
 func boulder(p:Vector2,s:PackedFloat32Array,steep:float,chill:float):
@@ -819,12 +791,20 @@ func log_at(p:Vector2,road:float,chill:float):
 	var dir=Vector2.from_angle(rng.randf_range(0.,TAU))
 	var length=rng.randf_range(2.6,5.4)
 	var r=rng.randf_range(.17,.3)
-	if road<length+6. or not inside(p+dir*length):return
-	for o in solids:
-		var q=Vector2(o.x,o.y)
-		if q.distance_to(Geometry2D.get_closest_point_to_segment(q,p,p+dir*length))<o.z+.45:return
+	if not lies_free(p,dir,length,r,road):return
 	shadow.chill=chill
 	Flora.fallen(shadow,dice(p),p,dir,length,r)
+	lay_down(p,dir,length,r)
+
+# Whether a trunk can lie there: off the road, within the chunk, over nothing else.
+func lies_free(p:Vector2,dir:Vector2,length:float,_r:float,road:float)->bool:
+	if road<length+6. or not inside(p+dir*length):return false
+	for o in solids:
+		var q=Vector2(o.x,o.y)
+		if q.distance_to(Geometry2D.get_closest_point_to_segment(q,p,p+dir*length))<o.z+.45:return false
+	return true
+
+func lay_down(p:Vector2,dir:Vector2,length:float,r:float):
 	for k in int(length/.5)+1:
 		var q=p+dir*k*.5
 		low(Vector3(q.x,q.y,r+.04),r*2.)
@@ -859,10 +839,11 @@ func fern(p:Vector2,chill:float):
 
 # Flowers of one kind in a loose drift; which one changes from meadow to meadow.
 const BLOOMS:=[Color("d4402f"),Color("efe9dc"),Color("e8c53a"),Color("6f7fd0"),Color("a77cc4"),Color("e58fb0")]
-func flowers(p:Vector2,chill:float,n:int):
+func flowers(p:Vector2,chill:float,n:int,which:=-1):
 	var b=flat
 	b.chill=chill
 	var sort=clampi(int((L.n_pool.get_noise_2dv(p*.17+Vector2(611.,-47.))+.55)*5.6+rng.randf_range(-.4,.4)),0,5)
+	if which>=0:sort=which
 	var col=BLOOMS[sort]
 	b.tag=Vector2(Flora.GRASS,rng.randf())
 	var from=b.normals.size()

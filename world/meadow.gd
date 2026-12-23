@@ -102,9 +102,11 @@ static func sow(chunk)->PackedFloat32Array:
 		var lush=smoothstep(-.3,.3,patch)
 		var farm=s[5]+.35*L.n_pool.get_noise_2dv(p*.9)
 		if s[4]>.35:
-			share=.55
-			high=.42+.4*lush
-			tone=OLIVE.lerp(DEEP,die*.6)
+			# Sour grass in tufts; where the wood stands wet hardly any.
+			var wet=chunk.Wildwood.wet(p)
+			share=.62*(1.-.55*wet[1])*(.35+.65*lush)
+			high=.4+.5*lush*die
+			tone=OLIVE.lerp(STRAW,die*.55)
 		elif farm>.47:
 			var plot=L.plot(p)
 			if plot[1]<1.5:
@@ -162,9 +164,10 @@ static func sow(chunk)->PackedFloat32Array:
 			green=.35
 		elif s[3]>.5:
 			var thick=chunk.thicket(p)
-			share=lerpf(.66,.2,thick)
-			high=.26+.26*die
-			tone=DEEP.lerp(GREEN,die*.55)
+			var glade=chunk.Wildwood.stand(p)[1]
+			share=lerpf(lerpf(.66,.2,thick),.85,glade)
+			high=lerpf(.26+.26*die,.4+.5*die,glade)
+			tone=DEEP.lerp(GREEN,die*.55).lerp(LIGHT.lerp(OLIVE,die),glade*.7)
 		else:
 			share=.26+.72*lush
 			high=lerpf(.27,.95,lush*(.45+.55*die))

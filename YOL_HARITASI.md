@@ -156,7 +156,7 @@ Sırayla ve teker teker yapılır; hepsi bitince Build 20. Araç fiziği ve FPS 
 - **39 — Ormanda FPS (yapıldı, telefonda henüz ölçülmedi):** ağaç, bitki, gölge, animasyon ve çarpışma maliyeti ayrı ayrı ölçülür; LOD, MultiMesh, eleme, uzakta gereksiz iş yok; görsel yoğunluk korunur; orman, şehir merkezi ve fırtınada denenir.
 - **40 — Hayvanlar (yapıldı):** türe göre gerçek yürüme, koşma ve kaçma hızı; animasyon hızla eşlenir; doğal hızlanma ve dönüş; oyuncuya, araca ve sese tepki; beslenme, dinlenme, dolaşma.
 - **41 — HUD (yapıldı):** sade ve az yer kaplayan; göstergeler gerektiğinde görünür; araç, yaya ve hayatta kalmaya göre değişir; boyut, saydamlık ve görünürlük ayarlanır.
-- **42 — Ormanlar ve bataklıklar:** farklı boy, yaş ve türde ağaçlar, devrilmiş ağaç, kırık dal, yosun, çalılık, açıklık; nadir bataklık: çamur, sazlık, su birikintisi, kendi bitkileri.
+- **42 — Ormanlar ve bataklıklar (yapıldı):** farklı boy, yaş ve türde ağaçlar, devrilmiş ağaç, kırık dal, yosun, çalılık, açıklık; nadir bataklık: çamur, sazlık, su birikintisi, kendi bitkileri.
 - **43 — Mevsim:** çatı eğimine göre kar yığını, saçakta buz sarkıtı, sıcaklıkla erime.
 - **44 — Otoyollar:** şehirler arası otoban ve bağlantı yolu, gerçek mesafe hissi, benzin istasyonu, dinlenme tesisi, tabela, gişe, terk edilmiş araç.
 - **45 — Demiryolu:** şehirleri bağlayan hat; raydan çıkmış ya da rayda kalmış paslı, yosunlu trenler; tren istasyonları.
