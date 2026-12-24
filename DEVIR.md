@@ -26,6 +26,17 @@
 - **Build 17'nin içinde ayrıca:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
 
+### V3 belgesi — inceleme (24 Aralık 2026), oyuna hiçbir şey eklenmedi
+
+Oyuncunun "Yeni Geliştirme Talepleri ve Kalite Hedefleri V3" belgesi: önce inceleme, önizleme ve rapor; **uygulamaya onun onayıyla geçilir**, her geliştirmenin önizlemesi gösterilir.
+
+- **Oyuncunun kararı:** koşu eski hareket olacak (yeni koşu "tavşan gibi zıplıyor"), yürümeden koşuya geçiş de eski olacak. Eski hareket `git show c07ab26^:life/motion.gd`.
+- **Yokuşta titreme:** gövde ve kamera değil, ayaklar. `settle()` tek en alçak noktayı düz zemine koyar; basan ayak yokuşta 1,6-4,6 piksel sapar (düzde 0,3). Çözüm denemesi: ayakları gerçek zemine oturtan bacak hesabı (`deney/v3/yeni.gd`, `feet` ve `leg`).
+- **Asfalt neden şehirde kalıyor:** `make_straight` yalnız GRAVEL ya da DIRT verir; `add_edge` yerleşimin ilk 120-300 metresini PAVING yapıp keskin keser. Ölçüm (üç tohum): toprak %80, çakıl %18-19, asfalt %1-2.
+- **Hareket kaynağı:** Quaternius Universal Animation Library 1 ve 2 Standard, CC0 1.0 (IAFahim/humanoid-clips deposundan, lisansı okundu). `klipler.dat` pişmiş hâli. Geri yürüme, dönüş ve hayvan yok.
+- **Denemeler** `deney/v3/` içinde (`.gdignore` var, oyuna ve derlemeye girmez). Kurmak için: deponun bir kopyasına `oyun.patch` uygula, `*.gd` dosyalarını köke, `ink*.gdshader` dosyalarını `life/` içine koy, eski hareketi `life/motion_old.gd` diye çıkar; yollar geçici klasörü gösterir, düzelt.
+- Zombi, Runner, gece gözü, geyik, insan ve yol geçişi denemelerinin görüntüleri ve on beş başlıklı rapor oyuncuya gönderildi.
+
 ### Yeni oturum için iş sırası
 
 1. **Build 22 telefonda denendi, oyuncu sorun görmedi.** Kare süreleri sayıyla gelmedi, fırsat olursa ormandan bir duraklatma ekranı iste. Binaların düzeldiği Build 21'de doğrulandı. Hava seslerinin düzeyini, sonra araçların tümsekte fırlamadığını ve ormanda kare sürelerini sor. Oyuncudan ilk dakikanın "en uzun" değerini (Build 16'da 231 ms) ve sık ormanda, gece zombili şehir merkezinde ve fırtınada kare sürelerini iste. Ayak seslerini, bina diplerini ve yeni HUD'u da sor.

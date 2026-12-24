@@ -1,0 +1,3 @@
+# bash tek.sh SCRIPT OUT.png VAR=...
+S=/tmp/claude-0/s/988608902158/scratchpad; cd $S/v3/oyun; q=$1; o=$2; shift 2
+env "$@" OUT=$S/v3/$o XDG_DATA_HOME=$(mktemp -d $S/xr.XXXX) timeout 110 xvfb-run -a -s "-screen 0 2000x1000x24" $S/Godot_v4.8-stable_linux.x86_64 --rendering-driver opengl3 --audio-driver Dummy --path . --resolution 1500x700 --script res://$q 2>&1 | grep -E "ERROR|gd:|gdshader|^OUT" | head -9
