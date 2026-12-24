@@ -117,7 +117,7 @@ world  PASS villages by the line have a halt
 world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 21, "seat": 22, "rolling": 7 })
 world  PASS every car of a train can be searched (7)
 world  PASS and is solid
-world  PASS no piece of railway takes long to build (324 ms)
+world  PASS no piece of railway takes long to build (438 ms)
 world  PASS there is something to find in: engine
 world  PASS there is something to find in: coach
 world  PASS there is something to find in: wagon
@@ -286,7 +286,7 @@ game   PASS broken glass stays broken
 game   PASS glancing contact uses metal friction
 game   PASS reset cancels audio tails
 game   PASS landscape menu
-game   PASS menu: survival, creative, free and snow
+game   PASS menu: a new game, the free modes, settings and names
 game   PASS free drive
 game   PASS start on a gravel road with the ground around it
 game   PASS chunks load around the car and unload behind
@@ -387,7 +387,7 @@ game   PASS the oldest lumps give way
 game   PASS no lump stays in the air
 game   PASS no script and nothing in the engine complained: 0 []
 sky    PASS landscape menu
-sky    PASS menu: survival, creative, free and snow
+sky    PASS menu: a new game, the free modes, settings and names
 sky    PASS free drive
 sky    PASS start on a gravel road with the ground around it
 sky    PASS snow braking
@@ -445,7 +445,7 @@ sky    PASS then it is dark again
 sky    PASS indoors it is softer and duller, and never the same clap twice running
 sky    PASS rain rendering and wet road follow local weather
 sky    PASS rain on foot
-sky    PASS menu clears the veil, drops and thunder
+sky    PASS the menu has a shower of its own, and none of the thunder
 sky    PASS gusts and a warning come before a severe storm, nothing pushes yet
 sky    PASS a severe storm blows hard and shuts the view
 sky    PASS a storm pushes a moving car; a parked one stays
@@ -475,7 +475,7 @@ sky    PASS restore pixel style
 sky    PASS camera blends the last two physics steps after a slow frame
 sky    PASS pixel view renders 3D at filter resolution
 sky    PASS clean return home
-sky    PASS home screen on a beach
+sky    PASS the menu stands by a road below the mast
 sky    PASS every bed of the ambience is a long loop
 sky    PASS and every call plays once
 sky    PASS opposite landscape
@@ -546,7 +546,7 @@ life   PASS a year of standing: battery, air and fuel suffer
 life   PASS a hard blow bursts a tyre
 life   PASS no engine no drive, a missing wheel drags
 life   PASS checks do not touch the player's survivor
-life   PASS menu: survive, creative, free, snow
+life   PASS menu: nobody to go on with yet
 life   PASS who he is comes first
 life   PASS a life begins on foot without a car
 life   PASS in the woods on a summer morning
@@ -707,8 +707,8 @@ life   PASS and keeps its yard free of new trees
 life   PASS once picked up it is no longer told
 life   PASS falling again with nothing does not make him forget them
 life   PASS with a bed of his own he wakes there
-life   PASS starting over asks first
-life   PASS and lets one choose anew
+life   PASS a new game begins in a world of its own, the old one is kept
+life   PASS unless he chooses the one he knows
 life   PASS and then does it, with someone who knows nothing yet
 life   PASS who wakes in winter is dressed for it
 life   PASS no script and nothing in the engine complained: 0 []
@@ -1037,7 +1037,7 @@ farm   PASS no line is wider than the panel
 farm   PASS a severe storm is announced the day before
 farm   PASS 12 of 12 forecasts right
 farm   PASS in the evening a voice names a village
-farm   PASS the way there is told: Derya'nın köyü Çamyaka: sağ üste, 710 m
+farm   PASS the way there is told: Sesin geldiği yer Foxridge: sağ üste, 710 m
 farm   PASS spot is on dry ground
 farm   PASS relay is on dry ground
 farm   PASS shore is on dry ground
@@ -1049,7 +1049,7 @@ farm   PASS the note leads to the mast
 farm   PASS no tree grows through the hut
 farm   PASS a mast and a hut stand there
 farm   PASS and somebody who came before
-farm   PASS what is missing is told: Verici için gereken: 2 kablo, 5 L benzin, anahtar takımı
+farm   PASS what is missing is told: Röle için gereken: 2 kablo, 5 L benzin, anahtar takımı
 farm   PASS not without it
 farm   PASS mended with all of it
 farm   PASS the island answers
@@ -1210,7 +1210,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 5171 ms
+map    PASS a sheet of coast is drawn the same twice, 4372 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1228,7 +1228,7 @@ map    PASS and back to himself
 map    PASS closed, the drive goes on
 map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 80 houses of the town are on the map
-map    PASS a new survivor knows nothing but the place he woke at: 48 squares
+map    PASS a new survivor knows nothing but the place he woke at: 46 squares
 map    PASS a special place is marked when he comes to it, and stays in the save
 map    PASS far from a tower, less at night: 260, 62, 28 m
 map    PASS the survivor's map opens on foot
@@ -1616,7 +1616,7 @@ living PASS no script and nothing in the engine complained: 0 []
 creative PASS the menu has a line for the creative mode
 creative PASS a survivor has no such panel
 creative PASS nor can it be called up
-creative PASS it begins as someone else: KARABEL BOZKIRI
+creative PASS it begins as someone else: ASHHAVEN MOORS
 creative PASS on open flat land near a village
 creative PASS kept in a file of its own, the survivor still waits: Yaz 1. gün
 creative PASS he knows everything and has tools
@@ -1662,7 +1662,7 @@ creative PASS Keçi stands before him
 creative PASS İnek stands before him
 creative PASS a herd, one to skin, and a tame one
 creative PASS ten of the dead do not notice whom nobody sees
-creative PASS until he shows himself: 1 after him
+creative PASS until he shows himself: 2 after him
 creative PASS and they cannot hurt him
 creative PASS all of them gone at a word
 creative PASS trader comes along
@@ -1688,39 +1688,39 @@ creative PASS a fire burns
 creative PASS a helicopter is on its way
 creative PASS a crate falls
 creative PASS grass burns
-creative PASS field: KARABEL BOZKIRI, 0 m, found in 0 ms
-creative PASS camp: GÖKÇAY ORMANI, 2403 m, found in 0 ms
-creative PASS village: AYISU, 790 m, found in 0 ms
-creative PASS town: YEŞİLTEPE, 2025 m, found in 0 ms
-creative PASS big: ÇAMÖREN, 4628 m, found in 395 ms
-creative PASS city: YILDIZŞEHİR, 6605 m, found in 2 ms
-creative PASS road: KARABEL ORMANI, 324 m, found in 0 ms
-creative PASS bridge: AYISU SAHİLİ, 420 m, found in 1 ms
-creative PASS river: KARABEL OVASI, 225 m, found in 0 ms
-creative PASS lake: AYISU OVASI, 405 m, found in 1 ms
-creative PASS kıyı: KARABEL SAHİLİ, 280 m, found in 4 ms
-creative PASS orman: KARABEL ORMANI, 210 m, found in 0 ms
-creative PASS dağ: KARABEL DAĞLARI, 420 m, found in 9 ms
-creative PASS yayla: GÖLYAYLA YAYLASI, 1470 m, found in 119 ms
-creative PASS bataklık: KARABEL BATAKLIĞI, 420 m, found in 15 ms
-creative PASS bozkır: KARABEL BOZKIRI, 210 m, found in 0 ms
-creative PASS ova: KARABEL OVASI, 210 m, found in 1 ms
-creative PASS airport: MEŞEYURT BOZKIRI, 25966 m, found in 31005 ms
-creative PASS port: YILDIZŞEHİR BOZKIRI, 4750 m, found in 0 ms
-creative PASS base: CEVİZYAKA BOZKIRI, 13225 m, found in 0 ms
-creative PASS bunker: GÖLYAYLA OVASI, 1593 m, found in 1 ms
-creative PASS vault: AYISU OVASI, 1015 m, found in 0 ms
-creative PASS depot: YILDIZŞEHİR OVASI, 4831 m, found in 0 ms
-creative PASS mill: KARABEL OVASI, 566 m, found in 1 ms
-creative PASS tower: KARABEL OVASI, 415 m, found in 0 ms
-creative PASS pier: GÖLYAYLA SAHİLİ, 1184 m, found in 0 ms
-creative PASS haven: ÇAMÖREN OVASI, 4584 m, found in 488 ms
-creative PASS isle: GÖKYAYLA SAHİLİ, 12303 m, found in 4628 ms
-creative PASS post: KONTROL NOKTASI, 9106 m, found in 0 ms
-creative PASS lookout: GÖZETLEME KULESİ, 11251 m, found in 2038 ms
-creative PASS stadium: YILDIZŞEHİR, 5879 m, found in 0 ms
-creative PASS zoo: YILDIZŞEHİR, 7403 m, found in 0 ms
-creative PASS fair: GÖLKENT, 19220 m, found in 0 ms
+creative PASS field: ASHHAVEN MOORS, 0 m, found in 0 ms
+creative PASS camp: COPPERVALE FOREST, 2403 m, found in 0 ms
+creative PASS village: REDLEY, 790 m, found in 0 ms
+creative PASS town: BROOKTON, 2025 m, found in 0 ms
+creative PASS big: FOXHAM, 4628 m, found in 203 ms
+creative PASS city: WINTERBURGH, 6605 m, found in 2 ms
+creative PASS road: ASHHAVEN FOREST, 324 m, found in 0 ms
+creative PASS bridge: REDLEY COAST, 420 m, found in 1 ms
+creative PASS river: ASHHAVEN PLAINS, 225 m, found in 0 ms
+creative PASS lake: REDLEY PLAINS, 405 m, found in 0 ms
+creative PASS kıyı: ASHHAVEN COAST, 280 m, found in 5 ms
+creative PASS orman: ASHHAVEN FOREST, 210 m, found in 0 ms
+creative PASS dağ: ASHHAVEN MOUNTAINS, 420 m, found in 15 ms
+creative PASS yayla: HIGHCROSS HIGHLANDS, 1470 m, found in 116 ms
+creative PASS bataklık: ASHHAVEN MARSHES, 420 m, found in 20 ms
+creative PASS bozkır: ASHHAVEN MOORS, 210 m, found in 0 ms
+creative PASS ova: ASHHAVEN PLAINS, 210 m, found in 0 ms
+creative PASS airport: WESTDALE MOORS, 25966 m, found in 25523 ms
+creative PASS port: WINTERBURGH MOORS, 4750 m, found in 0 ms
+creative PASS base: MILLRIDGE MOORS, 13225 m, found in 0 ms
+creative PASS bunker: HIGHCROSS PLAINS, 1593 m, found in 1 ms
+creative PASS vault: REDLEY PLAINS, 1015 m, found in 0 ms
+creative PASS depot: WINTERBURGH PLAINS, 4831 m, found in 0 ms
+creative PASS mill: ASHHAVEN PLAINS, 566 m, found in 0 ms
+creative PASS tower: ASHHAVEN PLAINS, 415 m, found in 0 ms
+creative PASS pier: HIGHCROSS COAST, 1184 m, found in 1 ms
+creative PASS haven: FOXHAM PLAINS, 4584 m, found in 354 ms
+creative PASS isle: COPPERCROSS COAST, 12303 m, found in 4567 ms
+creative PASS post: NEWSTEAD, 9106 m, found in 0 ms
+creative PASS lookout: HAVENBROOK, 11251 m, found in 1678 ms
+creative PASS stadium: WINTERBURGH, 5879 m, found in 0 ms
+creative PASS zoo: WINTERBURGH, 7403 m, found in 0 ms
+creative PASS fair: HIGHMINSTER, 19220 m, found in 0 ms
 creative PASS a pin on the map can be gone to
 creative PASS and he is there
 creative PASS a house is near
@@ -1953,7 +1953,7 @@ streets PASS and none stands in a wall
 streets PASS and a car always finds a way past: 5.4 m at the narrowest of 20 places 
 streets PASS and the same street has the same things every time
 streets PASS towns have their share: { 1: 0, 2: 37, 3: 65 } things in { 1: 0, 2: 3, 3: 3 } of them
-streets PASS and they cost a chunk little: 7 ms at most in the background
+streets PASS and they cost a chunk little: 10 ms at most in the background
 streets PASS a machine or a case can be searched, but nobody climbs into it
 streets PASS no script and nothing in the engine complained: 0 []
 army   PASS underground bases are few and none is at the start (7)
@@ -1969,7 +1969,7 @@ army   PASS none of it lies in homes, cars and shops
 army   PASS an army truck has the plain things only
 army   PASS a base has all of it, the best seldom (1.4% night glasses)
 army   PASS some filters are used up, some plates cracked (49 of 258, 59)
-army   PASS every sound that is asked for exists (250): []
+army   PASS every sound that is asked for exists (257): []
 army   PASS plates keep teeth from the chest, not from the arms
 army   PASS a bullet loses two thirds in them (0.32)
 army   PASS and every hit cracks them more
@@ -1991,7 +1991,7 @@ army   PASS puts them down again
 army   PASS three leave it at a pull, then what is left
 army   PASS a grenade in hand
 army   PASS thrown
-army   PASS goes off after 3.4 s, 12 m away
+army   PASS goes off after 3.4 s, 10 m away
 army   PASS near him it tears him apart (0.84), at six metres hardly
 army   PASS the army's kit cleans, wraps and eases
 army   PASS he stands in the base
@@ -2142,9 +2142,9 @@ haven  PASS the same seed, the same places
 haven  PASS the dead keep out of the ones and fill the others
 haven  PASS everybody has a bed, a seat and something to do: []
 haven  PASS nothing stands in a house: []
-haven  PASS Çitliköy: 8 live here, 7 about
+haven  PASS Palisade: 8 live here, 7 about
 haven  PASS the ways between the houses are known
-haven  PASS he is told where he is: ["Ormanda uyandın. Üstündekilerden başka hiçbir şeyin yok.", "Çitliköy: burada insanlar yaşıyor"]
+haven  PASS he is told where he is: ["Ormanda uyandın. Üstündekilerden başka hiçbir şeyin yok.", "Palisade: burada insanlar yaşıyor", "Bekleyenler. Kuralları: Sofraya oturana adı sorulmaz"]
 haven  PASS he stands behind their wall
 haven  PASS every place of the day can be walked to: []
 haven  PASS nobody walks through anything or out of the gate: []
@@ -2163,7 +2163,7 @@ haven  PASS unless they do not trust him
 haven  PASS lamps burn: 6
 haven  PASS doors are bolted at night
 haven  PASS a village has its trades: ["guard", "trade", "cook", "farm", "smith", "care", "tower"]
-haven  PASS the nurse looks at wounds: ["TAKAS", "NE VAR NE YOK", "YARALARINA BAKTIR", "DERS AL: İlk yardım", "HEDİYE VER"]
+haven  PASS the nurse looks at wounds: ["TAKAS", "NE VAR NE YOK", "GEÇMİŞLERİ", "YARALARINA BAKTIR", "DERS AL: İlk yardım", "HEDİYE VER"]
 haven  PASS cleaned, dressed and paid for
 haven  PASS nothing left to dress
 haven  PASS the smith mends the axe
@@ -2171,7 +2171,7 @@ haven  PASS the cook fills a bowl
 haven  PASS a friend eats for nothing
 haven  PASS once a day
 haven  PASS an hour of work is thanked for: ["Kuru fasulye x2"]
-haven  PASS there is a bed for him: Şu yandaki ev boş: sağa, 20 m. Haritana işaretledim, istediğin kadar kal.
+haven  PASS there is a bed for him: Şu yandaki ev boş: sağ üste, 20 m. Haritana işaretledim, istediğin kadar kal.
 haven  PASS the trader has a stall full
 haven  PASS others have heard of it
 haven  PASS seen going through their things: -0.02
@@ -2194,7 +2194,7 @@ haven  PASS post: 2 of 3 about
 haven  PASS lookout: 1 of 1 about
 haven  PASS isle: 4 of 5 about
 haven  PASS the planks to the island are dry and free
-haven  PASS a fallen place is empty: ["haven:-2,-1", <null>, ["v1/0"], 414]
+haven  PASS a fallen place is empty: ["haven:-2,-1", <null>, ["v1/0"], 418]
 haven  PASS the creative mode finds one
 haven  PASS no script and nothing in the engine complained: 0 []
 skies  PASS four kinds of storm, and none follows itself
@@ -2222,10 +2222,10 @@ skies  PASS the car gets dents, not a wreck: 4, 0.09
 skies  PASS the beginning of a heat wave is told once
 skies  PASS the radio names what is coming
 skies  PASS hail is heard on the ground and on the roof of a car
-skies  PASS it is called by its name: 23°   Şiddetli fırtına
-skies  PASS it is called by its name: 24°   Dolu fırtınası
-skies  PASS it is called by its name: 28°   Kuru fırtına
-skies  PASS it is called by its name: 23°   Sağanak
+skies  PASS it is called by its name: 22°   Şiddetli fırtına
+skies  PASS it is called by its name: 23°   Dolu fırtınası
+skies  PASS it is called by its name: 27°   Kuru fırtına
+skies  PASS it is called by its name: 22°   Sağanak
 skies  PASS each storm has its own look: [[176, 0, true], [72, 230, true], [17, 0, true], [223, 0, true]]
 skies  PASS every sky can be had in the creative mode: []
 skies  PASS and the calendar comes back
@@ -2258,12 +2258,12 @@ bodies PASS teeth make him flinch
 bodies PASS goats and cows give milk, a cow more
 bodies PASS a cow is tame, a wolf is not
 bodies PASS no script and nothing in the engine complained: 0 []
-homes  PASS 150 kinds of furniture, each drawn within its floor: []
+homes  PASS 153 kinds of furniture, each drawn within its floor: []
 homes  PASS everything on tables and walls is drawn: []
 homes  PASS no piece stands in another or in a wall: [] []
 homes  PASS no large room is empty: ["armory in hq", "wc in airport"]
 homes  PASS 146 kinds of furniture stand somewhere, at most 102 on a floor
-homes  PASS a floor is planned in 53.6 ms at worst, beside the game
+homes  PASS a floor is planned in 44.7 ms at worst, beside the game
 homes  PASS a house looks the same each time
 homes  PASS six endings, all of them happen: { "fled": 131, "looted": 84, "camp": 43, "sick": 57, "left": 198, "stood": 87 }
 homes  PASS most houses end as their town did, never all: { "orderly": 396, "silent": 396, "panic": 359, "fire": 359, "flood": 359, "siege": 337, "reclaimed": 310 }
@@ -2333,17 +2333,401 @@ free   PASS the panel says that it is looking
 free   PASS and goes there when it has found it
 free   PASS closed before that, he stays
 free   PASS no script and nothing in the engine complained: 0 []
-soak   PASS nobody drinks ahead for days: -150
-soak   PASS nothing is put down when nothing is being placed
-soak   PASS a broken piece in a save is left out
-soak   PASS what can be read has something written in it: []
-soak   PASS what is remembered of the land is exact: []
-soak   PASS life: 24 kinds of things done at random, nothing broke []
-soak   PASS no heap of nodes: [1941.0, 2061.0, 2073.0, 2086.0]
-soak   PASS creative: 33 kinds of things done at random, nothing broke []
-soak   PASS no heap of nodes: [1592.0, 1033.0, 2777.0, 2661.0]
-soak   PASS free: 35 kinds of things done at random, nothing broke []
-soak   PASS no heap of nodes: [1811.0, 2207.0, 828.0, 890.0]
-soak   PASS snow: 32 kinds of things done at random, nothing broke []
-soak   PASS no heap of nodes: [1137.0, 1141.0, 1118.0, 689.0]
-soak   PASS no script and nothing in the engine complained: 0 []
+tale   PASS the name under the icon
+tale   PASS the same app as before for the App Store and for the saves
+tale   PASS an icon of 1024 pixels
+tale   PASS without holes: the store refuses them
+tale   PASS the name, drawn
+tale   PASS every word of the story that is asked for is there: 170 []
+tale   PASS nobody and nothing of the old names is left: []
+tale   PASS other tongues have the same gaps: []
+tale   PASS pages by their number
+tale   PASS 133 names, none twice in its list, none with a Turkish letter: []
+tale   PASS as many as before: no world moves by it
+tale   PASS the signs have every letter: []
+tale   PASS 126 towns about, each by its name on the screen: []
+tale   PASS walled places on the map: []
+tale   PASS the way goes on, to the town by its new name: Sesin geldiği yer Ashhaven: sol alta, 880 m
+tale   PASS what he was told of: ["Ashhaven", "Haydut", "Blackpine"]
+tale   PASS what stands on his map: ["Blackpine", "Liman"]
+tale   PASS and the pages in his bag
+tale   PASS which still lead on
+tale   PASS no script and nothing in the engine complained: 0 []
+title  PASS four lines when nobody is waiting
+title  PASS five when somebody is: go on, new game, free modes, settings, names
+title  PASS every line is on the screen, wide enough for a finger, and none lies on another
+title  PASS settings are a page of the menu
+title  PASS sound, music and pixels are switched there
+title  PASS and back again
+title  PASS who made it, and with what
+title  PASS all the free modes and the worlds are still there
+title  PASS every line has room for its words
+title  PASS the mast stands on land
+title  PASS beside the road, and in no tree
+title  PASS the car waits on the road
+title  PASS the evening there is not the hour of the free drive: 0.35, 9.75
+title  PASS hours pass behind the menu, and none of them in his world
+title  PASS a light rain that comes and goes: 0.24 to 0.56
+title  PASS the eye drifts a little
+title  PASS a lamp burns in the hut
+title  PASS the rain is seen
+title  PASS the lamp on the mast comes and goes
+title  PASS in the game nothing is left of it
+title  PASS until he comes back
+title  PASS who he is, is chosen in plain light
+title  PASS and back
+title  PASS the menu has its music
+title  PASS which ends and leaves the rain alone for a while
+title  PASS it comes up slowly
+title  PASS is silent when he does not want it
+title  PASS and dies away when the game begins
+title  PASS checks do not sit through the opening
+title  PASS six views without a gap, 47 seconds in all
+title  PASS black before, dark after, and the music lasts
+title  PASS its words are those of the document
+title  PASS it can be seen again from the settings
+title  PASS and the land behind is not drawn for nothing
+title  PASS every view comes in its turn
+title  PASS then the menu comes out of the dark
+title  PASS a first touch passes nothing over and reaches nothing behind it
+title  PASS a second one does
+title  PASS a mast by a road in every world ["2 ms", "2306 ms", "3925 ms", "1112 ms"] []
+title  PASS no script and nothing in the engine complained: 0 []
+arrival PASS each of the houses has its stove and its wireless in one room, and room to sit before them
+arrival PASS a new game begins with the broadcast, unless he chooses the woods
+arrival PASS and that is one touch
+arrival PASS night in an empty house: foot true 22:33
+arrival PASS he sits before a stove that is about to go out
+arrival PASS a storm outside: 0.62 [0.82, 1.0, 0.62, 0.0, 0, 0.0, 0.0, 0.0, 0.0]
+arrival PASS a little wood, a long day behind him, nobody near
+arrival PASS no buttons, no lesson, no task
+arrival PASS one house, by a clearing in the woods: { "p": (6987.5, 309.0), "yaw": 0.11, "seed": 1210, &"camp": (6992.0, 284.0) }
+arrival PASS on dry land, off the road
+arrival PASS no tree grows through it
+arrival PASS he is not stuck in anything, and there are ways out: 6
+arrival PASS a touch in the dark does nothing yet
+arrival PASS the storm alone for a while
+arrival PASS seconds of silence after the first voice breaks off
+arrival PASS both voices say what the story has them say: ["…Bizi duyabilen herhangi biri varsa…", "Burada hâlâ insanlar var.", "Tahliye tamamlanmadı.", "Bize söylenenler doğru değildi.", "Kuzeye doğru ilerleyin…", "Sakın…", "Bu yayını takip etmeyin."]
+arrival PASS music rises once they are gone
+arrival PASS nothing comes back by itself while the set is on
+arrival PASS then he has everything in his hands
+arrival PASS and the first steps are shown, those of a house
+arrival PASS with the stove before the woods
+arrival PASS both are kept, with the hour and the frequency: ["Yaz 1. gün, 22:34  ·  4,625 MHz", "Yaz 1. gün, 22:34  ·  4,625 MHz"]
+arrival PASS none twice, and two not read yet
+arrival PASS KAYITLAR on the pause page
+arrival PASS opens, at the first unread
+arrival PASS a touch chooses another
+arrival PASS a long list can be pushed
+arrival PASS and back
+arrival PASS on he goes
+arrival PASS the stove takes wood: ["feed", "rest", "rummage"]
+arrival PASS a branch goes in: 0.30 0.85
+arrival PASS and warms the house: { (13975, 618): 23.56 }
+arrival PASS cold, it can be lit again
+arrival PASS kept and read again: what he heard, the house, and that it is over
+arrival PASS left in the middle, the set begins again from the first word, with all the buttons there
+arrival PASS an older save opens, without a house it never had
+arrival PASS the dead keep away from the house that night
+arrival PASS the storm goes over into the weather of the calendar, and all is as ever
+arrival PASS who comes after him has heard nothing: 2 houses
+arrival PASS a touch, and the buttons are there
+arrival PASS the set does not speak to empty walls
+arrival PASS the first steps are shown in the woods instead
+arrival PASS it waits, even when the storm is long gone
+arrival PASS until he comes back
+arrival PASS then it says what it has to say
+arrival PASS the menu is not left in his storm
+arrival PASS in the woods, as before, for who wants that
+arrival PASS no trace of it on a free drive
+arrival PASS no script and nothing in the engine complained: 0 []
+radio  PASS 31 broadcasts have their words, voices and a place on the dial of their own: []
+radio  PASS old recordings, announcements, calls for help, the army, the living, the north and silence
+radio  PASS EDEN lies to the north, under ground that is there already: { "p": (-3049.47, -5126.938), "yaw": 0.35925380643848, "high": 46.0 }
+radio  PASS always the same for the same beginning
+radio  PASS the numbers lead there: ["Glenport", 0, 3], 491 m off
+radio  PASS a set of the army hears more
+radio  PASS a storm drowns it: 0.61 0.23
+radio  PASS the airport's tower is only heard near an airport
+radio  PASS and better the nearer it is
+radio  PASS the army speaks to its own sets
+radio  PASS some come only in the evening
+radio  PASS when they do
+radio  PASS the first broadcast can still be found after midnight, for who began in the woods
+radio  PASS a mast that works again hands on more
+radio  PASS turned on, at the weather
+radio  PASS fields lie apart and within reach, the stick is free
+radio  PASS the forecast, and a number scratched into the case
+radio  PASS it uses its battery
+radio  PASS a finger turns it: 5.666
+radio  PASS close to a station it falls into place
+radio  PASS it seeks by itself
+radio  PASS and stops at the next one that can be heard: 5.450
+radio  PASS round and round
+radio  PASS noise between them
+radio  PASS and carriers on which nobody speaks
+radio  PASS off
+radio  PASS nor on with an empty battery
+radio  PASS gone with the set
+radio  PASS heard from the first word to the last: { "official": 31 }
+radio  PASS it can be kept
+radio  PASS kept, word for word
+radio  PASS who comes in late has gaps in his notes: ["…", "…", "…", "Bu kaydı başa sarıyorum. Çatıdaki panel çalıştığı sürece çalar.", "Hale Sokağı, on dört."]
+radio  PASS and fills them the next time
+radio  PASS in a storm nothing of a weak one stays
+radio  PASS nothing of what comes later is there yet
+radio  PASS what belongs to the story keeps itself
+radio  PASS one voice after the other, over some nights: ["mara", "voss", "numbers"]
+radio  PASS the numbers name a real town: ["Sayılar", "Dikkat. Dikkat.", "Marshwell.", "Güney, dört.", "Doğu, sıfır.", "Tekrar ediyorum."]
+radio  PASS a set of the army tells which way it grows
+radio  PASS and it does, the nearer he comes: 0.95 0.73
+radio  PASS living voices are rare: 47 of 200 evenings
+radio  PASS said once, walt is silent for that night
+radio  PASS said once, june is silent for that night
+radio  PASS said once, arthur is silent for that night
+radio  PASS said once, iris is silent for that night
+radio  PASS each of them says one thing, and no more
+radio  PASS of the old sets in houses some still have life in them: 190, 110
+radio  PASS one of them can be turned on
+radio  PASS and runs down
+radio  PASS nobody carries it away with him
+radio  PASS the search can be given up and is begun anew
+radio  PASS all of it is saved
+radio  PASS a save from the first days of the story still reads
+radio  PASS no script and nothing in the engine complained: 0 []
+papers PASS 99 papers can be read: []
+papers PASS and every board painted: []
+papers PASS the places they lie in exist: []
+papers PASS eight ways for a town to end: { "evacuation": 31, "disaster": 8, "scarcity": 19, "migration": 18, "spread": 18, "defence": 32, "conflict": 12, "quarantine": 2 } []
+papers PASS some were never to be fetched: 35 of 140
+papers PASS 120 of 139 towns have a board at the way in
+papers PASS beside the road, clear of signs and stops: []
+papers PASS the first of the secret papers lies in a hospital
+papers PASS all of them come, one after the other, whatever he searches: ["memo", "plan", "manifest", "supply", "convoy", "ashcroft", "voss", "gate", "map"]
+papers PASS never more than 26 places of any kind in vain
+papers PASS the last one names the place: Damgalı: GİZLİ. Yer altı tesisi K-7 kurşun kalemle işaretlenmiş. En yakın kasaba Glenport. Kenarda ölçü: 'Kuzey 0 km, Doğu 3 km.' 
+papers PASS while he carries it unread there is no second
+papers PASS thrown away, it turns up again
+papers PASS the houses of a town tell its story in three papers: ["town.defence.0.1", "town.left.0", "town.defence.2.0"]
+papers PASS by its name: Longridge için tahliye aracı istedik. Dördüncü kez geri geldi. Üstünde hep aynı damga: 'Kapsam dışı.'
+papers PASS none where people live, none in a fridge
+papers PASS an airport has its own
+papers PASS one from each building
+papers PASS called by its title: Uçuş panosu dökümü
+papers PASS in a car on the road, among the other things
+papers PASS the board can be read from close by
+papers PASS it says: Ok meydanı gösteriyor. Altında onlarca el yazısı: 'Geldiler mi?' 'Hayır.' 'Hâlâ hayır.' 
+papers PASS the page of records has a shelf for papers: 12
+papers PASS and one for broadcasts
+papers PASS a finger turns from one to the other
+papers PASS next to each other, on the screen
+papers PASS all he read is saved
+papers PASS somebody new knows nothing of it
+papers PASS no script and nothing in the engine complained: 0 []
+people PASS eight sorts of people hold places: { "field": 2, "ward": 4, "wait": 7, "order": 10, "lone": 6, "shut": 3, "army": 7, "ship": 6 }
+people PASS each with a rule of its own
+people PASS and something they lack
+people PASS what they tell fits: []
+people PASS behind a closed door they do not trust him
+people PASS by day too it stays shut
+people PASS with empty hands one knocks in vain
+people PASS something can be left on the step: [["EŞİĞE BIRAK", "Karşılığı: 1 kuru fasulye konservesi"]]
+people PASS then it opens, and will again
+people PASS a raised weapon is warned of
+people PASS and then held against him: -0.06 -0.20
+people PASS once
+people PASS army have what is theirs: [["mil_rounds", 8], ["ration", 2]]
+people PASS ward have what is theirs: [["bandage", 3], ["antibiotic", 1]]
+people PASS field have what is theirs: [["potato", 5], ["seeds", 1]]
+people PASS at their table nobody is asked who he is
+people PASS once a day
+people PASS who does not work does not eat, whatever he offers
+people PASS an hour in the field and there is a bowl
+people PASS with an open wound one is sent to the nurse
+people PASS who asks for nothing
+people PASS then they trade
+people PASS an hour of the day is theirs alone: { "wait": [7, 8], "army": [3, 5], "field": [6, 8], "shut": [4, 12], "ward": [8, 8] } []
+people PASS an island of those from a ship
+people PASS a light late at night is held against him
+people PASS they can be asked where they come from: ["past", "GEÇMİŞLERİ", "Anlatacakları var (1 / 4)", true]
+people PASS and tell it: Hastanenin doğu kanadından çıkabilenleriz. Hastalarımızı da çıkardık. Hepsini değil.
+people PASS not all of it to a stranger
+people PASS in the end they hand him a paper they kept: ["doc.plan"]
+people PASS that was all
+people PASS until he has heard two voices
+people PASS and they say what they make of them
+people PASS it stands among his papers: ["Doğu Kanadı", "Revir", "Boş liste", "Saklanan dosya", "İki ses"]
+people PASS 7 things to do fit on the page
+people PASS one alone on a height
+people PASS he knows a place on the dial: Geceleri radyo dinlerim. Konuşmak için değil, konuşulduğunu bilmek için. Kadranı bir ara 5,000 MHz'e çevir.
+people PASS what was said and given is saved
+people PASS no script and nothing in the engine complained: 0 []
+eden   PASS everybody has a greeting, a trade and something to tell: []
+eden   PASS the three who know tell it in four parts that can be kept
+eden   PASS a text for every sheet
+eden   PASS no name has a Turkish letter
+eden   PASS another building under the first, without a way out into the land
+eden   PASS storey 0 is the same every time
+eden   PASS storey 1 is the same every time
+eden   PASS storey 2 is the same every time
+eden   PASS all that four hundred people need: 22 kinds of room
+eden   PASS six generators, as they say
+eden   PASS nothing of it gets into other houses
+eden   PASS the base EDEN lies under is there and has its building
+eden   PASS a steel door with a lamp over it
+eden   PASS in a wall that is seen from the front
+eden   PASS there is room to stand before it
+eden   PASS he can knock: ["KAPIYA VUR", "ARA"]
+eden   PASS nobody opens to someone who knows nothing
+eden   PASS however often on one day
+eden   PASS on the third day it opens all the same: nobody is shut out for good
+eden   PASS it opens to who has mara
+eden   PASS it opens to who has docs
+eden   PASS who heard the code can enter it
+eden   PASS it opens to who has voss2
+eden   PASS then the way down is open, and what is below gets made on the side
+eden   PASS the lift goes down to the uppermost storey
+eden   PASS nothing of the land is drawn, and he is
+eden   PASS eighteen degrees, no weather, no radio from outside
+eden   PASS and the same lift goes up
+eden   PASS every room can be walked to: []
+eden   PASS every sheet can be reached and read: []
+eden   PASS the stairs lead on below: storey 1
+eden   PASS nobody stands in a wall or a cupboard: []
+eden   PASS all eleven are at work by day
+eden   PASS some eat at noon, by night most sleep, and somebody keeps the radio
+eden   PASS they walk around what stands there: 5.1 m, now 0.5, 0
+eden   PASS who is on another storey is not here
+eden   PASS one can talk to Mara
+eden   PASS she has waited for that: Demek sesinin bir yüzü varmış. Otur. Bana dışarıyı anlat, sonra ben sana burayı anlatırım.
+eden   PASS she tells all of it, a part at a time, and it can be read again
+eden   PASS among his papers
+eden   PASS and knows him the next time
+eden   PASS what the water works lack is said: Gereken: 1 ayak pompası, 2 maske filtresi
+eden   PASS with the parts it can be mended
+eden   PASS they thank him with what they have
+eden   PASS a sheet is read and kept
+eden   PASS once
+eden   PASS what he puts down waits before the door
+eden   PASS and he builds nothing there
+eden   PASS nor goes through their cupboards
+eden   PASS leaving for the menu leaves EDEN too
+eden   PASS a game saved down there goes on down there
+eden   PASS with all that was said and done
+eden   PASS up again he stands in the base
+eden   PASS before the door, and they stayed below
+eden   PASS with the land around him
+eden   PASS who dies there lies above
+eden   PASS nobody is there before his voice was heard
+eden   PASS then somebody has a fire near the base
+eden   PASS a man of that name sits by it, outside the wire
+eden   PASS and stays
+eden   PASS he tells his part of it, what he took with him too
+eden   PASS the fire is only kept while somebody is near, the place for good
+eden   PASS mara2 is spoken, line for line
+eden   PASS voss2 is spoken, line for line
+eden   PASS they come after the first ones, to who has read a little
+eden   PASS and one of them says the code
+eden   PASS in the free modes there is no door
+eden   PASS no script and nothing in the engine complained: 0 []
+ends   PASS every ending has its film, its page and its echo: []
+ends   PASS everybody has something to say after dawn
+ends   PASS everybody has something to say after truth
+ends   PASS open is spoken, line for line
+ends   PASS short is spoken, line for line
+ends   PASS net is spoken, line for line
+ends   PASS files is spoken, line for line
+ends   PASS answer is spoken, line for line
+ends   PASS farewell is spoken, line for line
+ends   PASS nobody turns his back on what he does not know
+ends   PASS the doors are not opened before both have been heard: ["fate", "KAPILARI AÇTIR", "Önce Mara ve Ashcroft\'u sonuna dek dinle", false]
+ends   PASS and cannot be
+ends   PASS then they can
+ends   PASS she asks him once more, and says what it costs
+ends   PASS whoever thinks it over is asked again
+ends   PASS the second time it is an answer
+ends   PASS the doors are open, and the film runs
+ends   PASS a page of it among his papers
+ends   PASS what is done is done: no other end after it
+ends   PASS the world waits meanwhile
+ends   PASS view 1 is there
+ends   PASS view 2 is there
+ends   PASS view 3 is there
+ends   PASS one touch does not end it
+ends   PASS two do
+ends   PASS and life goes on where it was
+ends   PASS dawn ends by itself
+ends   PASS truth ends by itself
+ends   PASS road ends by itself
+ends   PASS Mara says her name on the air
+ends   PASS another life knows nothing of it
+ends   PASS the end is saved
+ends   PASS by day some of them sit in the sun: ["Agnes", "Edith", "Wren", "Elias Voss"]
+ends   PASS nothing can happen to a child
+ends   PASS they stay by the fire
+ends   PASS in the evening they go in
+ends   PASS the papers have to be read first: ["fate", "HEPSİNİ YAYIMLA", "6 gizli belge daha okumalısın", false]
+ends   PASS six of them are enough, she has the others
+ends   PASS all of it is read out
+ends   PASS she does not lead them any more
+ends   PASS who never was inside has nothing to leave
+ends   PASS at the door he can turn his back on it
+ends   PASS asked first
+ends   PASS then he goes, and nothing happens yet
+ends   PASS whoever comes back has not left
+ends   PASS 2.3 km are not enough
+ends   PASS behind the mountains it is over
+ends   PASS the door is still there for who comes back some day
+ends   PASS word needs its time
+ends   PASS they do not take it alike, and change once: { ["dawn", "wait"]: 0.15, ["dawn", "army"]: 0.05, ["dawn", "shut"]: -0.05, ["dawn", "ward"]: 0.12, ["dawn", "field"]: 0.02, ["dawn", "ship"]: 0.1, ["dawn", "order"]: -0.04, ["dawn", "lone"]: 0.1, ["truth", "wait"]: 0.12, ["truth", "army"]: -0.2, ["truth", "shut"]: -0.12, ["truth", "ward"]: 0.08, ["truth", "field"]: 0.06, ["truth", "ship"]: 0.04, ["truth", "order"]: -0.12, ["truth", "lone"]: 0.08 }
+ends   PASS goods flow at first, then there are too many mouths; mended water makes it lighter
+ends   PASS soldiers ask more of who has shamed them
+ends   PASS those who waited at the gate every morning wait no longer: 7, 0
+ends   PASS coming in he feels it
+ends   PASS they talk of nothing else
+ends   PASS in their own way
+ends   PASS once
+ends   PASS none of it is on the air before
+ends   PASS EDEN says its name, and others answer
+ends   PASS after some days the bread runs short
+ends   PASS the papers are read day and night
+ends   PASS a last word for who has gone
+ends   PASS then nothing
+ends   PASS a few more people on the roads, and nobody has moved: 91 and 26
+ends   PASS but not on what he has built
+ends   PASS a life from before there were endings has none
+ends   PASS nor one nobody knows
+ends   PASS in the free modes nothing has to end
+ends   PASS no script and nothing in the engine complained: 0 []
+journey PASS world 1453: EDEN lies 6.4 km away
+journey PASS world 1453: the voices reach the place he woke up at, with the small radio: { "first": 1, "mara": 2, "voss": 3, "numbers": 4 }
+journey PASS world 1453: all nine secret papers can be found, 8 searches, 18 km: [["memo", "city:townhall", 2.1], ["plan", "city:townhall", 3.2], ["manifest", "city:hotel", 7.9], ["supply", "rail:gar", 9.3], ["convoy", "bunker", 14.2], ["ashcroft", "vault", 16.1], ["map", "city:library", 17.0], ["map", "vault", 18.0]]
+journey PASS world 1453: then they say where the door is and how it opens
+journey PASS world 1453: the base stands there
+journey PASS world 1453: the code opens it
+journey PASS world 1453: mara is in
+journey PASS world 1453: ashcroft is in
+journey PASS world 1453: it ends, dawn
+journey PASS world 1453: and he lives on, with 29 papers
+journey PASS world 4711: EDEN lies 13.8 km away
+journey PASS world 4711: the voices reach the place he woke up at, with the small radio: { "first": 1, "mara": 2, "voss": 3, "numbers": 4 }
+journey PASS world 4711: all nine secret papers can be found, 6 searches, 14 km: [["memo", "city:townhall", 0.9], ["manifest", "city:hotel", 4.9], ["supply", "rail:gar", 5.8], ["convoy", "base", 9.4], ["voss", "bunker", 12.2], ["map", "city:townhall", 13.8]]
+journey PASS world 4711: then they say where the door is and how it opens
+journey PASS world 4711: the base stands there
+journey PASS world 4711: the code opens it
+journey PASS world 4711: mara is in
+journey PASS world 4711: ashcroft is in
+journey PASS world 4711: it ends, truth
+journey PASS world 4711: and he lives on, with 24 papers
+journey PASS world 20261224: EDEN lies 35.7 km away
+journey PASS world 20261224: the voices reach the place he woke up at, with the small radio: { "first": 1, "mara": 2, "voss": 3, "numbers": 4 }
+journey PASS world 20261224: all nine secret papers can be found, 8 searches, 21 km: [["memo", "city:townhall", 3.2], ["manifest", "city:hotel", 6.8], ["supply", "rail:gar", 8.2], ["convoy", "city:police", 10.5], ["ashcroft", "city:townhall", 11.8], ["voss", "city:police", 13.1], ["gate", "bunker", 18.6], ["gate", "bunker", 20.6]]
+journey PASS world 20261224: then they say where the door is and how it opens
+journey PASS world 20261224: the base stands there
+journey PASS world 20261224: the code opens it
+journey PASS world 20261224: mara is in
+journey PASS world 20261224: ashcroft is in
+journey PASS world 20261224: it ends, road
+journey PASS world 20261224: and he lives on, with 28 papers
+journey PASS no script and nothing in the engine complained: 0 []
