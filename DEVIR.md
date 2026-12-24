@@ -90,6 +90,9 @@ Oyuncunun Build 20 videosuyla gelen "Ek Geliştirme Talepleri ve Tespit Edilen H
 ### Build 24 yorumu (24 Aralık 2026)
 
 - Oyuncu: "On numara olmuş şok içindeyim". Tek hata: açılış filminin şehir sahnesinde apartman ışıkları "kare kare duruyor". Işıklar düz dikdörtgenlerdi, cephenin eğimine uymuyordu. Yeni `art/film_city_lit.png`: her ışık kendi camının içinde ve cephe eğiminde, çevresinde hafif parıltı. Sahne resmi ve gölgelendirici aynı. Build 24'te yok.
+- **"Şu iki hata da var" 1, gece farları kesen bitmeyen siyah bantlar:** arabanın ittiği ağır eşya (bariyer, çöp konteyneri, saman balyası) yeni yerinde yüksekliğini kaybediyordu. Yüksekliği bilinmeyen engel ev sayılır, gölgesi hiç bitmez. `world/breakage.gd` `fall()` yüksekliği taşıyor; odun yığını da (`Props.pile`) yüksekliğini söylüyor. Aynı yerde birebir üretildi (tohum 1453, Ashhaven, -651/709,5, saat 1.36, dört bariyere vurulmuş), düzeltmeden sonra gölge kısa. Test: `tests/breakage.gd`.
+- **2, zifiri karanlıkta bina kenarlarında yanıp sönen parlak noktalar:** bu makinede hiç üretilemedi; yalnız iPhone kaydında var. **Sebep kanıtlanmadı, düzeltme en olası iki sebebe karşı:** (a) tam kenardan görünen duvarlar artık çizilmiyor (`abs(NORMAL.z)<.004`, dört gölgelendirici); (b) her şeyin arkasındaki kum rengi günün ışığını alıyor, gece neredeyse siyah (`game.gd` `SAND`, `backdrop`; yer altında `Depths.VOID`). Bir aralıktan görünse de gece parlamaz.
+- `ci/night/dark.gd` ve `.github/workflows/apple-night.yml`: aynı sokağı Apple grafiğinde çizip parlayan noktaları sayar (`DARK as_it_is dots N`). `9f10edb` düzeltmeden önceki, `9f744be` sonraki kod.
 
 ### Hikâye 9 — Baştan sona denetim ve performans
 
