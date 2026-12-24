@@ -1,6 +1,6 @@
 extends SceneTree
 # Bir ekran görüntüsü alır; sürücünün yerine race/brain.gd geçer.
-#   xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1792x828 --script tests/shot.gd -- <pist> <race|drift|free|menu|tracks|garage|settings> <saniye> <dosya.png> [grid|pause|end|nopixel|wild|bare|at<metre>]
+#   xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1792x828 --script tests/shot.gd -- <pist> <race|drift|free|menu|tracks|sky|garage|settings> <saniye> <dosya.png> [sky=storm hour=4 season=1 grid|pause|end|nopixel|wild|bare|bolt|at<metre>]
 var g
 func _init():
 	go()
@@ -13,6 +13,12 @@ func go():
 	g.store.d.mode=a[1] if a[1] in ["race","drift","free"] else "race"
 	g.store.d.pixel=not "nopixel" in a
 	g.store.d.money=5200
+	# Hava: sky=storm hour=4 season=1 ya da how=random.
+	for x in a:
+		if not "=" in x:continue
+		var of=x.split("=")
+		if of[0]!="how" and of[0]!="seed":g.store.d.sky.how="manual"
+		if of[0]!="seed":g.store.d.sky[of[0]]=of[1] if of[0] in ["sky","how"] else int(of[1])
 	root.add_child(g)
 	while g.me==null:await process_frame
 	var t=Time.get_ticks_msec()
@@ -27,7 +33,8 @@ func go():
 	elif a[1]=="garage":g.to_garage()
 	elif a[1]=="settings":g.act("settings")
 	elif a[1]=="tracks":g.turn_to("tracks")
-	print("ready")
+	elif a[1]=="sky":g.turn_to("sky")
+	print("hava ",g.sky.recipe)
 	var brain=load("res://race/brain.gd").new()
 	brain.setup(4,.6,0.)
 	brain.wild="wild" in a
@@ -61,6 +68,9 @@ func go():
 		g.me.done=true
 		g.me.laps=[61.2,58.44]
 		g.finish()
+	if "bolt" in a:
+		g.sky.weather.sky.call_down()
+		g.day.thunder()
 	if "bare" in a:g.hud.hide()
 	print("sim ",Time.get_ticks_msec()-t," ms")
 	g.eye_from=g.eye_to

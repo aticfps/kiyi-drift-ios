@@ -10,6 +10,8 @@ const POWDER=1.
 const SMOKE=.62
 # Breath in the cold, exhaust, rubber that burns on asphalt.
 const VAPOUR=.7
+# Yerdeki su, 0..1: ıslak yolda lastik dumanı çıkmaz, su kalkar.
+var damp:=0.
 var owed:=0.
 var sent_sun:=Vector3.INF
 var ice=MultiMesh.new()
@@ -162,15 +164,18 @@ func tick(dt:float,car,sim,gas:float,state:Dictionary,much:=1.):
 		if sim.frost>.04:emit_snow(pt,out,back,sim,i%2==0)
 		if i%2==0 or sim.frost>.6:continue
 		# Lastik dumanı: yan gidildikçe koyulaşır, patinajda da çıkar.
-		var burn=clampf(sim.slip*1.1+sim.spin*.8-.35+.5*sim.slide,0.,1.4)*paving
+		var burn=clampf(sim.slip*1.1+sim.spin*.8-.35+.5*sim.slide,0.,1.4)*paving*(1.-smoothstep(.1,.5,damp))
 		if burn>.08:puff(Flyover.xyz(pt+back*.2,.12),Vector3(back.x+out.x*.4,0.,back.y+out.y*.4)*1.5+Vector3(sim.v.x,0.,sim.v.y)*.12,rng.randf_range(1.,1.8),rng.randf_range(.34,.6)*(.6+burn),.52*minf(burn,1.)*(.6+.4*much))
+		if damp>.25 and speed>7. and sim.frost<.3:
+			var mist=smoothstep(7.,20.,speed)*damp*(.55+.6*sim.slip)*(.45+.55*minf(paving,1.))
+			puff(Flyover.xyz(pt+back*.5,.25),Vector3(sim.v.x,0.,sim.v.y)*.34+Vector3(back.x+out.x*.7,.5,back.y+out.y*.7)*(1.+1.6*mist),rng.randf_range(.45,.8),rng.randf_range(.3,.5)*(.7+mist),.34*mist*much,VAPOUR)
 		if paving>.97:continue
 		var fly:Vector2=back*rng.randf_range(1.8,4.5)+out*rng.randf_range(.17,1.53)-out*sim.v.dot(out)*.63
 		var start=Flyover.xyz(pt+back*.24,.22)
 		var life=rng.randf_range(1.15,1.85)*(.83+k*.74)
 		var size=rng.randf_range(.76,1.36)*k
 		var a=smoothstep(.6,7.,speed)*(.4+.5*k)*(.45+.55*sim.slip)*much
-		born([start,Vector3(fly.x,0,fly.y),elapsed,life,size,a*(1.-smoothstep(.05,.6,sim.frost))*(1.-paving*.985),rng.randf(),0.])
+		born([start,Vector3(fly.x,0,fly.y),elapsed,life,size,a*(1.-smoothstep(.05,.6,sim.frost))*(1.-paving*.985)*(1.-.92*smoothstep(.05,.4,damp)),rng.randf(),0.])
 
 func draw_puffs():
 	draw_ice()

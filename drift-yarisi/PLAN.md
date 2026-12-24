@@ -30,7 +30,7 @@ seferinde oyuncunun ayrı onayı gerekir; oyuncu "gönder" demeden derleme gönd
 
 | # | İş | Bitti sayılması için |
 |---|---|---|
-| 1 | Hava sistemi | aşağıdaki hava ölçütleri, telefonda onay |
+| 1 | Hava sistemi (**yapıldı**, telefonda onay bekliyor) | aşağıdaki hava ölçütleri, telefonda onay |
 | 2 | Araç altyapısı ve ilk 10 yeni araba | oyuncunun kalite onayı |
 | 3 | Pist altyapısı ve ilk 8 yeni pist | oyuncunun kalite onayı |
 | 4 | Garaj, pist seçimi, açılma ve fiyat düzeni | 100 içerikle rahat gezinme |
@@ -87,5 +87,5 @@ karlı dağ 8 · otoyol ve viyadük 7.
 - 60 FPS ancak telefonda doğrulanır. 1. aşamada duraklatma ekranına kare süresi göstergesi eklenir.
 
 ## Oyuncunun kararları
-1. Arabalar uydurma adlı ve özgün tasarımlı (önerilen).
+1. **Verildi:** arabalar gerçekte olan arabaların tasarımlarından esinlenir, gerçek marka konmaz; marka ve model adlarını biz belirleriz.
 2. Çok oyunculu önce aynı Wi-Fi'da (önerilen) ya da baştan internet üzerinden.

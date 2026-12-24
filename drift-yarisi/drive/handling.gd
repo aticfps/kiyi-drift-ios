@@ -35,6 +35,8 @@ var struck:=Vector3.ZERO
 var snow:=PackedFloat32Array()
 # What rain, ice and hail leave of the grip of a dry road (world/exposure.gd).
 var slick:=1.
+# Rüzgârın haritadaki hızı, m/s; arabaya etkisi boyuna ve ağırlığına bağlıdır.
+var gale:=Vector2.ZERO
 var pack=preload("res://drive/snowpack.gd").new()
 var powder:=0.
 var frost:=0.
@@ -424,12 +426,14 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 	misfire=engine>.5 and gas>.3 and sin(elapsed*17.3+sin(elapsed*2.9)*3.)*sin(elapsed*5.1)>.72-engine*.5
 	if misfire:drive*=1.-.4*engine
 	drive*=ground.z*c
-	if stopping:drive=gas*15.*packed_grip*lerpf(1.,ground.x,.8)*c
+	# Islakta ve buzda fren de o kadar tutar.
+	var bite=lerpf(slick,1.,frost)
+	if stopping:drive=gas*15.*bite*packed_grip*lerpf(1.,ground.x,.8)*c
 	if u< -6.4 and gas<0:drive=0.
 	if brake:drive*=.22
 	var drag=(.48+speed*.064+powder*soft*(.44+.079*speed)+ground.y*soft*(1.+speed*.05))*c+AIR*(1.-.35*boost)*speed*speed
 	if coasting:drag+=2.45*packed_grip*c
-	if brake:drag+=5.2*packed_grip*ground.x*c
+	if brake:drag+=5.2*bite*packed_grip*ground.x*c
 	# In gear the dead engine holds it back a little.
 	if power<=0. and speed>1.5:drag+=.5*c
 	var slope=springs.fall
@@ -439,6 +443,13 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 	var aslant=pulled.dot(r)
 	pulled-=r*signf(aslant)*minf(absf(aslant),.55*(front_cap+rear_cap)*.5)*(1.-smoothstep(.6,2.5,absf(side)))
 	v+=(f*drive+r*friction+pulled)*dt
+	# Yan rüzgâr gövdeye hızın karesiyle basar; burnu kendinden uzağa iter.
+	if gale!=Vector2.ZERO and speed>.6:
+		var past=gale-v
+		var press=.6*past.length()/kg
+		var sideways=press*past.dot(r)*flank
+		v+=(r*sideways+f*press*(past.dot(f)+u)*front_area)*dt
+		turn+=sideways*.11*fast*dt
 	v=v.move_toward(Vector2.ZERO,drag*dt)
 	if speed<.14 and abs(gas)<.01 and c>.9:v=Vector2.ZERO
 	v=v.limit_length(TOP*top*(1.+.16*boost)*(1.-.1*engine))

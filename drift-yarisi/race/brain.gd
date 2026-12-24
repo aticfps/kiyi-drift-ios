@@ -14,6 +14,8 @@ var dodge:=0.
 var yank:=0.
 # Her virajı yan geçmeye çalışır: menüdeki gösteri ve ölçümler için.
 var wild:=false
+# Hava ne kadar uzağı gösteriyor, 0..1 (race/sky.gd).
+var sight:=1.
 var rest:=0.
 var stuck:=0.
 var backing:=0.
@@ -31,6 +33,8 @@ func think(dt:float,sim):
 	var speed=sim.v.length()
 	# Yerden tutuş: karda ve toprakta viraja daha yavaş girer.
 	var hold=lerpf(1.,.62,sim.frost)*L.GROUND[t.data.kind].x/1.25 if sim.frost<.5 else .62
+	# Islak, buzlu ve dolu yolda daha da yavaş; önünü göremeyen de.
+	hold*=lerpf(sim.slick,1.,sim.frost)
 	var far=6.+speed*.52
 	var bend=0.
 	for k in 4:bend+=t.bend_at(along+far*(.3+.35*k))*.25
@@ -48,6 +52,7 @@ func think(dt:float,sim):
 		if b<.008:continue
 		var corner=sqrt((10.8+3.4*skill)*hold/b)
 		allowed=minf(allowed,sqrt(corner*corner+2.*(7.5*hold)*maxf(0.,d-3.)))
+	allowed*=lerpf(.86,1.,sight)
 	gas=1. if speed<allowed else (-.55 if speed>allowed+2.2 and sim.slide<.5 else 0.)
 	yank=maxf(0.,yank-dt)
 	rest=maxf(0.,rest-dt)

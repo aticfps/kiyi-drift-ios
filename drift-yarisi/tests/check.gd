@@ -113,8 +113,21 @@ func run():
 	await button("play_race")
 	await button("track2")
 	ok("pist değişir",await until(func():return g.track_data().id=="blackmoor" and g.built==2 and g.mode=="menu" and g.veil<=0.,20.))
+	await button("skies")
+	await button("sky_rain")
+	ok("hava elle seçilir",g.page=="sky" and g.store.d.sky.how=="manual" and g.sky.recipe.sky=="rain" and g.sky.weather.rain>.2 and await until(func():return g.lamps.dim and g.fall.busy(),2.))
+	await button("hour_4")
+	await button("season_1")
+	ok("saat ve mevsim",g.sky.climate.hour()>22. and g.sky.climate.season()==1)
+	await button("sky_snow")
+	ok("kar kışını getirir",g.sky.climate.season()==2 and await until(func():return g.me.sim.snow.size()==1 and g.me.sim.snow[0]>6.,2.))
+	await button("how_track")
+	ok("piste özel",g.sky.recipe.sky in g.track_data().home.skies)
+	await button("sky_rain")
+	await button("to_tracks")
 	await button("mode_race")
 	await button("go")
+	ok("yarış aynı havada",await until(func():return g.mode=="grid",3.) and g.sky.recipe.sky=="rain")
 	ok("başlangıç",await until(func():return g.mode=="grid",3.) and g.racers.size()==4 and g.me.kind=="pickup")
 	ok("yeşil ışık",await until(func():return g.mode=="drive",6.))
 	# İki parmak: gaz ve direksiyon.
@@ -138,7 +151,7 @@ func run():
 	g.me.laps=[50.,49.]
 	var money=g.store.d.money
 	ok("bitiş",await until(func():return g.mode=="end",3.),g.result.get("title",""))
-	ok("para gelir, rekor yazılır",g.store.d.money>money and g.store.d.laps.has("blackmoor"))
+	ok("para gelir, rekor yazılır",g.store.d.money>money and g.store.d.laps.has(g.Skies.record(g.track_data(),g.sky.recipe)))
 	var before=Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
 	for i in 3:
 		await button("again")

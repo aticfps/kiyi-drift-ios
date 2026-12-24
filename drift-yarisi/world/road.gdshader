@@ -21,12 +21,19 @@ uniform float soft=0.;
 uniform float level=.692;
 uniform float winter=0.;
 uniform float fall=0.;
+uniform float spring=0.;
+uniform float parched=0.;
+// Hava: yağan, yerdeki su ve yolun buzu, 0..1.
+uniform float rain=0.;
+uniform float wetness=0.;
+uniform float glaze=0.;
 varying vec3 pos;
 varying vec3 norm;
 void vertex(){
 	pos=VERTEX;
 	norm=NORMAL;
 }
+float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float band(float x,float a,float b){return smoothstep(a-.035,a+.035,x)*(1.-smoothstep(b-.035,b+.035,x));}
 void fragment(){
 	vec2 p=pos.xz;
@@ -39,8 +46,11 @@ void fragment(){
 	float forest=COLOR.r;
 	float shore=COLOR.g*40.;
 	float dry=COLOR.a;
-	vec3 grass=mix(mix(vec3(.31,.435,.243),vec3(.53,.42,.215),fall),vec3(.47,.42,.3),winter)+.24*(broad.r-.5)+.16*(fine.g-.5);
+	vec3 green=mix(vec3(.31,.435,.243),vec3(.345,.51,.205),spring);
+	green=mix(green,vec3(.5,.475,.27),parched*.5);
+	vec3 grass=mix(mix(green,vec3(.53,.42,.215),fall),vec3(.47,.42,.3),winter)+.24*(broad.r-.5)+.16*(fine.g-.5);
 	vec3 steppe=vec3(.57,.55,.34)+.18*(broad.r-.5)+.12*(fine.g-.5);
+	steppe=mix(steppe,vec3(.47,.52,.27),spring*.6);
 	float bald=smoothstep(.53,.68,texture(grains,p*vec2(.021,.0083)+.31).g+.16*(fine.r-.5));
 	steppe=mix(steppe,vec3(.59,.51,.37)+.1*(fine.b-.5),bald*.6);
 	grass=mix(grass,steppe,dry*(1.-fall*.5));
@@ -109,6 +119,40 @@ void fragment(){
 	// Kar: yolun ortası ezilmiş, kenarı yumuşak; tekerlekler iz açar.
 	float pack=snow_at(UV2.y);
 	float frost=snow_cover(pack,.55*(broad.g-.5)+.2*(fine.r-.5));
+	// Su: yol koyulaşır, çukurlarda ve tekerlek yollarında birikir; damlalar halka açar, farlar
+	// yansır. Oyundaki world/coast.gdshader ile aynı sayılar.
+	float hard=max(yard,1.-smoothstep(half_+.6,half_+1.6,off));
+	if(wetness>.005){
+		float damp=wetness*(1.-frost);
+		land*=1.-damp*mix(.14,.36,hard);
+		if(hard>.01 && norm.y>.97){
+			float basin=.61*texture(grains,p*vec2(.094,.14)).r+.39*broad.g;
+			basin+=.06*(1.-smoothstep(.1,.6,abs(abs(UV.x-clamp(UV2.x*40.,-2.,2.))-.95)))*(1.-yard);
+			float pool=smoothstep(.74-.14*damp,.84-.14*damp,basin)*smoothstep(.97,.998,norm.y)*hard*damp;
+			vec3 sheen=mix(vec3(.19,.25,.29),vec3(.49,.57,.64),broad.b);
+			if(rain>.1 && pool>.06){
+				vec2 cell=p*1.62;
+				float age=fract(TIME*1.93+hash(floor(cell)));
+				float ring=abs(length(fract(cell)-.5)-age*.45);
+				sheen+=vec3(.35)*(1.-smoothstep(.018,.054,ring))*(1.-age)*rain;
+			}
+			for(int i=0;i<2;i++){
+				vec2 delta=p-beam_at[i].xz;
+				float along=dot(delta,beam_to[i].xy);
+				float lateral=abs(dot(delta,vec2(-beam_to[i].y,beam_to[i].x)));
+				float streak=(1.-smoothstep(.1,.8,lateral))*smoothstep(.2,1.4,along)*(1.-smoothstep(3.,12.,along));
+				sheen+=vec3(1.,.81,.51)*streak*min(beam_at[i].w,1.)*.8*dark;
+			}
+			land=mix(land,sheen,.72*pool);
+		}
+	}
+	// Buz: solgun mavi, camsı yamalar; sürücü görüp ona göre davransın.
+	if(glaze>.01){
+		float sheet=texture(grains,p*vec2(.061,.083)+.23).b+.35*(broad.r-.5)+.2*(fine.g-.5);
+		float ice=smoothstep(.62-.34*glaze,.72-.34*glaze,sheet)*hard*(1.-frost)*min(1.,glaze*1.6);
+		vec3 rink=mix(vec3(.47,.57,.66),vec3(.74,.83,.89),smoothstep(.45,.7,fine.r+.3*(broad.b-.5)));
+		land=mix(land,rink,.62*ice);
+	}
 	vec3 col=land;
 	if(frost>.001){
 		vec3 grit=texture(grains,p*.37).rgb;

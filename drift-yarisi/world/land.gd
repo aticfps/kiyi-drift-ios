@@ -10,6 +10,8 @@ const MUD:=5
 # Tutuş, fazladan yuvarlanma direnci, çekiş; oyundaki sayılar.
 const GROUND=[Vector3(1.,0.,1.),Vector3(1.06,-.15,1.04),Vector3(.94,.08,.97),Vector3(1.25,-.3,1.1),Vector3(.86,.38,.88),Vector3(.74,.62,.72)]
 static var track=null
+# Hava bundan kurulur (race/sky.gd).
+static var SEED:=1
 static var n_wiggle:=FastNoiseLite.new()
 static var asked:={}
 
@@ -49,6 +51,13 @@ static func ground(p:Vector2,road:=PackedFloat32Array())->Vector3:
 static func ground_kind(p:Vector2)->int:
 	var road=road_at(p)
 	return int(road[1]) if lane(road)>=.5 else off_road()
+
+# Bir soğukluktaki kar, world/climate.gd'nin on üç kuşağından.
+static func banded(bands:PackedFloat32Array,chill:float)->float:
+	if bands.is_empty():return 0.
+	var x=clampf((chill-75.)/50.,0.,bands.size()-1.)
+	var i=mini(int(x),bands.size()-2)
+	return lerpf(bands[i],bands[i+1],x-i)
 
 static func snow_depth(_p:Vector2,bands:PackedFloat32Array,_road=null)->float:
 	return 0. if bands.is_empty() else bands[0]

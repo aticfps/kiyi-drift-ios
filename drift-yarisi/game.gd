@@ -8,6 +8,7 @@ const Racer=preload("res://race/racer.gd")
 const Track=preload("res://race/track.gd")
 const Tracks=preload("res://race/tracks.gd")
 const Shop=preload("res://race/shop.gd")
+const Skies=preload("res://race/sky.gd")
 const Score=preload("res://race/score.gd")
 const Cloud=preload("res://drive/cloud.gd")
 const Lamps=preload("res://drive/lamps.gd")
@@ -36,6 +37,12 @@ var layer:=CanvasLayer.new()
 var hud=Hud.new()
 var cloud=null
 var lamps=Lamps.new()
+# Hava (race/sky.gd), ışığı ve sesi (race/day.gd), yağanlar (ui/fall.gd).
+var sky=Skies.new()
+var day=preload("res://race/day.gd").new()
+var fall=preload("res://ui/fall.gd").new()
+var meter=preload("res://drive/meter.gd").new()
+var sky_steps:=0
 var engine_audio=preload("res://drive/engine_audio.gd").new()
 var fx=preload("res://drive/effects.gd").new()
 var tones=Tones.new()
@@ -79,6 +86,8 @@ func _ready():
 	light.shadow_bias=.035
 	light.shadow_normal_bias=.72
 	light.shadow_blur=.76
+	# Yönü kareler arasında değişir (race/day.gd).
+	light.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(light)
 	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
 	camera.near=20.
@@ -101,9 +110,13 @@ func _ready():
 	layer.layer=0
 	add_child(layer)
 	layer.add_child(pixel)
+	add_child(day)
+	day.setup(self)
 	var top=CanvasLayer.new()
 	top.layer=1
 	add_child(top)
+	fall.game=self
+	top.add_child(fall)
 	hud.game=self
 	top.add_child(hud)
 	add_child(engine_audio)
@@ -156,7 +169,61 @@ func load_track():
 	cloud.warm(self)
 	built=store.d.track
 	tones.place(built)
-	daytime()
+	day.fresh()
+	roll_sky()
+
+# --- Hava ---------------------------------------------------------------------------------
+# Menüde görünen hava yarışınkidir; menüye her dönüşte yenisi çıkar.
+func roll_sky():sky.begin(track_data(),Skies.plan(track_data(),store.d.sky,randi()&0x7fffffff))
+
+# Saniyede otuz kez. Çok oyunculuda herkes aynı adımları atar.
+func step_sky(dt:float):
+	sky_steps+=1
+	if sky_steps%4!=0:return
+	dt*=4.
+	sky.tick(dt,mode=="drive")
+	day.thunder()
+	cloud.damp=sky.weather.wetness*(1.-smoothstep(.2,2.,sky.lying))
+	var w=sky.weather
+	var pack=me.sim.pack
+	if sky.lying<.3:
+		if not pack.tiles.is_empty():pack.fill(.0006,dt)
+	elif w.snowfall>.02:pack.fill(w.snowfall*(.024+.05*sky.climate.severe)/clampf(sky.lying,3.,30.)*3.,dt)
+	var sight=sky.sight()
+	var falling={"fall":sky.climate.snow_rate()*sky.climate.snow_share(sky.climate.air_at(track_data().chill)),"air":sky.climate.air_at(track_data().chill),"rain":w.rain,"sun":maxf(0.,sky.climate.sun),"gale":sky.gale.length()}
+	for r in racers:
+		r.sim.snow=sky.snow
+		r.sim.gale=sky.gale
+		if r.brain!=null:r.brain.sight=sight
+		bare_car(r,dt,falling)
+		if w.hail>.1:
+			r.hail_in-=dt*w.hail
+			if r.hail_in<=0.:
+				r.hail_in=randf_range(1.2,3.4)
+				# Ceviz büyüklüğünde bir tane sacda iz bırakır.
+				r.car.panels.bash(Vector3(randf_range(-.62,.62),1.32,randf_range(-1.,1.)),randf_range(.012,.035))
+				if r==me and mode=="drive" and store.d.sound:fx.play_sound("panel",.07+.08*randf(),randf_range(1.5,2.1))
+
+# Arabanın üstündeki kar: yağarken birikir, hızlanınca savrulur, frende tavandan kayar.
+func bare_car(r,dt:float,falling:Dictionary):
+	var sim=r.sim
+	if r.coat.total()+r.coat.sides<=.001 and falling.fall<=0. and sim.powder<=0.:
+		r.was=sim.v
+		return
+	var along=Vector2.UP.rotated(sim.yaw)
+	var push=(sim.v-r.was).dot(along)/dt
+	r.was=sim.v
+	r.coat.step(dt,dt*24./sky.climate.DAY_SECONDS,falling,sim.v.length(),push if absf(push)<30. else 0.,true,sim.powder)
+	if sim.hit>2.:r.coat.jolt(sim.hit*.05)
+	r.car.panels.snow(r.coat)
+	var high=r.car.Makes.KINDS[r.car.kind].high[1]
+	if r.coat.blown>.012 and randf()<minf(.6,r.coat.blown*9.):
+		var from=sim.p-along*randf_range(-.4,1.6)+along.orthogonal()*randf_range(-.7,.7)
+		cloud.cast_off(L.xyz(from,high),Vector3(sim.v.x,0.,sim.v.y)*.45,r.coat.blown*20.,1 if randf()<.4 else 0)
+	for s in r.coat.slid:
+		var from=sim.p+along*(1.3 if s[2]>0. else (-1.6 if s[2]<0. else 0.))
+		var way=sim.v+along*s[2]*1.5
+		for i in clampi(int(s[1]*.4),1,4):cloud.cast_off(L.xyz(from+along.orthogonal()*randf_range(-.8,.8),high*.8),Vector3(way.x,0.,way.y),s[1],clampi(int(s[1]*.7),2,8))
 
 func clear_racers():
 	for r in racers:r.leave()
@@ -169,7 +236,7 @@ func add_racer(name_:String,kind:String,col:Color)->Object:
 	r.enter(self,null if racers.is_empty() else racers[0],paint_)
 	r.name=name_
 	r.dress(kind,col)
-	if track_data().snow>0.:r.sim.snow=PackedFloat32Array([track_data().snow])
+	r.sim.snow=sky.snow
 	# Karda aynı izleri paylaşırlar.
 	if not racers.is_empty():r.sim.pack=racers[0].sim.pack
 	racers.append(r)
@@ -210,6 +277,7 @@ func cast()->Array:
 func grid_spot(i:int)->Array:return [-3.4-6.5*i-1.6,2.1 if i%2==1 else -2.1]
 
 func to_menu():
+	if mode!="menu":roll_sky()
 	mode="menu"
 	clear_racers()
 	var pick=cast()
@@ -293,6 +361,10 @@ func duel(dt:float):
 
 func to_garage():
 	mode="garage"
+	# Garajda hava hep açık, saat pistin saati.
+	var fine=Skies.plan(track_data(),{"how":"track"},1)
+	fine.merge({"sky":"clear","season":track_data().home.season,"class":"dry"},true)
+	sky.begin(track_data(),fine)
 	clear_racers()
 	show=store.d.car
 	me=add_racer("SEN",show,my_paint(show))
@@ -302,8 +374,11 @@ func to_garage():
 	fresh()
 
 func to_grid():
+	if mode=="garage":roll_sky()
 	mode="grid"
 	play=store.d.mode
+	# Aynı tarif baştan: tekrar aynı havada yapılır.
+	sky.begin(track_data(),sky.recipe)
 	clear_racers()
 	me=add_racer("SEN",store.d.car,my_paint(store.d.car))
 	ride_mine(me)
@@ -315,6 +390,7 @@ func to_grid():
 		# Oyuncu en arkadan başlar.
 		var g=grid_spot(3 if i==0 else i-1) if rivals_on else grid_spot(0)
 		racers[i].start(g[0],g[1])
+		if sky.weather.snowfall>.1:racers[i].coat.lay(3.5)
 	score.clear()
 	score.bonus=me.bonus()
 	count=0.
@@ -347,7 +423,17 @@ func fade(what:Callable):
 func act(id:String):
 	tones.click()
 	if next.is_valid():return
-	if id.begins_with("track"):
+	if id.begins_with("sky_") or id.begins_with("how_") or id.begins_with("hour_") or id.begins_with("season_"):
+		var at=id.find("_")
+		var what=id.left(at)
+		var value=id.substr(at+1)
+		if what=="how":store.d.sky.how=value
+		else:
+			store.d.sky.how="manual"
+			store.d.sky[what]=value if what=="sky" else int(value)
+		store.keep()
+		roll_sky()
+	elif id.begins_with("track"):
 		var i=int(id.substr(5))
 		if i==store.d.track:return
 		fade(func():
@@ -392,6 +478,8 @@ func act(id:String):
 				else:fade(to_menu)
 			"garage":fade(to_garage)
 			"home":turn_to("home")
+			"skies":turn_to("sky")
+			"to_tracks":turn_to("tracks")
 			"settings":mode="settings"
 			"pause":pause()
 			"resume":
@@ -434,9 +522,9 @@ func _unhandled_input(e):
 				if mode=="drive":act("pause")
 				elif mode=="pause":act("resume")
 				elif mode in ["garage","settings"]:act("menu")
-				elif mode=="menu" and page=="tracks":act("home")
+				elif mode=="menu" and page!="home":act("home" if page=="tracks" else "to_tracks")
 			KEY_ENTER:
-				if mode=="menu":act("go" if page=="tracks" else "play_race")
+				if mode=="menu":act("play_race" if page=="home" else "go")
 				elif mode=="end":act("again")
 			KEY_R:
 				if mode=="drive":act("back")
@@ -461,6 +549,7 @@ func _physics_process(dt):
 	if mode=="garage":
 		me.pose(dt)
 		return
+	step_sky(dt)
 	if mode=="grid":
 		if next.is_valid() or veil>.5:
 			for r in racers:r.pose(dt)
@@ -496,6 +585,7 @@ func _physics_process(dt):
 			# Uzaktaki rakip biraz bekler, geride kalan biraz hızlanır.
 			var gap=r.travel-me.travel
 			if racing and play=="race":r.sim.engine_up=1.+clampf(-gap*.0018,-.07,.07)+(r.get_meta("level")-.62)*.16
+		r.sim.slick=sky.grip(r.sim.v.length(),r.sim.ground.x)
 		if r.move(dt,racing) and play!="free" and r.lap>=data.laps:
 			r.done=true
 			r.finish=r.clock
@@ -518,18 +608,18 @@ func felt(r,dt:float):
 		r.car.panels.crush(sim.point,sim.inward,sim.energy*.8,r.car.axles)
 		if mine and mode=="drive":shake=maxf(shake,.2*sqrt(sim.energy))
 	if mine and mode=="drive" and store.d.sound and (sim.hit>0. or sim.scraped>5.):fx.collide(sim.hit,sim.scraped,"wall")
-	if sim.scraped>7. and Engine.get_physics_frames()%5==0 and track_data().snow<=0.:
+	if sim.scraped>7. and Engine.get_physics_frames()%5==0 and sky.lying<.5 and sky.weather.wetness<.4:
 		cloud.puff(L.xyz(sim.p+(sim.point as Vector2).rotated(sim.yaw),.5),Vector3(sim.v.x,1.,sim.v.y)*.3,.5,.4,.5)
 	cloud.tick(dt,r.car,sim,r.gas,r.puffs,1. if mine else .45)
-	if mine:cloud.exhaust(dt,r.car,sim,maxf(r.gas,0.),-4. if track_data().snow>0. else 18.)
+	if mine:cloud.exhaust(dt,r.car,sim,maxf(r.gas,0.),sky.climate.air_at(track_data().chill))
 	if sim.boost>.3 and Engine.get_physics_frames()%4==0:
 		var back=Vector2.DOWN.rotated(sim.yaw)
 		cloud.puff(L.xyz(sim.p+back*(sim.body.y+.2),.4),Vector3(back.x,.2,back.y)*4.,.4,.32,.6)
 	r.trail.tick(r.car,sim)
-	if track_data().snow>0.:
+	if sky.lying>.5:
 		var pack=sim.pack
 		pack.last=r.prints
-		pack.print_wheels(r.car.marks,sim.slip,track_data().snow)
+		pack.print_wheels(r.car.marks,sim.slip,sky.lying)
 		r.prints=pack.last
 
 # Rakip önündekine çarpmamak için yana kayar.
@@ -575,9 +665,11 @@ func finish():
 	var d=track_data()
 	if score.chain>0.:score.bank()
 	var best=me.laps.min() if not me.laps.is_empty() else 0.
-	var had=float(store.d.laps.get(d.id,0.))
+	# Kuru, ıslak, buzlu ve karlı yolun rekorları ayrı durur.
+	var key=Skies.record(d,sky.recipe)
+	var had=float(store.d.laps.get(key,0.))
 	var record=best>0. and (had<=0. or best<had)
-	if record:store.d.laps[d.id]=best
+	if record:store.d.laps[key]=best
 	result={"play":play,"best":best,"record":record,"drift":me.drifted,"points":score.total,"chain":score.best,"stars":0,"rows":[]}
 	if play=="race":
 		result.pay=d.pay[me.place-1]+int(me.drifted*.4)
@@ -591,7 +683,7 @@ func finish():
 		result.pay=int(score.total*.05)+stars*int(d.pay[3])
 		result.title=["TAMAMLANDI","BİR YILDIZ","İKİ YILDIZ","ÜÇ YILDIZ!"][stars]
 		store.d.stars[d.id]=maxi(int(store.d.stars.get(d.id,0)),stars)
-		if score.total>int(store.d.points.get(d.id,0)):store.d.points[d.id]=score.total
+		if score.total>int(store.d.points.get(key,0)):store.d.points[key]=score.total
 	store.money(result.pay)
 	mode="end"
 	tones.fanfare(play=="race" and me.place==1 or result.stars>=2)
@@ -641,65 +733,21 @@ func place_camera():
 	camera.position=eye
 
 # --- Işık ---------------------------------------------------------------------------------
-var sun:=Vector3.ONE
-# Pistin saati ve mevsimi değişmez: bir kez yollanır.
-func daytime():
-	var d=track_data()
-	sun=d.light
-	var h:float=d.sun.y
-	var to=Vector3(sin(d.sun.x),h,-cos(d.sun.x)).normalized()
-	light.look_at_from_position(Vector3.ZERO,-to,Vector3.UP)
-	light.shadow_caster_mask=0 if d.soft>.95 else 0xffffffff
-	lamps.dark=d.dark
-	RenderingServer.set_default_clear_color(Color(.5*sun.x,.52*sun.y,.42*sun.z).clamp())
-	var snow=PackedFloat32Array()
-	var crown=PackedFloat32Array()
-	for i in 13:
-		snow.append(d.snow)
-		crown.append(d.snow*.45)
-	for m in circuit.lit+[paint_]:
-		m.set_shader_parameter("daylight",sun)
-		m.set_shader_parameter("soft",d.soft)
-		m.set_shader_parameter("level",to.y)
-		m.set_shader_parameter("gain",clampf(.692/to.y,.85,1.4))
-		m.set_shader_parameter("winter",d.get("winter",0.))
-		m.set_shader_parameter("fall",d.get("fall",0.))
-		m.set_shader_parameter("spring",0.)
-		m.set_shader_parameter("snow_depth",snow)
-		m.set_shader_parameter("snow_crown",crown)
-	circuit.shade.set_shader_parameter("winter",d.get("winter",0.))
-	circuit.objects.set_shader_parameter("toward",camera.basis.z)
-	cloud.smoke.mesh.material.set_shader_parameter("daylight",sun)
-	Racer.Trail.paint().set_shader_parameter("daylight",sun)
-	pixel.material.set_shader_parameter("lift",1.-.6*d.dark)
-	pixel.material.set_shader_parameter("haze",Vector3(.8,.84,.9)*sun)
-
+# Güneş, hava ve malzemeler race/day.gd içinde.
 func shine(dt:float):
-	var d=track_data()
-	lamps.tick(dt,me,racers.filter(func(r):return r!=me),circuit.posts,eye_flat())
-	for m in circuit.lit+[Racer.Trail.paint()]:lamps.feed(m)
-	cloud.set_light(sun,lamps)
-	# Araba gece büsbütün kararmaz.
-	var body=sun.max(Vector3(.86,.93,1.1)*(.6 if mode=="garage" else .1))
-	for r in racers:
-		var m=r.car.panels.material
-		if m!=paint_:lamps.feed(m)
-		if not m.has_meta("lit") or m.get_meta("lit")!=[built,body]:
-			m.set_meta("lit",[built,body])
-			for k in ["soft","level","gain","winter","fall","spring","snow_depth","snow_crown"]:m.set_shader_parameter(k,paint_.get_shader_parameter(k))
-			m.set_shader_parameter("daylight",body)
-	paint_.set_shader_parameter("daylight",body)
-	lamps.feed(paint_)
-	var wind=Vector2(clock_all,.32 if d.snow<=0. else .5)
-	for m in [circuit.objects,circuit.shade]:m.set_shader_parameter("breeze",wind)
+	day.paint(dt)
+	circuit.objects.set_shader_parameter("toward",camera.basis.z)
 	var seen=Vector4(me.sim.p.x,me.sim.springs.y+1.2,me.sim.p.y,3.4 if mode!="menu" else 0.)
 	circuit.objects.set_shader_parameter("seek",seen)
-	if d.snow>0.:me.sim.pack.upload([circuit.road,circuit.coast],show_at() if mode in ["menu","settings"] else me.sim.p,dt)
+	if sky.lying>.3:me.sim.pack.upload([circuit.road,circuit.coast],show_at() if mode in ["menu","settings"] else me.sim.p,dt)
+	me.car.wipe(dt,mode!="garage" and sky.weather.rain+sky.weather.snowfall>.06)
 
 var clock_all:=0.
 var tracks_of=null
 func _process(dt):
 	clock_all+=dt
+	if mode=="drive":meter.frame()
+	else:meter.pause()
 	if circuit==null or me==null:return
 	# Yük bir kareyi uzatınca karartma sıçramasın.
 	var step=minf(dt,.05)
@@ -713,7 +761,7 @@ func _process(dt):
 		spin+=dt*.5
 		me.sim.yaw=wrapf(spin,-PI,PI)
 		me.sim.springs.settle(me.sim.p,me.sim.yaw)
-	if track_data().snow>0. and tracks_of!=me.sim.pack.texture:
+	if sky.lying>.3 and tracks_of!=me.sim.pack.texture:
 		tracks_of=me.sim.pack.texture
 		for m in [circuit.road,circuit.coast]:m.set_shader_parameter("tracks",tracks_of)
 		me.sim.pack.origin=Vector2i(999,999)
@@ -732,4 +780,5 @@ func _process(dt):
 				close=far
 				revs=(r.sim.rpm-r.sim.IDLE)/(r.sim.REDLINE-r.sim.IDLE)
 	tones.rival(close,revs,dt)
+	day.listen(dt)
 	if mode in ["menu","settings","garage","pause"]:engine_audio.silence()

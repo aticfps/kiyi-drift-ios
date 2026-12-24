@@ -36,6 +36,10 @@ var puffs:={}
 var prints:=[]
 var drifted:=0.
 var tick_:=0
+# Arabanın üstündeki kar.
+var coat=preload("res://drive/coat.gd").new()
+var was:=Vector2.ZERO
+var hail_in:=1.5
 
 func enter(parent:Node3D,first,mat:Material):
 	if first==null:car.build(mat)
@@ -87,6 +91,9 @@ func start(at:float,off:float):
 	steer=0.
 	brake=false
 	turbo=false
+	coat.clear()
+	was=sim.v
+	hail_in=randf_range(1.,3.)
 
 # Yola geri: hız gider, tur sürer.
 func back():

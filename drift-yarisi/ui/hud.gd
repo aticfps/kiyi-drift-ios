@@ -11,6 +11,7 @@ const DIM:=Color("9aa8ab")
 const RED:=Color("e2482f")
 const DEEP:=Color(.02,.055,.075,.8)
 const Tracks:=preload("res://race/tracks.gd")
+const Skies:=preload("res://race/sky.gd")
 const Shop:=preload("res://race/shop.gd")
 var game
 var font:=FontVariation.new()
@@ -23,7 +24,6 @@ var pressed:=""
 var clock:=0.
 # Sayfa açılalı kaç saniye oldu.
 var opened:=0.
-var flakes:=PackedVector3Array()
 var map_line:=PackedVector2Array()
 var map_box:=Rect2()
 
@@ -32,7 +32,6 @@ func _ready():
 	mouse_filter=Control.MOUSE_FILTER_IGNORE
 	font.base_font=ThemeDB.fallback_font
 	font.variation_embolden=.6
-	for i in 150:flakes.append(Vector3(randf(),randf(),randf()))
 
 func _process(dt):
 	clock+=dt
@@ -170,10 +169,10 @@ func _draw():
 		logo(Vector2(size.x*.5-150.,size.y*.5-10.),1.)
 		word(Vector2(size.x*.5,size.y*.5+78.),"HAZIRLANIYOR",13,DIM,1)
 		return
-	if game.track_data().snow>0.:draw_snow()
 	match game.mode:
 		"menu":
 			if game.page=="home":draw_home()
+			elif game.page=="sky":draw_sky()
 			else:draw_menu()
 		"garage":draw_garage()
 		"settings":draw_settings()
@@ -184,15 +183,6 @@ func _draw():
 			draw_pause()
 		"end":draw_end()
 	if game.veil>0.:draw_rect(Rect2(Vector2.ZERO,size),Color(.02,.03,.035,game.veil))
-
-func draw_snow():
-	var drift=game.eye_flat()*9.
-	for f in flakes:
-		var near=.6+f.z*.7
-		var x=fposmod(f.x*size.x-drift.x*near+sin(clock*.8+f.y*20.)*9.+clock*14.,size.x)
-		var y=fposmod(f.y*size.y-drift.y*near+clock*46.*near,size.y)
-		var r=1.+f.z*1.6
-		draw_rect(Rect2(floorf(x/1.45)*1.45,floorf(y/1.45)*1.45,r,r),Color(.96,.98,1.,.35+.4*f.z))
 
 # Yana yatmış yazı ve altında bordür. p: üst satırın tabanı; in_: 0..1 yerine kayar.
 func logo(p:Vector2,in_:float):
@@ -256,7 +246,8 @@ func draw_menu():
 		label(Vector2(r.position.x+12.,r.position.y+111.),t.about,fit(t.about,10,w-24.),DIM)
 		var stars=int(game.store.d.stars.get(t.id,0))
 		for k in 3:star(Vector2(r.position.x+18.+k*15.,r.position.y+126.),6.,GOLD if k<stars else Color(1.,1.,1.,.16))
-		var best=game.store.d.laps.get(t.id,0.)
+		# Seçili pistte bu havanın yolu, ötekilerde her zamanki yol.
+		var best=game.store.d.laps.get(Skies.record(t,game.sky.recipe) if on else t.id,0.)
 		label(Vector2(r.end.x-12.,r.position.y+130.),time(best),11,TEAL if best>0. else Color(DIM,.6),2)
 		hot.append([r,"track%d"%i])
 	# Kipler.
@@ -271,7 +262,55 @@ func draw_menu():
 		hot.append([r,"mode_"+m[0]])
 	btn(Rect2(x,size.y-98.,128.,52.),"home","GERİ",16)
 	btn(Rect2(x+140.,size.y-98.,128.,52.),"garage","GARAJ",16)
+	# Hava: menüde görünen, yarışta da olacak.
+	var r=Rect2(x+280.,size.y-98.,size.x-2.*x-280.-242.,52.)
+	frame(r,Color(GLASS,.72),RIM,17)
+	var how=HOWS[maxi(0,HOWS.map(func(h):return h[0]).find(game.store.d.sky.how))][1]
+	label(r.position+Vector2(16.,22.),"HAVA: "+how,fit("HAVA: "+how,13,r.size.x-44.),GOLD)
+	var now=outlook()
+	label(r.position+Vector2(16.,40.),now,fit(now,11,r.size.x-44.),WHITE)
+	arrow(Vector2(r.end.x-18.,r.get_center().y),0.,DIM,.6)
+	hot.append([r,"skies"])
 	btn(Rect2(size.x-x-230.,size.y-98.,230.,52.),"go","BAŞLA",20,true)
+
+const HOWS:=[["track","PİSTE ÖZEL","Pistin kendi iklimi"],["random","RASTGELE","Her yarış başka"],["manual","ELLE","Ben seçerim"]]
+
+# "Yağmur · 14° · Islak yol"
+func outlook()->String:return "%s · %d° · %s"%[game.sky.name(),game.sky.degrees(),Skies.ROADS[game.sky.recipe["class"]]]
+
+func pick(r:Rect2,id:String,text:String,px:int,on:bool,bright:=true):
+	frame(r,Color(.05,.13,.17,.9) if on else GLASS,GOLD if on else RIM,mini(12,int(r.size.y*.4)),2 if on else 1)
+	label(r.get_center()+Vector2(0.,px*.36),text,fit(text,px,r.size.x-12.),GOLD if on else Color(WHITE,1. if bright else .55),1)
+	hot.append([r,id])
+
+# Hava seçimi. Sağda seçilen havanın kendisi görünür.
+func draw_sky():
+	var dark=Color(.012,.035,.05,.9)
+	draw_polygon([Vector2.ZERO,Vector2(700.,0.),Vector2(600.,size.y),Vector2(0.,size.y)],[dark,Color(dark,0.),Color(dark,0.),dark])
+	var x=70.
+	var w=470.
+	word(Vector2(x,46.),"HAVA",26,WHITE)
+	word(Vector2(x+w,44.),outlook(),14,GOLD,2)
+	var set=game.store.d.sky
+	var of=game.sky.recipe
+	var mine=set.how=="manual"
+	for i in 3:
+		var r=Rect2(x+i*(w+8.)/3.,60.,(w-16.)/3.,46.)
+		var on=set.how==HOWS[i][0]
+		frame(r,Color(.05,.13,.17,.9) if on else GLASS,GOLD if on else RIM,14,2 if on else 1)
+		label(r.position+Vector2(14.,21.),HOWS[i][1],13,GOLD if on else WHITE)
+		label(r.position+Vector2(14.,36.),HOWS[i][2],10,DIM)
+		hot.append([r,"how_"+HOWS[i][0]])
+	for i in Skies.SKIES.size():
+		var s=Skies.SKIES[i]
+		pick(Rect2(x+(i%4)*(w+8.)/4.,116.+int(i/4.)*36.,(w-24.)/4.,30.),"sky_"+s.id,s.name,12,of.sky==s.id,mine)
+	for i in 5:pick(Rect2(x+i*(w+8.)/5.,268.,(w-32.)/5.,30.),"hour_%d"%i,Skies.HOURS[i][0],12,mine and int(set.hour)==i,mine)
+	var season=int(of.season)
+	# Kar ve ayaz kışı, sıcak yazı kendisi seçer.
+	var fixed=Skies.SKIES[Skies.index(of.sky)].has("season")
+	for i in 4:pick(Rect2(x+i*(w+8.)/4.,304.,(w-24.)/4.,30.),"season_%d"%i,Skies.SEASONS[i],12,season==i,mine and not fixed)
+	btn(Rect2(x,size.y-66.,128.,46.),"to_tracks","GERİ",16)
+	btn(Rect2(x+w-200.,size.y-66.,200.,46.),"go","BAŞLA",18,true)
 
 func fit(t:String,px:int,w:float)->int:
 	while px>8 and wide_of(t,px)>w:px-=1
@@ -500,6 +539,7 @@ func draw_count():
 	word(c+Vector2(0.,56.),game.track_data().name,16,WHITE,1)
 	if game.play=="drift":word(c+Vector2(0.,76.),"Yan git, puan topla. El freni arkayı koparır.",12,Color(WHITE,.85),1)
 	elif game.play=="race":word(c+Vector2(0.,76.),"Yan gitmek turboyu doldurur.",12,Color(WHITE,.85),1)
+	word(c+Vector2(0.,96. if game.play!="free" else 76.),outlook(),13,GOLD,1)
 
 func panel(w:float,h:float)->Rect2:
 	draw_rect(Rect2(Vector2.ZERO,size),Color(.01,.03,.045,.55))
@@ -508,8 +548,12 @@ func panel(w:float,h:float)->Rect2:
 	return r
 
 func draw_pause():
-	var r=panel(300.,286.)
+	var r=panel(300.,318.)
 	word(r.position+Vector2(150.,42.),"DURAKLADI",20,WHITE,1)
+	label(r.position+Vector2(150.,288.),outlook(),11,GOLD,1)
+	# Karelerin süresi: telefonda ne kadar akıcı olduğu buradan okunur.
+	var lines=game.meter.lines()
+	for i in lines.size():label(r.position+Vector2(150.,(304. if lines.size()<2 else 300.)+i*11.),lines[i],fit(lines[i],9,280.),DIM,1)
 	var rows=[["resume","DEVAM",true],["again","YENİDEN BAŞLA",false],["set_pixel","PİKSEL: "+("AÇIK" if game.store.d.pixel else "KAPALI"),false],["menu","MENÜ",false]]
 	for i in 4:btn(Rect2(r.position+Vector2(40.,62.+i*52.),Vector2(220.,44.)),rows[i][0],rows[i][1],15,rows[i][2])
 

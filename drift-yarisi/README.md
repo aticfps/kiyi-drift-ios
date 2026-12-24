@@ -7,6 +7,7 @@ Açık dünya oyunu Kıyı Drift'in yarış sürümü. Bu klasör kendi başına
 - **4 pist:** Ashford Kıyısı (asfalt, öğle), Holloway Ormanı (toprak, gün batımı), Blackmoor Limanı (asfalt, gece), Ravenhill Geçidi (kar)
 - **3 kip:** Yarış (3 tur, 3 rakip), Drift Puanı (3 tur, zincir ve katsayı, 3 yıldız), Serbest
 - **Garaj:** coupé, kamyonet, minibüs; 16 renk; motor, lastik ve turbo deposu için üçer yükseltme
+- **Hava:** 16 hava (açık, bulutlu, sis, sıcak dalgası, toz fırtınası, hafif yağmur, yağmur, yarışta başlayan yağmur, kuruyan yol, sağanak, fırtına, dolu, ayaz, buzlu yol, kar, tipi), 5 saat, 4 mevsim. Pist seçimindeki HAVA düğmesinden: piste özel (varsayılan), rastgele ya da elle. Kuru, ıslak, buzlu ve karlı yolun rekorları ayrıdır.
 - **Piksel görünüm:** asıl oyundaki 80 renkli piksel resim. Açık gelir, Ayarlar'dan ya da duraklatma ekranından kapanır.
 
 Drift turboyu doldurur. Drift bitince 1,5 saniye içinde yenisine başlarsan zincir sürer. Sert çarpma zinciri siler. Yönü değiştirerek driftten drifte geçmek katsayıyı 0,5 artırır.
@@ -34,6 +35,9 @@ Arabaların gövdeleri, süspansiyon, vites, ezilme, far ve stoplar, motor sesle
 ## Nerede ne var
 
 - `game.gd`: kipler, kamera, ışık, akış
+- `race/sky.gd`: pistin havası. `plan()` aynı tohumdan her cihazda aynı tarifi, `begin()` aynı tariften aynı havayı verir; `state()` ve `take()` çok oyunculuda eşitlemek içindir. Altındaki `world/climate.gd`, `weather.gd`, `lightning.gd`, `bolt.gd` ve `skysound.gd` asıl oyundandır.
+- `race/day.gd`: güneş, gölge, sis perdesi, yıldırım, malzemelere giden mevsim, su ve kar
+- `ui/fall.gd`: yağmur, kar, dolu, toz çizimi
 - `race/tracks.gd`: pistlerin köşeleri, ödülleri, yıldız sınırları, rakip düzeyi
 - `race/track.gd`: pistin geometrisi
 - `race/circuit.gd`: pistin görünen hali
@@ -49,9 +53,10 @@ Arabaların gövdeleri, süspansiyon, vites, ezilme, far ve stoplar, motor sesle
 godot --headless --path . --import
 godot --headless --path . --script tests/check.gd
 godot --headless --path . --script tests/race.gd -- 0 race .6
+godot --headless --path . --script tests/weather.gd
 ```
 
-`check.gd` pistleri, puanı, kaydı ve menüden bitişe kadar dokunuşla akışı dener. `race.gd` bir yarışı bir sürücüyle baştan sona koşar. `tests/shot.gd` ekran görüntüsü alır. `menu.gd` ana menünün arkasındaki geçişleri, `steer.gd` direksiyon bırakılınca arabanın toparlanmasını ölçer.
+`check.gd` pistleri, puanı, kaydı ve menüden bitişe kadar dokunuşla akışı dener. `race.gd` bir yarışı bir sürücüyle baştan sona koşar. `tests/shot.gd` ekran görüntüsü alır. `weather.gd` havanın iki cihazda aynı olduğunu, pistlerin iklimini ve tutuşu dener; `race.gd` sonuna `sky=storm` gibi bir hava alır. `menu.gd` ana menünün arkasındaki geçişleri, `steer.gd` direksiyon bırakılınca arabanın toparlanmasını ölçer.
 
 ## iOS
 

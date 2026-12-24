@@ -2,7 +2,9 @@ extends RefCounted
 # Kayıt: para, garaj, rekorlar, ayarlar. user:// altında JSON.
 const PATH:="user://yaris.json"
 const FRESH:={"money":1500,"cars":["coupe"],"car":"coupe","paint":{"coupe":0,"pickup":2,"van":4},
-	"ups":{"coupe":[0,0,0],"pickup":[0,0,0],"van":[0,0,0]},"laps":{},"points":{},"stars":{},"places":{},"pixel":true,"sound":true,"music":true,"track":0,"mode":"race"}
+	"ups":{"coupe":[0,0,0],"pickup":[0,0,0],"van":[0,0,0]},"laps":{},"points":{},"stars":{},"places":{},"pixel":true,"sound":true,"music":true,"track":0,"mode":"race",
+	# Hava seçimi (race/sky.gd plan): how track, random ya da manual.
+	"sky":{"how":"track","sky":"clear","hour":1,"season":0}}
 var path:=PATH
 var d:={}
 

@@ -1,6 +1,6 @@
 extends SceneTree
 # Bir yarışı baştan sona, görüntüsüz koşar. Oyuncunun yerine de bir sürücü geçer.
-#   godot --headless --path . --script tests/race.gd -- <pist> <race|drift> [düzey] [wild]
+#   godot --headless --path . --script tests/race.gd -- <pist> <race|drift> [düzey] [wild] [sky=storm hour=4 season=1 | how=random]
 func _init():run()
 func run():
 	var a=OS.get_cmdline_user_args()
@@ -8,6 +8,10 @@ func run():
 	g.store=load("res://store.gd").new("user://test%d.json"%OS.get_process_id())
 	g.store.d.track=int(a[0]) if a.size()>0 else 0
 	g.store.d.mode=a[1] if a.size()>1 else "race"
+	g.store.d.sky={"how":"manual","sky":"clear","hour":2,"season":0}
+	for x in a:
+		if "=" in x:g.store.d.sky[x.get_slice("=",0)]=x.get_slice("=",1)
+	a=PackedStringArray(Array(a).filter(func(x):return not "=" in x))
 	g.store.keep()
 	root.add_child(g)
 	while g.me==null:await process_frame
@@ -44,7 +48,7 @@ func run():
 		if g.me.sim.energy>0.:hits+=1
 		if g.me.sim.v.length()<2. and g.mode=="drive":low+=1./120.
 	var total=(Time.get_ticks_usec()-t)/1000./i
-	var line="%s %s: %s yer=%d sure=%.1f puan=%d zincir=%d drift=%dm hasar=%.2f vurus=%d durgun=%.1fs adim=%.2fms(en cok %.1f)"%[g.track_data().id,g.play,"BITTI" if g.mode=="end" else "BITMEDI",g.me.place,g.me.clock,g.score.total,g.score.best,g.me.drifted,g.me.sim.damage,hits,low,total,worst/1000.]
+	var line="%s %s %s: %s yer=%d sure=%.1f puan=%d zincir=%d drift=%dm hasar=%.2f vurus=%d durgun=%.1fs adim=%.2fms(en cok %.1f)"%[g.track_data().id,g.play,g.sky.recipe.sky,"BITTI" if g.mode=="end" else "BITMEDI",g.me.place,g.me.clock,g.score.total,g.score.best,g.me.drifted,g.me.sim.damage,hits,low,total,worst/1000.]
 	for r in g.order:
 		if r!=g.me:line+="\n    %s %s d=%.2f sure=%.1f hasar=%.2f fark=%dm"%[r.name,r.kind,r.get_meta("level"),r.finish,r.sim.damage,r.travel-g.me.travel]
 	print(line)
