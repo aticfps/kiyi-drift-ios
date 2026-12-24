@@ -59,6 +59,8 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 
 **Bu arada düzeltilen iki hata (oyunda):** (1) `world/cast.gdshaderinc` uzaklığı bir kez fazla dönüştürüyordu; fener, far ya da ateş ışığındaki her beden kendi gölgesinde kapkara kalıyordu. (2) "Ormanda başla" seçilince önceki karakterin evinin içinde uyanılabiliyordu; `Arrival.clearing()` ev duran açıklığı seçmez.
 
+**V3 adım 4, hayvanlar: önizleme oyuncuya gönderildi, onay bekleniyor. OYUNDA DEĞİL.** Yedeği `deney/v3_hayvan/` (`life/` altındaki dosyalar oyundakilerin yerine geçecek hâli, `olum/` fizikle kaydedilen ölümler, geri kalanı çekim betikleri). Onaydan sonra yapılacak: dosyaları `life/` içine al, hareket filmlerini önceden hesaplayıp `.res` yap (şu an açılışa yaklaşık 5 sn ekler), `olum` kayıtlarını da aynı `.res` içine koy, `Wild.fell()` içinde `way_down()` ve `gones` ile yönü ve yeri ver, kendine özgü hareketleri (`act`) davranışa bağla, `tests/wild.gd` ile `tests/bodies.gd` içinde eski `high/along/graze` alanlarını uyarla, yükü ölç, Apple denetimi.
+
 **Yeni zombilerden sonra bulunan ve düzeltilen hata, yatanların gölgesi:** koyu çizgi katmanı (`life/ink.gdshader`, `life/husk_ink.gdshader`) yalnız `POSITION` yazıyordu; Godot böyle bir gölgelendirici için gölge haritasına eğilmemiş modeli çizer. Yerde yatan zombinin altında ayakta duranın gölgesi vardı. Artık `VERTEX` da yazılıyor ve `IN_SHADOW_PASS` içinde hiçbir şey çizilmiyor. Yeni bir çizgi gölgelendiricisi yazılırsa aynısı gerekir. Test: `tests/bodies.gd` `lines()`.
 
 **Apple denetimi:** 51603735538 (fener gölgesi düzeltmesiyle, yeni zombilerden önce) altı işin altısı da geçti. Yeni zombi gölgelendiricileriyle 51610301499: altı işin altısı da geçti (183 program bağlandı, hatalı yok).
