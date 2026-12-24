@@ -1501,6 +1501,8 @@ func indoors():
 			var n=0
 			while n<5 and r.randf()<odds*(1. if n==0 else .5):n+=1
 			here[f]=roundi(n*many*life.person.k("dead"))
+			# He looked through the house of the first night before he lay down.
+			if life.arrival.houses.any(func(h):return h.p.distance_to(house.s.p)<2.):here[f]=0
 		var up=0
 		for z in list:
 			if z.home==key and z.floor==f:up+=1

@@ -231,6 +231,9 @@ func forecast()->Array:
 			if days[i]>.4:text+=[". SICAK DALGASI","  AYAZ","  YOĞUN SİS"][i].replace("  ",". ")
 		if not wild.is_empty():text+=". FIRTINA UYARISI: %s sularında %s"%[clock(wild[0]),"tipi" if wild[2] and wild[1]!=2 else ["şiddetli fırtına","dolu fırtınası","kuru fırtına","sağanak"][wild[1]]]
 		out.append(text+".")
+	# The storm of the first night is not in the calendar.
+	var night=life.arrival.state
+	if not night.is_empty() and life.time<night.until:out.push_front(Tale.say("radio.storm",[clock(night.until+life.arrival.FADES/24.)]))
 	return out
 
 func clock(t:float)->String:
@@ -238,19 +241,18 @@ func clock(t:float)->String:
 
 # --- Listening --------------------------------------------------------------------------
 
+# One from the bag, or an old set in a house ({"kind":"set","key","p"}): life/dial.gd.
 func listen(radio:Dictionary):
-	if radio.get("charge",0.)<.04:
+	var with=radio if radio.has("kind") else {"kind":radio.id,"item":radio}
+	if with.kind=="set" and life.saga.left_in(with.key)<=0.:
+		life.say(Tale.say("dial.dead_set"),6.)
+		return
+	if with.kind!="set" and radio.get("charge",0.)<.02:
 		life.say(Tale.say("radio.flat"),6.)
 		return
-	radio.charge=snappedf(radio.charge-(.013 if radio.id=="field_radio" else .04),.001)
 	game.fx.play_sound("radio",.4)
-	life.mind.tuned()
 	life.sound(life.here(),14.)
-	var out=[Tale.say("radio.weather")]
-	out.append_array(forecast())
-	out.append_array(life.events.news())
-	out.append_array(voice())
-	game.hud.life_screen.open_page(Tale.say("radio"),out)
+	game.hud.life_screen.dial.start(with)
 
 func voice()->Array:
 	var hour=game.climate.hour_of(life.time)

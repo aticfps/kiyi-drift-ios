@@ -682,6 +682,7 @@ func played(tree:SceneTree):
 	press(h,9,h.menu_rect(0).get_center())
 	t.test(h.mode=="maker" and not s.on,"who he is comes first")
 	h.maker.teach=false
+	h.maker.tale=false
 	h.maker.pad.choose(L.HOME)
 	press(h,9,h.maker.go_box().get_center())
 	t.test(s.on and h.mode=="foot" and not g.paused and g.walker.active and not g.car.visible and not g.walker.has_car,"a life begins on foot without a car")
@@ -958,7 +959,7 @@ func save_tests(g,h,date:float):
 	var u=h.life_screen
 	s.bag=[Items.make("matches"),Items.make("stick",2)]
 	press(h,9,Vector2(83,43))
-	t.test(g.paused and h.mode=="pause" and h.options().size()==3 and h.at(h.skip_rect(0).get_center())=="","the pause screen of a life cannot skip time")
+	t.test(g.paused and h.mode=="pause" and h.options().size()==4 and h.at(h.skip_rect(0).get_center())=="","the pause screen of a life cannot skip time")
 	var kept=var_to_str(s.pack())
 	press(h,9,h.menu_rect(1).get_center())
 	t.test(h.mode=="home" and not s.on and h.waiting!="" and h.options()[0]==["life","DEVAM ET"] and h.options().size()==5 and s.fires.nodes.is_empty(),"the menu offers to go on")

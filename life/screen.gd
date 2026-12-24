@@ -27,12 +27,15 @@ var sure:=false
 var cards=preload("res://life/cards.gd").new()
 # Somebody to talk to.
 var talk=preload("res://life/talk.gd").new()
+# A radio that is on.
+var dial=preload("res://life/dial.gd").new()
 
 func setup(to,with):
 	hud=to
 	life=with
 	cards.setup(self)
 	talk.setup(self)
+	dial.setup(self)
 
 # Holds at most so many kilos; below 0 nothing can be put in.
 var holds:=-1.
@@ -168,6 +171,7 @@ func torch_button()->Rect2:
 	return hud.slot("flame")
 func panel()->Rect2:
 	if open=="talk":return talk.box()
+	if open=="radio":return dial.box()
 	if cards.on():return cards.box()
 	return Rect2(hud.size.x-486,64,428,hud.size.y-64-12)
 func wake_button()->Rect2:
@@ -415,6 +419,7 @@ func touch(id:int,p:Vector2,down:bool,drag:bool)->bool:
 			if way.length()>16.:life.hunt.point(way.rotated(-life.game.walker.YAW))
 		return true
 	if open=="talk" and talk.touch(id,p,down,drag):return true
+	if open=="radio" and dial.touch(id,p,down,drag):return true
 	if not finger.is_empty() and finger[0]==id:
 		if not down:
 			var tapped=not finger[3]
@@ -740,7 +745,7 @@ func draw_ride():
 
 func draw_notes():
 	var y=hud.size.y-(26 if hud.mode!="drive" else 116)-(life.notes.size()-1)*24
-	var x=hud.size.x*.5-(60. if open=="" else (214. if cards.on() or open=="talk" else 143.))
+	var x=hud.size.x*.5-(60. if open=="" else (214. if cards.on() or open in ["talk","radio"] else 143.))
 	for n in life.notes:
 		var a=minf(1.,n[1]*2.)
 		var w=hud.font.get_string_size(n[0],HORIZONTAL_ALIGNMENT_LEFT,-1,13).x
@@ -1184,6 +1189,9 @@ func draw_panel():
 	if open=="talk":
 		if not talk.alive():close()
 		else:talk.draw()
+		return
+	if open=="radio":
+		dial.draw()
 		return
 	if cards.on():
 		cards.draw()

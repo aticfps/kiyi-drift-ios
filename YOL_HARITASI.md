@@ -207,8 +207,8 @@ Ana referans `STORY_BIBLE.md` (metnini değiştirme). Aşamalar sırayla, her bi
 | 1 | Teknik plan, yeni ad, simge, yabancı kişi ve yer adları | yapıldı |
 | 2 | Açılış sinematiği ve ana menü | yapıldı |
 | 3 | Yeni oyun başlangıcı ve ilk yayın | yapıldı |
-| 4 | Frekanslar, yayın kayıtları, ilerleme | sırada |
-| 5 | Çevresel hikâye anlatımı | |
+| 4 | Frekanslar, yayın kayıtları, ilerleme | yapıldı |
+| 5 | Çevresel hikâye anlatımı | sırada |
 | 6 | Nadir topluluklar ve hikâye bağları | |
 | 7 | PROJE EDEN | |
 | 8 | Üç son ve sonuçları | |

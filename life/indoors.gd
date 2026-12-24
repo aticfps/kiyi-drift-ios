@@ -5,6 +5,7 @@ extends Node3D
 # frame (world/plans.gd); to_own() and to_world() go between the two.
 const L=preload("res://world/land.gd")
 const Tales=preload("res://world/tales.gd")
+const Tale=preload("res://life/tale.gd")
 const Plans=preload("res://world/plans.gd")
 const Rooms=preload("res://world/rooms.gd")
 const Stoop=preload("res://world/stoop.gd")
@@ -717,6 +718,8 @@ func offers(p:Vector2)->Array:
 			var fire=burning(g)
 			if fire>=0:out=life.fire_offers(fire)+out
 			elif life.has_spark() and life.kindling()!="" and Items.count(life.bag,"stick")>=3:out.push_front(life.offer("fire","ATEŞ YAK","Soba"))
+		var r=thing_at(p,func(t):return t.k=="radio")
+		if r>=0 and not life.arrival.running():out.append(life.offer("tune","RADYO",Tale.say("dial.set"),{"kind":"set","key":box_key(r),"p":to_world(things()[r].r.get_center())}))
 		# Emptied, it is still good for boards and nails.
 		var w=thing_at(p,func(t):return Salvage.WHAT.has(t.k))
 		if w>=0 and Salvage.held(life)!="":

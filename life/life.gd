@@ -333,6 +333,7 @@ func blank():
 	cars.clear()
 	for part in [wild,hunt,angling,larder,undead,havens,folk,blaze,events,fight,kit,skills,lesson,mind,stock,power,story,stations,saga,arrival]:part.clear()
 	arrival.houses=[]
+	saga.eden={}
 	upstairs=-1
 
 # No thread of this life asks about the land any more (game.gd, inhabit).
@@ -340,6 +341,7 @@ func still():
 	for part in [wild,folk,havens]:part.errand.end()
 	undead.finish_tasks()
 	story.settle()
+	saga.settle()
 	if not on:house.drop()
 
 func leave():
@@ -2431,6 +2433,7 @@ func step(dt:float,stick:Vector2,quick:bool):
 	power.step(dt)
 	story.tick(dt)
 	arrival.step(dt)
+	game.hud.life_screen.dial.step(dt)
 	undead.step(dt)
 	if over!="":return
 	folk.step(dt)
@@ -2484,6 +2487,7 @@ func ride(dt:float):
 	power.step(dt)
 	story.tick(dt)
 	arrival.step(dt)
+	game.hud.life_screen.dial.step(dt)
 	wild.run_over()
 	undead.step(dt)
 	undead.run_over()

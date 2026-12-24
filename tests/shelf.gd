@@ -64,6 +64,8 @@ func page():
 	press(m.pad.key(9).get_center())
 	press(m.pad.key(m.pad.KEYS.find("1")).get_center())
 	t.test(m.pad.typing and m.pad.typed=="777000111","or typed on its own keys")
+	# In the bare woods; the house of the first night is in tests/arrival.gd.
+	m.tale=false
 	press(m.go_box().get_center())
 	t.test(s.on and L.SEED==777000111 and s.at in L.camps and g.scene.ready_at(s.at,40.),"and the life begins there")
 	var held=0

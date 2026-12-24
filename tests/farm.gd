@@ -898,6 +898,9 @@ func at_day(when:float):
 
 func words()->String:
 	var out=PackedStringArray()
+	if h.life_screen.open=="radio":
+		for q in h.life_screen.dial.rows():out.append(q[0])
+		return " ".join(out)
 	for l in h.life_screen.pages:out.append(l.text)
 	return " ".join(out)
 
@@ -916,10 +919,10 @@ func radio():
 	h.life_screen.close()
 	s.start("tune",s.bag[0])
 	by.play(g,3.)
-	t.test(h.life_screen.open=="page" and "Bugün" in words() and "Yarın" in words() and y.state.step==y.SILENT,"by day it gives the weather")
+	t.test(h.life_screen.open=="radio" and "Bugün" in words() and "Yarın" in words() and y.state.step==y.SILENT,"by day it gives the weather")
 	t.test(s.bag[0].charge<.5,"and drains")
-	var wide=h.life_screen.panel().size.x-28
-	t.test(h.life_screen.pages.all(func(l):return h.font.get_string_size(l.text,HORIZONTAL_ALIGNMENT_LEFT,-1,13).x<=wide),"no line is wider than the panel")
+	var wide=h.life_screen.dial.text_box().size.x
+	t.test(h.life_screen.dial.rows().all(func(l):return h.font.get_string_size(l[0],HORIZONTAL_ALIGNMENT_LEFT,-1,14).x<=wide),"no line is wider than the panel")
 	# The forecast is what then happens.
 	var storm=Climate.next_wild(5.5)
 	at_day(floorf(storm)-.6)
@@ -935,6 +938,8 @@ func radio():
 	# The voice in the evening.
 	at_day(6.+19./24.)
 	y.listen(s.bag[0])
+	h.life_screen.dial.tune(6.21)
+	h.life_screen.dial.step(.1)
 	t.test(y.state.step==y.VOICE and "Tobias" in words() and y.state.town in words(),"in the evening a voice names a village")
 	t.test(y.state.town in s.goal() and ("km" in s.goal() or " m" in s.goal()),"the way there is told: "+s.goal())
 	for k in ["spot","relay","shore"]:t.test(L.dist(y.state[k])>1.,k+" is on dry ground")

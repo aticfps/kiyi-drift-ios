@@ -57,7 +57,7 @@ func words():
 			var text=FileAccess.get_file_as_string("res://%s/%s"%[dir,f])
 			for m in find.search_all(text):asked[m.get_string(1)]=f
 			for w in GONE:if w in text:old.append("%s: %s"%[f,w])
-	for id in load("res://life/saga.gd").CASTS:asked["cast."+id]="saga.gd"
+	for id in load("res://life/airtime.gd").VOICES:asked["cast."+id]="saga.gd"
 	var first=Tale.TONGUES[Tale.FIRST].WORDS
 	for k in asked:if not first.has(k):bad.append("%s (%s)"%[k,asked[k]])
 	t.test(asked.size()>30 and bad.is_empty(),"every word of the story that is asked for is there: %d %s"%[asked.size(),bad])
