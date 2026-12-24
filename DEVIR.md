@@ -41,15 +41,20 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 - Karşılaştırma çekimi: gerçek yürüyücüyle iki kopyada aynı yer (`deney/v3/film.sh`), zemin ölçümü `deney/v3/titre_gercek.gd`, zombi duruşlarının özeti `deney/v3/husk.gd`. Testler: `PART=bodies` (dört eğim, üç hız). Yürüme yavaşladığı için `tests/undead.gd` içinde "yürüyen zombiyi geride bırakır" sınırı 6 → 5 m; zombi sesi sayımı zara bağlıydı, 100 yerine 300 saniye ölçülür.
 - **Bilinen sınır:** `PART=bodies` dik yokuşta (%45) yürürken ayağın %15'e kadar kaymasına izin verir (ölçülen %9,5; düzde %2–3).
 
-### V3, 2. adım — İnsan modelleri (24 Aralık 2026): yalnız ÖNİZLEME, oyunda değil
+### V3, 2. adım — İnsan modelleri (24 Aralık 2026, önizlemeden sonra oyuncunun onayıyla: "Evet")
 
-Oyuncu "Evet, insan modellerinin önizlemesini hazırla" dedi. Önizleme gönderildi, **oyuna ekleme onayı henüz yok.** Deneme `deney/v3_insan/insan.patch` (oyunun bu hâline `patch -p1` ile uygulanır); çekim araçları aynı klasörde (`cek.sh`, `sergi.gd`, `tur.gd`, `pano.py`; yollar geçici klasörü gösterir).
+Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, telefonda denenmedi. Piksel boyutu değişmedi (yürürken 300 satır).
 
-- **Yamada olan:** beş vücut tipi (`Figure.BUILDS`: slim, plain, broad, heavy, old), kadın gövdesi, 1,12 kat baş, kalın kol ve el, saç ve sakal hacmi, yaka, manşet, cep, kemer, omuz parçası, sıvanmış kol; üç basamaklı ışık (`PLANES`); bir piksellik renkli dış çizgi (`life/ink.gdshader`, ikinci geçiş).
-- **Duruşlar** (el belde, kollar kavuşuk, eller cepte) yalnız `sergi.gd` içinde, `life/motion.gd` içine taşınması gerekir.
-- **Seçenek:** yürürken 300 yerine 414 satır. Bütün görüntüyü inceltir, yaklaşık 1,9 kat piksel çizer; telefonda ölçülmedi.
-- **Bilgisayarda:** kişi başına üçgen 2146 → 2424, dış çizgi modeli bir kez daha çizer; giydirme 2,5 → 3,0 ms (yalnız kıyafet değişince).
-- **Eklerken bakılacak:** dış çizgiye gece ışığını (`daylight`) ve ıslaklığı ver, zifiri gecede dene; `Figure` zombilerde de kullanılıyor (`life/husk.gd`), onlar 3. adıma kadar değişmemeli; iOS varying sınırı için "Apple graphics" işini koştur; kabanın omzu hâlâ biraz köşeli.
+- **Vücut yapıları:** `Figure.BUILDS` (plain, slim, broad, heavy, old: omuz, kol ve bacak, bel, kamburluk, boy) ve `form()`. Görünüşte sayı olarak durur: `look.build`, adları `Person.SHAPES`. Başka insanlarda `Folk.who()` bunu özetten (hash) seçer, eski çekilişlerin sırası değişmez; yaşlılar hep "old". Oyuncu karakter ekranında **YAPI: NORMAL, İNCE, GENİŞ** seçer; kilosu yine `body.girth()` ile görünür. Eski kayıt "plain" olur.
+- **Model:** baş 1,12 kat (`HEADS`, gölgelendirici yüzü kendi boyunda boyar), saç ve sakal gerçek hacim (`mop()`, `beard()`), kalın kol ve el, kadın gövdesi. Cep, düğme şeridi ve fermuar `patch()` ile giysinin yüzeyini izler; giysinin gövdeden uzaklığı tek yerde: `room()`. Gömlek pantolonun içinde ve kemerli, ötekiler dışarıda.
+- **El nerede:** geniş ya da iri birinin eli daha dışarıdadır, `span`. Elde tutulan her şey onunla kayar; elin ucundaki bir nokta için `figure.grasp(uzaklık)` kullan, `FIST_R` ile kendin hesaplama.
+- **Dış çizgi:** `life/ink.gdshader`, malzemenin `next_pass`'i (`figure.ink`). Eklemler `send()` içinde, günün ışığı `game.paint()` içinde verilir. Her insan bir kez daha çizilir. Gölge ve lamba çizimine girmez.
+- **Işık:** `PLANES` tanımlayan gölgelendiricide güneş üç basamaktır (`world/light.gdshaderinc`); şimdilik yalnız insanlar.
+- **Duruşlar:** `Motion.EASE` (kollar kavuşuk, eller cepte, el belde, ayaklar açık, tek ayağa yaslanma). Boşta 3 saniye duran kişi kendi duruşlarından birine geçer, 14 saniye kalır. Yürüyünce, iş yaparken, nişan alırken, üşürken bırakır; elinde bir şey varken kollarını kavuşturmaz.
+- **Zombiler değişmedi:** `life/corpse.gd` onların eski bedenini tutar; ağların ve duruşların özeti öncekiyle aynı (`deney/v3_insan/cap.gd`). 3. adımda zombiler yenilenince bu dosya silinir.
+- **Karakter ekranında** gözün akı ve bebeği görünür (piksel küçükse), oyunda göz koyu bir noktadır.
+- **Çekim araçları:** `deney/v3_insan/insan.gd` (oyunun kendi ürettiği insanlar: kamp, kaban, alet, gece), `ekran.gd` (karakter ekranı), `cek.sh`. Testler: `PART=bodies`.
+- **Seçenek (yapılmadı):** 414 satırlık ince piksel; yaklaşık 1,9 kat piksel çizer, ayarlara konup telefonda denenmeli.
 
 ### V3 belgesi — inceleme (24 Aralık 2026), oyuna hiçbir şey eklenmedi
 

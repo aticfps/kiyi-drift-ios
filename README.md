@@ -47,7 +47,7 @@ Solda yuvarlak bir harita durur; dokununca bütün ekranı kaplar ve oyun bekler
 - `life/larder.gd` yiyeceğin bozulmasını hesaplar: sıcak hızlandırır, don durdurur. Et ve balık közlenir, tuzlanır ya da kurutma sehpasında kurutulur.
 - `life/forage.gd` yerdeki dalları, taşları, çakmaktaşını, kuru otu, böğürtleni, kuşburnuyu, mantarı, fındığı ve su gözlerini tohumdan üretir; meyveler mevsimine göre çıkar, toplanan bir süre sonra yeniden biter. `life/loot.gd` evlerin, dükkânların, arabaların ve çöplerin içini belirler.
 - `life/fires.gd` ateşi yakar: odun yer, yağmurda söner, yakınını ısıtır ve kurutur, gece ağaçların gölgesini yere düşürür.
-- `life/figure.gd` ve `life/motion.gd` 13 eklemli insan modelini ve hareketlerini kurar: yürüme, koşma, nefes nefese kalma, titreme, topallama, oturma, yatma, düşme. Kıyafet modelde görünür.
+- `life/figure.gd` ve `life/motion.gd` 13 eklemli insan modelini ve hareketlerini kurar: yürüme, koşma, nefes nefese kalma, titreme, topallama, oturma, yatma, düşme. Kıyafet modelde görünür. Beş vücut yapısı, boşta duruşlar ve `life/ink.gdshader` ile bir piksellik dış çizgi vardır. `life/corpse.gd` zombilerin eski bedenini tutar.
 
 ## Dünya nasıl üretilir
 
