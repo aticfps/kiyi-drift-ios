@@ -20,4 +20,8 @@ const FAMILIES:={
 	"v6":{"name":"3.0 V6","idle":850.,"red":7400.,"curve":[.68,.84,.96,1.04,1.07,1.03,.92],"lag":0.,"spool":0.},
 	"v8t":{"name":"6.3 V8 ikiz turbo","idle":650.,"red":6600.,"curve":[.84,1.06,1.12,1.1,1.04,.95,.82],"lag":.14,"spool":.3},
 	"v8s":{"name":"6.2 kompresörlü V8","idle":850.,"red":6600.,"curve":[.96,1.08,1.1,1.07,1.02,.95,.84],"lag":0.,"spool":0.},
+	"i3t":{"name":"1.6 üç silindir turbo","idle":900.,"red":7000.,"curve":[.62,.86,1.08,1.12,1.08,1.,.86],"lag":.26,"spool":.4},
+	"flat6t":{"name":"3.8 boksör altı ikiz turbo","idle":800.,"red":7200.,"curve":[.74,.98,1.11,1.11,1.07,.98,.86],"lag":.15,"spool":.28},
+	"rotary4":{"name":"2.6 dört rotorlu","idle":1200.,"red":9800.,"curve":[.46,.62,.8,.96,1.07,1.12,1.08],"lag":0.,"spool":0.},
+	"v8f":{"name":"4.0 düz krank V8 ikiz turbo","idle":900.,"red":8200.,"curve":[.7,.94,1.08,1.1,1.08,1.04,.95],"lag":.14,"spool":.26},
 	"v12":{"name":"6.0 V12","idle":850.,"red":8300.,"curve":[.66,.82,.95,1.03,1.07,1.08,1.],"lag":0.,"spool":0.}}

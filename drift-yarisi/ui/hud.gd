@@ -712,7 +712,7 @@ func car_card(r:Rect2,c:Dictionary):
 	if tex!=null:pen.draw_texture_rect(tex,Rect2(r.position.x+(r.size.x-128.)*.5,r.position.y+1.,128.,64.),false)
 	grade_mark(Vector2(r.end.x-18.,r.position.y+18.),c.id,11)
 	var x=r.position.x+12.
-	label(Vector2(x,r.position.y+76.),big(c.brand),9,GOLD)
+	label(Vector2(x,r.position.y+76.),c.brand.to_upper(),9,GOLD)
 	var tail="SÜRDÜĞÜN" if c.id==game.store.d.car else ("SENİN" if c.id in game.store.d.cars else cash(c.price))
 	label(Vector2(r.end.x-12.,r.position.y+92.),tail,11,TEAL if own else (WHITE if c.price<=game.store.d.money else DIM),2)
 	label(Vector2(x,r.position.y+92.),c.name,fit(c.name,14,r.size.x-34.-wide_of(tail,11)),WHITE)

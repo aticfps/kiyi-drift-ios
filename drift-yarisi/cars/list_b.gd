@@ -27,7 +27,7 @@ const CARS:=[
 		["seam","side",[[-.88,.84],[-.82,.22],[.42,.22],[.5,.9]]],["patch","side",[.28,.42,.74,.77],"black",.016],["patch","side",[[-1.,.2],[.86,.2],[.9,.29],[-.96,.25]],"second",.014],
 		["mirrors",-.76,1.,.13,[.2,.12,.11],"paint"]]},
 
-{"id":"tensor","brand":"Hoshiro","name":"Tensor R","class":"jp","note":"Uzun viteslerin kralı; turbo dolunca tutunmak zor","price":18500,"own":"2a62b8","second":"1f1e23",
+{"id":"tensor","brand":"Hoshiro","name":"Tensor R","class":"jp","note":"Uzun vites kralı; turbo dolunca tutun","price":18500,"own":"2a62b8","second":"1f1e23",
 	"kg":1510.,"front":.52,"drive":"fr","power":1.24,"top":1.13,"grip":[1.08,1.02],"angle":.88,"snap":1.,"save":1.06,"gears":6,"engine":"i6t","motor":"3.0 sıralı altı ikiz turbo","voice":{"tune":.92,"eq":[4.,2.,-1.,-3.],"pop":1.2},
 	"half":[1.,2.36],"fore":1.36,"aft":1.32,"cg":.47,"wheel":{"r":.41,"w":[.26,.31],"rim":"five","col":"silver","lip":"silver","size":.78},"smooth":true,
 	"deck":[[-2.36,.5],[-2.26,.62],[-1.8,.78],[-1.2,.87],[-.8,.89],[.4,.92],[1.2,1.02],[1.8,1.03],[2.2,.95],[2.36,.82]],"wide":[[-2.36,.5],[-2.24,.72],[-1.9,.89],[-1.4,.95],[-.3,.89],[.6,.93],[1.3,1.],[1.85,.97],[2.2,.82],[2.36,.62]],
@@ -181,7 +181,7 @@ const CARS:=[
 		["wing",1.4,1.4,.62,.18,.0,"black","black",.0],["seam","top",[[-.66,-1.84],[-.66,-1.06],[.66,-1.06],[.66,-1.84]]],["seam","side",[[-.94,.9],[-.92,.28],[.34,.28],[.36,.92]]],["patch","side",[.16,.29,.77,.8],"black",.016],
 		["mirrors",-.86,1.02,.09,[.17,.12,.1],"black"],["pipes",[-.44,-.34],.29,.034,"chrome"],["rod",[0.,1.42,1.0],[0.,1.66,1.28],.01,"black",4]]},
 
-{"id":"zanna","brand":"Serravelo","name":"Zanna B4","class":"rally","note":"Yasaklanmış ralli sınıfından kalma; motoru arka koltukta","price":21500,"own":"d63a2b","second":"f1ece0",
+{"id":"zanna","brand":"Serravelo","name":"Zanna B4","class":"rally","note":"Yasaklı ralli sınıfından, motoru arkada","price":21500,"own":"d63a2b","second":"f1ece0",
 	"kg":960.,"front":.45,"drive":"awd","power":1.3,"top":1.08,"grip":[1.1,1.13],"angle":.76,"snap":1.2,"save":1.08,"gears":5,"engine":"i4t","motor":"1.8 turbo ve kompresör","voice":{"tune":1.14,"eq":[-2.,0.,3.,4.],"pop":2.},
 	"half":[1.,2.06],"fore":1.26,"aft":1.2,"cg":.48,"wheel":{"r":.39,"w":[.26,.3],"rim":"turbine","col":"white","size":.74},
 	"deck":[[-2.06,.58],[-1.98,.66],[-1.1,.86],[.5,.93],[.9,1.02],[1.96,1.04],[2.06,.98]],"wide":[[-2.06,.78],[-1.96,.85],[-1.5,.87],[.5,.87],[.9,.92],[1.96,.92],[2.06,.88]],

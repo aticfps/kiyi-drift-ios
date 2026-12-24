@@ -30,6 +30,11 @@ FAM = {
  "v6":     dict(fire=[(120. * i, i % 2) for i in range(6)], pipes=[2.9, 3.3], edge=1.0, tail=50, drive=2.1, tone=[(300, 150, 1.2), (980, 350, 1.6), (2600, 800, .7)], air=.14, rough=.05, lope=.07, cut=6800, rpm=(880, 2600, 5500), mech=.04),
  "v8t":    dict(fire=[(0, 0), (90, 1), (180, 0), (270, 0), (360, 1), (450, 0), (540, 1), (630, 1)], pipes=[4.9, 5.6], edge=.6, tail=70, drive=1.9, tone=[(110, 70, 1.9), (300, 130, 1.5), (780, 260, .5)], air=.20, rough=.06, lope=.12, cut=3400, rpm=(700, 2200, 4900), mech=.02),
  "v8s":    dict(fire=[(0, 0), (90, 1), (180, 0), (270, 0), (360, 1), (450, 0), (540, 1), (630, 1)], pipes=[3.2, 5.8], edge=1.1, tail=72, drive=3.8, tone=[(170, 100, 1.2), (760, 260, 1.8), (2300, 700, 1.4)], air=.16, rough=.13, lope=.38, cut=5400, rpm=(870, 2300, 5000), mech=.04),
+ # Üç silindir: iki devirde üç vuruş, tıkız ve hırıltılı. Dört rotor: devir başına dört eşit ateşleme.
+ "i3t":    dict(fire=even(3), pipes=[4.6], edge=.85, tail=74, drive=2.5, tone=[(160, 90, 1.3), (480, 180, 1.8), (1700, 500, .9)], air=.24, rough=.13, lope=.2, cut=5000, rpm=(900, 2700, 5700), mech=.09, sub=.25),
+ "flat6t": dict(fire=[(0, 0), (120, 1), (240, 0), (360, 1), (480, 0), (600, 1)], pipes=[3.0, 5.4], edge=.8, tail=58, drive=2.2, tone=[(260, 120, 1.7), (820, 260, 1.6), (2100, 600, .5)], air=.30, rough=.07, lope=.09, cut=5000, rpm=(860, 2600, 5700), mech=.16),
+ "rotary4": dict(fire=[(90. * i, i % 2) for i in range(8)], pipes=[1.3, 1.4], edge=2.1, tail=62, drive=4.6, tone=[(900, 300, 1.2), (2600, 700, 1.8), (5200, 1500, 1.2)], air=.16, rough=.18, lope=.5, cut=10500, rpm=(1250, 3400, 7600), mech=.02),
+ "v8f":    dict(fire=[(90. * i, i % 2) for i in range(8)], pipes=[2.6, 3.0], edge=1.0, tail=46, drive=2.4, tone=[(330, 140, 1.4), (1100, 320, 1.7), (2700, 700, .9)], air=.26, rough=.06, lope=.1, cut=6400, rpm=(950, 2900, 6400), mech=.03),
  "v12":    dict(fire=[(60. * i, i % 2) for i in range(12)], pipes=[2.2, 2.4], edge=1.1, tail=30, drive=2.2, tone=[(420, 200, .9), (1250, 380, 1.7), (2500, 600, 1.3)], air=.12, rough=.03, lope=.04, cut=7800, rpm=(880, 2900, 6500), mech=.05),
 }
 

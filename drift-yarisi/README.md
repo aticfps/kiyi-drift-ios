@@ -6,7 +6,7 @@ Açık dünya oyunu Kıyı Drift'in yarış sürümü. Bu klasör kendi başına
 
 - **24 pist:** Ashford Kıyısı, Holloway Ormanı (toprak), Blackmoor Limanı, Ravenhill Geçidi (kar), Thornwick Dağı, Westbridge Merkezi (şehir), Crosswind Drift Parkı, Irongate Fabrikası, Larkmoor Havaalanı, Northgate Otoparkı (çatı katı), Dustwater Çölü, Midland Otoyolu, Kingsway Kavşağı, Fernholt Korusu, Hollowfell İnişi, Saltmere Feneri, Twin Hollow Sekizi, Greysand Tersanesi, Redwater Kanyonu, Coldharbour Rafinerisi, Frostholm Kayak Merkezi, Skyline Çatısı, Hawkmoor Uçak Mezarlığı, Highmoor Düğümü. Altısında yol kendi üstünden köprüyle geçer; üçü tek yönlü, başı ve sonu ayrı
 - **3 kip:** Yarış (piste göre 2-3 tur, 3 rakip), Drift Puanı (aynı tur, zincir ve katsayı, 3 yıldız), Serbest
-- **Garaj:** 28 araba, sınıfa göre süzülen ve fiyat, hız ya da drifte göre sıralanan galeri, almadan deneme sürüşü; 16 renk; motor, lastik ve turbo deposu için üçer yükseltme
+- **Garaj:** 43 araba, sınıfa göre süzülen ve fiyat, hız ya da drifte göre sıralanan galeri, almadan deneme sürüşü; 16 renk; motor, lastik ve turbo deposu için üçer yükseltme
 - **Açılma:** ilk dört pist açık, ötekiler yıldızla; arabalar parayla
 - **Hava:** 16 hava (açık, bulutlu, sis, sıcak dalgası, toz fırtınası, hafif yağmur, yağmur, yarışta başlayan yağmur, kuruyan yol, sağanak, fırtına, dolu, ayaz, buzlu yol, kar, tipi), 5 saat, 4 mevsim. Pist seçimindeki HAVA düğmesinden: piste özel (varsayılan), rastgele ya da elle. Kuru, ıslak, buzlu ve karlı yolun rekorları ayrıdır.
 - **Piksel görünüm:** asıl oyundaki 80 renkli piksel resim. Açık gelir, Ayarlar'dan ya da duraklatma ekranından kapanır.
@@ -118,6 +118,6 @@ Markalar ve adlar uydurmadır; gerçek amblem, ad ve desen kullanılmaz.
 - `tests/shapes.gd`: üçgen bütçesi, lambalar, tekerleklerin yeri, siluetlerin birbirinden farkı.
 - `tests/roster.gd -- 0/3`: hızlanma, drift açısı, toplama ve dört pistte tur süresi (üçe bölünmüş).
 - `tests/thumbs.gd -- [id ...]`: galerideki küçük resimleri (`art/cars/`) yeniden alır; `check.gd` eskiyeni söyler.
-- 14. arabadan sonrası `cars/list_b.gd` dosyasında. `voice` aynı motor ailesini kullanan iki arabanın egzozunu ayırır; `check.gd` iki arabanın sesinin aynı kalmadığını denetler.
+- 14–28 `cars/list_b.gd`, 29–43 `cars/list_c.gd` dosyasında. `voice` aynı motor ailesini kullanan iki arabanın egzozunu ayırır; `check.gd` iki arabanın sesinin aynı kalmadığını denetler.
 - Yeni motor ailesi: `cars/motor.py`, `cars/engines.gd` ve `drive/engine_audio.gd` içine eklenir; `python3 cars/motor.py art <aile>` sesini üretir.
 - `tests/cars.gd -- <png> <açılar> [pixel] [id ...]`: arabaların görüntüleri.
