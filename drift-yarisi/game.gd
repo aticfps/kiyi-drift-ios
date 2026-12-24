@@ -22,6 +22,8 @@ const FACES:=[Color("c8392b"),Color("35617b"),Color("e0a32e"),Color("3f7d5a"),Co
 var store=preload("res://store.gd").new()
 var mode:="menu"
 var page:="home"
+# Garajdan dönülecek sayfa.
+var page_was:="home"
 # Sürülen kip: race, drift, free.
 var play:="race"
 var circuit=null
@@ -29,7 +31,7 @@ var racers:=[]
 var order:=[]
 var me=null
 var score=Score.new()
-var shapes:=[]
+var shapes:={}
 var camera:=Camera3D.new()
 var light:=DirectionalLight3D.new()
 var pixel:=ColorRect.new()
@@ -54,6 +56,8 @@ var veil_to:=0.
 var next:=Callable()
 var result:={}
 var show:="coupe"
+# Satın almadan denenen araba; boşsa oyuncunun kendi arabası sürülür.
+var trying:=""
 var spin:=0.
 var astray:=false
 var idle:=0.
@@ -73,13 +77,6 @@ class EyeRecorder extends Node:
 
 func _ready():
 	store.load_()
-	for t in Tracks.LIST:
-		var one=Track.new()
-		one.data=t
-		one.trace()
-		var line=one.pts.duplicate()
-		line.append(line[0])
-		shapes.append([line,one.box])
 	light.shadow_enabled=true
 	light.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
 	light.directional_shadow_max_distance=BACK+28.
@@ -133,6 +130,19 @@ func _ready():
 	to_menu()
 
 func track_data()->Dictionary:return Tracks.LIST[store.d.track]
+
+# Pistin menüdeki çizgisi: [noktalar, kutusu, zorluğu]. İlk görünüşünde çıkarılır.
+func shape(i:int)->Array:
+	if not shapes.has(i):
+		var one=Track.new()
+		one.data=Tracks.LIST[i]
+		one.trace()
+		var line=PackedVector2Array()
+		for p in one.pts:
+			if line.is_empty() or line[-1].distance_squared_to(p)>9.:line.append(p)
+		line.append(line[0])
+		shapes[i]=[line,one.box,Tracks.hardness(one.data,one.pts)]
+	return shapes[i]
 
 func settle_options():
 	pixel.visible=store.d.pixel
@@ -244,8 +254,10 @@ func add_racer(name_:String,kind:String,col:Color)->Object:
 	order.append(r)
 	return r
 
+func mine()->String:return trying if trying!="" else store.d.car
+
 func ride_mine(r):
-	var ups=store.ups(store.d.car)
+	var ups=store.ups(mine())
 	r.sim.engine_up=1.+Shop.UPS[0][2]*ups[0]
 	r.sim.grip_up=1.+Shop.UPS[1][2]*ups[1]
 	r.tank_size=1.+Shop.UPS[2][2]*ups[2]
@@ -284,6 +296,8 @@ func cast()->Array:
 func grid_spot(i:int)->Array:return [-3.4-6.5*i-1.6,2.1 if i%2==1 else -2.1]
 
 func to_menu():
+	trying=""
+	if page in ["car","cars"]:page=page_was
 	if mode!="menu":roll_sky()
 	mode="menu"
 	clear_racers()
@@ -373,7 +387,10 @@ func to_garage():
 	fine.merge({"sky":"clear","season":track_data().home.season,"class":"dry"},true)
 	sky.begin(track_data(),fine)
 	clear_racers()
-	show=store.d.car
+	show=mine()
+	trying=""
+	if not page in ["car","cars"]:page_was=page
+	page="car"
 	me=add_racer("SEN",show,my_paint(show))
 	me.start(-24.,0.)
 	spin=2.5
@@ -383,11 +400,11 @@ func to_garage():
 func to_grid():
 	if mode=="garage":roll_sky()
 	mode="grid"
-	play=store.d.mode
+	play="free" if trying!="" else store.d.mode
 	# Aynı tarif baştan: tekrar aynı havada yapılır.
 	sky.begin(track_data(),sky.recipe)
 	clear_racers()
-	me=add_racer("SEN",store.d.car,my_paint(store.d.car))
+	me=add_racer("SEN",mine(),my_paint(mine()))
 	ride_mine(me)
 	rivals_on=play=="race"
 	if rivals_on:
@@ -415,6 +432,7 @@ func fresh():
 	shake=0.
 	aim=Vector3(me.sim.p.x,me.sim.springs.y,me.sim.p.y)
 	hud.opened=0.
+	hud.gates={}
 	over=view_size()
 	record_eye(true)
 	eye_from=eye_to
@@ -440,10 +458,18 @@ func act(id:String):
 			store.d.sky[what]=value if what=="sky" else int(value)
 		store.keep()
 		roll_sky()
-	elif id.begins_with("sheet"):hud.turn_sheet(int(id.substr(5)))
+	elif id.begins_with("env_"):hud.sift("tracks",id.substr(4))
+	elif id.begins_with("class_"):hud.sift("cars",id.substr(6))
+	elif id.begins_with("order_"):
+		store.d.order=id.substr(6)
+		store.keep()
+		hud.sift("cars",hud.sifted.cars)
 	elif id.begins_with("track"):
 		var i=int(id.substr(5))
 		if i==store.d.track:return
+		if not store.open(i):
+			hud.say("%d yıldızda açılır, sende %d var"%[Tracks.LIST[i].need,store.stars()])
+			return
 		fade(func():
 			store.d.track=i
 			store.keep()
@@ -461,13 +487,14 @@ func act(id:String):
 		store.keep()
 		settle_options()
 	elif id=="next" or id=="last":
-		var at=0
-		for i in Shop.CARS.size():
-			if Shop.CARS[i].id==show:at=i
-		show=Shop.CARS[posmod(at+(1 if id=="next" else -1),Shop.CARS.size())].id
+		# Galerideki süzgeçle ve sırayla gezilir.
+		var row=hud.row()
+		show=row[posmod(hud.spot(row)+(1 if id=="next" else -1),row.size())].id
 		me.dress(show,my_paint(show))
 	elif id.begins_with("car_"):
 		show=id.substr(4)
+		page="car"
+		hud.opened=0.
 		me.dress(show,my_paint(show))
 	elif id.begins_with("paint"):
 		store.d.paint[show]=int(id.substr(5))
@@ -476,7 +503,7 @@ func act(id:String):
 	elif id.begins_with("up"):
 		var i=int(id.substr(2))
 		var ups=store.ups(show)
-		var price=Shop.cost(i,ups[i])
+		var price=Shop.cost(i,ups[i],show)
 		if ups[i]<3 and store.d.money>=price and show in store.d.cars:
 			ups[i]+=1
 			store.d.ups[show]=ups
@@ -491,6 +518,11 @@ func act(id:String):
 					hud.opened=0.
 				else:fade(to_menu)
 			"garage":fade(to_garage)
+			"try":
+				trying=show
+				fade(to_grid)
+			"all_cars":turn_to("cars")
+			"one_car":turn_to("car")
 			"home":turn_to("home")
 			"skies":turn_to("sky")
 			"to_tracks":turn_to("tracks")
@@ -517,7 +549,8 @@ func act(id:String):
 func turn_to(what:String):
 	page=what
 	hud.opened=0.
-	hud.sheet=int(store.d.track/4.)
+	hud.gates={}
+	hud.settle(what)
 
 # Bacalar, ocaklar, ızgaralar: yalnız görünen tüter, rüzgâr dumanı götürür.
 var steam_due:=0.
@@ -548,6 +581,7 @@ func _unhandled_input(e):
 			KEY_ESCAPE,KEY_P:
 				if mode=="drive":act("pause")
 				elif mode=="pause":act("resume")
+				elif mode=="garage" and page=="cars":act("one_car")
 				elif mode in ["garage","settings"]:act("menu")
 				elif mode=="menu" and page!="home":act("home" if page=="tracks" else "to_tracks")
 			KEY_ENTER:
@@ -692,6 +726,8 @@ func watch(dt:float):
 func finish():
 	var d=track_data()
 	if score.chain>0.:score.bank()
+	var had_stars=store.stars()
+	var had_open=store.open_all()
 	var best=me.laps.min() if not me.laps.is_empty() else 0.
 	# Kuru, ıslak, buzlu ve karlı yolun rekorları ayrı durur.
 	var key=Skies.record(d,sky.recipe)
@@ -702,6 +738,7 @@ func finish():
 	if play=="race":
 		result.pay=d.pay[me.place-1]+int(me.drifted*.4)
 		result.title=["BİRİNCİ!","İKİNCİ","ÜÇÜNCÜ","DÖRDÜNCÜ"][me.place-1]
+		result.stars=4-me.place
 		store.d.places[d.id]=mini(int(store.d.places.get(d.id,9)),me.place)
 		for r in order:result.rows.append({"me":r==me,"name":r.name,"paint":r.paint,"time":r.finish})
 	else:
@@ -712,9 +749,14 @@ func finish():
 		result.title=["TAMAMLANDI","BİR YILDIZ","İKİ YILDIZ","ÜÇ YILDIZ!"][stars]
 		store.d.stars[d.id]=maxi(int(store.d.stars.get(d.id,0)),stars)
 		if score.total>int(store.d.points.get(key,0)):store.d.points[key]=score.total
+	# Yeni yıldızın bir kerelik ödülü ve açtığı pistler.
+	result.fresh=store.stars()-had_stars
+	result.gift=result.fresh*int(d.pay[0]*.3/50.)*50
+	result.opened=store.open_all().filter(func(i):return not i in had_open).map(func(i):return Tracks.LIST[i].name)
+	result.pay+=result.gift
 	store.money(result.pay)
 	mode="end"
-	tones.fanfare(play=="race" and me.place==1 or result.stars>=2)
+	tones.fanfare(result.stars>=(3 if play=="race" else 2))
 	hud.let_go()
 
 # --- Kamera -------------------------------------------------------------------------------

@@ -8,6 +8,8 @@ func run():
 	var g=load("res://main.tscn").instantiate()
 	g.store=load("res://store.gd").new("user://menu%d.json"%OS.get_process_id())
 	g.store.d.track=int(a[0]) if a.size()>0 else 0
+	# Kilitli pistte de denensin.
+	g.store.d.places[load("res://race/tracks.gd").LIST[g.store.d.track].id]=3
 	root.add_child(g)
 	while g.me==null:await process_frame
 	g.set_physics_process(false)

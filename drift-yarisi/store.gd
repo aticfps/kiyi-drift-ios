@@ -4,7 +4,7 @@ const Shop=preload("res://race/shop.gd")
 const Tracks=preload("res://race/tracks.gd")
 const PATH:="user://yaris.json"
 const FRESH:={"money":1500,"cars":["coupe"],"car":"coupe","paint":{"coupe":0,"pickup":2,"van":4},
-	"ups":{"coupe":[0,0,0],"pickup":[0,0,0],"van":[0,0,0]},"laps":{},"points":{},"stars":{},"places":{},"pixel":true,"sound":true,"music":true,"track":0,"mode":"race",
+	"ups":{"coupe":[0,0,0],"pickup":[0,0,0],"van":[0,0,0]},"laps":{},"points":{},"stars":{},"places":{},"pixel":true,"sound":true,"music":true,"track":0,"mode":"race","order":"price",
 	# Hava seçimi (race/sky.gd plan): how track, random ya da manual.
 	"sky":{"how":"track","sky":"clear","hour":1,"season":0}}
 var path:=PATH
@@ -31,6 +31,7 @@ func load_():
 	if d.cars.is_empty():d.cars=["coupe"]
 	if not d.car in d.cars:d.car=d.cars[0]
 	d.track=clampi(d.track,0,Tracks.LIST.size()-1)
+	if not open(d.track):d.track=0
 
 func keep():
 	# Önce yanına yazılır ki yarım kalan bir yazma eski kaydı bozmasın.
@@ -39,6 +40,20 @@ func keep():
 	f.store_string(JSON.stringify(d))
 	f.close()
 	DirAccess.rename_absolute(path+".new",path)
+
+# Yıldızlar: yarışta birincilik üç, ikincilik iki, üçüncülük bir; drift puanında üçe kadar.
+func race_stars(id:String)->int:return clampi(4-int(d.places.get(id,9)),0,3)
+func drift_stars(id:String)->int:return int(d.stars.get(id,0))
+func stars()->int:
+	var n=0
+	for t in Tracks.LIST:n+=race_stars(t.id)+drift_stars(t.id)
+	return n
+# Daha önce sürülmüş pist hiç kapanmaz.
+func driven(id:String)->bool:return d.places.has(id) or d.stars.has(id) or d.laps.keys().any(func(k):return k.get_slice(":",0)==id)
+func open(i:int)->bool:
+	var t=Tracks.LIST[i]
+	return stars()>=t.need or driven(t.id)
+func open_all()->Array:return range(Tracks.LIST.size()).filter(func(i):return open(i))
 
 # -1: fabrika rengi.
 func paint(car:String)->int:return int(d.paint.get(car,-1))

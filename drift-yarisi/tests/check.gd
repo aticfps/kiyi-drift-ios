@@ -34,6 +34,7 @@ func until(what:Callable,most:float)->bool:
 
 func run():
 	print("Pistler")
+	var reach={}
 	var L=load("res://world/land.gd")
 	for d in load("res://race/tracks.gd").LIST:
 		var t=load("res://race/track.gd").new()
@@ -46,6 +47,7 @@ func run():
 			var off=lerpf(-d.wall,d.wall,fmod(k*.37,1.))
 			var s=t.seek(t.place(along,off))
 			if absf(s[7]-off)>.25 or absf(wrapf(s[3]-along,-t.length*.5,t.length*.5))>1.:wrong+=1
+		reach[d.need]=reach.get(d.need,0)+1
 		ok(d.id,tight>d.wall+3.2 and wrong==0 and d.stars[0]<d.stars[1] and d.stars[1]<d.stars[2],"%d m, en dar viraj %.0f m"%[t.length,tight])
 	# Hiçbir pist ötekinin kopyası değil: dönüş dizileri yüz parçada karşılaştırılır.
 	var turns=[]
@@ -64,6 +66,29 @@ func run():
 					for k in 100:off+=absf(turns[i][k]-way*turns[j][(from+way*k+200)%100])
 					twins+=int(off<4.)
 	ok("pistler birbirine benzemez",twins==0)
+	# Her pist, daha önce açılanların her birinden iki yıldızla açılabilir; ilk dördü baştan açık.
+	var before_=0
+	var steps=reach.keys()
+	steps.sort()
+	var stuck=steps[0]!=0 or reach[0]<4
+	for n in steps:
+		if n>before_*2:stuck=true
+		before_+=reach[n]
+	ok("yıldızlarla hepsi açılır",not stuck,str(steps))
+	ok("her pistin çevresi var",load("res://race/tracks.gd").LIST.all(func(d):return load("res://race/tracks.gd").PLACES.any(func(e):return e[0]==d.place)))
+	print("Arabalar")
+	var Shop=load("res://race/shop.gd")
+	var Thumbs=load("res://tests/thumbs.gd")
+	var stamp=JSON.parse_string(FileAccess.get_file_as_string("res://art/cars/stamp.json"))
+	var old=Shop.CARS.filter(func(c):return not ResourceLoader.exists("res://art/cars/%s.png"%c.id) or int(stamp.get(c.id,0))!=Thumbs.mark(c.id)).map(func(c):return c.id)
+	ok("galeri resimleri güncel",old.is_empty(),str(old))
+	# Belirgin biçimde hızlı olan araba daha ucuz olamaz.
+	var odd=[]
+	for a in Shop.CARS:
+		for b in Shop.CARS:
+			if a.price>0 and b.price>0 and Shop.pace(a.id)>Shop.pace(b.id)+.06 and a.price<=b.price:odd.append([a.id,b.id])
+	ok("fiyatlar hızla uyumlu",odd.is_empty(),str(odd))
+	ok("parça fiyatı arabayla artar",Shop.cost(0,0,"coupe")==700 and Shop.cost(0,0,"sturm")>2000)
 	print("Puan")
 	var score=load("res://race/score.gd").new()
 	var sim=load("res://drive/handling.gd").new()
@@ -98,6 +123,21 @@ func run():
 	r=Store.new(path)
 	r.load_()
 	ok("bozuk kayıt oyunu durdurmaz",r.d.money==1500)
+	# Yıldızlar ve kilitler.
+	var T=load("res://race/tracks.gd")
+	s=Store.new(path)
+	ok("başta dört pist açık",s.stars()==0 and s.open_all()==[0,1,2,3])
+	s.d.places={"ashford":1,"holloway":4}
+	s.d.stars={"holloway":1}
+	ok("dört yıldız beşinciyi açar",s.stars()==4 and s.open(T.index("crosswind")) and not s.open(T.index("irongate")))
+	s.d.laps={"midland:wet":60.}
+	ok("sürülmüş pist kapanmaz",s.open(T.index("midland")))
+	s.d.laps={}
+	s.d.track=T.index("midland")
+	s.keep()
+	r=Store.new(path)
+	r.load_()
+	ok("kilitli pistte açılmaz",r.d.track==0)
 	DirAccess.remove_absolute(path)
 	print("Akış")
 	g=load("res://main.tscn").instantiate()
@@ -107,6 +147,9 @@ func run():
 	root.size=Vector2i(896,414)
 	root.add_child(g)
 	ok("ana menü açılır",await until(func():return g.me!=null and g.mode=="menu" and g.page=="home",20.))
+	# Görüntüsüzken pencere kare olur; ekran telefonunki kadar olsun.
+	g.hud.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	g.hud.size=Vector2(896.,414.)
 	ok("arkada yarış döner",await until(func():return g.me!=null and g.me.sim.v.length()>4.,6.))
 	await button("garage")
 	ok("garaj",await until(func():return g.mode=="garage",3.))
@@ -124,8 +167,38 @@ func run():
 	ok("oklar bütün arabaları gezer",seen.size()==all.size() and g.show=="coupe",str(seen.size()))
 	await button("last")
 	ok("en sondaki araba",g.show==all[-1].id)
-	while g.show!="pickup":
-		if not await button("last"):break
+	for k in 20:
+		if g.show=="pickup":break
+		await button("last")
+	await button("try")
+	ok("almadan denenir",await until(func():return g.mode=="grid" and g.veil<=0.,4.) and g.me.kind=="pickup" and g.play=="free" and g.store.d.car=="coupe" and g.racers.size()==1)
+	await until(func():return g.mode=="drive",6.)
+	await button("pause")
+	await button("garage")
+	ok("denemeden garaja",await until(func():return g.mode=="garage" and g.veil<=0.,4.) and g.show=="pickup" and g.trying=="" and not "pickup" in g.store.d.cars)
+	await button("all_cars")
+	await button("class_classic")
+	await button("car_heron")
+	ok("galeriden seçilir",g.page=="car" and g.show=="heron" and g.me.car.kind=="heron")
+	await button("next")
+	ok("oklar süzgece uyar",g.show!="heron" and Shop.car(g.show)["class"]=="classic",g.show)
+	await button("all_cars")
+	await button("class_")
+	# Parmakla kaydırma: kayarken karta basılmış sayılmaz.
+	for k in 3:await process_frame
+	var shelf=g.hud.panes.cars
+	var from_=shelf.position+Vector2(90.,170.)
+	for k in 12:
+		var e=InputEventScreenTouch.new() if k in [0,11] else InputEventScreenDrag.new()
+		e.index=0
+		e.position=from_-Vector2(0.,k*9.)
+		if k in [0,11]:e.pressed=k==0
+		g.hud._input(e)
+		await process_frame
+	ok("liste kayar",shelf.at>50. and g.page=="cars" and g.show!="pickup","%d / %d nokta"%[shelf.at,shelf.most])
+	shelf.speed=0.
+	shelf.at=0.
+	await button("car_pickup")
 	await button("buy")
 	ok("kamyonet alınır","pickup" in g.store.d.cars and g.store.d.car=="pickup" and g.store.d.money==300)
 	await button("paint3")
@@ -141,9 +214,12 @@ func run():
 	await button("menu")
 	ok("ayarlardan ana menüye",g.page=="home" and g.mode=="menu")
 	await button("play_race")
-	var from=g.hud.sheet
-	for i in g.hud.sheets():await button("sheet1")
-	ok("sayfalar döner",from==g.hud.sheet and g.hud.sheets()*4>=load("res://race/tracks.gd").LIST.size())
+	await button("env_harbour")
+	for k in 3:await process_frame
+	ok("süzgeç",g.hud.track_row()==[2] and not g.hud.hot.any(func(h):return h[1]=="track0"))
+	await button("env_")
+	await button("track6")
+	ok("kilitli pist açılmaz",g.store.d.track==0 and g.hud.toast[1]>0.,g.hud.toast[0])
 	await button("track2")
 	ok("pist değişir",await until(func():return g.track_data().id=="blackmoor" and g.built==2 and g.mode=="menu" and g.veil<=0.,20.))
 	await button("skies")
@@ -184,6 +260,7 @@ func run():
 	g.me.laps=[50.,49.]
 	var money=g.store.d.money
 	ok("bitiş",await until(func():return g.mode=="end",3.),g.result.get("title",""))
+	ok("yıldız ödülü",g.result.fresh==4-g.me.place and g.result.gift>=0 and g.result.has("opened"),str(g.result.fresh))
 	ok("para gelir, rekor yazılır",g.store.d.money>money and g.store.d.laps.has(g.Skies.record(g.track_data(),g.sky.recipe)))
 	var before=Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
 	for i in 3:

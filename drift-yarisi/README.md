@@ -6,7 +6,8 @@ Açık dünya oyunu Kıyı Drift'in yarış sürümü. Bu klasör kendi başına
 
 - **12 pist:** Ashford Kıyısı, Holloway Ormanı (toprak), Blackmoor Limanı, Ravenhill Geçidi (kar), Thornwick Dağı, Westbridge Merkezi (şehir), Crosswind Drift Parkı, Irongate Fabrikası, Larkmoor Havaalanı, Northgate Otoparkı (çatı katı), Dustwater Çölü, Midland Otoyolu
 - **3 kip:** Yarış (piste göre 2-3 tur, 3 rakip), Drift Puanı (aynı tur, zincir ve katsayı, 3 yıldız), Serbest
-- **Garaj:** coupé, kamyonet, minibüs; 16 renk; motor, lastik ve turbo deposu için üçer yükseltme
+- **Garaj:** 13 araba, sınıfa göre süzülen ve fiyat, hız ya da drifte göre sıralanan galeri, almadan deneme sürüşü; 16 renk; motor, lastik ve turbo deposu için üçer yükseltme
+- **Açılma:** ilk dört pist açık, ötekiler yıldızla; arabalar parayla
 - **Hava:** 16 hava (açık, bulutlu, sis, sıcak dalgası, toz fırtınası, hafif yağmur, yağmur, yarışta başlayan yağmur, kuruyan yol, sağanak, fırtına, dolu, ayaz, buzlu yol, kar, tipi), 5 saat, 4 mevsim. Pist seçimindeki HAVA düğmesinden: piste özel (varsayılan), rastgele ya da elle. Kuru, ıslak, buzlu ve karlı yolun rekorları ayrıdır.
 - **Piksel görünüm:** asıl oyundaki 80 renkli piksel resim. Açık gelir, Ayarlar'dan ya da duraklatma ekranından kapanır.
 
@@ -115,4 +116,5 @@ Markalar ve adlar uydurmadır; gerçek amblem, ad ve desen kullanılmaz.
 
 - `tests/shapes.gd`: üçgen bütçesi, lambalar, tekerleklerin yeri, siluetlerin birbirinden farkı.
 - `tests/roster.gd -- 0/3`: hızlanma, drift açısı, toplama ve dört pistte tur süresi (üçe bölünmüş).
+- `tests/thumbs.gd -- [id ...]`: galerideki küçük resimleri (`art/cars/`) yeniden alır; `check.gd` eskiyeni söyler.
 - `tests/cars.gd -- <png> <açılar> [pixel] [id ...]`: arabaların görüntüleri.

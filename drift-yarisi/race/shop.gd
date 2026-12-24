@@ -5,7 +5,7 @@ const Makes=preload("res://drive/makes.gd")
 const FIRST:=[
 	{"id":"coupe","brand":"Norrvik","name":"Coupé","class":"classic","note":"Hafif, çevik","price":0,"own":""},
 	{"id":"pickup","brand":"Redmoor","name":"Kamyonet","class":"work","note":"Ağır; drift puanı ×1,2","price":4000,"own":""},
-	{"id":"van","brand":"Norrvik","name":"Minibüs","class":"work","note":"Çok ağır; drift puanı ×1,4","price":7000,"own":""}]
+	{"id":"van","brand":"Norrvik","name":"Minibüs","class":"work","note":"Çok ağır; drift puanı ×1,4","price":6000,"own":""}]
 static var CARS:=stock()
 static func stock()->Array:
 	var out=FIRST+Cars.CARS
@@ -24,7 +24,25 @@ static func colour(id:String,i:int)->Color:
 	if i>=0 and i<PAINTS.size():return PAINTS[i]
 	var own=car(id).own
 	return Color(own) if own!="" else PAINTS[0]
-static func cost(what:int,level:int)->int:return UPS[what][1]*[1,2,4][mini(level,2)]
+# Pahalı arabanın parçası da pahalıdır.
+static func cost(what:int,level:int,id:="coupe")->int:
+	return int(snappedf(UPS[what][1]*[1,2,4][mini(level,2)]*(1.+car(id).price/15000.),50.))
+
+const GRADES:=[["D",Color("9aa8ab")],["C",Color("85ebdc")],["B",Color("7fb3ff")],["A",Color("ffb33f")],["S",Color("ff6a4d")]]
+# Hızına göre sınıfı.
+static func grade(id:String)->int:
+	var p=pace(id)
+	return int(p>=.985)+int(p>=1.03)+int(p>=1.09)+int(p>=1.17)
+
+const ORDERS:=[["price","FİYAT"],["pace","HIZ"],["drift","DRİFT"]]
+# Galerideki sıra. which: "" hepsi, "own" sahip olunanlar ya da bir sınıf.
+static func shelf(which:String,order:String,own:Array)->Array:
+	var out=CARS.filter(func(c):return which=="" or c["class"]==which or which=="own" and c.id in own)
+	var by={}
+	for c in out:by[c.id]=float(c.price) if order=="price" else (-pace(c.id) if order=="pace" else -traits(c.id)[3][1])
+	# Eşitlerde sıra hep aynı kalsın.
+	out.sort_custom(func(a,b):return by[a.id]<by[b.id] if by[a.id]!=by[b.id] else a.id<b.id)
+	return out
 
 # Pistteki hızı, coupé 1: tests/roster.gd tur süreleriyle uyumlu.
 static func pace(id:String)->float:

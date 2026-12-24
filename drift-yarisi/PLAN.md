@@ -24,7 +24,7 @@ seferinde oyuncunun ayrı onayı gerekir; oyuncu "gönder" demeden derleme gönd
 - **Pist çekirdeğinin sınırları:** genişlik değişebilir, kayalık ve basamaklı yamaç kurulabilir (3. aşama). Yol hâlâ kendi
   üstünden geçemez, başlangıcı ve bitişi ayrı yol yoktur; ikisi 6. aşamada, onlara gerek duyan pistlerden önce yapılır.
 - **Çok oyunculu mod yok.** Ne APEX'te ne The Silence'ta ağ kodu var. Baştan yapılacak bir özellik.
-- **Menüler sayfa sayfa dörder pist ve üçer arabaya göre.** 100 içerik için liste, süzgeç ve açılma düzeni gerekir.
+- **Menüler 100 içeriğe hazır** (4. aşama): süzgeçli, parmakla kayan pist ve araba listeleri.
 
 ## Aşamalar
 
@@ -32,8 +32,8 @@ seferinde oyuncunun ayrı onayı gerekir; oyuncu "gönder" demeden derleme gönd
 |---|---|---|
 | 1 | Hava sistemi (**yapıldı**, telefonda onay bekliyor) | aşağıdaki hava ölçütleri, telefonda onay |
 | 2 | Araç altyapısı ve ilk 10 yeni araba (**onaylandı**) | oyuncunun kalite onayı |
-| 3 | Pist altyapısı ve ilk 8 yeni pist (**yapıldı**, onay bekliyor) | oyuncunun kalite onayı |
-| 4 | Garaj, pist seçimi, açılma ve fiyat düzeni | 100 içerikle rahat gezinme |
+| 3 | Pist altyapısı ve ilk 8 yeni pist (**onaylandı**) | oyuncunun kalite onayı |
+| 4 | Garaj, pist seçimi, açılma ve fiyat düzeni (**yapıldı**, onay bekliyor) | 100 içerikle rahat gezinme |
 | 5 | Arabalar 14-100, 15'erlik gruplar | her grup kendi denetiminden geçer |
 | 6 | Pistler 13-100, 10-12'lik gruplar | her grup kendi denetiminden geçer |
 | 7 | Çok oyunculu | iki ve daha çok gerçek telefonda deneme |
@@ -75,6 +75,14 @@ karlı dağ 8 · otoyol ve viyadük 7.
   şeyler az tutulur ve `tests/tracks.gd` örtülen payı ölçer.
 - Ölçüt: pistlerin viraj dizisi döndürülerek, aynalanarak ve kaydırılarak karşılaştırılır, benzeyen geçmez; sürücü her havada
   üç turu takılmadan bitirir; her pistin birkaç yerinden görüntüye bakılır; kare ve kurulum süresi ölçülür.
+
+### 4. Garaj, seçim ve açılma
+- **Pistler yıldızla açılır:** her pistte yarıştan 3 (birincilik 3, ikincilik 2, üçüncülük 1), drift puanından 3 yıldız.
+  İlk dört pist baştan açık; sürülmüş pist hiç kapanmaz. Yeni pistin `need` değeri, ondan önce açılanların her birinden
+  iki yıldızla karşılanabilmeli (`tests/check.gd` denetler).
+- **Arabalar parayla alınır:** belirgin biçimde hızlı olan daha ucuz olamaz (`tests/check.gd`). Almadan denenebilir. Parça
+  fiyatı arabanın fiyatıyla artar. Yeni yıldız bir kerelik para verir.
+- Galeri resimleri `tests/thumbs.gd` ile oyundaki modelden alınır; her yeni ya da değişen arabadan sonra çalıştırılır.
 
 ### 7. Çok oyunculu
 - Öneri: önce aynı Wi-Fi'da 4 kişiye kadar, sunucusuz. Her telefon kendi arabasını hesaplar, diğerlerini yumuşatarak gösterir;

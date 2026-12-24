@@ -7,6 +7,8 @@ func run():
 	var g=load("res://main.tscn").instantiate()
 	g.store=load("res://store.gd").new("user://test%d.json"%OS.get_process_id())
 	g.store.d.track=int(a[0]) if a.size()>0 else 0
+	# Kilitli pistte de denensin.
+	g.store.d.places[load("res://race/tracks.gd").LIST[g.store.d.track].id]=3
 	g.store.d.mode=a[1] if a.size()>1 else "race"
 	g.store.d.sky={"how":"manual","sky":"clear","hour":2,"season":0}
 	for x in a:
