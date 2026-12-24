@@ -53,8 +53,9 @@ seferinde oyuncunun ayrı onayı gerekir; oyuncu "gönder" demeden derleme gönd
 
 ### 2 ve 5. Arabalar (toplam 100, bugünkü 3 dahil)
 
-Durum: 72 araba hazır; hepsi **onaylı**. Dağılım: Japon spor 13/18, klasik 11/14, sedan 11/14,
-modern 11/16, profesyonel drift 9/14, hatchback ve ralli 6/8, Amerikan güçlü 5/8, iş aracı 6/8.
+Durum: 86 araba hazır; 1–72 **onaylı**, 73–86 oyuncunun görmesini bekliyor (gruplar arası geçiş için toptan onay verildi).
+Dağılım: Japon spor 15/18, klasik 13/14, sedan 13/14, modern 13/16, profesyonel drift 12/14, hatchback ve ralli 7/8,
+Amerikan güçlü 6/8, iş aracı 7/8.
 Japon tarzı spor 18 · klasik 14 · sedan 14 · modern spor 16 · profesyonel drift 14 · hatchback ve ralli 8 ·
 Amerikan tarzı güçlü 8 · kamyonet, minibüs ve iş araçları 8.
 - Her birinin kendi gövdesi, farı, stopu, jantı ve ayrıntısı olur. Hazır parçalar yalnız görünmeyen yerlerde ortaktır.
@@ -80,7 +81,7 @@ karlı dağ 8 · otoyol ve viyadük 7.
 - 37–48 hazır, **onaylandı** (`race/tracks_d.gd`), yine 12 çevrenin her birinden yeni bir yer: Kagemori (dağ tapınağı),
   Solvara (beyaz evli ada), Highcrane (şantiye), Timberfall (bıçkıhane), Ironbowl (stadyum), Pearlgate (marina), Sparrowfield (gar),
   Falconridge (hava üssü), Redline (gece buluşması), Goldhollow (hayalet kasaba), Icefall (kutup), Windermoor (rüzgâr çiftliği).
-- 49–60 hazır, onay bekliyor (`race/tracks_e.gd`), 12 çevrenin her birinden yeni bir yer: Drakenfell (dağ kalesi), Palmera (plaj),
+- 49–60 hazır, **onaylandı** (`race/tracks_e.gd`), 12 çevrenin her birinden yeni bir yer: Drakenfell (dağ kalesi), Palmera (plaj),
   Lumengate (neon semti), Verdania (cangıl), Briarcrest (otodrom), Kingsquay (yelkenli rıhtımı), Emberforge (çelik fabrikası),
   Cloudmere (balon şenliği), Volterra (şarj parkı), Zahara (vaha), Frostlight (buz şehri), Cinderpeak (yanardağ).
 - 25–36 hazır, **onaylandı** (`race/tracks_c.gd`), 12 çevrenin her birinden yeni bir yer: Oldgate Çarşısı (surlu eski kent),

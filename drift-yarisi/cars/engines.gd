@@ -28,5 +28,7 @@ const FAMILIES:={
 	"i4d":{"name":"2.2 dört silindir dizel","idle":750.,"red":4600.,"curve":[.94,1.1,1.12,1.08,1.,.9,.74],"lag":.12,"spool":.5},
 	"i3z":{"name":"0.85 iki zamanlı üç silindir","idle":1000.,"red":6400.,"curve":[.56,.72,.92,1.1,1.14,1.04,.8],"lag":0.,"spool":0.},
 	"i8s":{"name":"4.5 sıralı sekiz, kompresörlü","idle":600.,"red":5200.,"curve":[.9,1.04,1.1,1.09,1.03,.94,.8],"lag":0.,"spool":0.},
+	"i4r":{"name":"2.0 yüksek devirli dört silindir","idle":1050.,"red":9200.,"curve":[.5,.66,.82,.96,1.06,1.12,1.09],"lag":0.,"spool":0.},
+	"v8a":{"name":"2.5 hava soğutmalı V8","idle":750.,"red":5900.,"curve":[.8,.96,1.06,1.09,1.04,.95,.8],"lag":0.,"spool":0.},
 	"ev":{"name":"Elektrik motoru","idle":600.,"red":14000.,"curve":[1.16,1.16,1.12,1.04,.96,.88,.8],"lag":0.,"spool":0.},
 	"v12":{"name":"6.0 V12","idle":850.,"red":8300.,"curve":[.66,.82,.95,1.03,1.07,1.08,1.],"lag":0.,"spool":0.}}
