@@ -19,7 +19,6 @@ var point:=Vector2.ZERO
 var inward:=Vector2.ZERO
 var damage:=0.
 var engine:=0.
-var pull:=0.
 # Bent suspension per corner: front left, front right, rear left, rear right.
 var corners:=[0.,0.,0.,0.]
 # True while a damaged engine misfires this step; read by sound and smoke.
@@ -205,7 +204,6 @@ func reset(start:Vector2,heading:float):
 	lamp_bend=[0.,0.]
 	smashed=[]
 	engine=0.
-	pull=0.
 	corners=[0.,0.,0.,0.]
 	misfire=false
 	wet=0.
@@ -382,7 +380,8 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 	rate*=1.-frost*.28-.075*powder
 	if brake:rate*=1.33
 	var moment=(front_force*fore-rear_force*aft)*.145
-	rate+=pull*smoothstep(1.,15.,speed)
+	# Direksiyon ortadayken burun gidilen yöne döner, karda da.
+	if u>2.:rate-=clampf(atan2(-side,u),-.4,.4)*2.4*(1.-smoothstep(.1,.35,absf(steering)))*c
 	var response_yaw=(5.75-1.95*frost)*(1.32 if catching else 1.)
 	var friction=front_force+rear_force
 	drifting(dt,gas,steer,brake,u,side,speed)
@@ -390,9 +389,13 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 		# Yan giderken açıyı direksiyon seçer: içe kırınca açılır, tersine kırınca toplar.
 		var way=signf(angle)
 		var into=steering*way
-		# Direksiyon bir süre bırakılırsa araba kendiliğinden toparlanır.
-		idle_hands=0. if absf(steering)>.12 else idle_hands+dt
-		var rest=lerpf(.52,.06,smoothstep(.45,1.5,idle_hands))
+		# Direksiyon bırakılınca açı ancak iki dokunuş arası kadar durur, sonra burun gidişe
+		# döner: eski yöne çekmez. Tersine kırıldıysa hiç beklemez.
+		if into<-.25:idle_hands=1.
+		elif absf(steering)>.12:idle_hands=0.
+		else:idle_hands+=dt
+		var loose=smoothstep(.04,.26,idle_hands)
+		var rest=.46*(1.-loose)
 		var goal=lerpf(rest,.84,into) if into>0. else lerpf(rest,.02,-into)
 		goal*=lerpf(.45,1.,clampf(gas,0.,1.))
 		var held=sweep+clampf((goal-absf(angle))*way*4.6,-2.6,2.6)
@@ -402,7 +405,7 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 		response_yaw=lerpf(response_yaw,8.5,assist)
 		# Yan kuvvet: içe kırık direksiyon arabayı virajın içine çeker.
 		var grip=(gf.x*lerpf(slick,1.,sf)+gr.x*lerpf(slick,1.,sr))*.5*tyres*(1.-.4*frost-.09*powder)*(1.-.15*rear_bent)
-		var pushes=lerpf(3.8,11.2,clampf(into*.5+.5,0.,1.))*grip*smoothstep(0.,.3,absf(angle))
+		var pushes=lerpf(3.8,11.2,clampf(into*.5+.5,0.,1.))*(1.-.75*loose*(1.-maxf(into,0.)))*grip*smoothstep(0.,.3,absf(angle))
 		friction=lerpf(friction,way*pushes*c,slide)
 	# In the air the body keeps the spin it left the ground with.
 	turn=lerpf(turn,rate+moment/response_yaw,1.-exp(-dt*response_yaw*c))
@@ -464,6 +467,7 @@ func drifting(dt:float,gas:float,steer:float,brake:bool,u:float,side:float,speed
 	var on=slide>.5
 	if on:on=absf(angle)>DRIFT_OUT and speed>4.2 and absf(angle)<2. and (gas>.05 or brake or absf(angle)>.24)
 	else:on=absf(angle)>DRIFT_IN and speed>6. and (brake or gas>.3) and steer*angle>-.02
+	if slide<=0.:idle_hands=0.
 	slide=move_toward(slide,1. if on else 0.,dt*(7. if on else 3.5))
 
 # What stands in the way of the body.
@@ -530,12 +534,12 @@ func fence():
 
 # What a blow does to it.
 func wounded():
+	# Oyundaki gibi direksiyonu bir yana çekmez: yarışta rahatsız eder.
 	if hit<=3.:return
 	energy=clampf((hit*hit-9.)/338.,0.,1.)
 	var harm=energy*TENDER
 	damage=minf(1.,damage+harm)
 	engine=minf(.4,engine+harm*smoothstep(.8,2.,-point.y))
-	pull=clampf(pull+harm*point.x*.12,-.025,.025)
 	var corner=(0 if point.y<0. else 2)+(1 if point.x>0. else 0)
 	corners[corner]=minf(.6,corners[corner]+harm*.7)
 	knock_lamps()
