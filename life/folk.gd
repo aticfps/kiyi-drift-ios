@@ -13,6 +13,7 @@ const Motion=preload("res://life/motion.gd")
 const Batch=preload("res://world/batch.gd")
 const Errand=preload("res://life/errand.gd")
 var errand:=Errand.new()
+const Depths=preload("res://life/depths.gd")
 const CELL:=300.
 # Share of cells somebody camps in.
 const SETTLED:=.34
@@ -68,6 +69,11 @@ func setup(to):
 	dice.seed=41
 
 func _exit_tree():errand.end()
+
+# Whoever is about is gone; what is known of them stays.
+func clear_near():
+	for z in list.duplicate():vanish(z)
+	partner=null
 
 func clear():
 	for z in list:z.node.queue_free()
@@ -195,6 +201,19 @@ static func who(key:String,i:int,kind:String)->Dictionary:
 	out.look.merge({"woman":woman,"style":hair,"fat":[0.,0.,0.,-.012,.02,.04][r.randi_range(0,5)]})
 	out.look.long=hair==1
 	if out.old:out.look.hair=4
+	# The ones the great story knows by name.
+	var known_=Depths.VOSS if kind=="voss" else (Depths.CAST.values()[i] if kind=="eden" else {})
+	if not known_.is_empty():
+		for q in ["name","woman","old","job"]:out[q]=known_[q]
+		out.look.woman=out.woman
+		out.look.long=false
+		out.look.beard=0
+		if not out.woman:out.look.style=0
+		out.look.merge(known_.look,true)
+		out.size=known_.get("small",1.)*(.95 if out.woman else 1.01)
+		out.hat=""
+		out.wary=false
+		out.gun=false
 	return out
 
 func dressed(w:Dictionary)->Dictionary:
@@ -596,6 +615,7 @@ func feeling(z:Dictionary)->String:
 const HAVEN:={"guard":"Kapıdan ben sorumluyum. İçeride silah çekme yeter.","tower":"Yukarıdan her şey görünür. Dost kalalım.","night":"Geceleri ben beklerim, siz uyuyun diye.","cook":"Kazan kaynıyor. Aç mısın?","farm":"Toprak bizi doyuruyor, biz de ona bakıyoruz.","smith":"Kırık aletin varsa getir, ocak sıcak.","care":"Bir yerin mi acıyor? Göster bakayım.","wood":"Kış uzun sürer, odun hiç yetmez.","fish":"Deniz bu sabah cömertti.","elder":"Bu duvarları kendi ellerimizle ördük.","trade":"Bak bakalım, işine yarar bir şey var mı."}
 
 func greeting(z:Dictionary)->String:
+	if z.has("cast"):return life.depths.greeting(z)
 	var m=memory(z)
 	var hour=game.climate.hour_of(life.time)
 	var hello="Günaydın" if hour<11. else ("Merhaba" if hour<18. else "İyi akşamlar")
@@ -919,6 +939,12 @@ func strike_him(z:Dictionary,id:String,k:=1.):
 
 func step(dt:float):
 	var p=life.here()
+	if life.depths.below:
+		for z in list.duplicate():
+			z.was=z.p
+			z.speak=maxf(0.,z.speak-dt)
+			if life.haste<30.:life.depths.act(z,dt,p)
+		return
 	look-=dt
 	if look<=0.:
 		look=.5

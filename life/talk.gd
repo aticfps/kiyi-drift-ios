@@ -29,7 +29,7 @@ func begin(with:Dictionary):
 	life.folk.partner=z
 	page="talk"
 	words=life.folk.greeting(z)
-	life.folk.want(z)
+	if not z.has("cast"):life.folk.want(z)
 	life.folk.memory(z)
 	life.mind.bored=maxf(0.,life.mind.bored-.04)
 	z.motion.warming=0.
@@ -74,6 +74,9 @@ func undo_box()->Rect2:
 
 # [what, words, second line, whether it can be done].
 func options()->Array:
+	if z.has("cast"):
+		crowded=false
+		return life.depths.options(z)
 	var f=life.folk
 	var m=f.memory(z)
 	var out=[["trade","TAKAS","%d çeşit eşyası var"%m.goods.size(),true],["news","NE VAR NE YOK","Yol, tehlike, hava",true]]
@@ -101,6 +104,7 @@ func do_option(o:Array):
 		words=o[2]+"."
 		return
 	match o[0]:
+		"ask","give":words=life.depths.choose(o[0],z)
 		"trade":page="trade"
 		"news":words=f.news(z)
 		"past":words=life.havens.tell(z)
@@ -181,6 +185,9 @@ func tap(p:Vector2):
 		return
 	for i in 2:
 		if tab_box(i).has_point(p):
+			if i==1 and z.has("cast"):
+				words=life.depths.Tale.say("eden.trade")
+				return
 			if i==1 and life.havens.unseen_wound(z):
 				words=life.havens.Tale.say("talk.wound")+"."
 				return
@@ -222,7 +229,7 @@ func draw():
 	var w=z.who
 	hud.label(b.position+Vector2(16,24),w.name,17,hud.GOLD)
 	var trust=life.folk.memory(z).trust
-	hud.label(b.position+Vector2(16,41),"%s, %s"%[(life.havens.TITLE[z.role] if z.has("role") else Person.JOBS[w.job][0]).to_lower(),life.folk.feeling(z).to_lower()],11,hud.DIM)
+	hud.label(b.position+Vector2(16,41),"%s, %s"%[(life.havens.TITLE[z.role] if z.has("role") else Person.JOBS[w.job][0]).to_lower(),life.folk.feeling(z).to_lower()] if not z.has("cast") else life.depths.title(z),11,hud.DIM)
 	for i in 2:
 		var r=tab_box(i)
 		var on=page==["talk","trade"][i]

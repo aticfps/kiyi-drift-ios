@@ -210,8 +210,8 @@ Ana referans `STORY_BIBLE.md` (metnini değiştirme). Aşamalar sırayla, her bi
 | 4 | Frekanslar, yayın kayıtları, ilerleme | yapıldı |
 | 5 | Çevresel hikâye anlatımı | yapıldı |
 | 6 | Nadir topluluklar ve hikâye bağları | yapıldı |
-| 7 | PROJE EDEN | sırada |
-| 8 | Üç son ve sonuçları | |
+| 7 | PROJE EDEN | yapıldı |
+| 8 | Üç son ve sonuçları | sırada |
 | 9 | Baştan sona denetim ve performans | |
 
 **Mimari kararlar**

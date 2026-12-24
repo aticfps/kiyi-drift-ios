@@ -18,10 +18,10 @@ const DARK:=Color("2b2e30")
 const CLOTH:=["7d4f46","5d6f7d","7d7a52","8a7a62","54655a","84606f"]
 const GOODS:=["b5483a","d0a13c","4f7a55","3f6a8c","d9d0b8","8a4a6a","c9723a","6f7f86"]
 
-const FLOORS:={"arcade":[5.,"57485e"],"ghost":[5.,"4a464c"],"reptile":[2.,"a3a184"],"vet":[2.,"c3c9c4"],"diner":[2.,"b89a7a"],"clubhouse":[2.,"a8adab"],"kiosk":[1.,"94754d"],"lobby":[2.,"b9b0a0"],"lounge":[1.,"7d5a42"],"checkout":[2.,"b3a58c"],"restaurant":[1.,"86694a"],"bigkitchen":[2.,"b7b9b2"],"checkin":[2.,"b4b7b6"],"security":[2.,"a9adad"],"gate":[2.,"9fa6a9"],"ticket":[2.,"b3a893"],"post":[2.,"b0a78f"],"admission":[2.,"c0cbc9"],"ward2":[2.,"bcc9c8"],"surgery":[2.,"a9bdb8"],"xray":[2.,"b2bdbd"],"lab":[2.,"b9b9ae"],"gym":[1.,"b08a55"],"weightroom":[5.,"5d6366"],"openplan":[5.,"7f868a"],"meeting":[1.,"6d5642"],"servers":[2.,"a6adb0"],"strongroom":[5.,"77746a"],"courtroom":[1.,"7a5c40"],"auditorium":[5.,"4f3a3c"],"stagehall":[5.,"573a3a"],"projection":[5.,"6b6a66"],"foyer":[5.,"6e4346"],"dressing":[1.,"84664c"],"exhibit":[1.,"8f7350"],"hosebay":[5.,"7c7b74"],"living":[1.,"9a7850"],"salon":[1.,"86694a"],"bed":[1.,"94744e"],"bed2":[1.,"94744e"],"study":[1.,"7d5f40"],"kitchen":[2.,"b9b3a2"],"bath":[2.,"c3cdcd"],"wc":[2.,"c3cdcd"],
+const FLOORS:={"garden":[5.,"6f6a5c"],"seeds":[5.,"8d8a82"],"mess":[2.,"a9a89c"],"berths":[5.,"73757a"],"guard":[5.,"6d7274"],"medward":[2.,"c3cdca"],"signal":[5.,"5c6468"],"chief":[1.,"7a5c42"],"workshop":[5.,"77766f"],"passage":[5.,"7e8284"],"arcade":[5.,"57485e"],"ghost":[5.,"4a464c"],"reptile":[2.,"a3a184"],"vet":[2.,"c3c9c4"],"diner":[2.,"b89a7a"],"clubhouse":[2.,"a8adab"],"kiosk":[1.,"94754d"],"lobby":[2.,"b9b0a0"],"lounge":[1.,"7d5a42"],"checkout":[2.,"b3a58c"],"restaurant":[1.,"86694a"],"bigkitchen":[2.,"b7b9b2"],"checkin":[2.,"b4b7b6"],"security":[2.,"a9adad"],"gate":[2.,"9fa6a9"],"ticket":[2.,"b3a893"],"post":[2.,"b0a78f"],"admission":[2.,"c0cbc9"],"ward2":[2.,"bcc9c8"],"surgery":[2.,"a9bdb8"],"xray":[2.,"b2bdbd"],"lab":[2.,"b9b9ae"],"gym":[1.,"b08a55"],"weightroom":[5.,"5d6366"],"openplan":[5.,"7f868a"],"meeting":[1.,"6d5642"],"servers":[2.,"a6adb0"],"strongroom":[5.,"77746a"],"courtroom":[1.,"7a5c40"],"auditorium":[5.,"4f3a3c"],"stagehall":[5.,"573a3a"],"projection":[5.,"6b6a66"],"foyer":[5.,"6e4346"],"dressing":[1.,"84664c"],"exhibit":[1.,"8f7350"],"hosebay":[5.,"7c7b74"],"living":[1.,"9a7850"],"salon":[1.,"86694a"],"bed":[1.,"94744e"],"bed2":[1.,"94744e"],"study":[1.,"7d5f40"],"kitchen":[2.,"b9b3a2"],"bath":[2.,"c3cdcd"],"wc":[2.,"c3cdcd"],
 	"hall":[1.,"85684a"],"entry":[2.,"a59c8a"],"core":[5.,"a7a296"],"store":[5.,"8d8a82"],"office":[1.,"8c7354"],"archive":[5.,"8d8a82"],"class":[1.,"9b7f57"],"reading":[1.,"8a6a48"],
 	"garage":[5.,"77766f"],"mill":[5.,"77766f"],"barn":[0.,"8a744f"],"depot":[5.,"83827b"],"market":[2.,"c2c0b6"],"cell":[5.,"7f7e78"],"command":[5.,"5f6663"],"quarters":[5.,"7b7a71"],"arsenal":[5.,"6b6e68"],"medbay":[2.,"b7c2c0"],"decon":[2.,"a9b3b0"],"plant":[5.,"66655f"],"tanks":[5.,"6b706f"]}
-const WALLS:={"arcade":"6f6190","ghost":"524a58","reptile":"a3ab86","vet":"cfdbd6","diner":"d8b78c","clubhouse":"b4c0c4","kiosk":"c9ab72","lobby":"c8c2b2","lounge":"a88f72","checkout":"b9a486","restaurant":"bda27e","bigkitchen":"cfd2cb","checkin":"c3c9cb","security":"b5bcbe","gate":"bcc5c9","ticket":"c5b594","post":"c7b48a","admission":"c6d5d3","ward2":"c4d3d2","surgery":"b3ccc5","xray":"bccbcb","lab":"cfcdb9","gym":"c9b48a","weightroom":"9aa3a6","openplan":"b9bfc0","meeting":"b5a890","servers":"aab3b6","strongroom":"9d9a8a","courtroom":"b49a78","auditorium":"6b4a4c","stagehall":"7a4e4c","projection":"8c8a84","foyer":"a97a72","dressing":"c9a99a","exhibit":"c9bb9b","hosebay":"b3897a","living":"cbbd9f","salon":"bfae8f","bed":"b9c0ae","bed2":"c6b59b","study":"b3a78d","kitchen":"d3cbb4","bath":"b7c9c9","wc":"b7c9c9","hall":"c9bfa8","entry":"c9bfa8","core":"bdc4ae",
+const WALLS:={"garden":"b9c4ae","seeds":"b4ad98","mess":"c4bda6","berths":"9aa4a8","guard":"8f9b98","medward":"cddbd7","signal":"8a979c","chief":"b59f80","workshop":"a19f95","passage":"a3acad","arcade":"6f6190","ghost":"524a58","reptile":"a3ab86","vet":"cfdbd6","diner":"d8b78c","clubhouse":"b4c0c4","kiosk":"c9ab72","lobby":"c8c2b2","lounge":"a88f72","checkout":"b9a486","restaurant":"bda27e","bigkitchen":"cfd2cb","checkin":"c3c9cb","security":"b5bcbe","gate":"bcc5c9","ticket":"c5b594","post":"c7b48a","admission":"c6d5d3","ward2":"c4d3d2","surgery":"b3ccc5","xray":"bccbcb","lab":"cfcdb9","gym":"c9b48a","weightroom":"9aa3a6","openplan":"b9bfc0","meeting":"b5a890","servers":"aab3b6","strongroom":"9d9a8a","courtroom":"b49a78","auditorium":"6b4a4c","stagehall":"7a4e4c","projection":"8c8a84","foyer":"a97a72","dressing":"c9a99a","exhibit":"c9bb9b","hosebay":"b3897a","living":"cbbd9f","salon":"bfae8f","bed":"b9c0ae","bed2":"c6b59b","study":"b3a78d","kitchen":"d3cbb4","bath":"b7c9c9","wc":"b7c9c9","hall":"c9bfa8","entry":"c9bfa8","core":"bdc4ae",
 	"store":"a9a496","office":"c7c1ae","class":"cfc7a6","reading":"c4b893","garage":"9d9a91","mill":"98a09c","barn":"8c6f4c","depot":"a2a6a4","market":"d2d2ca","cell":"a4a79f","ward":"c9d6d6","exam":"cdd8d6","drugs":"cdd8d6","command":"7f8a80","quarters":"9aa08e","arsenal":"848a7c","medbay":"b9c8c4","decon":"aebdb8","plant":"85867e","tanks":"849291"}
 
 static func paint(kind:String)->Color:
@@ -54,13 +54,14 @@ static func build(s:Dictionary,p:Dictionary)->Batch:
 		var turn=Basis(Vector3.UP,t.t*PI*.5)
 		b.place(from,Vector3.ZERO,turn,Vector3(t.p.x,y,t.p.y))
 	stairs(b,s,p,y)
-	litter(b,p,y,rng,shines)
+	if s.kind!="eden":litter(b,p,y,rng,shines)
 	adorn(b,s,p,y,shines)
 	Props.finish_surfaces(b)
 	return b
 
 # Where daylight comes in: [point, room, strength].
 static func panes(s:Dictionary,p:Dictionary)->Array:
+	if s.kind=="eden":return Plans.Eden.shines(p)
 	var out=[]
 	var hw=s.w*.5
 	var hd=s.d*.5
@@ -129,7 +130,7 @@ static func wall(b,s:Dictionary,p:Dictionary,w:Array,y:float,high:float):
 	var inside=paint(p.rooms[w[4]].k)
 	var beyond=s.wall if outer else paint(p.rooms[w[5]].k)
 	var wet=[p.rooms[w[4]].k in ["bath","wc","kitchen"],not outer and p.rooms[w[5]].k in ["bath","wc","kitchen"]]
-	b.chill=.16
+	b.chill=.16 if s.kind!="eden" else .52
 	for k in 2:
 		var side=(-1. if lower else 1.)*(1. if k==0 else -1.)
 		b.tag.x=12. if wet[k] else 10.
@@ -276,6 +277,57 @@ static func thing(b,name:String,rng:RandomNumberGenerator):
 	var wood=[WOOD,OAK,PINE][rng.randi_range(0,2)]*rng.randf_range(.85,1.08)
 	var box=func(x:float,y:float,z:float,sx:float,sy:float,sz:float,col:Color):b.box(Vector3(x,y,z),Vector3(sx,sy,sz),col)
 	match name:
+		"growbed":
+			# Earth in a long trough, and the lamp that has to be its sun.
+			box.call(0.,.32,0.,w,.64,d,Color("6f7a7c"))
+			box.call(0.,.645,0.,w-.1,.02,d-.1,Color("4a3727"))
+			var kind_=rng.randi_range(0,3)
+			for i in 9:
+				for j in 3:
+					if rng.randf()<.16:continue
+					var x=-w*.5+.24+i*(w-.48)/8.
+					var z=(j-1)*.32
+					var tall=[.2,.44,.3,.14][kind_]*rng.randf_range(.7,1.15)
+					var green=[Color("6fa04a"),Color("4f8a42"),Color("86ab4f"),Color("5d9a5c")][kind_]*rng.randf_range(.85,1.1)
+					# Three leaves that rise and bend, a face each.
+					for k in 3:
+						var way=Vector3.RIGHT.rotated(Vector3.UP,k*2.09+i+j)*(.15-.02*k)
+						var wide=way.cross(Vector3.UP)*.62
+						var foot=Vector3(x,.65,z)
+						var tip=foot+way+Vector3.UP*tall*(.7+.15*k)
+						b.quad(foot-wide*.55,foot+wide*.55,tip+wide,tip-wide,green*(.85+.12*k))
+					if kind_==1 and rng.randf()<.35:box.call(x+.07,.65+tall*.6,z+.05,.06,.06,.06,Color("b8432f"))
+			for x in [-1.,1.]:b.rod(Vector3(x*(w*.5-.05),.6,0.),Vector3(x*(w*.5-.05),h,0.),.022,STEEL,5)
+			box.call(0.,h,0.,w,.06,.22,STEEL*.9)
+			var was=b.chill
+			b.chill=1.4
+			box.call(0.,h-.045,0.,w-.2,.03,.16,Color("f3e6ff"))
+			b.chill=was
+		"transmitter":
+			box.call(0.,.38,.1,w,.76,d-.2,Color("55616a"))
+			box.call(0.,.79,.12,w,.06,d-.16,Color("3c464d"))
+			box.call(0.,1.42,back+.17,w,1.26,.34,Color("4a565e"))
+			for k in 3:
+				var x=-w*.33+k*w*.33
+				box.call(x,1.72,back+.35,.5,.34,.02,Color("1c2326"))
+				b.rod(Vector3(x,1.26,back+.34),Vector3(x,1.26,back+.39),.1,Color("c8c4b4"),12)
+			var was=b.chill
+			b.chill=1.5
+			for k in 9:box.call(-w*.44+k*w*.11,1.04,back+.35,.045,.045,.02,[Color("e8b04a"),Color("7ed0a0"),Color("d8553e")][k%3])
+			box.call(w*.33,1.72,back+.362,.42,.03,.01,Color("7ed0a0"))
+			b.chill=was
+			# The microphone, on a neck of steel.
+			b.rod(Vector3(-.2,.82,.14),Vector3(-.2,1.08,.2),.014,STEEL,5)
+			b.rod(Vector3(-.2,1.06,.2),Vector3(-.2,1.18,.24),.036,DARK,8)
+			for k in 8:box.call(.12+k*.09,.835,.16,.05,.03,.05,WHITE*.8)
+		"longtable":
+			box.call(0.,h-.03,0.,w,.06,.72,STEEL*1.05)
+			for x in [-1.,1.]:
+				box.call(x*(w*.5-.3),h*.5,0.,.07,h,.5,STEEL*.7)
+				box.call(0.,.44,x*.63,w-.1,.05,.32,STEEL*.86)
+				for e in [-1.,1.]:box.call(e*(w*.5-.35),.22,x*.63,.06,.44,.24,STEEL*.65)
+			for k in 6:
+				if rng.randf()<.5:b.rod(Vector3(-w*.4+(k/2)*w*.38,h,(-.2 if k%2 else .2)),Vector3(-w*.4+(k/2)*w*.38,h+.03,(-.2 if k%2 else .2)),.1,WHITE,8,.13)
 		"sofa","armchair":
 			box.call(0.,.24,0.,w,.3,d,cloth*.8)
 			box.call(0.,.62,back+.13,w,.5,.24,cloth)

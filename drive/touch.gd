@@ -198,7 +198,7 @@ func at(p):
 		if p.distance_to(Vector2(83,43))<=27:return "pause"
 		for what in looks.row("drive"):
 			if slot(what).grow(2).has_point(p):return what
-		if chart.hit(p):return "map"
+		if not game.life.depths.below and chart.hit(p):return "map"
 		if game.can_walk() and exit_rect().has_point(p):return "leave"
 		if game.sim.springs.spill.lies and game.at_large() and right_rect().has_point(p):return "right"
 		if game.life.on and key_rect().has_point(p):return "key"
@@ -1105,8 +1105,9 @@ func foot_draw():
 		return
 	draw_plate()
 	draw_stick()
-	if looks.radius()>0. and (not game.life.on or game.life.over=="" and not game.life.body.asleep):chart.mini()
+	if looks.radius()>0. and not game.life.depths.below and (not game.life.on or game.life.over=="" and not game.life.body.asleep):chart.mini()
 	if game.life.on:
+		if game.life.depths.dim>0.:draw_rect(Rect2(Vector2.ZERO,size),Color(.02,.03,.035,smoothstep(0.,.7,game.life.depths.dim)))
 		life_screen.draw()
 		game.life.arrival.draw(self)
 		return

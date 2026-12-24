@@ -32,6 +32,8 @@ func go():
 	g=load("res://coast.tscn").instantiate()
 	root.add_child(g)
 	await process_frame
+	# The film at the start would lie over all of it.
+	g.opening.end()
 	g.on_action("free")
 	g.hud.visible=false
 	g.set_physics_process(false)

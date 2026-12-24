@@ -5,6 +5,7 @@ extends RefCounted
 # is the window of a room.
 #
 # Own frame, in metres: x along the front, z towards the street, the middle at 0,0.
+const Eden=preload("res://world/eden_rooms.gd")
 const OUTER:=.24
 const INNER:=.12
 # Stairwell: a straight flight along one side and a passage beside it. Flights lie one above
@@ -40,15 +41,21 @@ const SIZE:={
 	"till":Vector3(1.7,.62,1.02),"cooler":Vector3(1.2,.7,2.),"rack":Vector3(1.9,.5,1.75),"bench":Vector3(1.9,.7,.95),"tyres":Vector3(.72,.72,.95),"drum":Vector3(.6,.6,.9),
 	"machine":Vector3(1.6,1.1,1.5),"hay":Vector3(1.5,1.,1.1),"trough":Vector3(1.7,.6,.6),"drugs":Vector3(1.,.42,1.9),"locker":Vector3(1.2,.5,1.9),"board":Vector3(2.4,.08,2.),
 	"pew":Vector3(1.1,1.15,.76),"chair3":Vector3(1.7,.6,.85),"oven":Vector3(1.8,1.2,2.),"barber":Vector3(.75,1.1,1.25),"table":Vector3(1.,1.,.75),"radiator":Vector3(1.,.16,.62),
-	"bunk":Vector3(.95,2.,1.75),"console":Vector3(1.8,.75,1.5),"maptable":Vector3(1.8,1.1,.92),"genset":Vector3(2.1,1.05,1.5),"cistern":Vector3(1.25,1.25,2.1),"gunrack":Vector3(1.4,.45,1.8),"ammo":Vector3(1.1,.7,.9),"suits":Vector3(1.2,.42,1.9)}
+	"bunk":Vector3(.95,2.,1.75),"console":Vector3(1.8,.75,1.5),"maptable":Vector3(1.8,1.1,.92),"genset":Vector3(2.1,1.05,1.5),"cistern":Vector3(1.25,1.25,2.1),"gunrack":Vector3(1.4,.45,1.8),"ammo":Vector3(1.1,.7,.9),"suits":Vector3(1.2,.42,1.9),
+	# Of PROJE EDEN alone (world/eden_rooms.gd).
+	"growbed":Vector3(3.,1.05,1.5),"transmitter":Vector3(2.3,.8,2.05),"longtable":Vector3(2.6,1.7,.76)}
 # What stands on the floor without being in the way.
 const SOFT:=["board","radiator","keys","timetable","postboxes","whiteboard","silver","hosereel","cans","heap"]
 # In the middle of a room, not against a wall.
-const FREE:=["table","rack","pew","machine","maptable","gatearch","optable","labbench","cubicle","meeting","rowseats","glasscase","statue","produce","press","forklift","engineblock","lift","mats","campstove","billiard","ghostcar"]
+const FREE:=["table","rack","pew","machine","maptable","gatearch","optable","labbench","cubicle","meeting","rowseats","glasscase","statue","produce","press","forklift","engineblock","lift","mats","campstove","billiard","ghostcar","growbed","longtable"]
 # Always on the wall the seats look at.
 const AHEAD:=["silver","stagebox"]
 
 const KEEP:={
+	"garden":["growbed","growbed","growbed","growbed","growbed","growbed","growbed","growbed","growbed","growbed","growbed","growbed","cistern","shelf","bench"],"seeds":["shelf","shelf","shelf","shelf","cabinet","crates","table"],
+	"mess":["longtable","longtable","longtable","longtable","longtable","longtable","longtable","counter","counter","board","watercooler"],"berths":["bunk","bunk","bunk","bunk","bunk","bunk","bunk","bunk","bunk","bunk","bunk","bunk","locker","locker","locker"],
+	"guard":["desk","locker","locker","suits","cot","cabinet"],"medward":["hbed","hbed","hbed","hbed","drugs","drugs","instruments","desk","basin","board"],"signal":["transmitter","console","desk","radio","server","cabinet","maptable"],
+	"chief":["desk","books","books","cabinet","safe","armchair","floorlamp"],"workshop":["bench","bench","toolchest","welder","shelf","shelf","engineblock","drum"],
 	"arcade":["arcade","arcade","arcade","arcade","billiard","jukebox","vending","arcade","arcade","seats","bin"],"ghost":["ghostcar","ghostcar","coffin","skeleton","skeleton","coffin","mirror","candles","curtain"],
 	"reptile":["terrarium","terrarium","terrarium","terrarium","aquarium","aquarium","seats","potplant","bin"],"vet":["reception","seats","optable","cages","cages","drugs","basin","instruments"],
 	"diner":["till","table","table","table","table","table","cooler","jukebox","potplant"],"clubhouse":["locker","locker","locker","locker","trophies","rowseats","ballrack","board","bin"],"kiosk":["counter","shelf","cooler","stool","crates"],
@@ -88,7 +95,7 @@ const KEEP:={
 	"command":["console","console","maptable","board","cabinet"],"quarters":["bunk","bunk","bunk","locker","locker"],"arsenal":["gunrack","gunrack","ammo","ammo","locker"],
 	"medbay":["cot","cot","drugs","basin"],"decon":["shower","shower","suits","suits"],"plant":["genset","bench","drum","drum","cabinet"],"tanks":["cistern","cistern","crates"]}
 # Under the ground: no windows, no daylight.
-const BURIED:=["bunker","vault"]
+const BURIED:=["bunker","vault","eden"]
 
 # The two small rooms behind a hall, where they are not an office and a store.
 const ASIDE:={"diner":["store","bigkitchen"],"reptile":["lab","store"],"vet":["exam","store"],"arcade":["office","store"],"ghost":["office","dressing"],"clubhouse":["office","weightroom"]}
@@ -144,6 +151,7 @@ static func flight(s:Dictionary)->Dictionary:
 # The ways in: [{"x","z","n": outwards,"w","k","room": number of the part it opens to}].
 static func outs(s:Dictionary)->Array:
 	var out=[]
+	if s.kind=="eden":return out
 	var hd=s.d*.5
 	var hw=s.w*.5
 	var c=core(s)
@@ -181,6 +189,9 @@ static func link(p:Dictionary,a:int,b:int,at:=NAN,open:=false):
 # The rooms alone, which is all the outside needs.
 static func rooms(s:Dictionary,f:int)->Dictionary:
 	var p={"rooms":[],"links":{},"f":f}
+	if s.kind=="eden":
+		Eden.rooms(p,s)
+		return p
 	var hw=s.w*.5-OUTER
 	var hd=s.d*.5-OUTER
 	match s.use:
@@ -453,7 +464,9 @@ const EXTRA:={
 const ONCE:=["standclock","piano","aquarium","sewing","crib","pram","bike","woodstove","radio","toybox"]
 const Tales=preload("res://world/tales.gd")
 static func enrich(p:Dictionary,s:Dictionary):
-	if s.kind in BURIED:return
+	if s.kind in BURIED and s.kind!="eden":return
+	var extra=EXTRA if s.kind!="eden" else Eden.EXTRA
+	var middle=MIDDLE if s.kind!="eden" else Eden.MIDDLE
 	var rng=RandomNumberGenerator.new()
 	rng.seed=hash(Vector3i(s.seed,p.f,6767))
 	var taken=[]
@@ -471,10 +484,11 @@ static func enrich(p:Dictionary,s:Dictionary):
 	var had={}
 	for k in p.rooms.size():
 		var q=p.rooms[k]
-		var more=Tales.signs(s,q.k,rng)
-		if EXTRA.has(q.k):
-			var list=EXTRA[q.k][1].duplicate()
-			var n=rng.randi_range(EXTRA[q.k][0]-1,EXTRA[q.k][0]+(1 if q.r.get_area()>14. else 0))
+		# Nobody left that place in a hurry: nobody left it.
+		var more=Tales.signs(s,q.k,rng) if s.kind!="eden" else []
+		if extra.has(q.k):
+			var list=extra[q.k][1].duplicate()
+			var n=rng.randi_range(extra[q.k][0]-1,extra[q.k][0]+(1 if q.r.get_area()>14. else 0))
 			for i in n:
 				var name=list.pop_at(rng.randi_range(0,list.size()-1))
 				# One clock or piano to a floor.
@@ -482,10 +496,10 @@ static func enrich(p:Dictionary,s:Dictionary):
 					if had.has(name):continue
 					had[name]=true
 				more.append(name)
-		if MIDDLE.has(q.k):
+		if middle.has(q.k):
 			# The floor of a hall is used, not only its walls.
-			for i in int(q.r.get_area()/9.):
-				var name=MIDDLE[q.k][i%MIDDLE[q.k].size()]
+			for i in int(q.r.get_area()/9.) if s.kind!="eden" else middle[q.k].size():
+				var name=middle[q.k][i%middle[q.k].size()]
 				if not stand(p,q.r,taken,rng,name,k):against(p,q.r,taken,rng,name,k)
 		# Nothing is put down in a passage.
 		var narrow=q.r.size[q.r.size.min_axis_index()]<1.8

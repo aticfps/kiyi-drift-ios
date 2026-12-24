@@ -23,6 +23,8 @@ const LINES:={
 	"numbers":[0.5, 2.81, 4.56, 6.6, 8.51, 10.72],
 	"weather":[0.5, 3.07, 5.06, 6.92, 9.32],
 	"reed":[0.5, 4.5, 7.08, 10.94, 14.17],
+	"mara2":[0.5, 5.47, 11.18, 16.15, 20.4],
+	"voss2":[0.5, 7.28, 12.62, 19.33, 26.53],
 }
 const VOICES:={
 	"first":preload("res://art/cast_first.ogg"),
@@ -48,4 +50,6 @@ const VOICES:={
 	"numbers":preload("res://art/cast_numbers.ogg"),
 	"weather":preload("res://art/cast_weather.ogg"),
 	"reed":preload("res://art/cast_reed.ogg"),
+	"mara2":preload("res://art/cast_mara2.ogg"),
+	"voss2":preload("res://art/cast_voss2.ogg"),
 }

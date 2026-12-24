@@ -36,6 +36,8 @@ const STATIONS:=[
 	{"mhz":4.625,"ids":["first","second"],"kind":"north","power":.62,"gap":30.,"hours":[21.,28.],"far":40000.},
 	{"mhz":4.625,"ids":["mara"],"kind":"north","power":.6,"gap":40.,"hours":[20.,30.],"far":40000.,"after":["first",.6]},
 	{"mhz":3.810,"ids":["voss"],"kind":"north","power":.6,"gap":45.,"hours":[21.,29.],"after":["mara",.4]},
+	{"mhz":4.625,"ids":["mara2"],"kind":"north","power":.63,"gap":40.,"hours":[20.,30.],"far":40000.,"after":["mara",1.4],"docs":2},
+	{"mhz":3.810,"ids":["voss2"],"kind":"north","power":.63,"gap":45.,"hours":[21.,29.],"after":["voss",1.],"docs":3},
 	{"mhz":7.335,"ids":["numbers"],"kind":"north","power":.56,"gap":22.,"far":26000.,"after":["voss",.4]},
 	{"mhz":4.100,"ids":[],"kind":"dead","power":.6},{"mhz":6.050,"ids":[],"kind":"dead","power":.55},{"mhz":8.570,"ids":[],"kind":"dead","power":.5}]
 # Whatever has a name here can be kept. The two of the first night have times of their own.
@@ -239,6 +241,8 @@ func strength(s:Dictionary,gear:float)->float:
 	if life.house.inside:
 		out-=.04
 		if life.house.s.kind in ["bunker","vault"]:out-=.5
+		# Under all that rock nothing arrives.
+		if life.depths.below:return 0.
 	if s.has("far") and not eden.is_empty():
 		var d=p.distance_to(eden.p)
 		out+=.3*(1.-smoothstep(1500.,14000.,d))-.45*smoothstep(s.far*.5,s.far,d)

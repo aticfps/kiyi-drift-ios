@@ -84,6 +84,7 @@ var story=Story.new()
 var skills=Skills.new()
 # The great story: what he has heard of it, and the night it began.
 const Saga=preload("res://life/saga.gd")
+var depths=preload("res://life/depths.gd").new()
 var saga=Saga.new()
 var papers=preload("res://life/papers.gd").new()
 var arrival=preload("res://life/arrival.gd").new()
@@ -185,6 +186,8 @@ func setup(to):
 	lesson.setup(self)
 	saga.setup(self)
 	papers.setup(self)
+	add_child(depths)
+	depths.setup(self)
 	mind.setup(self)
 	creative.setup(self)
 	dice.randomize()
@@ -333,6 +336,7 @@ func blank():
 	builds.clear()
 	house.clear()
 	cars.clear()
+	depths.clear()
 	for part in [wild,hunt,angling,larder,undead,havens,folk,blaze,events,fight,kit,skills,lesson,mind,stock,power,story,stations,saga,arrival]:part.clear()
 	arrival.houses=[]
 	saga.eden={}
@@ -353,6 +357,7 @@ func leave():
 	person.clear()
 	haste=1.
 	home={}
+	depths.clear()
 	fires.clear()
 	shelters.clear()
 	forage.hide()
@@ -395,6 +400,7 @@ func create():
 	known()
 	story.fresh()
 	saga.clear()
+	depths.clear()
 	arrival.clear()
 	undead.list=[]
 	undead.coming=[]
@@ -520,6 +526,7 @@ func die(cause:String):
 		return
 	over=cause
 	since=0.
+	if depths.below:depths.go_up()
 	angling.stop()
 	hunt.arm=""
 	stop()
@@ -564,7 +571,7 @@ func pack()->Dictionary:
 	own.merge({"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"high":high,"home":home,"body":body.pack(),"bag":bag,
 		"fires":fires.list.filter(func(f):return not f.has("camp")),"folk":folk.pack(),"kit":kit.pack(),"blaze":blaze.pack(),"events":events.pack(),"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,"wrecked":wrecked,"scars":scars,"standing":STANDING,"yard":yard,"planted":PLANTED,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,"wick":wick,
-		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"creative":creative.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"saga":saga.pack(),"arrival":arrival.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1})
+		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"creative":creative.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"depths":depths.pack(),"saga":saga.pack(),"arrival":arrival.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1})
 	return own
 
 func unpack(from:Dictionary):
@@ -622,6 +629,7 @@ func unpack(from:Dictionary):
 	lesson.unpack(from.get("lesson",-1))
 	story.unpack(from.get("story",{}))
 	saga.unpack(from.get("saga",{}))
+	depths.unpack(from.get("depths",{}))
 	arrival.unpack(from.get("arrival",{}))
 	fell=from.get("fell",Vector2.INF)
 	atlas.unpack(from.get("map",{}))
@@ -638,6 +646,9 @@ func remember():
 # The storey a loaded game goes on in, -1 for outdoors. Once the world around stands.
 var upstairs:=-1
 func go_in(p:Vector2):
+	if depths.resume():
+		upstairs=-1
+		return
 	if upstairs>=0 and home.is_empty():house.resume(p,upstairs)
 	upstairs=-1
 
@@ -772,7 +783,7 @@ func around()->Dictionary:
 		e.shelter=.82 if house.drafty() else 1.
 		e.air=lerpf(e.air,c.mean_air(c.time)-(game.felt_chill-c.MIDDLE)/c.DEGREE+3.,.45 if house.drafty() else ROOM.house[1])+builds.warmth(here())
 		# The earth keeps the same coolness all the year.
-		if kit.buried():e.air=lerpf(e.air,13.,.8)
+		if kit.buried():e.air=lerpf(e.air,13.,.8) if not depths.below else 18.
 	if up_high():e.wind=minf(1.6,e.wind*1.5+.1)
 	if swimming or wet_to>.05 and home.is_empty():
 		e.deep=.92 if swimming else .75*clampf(wet_to/1.4,0.,1.)
@@ -1032,8 +1043,9 @@ func find_offers()->Array:
 		return out
 	var p=game.walker.hero.p
 	if wet_to>.3:return water_offers(p)
+	if depths.below:return depths.offers(p)
 	if house.inside:
-		out=house.offers(p)
+		out=depths.offers(p)+house.offers(p)
 		out.append_array(builds.indoor_offers(p))
 		var heap=pile_at_hand(p)
 		if heap>=0:out.append(offer("look","BAK","Ceset" if piles[heap].has("who") else "Yerdekiler",piles[heap].things))
@@ -1359,6 +1371,14 @@ func start(what:String,arg=null,text:=""):
 		kit.raise()
 		return
 	kit.gazing=false
+	if depths.below and (what in ["fire","camp","dig","quarry","plan","rack","kindle","shelter","build"]):
+		say(depths.Tale.say("eden.theirs"),5.)
+		return
+	if what=="deep":
+		stop()
+		depths.act_on(arg)
+		offers=find_offers()
+		return
 	if what in ["tell","arm","cast","knock"]:
 		match what:
 			"knock":
@@ -2118,6 +2138,13 @@ func put_down_logs():
 
 # Several things at once onto the ground.
 func leave_at(p:Vector2,things:Array):
+	# Down there nothing may lie about: it is put before the door.
+	if depths.below:
+		p=depths.vault.p+depths.door_at(depths.vault).rotated(depths.vault.yaw)+Vector2(-.9,0.).rotated(depths.vault.yaw)
+		say(depths.Tale.say("eden.dropped"),6.)
+		piles.append({"p":p.snappedf(.01),"y":snappedf(depths.vault.y+.2-L.y(p),.01),"things":things,"day":snappedf(time,.01)})
+		redraw_heaps()
+		return
 	piles.append({"p":p.snappedf(.01),"y":snappedf(house.height,.01),"things":things,"day":snappedf(time,.01)})
 	redraw_heaps()
 
@@ -2436,19 +2463,21 @@ func step(dt:float,stick:Vector2,quick:bool):
 	if swimming:struggle(dt)
 	else:body.breathe(dt,walker.going>2.9,walker.going>.3,carried+(.22 if kit.worn().get("id","")=="gasmask" else 0.))
 	if over!="":return
-	wild.step(dt)
+	depths.step(dt)
+	if not depths.below:wild.step(dt)
 	stock.step(dt)
 	power.step(dt)
 	story.tick(dt)
 	arrival.step(dt)
 	game.hud.life_screen.dial.step(dt)
-	undead.step(dt)
+	if not depths.below:undead.step(dt)
 	if over!="":return
 	folk.step(dt)
 	if over!="":return
-	blaze.step(dt)
-	if over!="":return
-	events.step(dt)
+	if not depths.below:
+		blaze.step(dt)
+		if over!="":return
+		events.step(dt)
 	hunt.step(dt)
 	fight.step(dt)
 	kit.step(dt)
@@ -2583,11 +2612,12 @@ func live(h:float):
 	wear_clothes(h)
 	if over!="":return
 	story.hours(h)
-	wild.night(h)
-	undead.hours(h)
-	folk.hours(h)
-	blaze.hours(h)
-	events.hours(h)
+	if not depths.below:
+		wild.night(h)
+		undead.hours(h)
+		folk.hours(h)
+		blaze.hours(h)
+		events.hours(h)
 	mind.hours(h)
 	if body.asleep:body.rest(h*mind.slumber(),bed())
 	if not is_equal_approx(game.walker.figure.girth,body.girth()):dress()

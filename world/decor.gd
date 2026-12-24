@@ -830,7 +830,7 @@ static func bit(b,what:String,p:Vector3,rng:RandomNumberGenerator):
 
 # --- On the walls ------------------------------------------------------------------------
 
-const HUNG:={"living":["picture","picture","family","clock2","calendar","shelf2"],"salon":["picture","family","calendar","clock2"],"bed":["picture","family","shelf2"],"bed2":["poster","poster","shelf2","drawing"],"study":["map2","picture","shelf2"],
+const HUNG:={"berths":["poster","family","drawing","drawing"],"mess":["clock2","notice","poster"],"passage":["notice","extinguisher","clock2"],"signal":["map2","clock2"],"medward":["chart","clock2"],"chief":["map2","picture"],"living":["picture","picture","family","clock2","calendar","shelf2"],"salon":["picture","family","calendar","clock2"],"bed":["picture","family","shelf2"],"bed2":["poster","poster","shelf2","drawing"],"study":["map2","picture","shelf2"],
 	"kitchen":["clock2","calendar","pans","shelf2"],"hall":["picture","family","fuse","hooks"],"entry":["hooks","fuse"],"core":["fuse","extinguisher","notice"],"office":["calendar","clock2","notice","map2"],"class":["map2","drawing","drawing","clock2","notice"],
 	"canteen":["clock2","notice","poster"],"store":["extinguisher","tools2"],"garage":["tools2","calendar","extinguisher"],"mill":["notice","extinguisher","clock2"],"depot":["extinguisher","notice"],"exam":["chart","clock2"],"ward":["chart","clock2"],
 	"waiting":["clock2","poster","notice","extinguisher"],"reading":["picture","clock2","notice"],"cell":["tally","tally"],"dorm":["poster","family","notice"],"quarters":["poster","family","notice"],"lockers":["notice","poster"],"KAFE":["picture","menu","clock2"],

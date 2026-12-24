@@ -171,7 +171,8 @@ func look()->String:
 	return ""
 
 func ready()->bool:
-	return arm!="" and life.has(arm) and life.home.is_empty() and (not life.house.inside or not arm in ["bow","spear","sling","molotov","grenade"]) and life.over=="" and not life.body.asleep and life.doing.is_empty() and life.angling.stage=="" and not life.swimming
+	# Behind their door everything stays in its holster.
+	return arm!="" and not life.depths.below and life.has(arm) and life.home.is_empty() and (not life.house.inside or not arm in ["bow","spear","sling","molotov","grenade"]) and life.over=="" and not life.body.asleep and life.doing.is_empty() and life.angling.stage=="" and not life.swimming
 
 func hold():
 	if not ready():return

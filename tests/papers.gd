@@ -128,7 +128,8 @@ func secrets():
 		if got.is_empty() or not got.about.begins_with("doc."):continue
 		most=maxi(most,tries)
 		tries=0
-		if not w in Papers.DOCS[order.size()][1]:t.test(false,"%s in %s"%[got.about,w])
+		# A control tower counts for an airport and for a mast.
+		if not Papers.where([Papers.PLACES[w][0]]).any(func(q):return q in Papers.DOCS[order.size()][1]):t.test(false,"%s in %s"%[got.about,w])
 		s.story.read_letter(got)
 		order.append(got.about.trim_prefix("doc."))
 		if order.size()==Papers.DOCS.size():break

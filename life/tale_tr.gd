@@ -123,6 +123,8 @@ const WORDS:={
 "cast.iris":["Canlı yayın: adsız","Burada bir pencerem var. Işığı görürseniz ben değilim.","Işığım yok. Sadece sesim var.","Oradaysanız, iyi geceler."],
 "cast.mara":["Dağların altından","Hâlâ yayındayız. Adım Mara Lindqvist.","Dağların altındayız. Dört yüz kişiydik.","Yedi yıl kimseye seslenmedik. Bunun için özür dilerim.","Su arıtma durdu. Yedek parça kalmadı.","Kuzeye gelin. Kapıyı bulursanız… vurun."],
 "cast.voss":["İkinci sesin sahibi","O yayını dinlediniz. Biliyorum.","Mara yalan söylemiyor. Ona da anlatmadılar.","Listeleri bulun. Havalimanlarında, istasyonlarda, limanlarda.","Kimin adının yazmadığına bakın.","Sonra yine de kuzeye gidecekseniz, bu sizin kararınız olsun."],
+"cast.mara2":["Kapının tarifi","Hâlâ dinliyorsanız, size bir şey daha borçluyum.","Dışarıdaki üs boş görünür. İçinde ölüler var, dikkat edin.","Alt katta, koridorun sonunda çelik bir kapı var.","Vurun. Ben açarım. Kimseye sormadan açarım."],
+"cast.voss2":["Kapının şifresi","Beni yalancı bulmanız normal. Ben de kendimi öyle buluyorum.","Kapının yanındaki kutuya dört yüz üç yazın.","İçeri alınanların sayısı. Unutmayalım diye şifre yaptılar.","Yakında, telin dışında bir ateşim var. Önce bana gelin. Ya da gelmeyin."],
 # The numbers: a town, then kilometres from it. [way, how many].
 "cast.numbers":["Sayılar","Dikkat. Dikkat.","%s.","%s, %s.","%s, %s.","Tekrar ediyorum."],
 "numbers.ways":["Kuzey","Güney","Doğu","Batı"],

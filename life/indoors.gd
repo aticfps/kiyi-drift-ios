@@ -30,6 +30,8 @@ var flight:=-1
 var climb:=0.
 # floor -> {"plan","node","rects","discs"}
 var storeys={}
+# Storeys of a house he is about to be in that are being made already (life/depths.gd).
+var ahead={}
 var ways=[]
 var pending={}
 var mat=ShaderMaterial.new()
@@ -108,15 +110,20 @@ func look(p:Vector2):
 	take(it)
 
 func take(it):
+	var made=ahead if it.build.kind=="eden" else {}
+	if not made.is_empty():ahead={}
 	drop()
 	item=it
 	s=it.build
 	ways=Plans.outs(s)
+	pending=made
 	want(0)
 
 func drop():
 	for f in pending:WorkerThreadPool.wait_for_task_completion(pending[f][0])
 	pending.clear()
+	for f in ahead:WorkerThreadPool.wait_for_task_completion(ahead[f][0])
+	ahead={}
 	for f in storeys:storeys[f].node.queue_free()
 	storeys.clear()
 	if item!=null and not item.gone and skin!=null:item.node.material_override=item.paint if item.paint!=null else game.scene.settlement.intact
@@ -146,13 +153,13 @@ func stripped(f:int)->Array:
 		if k is Vector4i and k.x==b.x and k.y==b.y and k.z==f and life.searched[k].has("gone"):out.append(k.w)
 	return out
 
-func make(f:int)->Array:
+# build: another house than the one at hand, of which nothing was changed.
+func make(f:int,build:Dictionary=s)->Array:
 	var box={}
-	var build=s
-	var away=stripped(f)
+	var away=stripped(f) if is_same(build,s) else []
 	# Where he set up something of his own before a house was given more furniture, that is not there.
 	var own=[]
-	for k in life.builds.homes_of(s,f):own.append(life.builds.rect_of(life.builds.pieces[k]))
+	for k in life.builds.homes_of(build,f):own.append(life.builds.rect_of(life.builds.pieces[k]))
 	return [WorkerThreadPool.add_task(func():
 		var p=Plans.plan(build,f)
 		# What was taken apart keeps its number and nothing else.
@@ -544,6 +551,10 @@ func unboard(id:int):
 
 # --- Walls, floors and stairs -----------------------------------------------------------
 
+# Under the ground nothing of the land is in the way.
+func sealed()->bool:
+	return ready_ and s.kind=="eden"
+
 # Asked by drive/walker.gd for every step.
 func hits(p:Vector2,r:float)->bool:
 	if not ready_:return false
@@ -582,7 +593,7 @@ func hits_on(f:int,p:Vector2,r:float,walls_only:=false)->bool:
 
 # Solids of the world that these walls replace.
 func replaces(disc)->bool:
-	return ready_ and is_same(game.scene.settlement.entries.get(disc),item)
+	return life.depths.below or ready_ and is_same(game.scene.settlement.entries.get(disc),item)
 
 # After each step: which floor, and how high.
 func step(dt:float,p:Vector2):
@@ -612,7 +623,7 @@ func step(dt:float,p:Vector2):
 		remark()
 	var goal=s.y+feet()-L.y(p) if inside else game.scene.raised(p,game.walker.feet)
 	# The doorstep is short, stairs are followed as they are.
-	height=goal if flight>=0 or absf(goal-height)<.02 or absf(goal-height)>.8 else move_toward(height,goal,dt*(1.6+game.walker.going*.8))
+	height=goal if flight>=0 or life.depths.below or absf(goal-height)<.02 or absf(goal-height)>.8 else move_toward(height,goal,dt*(1.6+game.walker.going*.8))
 	game.walker.lift=height
 
 # What the first look round tells: once for each house, and not where people live or he does.

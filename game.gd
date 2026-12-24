@@ -997,6 +997,7 @@ func in_view(seed_:int)->Vector2:
 
 # What walls or the car leave of the sounds outside.
 func outside()->float:
+	if life.depths.below:return 0.
 	if hud.mode!="home" and not walker.active:return .5
 	return .4 if life.hidden() else (1.-.55*life.indoors if life.on else 1.)
 
@@ -1082,7 +1083,8 @@ func outlook()->String:
 	return "%d°   %s%s"%[temperature(),sky,"   Yerde %d cm kar"%roundi(lying) if lying>=1. else ""]
 
 func temperature()->int:
-	return roundi(climate.air_at(felt_chill))
+	# Down there it is the same all the year.
+	return 18 if life.depths.below else roundi(climate.air_at(felt_chill))
 
 func night()->float:
 	return 1.-smoothstep(-.14,.03,climate.sun)
@@ -1209,6 +1211,12 @@ func paint():
 	if low>0.:
 		sun=sun.lerp(NIGHT,low)
 		black=lerpf(black,1.,low)
+	# But in PROJE EDEN there are lamps.
+	var deep=life.depths.below and not home
+	if deep:
+		sun=life.depths.light()
+		black=.3
+		low=1.
 	var hard=0. if plain or low>.5 else weather.sky.hard()
 	if hard>0.:
 		# For this moment the shadows fall away from the bolt.
@@ -1241,7 +1249,7 @@ func paint():
 	if lights.blinkers.heard!="" and not walker.active and not paused:
 		hud.queue_redraw()
 		if sound:engine_audio.relay(lights.blinkers.heard=="tick")
-	veil.visible=not plain and sight!=2 and maxf(maxf(weather.mist,weather.blind),maxf(weather.dust,weather.swelter))>.018
+	veil.visible=not plain and not deep and sight!=2 and maxf(maxf(weather.mist,weather.blind),maxf(weather.dust,weather.swelter))>.018
 	if veil.visible:
 		veil.material.set_shader_parameter("anchor",Vector2(aim.x,aim.z))
 		var screen=get_viewport().get_visible_rect().size
@@ -1282,7 +1290,7 @@ func paint():
 	tell(scene.coast,&"ice_line",fine(climate.ice))
 	# A closed cover of clouds leaves no shadows at all.
 	var soft=0. if plain else maxf(climate.cloud*lerpf(.85,1.,smoothstep(.7,.95,climate.cloud)),1.-smoothstep(-.02,.17,high))
-	soft=minf(soft,1.-hard)
+	soft=minf(soft,1.-hard) if not deep else 1.
 	# At night and under heavy clouds nobody sees a shadow of the sun, so nothing is drawn for one. Not by switching the
 	# shadows off: that would have every shader made anew at dusk and at dawn.
 	light.shadow_caster_mask=0 if soft>.95 else 0xffffffff

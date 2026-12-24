@@ -274,7 +274,7 @@ func blast(at:Vector2,high:float):
 # --- Every physics step -----------------------------------------------------------------
 
 func step(dt:float):
-	if buried():
+	if buried() and not life.depths.below:
 		groan-=dt
 		if groan<=0.:
 			groan=randf_range(11.,34.)
@@ -298,5 +298,5 @@ func step(dt:float):
 
 # Eyes get used to it: the light of day goes and comes back within a second.
 func shade(dt:float)->float:
-	under=move_toward(under,1. if buried() else 0.,dt*1.4)
+	under=move_toward(under,1. if buried() and not life.depths.below else 0.,dt*1.4)
 	return under

@@ -91,6 +91,7 @@ func exit():
 	hide()
 
 func inside(p:Vector2,r:float,solids=blocks)->bool:
+	if room!=null and room.sealed():return room.hits(p,r)
 	var deck=Flyover.top(p,feet+Flyover.STEP_UP)>-INF
 	if not deck and L.drive_dist(p)<-reach:return true
 	var levels=world.levels if world!=null else {}
