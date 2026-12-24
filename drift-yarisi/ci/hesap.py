@@ -2,9 +2,10 @@
 """Drift yarışının App Store Connect'teki yeri.
   hesap.py kimlik   uygulama kimliğini (bundle id) yoksa kaydeder
   hesap.py bak      uygulama kaydı var mı bakar, varsa APP_APPLE_ID'yi GITHUB_ENV'e yazar
-  hesap.py grup     iç test grubunu yoksa kurar, açık dünya oyununun iç test edenlerini ekler
+  hesap.py grup     iç test grubunu yoksa kurar
+  hesap.py kisi     açık dünya oyununun iç test edenlerini o gruba davet eder
 Günlük herkese açık: kişi adı ya da e-posta yazdırılmaz. Hiçbir şey silinmez."""
-import os, pathlib, sys
+import contextlib, io, os, pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "ci"))
 import testflight_status as t
 
@@ -52,14 +53,35 @@ def grup():
         print("iç grup kuruldu")
     if not g["attributes"].get("isInternalGroup"):
         sys.exit("RESULT grup_disarida")
+    print("RESULT grup_hazir")
+
+
+def quiet(*what):
+    """Apple'ın yanıtında kişi bilgisi olabilir: yalnız kodu ve açıklamanın kişisiz kısmı yazılır."""
+    said = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(said):
+            return t.call(*what)
+    except SystemExit:
+        text = re.sub(r"\S+@\S+", "…", said.getvalue())
+        print("  Apple:", *re.findall(r"api_error (\d+)|\"detail\" : \"([^\"]*)\"", text)[:3])
+
+
+# Açık dünya oyununun iç test edenlerini davet eder; olmazsa gönderim yine geçerlidir.
+def kisi():
+    g = group(app(BUNDLE)["id"], GROUP)
     old = app(OLD_BUNDLE)
     old = old and group(old["id"], OLD_GROUP)
-    people = t.call(f"/betaGroups/{old['id']}/relationships/betaTesters" + t.q({"limit": "50"})).get("data", []) if old else []
-    have = {p["id"] for p in t.call(f"/betaGroups/{g['id']}/relationships/betaTesters" + t.q({"limit": "50"})).get("data", [])}
-    new = [{"type": "betaTesters", "id": p["id"]} for p in people if p["id"] not in have]
-    if new:
-        t.call(f"/betaGroups/{g['id']}/relationships/betaTesters", "POST", {"data": new})
-    print("RESULT grup_hazir, kişi sayısı:", len(have) + len(new))
+    people = t.call(f"/betaGroups/{old['id']}/betaTesters" + t.q({"limit": "50"})).get("data", []) if old else []
+    now = lambda: t.call(f"/betaGroups/{g['id']}/betaTesters" + t.q({"limit": "50"})).get("data", [])
+    have = {p["attributes"].get("email") for p in now()}
+    for p in people:
+        who = {k: v for k, v in p["attributes"].items() if k in ("email", "firstName", "lastName") and v}
+        if "email" not in who or who["email"] in have:
+            continue
+        quiet("/betaTesters", "POST", {"data": {"type": "betaTesters", "attributes": who, "relationships": {"betaGroups": {"data": [{"type": "betaGroups", "id": g["id"]}]}}}})
+    rows = now()
+    print("RESULT kişi sayısı", len(rows), "eski grupta", len(people), "durum", [p["attributes"].get("state") for p in rows])
 
 
-{"kimlik": kimlik, "bak": bak, "grup": grup}[sys.argv[1]]()
+{"kimlik": kimlik, "bak": bak, "grup": grup, "kisi": kisi}[sys.argv[1]]()

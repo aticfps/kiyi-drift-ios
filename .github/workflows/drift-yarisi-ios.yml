@@ -2,6 +2,7 @@
 # drift-yarisi/ci/gonder.txt değişince çalışır; ilk sözcük ne yapılacağını söyler:
 #   dene       derler ve denetler; sır kullanmaz, hiçbir yere göndermez
 #   kimlik     uygulama kimliğini Apple hesabına kaydeder
+#   ekle N     yüklenmiş N numarasını iç test grubuna bağlar, test edenleri davet eder
 #   gonder N   derler ve N numarasıyla TestFlight'a gönderir (her gönderim için oyuncunun onayı gerekir)
 name: APEX Sideways iOS
 on:
@@ -34,7 +35,7 @@ jobs:
           case "$is" in
             dene) no=1 ;;
             kimlik) no=0 ;;
-            gonder) [[ "$no" =~ ^[1-9][0-9]*$ ]] || { echo "Derleme numarası gerek"; exit 1; } ;;
+            gonder|ekle) [[ "$no" =~ ^[1-9][0-9]*$ ]] || { echo "Derleme numarası gerek"; exit 1; } ;;
             *) echo "Bilinmeyen istek"; exit 1 ;;
           esac
           echo "is=$is" >> "$GITHUB_OUTPUT"
@@ -55,6 +56,13 @@ jobs:
       # Mac'i boşuna çalıştırmadan önce uygulama kaydına bakar.
       - if: needs.oku.outputs.is == 'gonder'
         run: '"$RUNNER_TEMP/tf/bin/python" drift-yarisi/ci/hesap.py bak'
+      - if: needs.oku.outputs.is == 'ekle'
+        env:
+          TF_BUILD: ${{ needs.oku.outputs.no }}
+        run: |
+          "$RUNNER_TEMP/tf/bin/python" drift-yarisi/ci/hesap.py grup
+          "$RUNNER_TEMP/tf/bin/python" ci/testflight_status.py
+          "$RUNNER_TEMP/tf/bin/python" drift-yarisi/ci/hesap.py kisi
   derle:
     needs: [oku, hesap]
     if: ${{ !cancelled() && needs.oku.result == 'success' && (needs.oku.outputs.is == 'dene' || needs.oku.outputs.is == 'gonder' && needs.hesap.result == 'success') }}
@@ -126,6 +134,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/tf/bin/python" drift-yarisi/ci/hesap.py grup
           "$RUNNER_TEMP/tf/bin/python" ci/testflight_status.py
+          "$RUNNER_TEMP/tf/bin/python" drift-yarisi/ci/hesap.py kisi
       - name: Geçici sertifikayı kaldır
         if: always() && needs.oku.outputs.is == 'gonder'
         env:
