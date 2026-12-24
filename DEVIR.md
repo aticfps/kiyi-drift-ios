@@ -41,6 +41,16 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 - Karşılaştırma çekimi: gerçek yürüyücüyle iki kopyada aynı yer (`deney/v3/film.sh`), zemin ölçümü `deney/v3/titre_gercek.gd`, zombi duruşlarının özeti `deney/v3/husk.gd`. Testler: `PART=bodies` (dört eğim, üç hız). Yürüme yavaşladığı için `tests/undead.gd` içinde "yürüyen zombiyi geride bırakır" sınırı 6 → 5 m; zombi sesi sayımı zara bağlıydı, 100 yerine 300 saniye ölçülür.
 - **Bilinen sınır:** `PART=bodies` dik yokuşta (%45) yürürken ayağın %15'e kadar kaymasına izin verir (ölçülen %9,5; düzde %2–3).
 
+### V3, 6. adım — Başarımlar ve yeni mekanikler: ÖNİZLEME (24 Aralık 2026, onay bekliyor)
+
+**Oyunda hiçbiri yok.** Önizleme oyunun ayrı bir kopyasında yapıldı; parçaları `deney/v3_basarim/` içinde (`yeni/` yeni dosyalar, `baglanti.patch` eski dosyalardaki bağlantılar, `film.gd` ve `sayfa.gd` çekimler). Oyuncu onaylamadan oyuna alma.
+
+- **Başarımlar:** `feats.gd` 50 başarım, 7 grup, 3 zorluk, gizliler; aynı kimliklerle ileride Steam'e bağlanabilir (`owed`, `outside`). `plaque.gd` üstten inen bildirim, `honours.gd` sayfa, `simge.py` simgeleri çizer. **Eksik:** olaylara bağlı değil, `win()` ve `some()` çağrıları yazılacak, sonra testler. "Lastik yama" için takılan parçanın nereden geldiği kayda yazılmalı.
+- **Sessizlik** (`hush.gd`): ne kadar uzaktan duyulduğunu gösterir; gök gürültüsü duyulduktan sonra yaklaşık dört saniye adımı örter, dere ve helikopter de örter, rüzgârsız gecede ses daha uzağa gider. Yağmur ve rüzgâr oyunda zaten örtüyordu ama görünmüyordu. Kopyada çalışıyor.
+- **Evlerin son günü** (`kin.gd`, `lastday.gd`): eve bir aile, üç ipucu, üçü bulununca saklı yer. Beş aile yazıldı, kopyada çalışıyor. **Oyuna alırken:** eşyaların sırası değişir (`p.since`), eski kayıtlarda aranmış dolapların anahtarı kayabilir; önce onu çöz. Bulunanlar kaydedilmiyor.
+- **Kendi yayının** (`onair.gd`): yalnız ekran. Seçimlerin sonuçları yazılmadı.
+- Telefonda denenmedi, FPS ölçülmedi, test yazılmadı.
+
 ### V3, 4. adım — Hayvanlar (24 Aralık 2026, önizlemeden sonra oyuncunun onayıyla: "Evet, yeni hayvanları oyuna ekle")
 
 Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, telefonda denenmedi. Dışarıdan varlık yok, hepsi kendi kodumuz.

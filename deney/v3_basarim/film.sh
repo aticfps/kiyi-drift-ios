@@ -1,0 +1,3 @@
+# bash film.sh shot.. ; STILL=secs,.. for pictures instead of a film; SZ size
+S=/tmp/claude-0/s/988608902158/scratchpad; O=$S/v10/f; mkdir -p $O; R=${SZ:-1344x621}
+printf '%s\n' "$@" | xargs -P 4 -I{} bash -c "cd $S/v10/oyun; X=\$(mktemp -d $S/xr.XXXX); SHOT={} OUT=$O XDG_DATA_HOME=\$X timeout ${SURE:-110} xvfb-run -a -s '-screen 0 2000x1200x24' $S/Godot_v4.8-stable_linux.x86_64 --rendering-driver opengl3 --audio-driver Dummy --path . --resolution $R --fixed-fps 30 --disable-vsync --script res://film.gd > $O/{}.log 2>&1; grep -E 'SCRIPT ERROR|Parse Error|^OUT' -A1 $O/{}.log | grep -v '^--' | head -6; rm -rf \$X"
