@@ -41,6 +41,16 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 - Karşılaştırma çekimi: gerçek yürüyücüyle iki kopyada aynı yer (`deney/v3/film.sh`), zemin ölçümü `deney/v3/titre_gercek.gd`, zombi duruşlarının özeti `deney/v3/husk.gd`. Testler: `PART=bodies` (dört eğim, üç hız). Yürüme yavaşladığı için `tests/undead.gd` içinde "yürüyen zombiyi geride bırakır" sınırı 6 → 5 m; zombi sesi sayımı zara bağlıydı, 100 yerine 300 saniye ölçülür.
 - **Bilinen sınır:** `PART=bodies` dik yokuşta (%45) yürürken ayağın %15'e kadar kaymasına izin verir (ölçülen %9,5; düzde %2–3).
 
+### V3, 2. adım — İnsan modelleri (24 Aralık 2026): yalnız ÖNİZLEME, oyunda değil
+
+Oyuncu "Evet, insan modellerinin önizlemesini hazırla" dedi. Önizleme gönderildi, **oyuna ekleme onayı henüz yok.** Deneme `deney/v3_insan/insan.patch` (oyunun bu hâline `patch -p1` ile uygulanır); çekim araçları aynı klasörde (`cek.sh`, `sergi.gd`, `tur.gd`, `pano.py`; yollar geçici klasörü gösterir).
+
+- **Yamada olan:** beş vücut tipi (`Figure.BUILDS`: slim, plain, broad, heavy, old), kadın gövdesi, 1,12 kat baş, kalın kol ve el, saç ve sakal hacmi, yaka, manşet, cep, kemer, omuz parçası, sıvanmış kol; üç basamaklı ışık (`PLANES`); bir piksellik renkli dış çizgi (`life/ink.gdshader`, ikinci geçiş).
+- **Duruşlar** (el belde, kollar kavuşuk, eller cepte) yalnız `sergi.gd` içinde, `life/motion.gd` içine taşınması gerekir.
+- **Seçenek:** yürürken 300 yerine 414 satır. Bütün görüntüyü inceltir, yaklaşık 1,9 kat piksel çizer; telefonda ölçülmedi.
+- **Bilgisayarda:** kişi başına üçgen 2146 → 2424, dış çizgi modeli bir kez daha çizer; giydirme 2,5 → 3,0 ms (yalnız kıyafet değişince).
+- **Eklerken bakılacak:** dış çizgiye gece ışığını (`daylight`) ve ıslaklığı ver, zifiri gecede dene; `Figure` zombilerde de kullanılıyor (`life/husk.gd`), onlar 3. adıma kadar değişmemeli; iOS varying sınırı için "Apple graphics" işini koştur; kabanın omzu hâlâ biraz köşeli.
+
 ### V3 belgesi — inceleme (24 Aralık 2026), oyuna hiçbir şey eklenmedi
 
 Oyuncunun "Yeni Geliştirme Talepleri ve Kalite Hedefleri V3" belgesi: önce inceleme, önizleme ve rapor; **uygulamaya onun onayıyla geçilir**, her geliştirmenin önizlemesi gösterilir.
