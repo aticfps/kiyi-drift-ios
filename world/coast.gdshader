@@ -37,6 +37,9 @@ varying float chill;
 varying float pack;
 varying float lane;
 varying vec3 fresh;
+// How hard the road is (1 earth, 2 gravel, 3 thin asphalt, 4 a main road; world/land.gd
+// hard_of), how much of a pavement it has, how far gone it is, the metre on it.
+varying vec4 made;
 
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 
@@ -91,6 +94,8 @@ vec4 plot(vec2 p){
 	return vec4(die<.27?0.:(die<.47?1.:(die<.6?2.:(die<.83?3.:4.))),edge,way);
 }
 
+#include "res://world/road.gdshaderinc"
+
 void vertex(){
 	pos=VERTEX;
 	norm=NORMAL;
@@ -98,6 +103,7 @@ void vertex(){
 	pack=snow_at(chill);
 	lane=CUSTOM0.x;
 	fresh=CUSTOM0.yzw;
+	made=CUSTOM1;
 }
 
 void fragment(){
@@ -207,24 +213,25 @@ void fragment(){
 	vec3 land=mix(sand,pasture,smoothstep(mix(14.,1.6,sweet),mix(26.,4.6,sweet),d+mix(4.,3.2,sweet)*(broad.r-.5)+sweet*1.6*(fine.g-.5))*(1.-wet*(1.-swamp)));
 
 	// Roads.
-	// Far out, two roads may meet with opposite signs; only trust the sign on the road.
-	float across=UV.y<4.?abs(lane+.55*(broad.b-.5)):abs(UV.y+.55*(broad.b-.5));
+	// Between two roads that part the signs are opposite too; only trust them where the middle
+	// of a road can lie between two vertices.
+	float across=UV.y<2.15?abs(lane+.55*(broad.b-.5)):abs(UV.y+.55*(broad.b-.5));
 	float kind=UV2.y;
 	// A motorway is told from a street by .45; its distances across are halved.
 	bool fast=kind>3.2;
-	if(kind>2.5 && !fast && across<16.){
+	if(kind>2.5 && !fast && across<16. && (made.x<.5 || made.y>.02)){
 		vec2 blocks=p*vec2(1.52,2.62);
 		blocks.x+=.5*mod(floor(blocks.y),2.);
 		vec2 edge=abs(fract(blocks)-.5);
 		float grout=smoothstep(.413,.5,max(edge.x,edge.y));
 		vec3 court=vec3(.545,.494,.418)+.1*(fine.g-.5)+.12*(broad.r-.5)-.068*grout;
 		// Slabs between the pavement and the houses; behind them grass has always been.
-		land=mix(court,land,smoothstep(8.6,11.4,across+2.6*(fine.r-.5)+1.6*(broad.b-.5)));
+		land=mix(land,mix(court,land,smoothstep(8.6,11.4,across+2.6*(fine.r-.5)+1.6*(broad.b-.5))),made.x<.5?1.:smoothstep(.3,.62,made.y+.5*(broad.r-.5)));
 	}
 	// How far nature has taken the roads back here: the same sum as Land.forsaken.
 	float lost=smoothstep(-.7,1.5,sin(p.x*.021+1.7*sin(p.y*.0131))+sin(p.y*.0243-1.3*sin(p.x*.0117)+2.1));
 	// The bed of a railway: grey stone, rusty between the rails, weeds from the sides.
-	bool track=kind>2.12 && kind<2.38;
+	bool track=made.x>.5?made.y<-.5:kind>2.12 && kind<2.38;
 	if(track && across<5.){
 		vec3 stone=vec3(.40,.375,.35)+.2*(fine.b-.5)+.1*(fine.g-.5);
 		stone=mix(stone,vec3(.36,.25,.18)+.12*(fine.g-.5),(1.-smoothstep(.9,1.5,across))*.55);
@@ -232,7 +239,18 @@ void fragment(){
 		stone=mix(stone,land,weeds*(.35+.6*lost));
 		land=mix(stone,land,smoothstep(1.9,3.1,across+.8*(fine.r-.5)));
 	}
-	if(across<7. && !track){
+	// Streets with pavements are painted here, all other roads in road.gdshaderinc.
+	float half_way=4.55;
+	bool street=true;
+	if(made.x>.5 && !fast && !track){
+		street=made.y+.1*(broad.g-.5)>.5;
+		half_way=mix(road_half(made.x-1.),4.55,clamp(made.y,0.,1.));
+		if(!street && across<8.){
+			float side_=UV.y<2.15?lane:sign(lane)*UV.y;
+			land=country(land,p,side_+.3*(broad.b-.5),made.x-1.,made.z,lost,made.w,broad,fine);
+		}
+	}
+	if(across<7. && !track && street){
 		vec3 road=kind<1.5?vec3(.47,.37,.26):vec3(.47,.402,.324);
 		road+=.075*(fine.b-.5);
 		if(kind<1.5){
@@ -309,13 +327,13 @@ void fragment(){
 
 	// Holes: broken edge, bare grit inside, the far wall lit and the near one in shade.
 	float hole=0.;
-	if(across<4.4){
+	if(across<half_way-.1){
 		vec3 pit=pit_at(p);
 		float rim=pit.x+.62*(texture(grains,p*.31).r-.5)+.4*(fine.r-.5);
 		if(rim<1.25){
-			hole=(1.-smoothstep(.72,.95,rim))*(1.-smoothstep(3.6,4.4,across));
-			vec3 grit=mix(vec3(.36,.31,.25),vec3(.22,.2,.185),step(2.5,kind))+.12*(fine.g-.5);
-			land=mix(land,land*.8,(1.-smoothstep(.95,1.22,rim))*(1.-smoothstep(3.6,4.4,across)));
+			hole=(1.-smoothstep(.72,.95,rim))*(1.-smoothstep(half_way-.95,half_way-.15,across));
+			vec3 grit=mix(vec3(.36,.31,.25),vec3(.22,.2,.185),step(street?2.5:1.75,street?kind:made.x-1.))+.12*(fine.g-.5);
+			land=mix(land,land*.8,(1.-smoothstep(.95,1.22,rim))*(1.-smoothstep(half_way-.95,half_way-.15,across)));
 			land=mix(land,grit*(.86-.42*dot(pit.yz,normalize(vec2(.5,.85)))*smoothstep(.25,.8,rim)),hole);
 		}
 	}
@@ -372,7 +390,7 @@ void fragment(){
 
 	// Grass that wheels and feet have pressed down, and the soil that shows through it.
 	vec2 trod=(p-track_corner)/96.;
-	if(frost<.4 && across>3.4 && d>3. && min(trod.x,trod.y)>0. && max(trod.x,trod.y)<1.){
+	if(frost<.4 && across>half_way-1.1 && d>3. && min(trod.x,trod.y)>0. && max(trod.x,trod.y)<1.){
 		float laid=smoothstep(.05,.55,texture(tracks,trod).r+.1*(fine.r-.5));
 		if(laid>.01){
 			vec3 bed=mix(land*1.12+vec3(.085,.07,.03),vec3(.42,.345,.235)+.1*(fine.b-.5),laid*laid*smoothstep(.36,.66,clod.g+.3*(fine.g-.5)));
@@ -387,7 +405,7 @@ void fragment(){
 		vec3 grit=texture(grains,p*.37).rgb;
 		float thaw=thawing(chill);
 		float deep=smoothstep(5.,38.,pack);
-		float on_road=1.-smoothstep(3.6,5.4,across);
+		float on_road=1.-smoothstep(half_way-.95,half_way+.85,across);
 		float cover=smoothstep(.24,.6,frost+.5*(grit.g-.5)-.3*thaw*(1.-deep));
 		// Tufts and clods stick out until they are buried.
 		float tuft=smoothstep(.57,.66,mix(fine.b,grit.r,.45)+.55*(broad.r-.5))*(1.-smoothstep(3.,17.,pack))*(1.-on_road);
@@ -402,7 +420,7 @@ void fragment(){
 		white+=relief*vec3(1.,.92,.78);
 		// A road shows as a smooth, shallow hollow between its verges.
 		white-=vec3(.105,.085,.05)*on_road*(1.-.4*deep);
-		float verge=smoothstep(3.4,4.5,across)*(1.-smoothstep(4.5,6.4,across+1.2*(broad.r-.5)));
+		float verge=smoothstep(half_way-1.15,half_way,across)*(1.-smoothstep(half_way,half_way+1.9,across+1.2*(broad.r-.5)));
 		white+=.055*verge*deep;
 		// Thaw: grey, wet and heavy, slush on the roads.
 		white=mix(white,white*vec3(.8,.83,.86),thaw*(.45+.3*on_road));

@@ -8,6 +8,7 @@ extends RefCounted
 const Cityplan=preload("res://world/cityplan.gd")
 const Townplan=preload("res://world/townplan.gd")
 const Landmark=preload("res://world/landmark.gd")
+const Ranks=preload("res://world/ranks.gd")
 # The world everybody began in; others are sown by world/genesis.gd.
 const HOME:=1453
 static var SEED:=HOME
@@ -81,7 +82,9 @@ static func sow(code:int):
 	forget()
 
 static func forget():
-	for known in [nodes,buckets,built,edges_done,edge_cache,cities,places,pads,trunk_cache,straights,climbs,arm_cache,banks,runs,asked,stood]:known.clear()
+	for known in [nodes,buckets,built,edges_done,edge_cache,cities,places,pads,trunk_cache,straights,climbs,arm_cache,banks,runs,asked,stood,tips]:known.clear()
+	if over_mountains!=null:over_mountains.climbs.clear()
+	Ranks.forget()
 
 static func _noise(k:int,f:float,octaves:int,ridged:=false,gain:=.5)->FastNoiseLite:
 	var n=FastNoiseLite.new()
@@ -740,10 +743,17 @@ static func gate(n:Dictionary,to:Vector2)->Array:
 # All of them: those that run straight, and those that climb over the mountains.
 static func make_trunks(i:int,j:int)->Array:
 	var found=straight(i,j)
-	var out:Array=found[0].duplicate()
+	var out=found[0].map(ranked)
 	for o in found[1]:
 		var e=climb_of(o)
-		if not e.is_empty():out.append(e)
+		if not e.is_empty():out.append(ranked(e))
+	return out
+
+# With what it is for. The lines come first: which of them can be laid decides over the rest.
+static func ranked(e:Dictionary)->Dictionary:
+	var out=e.duplicate()
+	out.rank=Ranks.of(e.id)
+	out.kind=surface(out.rank)
 	return out
 
 # The way over the mountains for one of them, looked for once.
@@ -761,15 +771,15 @@ static func climb_of(o:Dictionary)->Dictionary:
 	return hit
 
 # The roads of a node as far as they matter inside an area. Ways over mountains that cannot
-# get there are not looked for, which takes longer than everything else about a road.
+# get there are not looked for, which takes longer than everything else about a road. Only
+# their lines: what they are for may not be known yet, and is a long story of its own.
 static func trunks_in(i:int,j:int,area:Rect2)->Array:
 	lock.lock()
 	var hit=trunk_cache.get(Vector2i(i,j))
 	lock.unlock()
 	if hit!=null:return hit
 	var found=straight(i,j)
-	if found[1].is_empty():return trunks_of(i,j)
-	var out:Array=found[0].duplicate()
+	var out=found[0].duplicate()
 	for o in found[1]:
 		if not passes().reach(o).intersects(area):continue
 		var e=climb_of(o)
@@ -824,11 +834,96 @@ static func make_straight(i:int,j:int)->Array:
 		var steep=false
 		for k in hs.size():
 			if absf(base_height(line[0][k])-hs[k])>16.:steep=true
-		var kind=GRAVEL if a.size+b.size>=3 and hash2(i,j,60+dir.x)>.25 else DIRT
 		var id=Vector3i(i,j,dir.x+dir.y*2)
-		if steep:hard.append({"id":id,"from":from,"to":to,"ha":hs[0],"hb":hs[-1],"out_a":way_a[1],"out_b":way_b[1],"kind":kind})
-		else:out.append({"id":id,"pts":line[0],"hs":hs,"kind":kind})
+		if steep:hard.append({"id":id,"from":from,"to":to,"ha":hs[0],"hb":hs[-1],"out_a":way_a[1],"out_b":way_b[1]})
+		else:out.append({"id":id,"pts":line[0],"hs":hs})
 	return [out,hard]
+
+# What a road of a rank is made of, and how hard that is: 0 earth, 1 gravel, 2 thin asphalt
+# of the villages, 3 that of the main roads. Between them one frays out into the other.
+static func surface(rank:int)->int:
+	return SAND if rank<0 else [DIRT,GRAVEL,PAVING,PAVING][rank]
+
+static func hard_of(kind:int)->float:
+	return [0.,0.,1.,3.][clampi(kind,0,3)]
+
+static func made_of(hard:float)->int:
+	return PAVING if hard>=1.5 else (GRAVEL if hard>=.5 else DIRT)
+
+# What a road between places meets at both ends: [[how hard it is there, how many metres it
+# takes to become its own, metres its pavements still run on]].
+static var tips:={}
+static func tips_of(e:Dictionary)->Array:
+	lock.lock()
+	var hit=tips.get(e.id)
+	lock.unlock()
+	if hit!=null:return hit
+	hit=[]
+	var own=float(e.rank)
+	for end in 2:
+		var c=Vector2i(e.id.x,e.id.y)+(Vector2i(e.id.z&1,e.id.z>>1) if end==1 else Vector2i.ZERO)
+		var n=node(c.x,c.y)
+		var there=own
+		var walk=0.
+		if n.size==4:
+			there=3.
+			walk=70.
+		elif n.size>0:
+			var at:Vector2=e.pts[0 if end==0 else -1]
+			var arms=arms_of(n)
+			var hards=raised(n)
+			for k in arms.size():
+				if arms[k].pts.size()>1 and meets(arms[k],n,at,k):
+					there=maxf(there,hards[k])
+					if n.size>1 and arms[k].kind==PAVING:walk=24.
+		else:
+			for k in 3:
+				var d=Ranks.STEPS[k]
+				for o in [c,c-d]:
+					var id=Vector3i(o.x,o.y,k+1)
+					if id==e.id:continue
+					var had=straight(o.x,o.y)
+					if (had[0]+had[1]).any(func(w):return w.id==id):there=maxf(there,Ranks.of(id))
+		var h=hash2(e.id.x*5+end,e.id.y,1200+e.id.z)
+		# The mouth of a track in a main road was laid with it; the rest ends where the money did.
+		var long=(16.+16.*h if n.size==0 else 40.+90.*h)*(there-own) if there>own else 0.
+		hit.append([there,long,walk])
+	lock.lock()
+	if tips.size()>4000:tips.clear()
+	tips[e.id]=hit
+	lock.unlock()
+	return hit
+
+# Whether a road that ends there goes on in this arm of the main streets.
+static func meets(arm:Dictionary,n:Dictionary,at:Vector2,k:int)->bool:
+	return arm.pts[-1].distance_to(at)<1. or k<2 and n.p.distance_to(at)<1.
+
+# How hard the main streets of a settlement are: as hard as the best road that comes in by
+# them, which does not end at the first house. The first two are one street.
+static func raised(n:Dictionary)->Array:
+	var out=[]
+	var arms=arms_of(n)
+	var through=trunks_of(n.cell.x,n.cell.y)+incoming(n.cell.x,n.cell.y)
+	for k in arms.size():
+		var most=hard_of(arms[k].kind)
+		for e in through:
+			if arms[k].pts.size()>1 and (meets(arms[k],n,e.pts[0],k) or meets(arms[k],n,e.pts[-1],k)):most=maxf(most,e.rank)
+		out.append(most)
+	if out.size()>1 and arms[0].pts.size()>1 and arms[1].pts.size()>1:
+		out[0]=maxf(out[0],out[1])
+		out[1]=out[0]
+	return out
+
+# [how hard, how much of a pavement] at a metre of a road that is so long.
+static func hardness(e:Dictionary,arc:float,length:float)->Vector2:
+	var out=Vector2(e.rank,0.)
+	var ends=tips_of(e)
+	for k in 2:
+		var x=arc if k==0 else length-arc
+		var tip=ends[k]
+		if tip[1]>0.:out.x=maxf(out.x,lerpf(tip[0],e.rank,clampf((x-7.)/tip[1],0.,1.)))
+		if tip[2]>0.:out.y=maxf(out.y,1.-smoothstep(tip[2],tip[2]+10.,x))
+	return out
 
 static func make_edges(i:int,j:int)->Array:
 	var out=trunks_of(i,j).duplicate()
@@ -841,6 +936,7 @@ static func make_edges(i:int,j:int)->Array:
 		return out
 	var laid=arms_of(a)
 	var ends=[]
+	var hards=raised(a)
 	for k in laid.size():
 		var arm=laid[k]
 		ends.append(arm)
@@ -855,7 +951,12 @@ static func make_edges(i:int,j:int)->Array:
 			out[-1].pts=pts
 			out[-1].hs=hs
 			continue
-		if arm.pts.size()>1:add_street(out,a,arm.pts.duplicate(),arm.hs.duplicate(),arm)
+		if arm.pts.size()>1:
+			add_street(out,a,arm.pts.duplicate(),arm.hs.duplicate(),arm)
+			out[-1].hard=hards[k]
+			out[-1].kind=made_of(hards[k])
+			# A hamlet has no pavements.
+			if a.size==1:out[-1].walk=0.
 	for w in Townplan.plan(a).streets:line_of(out,a,w,trunks_of(i,j)+incoming(i,j))
 	var kind=PAVING if a.size==3 else (GRAVEL if Townplan.h(a,2)<.5 else DIRT)
 	var passing=incoming(i,j)
@@ -865,7 +966,7 @@ static func make_edges(i:int,j:int)->Array:
 	return out
 
 static func add_street(out:Array,town:Dictionary,pts:PackedVector2Array,hs:PackedFloat32Array,w:Dictionary):
-	out.append({"id":Vector3i(town.cell.x,town.cell.y,10+out.size()),"pts":pts,"hs":hs,"kind":w.kind,"narrow":w.narrow,"bent":w.bent})
+	out.append({"id":Vector3i(town.cell.x,town.cell.y,10+out.size()),"pts":pts,"hs":hs,"kind":w.kind,"narrow":w.narrow,"bent":w.bent,"hard":hard_of(w.kind),"walk":1. if w.kind==PAVING else 0.})
 
 # A street of the plan on the ground: as far from its beginning as water, steep ground and
 # the roads that come in from outside leave it.
@@ -1244,15 +1345,21 @@ static func add_edge(e):
 	var arc=e.get("arc",0.)
 	# Where it runs on piers it is no road on the ground.
 	var gone=flyovers().cuts(e) if plain(e.id.z) else flyovers().gaps(road_of(e.id),e.part.w) if fast(e.id.z) else []
-	var urban_start=0. if not plain(e.id.z) else [0.,0.,0.,120.,300.][node(e.id.x,e.id.y).size]
-	var urban_end=0. if not plain(e.id.z) else [0.,0.,0.,120.,300.][node(e.id.x+(e.id.z&1),e.id.y+(e.id.z>>1)).size]
+	var open=e.has("rank") and plain(e.id.z)
+	var whole=run_of(e).arcs[-1] if open else 0.
+	# How far gone it is: some were mended to the last, some given up long before.
+	var age=hash2(e.id.x*13+e.id.z,e.id.y*7,1210) if open else .5
 	for k in pts.size()-1:
 		var a=pts[k]
 		var b=pts[k+1]
 		var kind=e.kind
-		var mid=(a+b)*.5
-		if mid.distance_to(pts[0])<urban_start or mid.distance_to(pts[-1])<urban_end:kind=PAVING
-		var seg=PackedFloat32Array([a.x,a.y,b.x,b.y,hs[k],hs[k+1],kind,arc,float(e.id.z>=10 and e.id.z<RAMP),e.id.x,e.id.y,e.id.z,e.get("narrow",1.)])
+		var from_=Vector2(e.get("hard",hard_of(kind)),e.get("walk",-1. if rail(e.id.z) else 0.))
+		var to_=from_
+		if open:
+			from_=hardness(e,arc,whole)
+			to_=hardness(e,arc+a.distance_to(b),whole)
+			kind=made_of((from_.x+to_.x)*.5)
+		var seg=PackedFloat32Array([a.x,a.y,b.x,b.y,hs[k],hs[k+1],kind,arc,float(e.id.z>=10 and e.id.z<RAMP),e.id.x,e.id.y,e.id.z,e.get("narrow",1.),from_.x,to_.x,from_.y,to_.y,age])
 		# Out of the avenue it widens little by little.
 		if e.has("taper"):seg[12]=lerpf(Cityplan.WIDE,e.narrow,smoothstep(0.,220.,minf(arc,e.taper-arc)))
 		var length=a.distance_to(b)
@@ -1277,6 +1384,11 @@ static func add_edge(e):
 				seg[4]=lerpf(h0,h1,t0)
 				seg[5]=lerpf(h0,h1,t1)
 				seg[7]=from
+				for n in [13,15]:
+					var q0=seg[n]
+					var q1=seg[n+1]
+					seg[n]=lerpf(q0,q1,t0)
+					seg[n+1]=lerpf(q0,q1,t1)
 		# As far as it shapes the ground; a boulevard does so farther out.
 		var margin=Vector2.ONE*33./minf(1.,seg[12])
 		var lo=(Vector2(minf(a.x,b.x),minf(a.y,b.y))-margin)/BUCKET
@@ -1310,7 +1422,8 @@ static func segments_near(p:Vector2)->Array:
 # Nearest road: [signed distance, kind, bed height, arc length, direction x, direction y, what
 # the distance was multiplied with, 1 if it is a motorway and 2 if a railway, distance to the
 # nearest motorway, to the nearest road that is no ramp of a junction: those lie on ribbons of
-# their own, and the ground without them is shaped by the others].
+# their own, and the ground without them is shaped by the others, how hard it is (hard_of), how
+# much of a pavement it has (-1 for rails), how far gone it is].
 # Distance is 999 when no road is within reach.
 static func road_at(p:Vector2)->PackedFloat32Array:
 	# Within one frame the same few places are asked for again and again: where he stands,
@@ -1393,7 +1506,7 @@ static func seek_road(p:Vector2)->PackedFloat32Array:
 		best_d=fast_d
 		hit=fast_
 		hit_t=fast_t
-	if hit==null and ramp==null:return PackedFloat32Array([999.,-1.,0.,0.,1.,0.,1.,0.,999.,999.])
+	if hit==null and ramp==null:return PackedFloat32Array([999.,-1.,0.,0.,1.,0.,1.,0.,999.,999.,0.,0.,.5])
 	var plain_d=best_d
 	if ramp!=null and ramp_d<best_d and fast_d>=4.7:
 		best_d=ramp_d
@@ -1402,7 +1515,7 @@ static func seek_road(p:Vector2)->PackedFloat32Array:
 	var from=Vector2(hit[0],hit[1])
 	var span=Vector2(hit[2],hit[3])-from
 	var dir=span.normalized()
-	var best=PackedFloat32Array([best_d if dir.cross(p-from)>=0. else -best_d,hit[6],lerpf(hit[4],hit[5],hit_t),hit[7]+span.length()*hit_t,dir.x,dir.y,hit[12],1. if hit==fast_ else (2. if hit[11]<0. else 0.),fast_d,plain_d])
+	var best=PackedFloat32Array([best_d if dir.cross(p-from)>=0. else -best_d,hit[6],lerpf(hit[4],hit[5],hit_t),hit[7]+span.length()*hit_t,dir.x,dir.y,hit[12],1. if hit==fast_ else (2. if hit[11]<0. else 0.),fast_d,plain_d,lerpf(hit[13],hit[14],hit_t),lerpf(hit[15],hit[16],hit_t),hit[17]])
 	# Local streets follow the levelled town pad. The through road keeps
 	# its continuous bed across every crossing, even at a change of surface.
 	if nearest<28.:
@@ -1531,7 +1644,7 @@ static func sample(p:Vector2)->PackedFloat32Array:
 	if built>0.:
 		forest*=1.-.9*built
 		farm*=1.-built
-	return PackedFloat32Array([h,d,chill,forest,swamp,farm,dry,road[0],road[1]+[0.,.45,.25][int(road[7])],f[2],pool])
+	return PackedFloat32Array([h,d,chill,forest,swamp,farm,dry,road[0],road[1]+[0.,.45,.25][int(road[7])],f[2],pool,road[10],road[11],road[12],road[3]])
 
 # Hills are hardly colder than the plain; real cold begins on the mountains.
 static func chill_at(p:Vector2,h:float,d:float)->float:
@@ -1714,7 +1827,13 @@ static func ground_weights(p:Vector2,road:=PackedFloat32Array())->PackedFloat32A
 	var w=PackedFloat32Array([0.,0.,0.,0.,0.,0.])
 	if road.is_empty():road=road_at(p)
 	var lane=1.-smoothstep(3.4,4.6,absf(road[0]))
-	if lane>0.:w[int(road[1])]+=lane
+	if lane>0.:
+		if road[7]==0. and road.size()>10 and road[10]<2.:
+			# One surface turns into the next little by little.
+			var part=clampf(road[10],0.,2.)
+			w[DIRT+int(part)]+=lane*(1.-fposmod(part,1.))
+			if fposmod(part,1.)>0.:w[DIRT+int(part)+1]+=lane*fposmod(part,1.)
+		else:w[int(road[1])]+=lane
 	var off=1.-lane
 	if off<=0.:return w
 	var d=shore_distance(p)

@@ -22,13 +22,16 @@ static var lock:=Mutex.new()
 static var costs:={}
 static var routes:={}
 static var known:={}
+static var worths:={}
 
 # What the way between two neighbouring places costs, INF where there is none. The same rules
-# as in land.gd make_straight, without looking for the line itself.
-static func cost(i:int,j:int,k:int)->float:
+# as in land.gd make_straight, without looking for the line itself. sure: with what has been
+# found out about the lines since.
+static func cost(i:int,j:int,k:int,sure:=false)->float:
 	var key=Vector3i(i,j,k)
 	lock.lock()
-	var hit=costs.get(key)
+	var hit=worths.get(key) if sure else null
+	if hit==null:hit=costs.get(key)
 	lock.unlock()
 	if hit!=null:return hit
 	hit=weigh(i,j,STEPS[k])
@@ -114,12 +117,15 @@ static func plan(c:Vector2i)->Dictionary:
 					break
 			if not towns.is_empty():goals[towns[0][2]]=COUNTRY
 		elif not towns.is_empty():goals[towns[0][2]]=COUNTRY if L.hash2(c.x,c.y,57)<.6 else GRAVEL
+	# Gravel goes wherever it looked cheap. It must not matter what is known by now: the roads of
+	# a country are the same from whichever side he comes.
+	if goals.values().all(func(q):return q==GRAVEL):return walk(c,goals,false)
 	# Ways that turn out to lead nowhere are given up, and the next best is looked for.
-	for turn in 40:
-		var out=walk(c,goals)
+	for turn in 200:
+		var out=walk(c,goals,true)
 		var sure=true
 		for id in out:
-			if out[id]>GRAVEL and not trusted(id):sure=false
+			if not trusted(id):sure=false
 		if sure:return out
 	return {}
 
@@ -145,12 +151,12 @@ static func trusted(id:Vector3i)->bool:
 		if hit!=1:worth=INF
 	lock.lock()
 	laid[id]=hit
-	if hit!=2:costs[id-Vector3i(0,0,1)]=worth
+	if hit!=2:worths[id-Vector3i(0,0,1)]=worth
 	lock.unlock()
 	return hit==2
 
 # The cheapest way to each of the goals.
-static func walk(from:Vector2i,goals:Dictionary)->Dictionary:
+static func walk(from:Vector2i,goals:Dictionary,sure:bool)->Dictionary:
 	if goals.is_empty():return {}
 	var room=Rect2i(from,Vector2i.ONE)
 	for g in goals:room=room.expand(g)
@@ -175,7 +181,7 @@ static func walk(from:Vector2i,goals:Dictionary)->Dictionary:
 				var n:Vector2i=c+STEPS[k] if s==0 else c-STEPS[k]
 				if done.has(n) or not room.has_point(n):continue
 				var low=c if s==0 else n
-				var w=top[0]+cost(low.x,low.y,k)
+				var w=top[0]+cost(low.x,low.y,k,sure)
 				if w<dist.get(n,INF):
 					dist[n]=w
 					back[n]=[c,Vector3i(low.x,low.y,k+1)]
@@ -190,6 +196,34 @@ static func walk(from:Vector2i,goals:Dictionary)->Dictionary:
 			c=back[c][0]
 	return out
 
+# The places that may have a say about the roads of a cell, or of those around it.
+static func askers(m:Vector2i,around:int)->Array:
+	var out=[]
+	var r=FAR+SLACK+1+around
+	for x in range(-r,r+1):
+		for y in range(-r,r+1):
+			var a=L.place(m.x+x,m.y+y)
+			if a.is_empty() or a.size==0 or a.size<3 and maxi(absi(x),absi(y))>[0,NEAR,MIDDLE][a.size]+SLACK+1+around:continue
+			out.append(a.cell)
+	return out
+
+# Somebody who arrives in an unknown country waits for its plan: then every core works at it.
+# Only from the main thread; what drives on is scouted long before (world.gd, look_ahead).
+static func survey(m:Vector2i):
+	if OS.get_thread_caller_id()!=OS.get_main_thread_id():return
+	lock.lock()
+	var new_=not routes.has(m) and not surveyed.has(m)
+	surveyed[m]=true
+	lock.unlock()
+	if not new_:return
+	var all=askers(m,2)
+	lock.lock()
+	all=all.filter(func(c):return not routes.has(c))
+	lock.unlock()
+	if all.size()<12:return
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(k):needs(all[k]),all.size(),-1,true,"roads"))
+static var surveyed:={}
+
 # What a road between places is, by its number.
 static func of(id:Vector3i)->int:
 	lock.lock()
@@ -197,12 +231,8 @@ static func of(id:Vector3i)->int:
 	lock.unlock()
 	if hit!=null:return hit
 	hit=TRACK
-	for x in range(-FAR-SLACK,FAR+SLACK+2):
-		for y in range(-FAR-SLACK,FAR+SLACK+2):
-			var c=Vector2i(id.x+x,id.y+y)
-			var a=L.place(c.x,c.y)
-			if a.is_empty() or a.size==0 or a.size<3 and maxi(absi(x),absi(y))>[0,NEAR,MIDDLE][a.size]+SLACK+1:continue
-			hit=maxi(hit,needs(c).get(id,0))
+	survey(Vector2i(id.x,id.y))
+	for c in askers(Vector2i(id.x,id.y),0):hit=maxi(hit,needs(c).get(id,0))
 	# Between two places somebody lived in, stones at least.
 	if hit==TRACK:
 		var a=L.place(id.x,id.y)
@@ -219,5 +249,7 @@ static func forget():
 	costs.clear()
 	routes.clear()
 	known.clear()
+	surveyed.clear()
 	laid.clear()
+	worths.clear()
 	lock.unlock()

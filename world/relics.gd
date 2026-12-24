@@ -15,7 +15,7 @@ const SHARE:=.5
 const KINDS:={
 	"ditch":[4.,8.2],"stall":[4.,3.4],"crash":[5.,4.6],"trunk":[5.5,4.6],"slide":[4.5,4.4],
 	"camp":[7.,13.5],"bus":[6.5,5.2],"spring":[4.5,9.6],"ruin":[8.,17.],"tractor":[3.6,11.],
-	"trail":[5.,5.6],"grave":[2.5,9.4],"board":[2.5,6.4],"block":[5.5,0.],"cart":[3.,7.]}
+	"trail":[5.,5.6],"grave":[2.5,9.4],"board":[2.5,6.4],"block":[5.5,0.],"cart":[3.,7.],"works":[8.,1.75]}
 const WORDS:=["GERİ DÖN","KÖYDE KİMSE YOK","SU ZEHİRLİ","YOL KAPALI","DURMAYIN","YARDIM EDİN","DOĞUYA GİTTİK","GECE YOLA ÇIKMA","YAKIT YOK"]
 
 # All of them near a chunk: [middle, direction of the road, kind, seed, kind of road].
@@ -54,7 +54,7 @@ static func choose(p:Vector2,dir:Vector2,road:int,id:Vector4i)->Array:
 	var across=dir.orthogonal()*side
 	var fall=L.slope(p+across*9.).dot(across)
 	var many={"ditch":1.2,"stall":1.3 if road>1 else .45,"crash":.8 if road>1 else .2,"trunk":2.4*smoothstep(.3,.7,s[3])+.1,"slide":3. if fall>.32 else 0.,
-		"camp":.7,"bus":.6 if road>1 else .15,"spring":.8,"ruin":1.1,"tractor":2.2 if s[5]>.5 else 0.,"trail":1.,"grave":.6,"board":.7,"block":1.6 if near<260. else .2,"cart":.8}
+		"camp":.7,"bus":.6 if road>1 else .15,"spring":.8,"ruin":1.1,"tractor":2.2 if s[5]>.5 else 0.,"trail":1.,"grave":.6,"board":.7,"block":1.6 if near<260. else .2,"cart":.8,"works":1.1 if road==3 and L.road_at(p)[10]>=1.99 else 0.}
 	var sum=0.
 	for k in many:sum+=many[k]
 	var roll=rng.randf()*sum
@@ -72,7 +72,7 @@ static func choose(p:Vector2,dir:Vector2,road:int,id:Vector4i)->Array:
 	if off>0. and absf(absf(L.road_at(c)[0])-off)>1.2 or L.dist(c)<6. or L.sample(c)[10]<5.:return []
 	var most=.34 if kind in ["slide","trunk","trail","ditch"] else .17
 	if L.slope(c).length()>most:return []
-	if kind in ["ruin","camp","block","bus"]:
+	if kind in ["ruin","camp","block","bus","works"]:
 		var h=L.y(c)
 		var r:float=KINDS[kind][0]*.7
 		for q in [Vector2(r,0),Vector2(-r,0),Vector2(0,r),Vector2(0,-r)]:
@@ -167,6 +167,7 @@ static func build(chunk,o:Array):
 			Sign.text(s.b,0.,1.39,.045,word,.075,Color("5a1c16") if rng.randf()<.6 else Color("22201e"))
 			s.loose(from,"stall",0,0,[[-wide*.36,0.,.16],[wide*.36,0.,.16]],1.9)
 		"block":s.barrier(rng,o[4])
+		"works":s.works(rng)
 		"cart":
 			# A handcart, its load slid off.
 			var from=s.b.verts.size()
@@ -251,6 +252,49 @@ func windfall(rng:RandomNumberGenerator):
 		var q=a.lerp(c,k/8.)
 		discs.append([q.x,q.z,.42])
 	loose(from,"trunk",0,0,discs,.8)
+
+# One lane was to be mended. The people who began it never came back.
+func works(rng:RandomNumberGenerator):
+	var orange=Color("c8622c")
+	for x in [-7.2,7.2]:
+		var from=b.verts.size()
+		var lean=Basis(Vector3.BACK,rng.randf_range(-.06,.06)) if x<0. or rng.randf()<.5 else Basis(Vector3.BACK,1.45)
+		var down=lean.y.y<.5
+		for z in [-.95,.95]:box(x,.5 if not down else .1,z,.07,1.,.07,INK,lean)
+		for h in [.55,.92]:
+			for k in 6:box(x+(h if down else 0.),h if not down else .12,-1.1+k*.44,.05,.2,.44,RED if k%2 else IVORY,lean)
+		loose(from,"stall",x,0,[[x,-.9,.2],[x,0.,.2],[x,.9,.2]],1.05)
+	# Cones along the middle of the road, some rolled away.
+	for k in 6:
+		if rng.randf()<.2:continue
+		var x=-6.+k*2.4+rng.randf_range(-.2,.2)
+		var z=1.5+rng.randf_range(-.12,.12)
+		var from=b.verts.size()
+		if rng.randf()<.3:
+			z+=rng.randf_range(-.9,.2)
+			b.rod(Vector3(x,.17,z),Vector3(x+.62,.07,z+.2),.17,orange,8,.05)
+		else:
+			box(x,.03,z,.4,.06,.4,INK)
+			b.rod(Vector3(x,.05,z),Vector3(x,.36,z),.16,orange,8,.1)
+			b.rod(Vector3(x,.36,z),Vector3(x,.5,z),.1,IVORY,8,.075)
+			b.rod(Vector3(x,.5,z),Vector3(x,.68,z),.075,orange,8,.04)
+		loose(from,"stall",x,z,[[x,z,.18]],.6)
+	# The heap of grit nobody spread, with grass in it by now, and what they worked with.
+	var heap=Color("8d877a")
+	for q in [[3.1,-.5,1.3,.62,.42],[3.9,-.3,.95,.4,.3],[2.4,-.7,.85,.34,.28],[3.3,.2,.9,.3,.35]]:
+		b.rod(Vector3(q[0],-.1,q[1]),Vector3(q[0]+rng.randf_range(-.12,.12),q[3],q[1]),q[2],heap*rng.randf_range(.92,1.06),9,q[4])
+	hit(3.2,-.5,1.35,.8)
+	var from=b.verts.size()
+	b.rod(Vector3(4.1,.1,.5),Vector3(3.5,1.45,-.1),.025,WOOD,4)
+	box(3.45,1.55,-.15,.26,.34,.05,INK,Basis(Vector3.UP,.7))
+	for k in 3:b.rod(Vector3(-4.6,.21+(.36 if k==2 else 0.),-.75+k*.42-(.63 if k==2 else 0.)),Vector3(-1.4,.21+(.36 if k==2 else 0.),-.75+k*.42-(.63 if k==2 else 0.)),.2,Color("8f8a80")*(1.-.06*k),9)
+	hit(-3.,-.5,.7,.6)
+	hit(-3.9,-.5,.6,.6)
+	hit(-2.1,-.5,.6,.6)
+	box(.4,.2,.1,.9,.4,.6,Color("b0863a"),Basis(Vector3.UP,.3))
+	box(.4,.42,.1,.8,.06,.5,INK,Basis(Vector3.UP,.3))
+	hit(.4,.1,.5,.5)
+	litter(rng,5.,7)
 
 # A road block, given up: barriers and sandbags to both sides of a gap, a board, a brazier.
 func barrier(rng:RandomNumberGenerator,road:int):

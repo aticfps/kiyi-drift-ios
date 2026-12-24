@@ -7,14 +7,14 @@ const L=preload("res://world/land.gd")
 const Cityplan=preload("res://world/cityplan.gd")
 # Raised by one whenever roads, places, buildings or plants come out differently for the same
 # number. A saved life keeps the version it was last played in (life/life.gd, settle_down).
-const VERSION:=68
+const VERSION:=69
 # The world everybody began in.
 const HOME:=L.HOME
 const MOST:=2147483647
 
 # What the scripts remember of the world, by file. A test looks for any that is missing.
 const REMEMBERED:={
-	"res://world/motorway.gd":["links","ways"],"res://world/railway.gd":["ways","heads"],
+	"res://world/ranks.gd":["costs","routes","known","worths","laid","surveyed"],"res://world/passes.gd":["climbs"],"res://world/motorway.gd":["links","ways"],"res://world/railway.gd":["ways","heads"],
 	"res://world/aftermath.gd":["camps"],"res://world/station.gd":["cache"],"res://world/estate.gd":["cache"],
 	"res://world/city.gd":["cache"],"res://world/parcels.gd":["cache"],"res://world/civic.gd":["cache"],
 	"res://world/cemetery.gd":["cache"],"res://world/bridge.gd":["spans"],"res://world/identity.gd":["routes"],

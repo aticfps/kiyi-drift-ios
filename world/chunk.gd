@@ -228,6 +228,8 @@ func make_ground():
 	var normals=PackedVector3Array()
 	var uv=PackedVector2Array()
 	var uv2=PackedVector2Array()
+	# How hard the road is, how much of a pavement it has, how far gone it is, the metre on it.
+	var way=PackedFloat32Array()
 	# Signed distance across the road: |d| alone kinks at the centre line between vertices.
 	var lane=PackedFloat32Array()
 	var colors=PackedColorArray()
@@ -249,11 +251,12 @@ func make_ground():
 			lane.append(run.y)
 			lane.append(L.fresh(p) if s[1]<30. else 1.)
 			uv2.append(Vector2(s[2],s[8]))
+			way.append_array(PackedFloat32Array([s[11]+1.,s[12],s[13],s[14]]))
 			colors.append(Color(s[3],s[4],s[5],s[6]))
 			if i<N and j<N:
 				var k=j*(N+1)+i
 				idx.append_array(PackedInt32Array([k,k+1,k+N+2,k,k+N+2,k+N+1]))
-	ground={"verts":verts,"normals":normals,"uv":uv,"uv2":uv2,"lane":lane,"colors":colors,"idx":idx}
+	ground={"verts":verts,"normals":normals,"uv":uv,"uv2":uv2,"lane":lane,"way":way,"colors":colors,"idx":idx}
 
 func inside(p:Vector2)->bool:
 	return p.x>=origin.x and p.y>=origin.y and p.x<origin.x+SIZE and p.y<origin.y+SIZE
@@ -533,7 +536,7 @@ func place_by_road(p:Vector2,side:Vector2,yaw:float,kind:int,spacing:float,n:int
 				var q=p+side*f*5.6
 				if inside(q) and clear(q,5.2) and not Flyover.on_ramp(q,L.y(q),.6):props.append(Props.post(q,near(q)[2]))
 		42.:
-			if kind!=L.GRAVEL or in_town:return
+			if kind==L.DIRT or in_town:return
 			var q=p+side*7.5
 			var span=Vector2.from_angle(yaw)*42.
 			if inside(q) and clear(q,7.) and not Roads.wire_blocked(q-span,q) and not Roads.wire_blocked(q,q+span):

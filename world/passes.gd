@@ -30,6 +30,25 @@ const LUMP:=9.
 
 # The road for one of the places land.gd found too steep; empty if there is no way.
 static func lay(o:Dictionary)->Dictionary:
+	var way=climb(o)
+	if way.is_empty() or not alone(o,way.pts):return {}
+	return {"id":o.id,"pts":way.pts,"hs":way.hs,"pass":true}
+
+# The same before the roads beside it and the motorways are asked, which have to be found first.
+static var climbs:={}
+static func climb(o:Dictionary)->Dictionary:
+	L.lock.lock()
+	var hit=climbs.get(o.id)
+	L.lock.unlock()
+	if hit!=null:return hit
+	hit=seek(o)
+	L.lock.lock()
+	if climbs.size()>2000:climbs.clear()
+	climbs[o.id]=hit
+	L.lock.unlock()
+	return hit
+
+static func seek(o:Dictionary)->Dictionary:
 	var a:Vector2=o.from
 	var b:Vector2=o.to
 	var i:int=o.id.x
@@ -64,9 +83,7 @@ static func lay(o:Dictionary)->Dictionary:
 			if q[2]>=d*2.:break
 			if p.distance_to(Geometry2D.get_closest_point_to_segment(p,q[0],q[1]))<d:return false
 		return true
-	var way=find(a,b,o.ha,o.hb,o.out_a,o.out_b,own)
-	if way.is_empty() or not alone(o,way.pts):return {}
-	return {"id":o.id,"pts":way.pts,"hs":way.hs,"kind":L.GRAVEL if o.kind==L.DIRT else L.PAVING,"pass":true}
+	return find(a,b,o.ha,o.hb,o.out_a,o.out_b,own)
 
 # Where it can get to at most.
 static func reach(o:Dictionary)->Rect2:

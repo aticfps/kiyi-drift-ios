@@ -227,7 +227,7 @@ Ana referans `STORY_BIBLE.md` (metnini değiştirme). Aşamalar sırayla, her bi
 
 ## V3 — kalite (oyuncunun belgesi, 24 Aralık 2026)
 
-Her adımda önce önizleme, sonra onay. Sıra: 1. hareketler (**bitti**), 2. insan modelleri (**bitti**), 3. zombiler, Runner ve gece gözleri (**bitti**), 4. hayvanlar (**bitti**), 5. yollar, 6. başarımlar ve yeni mekanikler.
+Her adımda önce önizleme, sonra onay. Sıra: 1. hareketler (**bitti**), 2. insan modelleri (**bitti**), 3. zombiler, Runner ve gece gözleri (**bitti**), 4. hayvanlar (**bitti**), 5. yollar (**bitti**), 6. başarımlar ve yeni mekanikler.
 
 ## İstek nereye gitti
 

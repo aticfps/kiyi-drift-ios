@@ -8,6 +8,7 @@ const Batch=preload("res://world/batch.gd")
 const Chunk=preload("res://world/chunk.gd")
 const Landmark=preload("res://world/landmark.gd")
 const Meadow=preload("res://world/meadow.gd")
+const Ledger=preload("res://world/ledger.gd")
 const LOAD:=150.
 const KEEP:=215.
 # Main-thread time per frame for putting finished chunks into the scene.
@@ -119,7 +120,8 @@ func look_ahead(p:Vector2):
 	# second or two in a new stretch of country: done long before he gets there.
 	scout=WorkerThreadPool.add_task(func():
 		for m in due:if not halt:Landmark.of_city(m)
-		for k in 8:if not halt:L.y(p+Vector2.from_angle(k*TAU/8.)*AHEAD),false,"scout")
+		for k in 8:if not halt:L.y(p+Vector2.from_angle(k*TAU/8.)*AHEAD)
+		if not halt:Ledger.keep(),false,"scout")
 const AHEAD:=950.
 
 # Chunks just out of range leave one per call; after a jump everything far goes at once.
@@ -153,6 +155,7 @@ func generate(k:Vector2i)->Dictionary:
 	a[Mesh.ARRAY_TEX_UV2]=g.uv2
 	a[Mesh.ARRAY_COLOR]=g.colors
 	a[Mesh.ARRAY_CUSTOM0]=g.lane
+	a[Mesh.ARRAY_CUSTOM1]=g.way
 	a[Mesh.ARRAY_INDEX]=g.idx
 	data.land=a
 	data.pieces=slices(data.shadow,true)+slices(data.flat,false)
@@ -284,7 +287,7 @@ func advance(job:Array)->bool:
 	var first=data.swards.size()+data.pieces.size()
 	if step==0:
 		var mesh=ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data.land,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data.land,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT|Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 		var land=MeshInstance3D.new()
 		land.mesh=mesh
 		land.material_override=coast

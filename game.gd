@@ -2,6 +2,7 @@ extends Node3D
 const L=preload("res://world/land.gd")
 const Flyover=preload("res://world/flyover.gd")
 const Genesis=preload("res://world/genesis.gd")
+const Ledger=preload("res://world/ledger.gd")
 var sim=preload("res://drive/handling.gd").new()
 var scene=preload("res://world/world.gd").new()
 var car=preload("res://drive/coupe.gd").new()
@@ -191,6 +192,7 @@ func _ready():
 	else:
 		# The menu stands in the world he will most likely go on in.
 		hud.waiting=life.waiting()
+		Ledger.recall()
 		inhabit(life.peek.get("seed",Genesis.HOME) if not life.peek.is_empty() else kept_seed)
 		life.arrival.place(life.peek.get("houses",[]))
 		on_action("home")
@@ -223,6 +225,7 @@ func inhabit(code:int):
 		snow_search=[]
 	scene.depart()
 	Genesis.use(code)
+	Ledger.recall()
 	climate.known.clear()
 	climate.refresh()
 	spawns={}

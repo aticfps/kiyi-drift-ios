@@ -38,7 +38,7 @@ static func bump(p:Vector2,road:PackedFloat32Array)->float:
 		# Washboard across dirt and gravel, where wheels have hopped before.
 		if kind==L.GRAVEL or kind==L.DIRT:out+=on*.0045*sin(road[3]*7.4)*smoothstep(-.2,.7,sin(road[3]*.043))
 		if kind!=L.SAND:out-=on*pit(p)
-	if kind==L.PAVING and off>4.5 and off<9.:
+	if kind==L.PAVING and off>4.5 and off<9. and (road.size()<11 or road[11]>.5):
 		out+=KERB*smoothstep(4.54,4.62,off)*(1.-smoothstep(6.5,8.6,off))
 		rough=lerpf(rough,.003,1.-smoothstep(6.5,8.6,off))
 	return out+rough*grain(p)

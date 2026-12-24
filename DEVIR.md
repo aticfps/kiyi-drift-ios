@@ -93,15 +93,22 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 - **Çekim araçları:** `deney/v3_insan/insan.gd` (oyunun kendi ürettiği insanlar: kamp, kaban, alet, gece), `ekran.gd` (karakter ekranı), `cek.sh`. Testler: `PART=bodies`.
 - **Seçenek (yapılmadı):** 414 satırlık ince piksel; yaklaşık 1,9 kat piksel çizer, ayarlara konup telefonda denenmeli.
 
-### V3, 5. adım — Yollar: önizleme hazır, ONAY BEKLİYOR, oyuna eklenmedi
+### V3, 5. adım — Yollar (24 Aralık 2026, önizlemeden sonra oyuncunun onayıyla: "Evet")
 
-- **Yer:** `deney/v3_yol/`. Deponun bir kopyasına `oyun.patch` uygulanır, `ranks.gd` ve `road.gdshaderinc` dosyaları `world/` içine konur. Betikler geçici klasörü gösterir, yolları düzelt.
-- **Yol sınıfları (`ranks.gd`):** ağ yukarıdan planlanır. Kasaba ve şehirler ana yolla (3), köyler asfaltla (2), mezralar asfalt ya da çakılla (1) bağlanır, kalanı toprak (0). Plan gerçek yol çizgileriyle denetlenir; dağda döşenemeyen parça bırakılır, başka yol aranır.
-- **Sertlik:** her yol parçası `hard` taşır (0 toprak, 1 çakıl, 2 köy asfaltı, 3 ana yol) ve uçlarında yavaşça değişir; tutuş da öyle. `coast.gdshader` bunu CUSTOM1 ile alır, kaldırımsız yolları `road.gdshaderinc` boyar.
-- **Eski hatalar:** iki yüzey arasındaki düz kahverengi şerit (karışan tür numarası demiryolu sanılıyordu) ve ayrılan yolların arasındaki leke denemede düzeldi.
-- **Ölçüm (tohum 0, 777, 4242):** asfalt payı %32, %48, %41 (eskiden 0 tohumunda %3,4).
-- **Uygularken yapılacak:** yol planı bu makinede ilk açılışta 3-4 sn ekliyor; dünya başına kaydedilmeli ya da arka planda hesaplanmalı. `Genesis.VERSION` yükselmeli, bütün testler ve Apple çizim denetimi koşmalı, atlas ana yolu kalın çizmeli, tabela ve kavşak denetlenmeli.
-- **4. adımın Apple denetimi:** 51628710526 koşusunun altı işi de başarılı (üçüncü denemede Mac bulundu).
+Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, telefonda denenmedi. Dışarıdan varlık yok. **`Genesis.VERSION` 68 → 69: eski kayıtlarda yollar değişir**, yerleşimlerin yeri aynıdır.
+
+- **Ağ (`world/ranks.gd`):** önce plan, sonra yol. Kasaba ve şehirler (boy 3–4) birbirine ana yolla (`MAIN`), köyler en yakın kasabaya ve komşu köye dar asfaltla (`COUNTRY`), mezralar en yakın köye asfalt ya da çakılla (`GRAVEL`) bağlanır, kalanı toprak (`TRACK`). Asfalt planlanan her parça gerçek yol çizgisiyle denetlenir (`trusted`), döşenemeyen bırakılıp başka yol aranır. Plan geliş yönüne bağlı değildir: çakıl hedefleri yalnız ilk tahmine (`costs`), asfalt hedefleri kesinleşmiş değerlere (`worths`) bakar.
+- **Sertlik:** 0 toprak, 1 çakıl, 2 köy asfaltı, 3 ana yol; arası sürekli. `L.hardness(e, metre, boy)` uçlarda yavaşça değişir (`tips_of`), `L.raised(n)` gelen yolu yerleşimin ana sokağından geçirir. `road_at` [10] sertlik, [11] kaldırım (ray için -1), [12] yıpranma. Segment 18 sayı. Tutuş `ground_weights` ile aynı oranda karışır.
+- **Çizim:** yer ağı `CUSTOM1` taşır (sertlik+1, kaldırım, yıpranma, metre); kaldırımsız yolları `world/road.gdshaderinc` `country()` boyar, kaldırımlı sokaklar eskisi gibi. Çizgiler `world/roads.gd`: ana yolda orta ve kenar, köy yolunda seyrek orta çizgi. Yaya geçidi ve trafik ışığı yalnız yerleşimde.
+- **Yarım kalmış yol çalışması:** `world/relics.gd` `"works"`.
+- **Harita:** ana yol kalın (`drive/atlas.gd`). **Ayak sesi:** köy asfaltı 3 m'ye kadar sert (`drive/tread.gd`).
+- **Yol defteri (`world/ledger.gd`):** bulunan yol çizgileri ve plan dünya başına `user://roads/<tohum>.map` içine yazılır (yaklaşık 0,5 MB, en çok dört dünya). Başlığında sürüm, tohum ve yol betiklerinin özeti var; uymayan ya da bozuk dosyaya bakılmaz, her şey yeniden bulunur ve aynı çıkar. Yazan `world.gd` `look_ahead`, okuyan `game.gd` (`_ready`, `inhabit`). Ekransız çalışırken kapalı.
+- **Uzak kavşaklar yolun türünü sormaz:** `trunks_in` artık yalnız çizgi verir, `rank`/`kind` yoktur.
+- **Ölçüm (bu makine, ilk bölge, tohum ev / 777 / 4242):** eski oyun 4,4 / 2,7 / 0,3 sn; şimdi ilk gidişte 5,9 / 5,0 / 2,4 sn. Deftere bağlı ikinci gidiş, `trunks_in` düzeltmesinden önce ölçüldü: 2,3 / 1,3 / 0,2 sn. Yolda giderken yeni bölgeyi keşif iş parçacığı önceden bulur. Telefonda ve FPS olarak ölçülmedi.
+- **Asfalt payı (yerleşimler arası yollarda, tohum ev / 777 / 4242):** %33 / %49 / %42; ev tohumunda eskiden %3,4 idi.
+- **Eski hatalar:** iki yüzey arasındaki düz kahverengi şerit (karışan tür numarası demiryolu sanılıyordu) ve ayrılan yolların arasındaki leke düzeldi.
+- **Çekim ve ölçüm:** `deney/v3_yol/` (betikler geçici klasörü gösterir). Testler: `PART=ranks`.
+- **4. adımın Apple denetimi:** 51628710526 koşusunun altı işi de başarılı.
 
 ### V3 belgesi — inceleme (24 Aralık 2026), oyuna hiçbir şey eklenmedi
 

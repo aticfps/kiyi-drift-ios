@@ -52,6 +52,7 @@ Solda yuvarlak bir harita durur; dokununca bütün ekranı kaplar ve oyun bekler
 ## Dünya nasıl üretilir
 
 - `world/land.gd` bütün sorguları yapar. Her şey noktanın konumundan hesaplanır, bu yüzden dünyanın kenarı yoktur.
+- `world/ranks.gd` yolların neye yaradığını planlar: kasabalar arası ana yol, dar köy asfaltı, çakıl, toprak. `world/road.gdshaderinc` onları boyar. `world/ledger.gd` bulunan yolları dünya başına cihaza yazar.
   - Kıta, göl, tepe, dağ ve sırt, sıcaklık ve nem için ayrı gürültü katmanları vardır. Deniz ve göller kıta ve göl katmanlarından çıkar. Dağlar yükseklik ve "chill" (soğukluk) değeriyle kar tutar.
   - Nem ormanı, tarlayı ve bozkırı belirler. Alçak ve nemli yerlerde bataklık havuzları ve çamur oluşur.
   - Her 1,1 km'lik hücrede kuru ve düz bir yer bulunursa bir düğüm olur: kavşak, mezra, köy, kasaba ya da nadiren şehir. Komşu düğümler kıvrımlı yollarla bağlanır. Derin yarma gerektiren yollar atlanır. Kasabaların içinde kısa sokaklar vardır.

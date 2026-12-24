@@ -181,6 +181,10 @@ static func arms(paved:Array,x:Vector2)->int:
 			if out.all(func(d):return d.dot(dir)<.95):out.append(dir)
 	return out.size()
 
+static func in_town(x:Vector2)->bool:
+	var town=L.nearest_node(x)
+	return not town.is_empty() and town.size>1 and town.p.distance_to(x)<town.radius+20.
+
 const ASPHALT:=Color("5a5a5c")
 
 static func markings(chunk):
@@ -214,6 +218,10 @@ static func markings(chunk):
 			t+=8.
 			if not chunk.inside(p):continue
 			if L.hash2(n,int(s[9]*31.+s[10]*7.+s[11]),900)<wear*.45+.3*L.forsaken(p):continue
+			var road=L.road_at(p)
+			var open=road[11]<.5
+			# Where it has broken up there is nothing left to see, and few ever painted a lane.
+			if open and (road[10]<1.9 or road[10]<2.5 and (road[12]>.55 or L.hash2(n,int(s[9]),906)<.35)):continue
 			var near=false
 			for x in junctions:
 				if x.distance_to(p)<(10. if wide<1.1 else 13.):near=true
@@ -226,8 +234,10 @@ static func markings(chunk):
 					decal(b,p+side*sg*3.5,dir*1.5,side*.06,paint*.95)
 			else:decal(b,p,dir*1.5,side*.07,paint)
 			# Edge lines on the paved stretch of a through road.
-			if not town:
-				for sg in [-1.,1.]:decal(b,p+side*sg*3.7,dir*4.,side*.06,paint*.95)
+			if not town and road[10]>2.6:
+				for sg in [-1.,1.]:
+					if L.hash2(n,int(sg)+int(s[9]),907)<.3*road[12]+.35*L.forsaken(p):continue
+					decal(b,p+side*sg*(3.72 if not open else 3.42),dir*4.,side*.06,paint*.95)
 		# Manholes and kerb drains at hashed spots.
 		t=ceilf(arc/23.)*23.
 		while t<arc+length:
@@ -237,17 +247,18 @@ static func markings(chunk):
 			if not chunk.inside(p):continue
 			var roll=L.hash2(n,int(s[9]*13.+s[10]*5.+s[11]),901)
 			b.chill=chunk.near(p)[2]
-			if roll<.35:
+			if roll<.35 and s[15]>.5:
 				var q=p+side*(1.6 if roll<.17 else -1.6)
 				var open=L.hash2(n,int(s[10]),902)<wear*.25
 				decal(b,q,dir*.42,side*.42,Color("3c3b38"),.03)
 				decal(b,q,dir*.34,side*.34,Color("0e0d0c") if open else Color("4a4844"),.04)
-			elif roll<.6 and town:
+			elif roll<.6 and town and s[15]>.5:
 				var q=p+side*(3.9 if roll<.48 else -3.9)*wide
 				decal(b,q,dir*.45,side*.18,Color("2a2a28"),.04)
 	# Zebra crossings on every arm of a crossing, 8 m out.
 	var placed=[]
 	for x in junctions:
+		if not in_town(x):continue
 		for s in paved:
 			var a=Vector2(s[0],s[1])
 			var ab=Vector2(s[2],s[3])-a
@@ -282,6 +293,7 @@ static func markings(chunk):
 	# Dead traffic lights on two opposite corners of each crossing.
 	for n in junctions.size():
 		var x=junctions[n]
+		if not in_town(x):continue
 		var u=dirs[n][0]
 		var v=dirs[n][1]
 		# Nobody waits for a light at a roundabout.

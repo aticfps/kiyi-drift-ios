@@ -281,6 +281,8 @@ static func roads(img:Image,from:Vector2):
 		for s in found.values():
 			var alley=s[12]>1. or s[8]>0. and s[6]!=L.PAVING
 			var wide=(4 if s[8]==0. else 3) if not alley else 2
+			# The main roads from town to town stand out from those of the villages.
+			if s[8]==0. and (s[13]+s[14])*.5>2.5:wide=5
 			if L.fast(int(s[11])):wide=8
 			# Railways: a thin dark line with a gap every few metres.
 			if L.rail(int(s[11])):

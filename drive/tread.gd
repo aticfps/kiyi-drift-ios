@@ -36,7 +36,8 @@ static func ground(p:Vector2,game,room=null)->String:
 	if over:return "wood" if Bridge.way_at(p) in [Bridge.TIMBER,Bridge.TRUSS] else "hard"
 	var gap=absf(road[0])
 	var paved=int(road[1])==L.PAVING
-	if paved and gap<4.2:return "hard"
+	# The asphalt of the villages is narrower, and its rim has crumbled.
+	if paved and gap<(4.2 if road[10]>2.5 or road[11]>.5 else 3.):return "hard"
 	if paved and gap<PAVED and in_town(p):return "hard"
 	if yard(p):return "hard"
 	var kind=L.ground_kind(p)
