@@ -1,6 +1,6 @@
 extends Node3D
 # Drift yarışının tamamı: pist, arabalar, kamera, ışık, piksel görüntü ve kipler.
-#   menu     arkada rakipler yarışır; page: home ana menü, tracks pist seçimi
+#   menu     kamera bir virajda durur, arabalar aralıklarla yarışarak geçer; page: home ana menü, tracks pist seçimi
 #   garage  araba start çizgisinde döner
 #   grid     geri sayım                    drive   yarış, drift puanı ya da serbest
 const Circuit=preload("res://race/circuit.gd")
@@ -214,13 +214,82 @@ func to_menu():
 	clear_racers()
 	var pick=cast()
 	for i in 4:
-		var r=rival(i%3,pick[i])
-		var g=grid_spot(i)
-		r.start(g[0],g[1])
-		r.brain.wild=true
+		rival(i%3,pick[i]).start(-24.-8.*i,0.)
 	me=racers[0]
 	rivals_on=true
 	fresh()
+	line_up()
+	for r in racers:r.pose(.01,true)
+
+# Menüde kamera pistin "show" metresinde durur. Dört araba oradan yarışarak geçer, hepsi
+# görüntüden çıkınca biraz sonra yeniden yola konur.
+# Sıradakilerin öndekine uzaklığı: dördü birden, ikişer ikişer ya da biri kaçarken.
+const PACKS:=[[0.,6.5,13.,20.],[0.,6.,24.,30.5],[0.,17.,23.,29.5]]
+var gaps:=[]
+var slots:=[]
+var swap_in:=0.
+var quiet:=0.
+var passing:=0.
+# Görüntüsüz denemelerde pencerenin boyu yoktur.
+var screen:=Vector2.ZERO
+func show_at()->Vector2:return L.track.place(track_data().show)
+
+# Kenar payı farların ve gölgelerin birden belirmemesi içindir.
+func in_view(p:Vector2,edge:=8.)->bool:
+	var size=screen if screen!=Vector2.ZERO else Vector2(get_window().size)
+	var d=(p-eye_flat()).abs()
+	return d.x<over*.5*size.x/maxf(size.y,1.)+edge and d.y<over*.5/sin(-PITCH)+edge
+
+func line_up():
+	slots=racers.duplicate()
+	slots.shuffle()
+	gaps=PACKS.pick_random()
+	var from:float=track_data().show-48.
+	while in_view(L.track.place(from)):from-=4.
+	for k in slots.size():
+		var r=slots[k]
+		var snow=r.sim.pack
+		# Kardaki eski izler kalsın.
+		r.sim.pack=preload("res://drive/snowpack.gd").new()
+		r.brain.lane=(1.9 if k%2==1 else -1.9)*randf_range(.8,1.2)
+		r.brain.wild=randf()<.6
+		r.brain.dodge=0.
+		r.brain.yank=0.
+		r.put(from-gaps[k]*1.25,r.brain.lane)
+		r.sim.pack=snow
+		r.sim.v=Vector2.UP.rotated(r.sim.yaw)*15.
+	swap_in=randf_range(1.,2.)
+	quiet=randf_range(.4,2.4)
+	passing=0.
+
+func parade(dt:float):
+	passing+=dt
+	duel(dt)
+	for r in racers:
+		if in_view(r.sim.p) or r.travel<track_data().show and passing<10.:return
+	quiet-=dt
+	if quiet<=0.:line_up()
+
+# Herkesin gruptaki sırası bellidir: önde kalan gazı kısar, geride kalan hızlanır. Arada iki
+# komşu yer değiştirir, arkadaki öbür yandan geçer.
+func duel(dt:float):
+	swap_in-=dt
+	if swap_in<=0.:
+		swap_in=randf_range(1.6,3.2)
+		var k=randi()%(slots.size()-1)
+		var ahead=slots[k]
+		slots[k]=slots[k+1]
+		slots[k+1]=ahead
+		slots[k].brain.lane=-signf(ahead.brain.lane)*randf_range(1.7,2.4)
+	var travels=slots.map(func(r):return r.travel)
+	travels.sort()
+	# Ortadaki ikisine göre: biri takılsa da grup onu beklemez.
+	var lead=(travels[1]+travels[2]+gaps[1]+gaps[2])*.5
+	for k in slots.size():
+		var r=slots[k]
+		var late=lead-gaps[k]-r.travel
+		r.sim.engine_up=1.+clampf(late*.035,-.35,.5)
+		r.brain.skill=clampf(.6+late*.06,0.,1.5)
 
 func to_garage():
 	mode="garage"
@@ -415,6 +484,7 @@ func _physics_process(dt):
 	var racing=mode=="drive"
 	if racing:steer_mine()
 	var data=track_data()
+	if mode in ["menu","settings"]:parade(dt)
 	for r in racers:
 		if r==me and mode=="end" or r.done and r.brain==null:
 			# Bitince araba kendiliğinden yavaşlar.
@@ -425,7 +495,7 @@ func _physics_process(dt):
 			dodge(r)
 			# Uzaktaki rakip biraz bekler, geride kalan biraz hızlanır.
 			var gap=r.travel-me.travel
-			r.sim.engine_up=1.+(clampf(-gap*.0018,-.07,.07)+(r.get_meta("level")-.62)*.16 if racing and play=="race" else 0.)
+			if racing and play=="race":r.sim.engine_up=1.+clampf(-gap*.0018,-.07,.07)+(r.get_meta("level")-.62)*.16
 		if r.move(dt,racing) and play!="free" and r.lap>=data.laps:
 			r.done=true
 			r.finish=r.clock
@@ -539,12 +609,13 @@ func record_eye(now:=false):
 	var sim=me.sim
 	eye_from=eye_to
 	var want=Vector3(sim.p.x,sim.springs.y,sim.p.y)
-	if mode=="garage":want+=Vector3(0.,.5,.4)
+	if mode in ["menu","settings"]:
+		# Düğmeler solda durur; viraj sağda görünsün.
+		want=L.xyz(show_at(),0.)-Vector3(13.,0.,0.)
+	elif mode=="garage":want+=Vector3(0.,.5,.4)
 	else:
 		# Gidilen yönde ileriye bakar; yukarısı kısa olduğu için orada daha çok.
 		want+=Vector3(sim.v.x*.3,0.,sim.v.y*(.36 if sim.v.y<0. else .3))
-	# Ana menüde düğmeler solda durur; yarış sağda görünsün.
-	if mode=="menu" and page=="home":want.x-=11.
 	aim=want if now else aim.lerp(want,1.-exp(-dt*5.5))
 	over=view_size() if now else lerpf(over,view_size(),1.-exp(-dt*2.2))
 	shake=maxf(0.,shake-dt*.9)
@@ -623,7 +694,7 @@ func shine(dt:float):
 	for m in [circuit.objects,circuit.shade]:m.set_shader_parameter("breeze",wind)
 	var seen=Vector4(me.sim.p.x,me.sim.springs.y+1.2,me.sim.p.y,3.4 if mode!="menu" else 0.)
 	circuit.objects.set_shader_parameter("seek",seen)
-	if d.snow>0.:me.sim.pack.upload([circuit.road,circuit.coast],me.sim.p,dt)
+	if d.snow>0.:me.sim.pack.upload([circuit.road,circuit.coast],show_at() if mode in ["menu","settings"] else me.sim.p,dt)
 
 var clock_all:=0.
 var tracks_of=null
@@ -642,12 +713,6 @@ func _process(dt):
 		spin+=dt*.5
 		me.sim.yaw=wrapf(spin,-PI,PI)
 		me.sim.springs.settle(me.sim.p,me.sim.yaw)
-	if mode=="menu":
-		# Yarışın başındakini izler, ama her karede değil.
-		watch_for-=dt
-		if watch_for<=0.:
-			watch_for=9.
-			me=order[0]
 	if track_data().snow>0. and tracks_of!=me.sim.pack.texture:
 		tracks_of=me.sim.pack.texture
 		for m in [circuit.road,circuit.coast]:m.set_shader_parameter("tracks",tracks_of)
@@ -668,4 +733,3 @@ func _process(dt):
 				revs=(r.sim.rpm-r.sim.IDLE)/(r.sim.REDLINE-r.sim.IDLE)
 	tones.rival(close,revs,dt)
 	if mode in ["menu","settings","garage","pause"]:engine_audio.silence()
-var watch_for:=9.
