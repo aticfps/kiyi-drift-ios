@@ -104,7 +104,7 @@ func scene():
 	g.on_action("home")
 	t.test(s.on and s.tower.visible,"until he comes back")
 	touch(t.line_of(h,"new"))
-	t.test(h.mode=="maker" and not g.pixel.visible and g.walker.visible,"who he is, is chosen in plain light")
+	t.test(h.mode=="maker" and g.pixel.visible==g.pixel_style and g.walker.visible and not g.veil.visible,"who he is, is chosen in plain light and in the picture of the game")
 	h.action.emit("home")
 	t.test(h.mode=="home" and s.on and not g.walker.visible,"and back")
 

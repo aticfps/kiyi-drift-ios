@@ -1622,7 +1622,7 @@ func on_action(what:String):
 # Menus and the plain view stay sharp.
 # The coarse picture: by choice, and always through goggles, whose colours it makes.
 func show_pixels():
-	pixel.visible=(pixel_style or sight>0) and hud.mode!="maker"
+	pixel.visible=pixel_style or sight>0
 	fit_resolution()
 
 func fit_resolution():

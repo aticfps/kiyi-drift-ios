@@ -52,7 +52,7 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 - **Işık:** `PLANES` tanımlayan gölgelendiricide güneş üç basamaktır (`world/light.gdshaderinc`); şimdilik yalnız insanlar.
 - **Duruşlar:** `Motion.EASE` (kollar kavuşuk, eller cepte, el belde, ayaklar açık, tek ayağa yaslanma). Boşta 3 saniye duran kişi kendi duruşlarından birine geçer, 14 saniye kalır. Yürüyünce, iş yaparken, nişan alırken, üşürken bırakır; elinde bir şey varken kollarını kavuşturmaz.
 - **Zombiler değişmedi:** `life/corpse.gd` onların eski bedenini tutar; ağların ve duruşların özeti öncekiyle aynı (`deney/v3_insan/cap.gd`). 3. adımda zombiler yenilenince bu dosya silinir.
-- **Karakter ekranında** gözün akı ve bebeği görünür (piksel küçükse), oyunda göz koyu bir noktadır.
+- **Karakter ekranı artık pikselli** (oyuncu sordu, önizlemeden sonra "Evet"): aynı 300 satır, kamera yakın olduğu için ince görünür. Piksel ayarı kapalıysa orada da kapalıdır; o zaman gözün akı ve bebeği de görünür.
 - **Çekim araçları:** `deney/v3_insan/insan.gd` (oyunun kendi ürettiği insanlar: kamp, kaban, alet, gece), `ekran.gd` (karakter ekranı), `cek.sh`. Testler: `PART=bodies`.
 - **Seçenek (yapılmadı):** 414 satırlık ince piksel; yaklaşık 1,9 kat piksel çizer, ayarlara konup telefonda denenmeli.
 

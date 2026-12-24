@@ -20,11 +20,6 @@ func go():
 		for id in worn[int(OS.get_environment("GIY"))]:o[g.life.Items.DEF[id].slot]=g.life.Items.make(id)
 		g.walker.figure.dress(g.life.Items.outfit(o))
 		for z in 2:await process_frame
-	if OS.has_environment("SATIR"):
-		g.pixel.visible=true
-		g.pixel.material.set_shader_parameter("lines",float(OS.get_environment("SATIR")))
-		g.fit_resolution()
-		for z in 4:await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(OS.get_environment("OUT"))
 	quit()
