@@ -1652,8 +1652,11 @@ func shutdown():
 func _exit_tree():
 	scene.shutdown()
 	if hud!=null:
+		life.saga.give_up()
 		life.save()
 		save_prefs()
+	# Its parts hold on to each other; what they hold must not stay behind with them.
+	scene.depart()
 	if is_instance_valid(engine_audio):engine_audio.stop()
 	if is_instance_valid(ambience):ambience.stop()
 	if is_instance_valid(skysound):skysound.stop()
