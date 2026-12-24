@@ -53,8 +53,8 @@ seferinde oyuncunun ayrı onayı gerekir; oyuncu "gönder" demeden derleme gönd
 
 ### 2 ve 5. Arabalar (toplam 100, bugünkü 3 dahil)
 
-Durum: 43 araba hazır ve **onaylı**. Dağılım: Japon spor 8/18, klasik 7/14, sedan 6/14, modern 7/16,
-profesyonel drift 5/14, hatchback ve ralli 4/8, Amerikan güçlü 3/8, iş aracı 3/8.
+Durum: 58 araba hazır; 1–43 **onaylı**, 44–58 onay bekliyor. Dağılım: Japon spor 11/18, klasik 9/14, sedan 9/14, modern 9/16,
+profesyonel drift 7/14, hatchback ve ralli 5/8, Amerikan güçlü 4/8, iş aracı 4/8.
 Japon tarzı spor 18 · klasik 14 · sedan 14 · modern spor 16 · profesyonel drift 14 · hatchback ve ralli 8 ·
 Amerikan tarzı güçlü 8 · kamyonet, minibüs ve iş araçları 8.
 - Her birinin kendi gövdesi, farı, stopu, jantı ve ayrıntısı olur. Hazır parçalar yalnız görünmeyen yerlerde ortaktır.
@@ -77,7 +77,7 @@ karlı dağ 8 · otoyol ve viyadük 7.
   Hollowfell İnişi (dağ, tek yön), Saltmere Feneri (sahil), Twin Hollow Sekizi (drift pisti, sekiz çizer), Greysand Tersanesi
   (liman), Redwater Kanyonu (çöl, tek yön, taş kemer), Coldharbour Rafinerisi (endüstri), Frostholm Kayak Merkezi (kar, tek yön),
   Skyline Çatısı (otopark, çift kat), Hawkmoor Uçak Mezarlığı (havalimanı), Highmoor Düğümü (otoyol, üç köprü).
-- 25–36 hazır, **onay bekliyor** (`race/tracks_c.gd`), 12 çevrenin her birinden yeni bir yer: Oldgate Çarşısı (surlu eski kent),
+- 25–36 hazır, **onaylandı** (`race/tracks_c.gd`), 12 çevrenin her birinden yeni bir yer: Oldgate Çarşısı (surlu eski kent),
   Mirewood Bataklığı, Merrydown Lunaparkı, Gullwick Balıkçı Limanı, Brackwater Barajı, Moonrise Sineması (arabalı sinema),
   Coralhaven Adası, Blackthorn Taş Ocağı, Amberdune Harabeleri, Wintermere Köyü, Starfall Fırlatma Üssü, Longspan Köprüsü.
 - Yeni araçlar: göller (`"lakes"`), altında yol olmayan köprüler (`"spans"`), büyük yapıları tura eşit yayan `circuit.beside()`.

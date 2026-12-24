@@ -12,7 +12,7 @@ static func stock()->Array:
 	out.sort_custom(func(a,b):return a.price<b.price)
 	return out
 const PAINTS:=[Color("fff8e9"),Color("c8392b"),Color("35617b"),Color("e0a32e"),Color("3f7d5a"),Color("2a2d33"),Color("d96f2c"),Color("6d4a86"),
-	Color("7fb8c2"),Color("9b9ea0"),Color("8a1f2d"),Color("1f4f8f"),Color("b7c04a"),Color("d98aa0"),Color("5a4434"),Color("e8e2cf")]
+	Color("7fb8c2"),Color("9b9ea0"),Color("8a1f2d"),Color("1f4f8f"),Color("b7c04a"),Color("d06ab0"),Color("5a4434"),Color("e8e2cf")]
 # Ad, ilk düzeyin fiyatı, düzey başına katkı.
 const UPS:=[["Motor",700,.055],["Lastik",600,.035],["Turbo deposu",500,.28]]
 static func car(id:String)->Dictionary:

@@ -62,7 +62,7 @@ static func kind(id:String)->Dictionary:
 	var tops=[]
 	var pulls=[]
 	for i in c.gears:
-		var at=4.*i/(c.gears-1)
+		var at=4.*i/(c.gears-1) if c.gears>1 else 4.
 		var k=mini(int(at),3)
 		tops.append(lerpf([8.5,14.,20.,27.,36.][k],[8.5,14.,20.,27.,36.][k+1],at-k)*c.top)
 		pulls.append(lerpf([1.28,1.1,1.05,1.03,.97][k],[1.28,1.1,1.05,1.03,.97][k+1],at-k))

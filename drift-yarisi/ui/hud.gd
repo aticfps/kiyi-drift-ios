@@ -800,7 +800,7 @@ func draw_gauge(me):
 	var w=wide_of(text,30)
 	word(c+Vector2(0.,10.),text,30,WHITE,1)
 	word(c+Vector2(w*.5+6.,10.),"km/sa",10,Color(WHITE,.8))
-	word(c+Vector2(-w*.5-19.,10.),"R" if reverse else str(sim.gear+1),16,WHITE if reverse else GOLD)
+	word(c+Vector2(-w*.5-19.,10.),"R" if reverse else ("D" if sim.GEAR_TOP.size()==1 else str(sim.gear+1)),16,WHITE if reverse else GOLD)
 	var rev=clampf((sim.rpm-sim.IDLE)/(sim.REDLINE-sim.IDLE),0.,1.)
 	draw_rect(Rect2(c+Vector2(-52.,17.),Vector2(104.,4.)),Color(.03,.09,.12,.55))
 	draw_rect(Rect2(c+Vector2(-51.,18.),Vector2(102.*rev,2.)),Color("ff7a4d") if rev>.86 else GOLD)

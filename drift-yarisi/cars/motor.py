@@ -36,6 +36,9 @@ FAM = {
  "rotary4": dict(fire=[(90. * i, i % 2) for i in range(8)], pipes=[1.3, 1.4], edge=2.1, tail=62, drive=4.6, tone=[(900, 300, 1.2), (2600, 700, 1.8), (5200, 1500, 1.2)], air=.16, rough=.18, lope=.5, cut=10500, rpm=(1250, 3400, 7600), mech=.02),
  "v8f":    dict(fire=[(90. * i, i % 2) for i in range(8)], pipes=[2.6, 3.0], edge=1.0, tail=46, drive=2.4, tone=[(330, 140, 1.4), (1100, 320, 1.7), (2700, 700, .9)], air=.26, rough=.06, lope=.1, cut=6400, rpm=(950, 2900, 6400), mech=.03),
  "v12":    dict(fire=[(60. * i, i % 2) for i in range(12)], pipes=[2.2, 2.4], edge=1.1, tail=30, drive=2.2, tone=[(420, 200, .9), (1250, 380, 1.7), (2500, 600, 1.3)], air=.12, rough=.03, lope=.04, cut=7800, rpm=(880, 2900, 6500), mech=.05),
+ # Dizel: sert yanma vuruşu ve püskürtme tıkırtısı. Elektrik: "hum" motorun ve dişlinin sesleri.
+ "i6d":    dict(fire=even(6), pipes=[6.8], edge=1.5, tail=48, drive=2.6, tone=[(110, 70, 1.9), (420, 160, 1.2), (1500, 500, 1.5), (2900, 800, .8)], air=.34, rough=.16, lope=.14, cut=4600, rpm=(700, 1700, 3200), mech=.42),
+ "ev":     dict(hum=[(4, .5), (8, .9), (12, .35), (24, .4), (48, .16), (17, .22)], rpm=(700, 4500, 10500)),
 }
 
 def loop(name, f, rpm, idle, seed, seconds):
@@ -95,6 +98,25 @@ def loop(name, f, rpm, idle, seed, seconds):
     out += tick * f["mech"] * (3.2 if idle else 1.8)
     return out
 
+def hum(f, rpm, idle, seed, seconds):
+    """Elektrik motoru: devrin katlarında ince sesler, hafif dalgalanan şiddet, az hava."""
+    rng = np.random.default_rng(seed)
+    turns = max(4, round(seconds * rpm / 60.))
+    n = int(round(turns * 60. / rpm * SR))
+    t = np.arange(n) / n
+    x = np.zeros(n)
+    for order, amp in f["hum"]:
+        k = order * turns
+        if k > n * .4: continue
+        slow = 1 + .18 * np.sin(2 * np.pi * (rng.integers(1, 5) * t + rng.random()))
+        hz = order * rpm / 60.
+        x += amp * slow * np.sin(2 * np.pi * (k * t + rng.random())) / (1 + (hz / 3000.) ** 2) ** .5
+        # Yan bantlar: mıknatısların geçişi sesi pürüzlendirir.
+        for d in (-1, 1): x += .16 * amp * np.sin(2 * np.pi * ((k + d * turns) * t + rng.random())) / (1 + (hz / 3000.) ** 2) ** .5
+    freq = np.fft.rfftfreq(n, 1. / SR)
+    air = np.fft.irfft(np.fft.rfft(rng.normal(0, 1, n)) * np.exp(-.5 * ((freq - 900) / 700) ** 2), n)
+    return x / np.std(x) + (.35 if idle else .22) * air / np.std(air)
+
 def save(x, path, rms):
     x = x - x.mean()
     x = x / np.sqrt(np.mean(x ** 2)) * rms
@@ -137,5 +159,5 @@ if __name__ == "__main__":
         if name not in pick: continue
         f = FAM[name]
         for k, (what, sec) in enumerate([("idle", 2.6), ("low", 2.0), ("high", 1.6)]):
-            save(loop(name, f, f["rpm"][k], k == 0, 100 * i + k, sec), "%s/motor_%s_%s.ogg" % (out, name, what), .17)
+            save((hum(f, f["rpm"][k], k == 0, 100 * i + k, sec) if "hum" in f else loop(name, f, f["rpm"][k], k == 0, 100 * i + k, sec)), "%s/motor_%s_%s.ogg" % (out, name, what), .17)
     if not sys.argv[2:]: shots(out)
