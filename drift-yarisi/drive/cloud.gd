@@ -1,0 +1,259 @@
+extends Node3D
+# Oyundaki drive/cloud.gd: toz, lastik dumanı, savrulan kar, egzoz. Burada birkaç araba
+# aynı bulutu paylaşır; yerde kalan izler drive/trail.gd içindedir.
+const L=preload("res://world/land.gd")
+const Flyover=preload("res://world/flyover.gd")
+const MAX_PUFF=460
+const MAX_ICE=160
+const POWDER=1.
+# Dark engine smoke shares the puff draw call; see dust.gdshader.
+const SMOKE=.62
+# Breath in the cold, exhaust, rubber that burns on asphalt.
+const VAPOUR=.7
+var owed:=0.
+var sent_sun:=Vector3.INF
+var ice=MultiMesh.new()
+var flakes=[]
+var smoke:=MultiMesh.new()
+var rng:=RandomNumberGenerator.new()
+# Each: where, which way, when, for how long, size, thickness, random, what.
+var clouds=[]
+var shade:=ShaderMaterial.new()
+# Where the next one goes in smoke_buf, how many places were used, the hour they count from.
+var next_place:=0
+var used:=0
+var epoch:=0.
+var fresh:=false
+var elapsed=0.
+var smoke_buf=PackedFloat32Array()
+var ice_buf=PackedFloat32Array()
+var ice_next:=0
+var ice_used:=0
+var ice_epoch:=0.
+var ice_fresh:=false
+
+func _ready():
+	rng.seed=939
+	var chips=MultiMeshInstance3D.new()
+	var crystal=BoxMesh.new()
+	var frost=ShaderMaterial.new()
+	frost.shader=preload("res://drive/chip.gdshader")
+	frost.set_shader_parameter("snow",Color("d6e9ff"))
+	crystal.material=frost
+	ice.transform_format=MultiMesh.TRANSFORM_3D
+	ice.mesh=crystal
+	ice.instance_count=MAX_ICE
+	ice.visible_instance_count=0
+	chips.multimesh=ice
+	chips.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(chips)
+	# Two pictures of the same puffs: their shade on the ground, and themselves.
+	var quad=QuadMesh.new()
+	quad.size=Vector2.ONE
+	var mat=ShaderMaterial.new()
+	mat.shader=preload("res://drive/dust.gdshader")
+	mat.set_shader_parameter("tex",preload("res://art/plume.png"))
+	mat.set_shader_parameter("earth",1.)
+	quad.material=mat
+	shade.shader=preload("res://drive/soft.gdshader")
+	shade.render_priority=-1
+	smoke.transform_format=MultiMesh.TRANSFORM_3D
+	smoke.mesh=quad
+	smoke.instance_count=MAX_PUFF
+	smoke.visible_instance_count=0
+	for m in [shade,null]:
+		var node=MultiMeshInstance3D.new()
+		node.multimesh=smoke
+		node.material_override=m
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+	physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
+	smoke_buf.resize(MAX_PUFF*12)
+	ice_buf.resize(MAX_ICE*12)
+
+# One speck of each instanced effect, so their shaders are ready before the first use.
+func warm(parent:Node3D):
+	for source in [[ice,null],[smoke,shade],[smoke,null]]:
+		var one=MultiMesh.new()
+		one.transform_format=MultiMesh.TRANSFORM_3D
+		one.mesh=source[0].mesh
+		one.custom_aabb=AABB(Vector3.ZERO,Vector3.ONE*.1)
+		one.instance_count=1
+		# This is one that has come and gone.
+		one.set_instance_transform(0,Transform3D(Basis.from_scale(Vector3.ZERO),Vector3.ZERO))
+		var node=MultiMeshInstance3D.new()
+		node.multimesh=one
+		node.material_override=source[1]
+		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(node)
+
+func clear():
+	clouds.clear()
+	flakes.clear()
+	ice.visible_instance_count=0
+	ice_used=0
+	next_place=0
+	used=0
+	smoke.visible_instance_count=0
+
+func born(c:Array):
+	if clouds.is_empty():
+		epoch=elapsed
+		next_place=0
+		used=0
+	clouds.append(c)
+	if clouds.size()>MAX_PUFF:clouds.pop_front()
+	# See drive/puff.gdshaderinc.
+	var at=next_place*12
+	smoke_buf[at]=c[0].x;smoke_buf[at+1]=c[0].y;smoke_buf[at+2]=c[0].z;smoke_buf[at+3]=c[2]-epoch
+	smoke_buf[at+4]=c[1].x;smoke_buf[at+5]=c[1].y;smoke_buf[at+6]=c[1].z;smoke_buf[at+7]=c[3]
+	smoke_buf[at+8]=c[4];smoke_buf[at+9]=c[5];smoke_buf[at+10]=c[6];smoke_buf[at+11]=c[7]
+	used=maxi(used,next_place+1)
+	next_place=(next_place+1)%MAX_PUFF
+	fresh=true
+
+func puff(at:Vector3,way:Vector3,life:float,size:float,power:float,what:=VAPOUR):
+	born([at,way,elapsed,life,size,power,rng.randf(),what])
+
+# Something heavy comes down.
+func settle(p:Vector2):
+	for i in 7:
+		var way=Vector2.from_angle(TAU*i/7.+rng.randf()*.6)
+		var at=p+way*rng.randf_range(.7,1.6)
+		born([Flyover.xyz(at,.2),Vector3(way.x,.2,way.y)*rng.randf_range(.7,1.5),elapsed,rng.randf_range(.8,1.4),rng.randf_range(.5,.9),.45,rng.randf(),0.])
+
+# From the pipe at the back: steam in the cold, a grey breath of oil when he steps on it.
+func exhaust(dt:float,car,sim,gas:float,degrees:float):
+	if sim.power<=0. or sim.flying:return
+	var cold=smoothstep(12.,-4.,degrees)
+	var rate=(4.5+3.*gas)*cold+gas*1.6*(1.-cold)+3.*sim.engine*gas
+	owed+=dt*rate
+	if owed<1.:return
+	owed=fmod(owed,1.)
+	var back=Vector2.DOWN.rotated(sim.yaw)
+	var at=sim.p+back*(sim.body.y+.05)+back.orthogonal()*-.55
+	var way=back*(1.2+1.8*gas)+sim.v*.35
+	puff(Flyover.xyz(at,.32),Vector3(way.x,0.,way.y),lerpf(.6,1.5,cold),rng.randf_range(.13,.2)*(.7+.6*cold),lerpf(.16,.42,cold)*(1.-.5*smoothstep(4.,16.,sim.v.length())),VAPOUR if cold>.25 else SMOKE)
+
+func advance(dt:float):elapsed+=dt
+
+# state: arabanın kendi defteri {"last","yaw"}; much: rakiplerde daha az duman.
+func tick(dt:float,car,sim,gas:float,state:Dictionary,much:=1.):
+	if sim.engine>.4 and rng.randf()<dt*(6.+(10. if sim.misfire else 0.))*sim.engine:
+		var hood=sim.p+Vector2.UP.rotated(sim.yaw)*1.5
+		born([Flyover.xyz(hood,1.),Vector3(sim.v.x,0.,sim.v.y)*.5,elapsed,rng.randf_range(1.3,2.1),rng.randf_range(.6,.95),.8*sim.engine,rng.randf(),SMOKE])
+	var speed=sim.v.length()
+	if not state.has("last"):
+		state.last=sim.p
+		state.yaw=sim.yaw
+		return
+	var length=state.last.distance_to(sim.p)
+	if length<.3/much and absf(angle_difference(state.yaw,sim.yaw))<.107:return
+	state.last=sim.p
+	state.yaw=sim.yaw
+	if speed<1.05 or sim.flying:return
+	var ground=L.ground_weights(sim.p)
+	var paving=ground[L.PAVING]*(1.-sim.frost)
+	var k=clampf(.24+speed*.023+sim.slip*.71+maxf(gas,0)*.12,.2,1.)
+	for i in 4:
+		var pt=car.marks[i]
+		var out=Vector2.RIGHT.rotated(sim.yaw)*(1 if i>=2 else -1)
+		var back=Vector2.DOWN.rotated(sim.yaw)*signf(sim.forward_speed)
+		if sim.frost>.04:emit_snow(pt,out,back,sim,i%2==0)
+		if i%2==0 or sim.frost>.6:continue
+		# Lastik dumanı: yan gidildikçe koyulaşır, patinajda da çıkar.
+		var burn=clampf(sim.slip*1.1+sim.spin*.8-.35+.5*sim.slide,0.,1.4)*paving
+		if burn>.08:puff(Flyover.xyz(pt+back*.2,.12),Vector3(back.x+out.x*.4,0.,back.y+out.y*.4)*1.5+Vector3(sim.v.x,0.,sim.v.y)*.12,rng.randf_range(1.,1.8),rng.randf_range(.34,.6)*(.6+burn),.52*minf(burn,1.)*(.6+.4*much))
+		if paving>.97:continue
+		var fly:Vector2=back*rng.randf_range(1.8,4.5)+out*rng.randf_range(.17,1.53)-out*sim.v.dot(out)*.63
+		var start=Flyover.xyz(pt+back*.24,.22)
+		var life=rng.randf_range(1.15,1.85)*(.83+k*.74)
+		var size=rng.randf_range(.76,1.36)*k
+		var a=smoothstep(.6,7.,speed)*(.4+.5*k)*(.45+.55*sim.slip)*much
+		born([start,Vector3(fly.x,0,fly.y),elapsed,life,size,a*(1.-smoothstep(.05,.6,sim.frost))*(1.-paving*.985),rng.randf(),0.])
+
+func draw_puffs():
+	draw_ice()
+	while not clouds.is_empty() and elapsed-clouds[0][2]>clouds[0][3]:clouds.pop_front()
+	if clouds.is_empty():
+		if smoke.visible_instance_count>0:smoke.visible_instance_count=0
+		return
+	if fresh:
+		fresh=false
+		smoke.custom_aabb=AABB(clouds.back()[0]-Vector3.ONE*90.,Vector3.ONE*180.)
+		smoke.buffer=smoke_buf
+		smoke.visible_instance_count=used
+	smoke.mesh.material.set_shader_parameter("now",elapsed-epoch)
+	shade.set_shader_parameter("now",elapsed-epoch)
+
+func set_light(sun:Vector3,lights):
+	if smoke.mesh:
+		lights.feed(smoke.mesh.material)
+		if sun==sent_sun:return
+		sent_sun=sun
+		smoke.mesh.material.set_shader_parameter("daylight",sun)
+
+func emit_snow(pt:Vector2,out:Vector2,back:Vector2,sim,front:bool):
+	var speed=sim.v.length()
+	var power=clampf(speed*.028+sim.slip*.56+sim.spin*.23,.0,1.)
+	var loose=sim.powder
+	var force=power*(.24+.76*loose)
+	var push=out*(.6+force*2.8)-out*sim.v.dot(out)*.59
+	var launch=push+back*(.43 if front else 1.1+3.7*sim.spin)
+	var origin=Flyover.xyz(pt+out*.14+back*.11,.13)
+	var intensity=force*.71*sim.frost*(.43 if front else .97)*smoothstep(.7,4.,speed)
+	if intensity<.025:return
+	var size=rng.randf_range(.29,.58)*(.51+force)
+	born([origin,Vector3(launch.x,.0,launch.y),elapsed,rng.randf_range(.51,1.12),size,intensity,rng.randf(),POWDER])
+	if rng.randf()>intensity*2.6:return
+	var velocity=launch*rng.randf_range(.56,1.45)+sim.v*.19
+	var lift=rng.randf_range(.48,1.9)+1.46*force
+	var radius=rng.randf_range(.028,.091)*(.55+.74*force)
+	chip(origin,Vector3(velocity.x,lift,velocity.y),radius)
+
+# Snow that comes off a car: a slab as lumps, powder as a veil behind it.
+func cast_off(at:Vector3,way:Vector3,cm:float,lumps:int):
+	born([at,way*.8,elapsed,rng.randf_range(.5,.95),rng.randf_range(.22,.4)*(.6+minf(1.,cm*.12)),clampf(.12+cm*.05,0.,.6),rng.randf(),POWDER])
+	for i in lumps:
+		chip(at+Vector3(rng.randf_range(-.6,.6),rng.randf_range(0.,.15),rng.randf_range(-.6,.6)),way*rng.randf_range(.5,1.1)+Vector3(rng.randf_range(-.8,.8),rng.randf_range(.2,1.1),rng.randf_range(-.8,.8)),rng.randf_range(.05,.13))
+
+# How long a lump flies before it meets the ground, which is taken to slope evenly from
+# where it starts to where it would land on the level.
+func fall_time(at:Vector3,way:Vector3)->float:
+	var ground=Flyover.y(Vector2(at.x,at.z),at.y+.3)
+	var t=drop_time(at.y-ground,way.y)
+	if t<=.01:return t
+	var slope=(Flyover.y(Vector2(at.x+way.x*t,at.z+way.z*t),at.y+.3)-ground)/t
+	return drop_time(at.y-ground,way.y-slope)
+
+func drop_time(high:float,up:float)->float:
+	return clampf((up+sqrt(maxf(0.,up*up+19.62*high)))/9.81,0.,AIRTIME)
+
+const AIRTIME=.78
+func chip(at:Vector3,way:Vector3,radius:float):
+	if flakes.is_empty():
+		ice_epoch=elapsed
+		ice_next=0
+		ice_used=0
+	flakes.append([at,way,elapsed,radius])
+	if flakes.size()>MAX_ICE:flakes.pop_front()
+	# See drive/chip.gdshader.
+	var k=ice_next*12
+	ice_buf[k]=at.x;ice_buf[k+1]=at.y;ice_buf[k+2]=at.z;ice_buf[k+3]=elapsed-ice_epoch
+	ice_buf[k+4]=way.x;ice_buf[k+5]=way.y;ice_buf[k+6]=way.z;ice_buf[k+7]=radius
+	ice_buf[k+8]=float(ice_next);ice_buf[k+9]=fall_time(at,way)
+	ice_used=maxi(ice_used,ice_next+1)
+	ice_next=(ice_next+1)%MAX_ICE
+	ice_fresh=true
+
+func draw_ice():
+	while not flakes.is_empty() and elapsed-flakes[0][2]>AIRTIME:flakes.pop_front()
+	if flakes.is_empty():
+		if ice.visible_instance_count>0:ice.visible_instance_count=0
+		return
+	if ice_fresh:
+		ice_fresh=false
+		ice.custom_aabb=AABB(flakes.back()[0]-Vector3.ONE*90.,Vector3.ONE*180.)
+		ice.buffer=ice_buf
+		ice.visible_instance_count=ice_used
+	ice.mesh.material.set_shader_parameter("now",elapsed-ice_epoch)

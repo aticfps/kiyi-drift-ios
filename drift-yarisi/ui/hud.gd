@@ -1,0 +1,543 @@
+extends Control
+# Ekrandaki her şey: göstergeler, düğmeler, menüler. Renkler, yazı ve düğme biçimi oyundaki
+# drive/touch.gd'den gelir. Menü düğmeleri çizilirken kaydedilir: ayrı bir liste yoktur.
+const INK:=Color("102631")
+const WHITE:=Color("fff7e6")
+const GOLD:=Color("ffb33f")
+const TEAL:=Color("85ebdc")
+const GLASS:=Color(.035,.09,.12,.56)
+const RIM:=Color(1.,1.,1.,.17)
+const DIM:=Color("9aa8ab")
+const RED:=Color("e2482f")
+const DEEP:=Color(.02,.055,.075,.8)
+const Tracks:=preload("res://race/tracks.gd")
+const Shop:=preload("res://race/shop.gd")
+var game
+var font:=FontVariation.new()
+var styles:={}
+var fingers:={}
+var touched:=false
+# Bu karede çizilen menü düğmeleri: [yer, ad].
+var hot:=[]
+var pressed:=""
+var clock:=0.
+# Sayfa açılalı kaç saniye oldu.
+var opened:=0.
+var flakes:=PackedVector3Array()
+var map_line:=PackedVector2Array()
+var map_box:=Rect2()
+
+func _ready():
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter=Control.MOUSE_FILTER_IGNORE
+	font.base_font=ThemeDB.fallback_font
+	font.variation_embolden=.6
+	for i in 150:flakes.append(Vector3(randf(),randf(),randf()))
+
+func _process(dt):
+	clock+=dt
+	opened+=minf(dt,.05)
+	queue_redraw()
+
+# --- Kalem --------------------------------------------------------------------------------
+func frame(rect:Rect2,color:Color,rim:=RIM,r:=12,wide:=1):
+	var key=[color,rim,r,wide]
+	var s=styles.get(key)
+	if s==null:
+		if styles.size()>200:styles.clear()
+		s=StyleBoxFlat.new()
+		s.bg_color=color
+		s.border_color=rim
+		s.set_border_width_all(wide)
+		s.set_corner_radius_all(r)
+		s.anti_aliasing_size=.6
+		s.shadow_color=Color(0.,.02,.04,.2*color.a)
+		s.shadow_size=5
+		styles[key]=s
+	draw_style_box(s,rect)
+
+func wide_of(t:String,px:int)->float:return font.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x
+
+# side: 0 soldan, 1 ortadan, 2 sağdan.
+func word(p:Vector2,t:String,px:=11,col:=WHITE,side:=0):
+	p.x-=wide_of(t,px)*side*.5
+	draw_string_outline(font,p,t,HORIZONTAL_ALIGNMENT_LEFT,-1,px,4,Color(.01,.05,.08,.62*col.a))
+	draw_string(font,p,t,HORIZONTAL_ALIGNMENT_LEFT,-1,px,col)
+
+func label(p:Vector2,t:String,px:=14,col:=WHITE,side:=0):
+	p.x-=wide_of(t,px)*side*.5
+	draw_string(font,p,t,HORIZONTAL_ALIGNMENT_LEFT,-1,px,col)
+
+func arrow(p:Vector2,angle:float,col:Color,k:=1.):
+	var pts=PackedVector2Array()
+	for v in [Vector2(-6,-10),Vector2(5,0),Vector2(-6,10)]:pts.append(p+v.rotated(angle)*k)
+	draw_polyline(pts,col,4.,true)
+
+func star(p:Vector2,r:float,col:Color):
+	var pts=PackedVector2Array()
+	for i in 10:pts.append(p+Vector2.UP.rotated(i*TAU/10.)*(r if i%2==0 else r*.45))
+	draw_colored_polygon(pts,col)
+
+func bar(rect:Rect2,share:float,col:Color):
+	draw_rect(rect,Color(1.,1.,1.,.16))
+	draw_rect(Rect2(rect.position,Vector2(rect.size.x*clampf(share,0.,1.),rect.size.y)),col)
+
+func btn(rect:Rect2,id:String,text:String,px:=15,strong:=false,on:=true):
+	var down=pressed==id
+	var fill=Color(GOLD,.94) if strong else (Color(GOLD,.3) if down else Color(GLASS,.72))
+	if not on:fill=Color(GLASS,.45)
+	if strong and down:fill=GOLD.lightened(.25)
+	frame(rect,fill,Color(1.,1.,1.,.35) if strong else RIM,mini(17,int(rect.size.y*.4)))
+	label(rect.get_center()+Vector2(0.,px*.36),text,px,INK if strong else (WHITE if on else Color(DIM,.6)),1)
+	if on:hot.append([rect,id])
+
+static func time(t:float)->String:
+	if t<=0.:return "–"
+	return "%d:%05.2f"%[int(t/60.),fmod(t,60.)]
+
+static func cash(n:int)->String:return "$"+num(n)
+
+static func num(n:int)->String:
+	var s=str(absi(n))
+	var out=""
+	while s.length()>3:
+		out="."+s.right(3)+out
+		s=s.left(-3)
+	return ("-" if n<0 else "")+s+out
+
+# --- Girdi --------------------------------------------------------------------------------
+func positions()->Dictionary:
+	return {"left":Vector2(100,size.y-67),"right":Vector2(193,size.y-67),"reverse":Vector2(size.x-191,size.y-67),"gas":Vector2(size.x-98,size.y-76),"brake":Vector2(size.x-191,size.y-146),"turbo":Vector2(size.x-98,size.y-152)}
+
+func extent(k:String)->Vector2:return Vector2(34.,44. if k=="gas" else (25. if k in ["brake","turbo"] else 33.))
+
+func which(p:Vector2)->String:
+	var best=""
+	var near=1e9
+	for k in positions():
+		var d=(p-positions()[k]).abs()-extent(k)
+		var far=maxf(d.x,d.y)
+		if far<13. and far<near:
+			near=far
+			best=k
+	return best
+
+func held(k:String)->bool:return k in fingers.values()
+
+func hit(p:Vector2)->String:
+	for i in range(hot.size()-1,-1,-1):
+		if hot[i][0].grow(5.).has_point(p):return hot[i][1]
+	return ""
+
+func _input(e):
+	if e is InputEventScreenTouch:
+		touched=true
+		press(e.index,e.position,e.pressed)
+	elif e is InputEventScreenDrag:slide(e.index,e.position)
+	elif not touched and e is InputEventMouseButton and e.button_index==MOUSE_BUTTON_LEFT:press(0,e.position,e.pressed)
+	elif not touched and e is InputEventMouseMotion and fingers.has(0):slide(0,e.position)
+
+func press(i:int,p:Vector2,down:bool):
+	if down:
+		var id=hit(p)
+		if id!="":
+			pressed=id
+			fingers[i]="#"+id
+			return
+		fingers[i]=which(p) if game.driving() else ""
+	else:
+		var had=fingers.get(i,"")
+		fingers.erase(i)
+		if had.begins_with("#"):
+			pressed=""
+			if hit(p)==had.substr(1):game.act(had.substr(1))
+
+func slide(i:int,p:Vector2):
+	var had=fingers.get(i,"")
+	if had.begins_with("#"):return
+	# Parmak düğmeden düğmeye kayabilir.
+	if game.driving():fingers[i]=which(p)
+
+func let_go():
+	fingers.clear()
+	pressed=""
+
+# --- Çizim --------------------------------------------------------------------------------
+func _draw():
+	hot.clear()
+	if game==null or game.circuit==null:
+		draw_rect(Rect2(Vector2.ZERO,size),Color("05080a"))
+		logo(Vector2(size.x*.5-150.,size.y*.5-10.),1.)
+		word(Vector2(size.x*.5,size.y*.5+78.),"HAZIRLANIYOR",13,DIM,1)
+		return
+	if game.track_data().snow>0.:draw_snow()
+	match game.mode:
+		"menu":
+			if game.page=="home":draw_home()
+			else:draw_menu()
+		"garage":draw_garage()
+		"settings":draw_settings()
+		"grid","drive":draw_drive()
+		"pause":
+			draw_drive()
+			hot.clear()
+			draw_pause()
+		"end":draw_end()
+	if game.veil>0.:draw_rect(Rect2(Vector2.ZERO,size),Color(.02,.03,.035,game.veil))
+
+func draw_snow():
+	var drift=game.eye_flat()*9.
+	for f in flakes:
+		var near=.6+f.z*.7
+		var x=fposmod(f.x*size.x-drift.x*near+sin(clock*.8+f.y*20.)*9.+clock*14.,size.x)
+		var y=fposmod(f.y*size.y-drift.y*near+clock*46.*near,size.y)
+		var r=1.+f.z*1.6
+		draw_rect(Rect2(floorf(x/1.45)*1.45,floorf(y/1.45)*1.45,r,r),Color(.96,.98,1.,.35+.4*f.z))
+
+# Yana yatmış yazı ve altında bordür. p: üst satırın tabanı; in_: 0..1 yerine kayar.
+func logo(p:Vector2,in_:float):
+	var a=smoothstep(0.,.7,in_)
+	p.x-=60.*(1.-a)*(1.-a)
+	draw_set_transform_matrix(Transform2D(Vector2(1.,0.),Vector2(-.22,1.),p))
+	word(Vector2.ZERO,"APEX:",76,Color(WHITE,a))
+	word(Vector2(0.,46.),"SIDEWAYS",49,Color(GOLD,a))
+	var w=wide_of("SIDEWAYS",49)
+	for i in 14:
+		if i/14.<in_*1.2:draw_rect(Rect2(i*w/14.,58.,w/14.+.5,8.),RED if i%2==0 else WHITE)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+# Ana menü: solda logo ve düğmeler, sağda süren yarış.
+func draw_home():
+	var dark=Color(.012,.035,.05,.9)
+	var none=Color(dark,0.)
+	draw_polygon([Vector2.ZERO,Vector2(560.,0.),Vector2(440.,size.y),Vector2(0.,size.y)],[dark,none,none,dark])
+	logo(Vector2(76.,100.),opened*1.6)
+	purse(Vector2(size.x-70.,34.))
+	var rows=[[Rect2(70.,192.,308.,56.),"play_race","YARIŞ",21],[Rect2(70.,258.,149.,46.),"play_drift","DRİFT PUANI",15],[Rect2(229.,258.,149.,46.),"play_free","SERBEST",15],[Rect2(70.,314.,149.,46.),"garage","GARAJ",15],[Rect2(229.,314.,149.,46.),"settings","AYARLAR",15]]
+	for i in rows.size():
+		var r=rows[i]
+		# Satırlar sırayla girer; aynı satırdakiler birlikte, yoksa üst üste binerler.
+		var late=1.-smoothstep(0.,.3,opened-.08-int((i+1)/2.)*.07)
+		btn(Rect2(r[0].position-Vector2(late*late*420.,0.),r[0].size),r[1],r[2],r[3],i==0)
+	var won=0
+	var stars=0
+	for t in Tracks.LIST:
+		won+=int(int(game.store.d.places.get(t.id,9))==1)
+		stars+=int(game.store.d.stars.get(t.id,0))
+	var x=size.x-70.
+	frame(Rect2(x-172.,size.y-86.,172.,46.),Color(GLASS,.72),RIM,14)
+	for k in 2:
+		var c=x-129.+k*86.
+		label(Vector2(c,size.y-66.),["BİRİNCİLİK","YILDIZ"][k],10,DIM,1)
+		label(Vector2(c,size.y-48.),["%d/%d"%[won,Tracks.LIST.size()],"%d/%d"%[stars,Tracks.LIST.size()*3]][k],15,GOLD if [won,stars][k]>0 else WHITE,1)
+
+func purse(p:Vector2):
+	var t=cash(game.store.d.money)
+	var w=wide_of(t,16)+26.
+	frame(Rect2(p.x-w,p.y,w,30.),GLASS,RIM,13)
+	label(p+Vector2(-13.,20.),t,16,GOLD,2)
+
+const MODES:=[["race","YARIŞ","3 tur, 3 rakip"],["drift","DRİFT PUANI","3 tur, tek başına"],["free","SERBEST","Süre yok"]]
+
+func draw_menu():
+	draw_rect(Rect2(0.,0.,size.x,size.y),Color(.01,.03,.045,.34))
+	var x=70.
+	word(Vector2(x,64.),"PİST SEÇ",30,WHITE)
+	purse(Vector2(size.x-70.,34.))
+	# Pist kartları.
+	var w=(size.x-2.*x-3.*12.)/4.
+	for i in 4:
+		var t=Tracks.LIST[i]
+		var r=Rect2(x+i*(w+12.),92.,w,142.)
+		var on=game.store.d.track==i
+		frame(r,Color(.05,.13,.17,.86) if on else GLASS,GOLD if on else RIM,14,2 if on else 1)
+		draw_outline(game.shapes[i],Rect2(r.position+Vector2(14.,12.),Vector2(w-28.,66.)),GOLD if on else Color(WHITE,.55),3. if on else 2.)
+		label(Vector2(r.position.x+12.,r.position.y+96.),t.name,fit(t.name,13,w-24.),WHITE)
+		label(Vector2(r.position.x+12.,r.position.y+111.),t.about,fit(t.about,10,w-24.),DIM)
+		var stars=int(game.store.d.stars.get(t.id,0))
+		for k in 3:star(Vector2(r.position.x+18.+k*15.,r.position.y+126.),6.,GOLD if k<stars else Color(1.,1.,1.,.16))
+		var best=game.store.d.laps.get(t.id,0.)
+		label(Vector2(r.end.x-12.,r.position.y+130.),time(best),11,TEAL if best>0. else Color(DIM,.6),2)
+		hot.append([r,"track%d"%i])
+	# Kipler.
+	var mw=(size.x-2.*x-2.*12.)/3.
+	for i in 3:
+		var m=MODES[i]
+		var r=Rect2(x+i*(mw+12.),246.,mw,48.)
+		var on=game.store.d.mode==m[0]
+		frame(r,Color(.05,.13,.17,.86) if on else GLASS,GOLD if on else RIM,14,2 if on else 1)
+		label(r.position+Vector2(16.,22.),m[1],14,GOLD if on else WHITE)
+		label(r.position+Vector2(16.,38.),m[2],11,DIM)
+		hot.append([r,"mode_"+m[0]])
+	btn(Rect2(x,size.y-98.,128.,52.),"home","GERİ",16)
+	btn(Rect2(x+140.,size.y-98.,128.,52.),"garage","GARAJ",16)
+	btn(Rect2(size.x-x-230.,size.y-98.,230.,52.),"go","BAŞLA",20,true)
+
+func fit(t:String,px:int,w:float)->int:
+	while px>8 and wide_of(t,px)>w:px-=1
+	return px
+
+func draw_outline(shape:Array,r:Rect2,col:Color,wide:float):
+	var pts:PackedVector2Array=shape[0]
+	var box:Rect2=shape[1]
+	var k=minf(r.size.x/box.size.x,r.size.y/box.size.y)
+	var at=r.get_center()-box.get_center()*k
+	var line=Transform2D(0.,Vector2(k,k),0.,at)*pts
+	draw_polyline(line,Color(0.,.02,.03,.5*col.a),wide+3.,true)
+	draw_polyline(line,col,wide,true)
+	draw_circle(line[0],wide*1.2,RED)
+
+func draw_garage():
+	var d=game.store.d
+	var car=game.show
+	word(Vector2(70.,52.),"GARAJ",28,WHITE)
+	purse(Vector2(size.x-70.,28.))
+	var owned=car in d.cars
+	# Solda arabalar.
+	for i in Shop.CARS.size():
+		var c=Shop.CARS[i]
+		var r=Rect2(70.,74.+i*62.,190.,54.)
+		var on=c.id==car
+		frame(r,Color(.05,.13,.17,.88) if on else GLASS,GOLD if on else RIM,13,2 if on else 1)
+		label(r.position+Vector2(14.,23.),c.name,15,WHITE)
+		label(r.position+Vector2(14.,41.),c.note,10,DIM)
+		label(Vector2(r.end.x-13.,r.position.y+23.),"SENİN" if c.id in d.cars else cash(c.price),11,TEAL if c.id in d.cars else GOLD,2)
+		hot.append([r,"car_"+c.id])
+	# Renkler.
+	label(Vector2(70.,277.),"RENK",11,DIM)
+	for i in Shop.PAINTS.size():
+		var c=Vector2(81.+(i%8)*25.,294.+int(i/8.)*25.)
+		draw_circle(c,9.,Shop.PAINTS[i],true,-1.,true)
+		if int(d.paint[car])==i:draw_arc(c,11.5,0.,TAU,28,GOLD,2.,true)
+		hot.append([Rect2(c-Vector2(11.,11.),Vector2(22.,22.)),"paint%d"%i])
+	# Sağda yükseltmeler.
+	var x=size.x-280.
+	for i in Shop.UPS.size():
+		var u=Shop.UPS[i]
+		var level=game.store.ups(car)[i]
+		var r=Rect2(x,74.+i*62.,210.,54.)
+		frame(r,GLASS,RIM,13)
+		label(r.position+Vector2(14.,22.),u[0],14,WHITE)
+		for k in 3:draw_rect(Rect2(r.position+Vector2(14.+k*22.,33.),Vector2(18.,6.)),GOLD if k<level else Color(1.,1.,1.,.16))
+		if level<3:btn(Rect2(r.end.x-92.,r.position.y+11.,82.,32.),"up%d"%i,cash(Shop.cost(i,level)),12,false,owned and d.money>=Shop.cost(i,level))
+		else:label(Vector2(r.end.x-51.,r.position.y+32.),"TAM",13,TEAL,1)
+	btn(Rect2(70.,size.y-68.,120.,46.),"menu","GERİ",15)
+	if not owned:
+		var c=Shop.car(car)
+		btn(Rect2(size.x-280.,size.y-68.,210.,46.),"buy","SATIN AL  "+cash(c.price),14,true,d.money>=c.price)
+	else:btn(Rect2(size.x-280.,size.y-68.,210.,46.),"use","BUNU SÜR",15,d.car!=car,d.car!=car)
+
+func draw_settings():
+	draw_rect(Rect2(Vector2.ZERO,size),Color(.01,.03,.045,.5))
+	word(Vector2(70.,66.),"AYARLAR",28,WHITE)
+	var d=game.store.d
+	var rows=[["pixel","Piksel görünüm","Oyundaki 80 renkli piksel resim"],["sound","Ses","Motor, lastik, çarpma"],["music","Müzik","Menüde ve yarışta"]]
+	for i in rows.size():
+		var r=Rect2(70.,92.+i*66.,420.,56.)
+		frame(r,GLASS,RIM,13)
+		label(r.position+Vector2(16.,24.),rows[i][1],15,WHITE)
+		label(r.position+Vector2(16.,42.),rows[i][2],11,DIM)
+		var on=d[rows[i][0]]
+		var s=Rect2(r.end.x-72.,r.position.y+14.,56.,28.)
+		frame(s,Color(GOLD,.92) if on else Color(1.,1.,1.,.12),RIM,14)
+		draw_circle(Vector2(s.end.x-14. if on else s.position.x+14.,s.position.y+14.),10.,INK if on else DIM,true,-1.,true)
+		hot.append([r,"set_"+rows[i][0]])
+	btn(Rect2(70.,size.y-98.,140.,52.),"menu","GERİ",16)
+
+# --- Sürüş --------------------------------------------------------------------------------
+func draw_drive():
+	var me=game.me
+	draw_gauge(me)
+	draw_map()
+	if game.mode=="drive" or game.mode=="pause":
+		var r=Rect2(size.x-106.,20.,48.,40.)
+		frame(r,GLASS,RIM,14)
+		for s in [-5.,2.]:draw_rect(Rect2(r.get_center()+Vector2(s,-8.),Vector2(4.,16.)),WHITE)
+		hot.append([r.grow(6.),"pause"])
+	if game.play=="race":draw_race(me)
+	elif game.play=="drift":draw_score()
+	else:
+		word(Vector2(70.,40.),"SERBEST",12,DIM)
+		word(Vector2(70.,62.),"%d m"%int(me.drifted),20,GOLD)
+	if game.play!="drift" and game.score.chain*game.score.times>40.:draw_chain(Vector2(size.x*.5,92.),false)
+	if game.play!="race" and not game.score.news.is_empty() or game.play=="race" and not game.score.news.is_empty() and game.score.news[1]!=2:draw_news()
+	if game.mode=="grid":draw_count()
+	elif game.go>0.:word(Vector2(size.x*.5,size.y*.42),"BAŞLA!",54,Color(GOLD,minf(1.,game.go*2.)),1)
+	if game.astray:btn(Rect2(size.x*.5-76.,size.y-136.,152.,42.),"back","YOLA DÖN",15,true)
+	if game.wrong>1.:word(Vector2(size.x*.5,130.),"TERS YÖN",24,RED,1)
+	draw_pads(me)
+
+func draw_pads(me):
+	for k in positions():
+		var pos=positions()[k]
+		var active=held(k)
+		var gas=k=="gas"
+		var turbo=k=="turbo"
+		var e=extent(k)
+		var ready_=me.tank>.05
+		var fill=Color(GOLD,.92) if active else (Color(.23,.17,.07,.5) if gas else Color(GLASS,.42))
+		if turbo:fill=Color(TEAL,.92) if active and ready_ else Color(.04,.2,.21,.5)
+		var edge=Color(GOLD,.9 if active else .6) if gas or active else RIM
+		if turbo:edge=Color(TEAL,.75 if ready_ else .25)
+		frame(Rect2(pos-e,e*2.),fill,edge,33 if k in ["left","right"] else 17)
+		var col=INK if active else (GOLD if gas else WHITE)
+		match k:
+			"left":arrow(pos+Vector2(-2.,0.),PI,col,1.25)
+			"right":arrow(pos+Vector2(2.,0.),0.,col,1.25)
+			"gas":
+				arrow(pos+Vector2(0.,-14.),-PI*.5,col,.8)
+				label(pos+Vector2(0.,16.),"GAZ",17,col,1)
+			"reverse":
+				label(pos+Vector2(0.,1.),"FREN",14,col,1)
+				label(pos+Vector2(0.,16.),"GERİ",10,Color(col,.75),1)
+			"brake":
+				var ring=INK if active else Color("ff7a4d")
+				draw_arc(pos+Vector2(0.,-7.),8.5,0.,TAU,28,ring,1.8,true)
+				label(pos+Vector2(0.,-3.),"P",11,ring,1)
+				label(pos+Vector2(0.,17.),"EL FRENİ",10,col,1)
+			"turbo":
+				var c=INK if active and ready_ else (TEAL if ready_ else DIM)
+				label(pos+Vector2(0.,3.),"TURBO",13,c,1)
+				bar(Rect2(pos+Vector2(-24.,10.),Vector2(48.,5.)),me.tank,c)
+
+func draw_gauge(me):
+	var sim=me.sim
+	var c=Vector2(size.x*.5,size.y-38.)
+	var reverse=sim.forward_speed< -.5
+	var text=str(roundi(sim.v.length()*3.6))
+	var w=wide_of(text,30)
+	word(c+Vector2(0.,10.),text,30,WHITE,1)
+	word(c+Vector2(w*.5+6.,10.),"km/sa",10,Color(WHITE,.8))
+	word(c+Vector2(-w*.5-19.,10.),"R" if reverse else str(sim.gear+1),16,WHITE if reverse else GOLD)
+	var rev=clampf((sim.rpm-sim.IDLE)/(sim.REDLINE-sim.IDLE),0.,1.)
+	draw_rect(Rect2(c+Vector2(-52.,17.),Vector2(104.,4.)),Color(.03,.09,.12,.55))
+	draw_rect(Rect2(c+Vector2(-51.,18.),Vector2(102.*rev,2.)),Color("ff7a4d") if rev>.86 else GOLD)
+	if sim.damage>.12:
+		word(Vector2(c.x-50.,c.y-24.),"Kaporta",10,RED if sim.damage>.7 else WHITE)
+		bar(Rect2(c.x-2.,c.y-30.,54.,4.),1.-sim.damage,RED if sim.damage>.7 else TEAL)
+
+func draw_map():
+	var shape=game.shapes[game.store.d.track]
+	var r=Rect2(size.x-250.,18.,128.,86.)
+	var box:Rect2=shape[1]
+	var k=minf(r.size.x/box.size.x,r.size.y/box.size.y)
+	var at=Vector2(r.end.x-box.size.x*k*.5,r.position.y+box.size.y*k*.5)-box.get_center()*k
+	var line=Transform2D(0.,Vector2(k,k),0.,at)*(shape[0] as PackedVector2Array)
+	draw_polyline(line,Color(.02,.07,.09,.55),6.5,true)
+	draw_polyline(line,Color(WHITE,.8),2.2,true)
+	for i in range(game.racers.size()-1,-1,-1):
+		var o=game.racers[i]
+		if o!=game.me and not game.rivals_on:continue
+		var p=o.sim.p*k+at
+		draw_circle(p,5. if o==game.me else 4.,INK,true,-1.,true)
+		draw_circle(p,3.8 if o==game.me else 2.8,GOLD if o==game.me else o.paint.lightened(.15),true,-1.,true)
+
+# Karda ve sahilde yazılar okunsun diye.
+func plate(r:Rect2):draw_style_box(plated,r)
+var plated:=soft_plate()
+static func soft_plate()->StyleBoxFlat:
+	var s=StyleBoxFlat.new()
+	s.bg_color=Color(.03,.08,.11,.3)
+	s.set_corner_radius_all(14)
+	return s
+
+func draw_race(me):
+	var x=70.
+	plate(Rect2(x-12.,18.,206.,54.+15.*game.order.size()))
+	word(Vector2(x,58.),"%d"%me.place,42,GOLD if me.place==1 else WHITE)
+	word(Vector2(x+wide_of(str(me.place),42)+4.,58.),"/%d"%game.racers.size(),18,Color(WHITE,.8))
+	word(Vector2(x+74.,38.),"TUR %d/%d"%[mini(me.lap+1,game.track_data().laps),game.track_data().laps],14,WHITE)
+	word(Vector2(x+74.,57.),time(me.clock) if me.clock>0. else "0:00.00",14,Color(WHITE,.85))
+	# Sıralama.
+	var y=80.
+	for o in game.order:
+		var mine=o==me
+		draw_rect(Rect2(x,y-9.,4.,11.),o.paint)
+		word(Vector2(x+10.,y),o.name,11,GOLD if mine else Color(WHITE,.85))
+		if not mine:
+			var gap=(o.travel-me.travel)/maxf(9.,me.sim.v.length()) if not o.done else 0.
+			word(Vector2(x+118.,y),"BİTTİ" if o.done else "%+.1f"%-gap,11,Color(WHITE,.6),2)
+		y+=15.
+
+func draw_score():
+	var s=game.score
+	var x=70.
+	plate(Rect2(x-12.,18.,160.,128.))
+	word(Vector2(x,34.),"PUAN",11,DIM)
+	word(Vector2(x,62.),num(s.total),30,GOLD)
+	word(Vector2(x,82.),"TUR %d/%d"%[mini(game.me.lap+1,game.track_data().laps),game.track_data().laps],13,WHITE)
+	word(Vector2(x+74.,82.),time(game.me.clock) if game.me.clock>0. else "0:00.00",13,Color(WHITE,.8))
+	var goals=game.track_data().stars
+	for i in 3:
+		star(Vector2(x+8.,100.+i*17.),6.5,GOLD if s.total>=goals[i] else Color(1.,1.,1.,.25))
+		word(Vector2(x+21.,104.+i*17.),num(goals[i]),11,Color(WHITE,.9 if s.total<goals[i] else .5))
+	if s.chain>0.:draw_chain(Vector2(size.x*.5,84.),true)
+
+func draw_chain(c:Vector2,full:bool):
+	var s=game.score
+	var live=1. if s.on else clampf(1.-s.since/s.LINK,0.,1.)
+	var pump=1.+.05*sin(clock*22.)*float(s.on)
+	word(c,num(int(s.chain/10.)*10),int((34. if full else 22.)*pump),Color(WHITE if s.on else GOLD,.55+.45*live),1)
+	if full:
+		word(c+Vector2(0.,24.),"%.1fx"%s.times,18,TEAL,1)
+		if not s.on:bar(Rect2(c.x-40.,c.y+32.,80.,4.),live,GOLD)
+	if s.on:word(c+Vector2(0.,-34. if full else -22.),"%d°"%int(rad_to_deg(absf(game.me.sim.angle))),12,Color(WHITE,.75),1)
+
+func draw_news():
+	var n=game.score.news
+	var a=minf(1.,n[2]*2.5)
+	word(Vector2(size.x*.5,150.-(1.5-n[2])*10.),n[0],20,Color([GOLD,TEAL,RED][n[1]],a),1)
+
+func draw_count():
+	var c=Vector2(size.x*.5,58.)
+	# Işıklar birer birer yanar.
+	var left=game.count
+	frame(Rect2(c-Vector2(86.,30.),Vector2(172.,60.)),DEEP,RIM,16)
+	for i in 3:
+		var on=left<3.-i
+		draw_circle(c+Vector2((i-1)*52.,0.),18.,RED if on else Color(.16,.05,.045),true,-1.,true)
+		if on:draw_circle(c+Vector2((i-1)*52.-5.,-5.),5.,Color(1.,.75,.65,.7),true,-1.,true)
+	word(c+Vector2(0.,56.),game.track_data().name,16,WHITE,1)
+	if game.play=="drift":word(c+Vector2(0.,76.),"Yan git, puan topla. El freni arkayı koparır.",12,Color(WHITE,.85),1)
+	elif game.play=="race":word(c+Vector2(0.,76.),"Yan gitmek turboyu doldurur.",12,Color(WHITE,.85),1)
+
+func panel(w:float,h:float)->Rect2:
+	draw_rect(Rect2(Vector2.ZERO,size),Color(.01,.03,.045,.55))
+	var r=Rect2((size.x-w)*.5,(size.y-h)*.5,w,h)
+	frame(r,Color(.03,.085,.11,.93),RIM,20)
+	return r
+
+func draw_pause():
+	var r=panel(300.,286.)
+	word(r.position+Vector2(150.,42.),"DURAKLADI",20,WHITE,1)
+	var rows=[["resume","DEVAM",true],["again","YENİDEN BAŞLA",false],["set_pixel","PİKSEL: "+("AÇIK" if game.store.d.pixel else "KAPALI"),false],["menu","MENÜ",false]]
+	for i in 4:btn(Rect2(r.position+Vector2(40.,62.+i*52.),Vector2(220.,44.)),rows[i][0],rows[i][1],15,rows[i][2])
+
+func draw_end():
+	var e=game.result
+	var r=panel(560.,330.)
+	var p=r.position
+	word(p+Vector2(280.,44.),e.title,24,GOLD,1)
+	if e.play=="race":
+		for i in e.rows.size():
+			var o=e.rows[i]
+			var y=p.y+74.+i*32.
+			frame(Rect2(p.x+32.,y,330.,27.),Color(GOLD,.2) if o.me else Color(1.,1.,1.,.05),RIM,9)
+			label(Vector2(p.x+44.,y+19.),str(i+1),14,GOLD)
+			draw_rect(Rect2(p.x+66.,y+8.,5.,11.),o.paint)
+			label(Vector2(p.x+80.,y+19.),o.name,13,WHITE)
+			label(Vector2(p.x+350.,y+19.),time(o.time) if o.time>0. else "yolda",13,Color(WHITE,.85),2)
+	else:
+		label(p+Vector2(40.,100.),"Toplam puan",13,DIM)
+		label(p+Vector2(40.,138.),num(e.points),38,WHITE)
+		label(p+Vector2(40.,170.),"En iyi zincir: "+num(e.chain),13,WHITE)
+		for k in 3:star(p+Vector2(62.+k*48.,202.),18.,GOLD if k<e.stars else Color(1.,1.,1.,.14))
+	var x=p.x+384.
+	var facts=[["Kazanç","+"+cash(e.pay),GOLD],["En iyi tur",time(e.best),TEAL if e.record else WHITE],["Drift","%d m"%int(e.drift),WHITE]]
+	for i in 3:
+		label(Vector2(x,p.y+88.+i*46.),facts[i][0],11,DIM)
+		label(Vector2(x,p.y+108.+i*46.),facts[i][1],17,facts[i][2])
+	if e.record:label(Vector2(x,p.y+222.),"YENİ REKOR",12,TEAL)
+	btn(Rect2(p+Vector2(32.,262.),Vector2(150.,46.)),"menu","MENÜ",15)
+	btn(Rect2(p+Vector2(194.,262.),Vector2(150.,46.)),"garage","GARAJ",15)
+	btn(Rect2(p+Vector2(356.,262.),Vector2(172.,46.)),"again","TEKRAR",16,true)

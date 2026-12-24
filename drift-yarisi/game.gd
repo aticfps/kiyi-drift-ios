@@ -1,0 +1,671 @@
+extends Node3D
+# Drift yarışının tamamı: pist, arabalar, kamera, ışık, piksel görüntü ve kipler.
+#   menu     arkada rakipler yarışır; page: home ana menü, tracks pist seçimi
+#   garage  araba start çizgisinde döner
+#   grid     geri sayım                    drive   yarış, drift puanı ya da serbest
+const Circuit=preload("res://race/circuit.gd")
+const Racer=preload("res://race/racer.gd")
+const Track=preload("res://race/track.gd")
+const Tracks=preload("res://race/tracks.gd")
+const Shop=preload("res://race/shop.gd")
+const Score=preload("res://race/score.gd")
+const Cloud=preload("res://drive/cloud.gd")
+const Lamps=preload("res://drive/lamps.gd")
+const L=preload("res://world/land.gd")
+const Hud=preload("res://ui/hud.gd")
+const Tones=preload("res://ui/tones.gd")
+const BACK:=53.
+const PITCH:=-.925
+const NAMES:=["Mara Voss","Dex Harlan","Ilse Kovac","Bram Teller","Nora Finch","Cal Rowe","Ivo Lund","Tess Marlow","Jude Sorel"]
+const FACES:=[Color("c8392b"),Color("35617b"),Color("e0a32e"),Color("3f7d5a"),Color("d96f2c"),Color("7fb8c2"),Color("6d4a86")]
+var store=preload("res://store.gd").new()
+var mode:="menu"
+var page:="home"
+# Sürülen kip: race, drift, free.
+var play:="race"
+var circuit=null
+var racers:=[]
+var order:=[]
+var me=null
+var score=Score.new()
+var shapes:=[]
+var camera:=Camera3D.new()
+var light:=DirectionalLight3D.new()
+var pixel:=ColorRect.new()
+var layer:=CanvasLayer.new()
+var hud=Hud.new()
+var cloud=null
+var lamps=Lamps.new()
+var engine_audio=preload("res://drive/engine_audio.gd").new()
+var fx=preload("res://drive/effects.gd").new()
+var tones=Tones.new()
+var paint_:=ShaderMaterial.new()
+var count:=0.
+var go:=0.
+var veil:=0.
+var veil_to:=0.
+var next:=Callable()
+var result:={}
+var show:="coupe"
+var spin:=0.
+var astray:=false
+var idle:=0.
+var wrong:=0.
+var shake:=0.
+var clock:=0.
+var eye_from:=Vector3.ZERO
+var eye_to:=Vector3.ZERO
+var aim:=Vector3.ZERO
+var over:=0.
+var rivals_on:=true
+var built:=-1
+
+class EyeRecorder extends Node:
+	var game
+	func _physics_process(_dt):game.record_eye()
+
+func _ready():
+	store.load_()
+	for t in Tracks.LIST:
+		var one=Track.new()
+		one.data=t
+		one.resample(Track.corners(t.path))
+		var line=one.pts.duplicate()
+		line.append(line[0])
+		shapes.append([line,one.box])
+	light.shadow_enabled=true
+	light.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
+	light.directional_shadow_max_distance=BACK+28.
+	light.shadow_bias=.035
+	light.shadow_normal_bias=.72
+	light.shadow_blur=.76
+	add_child(light)
+	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
+	camera.near=20.
+	camera.far=BACK+71.
+	camera.size=30.
+	camera.rotation.x=PITCH
+	camera.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(camera)
+	camera.make_current()
+	var recorder=EyeRecorder.new()
+	recorder.game=self
+	recorder.process_physics_priority=1000
+	add_child(recorder)
+	pixel.material=ShaderMaterial.new()
+	pixel.material.shader=preload("res://drive/pixel.gdshader")
+	pixel.material.set_shader_parameter("palette",preload("res://art/palette_lut.png"))
+	pixel.material.set_shader_parameter("lines",286.)
+	pixel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pixel.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	layer.layer=0
+	add_child(layer)
+	layer.add_child(pixel)
+	var top=CanvasLayer.new()
+	top.layer=1
+	add_child(top)
+	hud.game=self
+	top.add_child(hud)
+	add_child(engine_audio)
+	add_child(fx)
+	add_child(tones)
+	paint_.shader=preload("res://drive/car.gdshader")
+	get_window().size_changed.connect(fit_resolution)
+	settle_options()
+	veil=1.
+	# Bir kare "HAZIRLANIYOR" görünsün.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	load_track()
+	to_menu()
+
+func track_data()->Dictionary:return Tracks.LIST[store.d.track]
+
+func settle_options():
+	pixel.visible=store.d.pixel
+	if not store.d.sound and engine_audio.is_inside_tree():engine_audio.silence()
+	tones.sound=store.d.sound
+	tones.play_music(store.d.music)
+	fit_resolution()
+
+func fit_resolution():
+	var view=get_viewport()
+	var size=Vector2(get_window().size)
+	var lines=pixel.material.get_shader_parameter("lines")
+	if pixel.visible and size.y>0.:
+		view.scaling_3d_scale=clampf((lines+.02)/size.y,.05,1.)
+		view.msaa_3d=Viewport.MSAA_DISABLED
+	else:
+		view.scaling_3d_scale=1.
+		view.msaa_3d=Viewport.MSAA_2X
+	pixel.material.set_shader_parameter("grid",(size*view.scaling_3d_scale).floor().max(Vector2.ONE))
+
+# --- Pist ve arabalar ---------------------------------------------------------------------
+func load_track():
+	if built==store.d.track:return
+	clear_racers()
+	if circuit!=null:
+		circuit.queue_free()
+		lamps.fed.clear()
+	if cloud!=null:cloud.queue_free()
+	circuit=Circuit.new()
+	circuit.build(track_data())
+	add_child(circuit)
+	cloud=Cloud.new()
+	add_child(cloud)
+	cloud.warm(self)
+	built=store.d.track
+	tones.place(built)
+	daytime()
+
+func clear_racers():
+	for r in racers:r.leave()
+	racers.clear()
+	order.clear()
+	me=null
+
+func add_racer(name_:String,kind:String,col:Color)->Object:
+	var r=Racer.new()
+	r.enter(self,null if racers.is_empty() else racers[0],paint_)
+	r.name=name_
+	r.dress(kind,col)
+	if track_data().snow>0.:r.sim.snow=PackedFloat32Array([track_data().snow])
+	# Karda aynı izleri paylaşırlar.
+	if not racers.is_empty():r.sim.pack=racers[0].sim.pack
+	racers.append(r)
+	order.append(r)
+	return r
+
+func ride_mine(r):
+	var ups=store.ups(store.d.car)
+	r.sim.engine_up=1.+Shop.UPS[0][2]*ups[0]
+	r.sim.grip_up=1.+Shop.UPS[1][2]*ups[1]
+	r.tank_size=1.+Shop.UPS[2][2]*ups[2]
+
+func my_paint(car:String)->Color:return Shop.PAINTS[int(store.d.paint[car])]
+
+func rival(i:int,pick:Array):
+	var dice=RandomNumberGenerator.new()
+	dice.randomize()
+	var kind="coupe" if dice.randf()<.7 else ("pickup" if dice.randf()<.6 else "van")
+	var r=add_racer(pick[0],kind,pick[1])
+	r.brain=preload("res://race/brain.gd").new()
+	var level=clampf(track_data().skill*.6+.16*i+.1,0.,1.)
+	r.brain.setup(dice.randi(),level,[-1.8,1.6,-.2][i%3])
+	r.set_meta("level",level)
+	r.sim.top*=.925+.075*level
+	return r
+
+func cast()->Array:
+	var names=NAMES.duplicate()
+	var cols=FACES.duplicate()
+	names.shuffle()
+	cols.shuffle()
+	var mine=my_paint(store.d.car)
+	cols=cols.filter(func(c):return absf(c.h-mine.h)+absf(c.s-mine.s)+absf(c.v-mine.v)>.25)
+	var out=[]
+	for i in 4:out.append([names[i],cols[i%cols.size()]])
+	return out
+
+func grid_spot(i:int)->Array:return [-3.4-6.5*i-1.6,2.1 if i%2==1 else -2.1]
+
+func to_menu():
+	mode="menu"
+	clear_racers()
+	var pick=cast()
+	for i in 4:
+		var r=rival(i%3,pick[i])
+		var g=grid_spot(i)
+		r.start(g[0],g[1])
+		r.brain.wild=true
+	me=racers[0]
+	rivals_on=true
+	fresh()
+
+func to_garage():
+	mode="garage"
+	clear_racers()
+	show=store.d.car
+	me=add_racer("SEN",show,my_paint(show))
+	me.start(-24.,0.)
+	spin=2.5
+	rivals_on=false
+	fresh()
+
+func to_grid():
+	mode="grid"
+	play=store.d.mode
+	clear_racers()
+	me=add_racer("SEN",store.d.car,my_paint(store.d.car))
+	ride_mine(me)
+	rivals_on=play=="race"
+	if rivals_on:
+		var pick=cast()
+		for i in 3:rival(i,pick[i])
+	for i in racers.size():
+		# Oyuncu en arkadan başlar.
+		var g=grid_spot(3 if i==0 else i-1) if rivals_on else grid_spot(0)
+		racers[i].start(g[0],g[1])
+	score.clear()
+	score.bonus=me.bonus()
+	count=0.
+	go=0.
+	astray=false
+	idle=0.
+	wrong=0.
+	fresh()
+
+func fresh():
+	cloud.clear()
+	engine_audio.become(me.kind)
+	fx.reset()
+	hud.let_go()
+	shake=0.
+	aim=Vector3(me.sim.p.x,me.sim.springs.y,me.sim.p.y)
+	hud.opened=0.
+	over=view_size()
+	record_eye(true)
+	eye_from=eye_to
+	rank()
+
+# Karartıp iş yapar, sonra açar.
+func fade(what:Callable):
+	if next.is_valid():return
+	next=what
+	veil_to=1.
+
+# --- Emirler ------------------------------------------------------------------------------
+func act(id:String):
+	tones.click()
+	if next.is_valid():return
+	if id.begins_with("track"):
+		var i=int(id.substr(5))
+		if i==store.d.track:return
+		fade(func():
+			store.d.track=i
+			store.keep()
+			load_track()
+			to_menu())
+	elif id.begins_with("mode_"):
+		store.d.mode=id.substr(5)
+		store.keep()
+	elif id.begins_with("play_"):
+		store.d.mode=id.substr(5)
+		store.keep()
+		turn_to("tracks")
+	elif id.begins_with("set_"):
+		store.d[id.substr(4)]=not store.d[id.substr(4)]
+		store.keep()
+		settle_options()
+	elif id.begins_with("car_"):
+		show=id.substr(4)
+		me.dress(show,my_paint(show))
+	elif id.begins_with("paint"):
+		store.d.paint[show]=int(id.substr(5))
+		me.dress(show,my_paint(show))
+		store.keep()
+	elif id.begins_with("up"):
+		var i=int(id.substr(2))
+		var ups=store.ups(show)
+		var price=Shop.cost(i,ups[i])
+		if ups[i]<3 and store.d.money>=price and show in store.d.cars:
+			ups[i]+=1
+			store.d.ups[show]=ups
+			store.money(-price)
+			tones.coin()
+	else:
+		match id:
+			"go","again":fade(to_grid)
+			"menu":
+				if mode in ["settings"]:
+					mode="menu"
+					hud.opened=0.
+				else:fade(to_menu)
+			"garage":fade(to_garage)
+			"home":turn_to("home")
+			"settings":mode="settings"
+			"pause":pause()
+			"resume":
+				mode="drive"
+				hud.let_go()
+			"back":
+				me.back()
+				astray=false
+				idle=0.
+			"buy":
+				var c=Shop.car(show)
+				if store.d.money>=c.price and not show in store.d.cars:
+					store.d.cars.append(show)
+					store.d.car=show
+					store.money(-c.price)
+					tones.coin()
+			"use":
+				store.d.car=show
+				store.keep()
+
+func turn_to(what:String):
+	page=what
+	hud.opened=0.
+
+func pause():
+	if mode!="drive":return
+	mode="pause"
+	engine_audio.silence()
+
+func driving()->bool:return mode=="drive" or mode=="grid"
+
+func _notification(what):
+	if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if is_node_ready():pause()
+
+func _unhandled_input(e):
+	if e is InputEventKey and e.pressed and not e.echo:
+		match e.keycode:
+			KEY_ESCAPE,KEY_P:
+				if mode=="drive":act("pause")
+				elif mode=="pause":act("resume")
+				elif mode in ["garage","settings"]:act("menu")
+				elif mode=="menu" and page=="tracks":act("home")
+			KEY_ENTER:
+				if mode=="menu":act("go" if page=="tracks" else "play_race")
+				elif mode=="end":act("again")
+			KEY_R:
+				if mode=="drive":act("back")
+
+func steer_mine():
+	var key=func(a,b):return Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b)
+	var left=hud.held("left") or key.call(KEY_A,KEY_LEFT)
+	var right=hud.held("right") or key.call(KEY_D,KEY_RIGHT)
+	var on=hud.held("gas") or key.call(KEY_W,KEY_UP)
+	var off=hud.held("reverse") or key.call(KEY_S,KEY_DOWN)
+	me.steer=float(right)-float(left)
+	me.brake=hud.held("brake") or key.call(KEY_SPACE,KEY_SPACE)
+	me.turbo=hud.held("turbo") or key.call(KEY_SHIFT,KEY_E)
+	# Turbo gazı da basılı tutar.
+	if me.turbo and me.tank>0.:on=true
+	me.gas=1. if on else (-1. if off else 0.)
+
+# --- Adım ---------------------------------------------------------------------------------
+func _physics_process(dt):
+	if circuit==null or me==null:return
+	if mode in ["pause"]:return
+	if mode=="garage":
+		me.pose(dt)
+		return
+	if mode=="grid":
+		if next.is_valid() or veil>.5:
+			for r in racers:r.pose(dt)
+			return
+		var before=int(count)
+		count+=dt
+		if int(count)>before and count<3.:tones.beep(false)
+		steer_mine()
+		for r in racers:
+			# Yerinde gaza basılır; araba kıpırdamaz.
+			r.gas=me.gas if r==me else 0.
+			r.sim.rpm=lerpf(r.sim.rpm,r.sim.IDLE+(4200. if r.gas>0. else 0.),1.-exp(-dt*6.))
+			r.pose(dt)
+		if count>=3.:
+			tones.beep(true)
+			mode="drive"
+			go=1.1
+		return
+	clock+=dt
+	cloud.advance(dt)
+	var racing=mode=="drive"
+	if racing:steer_mine()
+	var data=track_data()
+	for r in racers:
+		if r==me and mode=="end" or r.done and r.brain==null:
+			# Bitince araba kendiliğinden yavaşlar.
+			r.gas=0.
+			r.brake=false
+			r.steer=0.
+		if r.brain!=null:
+			dodge(r)
+			# Uzaktaki rakip biraz bekler, geride kalan biraz hızlanır.
+			var gap=r.travel-me.travel
+			r.sim.engine_up=1.+(clampf(-gap*.0018,-.07,.07)+(r.get_meta("level")-.62)*.16 if racing and play=="race" else 0.)
+		if r.move(dt,racing) and play!="free" and r.lap>=data.laps:
+			r.done=true
+			r.finish=r.clock
+	for i in racers.size():
+		for j in range(i+1,racers.size()):
+			var blow=Racer.touch(racers[i],racers[j])
+			if blow>1.2 and (racers[i]==me or racers[j]==me) and racing:
+				if store.d.sound:fx.collide(blow,0.,"car")
+				shake=maxf(shake,.02*blow)
+	for r in racers:felt(r,dt)
+	rank()
+	if racing:watch(dt)
+	if store.d.sound and mode in ["drive","end"]:engine_audio.tick(dt,me.sim,me.gas,false,me.brake)
+
+# Çarpma, toz, iz.
+func felt(r,dt:float):
+	var sim=r.sim
+	var mine=r==me
+	if sim.energy>0.:
+		r.car.panels.crush(sim.point,sim.inward,sim.energy*.8,r.car.axles)
+		if mine and mode=="drive":shake=maxf(shake,.2*sqrt(sim.energy))
+	if mine and mode=="drive" and store.d.sound and (sim.hit>0. or sim.scraped>5.):fx.collide(sim.hit,sim.scraped,"wall")
+	if sim.scraped>7. and Engine.get_physics_frames()%5==0 and track_data().snow<=0.:
+		cloud.puff(L.xyz(sim.p+(sim.point as Vector2).rotated(sim.yaw),.5),Vector3(sim.v.x,1.,sim.v.y)*.3,.5,.4,.5)
+	cloud.tick(dt,r.car,sim,r.gas,r.puffs,1. if mine else .45)
+	if mine:cloud.exhaust(dt,r.car,sim,maxf(r.gas,0.),-4. if track_data().snow>0. else 18.)
+	if sim.boost>.3 and Engine.get_physics_frames()%4==0:
+		var back=Vector2.DOWN.rotated(sim.yaw)
+		cloud.puff(L.xyz(sim.p+back*(sim.body.y+.2),.4),Vector3(back.x,.2,back.y)*4.,.4,.32,.6)
+	r.trail.tick(r.car,sim)
+	if track_data().snow>0.:
+		var pack=sim.pack
+		pack.last=r.prints
+		pack.print_wheels(r.car.marks,sim.slip,track_data().snow)
+		r.prints=pack.last
+
+# Rakip önündekine çarpmamak için yana kayar.
+func dodge(r):
+	var want=0.
+	var f=Vector2.UP.rotated(r.sim.yaw)
+	for o in racers:
+		if o==r:continue
+		var to=o.sim.p-r.sim.p
+		var ahead=to.dot(f)
+		if ahead<-3. or ahead>15.:continue
+		var side=to.dot(f.orthogonal()*-1.)
+		if absf(side)>2.7:continue
+		var way=-signf(side) if absf(side)>.2 else (1. if r.brain.lane<0. else -1.)
+		want+=way*(3.-absf(side))*(1.-smoothstep(6.,15.,ahead))*1.1
+	r.brain.dodge=lerpf(r.brain.dodge,clampf(want,-3.2,3.2),.06)
+
+func rank():
+	order.sort_custom(func(a,b):
+		if a.done!=b.done:return a.done
+		if a.done:return a.finish<b.finish
+		return a.travel>b.travel)
+	for i in order.size():order[i].place=i+1
+
+func watch(dt:float):
+	go=maxf(0.,go-dt)
+	var sim=me.sim
+	var road=L.road_at(sim.p)
+	# Gövdenin duvara en yakın köşesi.
+	var turned=absf(Vector2(road[4],road[5]).cross(Vector2.UP.rotated(sim.yaw)))
+	var close=track_data().wall-road[9]-lerpf(sim.body.x,sim.body.y,turned)
+	var links=score.chain
+	var got=score.tick(dt,sim,close)
+	if got>0 and play!="race":tones.coin()
+	elif links>120. and score.chain<=0. and got==0:tones.lost()
+	var away=sim.v.dot(Vector2(road[4],road[5]))
+	wrong=wrong+dt if away<-3. else 0.
+	idle=idle+dt if sim.v.length()<1.4 and absf(me.gas)>.5 else maxf(0.,idle-dt*3.)
+	astray=idle>1.8 or astray and idle>.1
+	if me.done and mode=="drive":finish()
+
+func finish():
+	var d=track_data()
+	if score.chain>0.:score.bank()
+	var best=me.laps.min() if not me.laps.is_empty() else 0.
+	var had=float(store.d.laps.get(d.id,0.))
+	var record=best>0. and (had<=0. or best<had)
+	if record:store.d.laps[d.id]=best
+	result={"play":play,"best":best,"record":record,"drift":me.drifted,"points":score.total,"chain":score.best,"stars":0,"rows":[]}
+	if play=="race":
+		result.pay=d.pay[me.place-1]+int(me.drifted*.4)
+		result.title=["BİRİNCİ!","İKİNCİ","ÜÇÜNCÜ","DÖRDÜNCÜ"][me.place-1]
+		store.d.places[d.id]=mini(int(store.d.places.get(d.id,9)),me.place)
+		for r in order:result.rows.append({"me":r==me,"name":r.name,"paint":r.paint,"time":r.finish})
+	else:
+		var stars=0
+		for g in d.stars:stars+=int(score.total>=g)
+		result.stars=stars
+		result.pay=int(score.total*.05)+stars*int(d.pay[3])
+		result.title=["TAMAMLANDI","BİR YILDIZ","İKİ YILDIZ","ÜÇ YILDIZ!"][stars]
+		store.d.stars[d.id]=maxi(int(store.d.stars.get(d.id,0)),stars)
+		if score.total>int(store.d.points.get(d.id,0)):store.d.points[d.id]=score.total
+	store.money(result.pay)
+	mode="end"
+	tones.fanfare(play=="race" and me.place==1 or result.stars>=2)
+	hud.let_go()
+
+# --- Kamera -------------------------------------------------------------------------------
+func view_size()->float:
+	if mode=="garage":return 9.6
+	if mode in ["menu","settings"]:return 33.
+	return 27.5+minf(me.sim.v.length(),34.)*.2
+
+func record_eye(now:=false):
+	if me==null:return
+	var dt=1./120.
+	var sim=me.sim
+	eye_from=eye_to
+	var want=Vector3(sim.p.x,sim.springs.y,sim.p.y)
+	if mode=="garage":want+=Vector3(0.,.5,.4)
+	else:
+		# Gidilen yönde ileriye bakar; yukarısı kısa olduğu için orada daha çok.
+		want+=Vector3(sim.v.x*.3,0.,sim.v.y*(.36 if sim.v.y<0. else .3))
+	# Ana menüde düğmeler solda durur; yarış sağda görünsün.
+	if mode=="menu" and page=="home":want.x-=11.
+	aim=want if now else aim.lerp(want,1.-exp(-dt*5.5))
+	over=view_size() if now else lerpf(over,view_size(),1.-exp(-dt*2.2))
+	shake=maxf(0.,shake-dt*.9)
+	var jolt=Vector3(sin(clock*61.),0.,cos(clock*53.))*shake
+	eye_to=aim+jolt+camera.basis.z*BACK
+
+func eye_flat()->Vector2:return Vector2(aim.x,aim.z)
+
+func place_camera():
+	var eye=eye_from.lerp(eye_to,Engine.get_physics_interpolation_fraction())
+	camera.size=over
+	var shift=Vector2.ZERO
+	if pixel.visible:
+		var texel=camera.size/pixel.material.get_shader_parameter("grid").y
+		var right=camera.basis.x
+		var up=camera.basis.y
+		var x=eye.dot(right)/texel
+		var y=eye.dot(up)/texel
+		shift=Vector2(x-roundf(x),y-roundf(y))
+		pixel.material.set_shader_parameter("origin",Vector2(posmod(roundi(x),4),posmod(roundi(y),4)))
+		eye-=(right*shift.x+up*shift.y)*texel
+	pixel.material.set_shader_parameter("shift",shift)
+	camera.position=eye
+
+# --- Işık ---------------------------------------------------------------------------------
+var sun:=Vector3.ONE
+# Pistin saati ve mevsimi değişmez: bir kez yollanır.
+func daytime():
+	var d=track_data()
+	sun=d.light
+	var h:float=d.sun.y
+	var to=Vector3(sin(d.sun.x),h,-cos(d.sun.x)).normalized()
+	light.look_at_from_position(Vector3.ZERO,-to,Vector3.UP)
+	light.shadow_caster_mask=0 if d.soft>.95 else 0xffffffff
+	lamps.dark=d.dark
+	RenderingServer.set_default_clear_color(Color(.5*sun.x,.52*sun.y,.42*sun.z).clamp())
+	var snow=PackedFloat32Array()
+	var crown=PackedFloat32Array()
+	for i in 13:
+		snow.append(d.snow)
+		crown.append(d.snow*.45)
+	for m in circuit.lit+[paint_]:
+		m.set_shader_parameter("daylight",sun)
+		m.set_shader_parameter("soft",d.soft)
+		m.set_shader_parameter("level",to.y)
+		m.set_shader_parameter("gain",clampf(.692/to.y,.85,1.4))
+		m.set_shader_parameter("winter",d.get("winter",0.))
+		m.set_shader_parameter("fall",d.get("fall",0.))
+		m.set_shader_parameter("spring",0.)
+		m.set_shader_parameter("snow_depth",snow)
+		m.set_shader_parameter("snow_crown",crown)
+	circuit.shade.set_shader_parameter("winter",d.get("winter",0.))
+	circuit.objects.set_shader_parameter("toward",camera.basis.z)
+	cloud.smoke.mesh.material.set_shader_parameter("daylight",sun)
+	Racer.Trail.paint().set_shader_parameter("daylight",sun)
+	pixel.material.set_shader_parameter("lift",1.-.6*d.dark)
+	pixel.material.set_shader_parameter("haze",Vector3(.8,.84,.9)*sun)
+
+func shine(dt:float):
+	var d=track_data()
+	lamps.tick(dt,me,racers.filter(func(r):return r!=me),circuit.posts,eye_flat())
+	for m in circuit.lit+[Racer.Trail.paint()]:lamps.feed(m)
+	cloud.set_light(sun,lamps)
+	# Araba gece büsbütün kararmaz.
+	var body=sun.max(Vector3(.86,.93,1.1)*(.6 if mode=="garage" else .1))
+	for r in racers:
+		var m=r.car.panels.material
+		if m!=paint_:lamps.feed(m)
+		if not m.has_meta("lit") or m.get_meta("lit")!=[built,body]:
+			m.set_meta("lit",[built,body])
+			for k in ["soft","level","gain","winter","fall","spring","snow_depth","snow_crown"]:m.set_shader_parameter(k,paint_.get_shader_parameter(k))
+			m.set_shader_parameter("daylight",body)
+	paint_.set_shader_parameter("daylight",body)
+	lamps.feed(paint_)
+	var wind=Vector2(clock_all,.32 if d.snow<=0. else .5)
+	for m in [circuit.objects,circuit.shade]:m.set_shader_parameter("breeze",wind)
+	var seen=Vector4(me.sim.p.x,me.sim.springs.y+1.2,me.sim.p.y,3.4 if mode!="menu" else 0.)
+	circuit.objects.set_shader_parameter("seek",seen)
+	if d.snow>0.:me.sim.pack.upload([circuit.road,circuit.coast],me.sim.p,dt)
+
+var clock_all:=0.
+var tracks_of=null
+func _process(dt):
+	clock_all+=dt
+	if circuit==null or me==null:return
+	# Yük bir kareyi uzatınca karartma sıçramasın.
+	var step=minf(dt,.05)
+	veil=move_toward(veil,veil_to if next.is_valid() else 0.,step*4.5)
+	if next.is_valid() and veil>=1.:
+		var what=next
+		next=Callable()
+		veil_to=0.
+		what.call()
+	if mode=="garage":
+		spin+=dt*.5
+		me.sim.yaw=wrapf(spin,-PI,PI)
+		me.sim.springs.settle(me.sim.p,me.sim.yaw)
+	if mode=="menu":
+		# Yarışın başındakini izler, ama her karede değil.
+		watch_for-=dt
+		if watch_for<=0.:
+			watch_for=9.
+			me=order[0]
+	if track_data().snow>0. and tracks_of!=me.sim.pack.texture:
+		tracks_of=me.sim.pack.texture
+		for m in [circuit.road,circuit.coast]:m.set_shader_parameter("tracks",tracks_of)
+		me.sim.pack.origin=Vector2i(999,999)
+	place_camera()
+	shine(dt)
+	cloud.draw_puffs()
+	for r in racers:r.trail.flush()
+	fx.tick(dt)
+	tones.mood(mode in ["drive","grid","end"])
+	var close=99.
+	var revs=0.
+	if mode=="drive":
+		for r in racers:
+			var far=r.sim.p.distance_to(me.sim.p)
+			if r!=me and far<close:
+				close=far
+				revs=(r.sim.rpm-r.sim.IDLE)/(r.sim.REDLINE-r.sim.IDLE)
+	tones.rival(close,revs,dt)
+	if mode in ["menu","settings","garage","pause"]:engine_audio.silence()
+var watch_for:=9.
