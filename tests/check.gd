@@ -952,7 +952,7 @@ func game_part(streets:bool,sky:bool):
 	var h=g.hud
 	if streets:impact_tests(g)
 	test(h.mode=="home" and g.paused and h.size.x>h.size.y,"landscape menu")
-	test(h.options().map(func(o):return o[0])==["new","modes","tune","names"],"menu: a new game, the free modes, settings and names")
+	test(h.options().map(func(o):return o[0])==["new","modes","feats","tune","names"],"menu: a new game, the free modes, achievements, settings and names")
 	touch(h,9,line_of(h,"free"),true)
 	test(not g.paused and h.mode=="drive","free drive")
 	test(L.ground_kind(g.sim.p)==L.GRAVEL and g.scene.chunks.size()>=9,"start on a gravel road with the ground around it")

@@ -151,16 +151,18 @@ func vitals()->Array:
 
 # --- The page ---------------------------------------------------------------------------
 
-const LINE:=37.
+# How far the lines stand apart: closer where the largest size leaves less height. Drawn larger
+# there, so a finger finds as much as before.
+func line()->float:return minf(37.,floorf((hud.size.y-70.)/CHOICES.size()))
 func page()->Rect2:
-	var tall=CHOICES.size()*LINE+58.
+	var tall=CHOICES.size()*line()+58.
 	return Rect2(hud.size.x*.5-215.,maxf(6.,(hud.size.y-tall)*.5),430.,tall)
 
 func choice(i:int,k:int)->Rect2:
 	var p=page()
 	var n=CHOICES[i][2].size()
 	var w=222./n
-	return Rect2(p.end.x-234.+k*w,p.position.y+48.+i*LINE,w,31.)
+	return Rect2(p.end.x-234.+k*w,p.position.y+48.+i*line(),w,line()-6.)
 
 func done()->Rect2:
 	var p=page()
@@ -192,8 +194,8 @@ func draw():
 	hud.label(anew().get_center()+Vector2(0,4),"VARSAYILAN",11,hud.WHITE,true)
 	for i in CHOICES.size():
 		var c=CHOICES[i]
-		hud.label(Vector2(p.position.x+18,p.position.y+68.+i*LINE),c[1],hud.fit(c[1],12,166),hud.WHITE)
-		hud.frame(Rect2(choice(i,0).position,Vector2(222,31)),Color(1.,1.,1.,.06),hud.RIM,10)
+		hud.label(Vector2(p.position.x+18,p.position.y+68.-(37.-line())*.5+i*line()),c[1],hud.fit(c[1],12,166),hud.WHITE)
+		hud.frame(Rect2(choice(i,0).position,Vector2(222.,line()-6.)),Color(1.,1.,1.,.06),hud.RIM,10)
 		for k in c[2].size():
 			var r=choice(i,k)
 			var on=set_[c[0]]==k
