@@ -1,7 +1,8 @@
 # The game's own tests on an ARM processor, the kind that iPhones and the build Macs have: it
 # rounds a little differently, which a computer with an Intel or AMD chip does not show. Every
 # part on a machine of its own, so that it takes minutes and not the best part of an hour.
-# Uses no secrets, uploads nothing.
+# The mathematics of macOS round differently once more, so the part with the roads and the
+# springs of the car runs on Macs too. Uses no secrets, uploads nothing.
 name: ARM tests
 on:
   workflow_dispatch:
@@ -50,3 +51,32 @@ jobs:
             if grep -Eq "SCRIPT ERROR|Parse Error|^ERROR:" part.log; then bad=1; fi
           done
           exit $bad
+  mac:
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ["macos-26", "macos-15", "macos-14"]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: |
+          curl -fsSL --retry 3 -o g.zip 'https://downloads.godotengine.org/?flavor=stable&platform=macos.arm64&slug=macos.arm64.zip&version=4.8'
+          ditto -x -k g.zip "$RUNNER_TEMP/godot"
+          G=$(find "$RUNNER_TEMP/godot" -path '*/Contents/MacOS/Godot' -type f | head -1)
+          # As it was in the build that failed, and as it is now.
+          for turn in was now; do
+            D="$RUNNER_TEMP/$turn"; mkdir -p "$D"
+            git archive HEAD art drive life world tests coast.tscn project.godot export_presets.cfg game.gd | tar x -C "$D"
+            [ $turn = now ] || git show 45ead3b:drive/springs.gd > "$D/drive/springs.gd"
+            "$G" --headless --path "$D" --import >/dev/null 2>&1 || true
+            ( PART=world "$G" --headless --path "$D" --script res://tests/check.gd >$turn.log 2>&1 || true ) &
+          done
+          wait
+          for turn in was now; do
+            echo "== $turn"
+            grep -E "^FAIL |SCRIPT ERROR|Parse Error|^ERROR:|^FAILURES=|^Through junctions" $turn.log | cut -c1-300 | head -n 60 || true
+          done
+          grep -Fxq FAILURES=0 now.log
+          ! grep -Eq "SCRIPT ERROR|Parse Error|^ERROR:" now.log

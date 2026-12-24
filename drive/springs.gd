@@ -18,6 +18,8 @@ const CLIMB:=.62
 const CLIMB_LEAST:=.8
 # What the rubber stop gives back of what it took.
 const GIVE_BACK:=.4
+# How much of the blow of an edge the tyre takes when the spring has no way left.
+const TYRE:=.7
 # How far it leans over from the ground before it is held back.
 const LEAN:=.3
 
@@ -49,6 +51,7 @@ var low:=[0.,0.,0.,0.]
 var kicked:=-1
 var kick:=0.
 var clear:=0.
+var bumped=[0.,0.,0.,0.]
 var last=[0.,0.,0.,0.]
 var fresh:=true
 # Put down just now: if it is moving already, it moves along the ground.
@@ -116,7 +119,9 @@ func step(dt:float,p:Vector2,yaw:float,speed:float,acc:Vector2,wobble:=0.):
 			kicked=i
 			kick=bump-bumps[i]
 		# A round tyre rolls up a step and down into a hole, it does not jump.
-		bumps[i]=move_toward(bumps[i],bump,(.38*absf(speed)+.25)*dt)
+		var before=bumps[i]
+		bumps[i]=move_toward(before,bump,(.38*absf(speed)+.25)*dt)
+		bumped[i]=bumps[i]-before
 		ground[i]=plain[i]+bumps[i]-low[i]*(1.-.45*wobble)
 	var f=Vector2.UP.rotated(yaw)
 	var r=Vector2.RIGHT.rotated(yaw)
@@ -167,6 +172,8 @@ func step(dt:float,p:Vector2,yaw:float,speed:float,acc:Vector2,wobble:=0.):
 		tilt-=e/give*w.y/pitch_mass
 		roll+=e/give*w.x/roll_mass
 		var rate=minf((ground[worst]-last[worst])/dt,most)-(rise-w.y*tilt_rate+w.x*roll_rate)
+		# What the edge of a kerb adds to the slope the tyre has taken in the most part itself.
+		rate-=minf(maxf(rate,0.),maxf(bumped[worst],0.)/dt*TYRE)
 		if rate>0.:
 			rise+=rate/give
 			tilt_rate-=rate/give*w.y/pitch_mass
