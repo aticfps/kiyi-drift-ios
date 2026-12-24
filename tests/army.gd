@@ -277,6 +277,8 @@ func grenade():
 	t.test(s.hunt.flying.size()==1 and s.bag[0].n==2,"thrown")
 	if s.hunt.flying.is_empty():return
 	var f=s.hunt.flying[0]
+	# Over open ground: it springs back from a tree, and his aim wavers by chance.
+	f.solids=[]
 	var secs=0.
 	while not s.hunt.flying.is_empty() and secs<8.:
 		s.hunt.fly(f,1./60.)
