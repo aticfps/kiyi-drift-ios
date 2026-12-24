@@ -57,6 +57,10 @@ godot --headless --path . --script tests/race.gd -- 0 race .6
 
 `export_presets.cfg` hazır, paket adı `com.aticfps.kiyidriftyarisi`. App Store Connect'te bu ad için ayrı bir uygulama açılması gerekir. Henüz derlenmedi.
 
+## Tarayıcı sürümü
+
+`python3 web/yap.py <godot>` oyunu `build/web` içine tek iş parçacıklı bir web sayfası olarak kurar (Godot 4.8 dışa aktarma şablonları gerekir). Sayfa `web/index.html`; telefon dik tutulursa sahneyi ve dokunuşu çeyrek tur çevirir. Telefonda hızlı deneme içindir, asıl hedef iOS uygulamasıdır.
+
 ## Sesler
 
 Müzik asıl oyunun müziğidir. Kayıtlar Freesound'dan, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/); işlenişleri asıl README'de anlatılır.
