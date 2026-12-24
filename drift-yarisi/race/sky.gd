@@ -86,7 +86,8 @@ static func plan(track:Dictionary,choice:Dictionary,seed_:int)->Dictionary:
 		season=season_for(id,clampi(int(choice.season),0,3))
 		hour=hour_of(clampi(int(choice.hour),0,4),season)
 	elif choice.how=="random":
-		id=SKIES[dice.randi()%SKIES.size()].id
+		var fit=SKIES.filter(func(k):return not k.id in track.get("never",[]))
+		id=fit[dice.randi()%fit.size()].id
 		season=season_for(id,dice.randi()%4)
 		hour=hour_of(dice.randi()%HOURS.size(),season)
 	else:

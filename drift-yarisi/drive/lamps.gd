@@ -79,7 +79,7 @@ func tick(dt:float,me,others:Array,posts:Array,eye:Vector2):
 	if on>0.:
 		var near=posts.duplicate()
 		near.sort_custom(func(a,b):return a[1].distance_squared_to(eye)<b[1].distance_squared_to(eye))
-		for i in mini(10,near.size()):glow(10+i,near[i][0],1.9,SODIUM,19.)
+		for i in mini(10,near.size()):glow(10+i,near[i][0],1.9,near[i][2] if near[i].size()>2 else SODIUM,19.)
 
 # Yerdeki bir nokta ne kadar aydınlık, 0..1: gece yağan yağmur ve kar ışıkta görünür.
 func lit(x:float,z:float)->float:

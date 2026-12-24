@@ -7,13 +7,20 @@ render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 uniform sampler2D grains : repeat_enable, filter_linear_mipmap;
 uniform sampler2D tracks : filter_linear, repeat_disable;
 uniform vec2 track_corner=vec2(9999.);
-uniform float half_=5.5;
-uniform float wall=9.;
+// Yolun yarı genişliği noktadan noktaya değişir: CUSTOM0.x.
+varying float half_;
+#include "res://world/desert.gdshaderinc"
 // 1 toprak, 2 çakıl, 3 asfalt.
 uniform float kind=3.;
 uniform float total=800.;
-// Yolun dışı da beton mu (liman).
+// Yolun dışı da sert mi, ve neyle kaplı: 0 rıhtım betonu, 1 şehir kaldırımı, 2 asfalt saha,
+// 3 yağlı fabrika sahası, 4 otopark.
 uniform float yard=0.;
+uniform float lot=0.;
+// Aşağıdaki şehrin sokak lambaları: ışıkları boyadır, gerçek lamba harcamaz.
+uniform float pools=0.;
+// Yoldaki boya: 0 yarış, 1 şehir, 2 otoyol, 3 otopark, 4 pist ve taksi yolu, 5 drift, 6 dağ yolu.
+uniform float marks=0.;
 uniform vec3 daylight=vec3(1.);
 #include "res://world/beams.gdshaderinc"
 #include "res://world/snow.gdshaderinc"
@@ -32,6 +39,7 @@ varying vec3 norm;
 void vertex(){
 	pos=VERTEX;
 	norm=NORMAL;
+	half_=CUSTOM0.x;
 }
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float band(float x,float a,float b){return smoothstep(a-.035,a+.035,x)*(1.-smoothstep(b-.035,b+.035,x));}
@@ -62,9 +70,39 @@ void fragment(){
 	float sandlight=clamp(.51+.34*(broad.r-.5)+.10*(fine.r-.5)+.17*(fine.b-.5)+.05*(broad.b-.5),0.,1.);
 	vec3 sand=mix(vec3(.829,.616,.371),vec3(1.075,.865,.607),sandlight);
 	grass=mix(sand,grass,smoothstep(14.,26.,shore+4.*(broad.r-.5)));
+	if(sands>.01)grass=mix(grass,desert(pos,norm,broad,fine),sands);
+	else if(norm.y<.95 || UV2.y>290.)grass=heights(grass,pos,norm,UV2.y,broad,fine,max(max(fall,winter),parched*.4));
 	vec3 slab=vec3(.34,.345,.36)+.09*(fine.g-.5)+.1*(broad.r-.5);
 	vec2 joint=abs(fract(p*.22)-.5);
-	slab*=1.-.22*smoothstep(.482,.497,max(joint.x,joint.y));
+	float seam=smoothstep(.482,.497,max(joint.x,joint.y));
+	if(lot<.5)slab*=1.-.22*seam;
+	else if(lot<1.5){
+		// Kaldırım: küçük taşlar, yolun kenarında açık renkli bordür taşı.
+		vec2 cell=abs(fract(p*.82)-.5);
+		slab=vec3(.50,.475,.445)+.085*(fine.g-.5)+.09*(broad.r-.5)-.075*smoothstep(.442,.498,max(cell.x,cell.y));
+		slab=mix(slab,vec3(.40,.385,.38)+.06*(fine.g-.5),step(.8,hash(floor(p*.205)))*.6);
+		slab=mix(slab,vec3(.68,.66,.61)-.16*step(.46,abs(fract(s*.9)-.5)),band(off,half_,half_+.34));
+	}else if(lot<2.5){
+		slab=vec3(.30,.305,.33)+.09*(fine.r-.5)+.1*(broad.g-.5);
+		slab*=1.-.16*smoothstep(.488,.497,max(joint.x,joint.y));
+	}else if(lot<3.5){
+		slab=mix(vec3(.37,.355,.335),vec3(.30,.265,.23),smoothstep(.4,.66,broad.g))+.12*(fine.g-.5);
+		slab*=1.-.2*seam;
+		slab=mix(slab,vec3(.15,.145,.15),smoothstep(.63,.72,broad.b+.16*(fine.r-.5))*.7);
+		slab=mix(slab,vec3(.45,.27,.16),smoothstep(.62,.7,texture(grains,p*.047+.17).g)*.4);
+	}else{
+		slab=vec3(.39,.39,.41)+.07*(fine.r-.5)+.11*(broad.g-.5);
+		slab*=1.-.2*step(.49,abs(fract(p.x/8.1)-.5));
+		// Park yerleri: iki sıra araba, aralarında yol.
+		float row=fract(p.y/17.)*17.;
+		float side=abs(row-5.2);
+		if(off>half_+3.6){
+			float line=step(side,5.)*step(abs(fract(p.x/2.7)-.5)*2.7,.07);
+			line=max(line,step(side,.07));
+			slab=mix(slab,vec3(.86,.85,.8),line*.8*smoothstep(.2,.5,fine.g+.3*broad.r));
+		}
+		slab=mix(slab,vec3(.2,.2,.21),smoothstep(.66,.74,broad.b+.16*(fine.r-.5))*.5);
+	}
 	vec3 land=mix(grass,slab,yard);
 	vec3 road;
 	float edge=off+.35*(1.-step(2.5,kind))*(fine.r-.5+1.6*(broad.b-.5));
@@ -82,9 +120,50 @@ void fragment(){
 		road*=1.-.3*(1.-smoothstep(.002,.014,split))*smoothstep(.55,.68,broad.g);
 		// Kenar çizgileri ve virajlarda bordür.
 		float worn=smoothstep(.25,.5,fine.g+.3*broad.r);
-		road=mix(road,vec3(.8,.79,.75),band(off,half_-.62,half_-.42)*(.55+.35*worn));
+		vec3 chalk=vec3(.8,.79,.75);
+		vec3 amber=vec3(.88,.62,.16);
+		float old=.55+.35*worn;
+		if(marks<.5 || marks>4.5)road=mix(road,chalk,band(off,half_-.62,half_-.42)*old);
+		if(marks>.5 && marks<1.5){
+			// Şehir: kesik orta çizgi, düzlüklerde yaya geçidi, oluk ızgaraları.
+			road=mix(road,amber,(band(off,.08,.2)+.0)*old*.9);
+			road=mix(road,chalk,band(off,half_-1.75,half_-1.6)*step(.5,fract(s*.125))*old*.8);
+			float part=total/floor(total/88.);
+			float to=mod(s+30.,part);
+			float straight=1.-smoothstep(.002,.006,abs(UV2.x));
+			road=mix(road,chalk,band(to,0.,3.)*step(.5,fract(UV.x*.72))*step(off,half_-.3)*straight*old);
+			road=mix(road,chalk,band(to,4.2,4.6)*step(off,half_-.3)*straight*old);
+			road=mix(road,vec3(.1),step(half_-.42,off)*step(fract(s/17.)*17.,.8)*step(.4,fract(s*5.)));
+		}else if(marks>1.5 && marks<2.5){
+			road=mix(road,chalk,band(abs(off-(half_-1.9)*.333),-1.,.09)*step(fract(s/9.),.42)*old);
+			road=mix(road,chalk,band(off,half_-2.,half_-1.76)*old);
+			road*=1.-.09*step(half_-1.8,off);
+			road=mix(road,vec3(.13),band(mod(s,38.),0.,.22)*.5);
+		}else if(marks>2.5 && marks<3.5){
+			road=mix(road,vec3(.33,.33,.35)+.07*(fine.r-.5)+.08*(broad.g-.5),.6);
+			road=mix(road,amber,band(off,half_-.42,half_-.2)*old);
+			vec2 a=vec2(UV.x,mod(s,24.)-8.);
+			float arrow=max(step(abs(a.x),.16)*band(a.y,0.,2.6),step(abs(a.x)+(a.y-2.4)*.62,.95)*step(2.4,a.y));
+			road=mix(road,chalk,arrow*old*.85);
+		}else if(marks>3.5 && marks<4.5){
+			float runway=smoothstep(9.,10.2,half_);
+			road=mix(road,vec3(.235,.24,.26)+.09*(fine.r-.5),runway*.6);
+			road=mix(road,chalk,runway*(band(off,-1.,.34)*step(fract(s/22.),.55)+band(off,half_-1.,half_-.5))*old);
+			road=mix(road,chalk,runway*band(abs(off-half_*.5),.3,.95)*band(mod(s,66.),40.,47.)*old);
+			road=mix(road,amber,(1.-runway)*(band(off,-1.,.11)+band(off,half_-.5,half_-.36)+band(off,half_-.24,half_-.1))*old);
+		}else if(marks>4.5 && marks<5.5){
+			// Virajın dışında boyalı kayma bölgesi, içinde vuruş noktası.
+			float curve=smoothstep(.016,.024,abs(UV2.x));
+			float outer=-UV.x*sign(UV2.x);
+			float zone=band(outer,half_-3.4,half_-.8)*curve;
+			road=mix(road,mix(vec3(.10,.52,.52),vec3(.86,.40,.16),step(.5,fract((s+outer)*.21))),zone*(.5+.3*worn));
+			road=mix(road,vec3(.88,.24,.2),band(-outer,half_-1.7,half_-.8)*smoothstep(.024,.03,abs(UV2.x))*step(.5,fract(s*.3))*.75);
+		}else if(marks>5.5){
+			road=mix(road,amber,(band(off,.07,.17))*old);
+		}
 	}else{
 		road=kind<1.5?vec3(.47,.37,.26):vec3(.47,.402,.324);
+		road=mix(road,vec3(.70,.50,.33),sands*.85);
 		road+=.075*(fine.b-.5)+.08*(broad.r-.5);
 		float rut=1.-smoothstep(.2,.7,abs(abs(UV.x-clamp(UV2.x*40.,-2.,2.))-.9)+.3*(fine.g-.5));
 		road-=.075*rut;
@@ -97,7 +176,8 @@ void fragment(){
 		float curb=band(off,half_,half_+.72)*smoothstep(.014,.02,abs(UV2.x));
 		vec3 stripe=mix(vec3(.74,.19,.13),vec3(.86,.85,.8),step(.5,fract(s*.42)));
 		stripe*=.86+.14*sin(s*7.)+.2*(fine.g-.5);
-		land=mix(land,stripe,curb);
+		if(marks<1.5 || marks>4.5)land=mix(land,stripe,curb);
+		else land=mix(land,mix(vec3(.17),vec3(.9,.68,.14),step(.5,fract(s*.42)))*(.86+.2*fine.g),curb);
 		land=mix(land,vec3(.45,.42,.36)+.1*(fine.b-.5),(1.-yard)*band(off,half_+.72,half_+1.5)*.7*smoothstep(.014,.02,abs(UV2.x)));
 	}
 	// Başlangıç çizgisi ve yer kutuları.
@@ -184,4 +264,11 @@ void light(){
 	vec3 shadow=mix(shade,vec3(1.025,1.,.955),mix(ATTENUATION,.8,soft));
 	DIFFUSE_LIGHT+=br*shadow*daylight;
 	if(dark>.001)DIFFUSE_LIGHT+=beams(pos,norm,1.);
+	if(pools>.5){
+		vec2 q=pos.xz/vec2(15.,14.);
+		vec2 cell=floor(q);
+		float on=step(.22,hash(cell+3.));
+		float far=length((fract(q)-.5)*vec2(1.07,1.));
+		DIFFUSE_LIGHT+=dark*on*vec3(1.,.66,.32)*1.7*pow(clamp(1.-far*1.75,0.,1.),1.6);
+	}
 }

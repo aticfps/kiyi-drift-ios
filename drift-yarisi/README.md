@@ -4,8 +4,8 @@ Açık dünya oyunu Kıyı Drift'in yarış sürümü. Bu klasör kendi başına
 
 ## Ne var
 
-- **4 pist:** Ashford Kıyısı (asfalt, öğle), Holloway Ormanı (toprak, gün batımı), Blackmoor Limanı (asfalt, gece), Ravenhill Geçidi (kar)
-- **3 kip:** Yarış (3 tur, 3 rakip), Drift Puanı (3 tur, zincir ve katsayı, 3 yıldız), Serbest
+- **12 pist:** Ashford Kıyısı, Holloway Ormanı (toprak), Blackmoor Limanı, Ravenhill Geçidi (kar), Thornwick Dağı, Westbridge Merkezi (şehir), Crosswind Drift Parkı, Irongate Fabrikası, Larkmoor Havaalanı, Northgate Otoparkı (çatı katı), Dustwater Çölü, Midland Otoyolu
+- **3 kip:** Yarış (piste göre 2-3 tur, 3 rakip), Drift Puanı (aynı tur, zincir ve katsayı, 3 yıldız), Serbest
 - **Garaj:** coupé, kamyonet, minibüs; 16 renk; motor, lastik ve turbo deposu için üçer yükseltme
 - **Hava:** 16 hava (açık, bulutlu, sis, sıcak dalgası, toz fırtınası, hafif yağmur, yağmur, yarışta başlayan yağmur, kuruyan yol, sağanak, fırtına, dolu, ayaz, buzlu yol, kar, tipi), 5 saat, 4 mevsim. Pist seçimindeki HAVA düğmesinden: piste özel (varsayılan), rastgele ya da elle. Kuru, ıslak, buzlu ve karlı yolun rekorları ayrıdır.
 - **Piksel görünüm:** asıl oyundaki 80 renkli piksel resim. Açık gelir, Ayarlar'dan ya da duraklatma ekranından kapanır.
@@ -40,7 +40,7 @@ Arabaların gövdeleri, süspansiyon, vites, ezilme, far ve stoplar, motor sesle
 - `ui/fall.gd`: yağmur, kar, dolu, toz çizimi
 - `race/tracks.gd`: pistlerin köşeleri, ödülleri, yıldız sınırları, rakip düzeyi
 - `race/track.gd`: pistin geometrisi
-- `race/circuit.gd`: pistin görünen hali
+- `race/circuit.gd`: pistin görünen hali; `race/sites/` her çevrenin kendi yapıları, `world/kit.gd` ortak parçalar
 - `race/brain.gd`: rakip sürücü
 - `race/racer.gd`: pistteki bir araba, arabaların birbirine çarpması
 - `race/score.gd`: drift puanı
@@ -56,7 +56,7 @@ godot --headless --path . --script tests/race.gd -- 0 race .6
 godot --headless --path . --script tests/weather.gd
 ```
 
-`check.gd` pistleri, puanı, kaydı ve menüden bitişe kadar dokunuşla akışı dener. `race.gd` bir yarışı bir sürücüyle baştan sona koşar. `tests/shot.gd` ekran görüntüsü alır. `weather.gd` havanın iki cihazda aynı olduğunu, pistlerin iklimini ve tutuşu dener; `race.gd` sonuna `sky=storm` gibi bir hava alır. `menu.gd` ana menünün arkasındaki geçişleri, `steer.gd` direksiyon bırakılınca arabanın toparlanmasını ölçer.
+`check.gd` pistleri, puanı, kaydı ve menüden bitişe kadar dokunuşla akışı dener. `race.gd` bir yarışı bir sürücüyle baştan sona koşar. `tests/shot.gd` ekran görüntüsü alır. `weather.gd` havanın iki cihazda aynı olduğunu, pistlerin iklimini ve tutuşu dener; `race.gd` sonuna `sky=storm` gibi bir hava alır. `tracks.gd` yolun üstünde bir şey kalmadığını ve kameranın önünün kapanmadığını, `tour.gd` bir pistin bir turdan karelerini tek görüntüde verir. `menu.gd` ana menünün arkasındaki geçişleri, `steer.gd` direksiyon bırakılınca arabanın toparlanmasını ölçer.
 
 ## iOS
 

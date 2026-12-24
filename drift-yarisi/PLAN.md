@@ -21,18 +21,18 @@ seferinde oyuncunun ayrı onayı gerekir; oyuncu "gönder" demeden derleme gönd
 - **Ses:** üç motor kaydı var. Uygulamada yer tutacak asıl şey yeni sesler.
 - **Pistler kodla kuruluyor,** bellekte yalnız seçili pist durur. Kurulum bilgisayarda 0,3-0,7 sn, bellek 76-130 MB
   (telefon ölçümü değil). 100 pist belleği büyütmez.
-- **Pist çekirdeğinin sınırları:** yol kendi üstünden geçemez, genişliği sabittir, yükseklik yalnız yumuşak tepelerdir.
-  Viyadük, katlı otopark ve gerçek dağ yolu için önce bu çekirdek geliştirilmeli.
+- **Pist çekirdeğinin sınırları:** genişlik değişebilir, kayalık ve basamaklı yamaç kurulabilir (3. aşama). Yol hâlâ kendi
+  üstünden geçemez, başlangıcı ve bitişi ayrı yol yoktur; ikisi 6. aşamada, onlara gerek duyan pistlerden önce yapılır.
 - **Çok oyunculu mod yok.** Ne APEX'te ne The Silence'ta ağ kodu var. Baştan yapılacak bir özellik.
-- **Menüler dörder pist ve üçer arabaya göre.** 100 içerik için liste, süzgeç ve açılma düzeni gerekir.
+- **Menüler sayfa sayfa dörder pist ve üçer arabaya göre.** 100 içerik için liste, süzgeç ve açılma düzeni gerekir.
 
 ## Aşamalar
 
 | # | İş | Bitti sayılması için |
 |---|---|---|
 | 1 | Hava sistemi (**yapıldı**, telefonda onay bekliyor) | aşağıdaki hava ölçütleri, telefonda onay |
-| 2 | Araç altyapısı ve ilk 10 yeni araba (**yapıldı**, onay bekliyor) | oyuncunun kalite onayı |
-| 3 | Pist altyapısı ve ilk 8 yeni pist | oyuncunun kalite onayı |
+| 2 | Araç altyapısı ve ilk 10 yeni araba (**onaylandı**) | oyuncunun kalite onayı |
+| 3 | Pist altyapısı ve ilk 8 yeni pist (**yapıldı**, onay bekliyor) | oyuncunun kalite onayı |
 | 4 | Garaj, pist seçimi, açılma ve fiyat düzeni | 100 içerikle rahat gezinme |
 | 5 | Arabalar 14-100, 15'erlik gruplar | her grup kendi denetiminden geçer |
 | 6 | Pistler 13-100, 10-12'lik gruplar | her grup kendi denetiminden geçer |
@@ -71,6 +71,8 @@ karlı dağ 8 · otoyol ve viyadük 7.
   ayrı yol (dağ inişi).
 - 12 çevrenin her birinin kendi yapıları, zemini, bitkisi ve ışığı olur. Aynı çevredeki pistler de farklı yer olarak kurulur.
 - İlk 8 pist, henüz olmayan sekiz çevreden birer örnektir: dağ, şehir, drift pisti, endüstri, havalimanı, otopark, çöl, otoyol.
+- Köprü, çatı ve ağaç arabayı örterse araba görünmez; asıl oyundaki saydamlaşma burada yoktur. Bu yüzden yolu örten
+  şeyler az tutulur ve `tests/tracks.gd` örtülen payı ölçer.
 - Ölçüt: pistlerin viraj dizisi döndürülerek, aynalanarak ve kaydırılarak karşılaştırılır, benzeyen geçmez; sürücü her havada
   üç turu takılmadan bitirir; her pistin birkaç yerinden görüntüye bakılır; kare ve kurulum süresi ölçülür.
 

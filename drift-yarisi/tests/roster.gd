@@ -8,7 +8,7 @@ class Plain extends RefCounted:
 	var wall:=9.
 	var half:=5.5
 	var length:=1e6
-	func seek(_p:Vector2):return PackedFloat32Array([0.,data.kind,0.,0.,0.,-1.,999.,0.,0.,0.])
+	func seek(_p:Vector2):return PackedFloat32Array([0.,data.kind,0.,0.,0.,-1.,999.,0.,0.,0.,6.,1e9])
 	func height(_p):return 0.
 	func shore(_p):return 99.
 var bad:=0

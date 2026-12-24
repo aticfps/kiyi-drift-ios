@@ -39,7 +39,7 @@ func think(dt:float,sim):
 	var bend=0.
 	for k in 4:bend+=t.bend_at(along+far*(.3+.35*k))*.25
 	# İçeriden keser.
-	var line=clampf(lane+dodge+clampf(bend*46.,-2.4,2.4),-t.half+1.5,t.half-1.5)
+	var line=clampf(lane+dodge+clampf(bend*46.,-2.4,2.4),-road[10]+1.5,road[10]-1.5)
 	var aim=t.place(along+far,line)
 	var to=aim-sim.p
 	var f=Vector2.UP.rotated(sim.yaw)

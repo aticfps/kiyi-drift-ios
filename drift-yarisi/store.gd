@@ -1,6 +1,7 @@
 extends RefCounted
 # Kayıt: para, garaj, rekorlar, ayarlar. user:// altında JSON.
 const Shop=preload("res://race/shop.gd")
+const Tracks=preload("res://race/tracks.gd")
 const PATH:="user://yaris.json"
 const FRESH:={"money":1500,"cars":["coupe"],"car":"coupe","paint":{"coupe":0,"pickup":2,"van":4},
 	"ups":{"coupe":[0,0,0],"pickup":[0,0,0],"van":[0,0,0]},"laps":{},"points":{},"stars":{},"places":{},"pixel":true,"sound":true,"music":true,"track":0,"mode":"race",
@@ -29,7 +30,7 @@ func load_():
 	d.cars=d.cars.filter(func(c):return Shop.has(c))
 	if d.cars.is_empty():d.cars=["coupe"]
 	if not d.car in d.cars:d.car=d.cars[0]
-	d.track=clampi(d.track,0,3)
+	d.track=clampi(d.track,0,Tracks.LIST.size()-1)
 
 func keep():
 	# Önce yanına yazılır ki yarım kalan bir yazma eski kaydı bozmasın.

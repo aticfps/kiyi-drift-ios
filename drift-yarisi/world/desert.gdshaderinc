@@ -1,0 +1,38 @@
+// Çöl: rüzgârın dizdiği kum, çatlamış düzlükler, taş; dik yerde kızıl, katmanlı kaya.
+// coast ve road aynı boyayı kullanır: yolun kıyısında dikiş görünmez.
+uniform float sands=0.;
+vec3 desert(vec3 pos,vec3 norm,vec3 broad,vec3 fine){
+	vec2 p=pos.xz;
+	vec3 clod=texture(grains,p*.047+.17).rgb;
+	vec3 c=mix(vec3(.77,.53,.33),vec3(.92,.70,.46),clamp(.5+1.1*(broad.r-.5)+.5*(clod.g-.5),0.,1.));
+	vec2 q=vec2(dot(p,vec2(.88,.47)),dot(p,vec2(-.47,.88)));
+	float wave=texture(grains,vec2(q.x*.21,q.y*.043)+.1*broad.rg).r;
+	c*=1.+.3*(wave-.5)*smoothstep(.35,.6,broad.b);
+	c+=.07*(fine.b-.5);
+	// Kurumuş göl tabanı.
+	vec2 warp=p*.23+1.1*(broad.rg-.5);
+	vec2 gap=abs(fract(warp+vec2(.5*mod(floor(warp.y),2.),0.))-.5);
+	float pan=smoothstep(.55,.66,broad.g+.12*(fine.r-.5));
+	c=mix(c,vec3(.80,.68,.52)*(1.-.28*smoothstep(.455,.49,max(gap.x,gap.y))),pan*.7);
+	c=mix(c,vec3(.55,.37,.25)+.1*(fine.g-.5),smoothstep(.62,.72,clod.b+.2*(fine.g-.5))*.55);
+	float steep=smoothstep(.93,.74,norm.y+.2*(clod.g-.5)+.1*(fine.g-.5));
+	float bed=texture(grains,vec2(p.x*.013+p.y*.011,pos.y*.17)).g;
+	vec3 rock=mix(vec3(.58,.29,.18),vec3(.83,.52,.33),smoothstep(.36,.62,bed))+.12*(fine.r-.5);
+	return mix(c,rock,steep);
+}
+// Ormanın üstündeki kısa otlar, taşlık ve dik yerin kayası: coast.gdshader ile aynı sayılar.
+vec3 heights(vec3 land,vec3 pos,vec3 norm,float chill,vec3 broad,vec3 fine,float tired){
+	vec2 p=pos.xz;
+	vec3 clod=texture(grains,p*.047+.17).rgb;
+	vec3 rubble=texture(grains,p*.31).rgb;
+	float high=smoothstep(302.,345.,chill+34.*(broad.g-.5));
+	land=mix(land,mix(vec3(.42,.47,.27),vec3(.52,.47,.31),tired)+.17*(broad.b-.5)+.12*(fine.g-.5),high);
+	vec3 scree=vec3(.43,.45,.475)+.14*(broad.r-.5)+.2*(rubble.g-.5)+.1*(fine.b-.5);
+	land=mix(land,scree,smoothstep(365.,455.,chill+150.*(broad.r-.5)+30.*(fine.g-.5)));
+	float steep=smoothstep(.9,.7,norm.y+.3*(clod.g-.5)+.16*(fine.g-.5)+.12*(broad.b-.5));
+	float beds=texture(grains,p*.037+pos.y*vec2(.031,.079)).g;
+	vec3 stone=vec3(.44,.45,.465)+.16*(broad.r-.5)+.1*(fine.b-.5);
+	vec3 bare=mix(vec3(.45,.37,.265),vec3(.54,.46,.345),smoothstep(.34,.66,beds+.25*(rubble.r-.5)));
+	bare=mix(bare,stone*(.82+.4*beds),smoothstep(250.,300.,chill+40.*(broad.g-.5)));
+	return mix(land,bare+.16*(rubble.g-.5)+.1*(fine.b-.5),steep);
+}

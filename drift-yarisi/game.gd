@@ -76,7 +76,7 @@ func _ready():
 	for t in Tracks.LIST:
 		var one=Track.new()
 		one.data=t
-		one.resample(Track.corners(t.path))
+		one.trace()
 		var line=one.pts.duplicate()
 		line.append(line[0])
 		shapes.append([line,one.box])
@@ -168,7 +168,7 @@ func load_track():
 	add_child(cloud)
 	cloud.warm(self)
 	built=store.d.track
-	tones.place(built)
+	tones.place(track_data().air)
 	day.fresh()
 	roll_sky()
 
@@ -440,6 +440,7 @@ func act(id:String):
 			store.d.sky[what]=value if what=="sky" else int(value)
 		store.keep()
 		roll_sky()
+	elif id.begins_with("sheet"):hud.turn_sheet(int(id.substr(5)))
 	elif id.begins_with("track"):
 		var i=int(id.substr(5))
 		if i==store.d.track:return
@@ -516,6 +517,19 @@ func act(id:String):
 func turn_to(what:String):
 	page=what
 	hud.opened=0.
+	hud.sheet=int(store.d.track/4.)
+
+# Bacalar, ocaklar, ızgaralar: yalnız görünen tüter, rüzgâr dumanı götürür.
+var steam_due:=0.
+func steam(dt:float):
+	steam_due-=dt
+	if steam_due>0.:return
+	steam_due=.22
+	for v in circuit.vents:
+		var p:Vector3=v[0]
+		if not in_view(Vector2(p.x,p.z-(p.y-L.y(eye_flat()))*.754),14.):continue
+		var way=Vector3(sky.gale.x*.16+randf_range(-.3,.3),1.1+v[1],sky.gale.y*.16+randf_range(-.3,.3))
+		cloud.puff(p,way,2.2+1.6*v[1],.5+1.1*v[1],.5,Cloud.VAPOUR if v[1]<.9 else Cloud.SMOKE)
 
 func pause():
 	if mode!="drive":return
@@ -583,6 +597,7 @@ func _physics_process(dt):
 		return
 	clock+=dt
 	cloud.advance(dt)
+	steam(dt)
 	var racing=mode=="drive"
 	if racing:steer_mine()
 	var data=track_data()
@@ -663,7 +678,7 @@ func watch(dt:float):
 	var road=L.road_at(sim.p)
 	# Gövdenin duvara en yakın köşesi.
 	var turned=absf(Vector2(road[4],road[5]).cross(Vector2.UP.rotated(sim.yaw)))
-	var close=track_data().wall-road[9]-lerpf(sim.body.x,sim.body.y,turned)
+	var close=road[11]-road[9]-lerpf(sim.body.x,sim.body.y,turned)
 	var links=score.chain
 	var got=score.tick(dt,sim,close)
 	if got>0 and play!="race":tones.coin()
@@ -749,9 +764,6 @@ func place_camera():
 # Güneş, hava ve malzemeler race/day.gd içinde.
 func shine(dt:float):
 	day.paint(dt)
-	circuit.objects.set_shader_parameter("toward",camera.basis.z)
-	var seen=Vector4(me.sim.p.x,me.sim.springs.y+1.2,me.sim.p.y,3.4 if mode!="menu" else 0.)
-	circuit.objects.set_shader_parameter("seek",seen)
 	if sky.lying>.3:me.sim.pack.upload([circuit.road,circuit.coast],show_at() if mode in ["menu","settings"] else me.sim.p,dt)
 	me.car.wipe(dt,mode!="garage" and sky.weather.rain+sky.weather.snowfall>.06)
 

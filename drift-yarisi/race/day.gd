@@ -116,7 +116,7 @@ func paint(dt:float):
 	var breeze=Vector2(w.clock,w.wind.x*(.18+w.gust))
 	for m in [circuit.objects,circuit.shade]:m.set_shader_parameter("breeze",breeze)
 	tell(circuit.shade,&"winter",fine(c.bare))
-	for m in [circuit.coast,circuit.road]:
+	for m in circuit.wet:
 		tell(m,&"rain",fine(w.rain))
 		tell(m,&"wetness",fine(w.wetness))
 		tell(m,&"parched",fine(c.parched))
@@ -213,7 +213,8 @@ func somewhere(seed_:int)->Vector2:
 	var p=game.eye_flat()
 	for i in 24:
 		p=game.eye_flat()+Vector2(dice.randf_range(-.8,.8),dice.randf_range(-.4,.25)/.8)*game.camera.size
-		if L.road_at(p)[9]>L.track.data.wall+3.:break
+		var road=L.road_at(p)
+		if road[9]>road[11]+3.:break
 	return p
 
 func listen(dt:float):

@@ -1,7 +1,6 @@
 shader_type spatial;
 render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 #include "res://world/light.gdshaderinc"
-#include "res://world/peek.gdshaderinc"
 // UV.x tags the surface (see world/flora.gd): 1 leaves, 2 needles, 3 rock, 4 grass, 5 street
 // objects, 6 lawns, weeds and hedges.
 // UV.y is a random value per object.
@@ -13,7 +12,6 @@ varying float load_;
 varying vec3 rest;
 uniform vec2 breeze=vec2(0.);
 // How far in front of a walker's chest things start to open up. Less for what survivors build.
-uniform float open_from=.9;
 // Ground that was dug over or roofed, one texel to a cell of 2 m: no grass there.
 // cleared_at: where the texture begins in cells, how many it is wide, 0 while there is none.
 uniform sampler2D cleared : filter_nearest, repeat_disable;
@@ -36,17 +34,82 @@ void vertex(){
 	pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	up_normal=normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz);
 }
+// 8: ışıklı yüzeyler. UV.y gündüz ne kadar canlı; gece kendi rengiyle yanar.
+vec3 sign_(vec3 c,float day,out vec3 shine){
+	shine=c*dark*1.25;
+	// Az canlı olanlar gündüz karanlık camdır.
+	return mix(vec3(.2,.27,.32),c,smoothstep(.1,.6,day))*(.4+.6*max(day,.5))*(1.-.75*dark);
+}
+float dice(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+// 9: bina yüzü. UV2.y duvar boyunca, UV.y yukarı doğru metre; COLOR.a biçim ve bina numarası.
+// 0 daire, 1 büro, 2 cam, 3 altı dükkân, 4 fabrika, 5 oluklu sac, 6 tuğla, 7 katlı otopark.
+vec3 front(vec3 c,float code,float u,float v,out vec3 shine){
+	shine=vec3(0.);
+	float seed=floor(code/8.);
+	float style=code-seed*8.;
+	vec2 size=vec2(2.8,3.1);
+	vec4 hole=vec4(.27,.73,.3,.78);
+	float share=.42;
+	if(style>.5 && style<1.5){size=vec2(1.7,3.2);hole=vec4(.05,.95,.34,.84);share=.34;}
+	else if(style>1.5 && style<2.5){size=vec2(1.5,3.3);hole=vec4(.04,.96,.05,.95);share=.4;}
+	else if(style>3.5 && style<4.5){size=vec2(4.6,7.);hole=vec4(.12,.88,.3,.82);share=.55;}
+	else if(style>5.5 && style<6.5){size=vec2(3.6,3.3);hole=vec4(.34,.66,.32,.74);share=.25;}
+	vec2 at=vec2(u/size.x,v/size.y);
+	vec2 cell=floor(at);
+	vec2 q=fract(at);
+	c*=.93+.1*dice(floor(vec2(u*2.1,v*2.7))+seed);
+	c*=1.-.16*smoothstep(1.2,0.,v);
+	if(style>4.5 && style<5.5){
+		c*=.86+.2*step(.5,fract(u*1.35));
+		return c*(1.-.1*step(.9,fract(v*.31)));
+	}
+	if(style>6.5){
+		float open=step(.36,fract(v/3.1))*step(fract(v/3.1),.86)*step(.06,fract(u/8.1));
+		shine=vec3(.75,.85,.95)*open*dark*.42*(.6+.4*step(.4,dice(vec2(floor(u/8.1),floor(v/3.1)))));
+		return mix(c,vec3(.10,.11,.13),open);
+	}
+	if(style>5.5)c*=1.-.12*step(.8,fract(v*3.3))-.08*step(.85,fract(u*1.3+.5*floor(v*3.3)));
+	if(style>2.5 && style<3.5 && v<3.9){
+		// Vitrinler; tenteler ve tabelalar yapının kendisindedir.
+		vec2 shop=vec2(u/5.4,v);
+		float id=dice(vec2(floor(shop.x),seed*3.1));
+		float pane=step(.06,fract(shop.x))*step(fract(shop.x),.94)*step(.5,v)*step(v,2.9)*step(.03,abs(fract(shop.x*3.)-.5));
+		vec3 lamp=mix(vec3(1.,.80,.48),vec3(.55,.90,1.),step(.62,id));
+		lamp=mix(lamp,vec3(1.,.48,.62),step(.88,id));
+		shine=lamp*pane*dark*(.75+.35*dice(floor(vec2(u*1.4,v*2.))));
+		return mix(c*.7,vec3(.16,.21,.25)+.12*dice(floor(vec2(u*1.4,v*2.))),pane);
+	}
+	float glass=step(hole.x,q.x)*step(q.x,hole.y)*step(hole.z,q.y)*step(q.y,hole.w)*step(.9,v);
+	float who=dice(cell+vec2(seed*7.3,seed*1.7));
+	// Bürolarda ışık oda oda, dört cam birden.
+	if(style>.5 && style<2.5)who=dice(vec2(floor(cell.x*.25),cell.y)+seed*3.7);
+	float lit=step(who,share);
+	vec3 lamp=mix(vec3(1.,.76,.42),vec3(.93,.93,.84),step(.6,fract(who*37.)));
+	if(style>3.5 && style<4.5){
+		vec2 bars=abs(fract(at*vec2(4.,6.))-.5);
+		glass*=step(max(bars.x,bars.y),.42);
+		lamp=vec3(1.,.72,.36)*.8;
+	}
+	vec3 pane=mix(vec3(.17,.23,.29),vec3(.42,.52,.58),step(.55,fract(who*11.))*.45+.25*q.y);
+	shine=lamp*glass*lit*dark*(.62+.4*fract(who*91.));
+	// Pencerenin altında gölgeli bir denizlik.
+	float sill=step(hole.x-.03,q.x)*step(q.x,hole.y+.03)*step(hole.z-.05,q.y)*step(q.y,hole.z)*step(.9,v);
+	c=mix(c,c*.72,sill*step(style,.5));
+	return mix(c,pane,glass);
+}
 void fragment(){
 	// As in house.gdshader: what is seen from its edge does not glitter.
 	if(!IN_SHADOW_PASS && abs(NORMAL.z)<.004)discard;
-	if(!IN_SHADOW_PASS && opened(pos,FRAGCOORD.xy,UV.x==1.||UV.x==2.||UV.x==7.?-1.7:open_from))discard;
-	if(!IN_SHADOW_PASS && open_from>.5 && UV.x!=4. && close_by(pos,FRAGCOORD.xy))discard;
 	vec3 c=clamp(COLOR.rgb,0.,1.);
 	float kind=UV.x;
 	// Trees that blossom are trees with leaves in every other respect.
-	bool blossoms=kind>6.5;
+	bool blossoms=kind>6.5 && kind<7.5;
 	if(blossoms)kind=1.;
-	if(UV2.y>.5){
+	vec3 shine=vec3(0.);
+	if(kind>7.5){
+		c=kind<8.5?sign_(c,UV.y,shine):front(c,floor(COLOR.a*255.+.5),UV2.y,UV.y,shine);
+		kind=0.;
+	}else if(UV2.y>.5){
 		float along=UV2.y-1.;
 		float across=COLOR.a;
 		float shade=fract(UV.y*31.+floor(COLOR.g*97.)*.37);
@@ -158,4 +221,5 @@ void fragment(){
 		c=mix(c,vec3(.94,.99,1.05),line*smoothstep(.5,.8,up_normal.y));
 	}
 	ALBEDO=clamp(c,0.,1.2);
+	EMISSION=shine;
 }

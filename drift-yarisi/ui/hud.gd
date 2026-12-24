@@ -227,7 +227,12 @@ func purse(p:Vector2):
 	frame(Rect2(p.x-w,p.y,w,30.),GLASS,RIM,13)
 	label(p+Vector2(-13.,20.),t,16,GOLD,2)
 
-const MODES:=[["race","YARIŞ","3 tur, 3 rakip"],["drift","DRİFT PUANI","3 tur, tek başına"],["free","SERBEST","Süre yok"]]
+const MODES:=[["race","YARIŞ","%d tur, 3 rakip"],["drift","DRİFT PUANI","%d tur, tek başına"],["free","SERBEST","Süre yok"]]
+
+# Pist kartları dörder dörder; oklar ya da parmağı kaydırmak çevirir.
+var sheet:=0
+func turn_sheet(by:int):sheet=posmod(sheet+by,sheets())
+func sheets()->int:return ceili(Tracks.LIST.size()/4.)
 
 func draw_menu():
 	draw_rect(Rect2(0.,0.,size.x,size.y),Color(.01,.03,.045,.34))
@@ -236,16 +241,25 @@ func draw_menu():
 	purse(Vector2(size.x-70.,34.))
 	# Pist kartları.
 	var w=(size.x-2.*x-3.*12.)/4.
-	for i in 4:
+	var mid=x+262.
+	for s in [-1,1]:
+		var a=Rect2(mid-22.+s*66.,33.,44.,44.)
+		frame(a,Color(GOLD,.3) if pressed=="sheet%d"%s else Color(GLASS,.72),RIM,14)
+		arrow(a.get_center(),0. if s>0 else PI,WHITE,.7)
+		hot.append([a.grow(3.),"sheet%d"%s])
+	label(Vector2(mid,61.),"%d / %d"%[sheet+1,sheets()],16,WHITE,1)
+	for k in 4:
+		var i=sheet*4+k
+		if i>=Tracks.LIST.size():break
 		var t=Tracks.LIST[i]
-		var r=Rect2(x+i*(w+12.),92.,w,142.)
+		var r=Rect2(x+k*(w+12.),92.,w,142.)
 		var on=game.store.d.track==i
 		frame(r,Color(.05,.13,.17,.86) if on else GLASS,GOLD if on else RIM,14,2 if on else 1)
 		draw_outline(game.shapes[i],Rect2(r.position+Vector2(14.,12.),Vector2(w-28.,66.)),GOLD if on else Color(WHITE,.55),3. if on else 2.)
 		label(Vector2(r.position.x+12.,r.position.y+96.),t.name,fit(t.name,13,w-24.),WHITE)
 		label(Vector2(r.position.x+12.,r.position.y+111.),t.about,fit(t.about,10,w-24.),DIM)
 		var stars=int(game.store.d.stars.get(t.id,0))
-		for k in 3:star(Vector2(r.position.x+18.+k*15.,r.position.y+126.),6.,GOLD if k<stars else Color(1.,1.,1.,.16))
+		for j in 3:star(Vector2(r.position.x+18.+j*15.,r.position.y+126.),6.,GOLD if j<stars else Color(1.,1.,1.,.16))
 		# Seçili pistte bu havanın yolu, ötekilerde her zamanki yol.
 		var best=game.store.d.laps.get(Skies.record(t,game.sky.recipe) if on else t.id,0.)
 		label(Vector2(r.end.x-12.,r.position.y+130.),time(best),11,TEAL if best>0. else Color(DIM,.6),2)
@@ -258,7 +272,7 @@ func draw_menu():
 		var on=game.store.d.mode==m[0]
 		frame(r,Color(.05,.13,.17,.86) if on else GLASS,GOLD if on else RIM,14,2 if on else 1)
 		label(r.position+Vector2(16.,22.),m[1],14,GOLD if on else WHITE)
-		label(r.position+Vector2(16.,38.),m[2],11,DIM)
+		label(r.position+Vector2(16.,38.),m[2]%game.track_data().laps if "%" in m[2] else m[2],11,DIM)
 		hot.append([r,"mode_"+m[0]])
 	btn(Rect2(x,size.y-98.,128.,52.),"home","GERİ",16)
 	btn(Rect2(x+140.,size.y-98.,128.,52.),"garage","GARAJ",16)

@@ -47,6 +47,23 @@ func run():
 			var s=t.seek(t.place(along,off))
 			if absf(s[7]-off)>.25 or absf(wrapf(s[3]-along,-t.length*.5,t.length*.5))>1.:wrong+=1
 		ok(d.id,tight>d.wall+3.2 and wrong==0 and d.stars[0]<d.stars[1] and d.stars[1]<d.stars[2],"%d m, en dar viraj %.0f m"%[t.length,tight])
+	# Hiçbir pist ötekinin kopyası değil: dönüş dizileri yüz parçada karşılaştırılır.
+	var turns=[]
+	for d in load("res://race/tracks.gd").LIST:
+		var t=load("res://race/track.gd").new()
+		t.build(d)
+		var row=[]
+		for k in 100:row.append(wrapf(t.heading(t.length*(k+1)/100.).angle()-t.heading(t.length*k/100.).angle(),-PI,PI))
+		turns.append(row)
+	var twins=0
+	for i in turns.size():
+		for j in i:
+			for way in [1,-1]:
+				for from in 100:
+					var off=0.
+					for k in 100:off+=absf(turns[i][k]-way*turns[j][(from+way*k+200)%100])
+					twins+=int(off<4.)
+	ok("pistler birbirine benzemez",twins==0)
 	print("Puan")
 	var score=load("res://race/score.gd").new()
 	var sim=load("res://drive/handling.gd").new()
@@ -124,6 +141,9 @@ func run():
 	await button("menu")
 	ok("ayarlardan ana menüye",g.page=="home" and g.mode=="menu")
 	await button("play_race")
+	var from=g.hud.sheet
+	for i in g.hud.sheets():await button("sheet1")
+	ok("sayfalar döner",from==g.hud.sheet and g.hud.sheets()*4>=load("res://race/tracks.gd").LIST.size())
 	await button("track2")
 	ok("pist değişir",await until(func():return g.track_data().id=="blackmoor" and g.built==2 and g.mode=="menu" and g.veil<=0.,20.))
 	await button("skies")

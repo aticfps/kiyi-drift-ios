@@ -574,15 +574,15 @@ func push_off(arm:Vector2,normal:Vector2,deep:float,bounce:float):
 # boyunca pürüzsüz kayar.
 func fence():
 	var road=L.road_at(p)
-	var limit:float=L.track.wall
 	if road[9]>90.:return
+	var limit=road[11]
 	if road[9]<limit-3.:return
 	for i in 4:
 		var f=Vector2.UP.rotated(yaw)
 		var r=Vector2.RIGHT.rotated(yaw)
 		var arm=r*(body.x-.08)*(-1. if i%2==0 else 1.)+f*(body.y-.1)*(-1. if i<2 else 1.)
 		var at=L.track.seek(p+arm)
-		var deep=at[9]-limit
+		var deep=at[9]-at[11]
 		if deep<=0. or at[9]>90.:continue
 		var normal=Vector2(-at[5],at[4])*-signf(at[7])
 		push_off(arm,normal,minf(deep,.6),1.12)

@@ -34,7 +34,7 @@ static func shore_distance(p:Vector2)->float:return track.shore(p)
 # Yolun payı: 1 asfaltta, bordürün dışında 0'a iner.
 static func lane(road:PackedFloat32Array)->float:return 1.-smoothstep(3.95,4.5,absf(road[0]))
 
-static func off_road()->int:return PAVING if track.data.get("yard",false) else GRASS
+static func off_road()->int:return int(track.data.get("off",PAVING if track.data.get("yard",false) else GRASS))
 
 static func ground_weights(p:Vector2,road:=PackedFloat32Array())->PackedFloat32Array:
 	var w=PackedFloat32Array([0.,0.,0.,0.,0.,0.])
