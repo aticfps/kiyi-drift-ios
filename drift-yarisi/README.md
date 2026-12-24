@@ -1,4 +1,4 @@
-# Kıyı Drift Yarışı
+# APEX: Sideways
 
 Açık dünya oyunu Kıyı Drift'in yarış sürümü. Bu klasör kendi başına bir Godot 4.8 projesidir: `project.godot` dosyasını Godot'ta aç ve çalıştır. Üst klasördeki oyunun hiçbir dosyasını kullanmaz ve değiştirmez. Godot, içinde `project.godot` olan alt klasörü atladığı için o oyunun derlemesine de girmez.
 
@@ -55,13 +55,13 @@ godot --headless --path . --script tests/race.gd -- 0 race .6
 
 ## iOS
 
-Uygulama kimliği `com.aticfps.kiyidriftyarisi`, açık dünya oyununkinden ayrıdır; telefonda yan yana dururlar. Derleme `.github/workflows/drift-yarisi-ios.yml` ile GitHub'ın Mac'inde yapılır. `ci/gonder.txt` dosyasına yazılan istek gönderilince başlar:
+Uygulama kimliği `com.aticfps.apexsideways`, açık dünya oyununkinden ayrıdır; telefonda yan yana dururlar. Derleme `.github/workflows/drift-yarisi-ios.yml` ile GitHub'ın Mac'inde yapılır. `ci/gonder.txt` dosyasına yazılan istek gönderilince başlar:
 
 - `dene` derler ve denetler, hiçbir yere göndermez.
 - `kimlik` uygulama kimliğini Apple hesabına kaydeder.
 - `gonder 2` 2 numaralı derlemeyi TestFlight'a gönderir. Her gönderim için oyuncunun ayrı onayı gerekir; numara her seferinde artar.
 
-App Store Connect'teki uygulama kaydını yalnız oyuncu açabilir. İç test grubunun adı `Drift Yarışı Dahili`; yoksa ilk gönderimde kurulur. İmza ve yükleme ortak `ci/` betikleriyle yapılır.
+App Store Connect'teki uygulama kaydını yalnız oyuncu açabilir. İç test grubunun adı `APEX Dahili`; yoksa ilk gönderimde kurulur. İmza ve yükleme ortak `ci/` betikleriyle yapılır.
 
 ## Tarayıcı sürümü
 

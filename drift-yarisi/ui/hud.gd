@@ -189,8 +189,8 @@ func draw_snow():
 		draw_rect(Rect2(floorf(x/1.45)*1.45,floorf(y/1.45)*1.45,r,r),Color(.96,.98,1.,.35+.4*f.z))
 
 func title(p:Vector2):
-	word(p,"KIYI",40,WHITE)
-	word(p+Vector2(wide_of("KIYI",40)+9.,0.),"DRİFT YARIŞI",40,GOLD)
+	word(p,"APEX:",40,WHITE)
+	word(p+Vector2(wide_of("APEX:",40)+9.,0.),"SIDEWAYS",40,GOLD)
 
 func purse(p:Vector2):
 	var t=cash(game.store.d.money)

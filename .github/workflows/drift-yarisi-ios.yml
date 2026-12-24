@@ -3,20 +3,17 @@
 #   dene       derler ve denetler; sır kullanmaz, hiçbir yere göndermez
 #   kimlik     uygulama kimliğini Apple hesabına kaydeder
 #   gonder N   derler ve N numarasıyla TestFlight'a gönderir (her gönderim için oyuncunun onayı gerekir)
-name: Drift yarisi iOS
+name: APEX Sideways iOS
 on:
   push:
     branches: ["claude/hopeful-babbage-nf4pjy"]
     paths: ["drift-yarisi/ci/gonder.txt"]
 permissions:
   contents: read
-concurrency:
-  group: drift-yarisi-ios
-  cancel-in-progress: false
 env:
   APPLE_TEAM_ID: "4PSPS9W997"
-  BUNDLE_ID: com.aticfps.kiyidriftyarisi
-  TF_GROUP: "Drift Yarışı Dahili"
+  BUNDLE_ID: com.aticfps.apexsideways
+  TF_GROUP: "APEX Dahili"
   TF_WAIT_MINUTES: "40"
 jobs:
   oku:
@@ -62,6 +59,9 @@ jobs:
     needs: [oku, hesap]
     if: ${{ !cancelled() && needs.oku.result == 'success' && (needs.oku.outputs.is == 'dene' || needs.oku.outputs.is == 'gonder' && needs.hesap.result == 'success') }}
     runs-on: macos-26
+    concurrency:
+      group: apex-sideways-ios
+      cancel-in-progress: false
     timeout-minutes: 90
     env:
       BUILD_NUMBER: ${{ needs.oku.outputs.no }}
@@ -85,11 +85,11 @@ jobs:
       - name: İmzasız arşivle
         run: |
           set -euo pipefail
-          xcodebuild -project build/yaris-ios/KiyiDriftYarisi.xcodeproj -scheme KiyiDriftYarisi -configuration Release -destination 'generic/platform=iOS' -sdk iphoneos \
-            -archivePath "$PWD/build/KiyiDriftYarisi.xcarchive" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= \
+          xcodebuild -project build/yaris-ios/ApexSideways.xcodeproj -scheme ApexSideways -configuration Release -destination 'generic/platform=iOS' -sdk iphoneos \
+            -archivePath "$PWD/build/ApexSideways.xcarchive" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= \
             PROVISIONING_PROFILE_SPECIFIER= PROVISIONING_PROFILE= COMPILER_INDEX_STORE_ENABLE=NO archive > build/archive.log 2>&1 || { tail -n 60 build/archive.log; exit 1; }
-          python3 ci/seal.py check build/yaris-ios build/KiyiDriftYarisi.xcarchive/Products/Applications
-          app=$(ls -d build/KiyiDriftYarisi.xcarchive/Products/Applications/*.app)
+          python3 ci/seal.py check build/yaris-ios build/ApexSideways.xcarchive/Products/Applications
+          app=$(ls -d build/ApexSideways.xcarchive/Products/Applications/*.app)
           du -sh "$app"
           for k in CFBundleIdentifier CFBundleDisplayName CFBundleShortVersionString CFBundleVersion MinimumOSVersion UISupportedInterfaceOrientations; do
             echo "$k: $(/usr/libexec/PlistBuddy -c "Print :$k" "$app/Info.plist" | tr '\n' ' ')"
@@ -116,7 +116,7 @@ jobs:
           APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
           # Var olan sertifikalara dokunulmaz.
           REVOKE_EXPIRING: ""
-        run: bash ci/resign_upload.sh "$PWD/build/KiyiDriftYarisi.xcarchive"
+        run: bash ci/resign_upload.sh "$PWD/build/ApexSideways.xcarchive"
       - name: Gruba ekle
         if: needs.oku.outputs.is == 'gonder'
         env:

@@ -11,7 +11,7 @@ import testflight_status as t
 BUNDLE = os.environ["BUNDLE_ID"]
 GROUP = os.environ["TF_GROUP"]
 OLD_BUNDLE, OLD_GROUP = "com.aticfps.kiyidrift", "Kıyı Drift Dahili"
-assert BUNDLE == "com.aticfps.kiyidriftyarisi"
+assert BUNDLE == "com.aticfps.apexsideways"
 
 
 def one(rows, key, value):
@@ -30,7 +30,7 @@ def kimlik():
     if one(t.call("/bundleIds" + t.q({"filter[identifier]": BUNDLE, "limit": "5"})), "identifier", BUNDLE):
         print("RESULT kimlik_var", BUNDLE)
         return
-    t.call("/bundleIds", "POST", {"data": {"type": "bundleIds", "attributes": {"identifier": BUNDLE, "name": "Kiyi Drift Yarisi", "platform": "IOS"}}})
+    t.call("/bundleIds", "POST", {"data": {"type": "bundleIds", "attributes": {"identifier": BUNDLE, "name": "APEX Sideways", "platform": "IOS"}}})
     print("RESULT kimlik_kaydedildi", BUNDLE)
 
 

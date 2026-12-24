@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 : "${GODOT:?}" "${APPLE_TEAM_ID:?}" "${BUNDLE_ID:?}" "${BUILD_NUMBER:?}"
-[[ "$BUNDLE_ID" == com.aticfps.kiyidriftyarisi && "$BUILD_NUMBER" =~ ^[0-9]+$ ]] || { echo 'BUNDLE_ID ya da BUILD_NUMBER yanlış'; exit 1; }
+[[ "$BUNDLE_ID" == com.aticfps.apexsideways && "$BUILD_NUMBER" =~ ^[0-9]+$ ]] || { echo 'BUNDLE_ID ya da BUILD_NUMBER yanlış'; exit 1; }
 out="$PWD/build/yaris-ios"
 [[ ! -e "$out" ]] || { echo "Zaten var: $out"; exit 1; }
 mkdir -p "$out"
@@ -23,8 +23,8 @@ open(path, "w").write(text)
 # Ana ekranda simgenin altına sığan ad.
 path = root + "/project.godot"
 text = open(path).read()
-assert text.count('config/name="Kıyı Drift Yarışı"') == 1
-open(path, "w").write(text.replace('config/name="Kıyı Drift Yarışı"', 'config/name="Drift Yarışı"'))
+assert text.count('config/name="APEX: Sideways"') == 1
+open(path, "w").write(text.replace('config/name="APEX: Sideways"', 'config/name="APEX"'))
 PY
 clean() { if grep -E "SCRIPT ERROR|Parse Error|^ERROR:" "$1"; then exit 1; fi; }
 "$GODOT" --headless --path "$stage" --import > "$stage/import.log" 2>&1 || { tail -n 30 "$stage/import.log"; exit 1; }
@@ -35,7 +35,7 @@ clean "$stage/tests.log"
 python3 ci/seal.py preset "$stage/export_presets.cfg"
 GODOT_SCRIPT_ENCRYPTION_KEY="$(openssl rand -hex 32)"
 export GODOT_SCRIPT_ENCRYPTION_KEY
-"$GODOT" --headless --path "$stage" --export-release iOS "$out/KiyiDriftYarisi.ipa" 2>&1 | tail -n 25
-test -d "$out/KiyiDriftYarisi.xcodeproj"
+"$GODOT" --headless --path "$stage" --export-release iOS "$out/ApexSideways.ipa" 2>&1 | tail -n 25
+test -d "$out/ApexSideways.xcodeproj"
 python3 ci/offline.py "$out"
 python3 ci/seal.py key "$out"
