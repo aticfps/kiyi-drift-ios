@@ -272,7 +272,7 @@ func draw():
 	if stage=="cast":y+=1.8*sin(PI*clampf(left/.9,0.,1.))
 	elif stage in ["bite","fight"]:y=-.06+.05*sin(clock*17.)
 	bob.position=Vector3(at.x,L.y(at)+y,at.y)
-	var tip=game.walker.hero.body.transform*game.walker.figure.place(game.walker.figure.FORE_R,Vector3(.222,.775,-1.95))
+	var tip=game.walker.hero.body.transform*game.walker.figure.grasp(Vector3(0,0,-1.92))
 	line.position=tip
 	var to=bob.position+Vector3(0,.1,0)-tip
 	line.basis=Basis.looking_at(to.normalized(),Vector3.UP).scaled_local(Vector3(1,1,to.length()))

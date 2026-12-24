@@ -7,6 +7,7 @@ uniform float dark=0.;
 #include "res://world/cast.gdshaderinc"
 #else
 render_mode specular_disabled, ambient_light_disabled;
+#define PLANES
 #include "res://world/light.gdshaderinc"
 #endif
 // A person (life/figure.gd). Each vertex follows one or two of thirteen joints: UV holds
@@ -31,7 +32,21 @@ vec3 bend(int b,vec4 v){
 	return vec3(dot(bones[b*3],v),dot(bones[b*3+1],v),dot(bones[b*3+2],v));
 }
 void vertex(){
-	rest=VERTEX;
+	// The head is drawn a little over life; its face is painted at its own size.
+	rest=abs(UV.x-2.)<.5?(VERTEX-vec3(0.,1.555,.004))/1.12+vec3(0.,1.555,.004):VERTEX;
+	{
+		// Where little sky comes: inside of arms and legs, under chin and arm, below a hem.
+		float s=sign(rest.x);
+		float in_=max(0.,-s*NORMAL.x);
+		float limb=step(2.5,UV.x);
+		float leg=step(6.5,UV.x);
+		float ao=1.-limb*in_*mix(.26,.16,leg);
+		ao*=1.-(1.-limb)*step(rest.y,1.44)*.3*smoothstep(.55,1.,abs(NORMAL.x))*smoothstep(1.05,1.2,rest.y);
+		ao*=1.-.36*(1.-smoothstep(.0,.05,abs(rest.y-1.515)))*(1.-limb);
+		ao*=1.-leg*.14*smoothstep(.72,.86,rest.y);
+		ao*=mix(1.06,1.04,smoothstep(.1,1.5,rest.y));
+		COLOR.rgb*=ao;
+	}
 	weave=UV2.y;
 	int a=int(UV.x+.5);
 	int b=int(UV.y+.5);
@@ -62,23 +77,25 @@ void fragment(){
 		float across=abs(rest.x);
 		c=mix(c,hair,chin*beard*.8);
 		if(rest.z<-.045){
-			float brow=step(abs(rest.y-1.715),.0045)*step(.012,across)*step(across,.044);
-			float eye=step(abs(rest.y-1.698),.0065)*step(.017,across)*step(across,.041);
+			// From afar an eye is a dark spot; close by it has its white.
+			float near=1.-smoothstep(.003,.008,fwidth(rest.y));
+			float brow=step(abs(rest.y-mix(1.715,1.7225,near)),mix(.0045,.0032,near))*step(.012,across)*step(across,.044);
+			float eye=step(abs(rest.y-1.698),mix(.011,.0065,near))*step(mix(.012,.017,near),across)*step(across,mix(.047,.041,near));
 			float iris=step(abs(across-.029),.0065);
 			float mouth=step(abs(rest.y-1.634),.0035)*step(across,.024);
 			c=mix(c,vec3(.56,.25,.2),mouth*.8);
-			c=mix(c,mix(vec3(.8,.77,.73),vec3(.1,.075,.06),iris),eye);
+			c=mix(c,mix(vec3(.13,.09,.08),mix(vec3(.8,.77,.73),vec3(.1,.075,.06),iris),near),eye);
 			c=mix(c,hair,brow);
 		}
-		c=mix(c,hair*(.85+.3*fract(sin(dot(floor(rest*140.),vec3(12.99,78.23,37.71)))*43758.55)),grown);
-		if(kind<.3){c=hair*(.8+.4*fract(sin(dot(floor(rest*vec3(150.,40.,150.)),vec3(12.99,78.23,37.71)))*43758.55));grown=1.;}
+		c=mix(c,hair,grown);
+		if(kind<.3){c=hair*mix(.72,1.5,smoothstep(1.66,1.81,rest.y+.25*rest.x))+.02;grown=1.;}
 		c*=mix(1.,.7,soak*grown);
 	}
 	if(cloth>.5){
 		c=woven(c,int(weave+.5),rest);
 		// Folds, a little wear, and darker when wet.
 		float fold=sin(rest.y*27.+3.4*sin(rest.x*9.+rest.y*5.)+rest.z*11.)*sin(rest.x*21.-rest.z*17.+rest.y*7.);
-		c*=1.+.055*fold*step(.9,kind);
+		c*=1.+.05*floor(fold*1.5+.5)*step(.9,kind);
 		c*=mix(1.,.6,soak*step(.9,kind));
 	}
 	for(int i=0;i<6;i++){
@@ -93,6 +110,8 @@ void fragment(){
 		}
 	}
 	float cover=snow_on*smoothstep(.45,.8,facing.y)*step(.35,kind);
+	// A face and bare hands keep a little light of their own.
+	c*=kind<.7&&kind>.3?1.22:1.;
 	c=mix(c,vec3(.88,.92,.98),cover);
 	ALBEDO=c*(1.-warm);
 	EMISSION=vec3(1.,1.,0.)*warm*(kind>.75&&kind<.9?.4:1.);

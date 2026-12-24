@@ -27,6 +27,8 @@ var node:MeshInstance3D
 var tool:MeshInstance3D
 var held:=""
 var material=ShaderMaterial.new()
+# Draws him once more as the dark line round him (life/ink.gdshader).
+var ink=ShaderMaterial.new()
 var turn:Array[Basis]=[]
 var at:Array[Vector3]=[]
 var rows=PackedVector4Array()
@@ -45,6 +47,7 @@ func _init():
 	at.resize(BONES)
 	rows.resize(BONES*3)
 	material.shader=preload("res://life/figure.gdshader")
+	ink.shader=preload("res://life/ink.gdshader")
 	var none=PackedVector4Array()
 	none.resize(6)
 	material.set_shader_parameter("marks",none)
@@ -52,6 +55,7 @@ func _init():
 func build(parent:Node3D,outfit:Dictionary):
 	node=MeshInstance3D.new()
 	tool=MeshInstance3D.new()
+	material.next_pass=ink
 	for part in [node,tool]:
 		part.material_override=material
 		parent.add_child(part)
@@ -73,6 +77,10 @@ static func stand()->PackedFloat32Array:
 func place(bone:int,rest:Vector3)->Vector3:
 	return at[bone]+turn[bone]*(rest-JOINT[bone])
 
+# Where something in the right fist is, so far from the fist.
+func grasp(off:Vector3)->Vector3:
+	return place(FORE_R,FIST_R+Vector3(span,0,0)+off)
+
 func settle(q:PackedFloat32Array,floor_lift:=-1.):
 	bend(q)
 	# Between two running steps neither foot is down.
@@ -81,8 +89,8 @@ func settle(q:PackedFloat32Array,floor_lift:=-1.):
 
 func bend(q:PackedFloat32Array):
 	turn[HIP]=Basis.from_euler(Vector3(q[PITCH],q[YAW],q[ROLL]))
-	turn[CHEST]=turn[HIP]*Basis.from_euler(Vector3(q[BEND],q[TWIST],q[LEAN]))
-	turn[HEAD]=turn[CHEST]*Basis.from_euler(Vector3(q[NOD],q[LOOK],q[TILT]))
+	turn[CHEST]=turn[HIP]*Basis.from_euler(Vector3(q[BEND]-stoop,q[TWIST],q[LEAN]))
+	turn[HEAD]=turn[CHEST]*Basis.from_euler(Vector3(q[NOD]+stoop*.7+.1,q[LOOK],q[TILT]))
 	turn[ARM_L]=turn[CHEST]*Basis(Vector3.BACK,-q[OUT_L])*Basis(Vector3.RIGHT,q[SWING_L])*Basis(Vector3.UP,-q[IN_L])
 	# With both hands on it the tool comes before the middle of the body.
 	turn[ARM_R]=turn[CHEST]*Basis(Vector3.UP,.42*both if GRIP.has(held) else 0.)*Basis(Vector3.BACK,q[OUT_R])*Basis(Vector3.RIGHT,q[SWING_R])*Basis(Vector3.UP,q[IN_R])
@@ -118,6 +126,7 @@ func send():
 		rows[b*3+1]=Vector4(m.x.y,m.y.y,m.z.y,o.y)
 		rows[b*3+2]=Vector4(m.x.z,m.y.z,m.z.z,o.z)
 	material.set_shader_parameter("bones",rows)
+	ink.set_shader_parameter("bones",rows)
 
 # Hip and knee so that the ankle comes to goal, the knee bending the way it does; the sole
 # follows the ground as far as it carries him.
@@ -146,11 +155,11 @@ func leg(s:int,goal:Vector3,ground:Quaternion,held_:float):
 func reach(grip:Vector3,share_:float):
 	var s=at[ARM_L]
 	var upper=JOINT[FORE_L]-JOINT[ARM_L]
-	var lower=FIST_L-JOINT[FORE_L]
+	var lower=FIST_L-Vector3(span,0,0)-JOINT[FORE_L]
 	var a=upper.length()
 	var b=lower.length()
-	var goal=place(FORE_R,FIST_R+grip)
-	var near=place(FORE_R,FIST_R+grip*.3)
+	var goal=grasp(grip)
+	var near=grasp(grip*.3)
 	if goal.distance_to(s)>a+b-.004:
 		var from=near-s
 		var way=goal-near
@@ -193,6 +202,19 @@ var long:=false
 var woman:=false
 var style:=0
 const HAIR:=["short","long","tail","knot","curls","bald"]
+# Wider or narrower in the shoulder (metres), stronger or thinner in the limb (share), bent by
+# age (radians); a beard with a body of its own.
+var broad:=0.
+var brawn:=0.
+var stoop:=0.
+var bearded:=false
+# What somebody is like: wider in the shoulder, stronger in the limb, rounder, bent, taller.
+const BUILDS:={"plain":[0.,0.,0.,0.,1.],"slim":[-.02,-.16,-.012,0.,1.02],"broad":[.03,.18,.004,0.,1.045],"heavy":[.022,.14,.075,-.04,.99],"old":[-.012,-.12,.014,.26,.95]}
+# How much further out his hands hang than the fists below, which tools are drawn for.
+var span:=.011
+# The head is drawn a little over life, for the picture's sake: the shader takes it back.
+const HEADS:=1.12
+const NAPE:=Vector3(0,1.555,.004)
 # What is missing: "arm" the left forearm, "leg" a trouser leg from the knee down.
 var lacks:=[]
 # Woven into what is being built, read by life/cloth.gdshaderinc; BARE is a scalp.
@@ -268,21 +290,39 @@ func begin():
 	share=PackedVector2Array()
 	idx=PackedInt32Array()
 
+# One of BUILDS.
+func form(what:String):
+	var b=BUILDS[what]
+	broad=b[0]*.7-.018 if woman else b[0]
+	brawn=b[1]
+	girth=b[2]
+	stoop=b[3]
+
 # outfit: hat, neck, top, coat, legs, feet, hands, back -> {"cut","col"} or missing.
 func dress(outfit:Dictionary):
+	span=.011+broad+girth*.3
 	begin()
 	head(outfit.get("hat"),outfit.get("coat"))
 	crown(outfit.get("hat"))
+	if bearded:beard()
+	if outfit.get("face")!=null:face_gear(outfit.face)
+	for i in verts.size():
+		var k=1. if joints[i].x==HEAD else 0.
+		verts[i]=verts[i].lerp((verts[i]-NAPE)*HEADS+NAPE,k)
 	torso(outfit)
 	arms(outfit)
 	legs(outfit)
-	if outfit.get("face")!=null:face_gear(outfit.face)
 	if outfit.get("neck")!=null:
 		var c=outfit.neck.col
 		tube([[Vector3(0,1.455,.005),.098,.095,CHEST,CHEST,1.],[Vector3(0,1.5,.0),.104,.1,CHEST,HEAD,.7],[Vector3(0,1.555,-.002),.09,.09,CHEST,HEAD,.4]],c,CLOTH,9)
 		box(Vector3(.05,1.36,-.15),Vector3(.075,.2,.03),c.darkened(.12),CLOTH,CHEST)
 	if outfit.get("back")!=null:pack(outfit.back)
 	node.mesh=finish()
+	# What he holds goes out with the hand.
+	if held!="":
+		var what=held
+		held=""
+		hold(what)
 
 func finish()->ArrayMesh:
 	for i in normals.size():normals[i]=normals[i].normalized()
@@ -547,6 +587,9 @@ func hold(what:String):
 				var x=.2+.03*k
 				tube([[Vector3(x,y,-.95),.105,.105,CHEST,CHEST,1.],[Vector3(x,y,.95),.118,.118,CHEST,CHEST,1.]],Color("4d3322"),GEAR,8,Vector3.UP,Vector3.RIGHT,0)
 				for z in [-.95,.95]:tube([[Vector3(x,y,z-.004),.1,.1,CHEST,CHEST,1.],[Vector3(x,y,z+.004),.1,.1,CHEST,CHEST,1.]],Color("c79a63"),GEAR,8,Vector3.UP,Vector3.RIGHT)
+	for i in verts.size():
+		if joints[i].x==FORE_R:verts[i].x+=span
+		elif joints[i].x==FORE_L:verts[i].x-=span
 	tool.mesh=finish()
 
 # A small lamp clamped under a barrel, from the back to the glass.
@@ -558,6 +601,7 @@ func lamp_on(a:Vector3,b:Vector3):
 func crown(hat):
 	var c=Color(1,1,1)
 	if hat!=null and hat.cut=="kerchief":return
+	if HAIR[style]!="bald":mop(hat)
 	match HAIR[style] if style>0 else ("long" if long else "short"):
 		"long":locks()
 		"tail":
@@ -566,6 +610,33 @@ func crown(hat):
 		"curls":
 			if hat!=null:return
 			tube([[Vector3(0,1.63,.055),.075,.06,HEAD,HEAD,1.],[Vector3(0,1.68,.04),.106,.092,HEAD,HEAD,1.],[Vector3(0,1.75,.022),.115,.118,HEAD,HEAD,1.],[Vector3(0,1.81,.016),.092,.102,HEAD,HEAD,1.],[Vector3(0,1.845,.016),.04,.045,HEAD,HEAD,1.]],c,.2,10)
+
+# The hair itself: a cap that sits high on the brow and low on the neck.
+func mop(hat):
+	var c=Color(1,1,1)
+	var how=HAIR[style] if style>0 else ("long" if long else "short")
+	# Under a hat only what shows below it.
+	var top=.03 if hat!=null else 1.
+	var tip=.8
+	var up=Vector3(0,cos(tip),sin(tip))
+	var fore=Vector3(0,sin(tip),-cos(tip))
+	var full={"short":1.,"long":1.05,"tail":.98,"knot":.98,"curls":1.12}.get(how,1.)
+	var rings=[]
+	for d in [-.018,.012,.045,.074,.094,.104]:
+		if d>top:break
+		var k=sqrt(maxf(.03,1.-pow(maxf(d,0.)/.108,2.)))
+		rings.append([Vector3(0,1.712,.016)+up*d,.0905*full*k,.108*full*k,HEAD,HEAD,1.])
+	if rings.size()<2:rings.append([Vector3(0,1.715,.01)+up*.02,.088,.11,HEAD,HEAD,1.])
+	tube(rings,c,.2,12,Vector3.RIGHT,fore)
+	if hat!=null:return
+	if not woman and how=="short":
+		# Swept to one side over the brow, short at the ears.
+		tube([[Vector3(-.052,1.772,-.078),.018,.02,HEAD,HEAD,1.],[Vector3(-.01,1.797,-.086),.03,.026,HEAD,HEAD,1.],[Vector3(.046,1.785,-.07),.024,.024,HEAD,HEAD,1.]],c,.2,7,Vector3.UP,Vector3.BACK)
+	elif woman and how!="curls":
+		for s in [-1.,1.]:tube([[Vector3(.07*s,1.7,-.07),.012,.018,HEAD,HEAD,1.],[Vector3(.05*s,1.755,-.092),.022,.018,HEAD,HEAD,1.],[Vector3(.008*s,1.792,-.075),.022,.02,HEAD,HEAD,1.]],c,.2,6)
+
+func beard():
+	tube([[Vector3(0,1.55,-.062),.026,.022,HEAD,HEAD,1.],[Vector3(0,1.578,-.056),.05,.05,HEAD,HEAD,1.],[Vector3(0,1.612,-.042),.066,.068,HEAD,HEAD,1.],[Vector3(0,1.642,-.022),.073,.08,HEAD,HEAD,1.]],Color(1,1,1),.2,10)
 
 func locks():
 	var c=Color(1,1,1)
@@ -663,7 +734,7 @@ func plates(c:Color):
 	box(Vector3(.092,1.44,front-.02),Vector3(.008,.12,.008),Color("2c312f"),GEAR,CHEST)
 
 # Half width, half depth and depth offset of the bare trunk at a height.
-const TRUNK:=[[.84,.15,.1,.006],[.9,.168,.114,.012],[.98,.163,.108,.008],[1.08,.142,.096,.004],[1.17,.15,.103,.0],[1.28,.171,.116,-.002],[1.37,.177,.112,.003],[1.43,.15,.092,.008],[1.475,.088,.074,.01]]
+const TRUNK:=[[.84,.15,.1,.006],[.9,.168,.114,.012],[.98,.163,.108,.008],[1.08,.142,.096,.004],[1.17,.15,.103,.0],[1.28,.171,.116,-.002],[1.37,.177,.112,.003],[1.43,.156,.096,.008],[1.475,.098,.08,.01]]
 # More or less around the waist, in metres.
 var girth:=0.
 func trunk(y:float)->Array:
@@ -671,7 +742,10 @@ func trunk(y:float)->Array:
 	if woman:
 		# Narrower in shoulder and waist, broader in the hip.
 		var chest=maxf(0.,1.-pow((y-1.29)/.12,2.))
-		bare=[bare[0]*(1.-.1*smoothstep(1.2,1.36,y)*(1.-smoothstep(1.43,1.475,y))-.1*maxf(0.,1.-pow((y-1.1)/.14,2.))+.045*maxf(0.,1.-pow((y-.92)/.13,2.))),bare[1]*(1.-.05*smoothstep(1.,1.1,y))+.02*chest,bare[2]-.022*chest]
+		bare=[bare[0]*(1.-.12*smoothstep(1.2,1.36,y)*(1.-smoothstep(1.43,1.475,y))-.17*maxf(0.,1.-pow((y-1.12)/.15,2.))+.09*maxf(0.,1.-pow((y-.92)/.13,2.))),bare[1]*(1.-.05*smoothstep(1.,1.1,y))+.02*chest,bare[2]-.022*chest]
+	# Shoulders, and a back that goes with them.
+	var wide=broad*smoothstep(1.02,1.3,y)*(1.-smoothstep(1.33,1.46,y))
+	bare=[bare[0]+wide+brawn*.03*smoothstep(1.1,1.3,y)*(1.-smoothstep(1.42,1.475,y)),bare[1]+maxf(0.,brawn)*.05*maxf(0.,1.-pow((y-1.3)/.2,2.)),bare[2]]
 	if girth==0.:return bare
 	var belly=girth*smoothstep(.82,1.02,y)*(1.-smoothstep(1.16,1.42,y))
 	return [bare[0]+belly,bare[1]+belly*1.15,bare[2]-belly*.35]
@@ -685,6 +759,10 @@ static func bare_trunk(y:float)->Array:
 			return [lerpf(a[1],b[1],t),lerpf(a[2],b[2],t),lerpf(a[3],b[3],t)]
 	return [TRUNK.back()[1],TRUNK.back()[2],TRUNK.back()[3]]
 
+# How far a garment stands off the trunk at a height. Shoulders carry the cloth: less room there.
+func room(y:float,loose:float,from:=0.,flare:=0.)->float:
+	return (loose+(maxf(0.,girth)*.35 if loose>0. else 0.))*(1.-.75*smoothstep(1.24,1.45,y))+flare*(1.-smoothstep(from,1.05,y))
+
 # A garment around the trunk, `loose` metres away from it.
 func shell(from:float,to:float,loose:float,col:Color,kind:float,flare:=0.):
 	var rings=[]
@@ -695,10 +773,27 @@ func shell(from:float,to:float,loose:float,col:Color,kind:float,flare:=0.):
 	for y in ys:
 		var s=trunk(maxf(y,.9) if flare>0. else y)
 		var hip=1.-smoothstep(.98,1.17,y)
-		# Shoulders carry the cloth: less room there.
-		var room=(loose+(maxf(0.,girth)*.35 if loose>0. else 0.))*(1.-.45*smoothstep(1.35,1.47,y))+flare*(1.-smoothstep(from,1.05,y))
-		rings.append([Vector3(0,y,s[2]),s[0]+room,s[1]+room,HIP,CHEST,hip])
+		var off=room(y,loose,from,flare)
+		rings.append([Vector3(0,y,s[2]),s[0]+off,s[1]+off,HIP,CHEST,hip])
 	tube(rings,col,kind,12,Vector3.RIGHT,Vector3.FORWARD,3,.06)
+
+# Something sewn on in front, from x0 to x1 and y0 to y1: it lies on the garment as that lies on him.
+func patch(x0:float,x1:float,y0:float,y1:float,loose:float,col:Color,kind:=CLOTH,out:=.007,flare:=0.):
+	var first=verts.size()
+	var n=maxi(1,ceili((y1-y0)/.055))
+	for j in n+1:
+		var y=lerpf(y0,y1,j/float(n))
+		var s=trunk(y)
+		var off=room(y,loose,.9,flare)
+		var hip=1.-smoothstep(.98,1.17,y)
+		for i in 3:
+			var x=lerpf(x0,x1,i*.5)
+			add(Vector3(x,y,s[2]-(s[1]+off)*sqrt(maxf(.05,1.-pow(x/(s[0]+off)/1.03,2.)))-out),col,kind,HIP,CHEST,hip)
+	for j in n:
+		for i in 2:
+			var a=first+j*3+i
+			face(a+1,a,a+3)
+			face(a+1,a+3,a+4)
 
 func torso(outfit):
 	var top=outfit.get("top")
@@ -706,14 +801,26 @@ func torso(outfit):
 	if top!=null:
 		var loose={"tee":.01,"shirt":.014,"sweater":.022,"hoodie":.026}.get(top.cut,.014)
 		weave=top.get("weave",0)
-		shell(.9,1.475,loose,top.col,CLOTH)
+		# A shirt is tucked in, everything else hangs over the belt.
+		var tucked=top.cut=="shirt" and outfit.get("legs")!=null and not outfit.legs.cut in ["skirt","track"]
+		if tucked:shell(.975,1.475,loose,top.col,CLOTH)
+		else:shell(.9,1.475,loose,top.col,CLOTH,.016)
 		weave=0.
 		if top.cut=="hoodie":
 			# The hood lies on the shoulders, the pocket on the belly.
 			tube([[Vector3(0,1.4,.09),.1,.06,CHEST,CHEST,1.],[Vector3(0,1.465,.085),.115,.075,CHEST,CHEST,1.],[Vector3(0,1.53,.075),.09,.055,CHEST,CHEST,1.]],top.col.darkened(.12),CLOTH,10)
-			box(Vector3(0,1.03,-trunk(1.03)[1]-.03),Vector3(.2,.11,.02),top.col.darkened(.16),CLOTH,HIP)
+			patch(-.1,.1,.975,1.085,loose,top.col.darkened(.16),CLOTH,.012,.016)
 			for s in [-1.,1.]:box(Vector3(.03*s,1.36,-trunk(1.36)[1]-.026),Vector3(.01,.13,.008),top.col.lightened(.5),GEAR,CHEST)
-		elif top.cut=="shirt":box(Vector3(0,1.2,-trunk(1.2)[1]-.0155),Vector3(.016,.48,.006),top.col.darkened(.22),CLOTH,CHEST)
+		elif top.cut=="shirt" and (coat==null or coat.cut in SLEEVELESS):
+			# The strip with the buttons, collar points and a breast pocket.
+			patch(-.013,.013,1. if tucked else .92,1.44,loose,top.col.darkened(.3),CLOTH,.006,0. if tucked else .016)
+			for s in [-1.,1.]:box(Vector3(.038*s,1.445,-.082),Vector3(.05,.05,.02),top.col.lightened(.2),CLOTH,CHEST,Basis(Vector3.BACK,.5*s))
+			tube([[Vector3(0,1.45,.014),.082,.078,CHEST,CHEST,1.],[Vector3(0,1.492,.018),.074,.072,CHEST,CHEST,1.]],top.col.lightened(.14),CLOTH,10)
+			patch(.042,.108,1.265,1.33,loose,top.col.darkened(.2))
+		elif top.cut=="tee":tube([[Vector3(0,1.462,.01),.09,.08,CHEST,CHEST,1.],[Vector3(0,1.482,.01),.08,.074,CHEST,CHEST,1.]],top.col.darkened(.25),CLOTH,10)
+		if top.cut in ["sweater","hoodie"]:
+			var h=trunk(.9)
+			tube([[Vector3(0,.878,h[2]),h[0]+loose+.004,h[1]+loose+.004,HIP,HIP,1.],[Vector3(0,.925,h[2]),h[0]+loose+.006,h[1]+loose+.006,HIP,HIP,1.]],top.col.darkened(.3),CLOTH,12,Vector3.RIGHT,Vector3.FORWARD,3,.06)
 		if top.cut=="sweater":tube([[Vector3(0,1.455,.01),.08,.075,CHEST,CHEST,1.],[Vector3(0,1.5,.008),.074,.072,CHEST,CHEST,1.]],top.col.darkened(.12),CLOTH,9)
 	else:shell(.9,1.475,0.,tone,SKIN)
 	if coat==null:return
@@ -724,7 +831,7 @@ func torso(outfit):
 	if coat.cut=="apron":
 		apron(c)
 		return
-	var thick={"jacket":.034,"parka":.052,"rain":.036,"vest":.034,"hivis":.028,"blazer":.026,"coat":.042,"lab":.024}.get(coat.cut,.034)
+	var thick={"jacket":.028,"parka":.042,"rain":.022,"vest":.03,"hivis":.026,"blazer":.022,"coat":.034,"lab":.022}.get(coat.cut,.028)
 	weave=WEAVE.bands if coat.cut=="hivis" else coat.get("weave",0)
 	shell(.86,1.478,thick,c,CLOTH)
 	weave=0.
@@ -745,21 +852,32 @@ func torso(outfit):
 	if coat.cut=="hivis":return
 	# Collar or hood, zip, pockets, hem.
 	if coat.cut=="jacket" or coat.cut=="vest":
-		tube([[Vector3(0,1.45,.012),.093,.088,CHEST,CHEST,1.],[Vector3(0,1.52,.014),.086,.086,CHEST,CHEST,1.]],c.darkened(.18),CLOTH,10)
-		tube([[Vector3(0,.85,.012),.168+thick+.006,.114+thick+.006,HIP,HIP,1.],[Vector3(0,.885,.012),.168+thick+.004,.114+thick+.004,HIP,HIP,1.]],c.darkened(.25),CLOTH,12,Vector3.RIGHT,Vector3.FORWARD,3,.06)
+		tube([[Vector3(0,1.45,.012),.093,.088,CHEST,CHEST,1.],[Vector3(0,1.52,.014),.086,.086,CHEST,CHEST,1.]],c.darkened(.32),CLOTH,10)
+		var h=trunk(.88)
+		tube([[Vector3(0,.845,h[2]),h[0]+thick+.006,h[1]+thick+.006,HIP,HIP,1.],[Vector3(0,.895,h[2]),h[0]+thick+.006,h[1]+thick+.006,HIP,HIP,1.]],c.darkened(.36),CLOTH,12,Vector3.RIGHT,Vector3.FORWARD,3,.06)
 	else:
 		var fur=c.lightened(.35) if coat.cut=="parka" else c.darkened(.12)
 		tube([[Vector3(0,1.44,.05),.105,.1,CHEST,CHEST,1.],[Vector3(0,1.49,.075),.118,.09,CHEST,CHEST,1.],[Vector3(0,1.55,.085),.1,.066,CHEST,CHEST,1.]],fur,CLOTH,10)
-	var front=-trunk(1.2)[1]-thick
-	box(Vector3(0,1.16,front-.002),Vector3(.014,.5,.012),c.darkened(.42),GEAR,CHEST)
+	patch(-.013,.013,.9,1.43,thick,c.lightened(.35) if coat.cut!="parka" else c.darkened(.45),GEAR,.013)
+	# A yoke over the shoulders in another shade.
+	if coat.cut!="rain":
+		var rings=[]
+		for y in [1.355,1.4,1.45,1.476]:
+			var t=trunk(y)
+			var off=room(y,thick)+.006
+			rings.append([Vector3(0,y,t[2]),t[0]+off,t[1]+off,CHEST,CHEST,1.])
+		tube(rings,c.lightened(.13) if coat.cut!="parka" else c.darkened(.2),CLOTH,12,Vector3.RIGHT,Vector3.FORWARD,3,.06)
+	if coat.cut in ["parka"]:
+		var w=trunk(1.08)
+		tube([[Vector3(0,1.055,w[2]),w[0]+thick+.004,w[1]+thick+.004,HIP,CHEST,.5],[Vector3(0,1.09,w[2]),w[0]+thick+.004,w[1]+thick+.004,HIP,CHEST,.4]],c.darkened(.42),CLOTH,12,Vector3.RIGHT,Vector3.FORWARD,3,.06)
 	for s in [-1.,1.]:
-		box(Vector3(.092*s,1.02,-trunk(1.02)[1]-thick+.002),Vector3(.085,.095,.022),c.darkened(.14),CLOTH,HIP)
-		if coat.cut!="rain":box(Vector3(.088*s,1.3,front+.004),Vector3(.075,.07,.018),c.darkened(.12),CLOTH,CHEST)
+		patch(minf(.042*s,.142*s),maxf(.042*s,.142*s),.965,1.075,thick,c.darkened(.26),CLOTH,.012)
+		if coat.cut!="rain":patch(minf(.048*s,.126*s),maxf(.048*s,.126*s),1.262,1.335,thick,c.darkened(.22),CLOTH,.012)
 
 # Worn open at the neck, so that what is under it shows, with a tie or without.
 func lapels(cut:String,c:Color,thick:float,top):
 	var under=top.col if top!=null else tone
-	var front=func(y:float,out:float)->float:return trunk(y)[2]-trunk(y)[1]-thick-out
+	var front=func(y:float,out:float)->float:return trunk(y)[2]-trunk(y)[1]-room(y,thick)-out
 	var low=1.14 if cut=="blazer" else (1.2 if cut=="coat" else .8)
 	for k in 4:
 		# A wedge that narrows downwards.
@@ -797,7 +915,7 @@ func arms(outfit):
 		short=top.cut=="tee"
 	var print_=top.get("weave",0) if top!=null else 0
 	if coat!=null and not coat.cut in SLEEVELESS:
-		loose={"jacket":.026,"parka":.042,"rain":.028,"blazer":.02,"coat":.032,"lab":.02}.get(coat.cut,.026)
+		loose={"jacket":.026,"parka":.042,"rain":.022,"blazer":.02,"coat":.032,"lab":.02}.get(coat.cut,.026)
 		print_=coat.get("weave",0)
 		col=coat.col
 		short=false
@@ -808,14 +926,15 @@ func arms(outfit):
 		var fore=FORE_L+side
 		var ring=func(y:float,r:float,extra:float)->Array:
 			# Hanging arms lean out a little toward the wrist.
-			var x=lerpf(.225,.186,clampf((y-.86)/.6,0.,1.))*s
+			var x=(lerpf(.236,.192,clampf((y-.86)/.6,0.,1.))+broad+girth*.3)*s
 			var w=smoothstep(1.105,1.195,y)
 			var z=lerpf(-.012,.014,clampf((y-.86)/.35,0.,1.))
-			r*=(.88 if woman else 1.)+girth*2.5
-			return [Vector3(x,y,z),(r+extra),(r+extra)*1.06,upper,fore,w]
+			r*=(.94 if woman else 1.18)*(1.+brawn)+girth*2.5
+			return [Vector3(x,y,z),(r+extra),(r+extra)*1.08,upper,fore,w]
 		var gone=side==0 and lacks.has("arm")
 		var cap=func(extra:float)->Array:
-			return [ring.call(1.27,.045,extra),ring.call(1.36,.05,extra),ring.call(1.42,.052,extra),[Vector3(.168*s,1.462,.012),.042+extra*.6,.046+extra*.6,upper,CHEST,.75],[Vector3(.145*s,1.485,.012),.016,.02,CHEST,CHEST,1.]]
+			return [ring.call(1.27,.045,extra),ring.call(1.35,.05,extra*.7),ring.call(1.4,.0455,extra*.5),[Vector3((.168+broad*.8)*s,1.432,.012),.04+extra*.3,.046+extra*.3,upper,CHEST,.7],[Vector3((.125+broad*.45)*s,1.452,.012),.026,.042,CHEST,CHEST,1.]]
+		var rolled=top!=null and top.cut=="shirt" and (coat==null or coat.cut in SLEEVELESS) and gloves==null
 		var low=[ring.call(.87,.027,loose*.7),ring.call(.95,.033,loose),ring.call(1.05,.039,loose),ring.call(1.11,.04,loose),ring.call(1.15,.0405,loose*1.05),ring.call(1.19,.0415,loose)]
 		if short or col==tone:
 			tube([ring.call(.87,.027,0.),ring.call(.95,.033,0.),ring.call(1.05,.039,0.),ring.call(1.11,.04,0.),ring.call(1.15,.0405,0.),ring.call(1.19,.0415,0.),ring.call(1.3,.045,0.)]+([] if short else cap.call(0.).slice(1)),tone,SKIN,8)
@@ -825,17 +944,20 @@ func arms(outfit):
 				weave=0.
 		else:
 			weave=print_
-			tube((low.slice(3) if gone else low)+cap.call(loose),col,CLOTH,8)
+			if rolled and not gone:
+				tube([ring.call(.87,.027,0.),ring.call(.95,.033,0.),ring.call(1.05,.039,0.),ring.call(1.11,.04,0.)],tone,SKIN,8)
+				tube([ring.call(1.055,.044,loose+.004),ring.call(1.095,.044,loose+.006)],col.lightened(.16),CLOTH,8)
+			tube((low.slice(3) if gone or rolled else low)+cap.call(loose),col,CLOTH,8)
 			weave=0.
 			if gone:
 				# Torn off below the elbow.
 				tube([ring.call(1.05,.02,0.),ring.call(1.1,.04,.004),ring.call(1.13,.041,.004)],Color("5e1512"),GEAR,8)
 				continue
-			tube([ring.call(.862,.029,loose*.7+.003),ring.call(.892,.03,loose*.7+.003)],col.darkened(.2),CLOTH,8)
+			if not rolled:tube([ring.call(.858,.029,loose*.7+.005),ring.call(.9,.03,loose*.7+.005)],col.darkened(.3),CLOTH,8)
 		var hand=tone if gloves==null else gloves.col
 		var kind=SKIN if gloves==null else CLOTH
-		var plump=0. if gloves==null else .006
-		var x=.226*s
+		var plump=(0. if gloves==null else .006)+(.004 if woman else .008)
+		var x=(.226+span)*s
 		tube([[Vector3(x-.004*s,.69,-.02),.008+plump,.02+plump,fore,fore,1.],[Vector3(x,.735,-.018),.0135+plump,.036+plump,fore,fore,1.],[Vector3(x+.002*s,.79,-.012),.0165+plump,.043+plump,fore,fore,1.],[Vector3(x,.835,-.01),.0175+plump,.034+plump,fore,fore,1.],[Vector3(x,.88,-.01),.02+plump,.025+plump,fore,fore,1.]],hand,kind,8)
 		box(Vector3(x-.012*s,.795,-.055),Vector3(.018,.06,.02),hand,kind,fore,Basis(Vector3.RIGHT,.45))
 
@@ -864,7 +986,7 @@ func legs(outfit):
 				a=shin
 				b=foot
 				w=smoothstep(.06,.12,y)
-			r*=1.+girth*1.2
+			r*=1.05+girth*1.2+brawn*.6*(1.-smoothstep(.72,.92,y))
 			return [Vector3(x,y,z),r+extra,(r+extra)*1.07,a,b,w]
 		var bare=[ring.call(.075,.033,0.,.018),ring.call(.15,.034,0.,.014),ring.call(.25,.045,0.,.016),ring.call(.35,.055,0.,.014),ring.call(.42,.053,0.,.008),ring.call(.5,.052,0.,-.004),ring.call(.56,.056,0.),ring.call(.66,.067,0.),ring.call(.76,.077,0.),ring.call(.84,.084,0.),ring.call(.92,.084,0.)]
 		if wear==null:
@@ -888,7 +1010,10 @@ func legs(outfit):
 			var all=ends+[ring.call(.35,.055,loose*(.9 if feet==null or feet.cut!="rubber" else .2),.008),ring.call(.42,.054,loose),ring.call(.5,.055,loose*.9,-.004),ring.call(.56,.058,loose*.9),ring.call(.66,.068,loose*.8),ring.call(.76,.078,loose*.6),ring.call(.84,.084,loose*.5),ring.call(.93,.084,loose*.4)]
 			tube(all.slice(ends.size()+1) if torn else all,col,CLOTH,9)
 			weave=0.
-			if wear.cut=="cargo":box(Vector3(.187*s,.64,0),Vector3(.022,.13,.1),col.darkened(.14),CLOTH,thigh)
+			if wear.cut=="jeans" and not torn and ends.size()==3:tube([ring.call(.092,.046,loose+.011,.012),ring.call(.135,.045,loose+.009,.012)],col.lightened(.3),CLOTH,9)
+			# Seams down the outside and a pocket behind.
+			box(Vector3(.09*s,.84,.105),Vector3(.075,.085,.02),col.darkened(.24),CLOTH,HIP)
+			if wear.cut=="cargo":box(Vector3(.187*s,.64,0),Vector3(.03,.14,.12),col.darkened(.28),CLOTH,thigh)
 		shoe(feet,s,shin,foot)
 	if wear!=null and wear.cut=="skirt":
 		var rings=[]
@@ -909,9 +1034,10 @@ func legs(outfit):
 		var t=trunk(y)
 		hips.append([Vector3(0,y,t[2]),t[0]+loose*.35-(.03 if y<.86 else 0.),t[1]+loose*.35-(.02 if y<.86 else 0.),HIP,HIP,1.])
 	tube(hips,col if wear!=null else Color("4a5568"),CLOTH,12,Vector3.RIGHT,Vector3.FORWARD,3,.06)
-	if wear!=null and not wear.cut in ["shorts","skirt","track"]:
+	if wear!=null and not wear.cut in ["shorts","skirt","track"] and (outfit.get("top")==null or outfit.top.cut=="shirt"):
 		var t=trunk(.98)
-		tube([[Vector3(0,.965,t[2]),t[0]+.009,t[1]+.009,HIP,HIP,1.],[Vector3(0,.995,t[2]),t[0]+.007,t[1]+.007,HIP,HIP,1.]],Color("2a2220"),GEAR,12,Vector3.RIGHT,Vector3.FORWARD,3,.06)
+		tube([[Vector3(0,.96,t[2]),t[0]+.017,t[1]+.017,HIP,HIP,1.],[Vector3(0,.995,t[2]),t[0]+.017,t[1]+.017,HIP,HIP,1.]],Color("2a2220"),GEAR,12,Vector3.RIGHT,Vector3.FORWARD,3,.06)
+		box(Vector3(0,.98,t[2]-t[1]-.018),Vector3(.04,.034,.012),Color("b8a070"),GEAR,HIP)
 
 func shoe(feet,s:float,shin:int,foot:int):
 	var x=.1*s

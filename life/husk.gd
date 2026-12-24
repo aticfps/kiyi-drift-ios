@@ -3,6 +3,7 @@ extends RefCounted
 # at once. Every movement is worked out beforehand, a row of joints for each moment, and
 # kept in one picture that life/husk.gdshader bends the bodies by.
 const F=preload("res://life/figure.gd")
+const Corpse=preload("res://life/corpse.gd")
 const M=preload("res://life/motion.gd")
 const Shamble=preload("res://life/shamble.gd")
 # Moments of each movement, and whether it goes round.
@@ -72,7 +73,7 @@ static func frame(name:String,t:float)->Vector3:
 
 static func make():
 	if film!=null:return
-	var f=F.new()
+	var f=Corpse.new()
 	f.tone=Color.WHITE
 	f.node=MeshInstance3D.new()
 	for look in LOOKS:meshes.append(body(f,look))

@@ -62,7 +62,7 @@ func trait_box(i:int)->Rect2:
 	return Rect2(LEFT+(i%4)*131,TOP+(i/4)*41,126,36)
 
 func swatch(row:int,i:int)->Rect2:
-	return Rect2(LEFT+124+i*58,TOP+row*41,52,34)
+	return Rect2(LEFT+124+i*58,TOP-6+row*37,52,33)
 
 func rule_box(row:int,i:int,n:int)->Rect2:
 	return Rect2(LEFT+164+i*(356./n),TOP+52+row*35,356./n-6,32)
@@ -94,7 +94,7 @@ static func traits()->Array:
 	return out
 
 func rows()->Array:
-	return [["TEN",Person.SKINS,"skin"],["SAÇ RENGİ",Person.HAIRS,"hair"],["SAÇ",["KISA","UZUN","KUYRUK","TOPUZ","KIVIR","KEL"],"style"],["SAKAL",["YOK","KİRLİ","GÜR"],"beard"],["ÜST",Person.TOPS,"top"],["BEDEN",["ERKEK","KADIN"],"woman"]]
+	return [["TEN",Person.SKINS,"skin"],["SAÇ RENGİ",Person.HAIRS,"hair"],["SAÇ",["KISA","UZUN","KUYRUK","TOPUZ","KIVIR","KEL"],"style"],["SAKAL",["YOK","KİRLİ","GÜR"],"beard"],["ÜST",Person.TOPS,"top"],["BEDEN",["ERKEK","KADIN"],"woman"],["YAPI",["NORMAL","İNCE","GENİŞ"],"build"]]
 
 # --- Touch ------------------------------------------------------------------------------
 
@@ -183,6 +183,7 @@ func chance():
 	who.choose(who.job)
 	who.look={"skin":r.randi_range(0,3),"hair":r.randi_range(0,Person.HAIRS.size()-1),"long":false,"beard":r.randi_range(0,2),"top":r.randi_range(0,Person.TOPS.size()-1),"woman":r.randf()<.5,"style":0}
 	who.look.style=[0,1,1,2,3,4][r.randi_range(0,5)] if who.look.woman else [0,0,0,4,5,1][r.randi_range(0,5)]
+	who.look.build=r.randi_range(0,2)
 	who.look.long=who.look.style==1
 	if who.look.woman:who.look.beard=0
 	hud.game.show_person()

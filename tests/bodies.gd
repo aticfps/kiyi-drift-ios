@@ -20,6 +20,9 @@ func _init(to):
 func run(tree:SceneTree):
 	steps(tree)
 	manners(tree)
+	builds(tree)
+	sewn(tree)
+	ways(tree)
 	cloth(tree)
 	crowd()
 	pelts()
@@ -123,6 +126,98 @@ func steps(tree):
 		was=at
 	t.test(jump<.13,"setting off and stopping go over smoothly (%.3f m a frame at most)"%jump)
 	b[2].free()
+
+# Every build in every kind of clothes: whole, and what it holds lies in its hand.
+func builds(tree):
+	var off=0.
+	var whole=true
+	var least=9.
+	var most=0.
+	for what in F.BUILDS:
+		for her in [false,true]:
+			var worn={}
+			for id in ["shirt","parka","cargo","boots","cap"]:worn[Items.DEF[id].slot]=Items.make(id)
+			var b=body(tree,{},func(f):
+				f.woman=her
+				f.form(what))
+			var f=b[0]
+			for outfit in [{},Items.outfit(worn)]:
+				f.dress(outfit)
+				f.hold("")
+				f.hold("axe")
+				for part in [f.node.mesh,f.tool.mesh]:
+					var a=part.surface_get_arrays(0)
+					var box=AABB(a[Mesh.ARRAY_VERTEX][0],Vector3.ZERO)
+					for v in a[Mesh.ARRAY_VERTEX]:
+						whole=whole and v.is_finite()
+						box=box.expand(v)
+					for v in a[Mesh.ARRAY_NORMAL]:whole=whole and v.is_finite()
+					if part==f.node.mesh:
+						least=minf(least,box.size.x)
+						most=maxf(most,box.size.x)
+				var hand=0.
+				var n=0
+				var a=f.node.mesh.surface_get_arrays(0)
+				for i in a[Mesh.ARRAY_VERTEX].size():
+					if a[Mesh.ARRAY_TEX_UV][i].x!=F.FORE_R or absf(a[Mesh.ARRAY_VERTEX][i].y-.79)>.01:continue
+					hand+=a[Mesh.ARRAY_VERTEX][i].x
+					n+=1
+				off=maxf(off,absf(hand/n-F.FIST_R.x-f.span))
+			b[2].free()
+	t.test(whole and least>.42 and most<.8,"five builds of men and women, dressed and bare (%.2f to %.2f m wide)"%[least,most])
+	t.test(off<.012,"the handle lies in the hand of each (%.3f m off)"%off)
+
+# What is sewn on lies on the garment, not in it, whoever wears it.
+func sewn(tree):
+	var under=0
+	var n=0
+	for what in F.BUILDS:
+		for her in [false,true]:
+			var b=body(tree,{},func(f):
+				f.woman=her
+				f.form(what))
+			var f=b[0]
+			for loose in [.01,.028]:
+				f.begin()
+				f.patch(.04,.13,.96,1.33,loose,Color.RED)
+				for v in f.verts:
+					var s=f.trunk(v.y)
+					var off=f.room(v.y,loose)
+					n+=1
+					if pow(v.x/(s[0]+off),2.)+pow((v.z-s[2])/(s[1]+off),2.)<1.04:under+=1
+			b[2].free()
+	t.test(n>300 and under==0,"pockets lie on the cloth of every build (%d of %d points under it)"%[under,n])
+
+# Left alone he stands in ways of his own, and gives them up as soon as there is something to do.
+func ways(tree):
+	var seen={}
+	var jump=0.
+	var armed=true
+	var gone=true
+	var at_once=true
+	for who in 6:
+		var b=body(tree)
+		var f=b[0]
+		var m=b[1]
+		m.manner(who*77,who==2,who%2==1)
+		if who==5:f.hold("axe")
+		var had=[]
+		for i in 60*40:
+			m.tick(1./60.)
+			if i<60*2:at_once=at_once and m.weight.ease==0.
+			if m.weight.ease>.9:seen[m.pose_]=true
+			if who==5:armed=armed and (m.weight.ease<.01 or not m.pose_ in m.HANDS)
+			var now=[]
+			for q in [[F.FORE_L,F.FIST_L],[F.FORE_R,F.FIST_R],[F.FOOT_L,Vector3(-.1,0,0)],[F.FOOT_R,Vector3(.1,0,0)],[F.HEAD,Vector3(0,1.7,0)]]:now.append(f.place(q[0],q[1]))
+			if not had.is_empty():for k in 5:jump=maxf(jump,now[k].distance_to(had[k]))
+			had=now
+		for i in 60:
+			m.travel(1.4,1./60.)
+			m.tick(1./60.)
+		gone=gone and m.weight.ease<.01
+		b[2].free()
+	t.test(seen.size()>=4 and at_once and jump<.05,"standing about, each in his own way (%s, %.3f m a frame at most)"%[", ".join(seen.keys()),jump])
+	t.test(armed and gone,"not with an axe in the hand, and no longer when he walks")
 
 # On a slope the soles lie on the ground that is there, and stay where they were put.
 func slopes(b):
@@ -290,6 +385,10 @@ func people():
 	var old=0
 	var wear={}
 	var weaves={}
+	var shapes=[0,0,0,0,0]
+	var bent=true
+	var least=9.
+	var most=0.
 	for i in 160:
 		var w=s.folk.who("bodies",i,"loner")
 		styles[w.look.style]=true
@@ -297,11 +396,17 @@ func people():
 			women+=1
 			if w.look.style==5:styles.bad=true
 		if w.old:old+=1
+		shapes[w.look.build]+=1
+		bent=bent and (w.look.build==4)==w.old
+		var tall=1.78*w.size*F.BUILDS[Person.SHAPES[w.look.build]][4]
+		least=minf(least,tall)
+		most=maxf(most,tall)
 		var worn=s.folk.dressed(w)
 		for slot in worn:
 			wear[worn[slot].id]=true
 			if worn[slot].has("weave"):weaves[worn[slot].weave]=true
 	t.test(styles.size()>=6 and not styles.has("bad") and women>45 and women<115 and old>8,"men and women, young and old, six kinds of hair (%d women, %d old)"%[women,old])
+	t.test(shapes.min()>=8 and bent and least>1.5 and most<1.96,"slim, broad and heavy ones, the old bent (%s, %.2f to %.2f m)"%[shapes,least,most])
 	t.test(wear.size()>=14 and weaves.size()>=2,"no two dressed the same (%d garments)"%wear.size())
 	var w=s.folk.who("bodies",7,"loner")
 	var a=s.folk.dressed(w)
@@ -318,6 +423,21 @@ func maker():
 	var f=F.new()
 	Person.colour(f,p.look)
 	t.test(f.woman and f.style==3,"the figure is as it was made")
+	t.test(p.look.build==0 and Person.SHAPES.all(func(k):return F.BUILDS.has(k)) and F.BUILDS.size()==Person.SHAPES.size(),"and an ordinary build, as every kind has its name")
+	p.look.build=2
+	p.look.beard=2
+	Person.colour(f,p.look)
+	var her=f.broad
+	p.look.woman=false
+	Person.colour(f,p.look)
+	t.test(f.broad>her and f.bearded,"a broad man, with a full beard")
+	Person.plain(f)
+	t.test(f.broad==0. and not f.bearded and f.stoop==0.,"and the driver is his plain self again")
+	# The line round somebody is as dark as the hour.
+	g.knows.clear()
+	g.paint()
+	var m=g.walker.figure.material
+	t.test(m.next_pass==g.walker.figure.ink and m.next_pass.get_shader_parameter("daylight")==m.get_shader_parameter("daylight") and m.next_pass.get_shader_parameter("bones")==m.get_shader_parameter("bones"),"the line round him moves and darkens with him")
 	p.look=Person.plain_look()
 	# On that page nothing may stand between him and the camera.
 	var hidden=0

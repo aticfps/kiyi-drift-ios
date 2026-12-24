@@ -1073,7 +1073,7 @@ func draw_torch():
 	flame.scale=Vector3.ONE*(.36 if not small else .15)
 	if held:
 		var f=walker.figure
-		brand.position=walker.hero.body.transform*f.place(f.FORE_R,Vector3(.222,.775,-.56 if not small else -.2))
+		brand.position=walker.hero.body.transform*f.grasp(Vector3(0,0,-.53 if not small else -.17))
 		stuck=Vector2.INF
 	else:
 		# Both hands busy: it stands in the ground beside.

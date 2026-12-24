@@ -17,6 +17,10 @@ void light(){
 	vec3 lighting=daylight;
 	if(flash.w>0.)lighting+=vec3(1.45,.69,.22)*flash.w*(1.-smoothstep(.28,3.1,distance(pos,flash.xyz)));
 	float ndl=dot(NORMAL,LIGHT);
+#ifdef PLANES
+	// Light in three steps: planes instead of a slope that the palette breaks into grain.
+	ndl=mix(ndl,floor(clamp(ndl,0.,1.)*3.+.5)/3.,.75);
+#endif
 	// Warm sun against a cooler sky fill: same total light, more separation in shade.
 	vec3 sh=vec3(.33,.33,.39);
 	vec3 sun=vec3(.875,.79,.665)*max(ndl,0.)*gain*mix(ATTENUATION,.62,soft);

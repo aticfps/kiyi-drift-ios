@@ -1319,6 +1319,7 @@ func paint():
 		if knows.has(m.get_instance_id()):continue
 		knows[m.get_instance_id()]=true
 		for i in AIR.size():m.set_shader_parameter(AIR[i],air[i])
+		if m.next_pass!=null:m.next_pass.set_shader_parameter(AIR[0],air[0])
 		if frosted and m in [scene.sward,scene.mat]:m.set_shader_parameter(&"snow_depth",climate.white(snappedf(weather.pellets,.01),3.))
 	# Crowns, walls and roofs between the walker and the camera open up around him.
 	var seek=Vector4.ZERO

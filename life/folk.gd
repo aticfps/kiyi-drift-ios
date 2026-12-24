@@ -209,6 +209,8 @@ static func who(key:String,i:int,kind:String)->Dictionary:
 	out.look.merge({"woman":woman,"style":hair,"fat":[0.,0.,0.,-.012,.02,.04][r.randi_range(0,5)]})
 	out.look.long=hair==1
 	if out.old:out.look.hair=4
+	# Drawn from who he is, so that nothing drawn before changes.
+	out.look.build=4 if out.old else (3 if out.look.fat>.03 else (1 if out.look.fat<0. else [0,0,2,2,1][posmod(hash([L.SEED,key,i,"build"]),5)]))
 	# The ones the great story knows by name.
 	var known_=Depths.VOSS if kind=="voss" else (Depths.CAST.values()[i] if kind=="eden" else {})
 	if not known_.is_empty():
@@ -218,6 +220,7 @@ static func who(key:String,i:int,kind:String)->Dictionary:
 		out.look.beard=0
 		if not out.woman:out.look.style=0
 		out.look.merge(known_.look,true)
+		out.look.build=0 if known_.has("small") else (4 if out.old else [0,1,2,0][posmod(hash(out.name),4)])
 		out.size=known_.get("small",1.)*(.95 if out.woman else 1.01)
 		out.hat=""
 		out.wary=false
@@ -312,9 +315,10 @@ func appear(key:String,i:int,kind:String,p:Vector2,home,at=null,job:="")->Dictio
 	var fig=Figure.new()
 	Person.colour(fig,w.look)
 	fig.build(node,Items.outfit(dressed(w)))
-	node.scale=Vector3.ONE*w.size
+	var tall=w.size*Figure.BUILDS[Person.SHAPES[w.look.build]][4]
+	node.scale=Vector3.ONE*tall
 	var z={"folk":true,"key":id,"kind":kind,"who":w,"home":home,"seat":at if at!=null else p,"p":p,"was":p,"y":L.y(p),"y_at":p,"yaw":dice.randf()*TAU,"aim":0.,"pace":0.,"mood":"idle","goal":Vector2.INF,"run":false,"wait":dice.randf_range(0.,4.),"stay":0.,"t":0.,
-		"hp":1.7 if kind=="robbers" else 1.4,"think":dice.randf()*.3,"sees":false,"wary":0.,"heat":0.,"floor":-1,"low":false,"size":w.size,"stuck":0.,"side":1.,"words":"","speak":0.,"foe":null,"swing":-1.,"rest":0.,"tired":0.,"asked":false,"job":"","node":node,"fig":fig,"motion":Motion.new(fig),"gone":false,"hit":false,"arm":"pistol" if w.gun else w.arm}
+		"hp":1.7 if kind=="robbers" else 1.4,"think":dice.randf()*.3,"sees":false,"wary":0.,"heat":0.,"floor":-1,"low":false,"size":tall,"stuck":0.,"side":1.,"words":"","speak":0.,"foe":null,"swing":-1.,"rest":0.,"tired":0.,"asked":false,"job":"","node":node,"fig":fig,"motion":Motion.new(fig),"gone":false,"hit":false,"arm":"pistol" if w.gun else w.arm}
 	z.aim=z.yaw
 	z.motion.clock=dice.randf()*9.
 	z.motion.manner(hash(w.name),w.get("old",false),w.look.get("woman",false))

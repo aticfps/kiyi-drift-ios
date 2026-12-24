@@ -45,6 +45,8 @@ const TRAITS:={
 const SKINS:=["e0b08a","c98f68","b07a52","8a5a3a","6a4530"]
 const HAIRS:=["1f1612","4a3020","8a5a30","c9a05a","8f8a84"]
 const TOPS:=["b8483c","3f6f8f","5c7a48","c49a3c","5a5560","d8d0c0"]
+# How he is built, by the number a look keeps: names of life/figure.gd BUILDS.
+const SHAPES:=["plain","slim","broad","heavy","old"]
 # How the world is: each row's choices are [name, what it changes].
 const RULES:={
 	"dead":["ZOMBİ",[["Yok",{"dead":0.}],["Az",{"dead":.5}],["Normal",{}],["Çok",{"dead":1.7}]]],
@@ -65,7 +67,7 @@ var sums={}
 func setup(to):life=to
 
 static func plain_look()->Dictionary:
-	return {"skin":1,"hair":0,"long":false,"style":0,"woman":false,"beard":1,"top":0}
+	return {"skin":1,"hair":0,"long":false,"style":0,"woman":false,"beard":1,"top":0,"build":0}
 
 func clear():
 	job="none"
@@ -187,7 +189,9 @@ static func colour(figure,look:Dictionary):
 	figure.long=look.long
 	figure.style=look.get("style",1 if look.long else 0)
 	figure.woman=look.get("woman",false)
-	if look.has("fat"):figure.girth=look.fat
+	figure.form(SHAPES[look.get("build",0)])
+	if look.get("build",0)==0:figure.girth=look.get("fat",0.)
+	figure.bearded=look.beard==2 and not figure.woman
 	var h=Color(HAIRS[look.hair])
 	figure.material.set_shader_parameter("hair",Vector3(h.r,h.g,h.b))
 	figure.material.set_shader_parameter("beard",0. if figure.woman else [0.,.5,1.][look.beard])
@@ -197,6 +201,7 @@ static func plain(figure):
 	figure.long=false
 	figure.style=0
 	figure.woman=false
-	figure.girth=0.
+	figure.bearded=false
+	figure.form("plain")
 	figure.material.set_shader_parameter("hair",Vector3(.12,.085,.07))
 	figure.material.set_shader_parameter("beard",.5)

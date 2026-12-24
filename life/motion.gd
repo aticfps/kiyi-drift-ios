@@ -62,6 +62,12 @@ var rung:=-1.
 var arms:=1.
 var roll:=1.
 var stoop_of:=0.
+# How he stands when nothing is asked of him: his own ways (names of EASE) and which is on now.
+var ways:=["ease","pockets","folded","hip","wide"]
+var pose_:="ease"
+var other:=false
+var stood:=0.
+var who_:=0
 # Gathering speed and braking, turning, a blow just taken: worked out in tick().
 var push:=0.
 var bank:=0.
@@ -77,7 +83,7 @@ const HIT:=.62
 
 var figure
 # How far each stance and gesture has taken over.
-var weight={"ladder":0.,"go":0.,"turn":0.,"kneel":0.,"sit":0.,"lie":0.,"fall":0.,"winded":0.,"hold":0.,"hug":0.,"act":0.,"warm":0.,"load":0.,"swim":0.,"aim":0.,"fish":0.,"low":0.}
+var weight={"ladder":0.,"go":0.,"turn":0.,"kneel":0.,"sit":0.,"lie":0.,"fall":0.,"winded":0.,"hold":0.,"hug":0.,"act":0.,"warm":0.,"load":0.,"swim":0.,"aim":0.,"fish":0.,"low":0.,"ease":0.}
 var last_gesture:=""
 const BOTH:=["chop","hew","dig","mow","rake","buzz"]
 
@@ -105,6 +111,9 @@ func travel(v:float,dt:float):
 # His own gait, always the same for the same number; the old go bent and short.
 func manner(of:int,old:=false,woman:=false):
 	var k=func(n:int)->float:return float(hash(of*31+n)&1023)/1023.
+	who_=of
+	if old:ways=["","ease","hip"]
+	elif woman:ways=["hip","ease","folded","pockets"]
 	arms=lerpf(.7,1.25,k.call(1))*(.75 if old else 1.)
 	roll=lerpf(.6,1.7,k.call(2))*(1.25 if woman else 1.)
 	stoop_of=(lerpf(.6,1.,k.call(3)) if old else maxf(0.,k.call(3)-.7))
@@ -150,6 +159,7 @@ func target(k:String)->float:
 		"aim":return aim if stance=="" else 0.
 		"low":return low if stance=="" else 0.
 		"fish":return fishing if stance=="" else 0.
+		"ease":return 1. if resting() else 0.
 		"warm":return warming if stance=="sit" else 0.
 	return 0.
 
@@ -161,8 +171,9 @@ func tick(dt:float,share:=1.):
 	if gesture!="":last_gesture=gesture
 	if left<=0.:gesture=""
 	sway(dt)
+	settle_down(dt)
 	for k in weight:
-		weight[k]=lerpf(weight[k],target(k),1.-exp(-dt*(9. if k in ["act","aim","turn"] else (14. if k=="go" else (3.2 if k in ["lie","sit"] else 6.)))))
+		weight[k]=lerpf(weight[k],target(k),1.-exp(-dt*(9. if k in ["act","aim","turn"] else (14. if k=="go" else (3.2 if k in ["lie","sit"] else (2.6 if k=="ease" and stood>0. else 6.))))))
 	var q=F.stand()
 	var floor_lift=-1.
 	if weight.go<.995:idle(q)
@@ -496,6 +507,7 @@ func idle(q):
 	q[F.TILT]=.03*sin(clock*.4)
 	q[F.SWING_L]=.05+.015*breath
 	q[F.SWING_R]=.02+.015*breath
+	if weight.ease>.002:at_ease(q,weight.ease)
 	flat(q)
 	if weight.winded>.002:
 		var gasp=sin(clock*4.1)
@@ -514,6 +526,56 @@ func idle(q):
 			w[F.IN_L+side*4]=.1
 		flat(w)
 		blend(q,w,weight.winded)
+
+# Ways to stand about: joints and their angles. What needs both hands empty comes first.
+const HANDS:=["folded","pockets"]
+const EASE:={
+	"folded":[[F.SWING_L,.42],[F.SWING_R,.36],[F.IN_L,1.05],[F.IN_R,1.05],[F.ELBOW_L,1.7],[F.ELBOW_R,1.62],[F.OUT_L,.1],[F.OUT_R,.1],[F.WIDE_L,.08],[F.WIDE_R,.08],[F.BEND,.05]],
+	"pockets":[[F.OUT_L,.28],[F.OUT_R,.28],[F.SWING_L,-.08],[F.SWING_R,-.08],[F.ELBOW_L,.7],[F.ELBOW_R,.7],[F.IN_L,.76],[F.IN_R,.76],[F.SHRUG,.012],[F.STEP_L,.12],[F.KNEE_L,.2],[F.NOD,-.08]],
+	"hip":[[F.ROLL,.06],[F.LEAN,-.1],[F.STEP_R,.16],[F.KNEE_R,.3],[F.WIDE_R,.1],[F.OUT_L,.58],[F.SWING_L,.05],[F.IN_L,1.38],[F.ELBOW_L,1.1],[F.TILT,.05]],
+	"wide":[[F.WIDE_L,.12],[F.WIDE_R,.12],[F.OUT_L,.2],[F.OUT_R,.2],[F.ELBOW_L,.35],[F.ELBOW_R,.35]],
+	"ease":[[F.ROLL,-.05],[F.LEAN,.08],[F.STEP_L,.14],[F.KNEE_L,.28],[F.WIDE_L,.08],[F.ELBOW_L,.3]]}
+# He settles after so many seconds, stays so long, and stands plainly between two ways.
+const BEFORE:=3.
+const STAY:=14.
+const BETWEEN:=2.5
+
+func free_()->bool:
+	return speed<=.05 and stance=="" and rung<0. and over.is_empty() and left<=0. and shock<=.01 and absf(spin)<.5 \
+		and holding<.05 and load<.05 and aim<.05 and fishing<.05 and low<.05 and cold<.25 and winded<.25 and shiver<.4 and tug_of<.05 and sling<.05
+
+func resting()->bool:
+	return stood>BEFORE and fposmod(stood-BEFORE,STAY+BETWEEN)<STAY and pose_!=""
+
+func settle_down(dt:float):
+	if not free_():
+		stood=0.
+		return
+	var was=int((stood-BEFORE)/(STAY+BETWEEN)) if stood>BEFORE else -1
+	stood+=dt
+	if stood<=BEFORE:return
+	var now=int((stood-BEFORE)/(STAY+BETWEEN))
+	if now==was:return
+	var dice=hash([who_,now,int(clock/7.)])
+	pose_=ways[posmod(dice,ways.size())]
+	other=dice&1024!=0 and figure.held==""
+	if figure.held!="" and pose_ in HANDS:pose_="wide"
+
+func at_ease(q,w:float):
+	if pose_=="":return
+	for j in EASE[pose_]:
+		var k=j[0]
+		var v=j[1]
+		if other:
+			# The same on the other side.
+			if k>=F.SWING_L:k+=4 if (k-F.SWING_L)%8<4 else -4
+			elif k in [F.ROLL,F.LEAN,F.TILT,F.YAW,F.TWIST,F.LOOK]:v=-v
+		q[k]=lerpf(q[k],v,w)
+	# The weight goes over in a small step.
+	var up=4.*w*(1.-w)
+	var k=F.STEP_L+(0 if (pose_!="hip")!=other else 4)
+	q[k]+=.1*up
+	q[k+2]+=.22*up
 
 # Soles flat on the ground whatever the legs do.
 static func flat(q):
