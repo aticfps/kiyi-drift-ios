@@ -38,6 +38,10 @@ FAM = {
  "v12":    dict(fire=[(60. * i, i % 2) for i in range(12)], pipes=[2.2, 2.4], edge=1.1, tail=30, drive=2.2, tone=[(420, 200, .9), (1250, 380, 1.7), (2500, 600, 1.3)], air=.12, rough=.03, lope=.04, cut=7800, rpm=(880, 2900, 6500), mech=.05),
  # Dizel: sert yanma vuruşu ve püskürtme tıkırtısı. Elektrik: "hum" motorun ve dişlinin sesleri.
  "i6d":    dict(fire=even(6), pipes=[6.8], edge=1.5, tail=48, drive=2.6, tone=[(110, 70, 1.9), (420, 160, 1.2), (1500, 500, 1.5), (2900, 800, .8)], air=.34, rough=.16, lope=.14, cut=4600, rpm=(700, 1700, 3200), mech=.42),
+ "i4d":    dict(fire=even(4), pipes=[7.6], edge=1.7, tail=40, drive=2.2, tone=[(90, 60, 1.6), (330, 120, 1.5), (1150, 380, 1.3), (3300, 900, 1.1)], air=.24, rough=.18, lope=.2, cut=5200, rpm=(780, 1900, 3600), mech=.55),
+ # İki zamanlı: her turda her silindir ateşler; boş gazda düzensiz pat-pat, yükte arı gibi. Sıralı sekiz: uzun borular, pürüzsüz ve derin.
+ "i3z":    dict(fire=even(6), pipes=[2.4], edge=1.5, tail=92, drive=3.0, tone=[(540, 150, 1.9), (1250, 260, 1.6), (2700, 600, 1.0)], air=.12, rough=.34, lope=.8, cut=6200, rpm=(1000, 2500, 5000), mech=.04),
+ "i8s":    dict(fire=even(8), pipes=[8.2], edge=.65, tail=84, drive=2.4, tone=[(150, 70, 1.8), (470, 140, 1.7), (1000, 260, .7), (2100, 420, .5)], air=.16, rough=.10, lope=.16, cut=4000, rpm=(650, 1900, 4000), mech=.22),
  "ev":     dict(hum=[(4, .5), (8, .9), (12, .35), (24, .4), (48, .16), (17, .22)], rpm=(700, 4500, 10500)),
 }
 

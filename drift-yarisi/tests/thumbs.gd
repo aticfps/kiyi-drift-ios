@@ -36,8 +36,10 @@ func go():
 		g._process(.001)
 		# Oyundakinden biraz daha yandan bakar ki arabanın yan çizgisi okunsun.
 		g.camera.rotation.x=-.62
-		g.camera.size=3.3
-		g.camera.position=Vector3(g.me.sim.p.x,g.me.sim.springs.y+.7,g.me.sim.p.y)+g.camera.basis.z*g.BACK
+		# Yüksek kasalı arabada biraz geri çekilir.
+		var over=maxf(0.,Shop.Makes.kind(id).get("spec",{}).get("tall",2.4)-2.4)
+		g.camera.size=3.3+over*1.1
+		g.camera.position=Vector3(g.me.sim.p.x,g.me.sim.springs.y+.7+over*.5,g.me.sim.p.y)+g.camera.basis.z*g.BACK
 		g.me.car.reset_physics_interpolation()
 		for c in g.me.car.get_children():c.reset_physics_interpolation()
 		for k in 3:await process_frame

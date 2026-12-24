@@ -53,8 +53,8 @@ seferinde oyuncunun ayrı onayı gerekir; oyuncu "gönder" demeden derleme gönd
 
 ### 2 ve 5. Arabalar (toplam 100, bugünkü 3 dahil)
 
-Durum: 58 araba hazır; hepsi **onaylı**. Dağılım: Japon spor 11/18, klasik 9/14, sedan 9/14, modern 9/16,
-profesyonel drift 7/14, hatchback ve ralli 5/8, Amerikan güçlü 4/8, iş aracı 4/8.
+Durum: 72 araba hazır; 1–58 **onaylı**, 59–72 **onay bekliyor**. Dağılım: Japon spor 13/18, klasik 11/14, sedan 11/14,
+modern 11/16, profesyonel drift 9/14, hatchback ve ralli 6/8, Amerikan güçlü 5/8, iş aracı 6/8.
 Japon tarzı spor 18 · klasik 14 · sedan 14 · modern spor 16 · profesyonel drift 14 · hatchback ve ralli 8 ·
 Amerikan tarzı güçlü 8 · kamyonet, minibüs ve iş araçları 8.
 - Her birinin kendi gövdesi, farı, stopu, jantı ve ayrıntısı olur. Hazır parçalar yalnız görünmeyen yerlerde ortaktır.
@@ -77,7 +77,7 @@ karlı dağ 8 · otoyol ve viyadük 7.
   Hollowfell İnişi (dağ, tek yön), Saltmere Feneri (sahil), Twin Hollow Sekizi (drift pisti, sekiz çizer), Greysand Tersanesi
   (liman), Redwater Kanyonu (çöl, tek yön, taş kemer), Coldharbour Rafinerisi (endüstri), Frostholm Kayak Merkezi (kar, tek yön),
   Skyline Çatısı (otopark, çift kat), Hawkmoor Uçak Mezarlığı (havalimanı), Highmoor Düğümü (otoyol, üç köprü).
-- 37–48 hazır, **onay bekliyor** (`race/tracks_d.gd`), yine 12 çevrenin her birinden yeni bir yer: Kagemori (dağ tapınağı),
+- 37–48 hazır, **onaylandı** (`race/tracks_d.gd`), yine 12 çevrenin her birinden yeni bir yer: Kagemori (dağ tapınağı),
   Solvara (beyaz evli ada), Highcrane (şantiye), Timberfall (bıçkıhane), Ironbowl (stadyum), Pearlgate (marina), Sparrowfield (gar),
   Falconridge (hava üssü), Redline (gece buluşması), Goldhollow (hayalet kasaba), Icefall (kutup), Windermoor (rüzgâr çiftliği).
 - 25–36 hazır, **onaylandı** (`race/tracks_c.gd`), 12 çevrenin her birinden yeni bir yer: Oldgate Çarşısı (surlu eski kent),

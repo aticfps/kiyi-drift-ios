@@ -145,7 +145,7 @@ func become(what:String):
 	var d=m.door
 	panels.material.set_shader_parameter("door",Vector4(d[0],d[1],d[2],d[3]))
 	panels.material.set_shader_parameter("pillar",d[4])
-	panels.material.set_shader_parameter("arch",Vector4(m.fore,m.aft,inner(m)+.03,m.r+.05 if m.has("r") else ARCH))
+	panels.material.set_shader_parameter("arch",Vector4(m.fore,m.aft,inner(m)+.03,0. if m.has("spec") and m.spec.get("bare",false) else (m.r+.05 if m.has("r") else ARCH)))
 	panels.material.set_shader_parameter("axle",m.r+.02 if m.has("r") else .47)
 	panels.material.set_shader_parameter("brow",m.get("brow",9.))
 	var two=Color(m.spec.second) if m.has("spec") else BLACK
@@ -259,7 +259,8 @@ func body_of(what:String):
 	var up=m.r+.02 if m.has("r") else .47
 	var round_=m.r+.05 if m.has("r") else ARCH
 	var deep=inner(m)
-	for s in [-1,1]:
+	# Tekerlekleri açıkta duran arabada çamurluk boşluğu yoktur.
+	for s in ([] if m.has("spec") and m.spec.get("bare",false) else [-1,1]):
 		for z in [-m.fore,m.aft]:b.rod(Vector3(s*(deep-.04),up,z),Vector3(s*deep,up,z),round_+(.03 if up+round_+.03<m.get("brow",9.) else 0.),HOLE,18)
 	if m.has("spec"):
 		Smith.new().build(b,m.spec)
@@ -281,6 +282,14 @@ func belly(b,m:Dictionary):
 	var f:float=m.fore
 	var a:float=m.aft
 	var y=.335
+	# Gövdesi tekerleklerin arasında kalan arabada dar bir taban: [yarı genişlik, ön, arka].
+	if m.has("spec") and m.spec.has("pan"):
+		var p=m.spec.pan
+		y=Smith.on(m.spec.sill,0.)
+		b.box(Vector3(0,y,(p[1]+p[2])*.5),Vector3(p[0]*2.,.03,p[2]-p[1]),UNDER)
+		b.rod(Vector3(0,y-.02,p[1]+.2),Vector3(0,y-.02,p[2]-.2),.035,RUST,6)
+		for z in [-f,a]:b.rod(Vector3(-m.stance[0]+.1,m.r,z),Vector3(m.stance[0]-.1,m.r,z),.03,RUST.darkened(.15),6)
+		return
 	# Dar gövdede taban da dardır.
 	var slim=minf(1.,m.half.x*.96)
 	b.box(Vector3(0,y,(m.rear-m.nose)*.5),Vector3(1.16,.03,m.rear+m.nose-.3),UNDER)
@@ -297,8 +306,8 @@ func belly(b,m:Dictionary):
 	b.box(Vector3(0,.39,a),Vector3(.3,.24,.3),RUST.darkened(.2))
 	b.rod(Vector3(.29,y-.05,-f+.3),Vector3(.29,y-.05,a-.75),.033,RUST.lightened(.12),6)
 	b.rod(Vector3(.29,y-.055,a-.95),Vector3(.29,y-.055,a-.35),.085,RUST.lightened(.05),8)
-	b.rod(Vector3(.36,y-.03,a+.2),Vector3(.44,y-.02,m.rear+.05),.033,RUST.lightened(.12),6)
-	b.box(Vector3(-.22,y-.045,a+.5),Vector3(.62,.12,.42),UNDER.lightened(.12))
+	b.rod(Vector3(.36,y-.03,a+.2),Vector3(.44,y-.02,m.rear-(.0 if m.has("spec") else -.05)),.033,RUST.lightened(.12),6)
+	b.box(Vector3(-.22,y-.045,minf(a+.5,m.rear-.34)),Vector3(.62,.12,.42),UNDER.lightened(.12))
 
 # Floor, front seats and wheel: seen while a door stands open.
 func cabin(b,door:Array,half:float):

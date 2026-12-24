@@ -46,7 +46,7 @@ static func kind(id:String)->Dictionary:
 	for p in c.parts:
 		if p.size()>3 and "lamp" in p:
 			if p[0]=="round":lens=Vector2(p[2],p[3])
-			elif p[0]=="boxes":lens=Vector2(p[1][0],p[1][1])
+			elif p[0] in ["boxes","rods"]:lens=Vector2(p[1][0],p[1][1])
 			elif p[2][0] is Array:lens=Vector2((p[2][0][0]+p[2][2][0])*.5,(p[2][0][1]+p[2][2][1])*.5)
 			else:lens=Vector2((p[2][0]+p[2][1])*.5,(p[2][2]+p[2][3])*.5)
 			break

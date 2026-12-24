@@ -230,6 +230,11 @@ func run():
 	ok("liste kayar",shelf.at>50. and g.page=="cars" and g.show!="pickup","%d / %d nokta"%[shelf.at,shelf.most])
 	shelf.speed=0.
 	shelf.at=0.
+	# Ucuz arabalar çoğaldıkça kamyonet aşağı kayar: görünene kadar indir.
+	for k in 30:
+		for j in 2:await process_frame
+		if g.hud.hot.any(func(h):return h[1]=="car_pickup"):break
+		shelf.at=minf(shelf.at+60.,shelf.most)
 	await button("car_pickup")
 	await button("buy")
 	ok("kamyonet alınır","pickup" in g.store.d.cars and g.store.d.car=="pickup" and g.store.d.money==300)

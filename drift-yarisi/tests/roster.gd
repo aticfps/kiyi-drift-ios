@@ -1,7 +1,7 @@
 extends SceneTree
 # Her arabanın sürüşü sayıyla: hızlanma, son hız, frenleme, drift açısı, bırakınca toplanması
 # ve sürücünün pistlerdeki tur süresi. Sonda "N hata".
-#   godot --headless --path . --script tests/roster.gd -- [kaçıncı/kaça] [id ...] [from=<ilk pist>]
+#   godot --headless --path . --script tests/roster.gd -- [kaçıncı/kaça] [id ...] [from=<ilk pist>] [to=<son pist, hariç>]
 const L=preload("res://world/land.gd")
 class Plain extends RefCounted:
 	var data={"kind":3,"hills":0.,"sea":-9999.}
@@ -55,8 +55,10 @@ func lap(id:String,t)->Array:
 func _init():
 	var a=Array(OS.get_cmdline_user_args())
 	var skip=0
+	var last=999
 	for x in a:
 		if x.begins_with("from="):skip=int(x.substr(5))
+		if x.begins_with("to="):last=int(x.substr(3))
 	a=a.filter(func(x):return not "=" in x)
 	var ids=["coupe","pickup","van"]+load("res://cars/list.gd").CARS.map(func(c):return c.id)
 	if not a.is_empty() and "/" in a[0]:
@@ -65,7 +67,7 @@ func _init():
 		ids=range(ids.size()).filter(func(i):return i%n==k).map(func(i):return ids[i])
 	elif not a.is_empty():ids=a
 	var tracks=[]
-	for d in load("res://race/tracks.gd").LIST.slice(skip):
+	for d in load("res://race/tracks.gd").LIST.slice(skip,last):
 		var t=load("res://race/track.gd").new()
 		t.build(d)
 		tracks.append(t)

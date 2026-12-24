@@ -406,6 +406,8 @@ func fit(p:Array):
 		"splitter":splitter(p)
 		"grille":grille(p)
 		"bumper":bumper(p)
+		"arms":arms(p)
+		"guard":guard(p)
 
 # Yuvarlak lamba: [round, "front"/"rear", x, y, yarıçap, renk, çerçeve, (çıkıntı)]
 func round_lamp(p:Array):
@@ -458,6 +460,31 @@ func arches(p:Array):
 					quad(before[0],now[0],now[1],before[1],col,Vector3(e,0.,0.))
 					quad(before[1],now[1],now[2],before[2],col,Vector3(e*.6,dir.y,dir.x))
 				before=now
+
+# Açıkta duran tekerleğin salıncakları: [arms, ön uzaklık, arka uzaklık, renk]. Uzaklık stance() içinde de sayılır.
+func arms(p:Array):
+	for w in [[-s.fore,p[1],s.wheel.w[0]],[s.aft,p[2],s.wheel.w[1]]]:
+		for e in [-1.,1.]:
+			var from=wide(w[0])-.06
+			var to=wide(w[0])+w[1]-w[2]*.8
+			for y in [.1,-.1]:
+				for z in [-.24,.24]:b.rod(Vector3(e*from,s.wheel.r+y*1.2,w[0]+z),Vector3(e*to,s.wheel.r+y,w[0]),.018,ink(p[3]),5)
+			b.rod(Vector3(e*from,s.wheel.r+.3,w[0]+.06),Vector3(e*to,s.wheel.r-.06,w[0]+.02),.034,ink("red"),7)
+
+# Tekerlekle dönen dar çamurluk: [guard, z, x, genişlik, renk, ilk açı, son açı]; açı önden (0) arkaya (π).
+func guard(p:Array):
+	var n=9
+	var r:float=s.wheel.r+.06
+	for e in [-1.,1.]:
+		for i in n:
+			var q=[]
+			for k in 2:
+				var a=lerpf(p[5],p[6],float(i+k)/n)
+				var at=Vector3(e*p[2],s.wheel.r+sin(a)*r,p[1]-cos(a)*r)
+				q+=[at-Vector3(p[3]*.5,0,0),at+Vector3(p[3]*.5,0,0)]
+			var up=Vector3(0.,sin(lerpf(p[5],p[6],(i+.5)/n)),-cos(lerpf(p[5],p[6],(i+.5)/n)))
+			quad(q[0],q[1],q[3],q[2],ink(p[4]),up)
+			quad(q[0]-up*.015,q[1]-up*.015,q[3]-up*.015,q[2]-up*.015,ink("hole"),-up)
 
 # Kanat: [wing, z, y, yarı genişlik, derinlik, ayak x, renk, ayak rengi, (yan levha boyu)]
 func wing(p:Array):
@@ -629,5 +656,5 @@ static func stance(spec:Dictionary)->Array:
 	var m=new()
 	m.s=spec
 	var add=[0.,0.]
-	for p in spec.parts:if p[0]=="arches":add=[p[1],p[2]]
+	for p in spec.parts:if p[0] in ["arches","arms"]:add=[p[1],p[2]]
 	return [m.wide(-spec.fore)+m.hip(-spec.fore)+add[0]-spec.wheel.w[0]*.5-.012,m.wide(spec.aft)+m.hip(spec.aft)+add[1]-spec.wheel.w[1]*.5-.012]
