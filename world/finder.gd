@@ -20,7 +20,7 @@ const NAMES:={
 	"mall":"AVM","carpark":"Katlı otopark","court":"Adliye","theatre":"Tiyatro","cinema":"Sinema","hospital":"Hastane","university":"Üniversite","post":"Postane","bank":"Banka",
 	"museum":"Müze","sports":"Spor salonu","market":"Market","arcade":"Oyun salonu","ghost":"Korku tüneli","reptile":"Sürüngen evi","vet":"Veteriner","diner":"Lokanta","clubhouse":"Kulüp binası","kiosk":"Büfe",
 	"stadium":"Stadyum","fair":"Lunapark","zoo":"Hayvanat bahçesi","otogar":"Otogar","han":"Han","bazaar":"Çarşı","plant":"Fabrika",
-	"ditch":"Hendekteki araç","stall":"Yolda kalmış araç","crash":"Kaza","trunk":"Devrilmiş ağaç","slide":"Heyelan","camp":"Terk edilmiş kamp","bus":"Otobüs","spring":"Çeşme","ruin":"Yıkıntı","tractor":"Traktör","trail":"Dökülmüş eşyalar","grave":"Mezar","board":"Uyarı yazısı","block":"Barikat","cart":"El arabası",
+	"ditch":"Hendekteki araç","stall":"Yolda kalmış araç","crash":"Kaza","trunk":"Devrilmiş ağaç","slide":"Heyelan","camp":"Terk edilmiş kamp","bus":"Otobüs","spring":"Çeşme","ruin":"Yıkıntı","tractor":"Traktör","trail":"Dökülmüş eşyalar","grave":"Mezar","board":"Uyarı yazısı","block":"Barikat","cart":"El arabası","works":"Yarım kalmış yol çalışması",
 	"spiral":"Spiral kavşak","clover":"Yonca kavşak","diamond":"Üst geçitli kavşak","bridge":"Üst geçit",
 	"motorway":"Otoyol","fuel":"Benzinlik","gar":"Tren garı","halt":"Köy durağı","train":"Tren"}
 

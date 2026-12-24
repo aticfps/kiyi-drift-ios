@@ -104,10 +104,11 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 - **Harita:** ana yol kalın (`drive/atlas.gd`). **Ayak sesi:** köy asfaltı 3 m'ye kadar sert (`drive/tread.gd`).
 - **Yol defteri (`world/ledger.gd`):** bulunan yol çizgileri ve plan dünya başına `user://roads/<tohum>.map` içine yazılır (yaklaşık 0,5 MB, en çok dört dünya). Başlığında sürüm, tohum ve yol betiklerinin özeti var; uymayan ya da bozuk dosyaya bakılmaz, her şey yeniden bulunur ve aynı çıkar. Yazan `world.gd` `look_ahead`, okuyan `game.gd` (`_ready`, `inhabit`). Ekransız çalışırken kapalı.
 - **Uzak kavşaklar yolun türünü sormaz:** `trunks_in` artık yalnız çizgi verir, `rank`/`kind` yoktur.
-- **Ölçüm (bu makine, ilk bölge, tohum ev / 777 / 4242):** eski oyun 4,4 / 2,7 / 0,3 sn; şimdi ilk gidişte 5,9 / 5,0 / 2,4 sn. Deftere bağlı ikinci gidiş, `trunks_in` düzeltmesinden önce ölçüldü: 2,3 / 1,3 / 0,2 sn. Yolda giderken yeni bölgeyi keşif iş parçacığı önceden bulur. Telefonda ve FPS olarak ölçülmedi.
+- **Ölçüm (bu makine, ilk bölgenin yolları, tohum ev / 777 / 4242):** eski oyun 4,4 / 2,7 / 0,3 sn; şimdi ilk gidişte 5,9 / 5,0 / 2,4 sn. Oyunun açılışı (ev dünyası): eskiden 14,5–16,7 sn, şimdi defter yokken 19,9, defter varken 13,0 sn. Yolda giderken yeni bölgeyi keşif iş parçacığı önceden bulur.
+- **Çizim yükü:** aynı yerde yazılımla çizimde kare ortası 37–38 → 40–43 ms (yer boyası ve yol boyunca elektrik direkleri). Telefonda FPS ölçülmedi.
 - **Asfalt payı (yerleşimler arası yollarda, tohum ev / 777 / 4242):** %33 / %49 / %42; ev tohumunda eskiden %3,4 idi.
 - **Eski hatalar:** iki yüzey arasındaki düz kahverengi şerit (karışan tür numarası demiryolu sanılıyordu) ve ayrılan yolların arasındaki leke düzeldi.
-- **Çekim ve ölçüm:** `deney/v3_yol/` (betikler geçici klasörü gösterir). Testler: `PART=ranks`.
+- **Çekim ve ölçüm:** `deney/v3_yol/` (betikler geçici klasörü gösterir). Testler: `PART=ranks`. Bütün parçalar temiz bir kopyada koştu; düşen dört kontrolün biri eksik addı (yaratıcı mod listesi), üçü eski yollara göre dar arayan testlerdi, düzeltildi ve `free` ile `game` yeniden koştu.
 - **4. adımın Apple denetimi:** 51628710526 koşusunun altı işi de başarılı.
 
 ### V3 belgesi — inceleme (24 Aralık 2026), oyuna hiçbir şey eklenmedi

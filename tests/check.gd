@@ -2362,9 +2362,15 @@ func breakable_tests(g):
 	g.on_action("restart")
 	test(pole.angle==0. and g.sim.surfaces.has(pole.solid),"pole restored")
 	# Forest objects.
-	var wood=spot(func(q):return L.sample(q)[3]>.7 and absf(L.road_at(q)[0])<3. and L.road_at(q)[1]==L.DIRT,town,30.,120)
-	if wood!=Vector2.INF:teleport(g,wood)
-	var sapling=find_item(g,"pole",func(o):return is_equal_approx(o.strength,.55))
+	# Most roads around a town are no tracks any more, and not every wood stands thick.
+	var wood=town
+	var sapling={}
+	for tries in 8:
+		wood=spot(func(q):return L.sample(q)[3]>.7 and absf(L.road_at(q)[0])<3. and L.road_at(q)[1]==L.DIRT,wood+Vector2(150*tries,0),30.,120)
+		if wood==Vector2.INF:break
+		teleport(g,wood)
+		sapling=find_item(g,"pole",func(o):return is_equal_approx(o.strength,.55))
+		if not sapling.is_empty():break
 	test(not sapling.is_empty(),"saplings line forest tracks")
 	if not sapling.is_empty():
 		ram(g,sapling)
@@ -2372,10 +2378,11 @@ func breakable_tests(g):
 		g.on_action("restart")
 	var piles=spot(func(q):return L.sample(q)[3]>.6 and absf(L.road_at(q)[0])<3. and L.road_at(q)[3]>90.,wood if wood!=Vector2.INF else town,30.,120)
 	var pile={}
-	for tries in 6:
+	for tries in 10:
 		pile=find_item(g,"pile")
 		if not pile.is_empty() or piles==Vector2.INF:break
-		teleport(g,piles+Vector2(90*tries,0))
+		teleport(g,piles)
+		piles=spot(func(q):return L.sample(q)[3]>.6 and absf(L.road_at(q)[0])<3. and L.road_at(q)[3]>90.,piles+Vector2(130*(tries+1),0),30.,120)
 	test(not pile.is_empty(),"log piles by forest tracks")
 	if not pile.is_empty():
 		ram(g,pile)
@@ -2662,7 +2669,7 @@ func dust_tests(g):
 	g.on_action("free")
 	var field=Vector2.INF
 	var q0=g.sim.p
-	for tries in 10:
+	for tries in 30:
 		var q=spot(func(q):var s=L.sample(q);return maxf(s[5],s[6])>.7 and L.ground_kind(q)==L.GRASS and L.slope(q).length()<.05 and L.dist(q)>40. and L.alpine(q)<.01,q0,20.,120)
 		if q==Vector2.INF:break
 		teleport(g,q)
