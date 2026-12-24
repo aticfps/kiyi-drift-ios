@@ -40,6 +40,7 @@ func run(tree:SceneTree):
 	chain()
 	living()
 	houses()
+	given_up()
 	saves()
 	g.queue_free()
 	await tree.process_frame
@@ -69,13 +70,13 @@ func table():
 		if not o.kind in ["old","auto","help","army","north","live","dead"]:bad.append(o.kind)
 		if o.kind!="dead" and Tale.say("dial."+o.kind)=="":bad.append(o.kind)
 		for id in o.ids:
-			if seen.has(id) or not Airtime.VOICES.has(id):bad.append(id)
+			if seen.has(id) or not Airtime.has(id):bad.append(id)
 			seen[id]=true
 			if id in ["weather","reed"]:continue
 			var m=Saga.marks(id)
 			if m.size()!=Tale.get_("cast."+id).size():bad.append("%s %d"%[id,m.size()])
 			for k in m.size()-1:if m[k+1]<=m[k]:bad.append(id)
-			if absf(Airtime.VOICES[id].get_length()-m[-1])>1.3:bad.append("%s %.1f"%[id,Airtime.VOICES[id].get_length()])
+			if absf(Airtime.tape(id).get_length()-m[-1])>1.3:bad.append("%s %.1f"%[id,Airtime.tape(id).get_length()])
 	for a in Saga.STATIONS:
 		for b in Saga.STATIONS:if a!=b and a.mhz!=b.mhz and absf(a.mhz-b.mhz)<.06:good=false
 	t.test(bad.is_empty() and good,"%d broadcasts have their words, voices and a place on the dial of their own: %s"%[seen.size(),bad])
@@ -247,10 +248,13 @@ func chain():
 	t.test(n[2].trim_suffix(".")==Eden.town(q.eden.p)[0] and not "%s" in " ".join(n),"the numbers name a real town: %s"%[n])
 	t.test(d.bearing(Vector2(0,-5))=="kuzey" and d.bearing(Vector2(5,0))=="doğu" and d.bearing(Vector2(-5,5))=="güneybatı","a set of the army tells which way it grows")
 	var p=g.walker.hero.p
-	g.walker.hero.p=q.eden.p+Vector2(0,900)
-	var near=q.strength(station("numbers"),0.)
-	g.walker.hero.p=q.eden.p+Vector2(0,24000)
-	t.test(near>q.strength(station("numbers"),0.)+.25,"and it does, the nearer he comes")
+	# High ground helps as well, so over several places each time.
+	var near=[0.,0.]
+	for k in 8:
+		for j in 2:
+			g.walker.hero.p=q.eden.p+Vector2.from_angle(k*TAU/8.)*[900.,26000.][j]
+			near[j]+=q.strength(station("numbers"),0.)/8.
+	t.test(near[0]>near[1]+.15,"and it does, the nearer he comes: %.2f %.2f"%near)
 	g.walker.hero.p=p
 	h.life_screen.close()
 	listen(.2)
@@ -288,6 +292,23 @@ func houses():
 	t.test(q.left_in(set_.key)<.21,"and runs down")
 	listen(.2)
 	t.test(not d.on(),"nobody carries it away with him")
+
+func given_up():
+	var from=s.here()
+	var was=q.eden
+	# Whoever leaves meanwhile does not wait for it, and it is looked for again.
+	q.settle()
+	q.eden={}
+	q.asked=Vector2.INF
+	q.seek()
+	q.give_up()
+	var gone=q.task<0 and Eden.find(from,[true]).is_empty()
+	q.eden={}
+	q.asked=Vector2.INF
+	q.seek()
+	q.settle()
+	t.test(gone and q.eden.has("p"),"the search can be given up and is begun anew")
+	q.eden=was
 
 func saves():
 	q.docs=["a"]

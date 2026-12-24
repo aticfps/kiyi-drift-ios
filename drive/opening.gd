@@ -81,7 +81,7 @@ func touch():
 	else:touched=clock
 
 # How long its music is.
-func music_long()->float:return preload("res://drive/score.gd").PIECES.opening.get_length()
+func music_long()->float:return preload("res://drive/score.gd").tape("opening").get_length()
 
 static func window(t:float,a:float,b:float,soft:float)->float:
 	return smoothstep(a,a+soft,t)*(1.-smoothstep(b-soft,b,t))

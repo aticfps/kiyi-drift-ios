@@ -351,11 +351,12 @@ func still():
 	for part in [wild,folk,havens]:part.errand.end()
 	undead.finish_tasks()
 	story.settle()
-	saga.settle()
+	saga.give_up()
 	if not on:house.drop()
 
 func leave():
 	if not on:return
+	saga.give_up()
 	save()
 	on=false
 	person.clear()

@@ -192,9 +192,10 @@ func sound():
 	if word.id=="":
 		if voice.playing:voice.stop()
 		return
-	var tape=Airtime.VOICES[word.id]
+	var tape=voice.stream if voice.stream!=null and voice.get_meta("id","")==word.id else Airtime.tape(word.id)
 	if voice.stream!=tape or not voice.playing or absf(voice.get_playback_position()-word.t)>.6:
 		voice.stream=tape
+		voice.set_meta("id",word.id)
 		if word.t<tape.get_length()-.1:voice.play(word.t)
 	voice.volume_db=linear_to_db(maxf(.0001,level*.95*c))
 

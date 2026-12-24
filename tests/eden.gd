@@ -335,7 +335,7 @@ func voss():
 func voices():
 	for id in ["mara2","voss2"]:
 		var said=Tale.get_("cast."+id)
-		t.test(Airtime.VOICES.has(id) and Airtime.LINES[id].size()==said.size(),"%s is spoken, line for line"%id)
+		t.test(Airtime.has(id) and Airtime.LINES[id].size()==said.size(),"%s is spoken, line for line"%id)
 	var of=func(id):return s.saga.STATIONS.filter(func(q):return id in q.ids)[0]
 	t.test(of.call("mara2").after[0]=="mara" and of.call("voss2").after[0]=="voss" and of.call("voss2").docs>=2,"they come after the first ones, to who has read a little")
 	t.test("dört yüz üç" in " ".join(Tale.get_("cast.voss2")),"and one of them says the code")

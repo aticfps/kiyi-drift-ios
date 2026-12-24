@@ -65,7 +65,7 @@ func words():
 	t.test(bad.is_empty(),"every ending has its film, its page and its echo: %s"%[bad])
 	for e in ["dawn","truth"]:t.test((Depths.CAST.keys()+["voss"]).all(func(id):return Tale.get_("eden.after")[e].has(id)),"everybody has something to say after "+e)
 	for id in ["open","short","net","files","answer","farewell"]:
-		t.test(Airtime.VOICES.has(id) and Airtime.LINES[id].size()==Tale.get_("cast."+id).size(),"%s is spoken, line for line"%id)
+		t.test(Airtime.has(id) and Airtime.LINES[id].size()==Tale.get_("cast."+id).size(),"%s is spoken, line for line"%id)
 
 func pick(who:String)->Array:
 	var z=d.who_is(who)

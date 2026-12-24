@@ -12,21 +12,23 @@ const SIDE:=6600.
 # Good enough to look no farther.
 const FINE:=105.
 
-# {"p","yaw","high"}. Worked out beside the game: it asks for a lot of land.
-static func find(from:Vector2)->Dictionary:
-	var out=search(from,from.y-FAR,from.y-NEAR,SIDE)
+# {"p","yaw","high"}. Worked out beside the game: it asks for a lot of land. Empty if it was
+# told to stop: stop[0], set by whoever cannot wait for it.
+static func find(from:Vector2,stop:=[false])->Dictionary:
+	var out=search(from,from.y-FAR,from.y-NEAR,SIDE,stop)
 	# There is one in every world; the farther ones only where there is none closer.
-	if out.is_empty():out=search(from,from.y-FAR*2.6,from.y-FAR,SIDE*1.6)
-	if out.is_empty():out=search(from,from.y-NEAR,from.y+FAR,SIDE*1.6)
-	return out
+	if out.is_empty() and not stop[0]:out=search(from,from.y-FAR*2.6,from.y-FAR,SIDE*1.6,stop)
+	if out.is_empty() and not stop[0]:out=search(from,from.y-NEAR,from.y+FAR,SIDE*1.6,stop)
+	return {} if stop[0] else out
 
-static func search(from:Vector2,top:float,bottom:float,side:float)->Dictionary:
+static func search(from:Vector2,top:float,bottom:float,side:float,stop:Array)->Dictionary:
 	var W=Landmark.WIDE
 	var best={}
 	var most=-INF
 	var row=floori(bottom/W)
 	while row>=floori(top/W):
 		for x in range(floori((from.x-side)/W),floori((from.x+side)/W)+1):
+			if stop[0]:return {}
 			var draw=L.hash2(x,row,3360)
 			if draw<.4 or draw>=.45:continue
 			for s in Landmark.of_square(Vector2i(x,row)):

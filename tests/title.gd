@@ -111,7 +111,7 @@ func scene():
 func music():
 	var m=g.score
 	t.test(m.piece=="menu" and m.goal==1.,"the menu has its music")
-	t.test(m.PIECES.values().all(func(p):return not p.loop and p.get_length()>40.) and m.REST.menu>20.,"which ends and leaves the rain alone for a while")
+	t.test(m.PIECES.all(func(k):return not m.tape(k).loop and m.tape(k).get_length()>40.) and m.REST.menu>20.,"which ends and leaves the rain alone for a while")
 	for i in 40:m.tick(.1)
 	t.test(m.level==1.,"it comes up slowly")
 	m.wanted=false

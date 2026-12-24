@@ -32,36 +32,8 @@ const LINES:={
 	"answer":[0.5, 5.41, 10.65, 16.64],
 	"farewell":[0.5, 5.49, 9.95, 15.05, 18.37],
 }
-const VOICES:={
-	"first":preload("res://art/cast_first.ogg"),
-	"second":preload("res://art/cast_second.ogg"),
-	"official":preload("res://art/cast_official.ogg"),
-	"gates":preload("res://art/cast_gates.ogg"),
-	"routes":preload("res://art/cast_routes.ogg"),
-	"plant":preload("res://art/cast_plant.ogg"),
-	"last":preload("res://art/cast_last.ogg"),
-	"tower":preload("res://art/cast_tower.ogg"),
-	"rail":preload("res://art/cast_rail.ogg"),
-	"ship":preload("res://art/cast_ship.ogg"),
-	"post":preload("res://art/cast_post.ogg"),
-	"list":preload("res://art/cast_list.ogg"),
-	"cellar":preload("res://art/cast_cellar.ogg"),
-	"school":preload("res://art/cast_school.ogg"),
-	"walt":preload("res://art/cast_walt.ogg"),
-	"june":preload("res://art/cast_june.ogg"),
-	"arthur":preload("res://art/cast_arthur.ogg"),
-	"iris":preload("res://art/cast_iris.ogg"),
-	"mara":preload("res://art/cast_mara.ogg"),
-	"voss":preload("res://art/cast_voss.ogg"),
-	"numbers":preload("res://art/cast_numbers.ogg"),
-	"weather":preload("res://art/cast_weather.ogg"),
-	"reed":preload("res://art/cast_reed.ogg"),
-	"mara2":preload("res://art/cast_mara2.ogg"),
-	"voss2":preload("res://art/cast_voss2.ogg"),
-	"open":preload("res://art/cast_open.ogg"),
-	"short":preload("res://art/cast_short.ogg"),
-	"net":preload("res://art/cast_net.ogg"),
-	"files":preload("res://art/cast_files.ogg"),
-	"answer":preload("res://art/cast_answer.ogg"),
-	"farewell":preload("res://art/cast_farewell.ogg"),
-}
+const EARLY:=["first","second"]
+
+static func has(id:String)->bool:return LINES.has(id) or id in EARLY
+# Read when it is spoken, and let go when nobody listens any more.
+static func tape(id:String)->AudioStream:return load("res://art/cast_%s.ogg"%id)

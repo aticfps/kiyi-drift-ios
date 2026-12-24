@@ -85,8 +85,14 @@ func setup(to):
 	life=to
 	game=to.game
 
-func clear():
+func give_up():
+	stop[0]=true
 	settle()
+	# Asked again the next time.
+	if eden.is_empty():asked=Vector2.INF
+
+func clear():
+	give_up()
 	kept=[]
 	fresh=0
 	got={}
@@ -110,7 +116,7 @@ func pack()->Dictionary:
 
 func unpack(from:Dictionary):
 	forget()
-	kept=from.get("kept",[]).filter(func(k):return Airtime.VOICES.has(k.get("id","")))
+	kept=from.get("kept",[]).filter(func(k):return Airtime.has(k.get("id","")))
 	fresh=clampi(from.get("fresh",0),0,kept.size())
 	got=from.get("got",{})
 	when_=from.get("when",{})
@@ -302,6 +308,8 @@ func now(s:Dictionary)->Dictionary:
 const REACH:=1600.
 var task:=-1
 var found:={}
+# Its first set, the search is given up: he goes, and nobody waits for it.
+var stop:=[false]
 
 # Asked beside the game: what stands within reach, and once in a life where EDEN lies.
 func seek():
@@ -313,18 +321,22 @@ func seek():
 	asked=p
 	var known=eden
 	found={}
-	task=WorkerThreadPool.add_task(func():found.merge(look(p,known)))
+	stop=[false]
+	var into=found
+	var halt=stop
+	task=WorkerThreadPool.add_task(func():into.merge(look(p,known,halt)))
 
-static func look(p:Vector2,known:Dictionary)->Dictionary:
+static func look(p:Vector2,known:Dictionary,halt:=[false])->Dictionary:
 	var out={"around":{}}
 	for s in Landmark.near(Rect2(p-Vector2.ONE*REACH,Vector2.ONE*REACH*2.)):
 		var d=s.p.distance_to(p)
 		if d<REACH and d<out.around.get(s.kind,INF):out.around[s.kind]=d
 	for kind in ["gar","halt"]:
+		if halt[0]:break
 		var d=Finder.railway(p,kind).distance_to(p)
 		if d<REACH and d<out.around.get("station",INF):out.around.station=d
 	if L.sea_distance(p)<REACH*.6 and L.salty(p):out.around.sea=maxf(0.,L.sea_distance(p))
-	if known.is_empty():out.eden=Eden.find(p)
+	if known.is_empty() and not halt[0]:out.eden=Eden.find(p,halt)
 	return out
 
 func settle():
