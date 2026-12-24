@@ -98,6 +98,11 @@ Oyuncunun Build 20 videosuyla gelen "Ek Geliştirme Talepleri ve Tespit Edilen H
   - Build 25'te noktalar yine görünürse bakılacak yer: `EMISSION` ve `beams()`; geri kalan her şey sınırlandı.
 - Testler (parça parça, `fb6f71a`): 42 parça, 2751 denetim, hatasız.
 
+### Tanıtım filmi (24 Aralık 2026)
+- Oyuncu Instagram Reels için bir tanıtım filmi istedi, müziği kendisi verdi. Müzik ve film **depoya konmaz** (depo herkese açık, müziğin hakkı bizde değil). Bu film oyunun resmî fragmanı değil; App Store için hakkı temiz müzikle ayrı bir film gerekir.
+- Biçim: 1080×1920, 30 kare, yaklaşık 2 dk 42 sn. Oyun yatay çekildi ve dosyaya sağa yatırıldı; başta "Rotate your phone / Use headphones" kartı, sonda "YAKINDA" ile App Store, Google Play ve Steam simgeleri var.
+- Çekim yolu: oyunun bir kopyasında görüntü alanı 480×270, `lines`=270; yaratıcı modun `find_place`, `snow`, `complete`, `hold` ve `undead.rise` işlevleriyle sahneler kuruldu, kareler ham olarak kaydedilip ffmpeg ile 4 kat (en yakın komşu) büyütüldü. Oyunun kodunda değişiklik yok.
+
 ### Hikâye 9 — Baştan sona denetim ve performans
 
 - **Baştan sona hikâye testi (`tests/journey.gd`, `PART=journey`):** üç dünyada, elde yalnız pilli küçük radyoyla ilk geceden sona kadar oynanır; hiçbir şey hazır verilmez. Yayınlar uyanılan yerden 1.–4. gecede duyuluyor, dokuz gizli kâğıt dünyanın gerçek yerlerinde 5–8 aramayla ve toplam 18–22 km yolla bulunuyor, kapı açılıyor, üç son da geliyor.
