@@ -85,6 +85,13 @@ func next_secret(spots:Array)->String:
 		return d[0] if d[1].any(func(w):return w in spots) else ""
 	return ""
 
+# The next of them wherever it lies: somebody hands it to him.
+func any_secret()->String:
+	for d in DOCS:
+		if saga.docs.has(d[0]) or held("doc."+d[0]):continue
+		return "" if d[0]=="map" and saga.eden.is_empty() else d[0]
+	return ""
+
 func held(about:String)->bool:
 	return life.bag.any(func(i):return i.id=="letter" and i.about is String and i.about==about)
 

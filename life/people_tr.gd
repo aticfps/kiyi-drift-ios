@@ -1,0 +1,78 @@
+extends RefCounted
+# The communities of life/creed.gd in Turkish: what they call themselves, what the watch says
+# to a stranger, their one rule, and what they tell of themselves, a step at a time.
+const WORDS:={
+"creed":{
+	"wait":["Bekleyenler","Sıraya girmene gerek yok, gel. Aç mısın?","Sofraya oturana adı sorulmaz"],
+	"army":["Üçüncü Tabur","Dur. Silahını kılıfına koy, sonra yürü.","İçeride silah çekilmez"],
+	"shut":["Kapalı Kapı","Elin boşsa yoluna git. Bir şey bırakırsan konuşuruz.","Gelen önce bir şey bırakır"],
+	"ward":["Doğu Kanadı","Isırık, kesik, ateş? Varsa söyle, kızmayız.","Yarası olan önce revire uğrar"],
+	"field":["Yarı Yolda Kalanlar","Elin iş tutar mı? Tutarsa sofrada yerin var.","Çalışan yer"],
+	"ship":["St. Helier yolcuları","Karadan mı geldin? Yürüyerek mi? Otur hele.","Gece onda ışıklar söner"],
+	"order":["Dört numaralı nokta","Dur. Nereden, nereye? ...Alışkanlık, kusura bakma.","Silah kılıfında kalır"],
+	"lone":["Yangın gözcüsü","Seni bir saattir izliyorum. Zararsız yürüyorsun.",""]},
+"told.wait":[
+	["Bekleyenler","Otobüsü bekliyorduk. Altı gün meydanda bekledik, sonra çadır kurduk, sonra duvar ördük. Beklerken kasaba olduk."],
+	["Sofra","Kuralımız tek: sofraya oturana adı sorulmaz. Bir de valizlere dokunma. Sahipleri hâlâ bekliyor."],
+	["Sabah yedi","Her sabah yedide kapıda sıraya gireriz. Otobüs gelmeyecek, biliyoruz. Ama o yarım saat hepimiz aynı şeyi düşünüyoruz."],
+	["Şoförün cebi","Bizi almayacaklarını sonradan öğrendik. Şoförlerden birinin cebinden bu çıktı. Okuyunca üç gün konuşamadık."],
+	["İki ses","Birincisi 'Güney Kapısı' diyor. Yani hâlâ açılan bir kapı var. İkincisi gitme diyor. Biz zaten gidemedik ki."]],
+"told.army":[
+	["Üçüncü Tabur","Kapıyı tutun dediler, tuttuk. Kapının hangi yanında durduğumuzu çok geç anladık."],
+	["Kılıf","İçeride silah çekilmez. Bu kuralı senden değil, kendimizden korktuğumuz için koyduk."],
+	["Yoklama","Sabah sekizde yoklama var. Eskiden kırk kişiydik. Eksiklerin adını da okuyoruz. Kimse 'burada' demiyor."],
+	["Bölükten çıkarken","Binbaşı Voss diye biri emre uymamıştı, içeri aldılar. Sonra kaçtığını duyduk. Bu kâğıdı bölükten çıkarken aldım."],
+	["İki ses","Birinci ses emir gibi konuşuyor, ikinci ses pişman gibi. Ben ikisini de tanıyorum: aynı adamın iki ayrı günü."]],
+"told.shut":[
+	["Kapalı Kapı","Haberler 'sakin olun' deyince kapıyı kapattık. Herkes bize güldü. Gülenlerin hiçbiri yok şimdi."],
+	["Eli boş gelen","Gelen önce bir şey bırakır, değeri önemsiz. Eli boş gelen ya almaya gelmiştir ya da birinden kaçıyordur."],
+	["Akşam yedi","Yedide herkes içeri girer, sürgüler çekilir. Yedi yıldır kimseyi gömmedik. Kimseyi de kurtarmadık."],
+	["Eşikteki kâğıt","İlk kış kapıya bir aile geldi. Açmadık. Sabah yoktular. Eşikte bunu bulduk. O günden beri kimse okumak istemiyor."],
+	["İki ses","İkisi de bir şey istiyor. Biri gelmeni, öbürü gelmemeni. Kapını kapa, ikisini de dinleme. Ama biz de her gece dinliyoruz."]],
+"told.ward":[
+	["Doğu Kanadı","Hastanenin doğu kanadından çıkabilenleriz. Hastalarımızı da çıkardık. Hepsini değil."],
+	["Revir","Yarası olan önce revire uğrar. Isırık da olsa söyle. Burada kimse yarası yüzünden kapıya konmaz."],
+	["Boş liste","Her akşam ateşi olanları yazarız. Kâğıt boş çıkarsa aşçı tatlı yapar. Geçen ay iki kez tatlı yedik."],
+	["Saklanan dosya","İlk vakalar baharda geldi. Dosyaları 'grip' diye kapattırdılar. Birini sakladım. Susmamın artık kimseye faydası yok."],
+	["İki ses","'Hastalık yok' demek kolay. Hastaları dışarıda bıraktıysan elbette yoktur. Yine de orada ilaç varsa bilmek isterim."]],
+"told.field":[
+	["Yarı Yolda Kalanlar","Kuzeye yürüyen kafiledendik. Toprağı görünce durduk. Devam edenler daha iyisini bulacak, haber salacaktı."],
+	["Bulaşık","Burada para geçmez, el geçer. Çalışan yer. Bir saat çapa vur, tenceredeki payın hazır."],
+	["Tarlada öğle","Öğle yemeğini tarlada yeriz. İçeride yersek kimse geri çıkmak istemiyor."],
+	["Geri dönen","Kafileden biri döndü. Kuzeyde, dağın içinde bir kapı varmış. Elinde bu vardı. Kimse inanmadı ona. Ben inandım."],
+	["İki ses","Kuzeye gidenler belki şimdi sıcak yatakta. Belki kapının önünde. İkisini de düşünmeden toprağı süremiyorum."]],
+"told.ship":[
+	["St. Helier","Gösterdikleri yerde liman yoktu. Kaptan suya değil, buna ağladı. Üç gün sonra bu adayı gördük."],
+	["Sönen ışıklar","Gece onda ışıklar söner. İlk yıl ışığımızı gören bir gemi geldi. Yardıma gelmemişlerdi."],
+	["Gün batımı","Gün batarken hepimiz denize bakarız. Meridian bizden yarım gün öndeydi. Belki o da bir ada bulmuştur."],
+	["Kaptanın kasası","Kaptanın kasasından çıktı. Varış hanesine bak. Haritayı ezbere bilen adamdı, o adı hiç duymamıştı."],
+	["İki ses","Biz bir kez radyodan gelen koordinata inandık. Denizin ortasını gösterdi. Yine de o kadının sesi yalan söylemiyor gibi."]],
+"told.order":[
+	["Değişim birliği","'Noktayı bırakmayın, sabaha yerinize gelirler' dediler. Yedi yıl oldu. Uzun bir geceymiş."],
+	["Tetik","Silahın kılıfında kalsın. Biz de elimizi tetikten çekmeyi yedi yılda öğrendik."],
+	["Geçenler defteri","Geçenleri deftere yazıyoruz. Bu yıl dört kişi geçti. İkisi dönüşte başka ad söyledi. Sormadık."],
+	["Saklanan emir","'Liste dışı kafileyi durdurun' dediler. Durdurduk. Çocuklar vardı. Emri sakladım ki bir gün sorulursa inkâr edemeyeyim."],
+	["İki ses","İkinci sesi tanır gibiyim. Bize emir veren adamlardan biri olabilir. O emri vermeyenlerden biri de olabilir."]],
+"told.lone":[
+	["Gözcü","Beni yangın gözcüsü diye koydular. Son gördüğüm yangın bir şehirdi. Haber verecek kimse kalmayınca aşağı inmedim."],
+	["Gece dinlediği","Geceleri radyo dinlerim. Konuşmak için değil, konuşulduğunu bilmek için. Kadranı bir ara {mhz} MHz'e çevir."],
+	["Kuşlar","Kuşlar iki yıl önce döndü. Defterime 'kalabalık' yazdım. Yedi yılın en güzel satırı."],
+	["Dağdaki ışık","Kuzeyde, dağların orada bazen bir ışık görüyorum. Yıldız değil, yanıp sönüyor. Bu kâğıdı da rüzgâr o yandan getirdi."],
+	["İki ses","Buradan dinleyince ikisi de aynı dağdan geliyor. Biri dağın içinden, öbürü yamacından. Gerisini sen düşün."]],
+"talk.past":"GEÇMİŞLERİ",
+"talk.past.next":"Anlatacakları var (%d / 4)",
+"talk.past.shy":"Önce biraz tanışalım",
+"talk.past.done":"Bildiklerini anlattılar",
+"talk.air":"YAYINI SOR",
+"talk.air.ask":"İki ses için ne diyorlar",
+"talk.nurse":"Yarası olandan bir şey almazlar",
+"talk.wound":"Önce yaranı göster",
+"talk.toil":"Önce bir saat çalış",
+"talk.table":"Sofrada yerin var",
+"creed.guns":"Silahı indir! Burada silah çekilmez.",
+"creed.light":"Işığını söndür! Denizden görünüyor.",
+"creed.broke":"%s kuralını çiğnedin: %s",
+"creed.leave":"EŞİĞE BIRAK",
+"creed.left":"Tamam. Kapı açık. Fazla kalma.",
+"creed.first":"%s. Kuralları: %s",
+}

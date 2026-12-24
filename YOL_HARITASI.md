@@ -209,7 +209,7 @@ Ana referans `STORY_BIBLE.md` (metnini değiştirme). Aşamalar sırayla, her bi
 | 3 | Yeni oyun başlangıcı ve ilk yayın | yapıldı |
 | 4 | Frekanslar, yayın kayıtları, ilerleme | yapıldı |
 | 5 | Çevresel hikâye anlatımı | yapıldı |
-| 6 | Nadir topluluklar ve hikâye bağları | sırada |
+| 6 | Nadir topluluklar ve hikâye bağları | yapıldı |
 | 7 | PROJE EDEN | |
 | 8 | Üç son ve sonuçları | |
 | 9 | Baştan sona denetim ve performans | |

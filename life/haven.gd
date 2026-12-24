@@ -10,6 +10,9 @@ const Batch=preload("res://world/batch.gd")
 const Items=preload("res://life/items.gd")
 const Errand=preload("res://life/errand.gd")
 const Loot=preload("res://life/loot.gd")
+const Creed=preload("res://life/creed.gd")
+const Tale=preload("res://life/tale.gd")
+const Papers=preload("res://life/papers.gd")
 const WAKE:=80.
 const LEAVE:=125.
 # How near a figure is put where its day has it.
@@ -51,6 +54,9 @@ var leaves=[]
 var bars=[]
 var look:=0.
 var said:=-99.
+# What sort of people these are (life/creed.gd), and how long he has been breaking their rule.
+var creed:=""
+var breaking:=0.
 
 func setup(to):
 	life=to
@@ -71,6 +77,7 @@ func drop():
 	for z in life.folk.list.duplicate():
 		if z.kind=="haven":life.folk.vanish(z)
 	at={}
+	creed=""
 	plan={}
 	grid=null
 	whole=false
@@ -83,7 +90,7 @@ func drop():
 
 func note(key:="")->Dictionary:
 	var k="place "+(key if key!="" else at.get("key",""))
-	if not life.folk.met.has(k):life.folk.met[k]={"trust":0.,"angry":-99.,"meal":-99.,"care":-99.,"came":-99.,"guest":false}
+	if not life.folk.met.has(k):life.folk.met[k]={"trust":Creed.CREEDS[creed].trust if creed!="" and k=="place "+at.get("key","") else 0.,"angry":-99.,"meal":-99.,"care":-99.,"came":-99.,"guest":false}
 	return life.folk.met[k]
 
 func trust()->float:
@@ -151,6 +158,9 @@ func near(p:Vector2)->Dictionary:
 
 func arrive(s:Dictionary):
 	at=s
+	creed=Creed.of(s)
+	breaking=0.
+	met_at={}
 	plan=Draw.lay_out(s)
 	hearth=Vector2.INF
 	for o in plan.out:if o.kind=="hearth":hearth=o.p
@@ -283,6 +293,11 @@ func duty(i:int,time:=-1.)->Dictionary:
 		if h>=7.2 and h<14.:return out.call("sleep",home_of(i))
 	elif job in ["guard","tower"] and h>=6.6 and h<20.:return out.call("watch",post_of(i))
 	if h>=22. or h<6.2:return out.call("sleep",home_of(i))
+	# What is done together is done at the same time.
+	var own=Creed.habit(creed,fposmod(game.climate.hour_of(t)-i*.012,24.))
+	if own!="":
+		var spot=meet(own,i,h)
+		if not spot.is_empty():return out.call("home" if own=="home" else "walk",spot)
 	# A downpour or a storm sends everybody in who does not keep watch.
 	if time<0. and (game.weather.rain>.55 or game.climate.severe>.3):return out.call("home",home_of(i))
 	if h<7.4 or h>=12.2 and h<13.1 or h>=18.8:
@@ -291,6 +306,32 @@ func duty(i:int,time:=-1.)->Dictionary:
 		return out.call("walk",pick("stroll",i,h))
 	if job in ["night","guard","tower"]:return out.call("walk",pick("stroll",i,h))
 	return out.call("work",pick({"elder":"stroll"}.get(job,job),i,h))
+
+# Where this one stands in the hour that is theirs: {p, aim, high}, {} where there is no room.
+var met_at:={}
+func meet(where:String,i:int,hour:float)->Dictionary:
+	if where=="home":return home_of(i)
+	if where in ["care","field","sea"]:
+		var what={"care":"care","field":"farm","sea":"fish"}[where]
+		return pick(what,i,floorf(hour)) if not plan.spots.get(what,[]).is_empty() else {}
+	var key="%s %s %d"%[at.key,where,i]
+	if met_at.has(key):return met_at[key]
+	var p=Vector2.INF
+	var aim=0.
+	if where=="gate" and plan.gate!=Vector2.INF:
+		# One behind the other, facing the road.
+		p=plan.gate+Vector2(1.1,-4.-i*1.05).rotated(at.yaw)
+		aim=(plan.gate-p).angle()
+	elif where=="hearth" and hearth!=Vector2.INF:
+		p=hearth+Vector2((i%4-1.5)*1.1,3.4+(i/4)*1.2).rotated(at.yaw)
+		aim=at.yaw-PI*.5
+	var out={}
+	if p!=Vector2.INF:
+		var c=free_cell(p) if grid!=null else null
+		var q=Vector2(c)+Vector2(.5,.5) if c!=null else p
+		if (c!=null or grid==null) and q.distance_to(p)<2.5 and (grid==null or path(hearth+Vector2(0.,4.),q).size()>1):out={"p":q,"aim":aim,"high":0.}
+	if grid!=null:met_at[key]=out
+	return out
 
 func people(p:Vector2):
 	for i in at.people:
@@ -503,6 +544,7 @@ func send(z:Dictionary,to:Vector2):
 func step(dt:float):
 	if at.is_empty():return
 	knocked=maxf(0.,knocked-dt)
+	rule(dt)
 	look-=dt
 	if look<=0.:
 		look=.4
@@ -530,6 +572,7 @@ func mind(p:Vector2):
 	elif home:want=d<6.5
 	elif angry():pass
 	elif knocked>0.:want=true
+	elif barred():pass
 	elif not night():want=d<15. and trust()>-.3
 	# Never on somebody's head.
 	if not want and open>0. and (d<3.8 or life.folk.list.any(func(z):return z.p.distance_to(plan.gate)<2.6)):want=true
@@ -547,6 +590,7 @@ func welcome(p:Vector2):
 			if first and not angry():
 				life.mind.lift(.15)
 				life.say({"haven":"%s: burada insanlar yaşıyor","isle":"%s: denizin ortasında bir yurt","post":"%s: yolu hâlâ tutuyorlar","lookout":"%s: yukarıda biri var"}[at.kind]%called(),7.)
+				if creed!="" and Creed.word(creed,2)!="":life.say(Tale.say("creed.first",[Creed.word(creed,0),Creed.word(creed,2)]),9.)
 		return
 	if d>13. or at.kind!="haven":return
 	var g=guard()
@@ -554,7 +598,7 @@ func welcome(p:Vector2):
 	if angry():life.folk.say(g,"Bir adım daha atma, vururuz!",4.)
 	elif trust()<=-.3:life.folk.say(g,"Seni içeri almayız. Yoluna git.",4.)
 	elif night() and knocked<=0.:life.folk.say(g,"Gece kapı kapalı. Kimsen kapıya vur.",4.)
-	elif note().came<0.:life.folk.say(g,"Dur bakayım... Isırık yok ya? Geç, kapı açık.",5.)
+	elif note().came<0. or barred():life.folk.say(g,Creed.word(creed,1),6.)
 	else:return
 	said=life.time
 
@@ -566,7 +610,11 @@ func guard()->Dictionary:
 
 func offers(p:Vector2)->Array:
 	if at.is_empty() or at.kind!="haven" or want or open>.3 or life.folk.share<=0.:return []
-	if p.distance_to(plan.gate)<3.4 and not within(p,.2):return [life.offer("knock","KAPIYA VUR",called())]
+	if p.distance_to(plan.gate)<3.4 and not within(p,.2):
+		if barred() and not angry():
+			var q=price(Creed.GIFT)
+			return [life.offer("knock",Tale.say("creed.leave") if not q.is_empty() else "KAPIYA VUR",called() if q.is_empty() else words(q))]
+		return [life.offer("knock","KAPIYA VUR",called())]
 	return []
 
 func knock():
@@ -580,6 +628,16 @@ func knock():
 	if angry():talk.call("Defol! Yoksa vururuz!")
 	elif trust()<=-.3:talk.call("Bu kapı sana kapalı. Güvenimizi kaybettin.")
 	elif life.undead.list.any(func(z):return z.heat>0. and z.p.distance_to(life.here())<14.):talk.call("Peşinde ölüler var! Önce onları indirelim.")
+	elif barred():
+		var q=price(Creed.GIFT)
+		if q.is_empty():talk.call(Creed.word(creed,1))
+		else:
+			Items.take(life.bag,q[0].id,q[1])
+			note().gift=true
+			like(.12)
+			knocked=16.
+			life.unsaved=life.SAVE_EVERY
+			talk.call(Tale.say("creed.left"))
 	else:
 		knocked=16.
 		talk.call("Çabuk gir, kapıyı kapatıyorum.")
@@ -636,6 +694,7 @@ func took(p:Vector2,things:Array):
 
 # The least he can pay so much with, out of what is not a tool, a weapon or worn: [thing, how many].
 func price(worth:float)->Array:
+	if creed!="":worth*=Creed.CREEDS[creed].price
 	var best=[]
 	var least=INF
 	for i in life.bag:
@@ -676,13 +735,15 @@ func services(z:Dictionary)->Array:
 	var out=[]
 	var n=note()
 	if z.role=="care":
-		var free_=n.trust>.35 and life.time-n.care>2.
+		var free_=creed=="ward" or n.trust>.35 and life.time-n.care>2.
 		var q=price(COST.treat)
-		out.append(["treat","YARALARINA BAKTIR","Yaran yok" if not hurt() else ("Dost sayılırsın, bedava" if free_ else words(q)),hurt() and (free_ or not q.is_empty())])
+		out.append(["treat","YARALARINA BAKTIR","Yaran yok" if not hurt() else ((Tale.say("talk.nurse") if creed=="ward" else "Dost sayılırsın, bedava") if free_ else words(q)),hurt() and (free_ or not q.is_empty())])
 	if z.role=="cook":
-		var free_=n.trust>.35 and life.time-n.meal>.7
+		var free_=eats(n)
 		var q=price(COST.supper)
-		out.append(["supper","SICAK YEMEK","Sofrada yerin var" if free_ else words(q),free_ or not q.is_empty()])
+		# Where who works eats, nothing else buys a bowl.
+		if creed=="field" and not free_:out.append(["supper","SICAK YEMEK",Tale.say("talk.toil") if life.time-n.get("toil",-99.)>1. else "Bugünlük yedin",false])
+		else:out.append(["supper","SICAK YEMEK",Tale.say("talk.table") if free_ else words(q),free_ or not q.is_empty()])
 	if z.role in ["smith","trade"]:
 		var i=worn()
 		var q=price(COST.repair)
@@ -694,11 +755,91 @@ func services(z:Dictionary)->Array:
 		out.append(["guest","YATACAK YER","Boş evi biliyorsun" if n.guest else ("Önce biraz tanışalım" if n.trust<.05 else "Boş bir ev var"),n.trust>=.05 and not n.guest])
 	return out
 
+# Whether there is a bowl for him that costs nothing.
+func eats(n:Dictionary)->bool:
+	if life.time-n.meal<=.7:return false
+	return n.trust>.35 or creed=="wait" and n.trust>-.3 or creed=="field" and life.time-n.get("toil",-99.)<1.
+
+# --- What sort of people they are ---------------------------------------------------------
+
+# Nobody comes in here with empty hands, the first time.
+func barred()->bool:
+	return creed=="shut" and not note().get("gift",false) and trust()<.3 and someone(WATCHERS)
+
+# With an open wound one goes to the nurse first.
+func unseen_wound(z:Dictionary)->bool:
+	return creed=="ward" and z.get("role","")!="care" and hurt() and someone(["care"])
+
+# Their rule, broken before their eyes: a warning, then it costs.
+func rule(dt:float):
+	if creed=="" or angry() or life.creative.on or life.folk.share<=0. or not within(life.here()) or not someone(WATCHERS+["trade","elder"]):
+		breaking=0.
+		return
+	var what=Creed.CREEDS[creed].rule
+	var h=game.climate.hour_of(life.time)
+	var bad=what=="guns" and life.fight.held or what=="light" and (h>=22. or h<5.5) and (life.flare>0. or game.has_lamp() and game.lights.torch)
+	if not bad:
+		breaking=maxf(0.,breaking-dt*.25)
+		return
+	if breaking==0.:
+		var z=nearest_awake()
+		if z.is_empty():return
+		life.folk.say(z,Tale.say("creed."+what),4.)
+	breaking+=dt
+	if breaking>5.:
+		breaking=-30.
+		like(-.14)
+		life.say(Tale.say("creed.broke",[Creed.word(creed,0),Creed.word(creed,2).to_lower()]),7.)
+
+func nearest_awake()->Dictionary:
+	var best={}
+	var p=life.here()
+	for z in life.folk.list:
+		if z.has("role") and z.p.distance_to(p)<26. and z.motion.stance!="lie" and (best.is_empty() or z.p.distance_to(p)<best.p.distance_to(p)):best=z
+	return best
+
+# --- What they tell -----------------------------------------------------------------------
+
+# [what, words, second line, whether it can be done], [] where there is nothing to tell.
+func past()->Array:
+	if creed=="":return []
+	var n=note().get("told",0)
+	if n>=5:return ["past",Tale.say("talk.air"),Tale.say("talk.past.done"),false]
+	# What they make of the two voices, once he has heard both.
+	if n==4:
+		var both=life.saga.heard("first") and life.saga.heard("second")
+		return ["past",Tale.say("talk.air") if both else Tale.say("talk.past"),Tale.say("talk.air.ask") if both else Tale.say("talk.past.done"),both]
+	var ok=trust()>=Creed.STEPS[n]
+	return ["past",Tale.say("talk.past"),Tale.say("talk.past.next",[n+1]) if ok else Tale.say("talk.past.shy"),ok]
+
+# The next thing they tell. It goes into his papers, and with the last comes a sheet they kept.
+func tell(z:Dictionary)->String:
+	var n=note()
+	var k=n.get("told",0)
+	n.told=k+1
+	var with={"town":called(),"mhz":unheard()}
+	var about="told.%s.%d"%[creed,k]
+	life.papers.note({"about":about,"with":with})
+	life.folk.like(z,.05)
+	life.mind.bored=maxf(0.,life.mind.bored-.1)
+	life.unsaved=life.SAVE_EVERY
+	if k==3 and not life.creative.on:
+		var id=life.papers.any_secret()
+		if id!="":life.leave_or_gain(Papers.paper("doc."+id,life.papers.names(L.nearest_node(at.p),at.p)))
+	return Tale.leaf(about,with)[1]
+
+# A place on the dial he has not been to yet.
+func unheard()->String:
+	for s in life.saga.STATIONS:
+		if s.ids.is_empty() or s.has("after") or s.has("place") or s.get("gear",0.)>.12:continue
+		if s.ids.any(func(id):return not id in ["weather","reed"] and not life.saga.heard(id)):return life.saga.written(s.mhz)
+	return life.saga.written(4.625)
+
 func serve(what:String,z:Dictionary)->String:
 	var n=note()
 	match what:
 		"treat":
-			if n.trust>.35 and life.time-n.care>2.:n.care=snappedf(life.time,.01)
+			if creed=="ward" or n.trust>.35 and life.time-n.care>2.:n.care=snappedf(life.time,.01)
 			else:pay(price(COST.treat),z)
 			for k in life.body.wounds.size():
 				var w=life.body.wounds[k]
@@ -710,7 +851,7 @@ func serve(what:String,z:Dictionary)->String:
 			game.fx.play_sound("rustle",.4,1.3)
 			return "Dikişe gerek yok. Temizledim, sardım. İki gün ıslatma."
 		"supper":
-			if n.trust>.35 and life.time-n.meal>.7:n.meal=snappedf(life.time,.01)
+			if eats(n):n.meal=snappedf(life.time,.01)
 			else:pay(price(COST.supper),z)
 			var bowl=Items.make("stew",1,{"born":snappedf(life.time,.01)})
 			life.body.eat(bowl,life.time)

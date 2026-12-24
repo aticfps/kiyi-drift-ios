@@ -320,6 +320,8 @@ func services():
 	h.serve("supper",z)
 	t.test(s.body.food<food-300.,"the cook fills a bowl")
 	n.trust=.5
+	# Some tables are open to everybody: whoever has eaten there has had his bowl.
+	n.meal=-99.
 	s.bag=[]
 	t.test(options(z).filter(func(o):return o[0]=="supper")[0][3],"a friend eats for nothing")
 	h.serve("supper",z)

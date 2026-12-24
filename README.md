@@ -37,6 +37,9 @@ Solda yuvarlak bir harita durur; dokununca bütün ekranı kaplar ve oyun bekler
 - `life/stock.gd` kümes hayvanı ve koyunu yürütür: köy yakınındaki başıboş hayvanlar yakalanır, çitli yerde beslenir; yumurta, süt, yün ve gübre verirler.
 - `life/power.gd` elektriği yürütür: jeneratör benzin yakar, 16 metre içindeki lambayı, buzdolabını ve sobayı besler, akü ve telsiz doldurur. Sesi zombi çeker, kapalı yerde egzozu öldürür.
 - `life/story.gd` telsizi ve hikâyeyi yürütür: üç günlük hava raporu, akşamları bir ses, tepedeki verici ve kıyıya inen bir deniz uçağı. Uçağa binmek de kalmak da mümkündür.
+- `life/saga.gd` ve `life/dial.gd` radyo kadranını yürütür: istasyonlar yere, havaya, saate ve telsize göre duyulur; önemli yayınlar saklanıp yeniden okunur.
+- `world/chronicle.gd`, `world/entrance.gd` ve `life/papers.gd` kasabaların başına geleni levhalarla, sahnelerle ve kâğıtlarla anlatır. Hikâyeyi izlemek isteğe bağlıdır.
+- `life/creed.gd` nadir toplulukların geçmişini, kuralını, eksiklerini ve dışarıya bakışını belirler.
 - `life/hunt.gd` yay, mızrak ve tuzağı yürütür. Silahı ele almak için sağ üstteki **YAY** ya da **MIZRAK** düğmesine dokun; büyük düğmeye basılı tutup çekerek nişan al, bırakınca atılır. Vurulan hayvan yüzülür: et, yağ, kemik, deri.
 - `life/angling.gd` balığı yürütür: 11 tür suya, mevsime ve saate göre vurur. Şamandıra batınca düğmeye bas, misina gerilince bırak. Suya girilebilir; derinde yüzülür, soğuk su ve yük yorar, kibrit ile kâğıt ıslanır.
 - `life/larder.gd` yiyeceğin bozulmasını hesaplar: sıcak hızlandırır, don durdurur. Et ve balık közlenir, tuzlanır ya da kurutma sehpasında kurutulur.

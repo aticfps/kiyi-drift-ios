@@ -264,6 +264,11 @@ func memory(z:Dictionary)->Dictionary:
 			# Some of what he got before is still there.
 		m.goods=m.goods.filter(func(_i):return r.randf()<.4)
 		for i in things:Items.put(m.goods,i)
+		# What these people have more of than others.
+		if z.has("role") and life.havens.creed!="":
+			for q in life.havens.Creed.CREEDS[life.havens.creed].own:
+				var n_=r.randi_range(0,q[1]) if not seller else q[1]
+				if n_>0:Items.put(m.goods,Items.make(q[0],n_,{"born":snappedf(life.time-.5,.01)} if Items.DEF[q[0]].has("days") else {}))
 		m.day=snappedf(life.time,.01)
 	return m
 
@@ -608,6 +613,7 @@ func want(z:Dictionary)->Dictionary:
 		var r=RandomNumberGenerator.new()
 		r.seed=hash([z.key,int(life.time)])
 		var all=NEEDS if z.has("role") else WANTS
+		if z.has("role") and life.havens.creed!="":all=NEEDS.filter(func(w):return w[0] in life.havens.Creed.CREEDS[life.havens.creed].needs)
 		var w=all[r.randi_range(0,all.size()-1)]
 		m.ask={"id":w[0],"n":w[1],"text":w[2],"pay":w[3]}
 		m.asked=snappedf(life.time,.01)

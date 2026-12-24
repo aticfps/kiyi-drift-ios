@@ -86,6 +86,15 @@ Oyuncunun Build 20 videosuyla gelen "Ek Geliştirme Talepleri ve Tespit Edilen H
 - Yaratıcı ve serbest modlarda kâğıt ve levha okuma kapalı.
 - **Testler:** `tests/papers.gd` (`PART=papers`). **Denenmedi:** telefon.
 
+### Hikâye 6 — Topluluklar
+
+- **Sekiz topluluk:** `life/creed.gd`, sözler `life/people_tr.gd`. Surlu yerleşimlerde Bekleyenler, Üçüncü Tabur, Kapalı Kapı, Doğu Kanadı, Yarı Yolda Kalanlar; adada St. Helier yolcuları; yol noktasında Dört numaralı nokta; kulede yangın gözcüsü. Hangisi olduğu yerin tohumundan çıkar, yerlerin sayısı ve sıklığı değişmedi.
+- **Kural:** her birinin bir kuralı var (sofra, silah, eşik hediyesi, yara, iş, gece ışığı). Çiğnenirse önce uyarırlar, sürerse güven düşer (`life/haven.gd` `rule`). Kapalı Kapı'ya ilk girişte eşiğe bir şey bırakmak gerekir (`barred`).
+- **Kendi hayatları:** eksikleri, bolca olan malları, istedikleri karşılık ve günün onlara özgü bir saati farklı (`habit`, `meet`). Bekleyenler her sabah yedide kapıda sıraya girer.
+- **Geçmişleri:** konuşma sayfasındaki GEÇMİŞLERİ düğmesi güven arttıkça dört adımda anlatır; dördüncüde sakladıkları bir belgeyi verirler. İki yayını da duymuşsa ne düşündüklerini söylerler. Anlatılanlar KÂĞITLAR rafına girer.
+- **Kayıt:** yalnız `met["place …"].told` ve `gift` eklendi; dünya sürümü değişmedi.
+- **Testler:** `tests/people.gd` (`PART=people`). **Denenmedi:** telefon.
+
 ### Güncelleme 69 — Mantık hataları, genel denetim, performans
 
 Bulunan ve düzeltilen sorunlar, önem sırasıyla:

@@ -17,6 +17,7 @@ var his=[]
 var scroll=[0.,0.]
 # [finger, where it began, scroll then, moved, column].
 var finger=[]
+var crowded:=false
 
 func setup(to):
 	screen=to
@@ -56,6 +57,8 @@ func tab_box(i:int)->Rect2:
 	return Rect2(b.end.x-258+i*102,b.position.y+8,98,36)
 func option_box(i:int)->Rect2:
 	var b=box()
+	# Four rows, closer together, when there is that much to do.
+	if crowded:return Rect2(b.position.x+14+(i%2)*243,b.position.y+TOP+142+(i/2)*48,237,44)
 	return Rect2(b.position.x+14+(i%2)*243,b.position.y+TOP+148+(i/2)*56,237,50)
 func side_box(c:int)->Rect2:
 	var b=box()
@@ -81,10 +84,13 @@ func options()->Array:
 		out.append(["learn","DERS AL: %s"%life.skills.WHAT[id][0],why if why!="" else "Bir saat sürer",why==""])
 	if z.has("role"):
 		# Two of what anybody has to say, then what only this one does.
-		out=out.slice(0,2)+life.havens.services(z)+out.slice(2)
+		var past=life.havens.past()
+		out=out.slice(0,2)+([past] if not past.is_empty() else [])+life.havens.services(z)+out.slice(2)
+		if life.havens.unseen_wound(z):out[0]=["trade","TAKAS",life.havens.Tale.say("talk.wound"),false]
 	if m.hp<.9:out.append(["tend","YARASINI SAR","1 sargı bezi",life.has("bandage")])
 	if life.bag.any(func(i):return f.value(i,life.time)>=3. and gift_ok(i)):out.append(["gift","HEDİYE VER","Güvenini kazandırır",true])
-	return out.slice(0,6)
+	crowded=out.size()>6
+	return out.slice(0,8)
 
 func gift_ok(i:Dictionary)->bool:
 	return Items.DEF[i.id].has("kcal") or i.id in ["tea_bag","linden","clean_water","bandage","matches","candle","soap"]
@@ -97,6 +103,7 @@ func do_option(o:Array):
 	match o[0]:
 		"trade":page="trade"
 		"news":words=f.news(z)
+		"past":words=life.havens.tell(z)
 		"help":words=f.help(z)
 		"tend":words=f.tend(z)
 		"treat","supper","repair","guest":words=life.havens.serve(o[0],z)
@@ -174,6 +181,9 @@ func tap(p:Vector2):
 		return
 	for i in 2:
 		if tab_box(i).has_point(p):
+			if i==1 and life.havens.unseen_wound(z):
+				words=life.havens.Tale.say("talk.wound")+"."
+				return
 			page=["talk","trade"][i]
 			return
 	if page=="talk":
@@ -241,8 +251,8 @@ func draw_talk(b:Rect2,trust:float):
 		var o=all[i]
 		var q=option_box(i)
 		hud.frame(q,Color(.1,.2,.24,.95) if o[3] else Color(.05,.1,.125,.8),Color(hud.TEAL,.55) if o[3] else Color(1.,1.,1.,.08),11)
-		hud.label(q.position+Vector2(14,22),o[1],hud.fit(o[1],13,q.size.x-24),hud.WHITE if o[3] else hud.DIM)
-		hud.label(q.position+Vector2(14,39),o[2],hud.fit(o[2],11,q.size.x-24),hud.DIM)
+		hud.label(q.position+Vector2(14,18 if crowded else 22),o[1],hud.fit(o[1],13,q.size.x-24),hud.WHITE if o[3] else hud.DIM)
+		hud.label(q.position+Vector2(14,34 if crowded else 39),o[2],hud.fit(o[2],11,q.size.x-24),hud.DIM)
 
 func draw_trade(b:Rect2):
 	for c in 2:
