@@ -1,0 +1,142 @@
+extends SceneTree
+# Hızlı sağlama: pist biçimleri, puan, kayıt, garaj ve dokunuşla baştan sona akış.
+#   godot --headless --path . --script tests/check.gd
+var g
+var bad:=0
+func ok(what:String,good:bool,more:=""):
+	if not good:bad+=1
+	print(("  tamam  " if good else "  HATA   ")+what+("  "+more if more!="" else ""))
+func _init():run()
+
+func tap(p:Vector2,i:=0):
+	for down in [true,false]:
+		var e=InputEventScreenTouch.new()
+		e.index=i
+		e.position=p
+		e.pressed=down
+		g.hud._input(e)
+
+func button(id:String)->bool:
+	await process_frame
+	await process_frame
+	for h in g.hud.hot:
+		if h[1]==id:
+			tap(h[0].get_center())
+			return true
+	return false
+
+func until(what:Callable,most:float)->bool:
+	var t=Time.get_ticks_msec()
+	while not what.call():
+		if Time.get_ticks_msec()-t>most*1000.:return false
+		await process_frame
+	return true
+
+func run():
+	print("Pistler")
+	var L=load("res://world/land.gd")
+	for d in load("res://race/tracks.gd").LIST:
+		var t=load("res://race/track.gd").new()
+		t.build(d)
+		var tight=1e9
+		for b in t.bend:tight=minf(tight,1./maxf(absf(b),.0001))
+		var wrong=0
+		for k in 200:
+			var along=t.length*k/200.
+			var off=lerpf(-d.wall,d.wall,fmod(k*.37,1.))
+			var s=t.seek(t.place(along,off))
+			if absf(s[7]-off)>.25 or absf(wrapf(s[3]-along,-t.length*.5,t.length*.5))>1.:wrong+=1
+		ok(d.id,tight>d.wall+3.2 and wrong==0 and d.stars[0]<d.stars[1] and d.stars[1]<d.stars[2],"%d m, en dar viraj %.0f m"%[t.length,tight])
+	print("Puan")
+	var score=load("res://race/score.gd").new()
+	var sim=load("res://drive/handling.gd").new()
+	sim.v=Vector2(0.,-15.)
+	sim.slide=1.
+	sim.angle=.6
+	for i in 240:score.tick(1./120.,sim,3.)
+	ok("yan giderken birikir",absf(score.chain-2.*15.*rad_to_deg(.6)*.42)<6. and score.times>1.6 and score.total==0,"%d x%.1f"%[score.chain,score.times])
+	sim.slide=0.
+	for i in 200:score.tick(1./120.,sim,3.)
+	var had=score.total
+	ok("zincir kasaya girer",had==730 and score.chain==0.,str(had))
+	sim.slide=1.
+	for i in 120:score.tick(1./120.,sim,3.)
+	sim.hit=8.
+	score.tick(1./120.,sim,3.)
+	ok("sert çarpma zinciri siler",score.chain==0. and score.total==had)
+	print("Kayıt")
+	var Store=load("res://store.gd")
+	var path="user://check%d.json"%OS.get_process_id()
+	var s=Store.new(path)
+	s.d.cars.append("van")
+	s.d.laps.ashford=41.5
+	s.d.ups.coupe=[1,2,0]
+	s.money(250)
+	var r=Store.new(path)
+	r.load_()
+	ok("geri okunur",r.d.money==1750 and "van" in r.d.cars and r.d.laps.ashford==41.5 and r.ups("coupe")==[1,2,0])
+	var f=FileAccess.open(path,FileAccess.WRITE)
+	f.store_string("{yarım")
+	f.close()
+	r=Store.new(path)
+	r.load_()
+	ok("bozuk kayıt oyunu durdurmaz",r.d.money==1500)
+	DirAccess.remove_absolute(path)
+	print("Akış")
+	g=load("res://main.tscn").instantiate()
+	g.store=Store.new(path)
+	g.store.d.money=5000
+	g.store.keep()
+	root.size=Vector2i(896,414)
+	root.add_child(g)
+	ok("menü açılır",await until(func():return g.me!=null and g.mode=="menu",20.))
+	ok("arkada yarış döner",await until(func():return g.me!=null and g.me.sim.v.length()>4.,6.))
+	await button("garage")
+	ok("garaj",await until(func():return g.mode=="garage",3.))
+	await button("up0")
+	ok("motor yükseltilir",g.store.ups("coupe")[0]==1 and g.store.d.money==4300,str(g.store.d.money))
+	await button("car_pickup")
+	await button("buy")
+	ok("kamyonet alınır","pickup" in g.store.d.cars and g.store.d.car=="pickup" and g.store.d.money==300)
+	await button("paint3")
+	ok("boyanır",int(g.store.d.paint.pickup)==3)
+	await until(func():return g.veil<=0.,2.)
+	await button("menu")
+	await until(func():return g.mode=="menu" and g.veil<=0.,3.)
+	await button("track2")
+	ok("pist değişir",await until(func():return g.track_data().id=="blackmoor" and g.built==2 and g.mode=="menu" and g.veil<=0.,20.))
+	await button("mode_race")
+	await button("go")
+	ok("başlangıç",await until(func():return g.mode=="grid",3.) and g.racers.size()==4 and g.me.kind=="pickup")
+	ok("yeşil ışık",await until(func():return g.mode=="drive",6.))
+	# İki parmak: gaz ve direksiyon.
+	var pos=g.hud.positions()
+	for k in [[0,"gas"],[1,"right"]]:
+		var e=InputEventScreenTouch.new()
+		e.index=k[0]
+		e.position=pos[k[1]]
+		e.pressed=true
+		g.hud._input(e)
+	ok("gaz ve direksiyon birlikte",await until(func():return g.me.sim.v.length()>3. and g.me.sim.steering>.5,4.))
+	await button("pause")
+	ok("durur",g.mode=="pause")
+	var still=g.me.sim.p
+	for i in 10:await physics_frame
+	ok("dururken kıpırdamaz",g.me.sim.p==still)
+	await button("resume")
+	ok("sürer",g.mode=="drive")
+	g.me.travel=g.L.track.length*3.+1.
+	g.me.lap=2
+	g.me.laps=[50.,49.]
+	var money=g.store.d.money
+	ok("bitiş",await until(func():return g.mode=="end",3.),g.result.get("title",""))
+	ok("para gelir, rekor yazılır",g.store.d.money>money and g.store.d.laps.has("blackmoor"))
+	var before=Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
+	for i in 3:
+		await button("again")
+		await until(func():return g.mode=="grid" and g.veil<=0.,4.)
+		g.mode="end"
+	ok("tekrarlar birikmez",Performance.get_monitor(Performance.OBJECT_NODE_COUNT)<=before+20,"%d -> %d düğüm"%[before,Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+	DirAccess.remove_absolute(path)
+	print("%d hata"%bad)
+	quit(bad)

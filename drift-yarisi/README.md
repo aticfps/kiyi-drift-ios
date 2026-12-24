@@ -1,0 +1,89 @@
+# Kıyı Drift Yarışı
+
+Açık dünya oyunu Kıyı Drift'in yarış sürümü. Bu klasör kendi başına bir Godot 4.8 projesidir: `project.godot` dosyasını Godot'ta aç ve çalıştır. Üst klasördeki oyunun hiçbir dosyasını kullanmaz ve değiştirmez. Godot, içinde `project.godot` olan alt klasörü atladığı için o oyunun derlemesine de girmez.
+
+## Ne var
+
+- **4 pist:** Ashford Kıyısı (asfalt, öğle), Holloway Ormanı (toprak, gün batımı), Blackmoor Limanı (asfalt, gece), Ravenhill Geçidi (kar)
+- **3 kip:** Yarış (3 tur, 3 rakip), Drift Puanı (3 tur, zincir ve katsayı, 3 yıldız), Serbest
+- **Garaj:** coupé, kamyonet, minibüs; 16 renk; motor, lastik ve turbo deposu için üçer yükseltme
+- **Piksel görünüm:** asıl oyundaki 80 renkli piksel resim. Açık gelir, Ayarlar'dan ya da duraklatma ekranından kapanır.
+
+Drift turboyu doldurur. Drift bitince 1,5 saniye içinde yenisine başlarsan zincir sürer. Sert çarpma zinciri siler. Yönü değiştirerek driftten drifte geçmek katsayıyı 0,5 artırır.
+
+## Kumandalar
+
+| | Telefon | Klavye |
+|---|---|---|
+| Direksiyon | oklar | A D / ← → |
+| Gaz | GAZ | W / ↑ |
+| Fren, geri | FREN | S / ↓ |
+| El freni | EL FRENİ | Boşluk |
+| Turbo | TURBO (gazı da basar) | Shift / E |
+| Yola dön | sıkışınca çıkan düğme | R |
+| Duraklat | sağ üst | Esc / P |
+
+## Asıl oyundan gelenler
+
+Arabaların gövdeleri, süspansiyon, vites, ezilme, far ve stoplar, motor sesleri, toz ve kar, kar izleri, bitkiler, zemin ve piksel görüntü oradan kopyalandı. Yarış için değişenler:
+
+- `drive/handling.gd`: açısı direksiyonla tutulan drift, turbo, pist duvarı. Hasar daha hafif, son hız daha yüksek.
+- `drive/trail.gd`: asfaltta lastik izi
+- `world/land.gd`: açık dünya yerine tek pist
+
+## Nerede ne var
+
+- `game.gd`: kipler, kamera, ışık, akış
+- `race/tracks.gd`: pistlerin köşeleri, ödülleri, yıldız sınırları, rakip düzeyi
+- `race/track.gd`: pistin geometrisi
+- `race/circuit.gd`: pistin görünen hali
+- `race/brain.gd`: rakip sürücü
+- `race/racer.gd`: pistteki bir araba, arabaların birbirine çarpması
+- `race/score.gd`: drift puanı
+- `race/shop.gd`: fiyatlar ve renkler
+- `ui/hud.gd`: menüler ve göstergeler
+
+## Sağlama
+
+```
+godot --headless --path . --import
+godot --headless --path . --script tests/check.gd
+godot --headless --path . --script tests/race.gd -- 0 race .6
+```
+
+`check.gd` pistleri, puanı, kaydı ve menüden bitişe kadar dokunuşla akışı dener. `race.gd` bir yarışı bir sürücüyle baştan sona koşar. `tests/shot.gd` ekran görüntüsü alır.
+
+## iOS
+
+`export_presets.cfg` hazır, paket adı `com.aticfps.kiyidriftyarisi`. App Store Connect'te bu ad için ayrı bir uygulama açılması gerekir. Henüz derlenmedi.
+
+## Sesler
+
+Müzik asıl oyunun müziğidir. Kayıtlar Freesound'dan, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/); işlenişleri asıl README'de anlatılır.
+
+- [AndrewAlexander – car_idle_loop.wav](https://freesound.org/people/AndrewAlexander/sounds/369053/) rölanti döngüsü (`engine_idle`)
+- [Dmitry_mansurev64 – Sedan engine loop](https://freesound.org/people/Dmitry_mansurev64/sounds/748027/) sürüş döngüsü (`engine_drive`)
+- [OBXJohn – Tires on Gravel Road 2](https://freesound.org/people/OBXJohn/sounds/251662/) zemine göre perdelenen lastik yuvarlanması (`tyre_gravel`)
+- [audible-edge – Chrysler LHS tire squeal 04](https://freesound.org/people/audible-edge/sounds/71739/) parkede kayma ciyaklaması (`tyre_squeal`)
+- [Therancher01 – Crown Victoria Startup and idle](https://freesound.org/people/Therancher01/sounds/610774/) kamyonet rölantisi (`pickup_idle`)
+- [deleted_user_1995570 – Jeep-CJ5-1965-final](https://freesound.org/people/deleted_user_1995570/sounds/234902/) kamyonet sürüş döngüsü (`pickup_drive`)
+- [C-V – Diesel idle 1](https://freesound.org/people/C-V/sounds/565598/) minibüs rölantisi (`van_idle`)
+- [Evilmikie – vw diesel engine](https://freesound.org/people/Evilmikie/sounds/448217/) minibüs sürüş döngüsü (`van_drive`)
+- [craigsmith – Car gear shift lever](https://freesound.org/people/craigsmith/sounds/675264/) vites (`gear0`–`gear2`)
+- [MPierluissi – VEHCar_NISSAN SENTRA-TURNING SIGNAL](https://freesound.org/people/MPierluissi/sounds/446322/) sinyal rölesi ve kolu (`relay_tick`, `relay_tock`, `stalk`)
+- [craigsmith – Car with Squeaky Brakes](https://freesound.org/people/craigsmith/sounds/481702/) fren gıcırtısı (`brake_squeak`)
+- [greatsoundstube – handbrake on](https://freesound.org/people/greatsoundstube/sounds/629323/) el freni (`handbrake`)
+- [soundman9826 – car stop muffler 2](https://freesound.org/people/soundman9826/sounds/410142/) kontak kapanması (`engine_off`)
+- [robotjay – Small Waves Lapping on Lake Ontario](https://freesound.org/people/robotjay/sounds/518467/) göl kıyısı (`amb_lap`)
+- [monotraum – car door close.wav](https://freesound.org/people/monotraum/sounds/208695/) her darbedeki tok kaporta sesi (`panel`)
+- [craigsmith – S37-14 Two cars crash foley](https://freesound.org/people/craigsmith/sounds/675466/) orta darbede ezilme (`dent`)
+- [PauliusI – Car Crash_EXT.wav](https://freesound.org/people/PauliusI/sounds/346299/) gerçek bir Peugeot 406 ile Ford KA çarpışması, sert darbede (`buckling`)
+- [craigsmith – S36-09](https://freesound.org/people/craigsmith/sounds/675475/) sürtünme (`grind`)
+- [magnuswaker – Car Crash (with Glass)](https://freesound.org/people/magnuswaker/sounds/592388/) ve [squareal – Car Crash](https://freesound.org/people/squareal/sounds/237375/) ağır çarpma ve cam
+- [jpnien – Wind strong JPN.wav](https://freesound.org/people/jpnien/sounds/97397/) (`wind_storm`)
+- [silencyo – Wind Mistral_Strong_pine trees.aif](https://freesound.org/people/silencyo/sounds/81797/) (`wind_trees`)
+- [YannSauvin – Strong wind in courtyard](https://freesound.org/people/YannSauvin/sounds/377153/) (`wind_town`)
+
+Geri sayım, tık ve kazanç sesleri kodda hesaplanır (`ui/tones.gd`).
+
+Tüm hakları saklıdır; ayrıntı üst klasördeki `LICENSE` dosyasında.
