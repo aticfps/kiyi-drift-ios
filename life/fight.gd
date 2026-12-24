@@ -64,6 +64,8 @@ var filling:=0.
 var flash:=0.
 # Seconds until the bolt is worked after a shot.
 var bolt:=0.
+# Whether what is being fired is the last there is.
+var final:=false
 # An explosion seen for a moment: [where, how bright].
 var boom=[]
 var glass:=0.
@@ -169,6 +171,7 @@ func hit(z:Dictionary,w:Dictionary,share:float)->String:
 	life.wild.din=maxf(life.wild.din,3. if quiet else 14.)
 	var was=z.p
 	var how=of(z).wound(z,harm,(z.p-life.here()).normalized(),w.push*share*strength())
+	life.deeds.struck(z,how,"hand",quiet)
 	life.skills.practise("fight",.12)
 	if quiet:
 		life.skills.practise("sneak",.35)
@@ -223,7 +226,9 @@ func shove():
 		life.body.breath=maxf(0.,life.body.breath-.06)
 		var hard=.36 if Items.DEF.get(life.body.worn.get("feet",{}).get("id",""),{}).get("cut","") in ["boots","rubber"] else .24
 		game.fx.play_sound("hack",.55,.85)
-		if of(z).wound(z,hard*k*life.dice.randf_range(.8,1.3),(z.p-p).normalized(),0.)=="dead" and not z.has("folk"):fallen(z.p)
+		var how=of(z).wound(z,hard*k*life.dice.randf_range(.8,1.3),(z.p-p).normalized(),0.)
+		life.deeds.struck(z,how,"hand")
+		if how=="dead" and not z.has("folk"):fallen(z.p)
 		return
 	rest=.8/lerpf(.6,1.,k)
 	life.body.breath=maxf(0.,life.body.breath-.075)
@@ -238,6 +243,7 @@ func shove():
 		var to=z.p-p
 		if to.length()>PUSH_REACH or absf(way.angle_to(to))>1.25 and z.mood!="grab":continue
 		caught+=1
+		life.deeds.struck(z,"","hand")
 		# The more of them, the less each one feels it.
 		if life.dice.randf()<.42*k/sqrt(caught):of(z).topple(z,to.normalized())
 		else:of(z).shove(z,to.normalized(),lerpf(1.6,3.2,k)/sqrt(caught))
@@ -346,6 +352,8 @@ func fire(way:Vector2,steady:float):
 	var spread=life.person.k("aim")*(g.spread+.07*(1.-steady)+.05*(1.-life.body.grip())+.05*life.body.shiver+.06*life.mind.panic+(.05 if game.walker.going>.5 else 0.)+(.04 if life.mind.in_the_dark() else 0.))
 	var base=life.dice.randfn(0.,spread*(1. if g.shots==1 else .5))
 	var kinds={}
+	# The last one he has for any gun.
+	final=gun.load<=0 and not arms().any(func(a):return GUN.has(a) and (life.find(a).get("load",0)>0 or rounds(a)>0))
 	for k in g.shots*many:
 		var aim=way.rotated(base+(0. if g.shots*many==1 else life.dice.randfn(0.,g.spread)))
 		trace(p,aim,g,kinds)
@@ -371,7 +379,12 @@ func trace(p:Vector2,aim:Vector2,g:Dictionary,told:Dictionary):
 		if not z.is_empty() and through!=null and is_same(z[0],through):z=[]
 		if not z.is_empty() and z[0].floor==(life.house.floor_ if life.house.inside else -1):
 			var harm=g.harm*force*life.dice.randf_range(.8,1.3)*(2.2 if z[2] else 1.)*(1.-.4*k/g.far)
-			if of(z[0]).wound(z[0],harm,aim,.35)=="dead" and not z[0].has("folk"):fallen(z[0].p)
+			var after_him=z[0].heat>0.
+			var how=of(z[0]).wound(z[0],harm,aim,.35)
+			life.deeds.struck(z[0],how,"gun")
+			if how=="dead" and not z[0].has("folk"):
+				fallen(z[0].p)
+				if final and after_him:life.deeds.last_round(z[0],p)
 			if not g.has("pierce") or through!=null:return
 			through=z[0]
 			force=g.pierce

@@ -347,7 +347,7 @@ func loudness()->float:
 	if not life.doing.has("job") and not life.driving():out*=life.person.k("noise")
 	out=maxf(out,din)
 	# Rain and wind cover it.
-	return out*(1.-.45*game.weather.rain)*(1.-.3*minf(1.,game.weather.gust))
+	return out*life.hush.through()
 
 func light_on()->float:
 	return clampf(1.-game.lights.dark,0.,1.)

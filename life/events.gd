@@ -132,6 +132,7 @@ func fly(dt:float):
 	if going or h.has("away"):
 		if not h.has("away"):
 			h.away=h.v.normalized()
+			if h.seen and h.lost>LOOKS and life.over=="":life.deeds.win("heli")
 			life.say("Helikopter uzaklaşıyor" if h.seen else "Helikopter seni görmeden geçti",5.)
 		want=h.away*27.
 	else:
@@ -189,6 +190,7 @@ func offers(p:Vector2)->Array:
 func unpack_crate(c:Dictionary):
 	if c.open:return
 	c.open=true
+	life.deeds.crate(c)
 	var r=RandomNumberGenerator.new()
 	r.seed=hash(Vector2i(roundi(c.p.x),roundi(c.p.y)))
 	var things=inside(r)
@@ -214,6 +216,8 @@ func set_out(many:=0):
 	var from=Vector2.from_angle(dice.randf()*TAU)
 	var n=many if many>0 else roundi(dice.randf_range(45.,75.)*clampf(life.person.k("dead"),.4,1.5))
 	march={"way":-from,"at":life.here()+from.orthogonal()*dice.randf_range(-14.,14.),"left":n,"all":n,"wait":45.,"moan":0.}
+	life.deeds.marching()
+	life.onair.saw(-from)
 	if life.body.asleep:life.wake("Yerden gelen bir uğultuyla uyandın")
 	else:life.stop()
 	life.say("%s derin bir uğultu geliyor. Büyük sürü yaklaşıyor: saklan, ışığı söndür"%life.wild.side(from),10.)
@@ -255,6 +259,7 @@ func walk(dt:float):
 		# Whoever is held up somewhere stays there.
 		for z in u.list:z.erase("march")
 		march={}
+		life.deeds.marched()
 		life.say("Uğultu uzaklaştı, büyük sürü geçti",6.)
 
 # --- Every step -------------------------------------------------------------------------

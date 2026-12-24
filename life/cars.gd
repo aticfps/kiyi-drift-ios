@@ -367,6 +367,13 @@ func spend(found:Array):
 			break
 	life.tidy_piles()
 
+# What a part taken off a car remembers of it: which one it came from first.
+func own(part:Dictionary,c:Dictionary)->Dictionary:
+	if not c.has("tag"):c.tag=str(key_of(c.p))
+	var out=part.duplicate()
+	if out.get("from","")=="":out.from=c.tag
+	return out
+
 func give(item:Dictionary):
 	if life.fits(item):Items.put(life.bag,item)
 	else:life.leave_at(life.here(),[item])
@@ -574,11 +581,11 @@ func finish(arg:Dictionary):
 			if fit:
 				var b=thing("battery",func(i):return i.health*(.3+i.charge))
 				if b.is_empty():return
-				c.battery={"health":b[1].health,"charge":b[1].charge}
+				c.battery={"health":b[1].health,"charge":b[1].charge,"from":b[1].get("from","")}
 				spend(b)
 				word="Akü takıldı"
 			elif c.battery!=null:
-				give(Items.make("battery",1,c.battery.duplicate()))
+				give(Items.make("battery",1,own(c.battery,c)))
 				c.battery=null
 				word="Aküyü söktün: 14 kilo"
 		"belt":
@@ -586,10 +593,11 @@ func finish(arg:Dictionary):
 				var b=thing("belt",func(i):return i.wear)
 				if b.is_empty():return
 				c.belt=b[1].wear
+				c.belt_from=b[1].get("from","")
 				spend(b)
 				word="Kayış takıldı"
 			else:
-				give(Items.make("belt",1,{"wear":c.belt}))
+				give(Items.make("belt",1,own({"wear":c.belt,"from":c.get("belt_from","")},c)))
 				c.belt=-1.
 				word="Kayışı söktün"
 		"oil":
@@ -658,6 +666,8 @@ func finish(arg:Dictionary):
 		"key":
 			c.wired=true
 			word="Kontak hazır, marşa basabilirsin"
+	if arg.act in ["fit","pump","patch","weld"] and part!="key":c.mended=true
+	life.deeds.filled(c)
 	if part.left(4) in ["batt","belt","tyre","lamp"] and arg.act in ["fit","off"]:life.works.wear_out("wrench",2)
 	if word!="":life.say(word,5.)
 	game.fx.play_sound("panel",.22,1.3)
@@ -671,14 +681,14 @@ func tyre(c:Dictionary,i:int,act:String):
 		"fit":
 			var b=thing("tyre",func(k):return k.wear+k.air*.2)
 			if b.is_empty():return
-			c.tyres[i]={"wear":b[1].wear,"air":b[1].air}
+			c.tyres[i]={"wear":b[1].wear,"air":b[1].air,"from":b[1].get("from","")}
 			spend(b)
 			life.say("Lastik takıldı" if b[1].air>.3 else "Lastik takıldı ama inik: şişir")
 		"off":
 			var t=c.tyres[i]
 			if t==null:return
 			c.tyres[i]=null
-			give(Items.make("tyre",1,t))
+			give(Items.make("tyre",1,own(t,c)))
 			life.say("Lastiği söktün")
 		"pump":
 			c.tyres[i].air=1.
@@ -775,6 +785,7 @@ func turn_key():
 			# It catches, races for a moment and settles.
 			game.sim.rpm=1900.
 			life.say("Motor çalıştı")
+			if c.get("mended",false):life.deeds.win("start")
 		"key":life.say("Anahtar yok. Kaputtan düz kontak yap")
 		"none":life.say("Akü yok, hiçbir şey olmuyor")
 		"click":
@@ -802,6 +813,7 @@ func drive(dt:float,gas:float,velocity:Vector2):
 	if not c.on and gas>0. and Mechanic.bump(c,sim.v.length(),life.dice.randf()):life.say("Vurdurma tuttu, motor çalıştı")
 	since+=dt
 	if sim.energy>0.:
+		life.deeds.crashed(sim.energy)
 		var i=(0 if sim.point.x<0. else 2)+(1 if sim.point.y>0. else 0)
 		if Mechanic.strike(c,i,sim.energy,life.dice.randf()):life.say(TROUBLE.flat)
 		if sim.energy>.35 and sim.point.y< -1. and life.dice.randf()<sim.energy*.5:c.leak=true
@@ -817,7 +829,10 @@ func drive(dt:float,gas:float,velocity:Vector2):
 	c.engine=maxf(c.engine,sim.engine)
 	var had:float=c.fuel
 	var lamps=0. if game.lights.state==0 else (1. if game.lights.state==1 else 1.2)
-	for what in Mechanic.run(c,h,km,maxf(0.,gas),clampf(sim.ground.y*.3,0.,1.),air_at(c),lamps*float(c.lamps[0]>.25 or c.lamps[1]>.25)+game.lights.blinkers.drain()):life.say(TROUBLE[what],6.)
+	var told=Mechanic.run(c,h,km,maxf(0.,gas),clampf(sim.ground.y*.3,0.,1.),air_at(c),lamps*float(c.lamps[0]>.25 or c.lamps[1]>.25)+game.lights.blinkers.drain())
+	for what in told:life.say(TROUBLE[what],6.)
+	if "dry" in told:life.deeds.ran_dry(c)
+	life.deeds.drove(c,km)
 	# In the free modes the tank stays as full as it is, unless that is to be tried too.
 	if life.creative.rule("fuel"):c.fuel=maxf(c.fuel,had)
 	sim.engine=c.engine

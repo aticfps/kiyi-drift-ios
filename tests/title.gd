@@ -32,9 +32,9 @@ func touch(p:Vector2):
 
 func menu():
 	var m=h.title
-	t.test(h.mode=="home" and m.lines().map(func(o):return o[0])==["new","modes","tune","names"],"four lines when nobody is waiting")
+	t.test(h.mode=="home" and m.lines().map(func(o):return o[0])==["new","modes","feats","tune","names"],"five lines when nobody is waiting")
 	h.waiting="Yaz 3. gün"
-	t.test(m.lines().map(func(o):return o[0])==["life","new","modes","tune","names"],"five when somebody is: go on, new game, free modes, settings, names")
+	t.test(m.lines().map(func(o):return o[0])==["life","new","modes","feats","tune","names"],"six when somebody is: go on, new game, free modes, achievements, settings, names")
 	var good=true
 	var clash=[]
 	for page in ["","modes","tune","names"]:

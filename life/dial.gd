@@ -134,6 +134,7 @@ func clear()->float:return 0. if signal_.is_empty() else signal_.clear
 
 func hear(dt:float):
 	word={"id":"","line":-1,"t":0.} if signal_.is_empty() else saga.now(signal_.s)
+	life.deeds.heard(dt,signal_.s.kind if not signal_.is_empty() and word.id!="" else "",clear())
 	var id=word.id
 	if not signal_.is_empty() and signal_.s.ids.size()==1 and signal_.s.ids[0] in ["reed","weather"]:spoken(signal_.s.ids[0])
 	elif id!="":follow(id)

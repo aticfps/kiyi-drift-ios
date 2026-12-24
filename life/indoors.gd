@@ -116,6 +116,7 @@ func take(it):
 	item=it
 	s=it.build
 	ways=Plans.outs(s)
+	life.lastday.renumber(s,key_of(s))
 	pending=made
 	want(0)
 
@@ -169,6 +170,10 @@ func make(f:int,build:Dictionary=s)->Array:
 			if own.any(func(r):return r.grow(.1).intersects(p.things[k].r)) and not p.things[k].k in Plans.SOFT:p.things[k].gone=true
 		box.plan=p
 		box.arrays=Rooms.build(build,p).arrays()
+		# What stands on the other floors, for life/lastday.gd: names only.
+		box.above={}
+		if f==0 and Plans.Kin.of(build)!="":
+			for i in range(1,build.floors):box.above[i]=Plans.plan(build,i).things.map(func(t):return t.k)
 		,false,"rooms"),box]
 
 func collect(f:int,now:=false):
@@ -187,7 +192,7 @@ func collect(f:int,now:=false):
 	node.visible=false
 	add_child(node)
 	life.builds.fitted=[]
-	storeys[f]={"plan":box.plan,"node":node,"rects":rects(box.plan),"discs":[],"walls":box.plan.walls.size()}
+	storeys[f]={"plan":box.plan,"node":node,"rects":rects(box.plan),"discs":[],"walls":box.plan.walls.size(),"above":box.above}
 	if f==0 and not ready_:
 		ready_=true
 		skin=(item.paint if item.paint!=null else game.scene.settlement.intact).duplicate()
@@ -521,6 +526,7 @@ func glaze(id:int):
 	life.builds.spend("glass",1,life.here())
 	var o=touch(id)
 	o.broken=false
+	o.glazed=true
 	o.clear=false
 	o.open=false
 	o.free=true
@@ -713,6 +719,7 @@ func offers(p:Vector2)->Array:
 	var out=[]
 	if not ready_:return out
 	if inside:
+		life.lastday.offers(out)
 		var k=thing_at(p,func(t):return Loot.BOX.has(t.k))
 		if k>=0:
 			var t=things()[k]
@@ -809,6 +816,7 @@ func unmake(k:int):
 	if t.has("gone"):return
 	var key=box_key(k)
 	life.searched[key]={"things":[],"day":snappedf(life.time,.01),"gone":true}
+	life.lastday.told_of=Vector2i(1<<30,0)
 	if t.k=="woodstove" and burning(k)>=0:life.fires.remove(life.fires.list[burning(k)])
 	t.gone=true
 	var got=Salvage.yield_of(t.k,life.skills.share("craft"),life.dice)

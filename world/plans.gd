@@ -361,7 +361,8 @@ static func windows(s:Dictionary,p:Dictionary)->Array:
 # Everything about a floor: rooms, "walls" [x0,z0,x1,z1,room on one side,room on the other or -1],
 # "doors" [{"x","z","axis": 0 along x,"w","out": number of the way in or -1}], "things"
 # [{"k","p","t": quarter turns,"r": the ground it covers}] and "panes".
-static func plan(s:Dictionary,f:int)->Dictionary:
+# kin: with what tells of its people (world/kin.gd); houses had none of that at first.
+static func plan(s:Dictionary,f:int,kin:=true)->Dictionary:
 	var p=rooms(s,f)
 	p.walls=[]
 	p.doors=[]
@@ -370,7 +371,7 @@ static func plan(s:Dictionary,f:int)->Dictionary:
 	divide(p,s)
 	furnish(p,s)
 	for k in p.rooms.size():open_up(p,k)
-	enrich(p,s)
+	enrich(p,s,kin)
 	return p
 
 static func divide(p:Dictionary,s:Dictionary):
@@ -463,7 +464,8 @@ const EXTRA:={
 	"barn":[1,["washtub","broom"]],"garage":[1,["bin","ladder","bike"]]}
 const ONCE:=["standclock","piano","aquarium","sewing","crib","pram","bike","woodstove","radio","toybox"]
 const Tales=preload("res://world/tales.gd")
-static func enrich(p:Dictionary,s:Dictionary):
+const Kin=preload("res://world/kin.gd")
+static func enrich(p:Dictionary,s:Dictionary,kin:=true):
 	if s.kind in BURIED and s.kind!="eden":return
 	var extra=EXTRA if s.kind!="eden" else Eden.EXTRA
 	var middle=MIDDLE if s.kind!="eden" else Eden.MIDDLE
@@ -482,6 +484,11 @@ static func enrich(p:Dictionary,s:Dictionary):
 	# From this number on nothing is in saves of older versions.
 	p.since=since
 	var had={}
+	# What belongs to the people comes first and once.
+	for k in p.rooms.size():
+		for name in Kin.pieces(s,p.rooms[k].k) if kin else []:
+			if had.has(name) or p.things.any(func(t):return t.k==name):continue
+			if against(p,p.rooms[k].r,taken,rng,name,k):had[name]=true
 	for k in p.rooms.size():
 		var q=p.rooms[k]
 		# Nobody left that place in a hurry: nobody left it.

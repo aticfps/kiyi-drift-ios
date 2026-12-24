@@ -199,6 +199,7 @@ func go_down():
 	game.fx.play_sound("wood",.5,.4)
 	var first=not state.been
 	state.been=true
+	life.deeds.win("eden")
 	if first:
 		game.score.play("eden")
 		life.mind.lift(.2)

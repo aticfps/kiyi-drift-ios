@@ -587,6 +587,7 @@ func welcome(p:Vector2):
 		if life.time-n.came>.6 and someone(ROLES[at.kind]):
 			said=life.time
 			var first=n.came<0.
+			life.deeds.win("haven")
 			n.came=snappedf(life.time,.01)
 			if first and not angry():
 				life.mind.lift(.15)

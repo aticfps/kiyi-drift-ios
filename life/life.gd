@@ -130,6 +130,10 @@ var atlas=preload("res://drive/atlas.gd").new()
 var doing={}
 var resting:=false
 # Keeping low so as not to be noticed.
+var onair=preload("res://life/onair.gd").new()
+var lastday=preload("res://life/lastday.gd").new()
+var hush=preload("res://life/hush.gd").new()
+var deeds=preload("res://life/deeds.gd").new()
 var low:=false
 var fainted:=false
 # Why it ended, and the seconds since.
@@ -180,6 +184,10 @@ func setup(to):
 		add_child(part)
 		part.setup(self)
 	fight.setup(self)
+	hush.setup(self)
+	deeds.setup(self)
+	onair.setup(self)
+	lastday.setup(self)
 	kit.setup(self)
 	tools.setup(self)
 	skills.setup(self)
@@ -336,6 +344,8 @@ func blank():
 	flare=0.
 	shelters.clear()
 	works.clear()
+	lastday.clear()
+	onair.clear()
 	builds.clear()
 	house.clear()
 	cars.clear()
@@ -368,6 +378,8 @@ func leave():
 	shelters.clear()
 	forage.hide()
 	works.clear()
+	lastday.clear()
+	onair.clear()
 	builds.clear()
 	house.clear()
 	cars.leave()
@@ -408,6 +420,9 @@ func create():
 	saga.clear()
 	depths.clear()
 	fate.clear()
+	deeds.fresh()
+	lastday.fresh()
+	onair.clear()
 	arrival.clear()
 	undead.list=[]
 	undead.coming=[]
@@ -481,6 +496,7 @@ func revive():
 	undead.coming=[]
 	undead.siege_day=-1.
 	undead.clock=0.
+	deeds.revived()
 	var base=lair(at)
 	at=base if base!=Vector2.INF else aside(at)
 	var where="Barınağında kendine geldin" if base!=Vector2.INF else "Kendine geldin"
@@ -533,6 +549,7 @@ func die(cause:String):
 		return
 	over=cause
 	since=0.
+	deeds.died()
 	if depths.below:depths.go_up()
 	angling.stop()
 	hunt.arm=""
@@ -578,7 +595,7 @@ func pack()->Dictionary:
 	own.merge({"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"high":high,"home":home,"body":body.pack(),"bag":bag,
 		"fires":fires.list.filter(func(f):return not f.has("camp")),"folk":folk.pack(),"kit":kit.pack(),"blaze":blaze.pack(),"events":events.pack(),"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,"wrecked":wrecked,"scars":scars,"standing":STANDING,"yard":yard,"planted":PLANTED,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,"wick":wick,
-		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"creative":creative.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"depths":depths.pack(),"fate":fate.pack(),"saga":saga.pack(),"arrival":arrival.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1})
+		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"deeds":deeds.pack(),"lastday":lastday.pack(),"onair":onair.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"creative":creative.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"depths":depths.pack(),"fate":fate.pack(),"saga":saga.pack(),"arrival":arrival.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1})
 	return own
 
 func unpack(from:Dictionary):
@@ -639,6 +656,10 @@ func unpack(from:Dictionary):
 	depths.unpack(from.get("depths",{}))
 	fate.unpack(from.get("fate",{}))
 	arrival.unpack(from.get("arrival",{}))
+	lastday.unpack(from.get("lastday",{}),searched)
+	onair.unpack(from.get("onair",{}))
+	deeds.unpack(from.get("deeds",{}))
+	deeds.remember()
 	fell=from.get("fell",Vector2.INF)
 	atlas.unpack(from.get("map",{}))
 	if not from.has("map"):remember()
@@ -1124,6 +1145,8 @@ func dead_offers(p:Vector2,out:Array):
 
 # Something heard far around: animals flee it, the dead come to it.
 func sound(p:Vector2,reach:float):
+	# Thunder swallows a shot too, though never all of it.
+	reach*=lerpf(1.,hush.through(),.6)
 	wild.din=maxf(wild.din,minf(300.,reach))
 	undead.hear(p,reach)
 
@@ -1458,6 +1481,20 @@ func start(what:String,arg=null,text:=""):
 		"letter":
 			story.read_letter(arg)
 			return
+		"clue":
+			lastday.look(arg)
+			return
+		"hidden":
+			lastday.open()
+			return
+		"onair":
+			stop()
+			onair.open()
+			return
+		"airfuel":
+			onair.fill()
+			offers=find_offers()
+			return
 		"notice":
 			papers.read_board(arg)
 			return
@@ -1745,7 +1782,9 @@ func finish():
 			say("Tuzlandı")
 		"boil_salt":larder.boil_salt()
 		"stew":say("%d porsiyon türlü"%larder.stew(),6.)
-		"bake":say("%d bazlama"%larder.bake(),6.)
+		"bake":
+			say("%d bazlama"%larder.bake(),6.)
+			deeds.some("bread","bake")
 		"water":farm.water(arg)
 		"pour":farm.pour(arg)
 		"hitch":
@@ -2178,6 +2217,7 @@ func open_place(place:Array):
 	var paper=papers.at([place[0]],place[1],key_of(place))
 	if not paper.is_empty():things.append(paper)
 	searched[key_of(place)]={"things":things,"day":snappedf(time,.01)}
+	deeds.searched(place)
 	if things.is_empty():say("Boş")
 	else:
 		havens.took(place[1],things)
@@ -2365,6 +2405,7 @@ func make_fire():
 		if hearth.has("grate"):extra=hearth.grate
 		fires.start(p.snappedf(.01),3.*Items.DEF.stick.burn,extra)
 	say("Ateş tuttu")
+	deeds.lit_fire(with)
 	unsaved=SAVE_EVERY
 
 func light_fire(k:int):
@@ -2376,6 +2417,7 @@ func light_fire(k:int):
 		return
 	fires.list[k].lit=true
 	fires.list[k].heat=.3
+	deeds.lit_fire(with)
 
 # --- Rest and sleep ---------------------------------------------------------------------
 
@@ -2417,6 +2459,7 @@ func faint(why:String):
 	say("Bayıldın" if why=="cold" else "Ayakta uyuyup yere yığıldın",7.)
 
 func wake(text:=""):
+	deeds.woke()
 	body.asleep=false
 	fainted=false
 	haste=1.
@@ -2478,6 +2521,9 @@ func step(dt:float,stick:Vector2,quick:bool):
 	if over!="":return
 	depths.step(dt)
 	fate.step(dt)
+	hush.tick(dt)
+	deeds.tick(dt)
+	onair.step(dt)
 	if not depths.below:wild.step(dt)
 	stock.step(dt)
 	power.step(dt)
@@ -2533,6 +2579,8 @@ func ride(dt:float):
 	game.walker.hero.p=game.sim.p
 	at=game.sim.p
 	body.breathe(dt,false,false,0.)
+	deeds.tick(dt)
+	onair.step(dt)
 	wild.step(dt)
 	stock.step(dt)
 	power.step(dt)
@@ -2647,6 +2695,7 @@ func live(h:float):
 			"note":say(e[1])
 			"ill":say(ILL[e[1]],7.)
 			"well":say(WELL[e[1]],6.)
+			"healed":deeds.healed(e[1])
 			"cough":
 				if not body.asleep and not driving():game.walker.motion.act("cough",1.2)
 				game.fx.play_sound("cough",.25+.35*e[1],.97)

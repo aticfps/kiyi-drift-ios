@@ -139,6 +139,7 @@ func note(item:Dictionary):
 	if item.about is String and item.about.begins_with("doc."):
 		var id=item.about.trim_prefix("doc.")
 		if not id in saga.docs:saga.docs.append(id)
+		life.deeds.some("papers",id)
 	if saga.read.size()==1:life.say(Tale.say("papers.kept"),7.)
 
 # [{"head","sub","text"}] of all he has read, the newest last.

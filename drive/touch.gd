@@ -17,6 +17,9 @@ var maker=preload("res://life/maker.gd").new()
 var worlds=preload("res://drive/worlds.gd").new()
 var title=preload("res://drive/title.gd").new()
 var records=preload("res://drive/records.gd").new()
+var feats=preload("res://life/feats.gd").new()
+var plaque=preload("res://drive/plaque.gd").new()
+var honours=preload("res://drive/honours.gd").new()
 var palette=preload("res://life/palette.gd").new()
 var chart=preload("res://drive/chart.gd").new()
 var looks=preload("res://drive/looks.gd").new()
@@ -47,6 +50,13 @@ func _ready():
 	maker.setup(self)
 	worlds.setup(self)
 	records.setup(self)
+	feats.setup(game.life)
+	# Checks that run without a screen leave the player's own alone.
+	if DisplayServer.get_name()=="headless":feats.file=""
+	feats.recall()
+	game.life.deeds.feats=feats
+	plaque.setup(self,feats)
+	honours.setup(self,feats)
 	title.setup(self)
 	palette.setup(self)
 	add_child(chart)
@@ -67,6 +77,8 @@ var tied:=false
 var drawn_in:=-9
 func refresh():
 	looks.tick(get_process_delta_time())
+	plaque.tick(get_process_delta_time())
+	if plaque.id!="":queue_redraw()
 	lay_out()
 	air.visible=rain_count()+snow_flakes()+hail_count()>0 or (mode in ["drive","foot"] and game.climate.severe>.05 and game.climate.kind==game.climate.GALE)
 	if air.visible:air.queue_redraw()
@@ -130,13 +142,14 @@ func read():
 func options():
 	match mode:
 		"home":return title.lines()
-		"pause":return [["play","DEVAM ET"],["home","ANA MENÜ"],["tune","GÖSTERGELER"]]+([["records","KAYITLAR"]] if not game.life.creative.on else []) if not game.at_large() else [["play","DEVAM ET"],["restart","ARACA DÖN" if game.walker.active else "ARACI TOPARLA"],["home","ANA MENÜ"],["tune","GÖSTERGELER"]]
+		"pause":return [["play","DEVAM ET"],["home","ANA MENÜ"],["tune","GÖSTERGELER"]]+([["records","KAYITLAR"],["feats","BAŞARIMLAR"]] if not game.life.creative.on else []) if not game.at_large() else [["play","DEVAM ET"],["restart","ARACA DÖN" if game.walker.active else "ARACI TOPARLA"],["home","ANA MENÜ"],["tune","GÖSTERGELER"]]
 	return []
 
 func menu_rect(i):
 	if mode=="home":return title.rect(i)
 	# On the pause screen the frame times stand below the fourth.
 	if i==3:return Rect2(354,size.y*.5+15,226,50)
+	if i==4:return Rect2(588,size.y*.5+15,259,50)
 	return Rect2(62,size.y*.5+15+i*56,284,50)
 
 # The seed of this world on the pause screen, to be copied.
@@ -295,6 +308,9 @@ func _input(e):
 		return
 	if mode=="worlds":
 		if down and not drag:worlds.touch(p)
+		return
+	if mode=="feats":
+		honours.touch(id,p,down,drag)
 		return
 	if mode=="records":
 		records.touch(id,p,down,drag)
@@ -826,6 +842,10 @@ func draw_wand():
 
 func draw_mark(what:String,c:Vector2,col:Color):
 	match what:
+		"feats":
+			pen.circle(c+Vector2(0,-2),8.,col,false,2.2,true)
+			pen.path(PackedVector2Array([c+Vector2(-5,5),c+Vector2(-6,12),c+Vector2(0,8),c+Vector2(6,12),c+Vector2(5,5)]),col,2.2,true)
+			pen.circle(c+Vector2(0,-2),2.4,col,true,-1,true)
 		"records":
 			for k in 4:pen.line(c+Vector2(-9,-7.5+k*5.),c+Vector2([9,5,8,2][k],-7.5+k*5.),col,2.,true)
 		"life":
@@ -861,6 +881,7 @@ func _draw():
 	pen.begin()
 	if rain_count()+snow_flakes()==0:air.hide()
 	face()
+	plaque.draw()
 	if chart.visible!=chart.wanted:chart.visible=chart.wanted
 
 # Dark behind the words on the left, clear on the right. Strips share their edges and blend
@@ -889,6 +910,9 @@ func face():
 	if mode=="worlds":
 		draw_rect(whole(),Color(.026,.088,.123,.9))
 		worlds.draw()
+		return
+	if mode=="feats":
+		honours.draw()
 		return
 	if mode=="records":
 		records.draw()
@@ -1111,6 +1135,7 @@ func foot_draw():
 	if looks.radius()>0. and not game.life.depths.below and (not game.life.on or game.life.over=="" and not game.life.body.asleep):chart.mini()
 	if game.life.on:
 		if game.life.depths.dim>0.:draw_rect(Rect2(Vector2.ZERO,size),Color(.02,.03,.035,smoothstep(0.,.7,game.life.depths.dim)))
+		if life_screen.open=="" and game.life.over=="":game.life.hush.draw(self)
 		life_screen.draw()
 		game.life.arrival.draw(self)
 		return

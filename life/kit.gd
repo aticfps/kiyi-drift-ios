@@ -240,7 +240,9 @@ func blast(at:Vector2,high:float):
 		var d=z.p.distance_to(at)
 		if d>=BLAST or absf(z.y-high)>3.5:continue
 		var k=hit.call(d)*(1. if z.floor<0 else .25)
-		if life.undead.wound(z,k,(z.p-at).normalized(),k)=="dead":life.fight.fallen(z.p)
+		var how=life.undead.wound(z,k,(z.p-at).normalized(),k)
+		life.deeds.struck(z,how,"blast")
+		if how=="dead":life.fight.fallen(z.p)
 	for z in life.folk.list.duplicate():
 		var d=z.p.distance_to(at)
 		if d<BLAST and absf(z.y-high)<3.5:life.folk.wound(z,hit.call(d),(z.p-at).normalized(),.8)

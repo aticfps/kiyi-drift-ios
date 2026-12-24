@@ -282,6 +282,7 @@ func memory(z:Dictionary)->Dictionary:
 	if not met.has(z.key):
 		met[z.key]={"trust":{"trader":.1,"robbers":-.4}.get(z.kind,-.05 if z.who.wary else .05),"goods":[],"day":-99.,"hp":1.,"asked":-99.,"ask":{},"news":-99.,"taught":-99.,"calm":-99.}
 		if z.has("role"):met[z.key].trust=snappedf(.08+life.havens.trust()*.8,.01)
+		if z.kind!="robbers":met[z.key].trust=snappedf(met[z.key].trust+life.onair.fame(),.01)
 	var m=met[z.key]
 	if life.time-m.day>5.:
 		var r=RandomNumberGenerator.new()
@@ -493,9 +494,13 @@ func hours(h:float):
 		if dice.randf()<.5:thief()
 		due=snappedf(life.time+dice.randf_range(2.,4.),.01)
 		return
-	if game.climate.sun<.05 or life.driving() or life.house.inside or not life.home.is_empty() or life.swimming or life.undead.chasing>0 or not list.is_empty() or game.climate.severe>.2:return
+	if not may_come():return
 	due=snappedf(life.time+dice.randf_range(2.2,4.5),.01)
 	visit()
+
+# By day, outside, with nobody else about.
+func may_come()->bool:
+	return not (life.body.asleep or game.climate.sun<.05 or life.driving() or life.depths.below or life.house.inside or not life.home.is_empty() or life.swimming or life.undead.chasing>0 or not list.is_empty() or game.climate.severe>.2)
 
 func spot(p:Vector2,near:float,far:float)->Vector2:
 	for i in 26:
@@ -504,13 +509,14 @@ func spot(p:Vector2,near:float,far:float)->Vector2:
 		if not game.walker.inside(q,.4) and game.scene.solids_near(q,2.).all(func(o):return q.distance_to(Vector2(o.x,o.y))>o.z+.4):return q
 	return Vector2.INF
 
-func visit(what:=""):
+# hello: what he says first; gift: what he lays down then. false when there is no room.
+func visit(what:="",hello:="",gift:=[])->bool:
 	var days=life.time-life.began
 	if what=="":
 		var r=dice.randf()
 		what="robbers" if r<.3*life.person.k("rob") and days>3. else ("trader" if r<.62 else "needy")
 	var q=spot(life.here(),30.,40.)
-	if q==Vector2.INF:return
+	if q==Vector2.INF:return false
 	visits+=1
 	var key="v%d"%visits
 	for i in (2 if what=="robbers" and days>8. and dice.randf()<.5 else 1):
@@ -519,10 +525,15 @@ func visit(what:=""):
 		z.visitor=true
 		z.mood="come"
 		z.stay=80.
-		if what=="needy":
+		if hello!="":z.hello=hello
+		if not gift.is_empty():
+			z.gift=gift
+			memory(z).trust=.5
+		elif what=="needy":
 			memory(z).trust=.1
 			want(z)
 	if what!="robbers":life.say("Biri sana doğru geliyor: %s"%life.wild.side(q-life.here()),6.)
+	return true
 
 # Hands in the bag while he sleeps in the open.
 func thief():
@@ -679,12 +690,8 @@ func help(z:Dictionary)->String:
 	life.unsaved=life.SAVE_EVERY
 	return "Sağ ol, bunu unutmam."+(" Al, bunlar senin: %s."%", ".join(got).to_lower() if not got.is_empty() else "")
 
-# Something he knows of the land around. Once a day each.
-func news(z:Dictionary)->String:
-	var m=memory(z)
-	if life.time-m.news<.8:return "Bugünlük bildiğim bu kadar. Yarın yine sor."
-	m.news=snappedf(life.time,.01)
-	life.mind.bored=maxf(0.,life.mind.bored-.12)
+# What people tell each other of the land around: [kind, where, name, text], or nothing.
+func rumour()->Array:
 	var p=life.here()
 	var all=[]
 	var rob=nearest_camp(p,["robbers"],3)
@@ -697,10 +704,21 @@ func news(z:Dictionary)->String:
 	var town=town_near(p)
 	if not town.is_empty():all.append(["town",town.p,town.name,"%s şu yanda: %s. %s"%[town.name,way(town.p),"Şehir ama merkezi ölü kaynıyor, kenarından gir." if town.size==4 else "Dükkânları tam boşalmamış."]])
 	all=all.filter(func(q):return not known.any(func(k):return k[1].distance_to(q[1])<30.))
-	if not all.is_empty() and dice.randf()<.8:
-		var q=all[dice.randi()%all.size()]
-		known.append(q.slice(0,3))
-		if known.size()>24:known.pop_front()
+	return [] if all.is_empty() else all[dice.randi()%all.size()]
+
+func learn_of(q:Array):
+	known.append(q.slice(0,3))
+	if known.size()>24:known.pop_front()
+
+# Something he knows of the land around. Once a day each.
+func news(z:Dictionary)->String:
+	var m=memory(z)
+	if life.time-m.news<.8:return "Bugünlük bildiğim bu kadar. Yarın yine sor."
+	m.news=snappedf(life.time,.01)
+	life.mind.bored=maxf(0.,life.mind.bored-.12)
+	var q=rumour() if dice.randf()<.8 else []
+	if not q.is_empty():
+		learn_of(q)
 		return q[3]+" Haritana işaretledim."
 	return life.story.forecast()[1]+" Kemiklerim yanılmaz."
 
@@ -1098,7 +1116,10 @@ func act(z:Dictionary,dt:float,p:Vector2):
 				if not z.asked:
 					z.asked=true
 					z.stay=75.
-					say(z,"Merhaba! Yardımın lazım." if z.kind=="visitor" else "Selam! Takas yapar mısın?",5.)
+					say(z,z.get("hello","Merhaba! Yardımın lazım." if z.kind=="visitor" else "Selam! Takas yapar mısın?"),5. if not z.has("hello") else 8.)
+					if z.has("gift"):
+						life.leave_at((z.p+(p-z.p)*.45).snappedf(.01),z.gift)
+						z.erase("gift")
 		_:
 			to=routine(z,dt)
 			if z.gone:return

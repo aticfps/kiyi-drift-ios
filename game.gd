@@ -967,7 +967,9 @@ func storm_light(dt:float,where:Vector2):
 		ambience.hush=30.
 		# Half of the trees it hits do not stand that.
 		if goal.size()>2 and f.seed%2==0:split=[.25,goal[2],goal[3]]
-		if life.on:life.sound(f.p,70.)
+		if life.on:
+			life.sound(f.p,70.)
+			life.deeds.lightning(f.p)
 	sky.fresh.clear()
 	if not split.is_empty():
 		split[0]-=dt
@@ -984,6 +986,7 @@ func storm_light(dt:float,where:Vector2):
 					fx.play_sound("wood",.6,.6)
 	for f in sky.heard:
 		if f.far<60.:shake=maxf(shake,.12)
+		life.hush.thunder(f.far)
 		if sound:skysound.thunder(f,outside(),Vector2.from_angle(f.side).dot(Vector2(camera.basis.x.x,camera.basis.x.z)))
 
 # Somewhere on the ground in view, but not at his feet.
@@ -1561,6 +1564,12 @@ func on_action(what:String):
 			if not walker.active:inspect_car()
 			life.save()
 			save_prefs()
+		"feats":
+			hud.honours.open(hud.mode)
+			hud.mode="feats"
+		"feats_back":
+			if hud.honours.from=="home":hud.mode="home"
+			else:hud.mode="pause"
 		"records":
 			paused=true
 			hud.mode="records"

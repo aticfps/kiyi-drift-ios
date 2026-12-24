@@ -247,6 +247,7 @@ func finish(what:String,arg):
 						life.remove(i)
 						break
 			elif not Items.take(life.bag,c.seed[0],c.seed[1]):return
+			if arg[1]=="wheat":life.deeds.some("bread","sow")
 			q.merge({"crop":arg[1],"grow":0.,"health":1.,"ripe":0.},true)
 			life.say("%s ekildi. %s"%[c.name,"Sulamayı unutma" if q.water<.5 else "Toprak nemli"],6.)
 		"weed":q.weed=0.
@@ -269,7 +270,9 @@ func reap(k:Vector3i,q:Dictionary):
 		var s=packet_of(q.crop)
 		s.n=2
 		got.append(s)
-	if q.crop=="wheat":got.append(Items.make("grass",30))
+	if q.crop=="wheat":
+		got.append(Items.make("grass",30))
+		life.deeds.some("bread","reap")
 	var kg=Items.weight([got[0]])
 	q.soil=clampf(q.soil-c.takes,.1,1.)
 	q.merge({"crop":"","grow":0.,"health":1.,"ripe":0.},true)

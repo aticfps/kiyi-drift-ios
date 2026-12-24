@@ -860,6 +860,7 @@ func craft(what:String):
 		if not life.gain(made):life.leave_at(life.here(),[made])
 		life.say("%s hazır"%Items.DEF[id].name if not Items.DEF[id].has("dries") else "%s kurumaya bırakıldı"%Items.DEF[id].name)
 	life.skills.made_one(what)
+	life.deeds.made(what)
 	if r.has("knap") and life.body.worn.get("hands")==null and life.dice.randf()<.07:
 		life.body.hurt("arm_l","scratch",.25)
 		life.say("Yonga elini çizdi")

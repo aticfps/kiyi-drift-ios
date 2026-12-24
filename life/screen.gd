@@ -172,6 +172,8 @@ func torch_button()->Rect2:
 func panel()->Rect2:
 	if open=="talk":return talk.box()
 	if open=="radio":return dial.box()
+	if open=="lastday":return life.lastday.box(hud)
+	if open=="onair":return life.onair.box(hud)
 	if cards.on():return cards.box()
 	return Rect2(hud.size.x-486,64,428,hud.size.y-64-12)
 func wake_button()->Rect2:
@@ -420,6 +422,10 @@ func touch(id:int,p:Vector2,down:bool,drag:bool)->bool:
 		return true
 	if open=="talk" and talk.touch(id,p,down,drag):return true
 	if open=="radio" and dial.touch(id,p,down,drag):return true
+	if open=="onair" and down and not drag and life.onair.touch(p):return true
+	if open=="lastday" and down and not drag and panel().has_point(p):
+		if p.x>panel().end.x-46. and p.y<panel().position.y+46.:close()
+		return true
 	if not finger.is_empty() and finger[0]==id:
 		if not down:
 			var tapped=not finger[3]
@@ -1192,6 +1198,12 @@ func draw_panel():
 		return
 	if open=="radio":
 		dial.draw()
+		return
+	if open=="lastday":
+		life.lastday.draw(hud)
+		return
+	if open=="onair":
+		life.onair.draw(hud)
 		return
 	if cards.on():
 		cards.draw()

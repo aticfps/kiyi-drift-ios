@@ -325,7 +325,10 @@ func heal(h:float,events:Array):
 			if was<.3 and w.pus>=.3:events.append(["ill","pus"])
 		if w.pus<.3:w.depth-=h*.011*mend*(1.-.5*weak())*(1.-.25*pale())*(1. if food<1500. else .5)*(1.6 if asleep else 1.)*(1.3 if w.band==1 or not open(w) else .8)*(2. if w.get("splint",false) else 1.)*(1.7 if w.get("oil",0.)>0. else 1.)
 		if w.get("oil",0.)>0.:w.oil=maxf(0.,w.oil-h)
-		if w.depth<=.03:wounds.remove_at(k)
+		if w.pus>=.3:w.bad=true
+		if w.depth<=.03:
+			events.append(["healed",w])
+			wounds.remove_at(k)
 
 func pain()->float:
 	var sum=0.
@@ -487,6 +490,7 @@ func needy(what:String)->int:
 
 func wash(k:int):
 	wounds[k].dirt=minf(wounds[k].dirt,.14)
+	if not wounds[k].has("washed"):wounds[k].washed=wounds[k].age
 
 # Yarrow stops the blood and cleans a little, St John's wort helps it close, a splint holds
 # a sprained leg.
@@ -502,6 +506,7 @@ func treat(k:int,what:String,skill:=0.):
 
 func disinfect(k:int):
 	wounds[k].dirt=0.
+	if not wounds[k].has("washed"):wounds[k].washed=wounds[k].age
 	wounds[k].pus=maxf(0.,wounds[k].pus-.38)
 
 func wrap(k:int,clean:=true):

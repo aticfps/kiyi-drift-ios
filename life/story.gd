@@ -307,13 +307,13 @@ func petrol()->Array:
 
 func offers(p:Vector2)->Array:
 	var out=[]
-	if state.has("relay") and state.step>=NOTE and p.distance_to(state.relay)<4.2:
+	if state.has("relay") and (state.step>=NOTE or state.get("fixed",false)) and p.distance_to(state.relay)<4.2:
 		if not state.get("fixed",false):
 			var lack=lacking()
 			if lack=="":out.append(life.offer("relay","ONAR",Tale.say("relay.name"),null))
 			else:out.append(life.offer("tell","RÖLE",Tale.say("relay.broken"),Tale.say("relay.need",[lack])))
 		elif state.step==MAST:out.append(life.offer("call","YAYIN YAP",Tale.say("relay.name"),null))
-		else:out.append(life.offer("tell","RÖLE",Tale.say("relay.works"),Tale.say("relay.lit")))
+		if state.get("fixed",false):out.append_array(life.onair.offers())
 	if state.step==LANDED and p.distance_to(float_at())<12.5:
 		out.append(life.offer("aboard","UÇAĞA BİN","Dönüşü yok",null))
 		out.append(life.offer("stay","KAL","Erzak iner, uçak gider",null))
@@ -328,6 +328,7 @@ func repair():
 	life.works.wear_out("wrench",12)
 	state.fixed=true
 	state.step=maxi(state.step,MAST)
+	life.deeds.win("relay")
 	life.say(Tale.say("relay.mended"),8.)
 	game.fx.play_sound("starter",.4,1.2)
 	# The old generator beside it is heard far over the plain.
@@ -355,6 +356,7 @@ func hours(h:float):
 		if life.time>state.due+STAYS/24.:
 			state.step=MAST
 			state.erase("due")
+			life.deeds.win("stay")
 			life.say(Tale.say("plane.missed"),9.)
 		elif life.here().distance_to(state.shore)<260. and signal_fire():
 			state.step=LANDED
@@ -366,6 +368,7 @@ func hours(h:float):
 	elif state.step==LANDED and life.time>state.due+STAYS/24.+.05:
 		state.step=MAST
 		state.erase("due")
+		life.deeds.win("stay")
 		life.say(Tale.say("plane.leaves"),9.)
 	elif state.step==STAYED:
 		if state.has("crate") and not life.piles.any(func(q):return q.p.distance_to(state.crate)<.5):state.erase("crate")
@@ -395,6 +398,7 @@ func stay():
 	if state.step!=LANDED:return
 	state.step=STAYED
 	state.next=life.time+SEASON
+	life.deeds.win("stay")
 	drop_crate()
 	look=0.
 	game.fx.play_sound("plane",.6)

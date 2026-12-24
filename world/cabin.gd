@@ -16,7 +16,9 @@ static var raised:=[]
 static func spec_of(o:Dictionary)->Dictionary:
 	var rng=RandomNumberGenerator.new()
 	rng.seed=o.seed
-	return Building.house(rng,"timber",.1,WIDE,DEEP)
+	var s=Building.house(rng,"timber",.1,WIDE,DEEP)
+	s.cabin=true
+	return s
 
 static func along(chunk):
 	for o in raised:

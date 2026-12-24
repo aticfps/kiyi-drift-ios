@@ -8,6 +8,7 @@ const CHOICES:=[
 	["clock","SAAT VE HAVA",["GEREKİNCE","HEP"],1],
 	["speed","HIZ",["KAPALI","GİDERKEN","HEP"],1],
 	["car","YAKIT, AKÜ, ISI, HASAR",["GEREKİNCE","HEP"],0],
+	["ear","DUYULMA MESAFESİ",["KAPALI","GEREKİNCE"],1],
 	["signal","SİNYAL DÜĞMELERİ",["KAPALI","AÇIK"],1],
 	["names","DÜĞME YAZILARI",["KAPALI","BAŞTA","HEP"],1]]
 const SCALE:=[.85,1.,1.15]

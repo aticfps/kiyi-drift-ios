@@ -132,6 +132,7 @@ func step(dt:float):
 
 func finish(end:String):
 	state.end=end
+	life.deeds.win(end)
 	state.time=snappedf(life.time,.001)
 	state.left=-1.
 	if end=="dawn":life.depths.state.open=true

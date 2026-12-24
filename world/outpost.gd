@@ -409,7 +409,7 @@ static func draw_(chunk,s:Dictionary,o:Dictionary):
 	v.finish()
 	var loot={"army_truck":"army_truck","army_tent":"army_tent","crates2":"army_box" if s.kind!="port" else "","plane":"plane","light_plane":"plane","hangar":"hangar","copter":"copter","control":"control",
 		"stack":"container","ship":"ship","dinghy":"boat","mill":"mill_tower","tank":"water","basin":"water","refuge":"tent","wreck":"car","gatehouse":"gatehouse","panzer":"army_truck","baggage":"luggage","tug":"luggage","belt":"luggage","lift2":"container","pallets":"container"}.get(o.kind,"")
-	if loot!="" and half is Vector2:chunk.places.append([loot,o.p,flank(o.p,s.yaw+o.way,half)])
+	if loot!="" and half is Vector2:chunk.places.append([loot,o.p,flank(o.p,s.yaw+o.way,half),o.kind])
 
 func tarmac2_(o:Dictionary,rng:RandomNumberGenerator):
 	var h:Vector2=o.size*.5

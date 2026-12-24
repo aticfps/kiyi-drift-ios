@@ -38,6 +38,10 @@ Solda yuvarlak bir harita durur; dokununca bütün ekranı kaplar ve oyun bekler
 - `life/power.gd` elektriği yürütür: jeneratör benzin yakar, 16 metre içindeki lambayı, buzdolabını ve sobayı besler, akü ve telsiz doldurur. Sesi zombi çeker, kapalı yerde egzozu öldürür.
 - `life/story.gd` telsizi ve hikâyeyi yürütür: üç günlük hava raporu, akşamları bir ses, tepedeki verici ve kıyıya inen bir deniz uçağı. Uçağa binmek de kalmak da mümkündür.
 - `life/saga.gd` ve `life/dial.gd` radyo kadranını yürütür: istasyonlar yere, havaya, saate ve telsize göre duyulur; önemli yayınlar saklanıp yeniden okunur.
+- `life/feats.gd` 50 başarımı ve kaydını, `life/deeds.gd` hepsinin koşullarını tutar; `drive/plaque.gd` bildirimi, `drive/honours.gd` sayfayı çizer. İleride Steam aynı kimliklerle bağlanabilir.
+- `life/hush.gd` ne kadar uzaktan duyulduğunu hesaplar: gök gürültüsü, yağmur ve rüzgâr sesi örter, durgun gece uzağa taşır.
+- `world/kin.gd` ve `life/lastday.gd` evlerde kimin yaşadığını, son günlerini ve sakladıklarını anlatır.
+- `life/onair.gd` onarılan rölede oyuncunun kendi akşam yayınını ve gelen cevapları yürütür.
 - `world/chronicle.gd`, `world/entrance.gd` ve `life/papers.gd` kasabaların başına geleni levhalarla, sahnelerle ve kâğıtlarla anlatır. Hikâyeyi izlemek isteğe bağlıdır.
 - `life/fate.gd`, `life/ends_tr.gd` ve `drive/closing.gd` üç sonu, kapanış filmlerini ve dünyadaki izlerini yürütür.
 - `life/depths.gd`, `world/eden_rooms.gd` ve `life/eden_tr.gd` PROJE EDEN'i, kapısını, katlarını ve insanlarını kurar.

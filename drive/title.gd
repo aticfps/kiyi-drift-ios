@@ -3,8 +3,8 @@ extends RefCounted
 # them. No boxes and no colours; what a finger lies on grows bright. Drawn on drive/touch.gd.
 const Tale=preload("res://life/tale.gd")
 const LEFT:=64.
-const STEP:=43.
-const HIGH:=40.
+const STEP:=40.
+const HIGH:=38.
 const WIDE:=300.
 const LOGO:=preload("res://art/logo.png")
 const PALE:=Color("d8d3c6")
@@ -49,7 +49,7 @@ func lines()->Array:
 		"names":return []
 	var out=[]
 	if hud.waiting!="":out.append(["life",Tale.say("menu.go_on")])
-	return out+[["new",Tale.say("menu.new")],["modes",Tale.say("menu.modes")],["tune",Tale.say("menu.tune")],["names",Tale.say("menu.names")]]
+	return out+[["new",Tale.say("menu.new")],["modes",Tale.say("menu.modes")],["feats",Tale.say("menu.feats")],["tune",Tale.say("menu.tune")],["names",Tale.say("menu.names")]]
 
 func is_on(what:String)->bool:
 	var g=hud.game
@@ -113,6 +113,8 @@ func draw():
 		spaced(Vector2(x,y),all[i][1],17,Color(col,k*t))
 		if what=="life":
 			quiet(Vector2(x+width(all[i][1],17)+16.,y-1.),hud.waiting,12,Color(FAINT,k*t))
+		elif what=="feats":
+			quiet(Vector2(x+width(all[i][1],17)+16.,y-1.),"%d / %d"%[hud.feats.count(),hud.feats.ALL.size()],12,Color(FAINT,k*t))
 		elif what in ["sound","music","pixel"]:
 			var yes=is_on(what)
 			quiet(Vector2(LEFT+224.,y-1.),Tale.say("menu.on" if yes else "menu.off"),13,Color(PALE if yes else FAINT,k*t))

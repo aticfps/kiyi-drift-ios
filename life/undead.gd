@@ -340,6 +340,7 @@ func arrive(p:Vector2):
 				z.goal=q.to
 				came+=1
 				break
+		if came>=6:life.onair.saw(-way)
 		if came>=6 and warned<=0.:
 			warned=60.
 			life.say("%s iniltiler yaklaşıyor: %d kadar"%[life.wild.side(way),came],8.)
@@ -402,6 +403,7 @@ func hours(h:float):
 	var size=roundi((3.+minf(16.,days*.8))*dice.randf_range(.6,1.2)*(.55+.6*near))
 	var from=(n.p-p).normalized() if not n.is_empty() and dice.randf()<.7 else Vector2.from_angle(dice.randf()*TAU)
 	send(size,p+from*160.,p,dice.randf_range(20.,70.))
+	life.deeds.besieged(size)
 
 # --- What is in the way -----------------------------------------------------------------
 
@@ -1380,6 +1382,7 @@ func beat(z:Dictionary,dt:float):
 		"car":
 			over_=not life.driving() or near>2.6 or game.sim.v.length()>3.
 			if not over_:life.fight.on_car(z)
+	if z.what[0] in ["door","piece","home"]:life.deeds.beaten(over_ and z.what[0]!="home" or z.what[0]=="home" and life.home.is_empty())
 	if over_:z.mood="idle"
 	elif life.body.asleep:life.wake("Kapıya vuruluyor!")
 
@@ -1496,6 +1499,7 @@ func run_over():
 		var to=z.p-sim.p
 		if absf(to.dot(way.orthogonal()))>sim.body.x+.12 or absf(to.dot(way))>sim.body.y+.05:continue
 		var away=(sim.v.normalized()+to.normalized()*.4).normalized()
+		life.deeds.struck(z,"","car")
 		game.fx.play_sound("dent" if v>7. else "thud",clampf(v/22.,.25,.75),.9)
 		if v>6.5 or z.mood=="down":
 			z.p+=away*minf(1.6,v*.08)

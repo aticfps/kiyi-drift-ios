@@ -218,6 +218,7 @@ func step(dt:float):
 		game.score.play("signal")
 	if passed(was,t,END):
 		state.told=true
+		life.deeds.win("static")
 		touched=true
 		life.say(Tale.say("records.kept"),9.)
 		if life.lesson.waits:life.lesson.begin(true)
