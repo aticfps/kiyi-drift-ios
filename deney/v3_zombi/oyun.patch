@@ -1,0 +1,925 @@
+--- a/life/corpse.gd
++++ b/life/corpse.gd
+@@ -1,273 +1,172 @@
+ extends "res://life/figure.gd"
+-# The body of the dead, as life/husk.gd draws it many times over: the plain figure from before
+-# the living were given builds, hair and clothes of their own. Goes when the dead are redrawn.
+-const THIN:=[[.84,.15,.1,.006],[.9,.168,.114,.012],[.98,.163,.108,.008],[1.08,.142,.096,.004],[1.17,.15,.103,.0],[1.28,.171,.116,-.002],[1.37,.177,.112,.003],[1.43,.15,.092,.008],[1.475,.088,.074,.01]]
+-
+-static func thin_trunk(y:float)->Array:
+-	for i in range(1,THIN.size()):
+-		if y<=THIN[i][0]:
+-			var a=THIN[i-1]
+-			var b=THIN[i]
+-			var t=clampf((y-a[0])/(b[0]-a[0]),0.,1.)
+-			return [lerpf(a[1],b[1],t),lerpf(a[2],b[2],t),lerpf(a[3],b[3],t)]
+-	return [THIN.back()[1],THIN.back()[2],THIN.back()[3]]
+-
+-func bend(q:PackedFloat32Array):
+-	turn[HIP]=Basis.from_euler(Vector3(q[PITCH],q[YAW],q[ROLL]))
+-	turn[CHEST]=turn[HIP]*Basis.from_euler(Vector3(q[BEND],q[TWIST],q[LEAN]))
+-	turn[HEAD]=turn[CHEST]*Basis.from_euler(Vector3(q[NOD],q[LOOK],q[TILT]))
+-	turn[ARM_L]=turn[CHEST]*Basis(Vector3.BACK,-q[OUT_L])*Basis(Vector3.RIGHT,q[SWING_L])*Basis(Vector3.UP,-q[IN_L])
+-	# With both hands on it the tool comes before the middle of the body.
+-	turn[ARM_R]=turn[CHEST]*Basis(Vector3.UP,.42*both if GRIP.has(held) else 0.)*Basis(Vector3.BACK,q[OUT_R])*Basis(Vector3.RIGHT,q[SWING_R])*Basis(Vector3.UP,q[IN_R])
+-	turn[FORE_L]=turn[ARM_L]*Basis(Vector3.RIGHT,q[ELBOW_L])
+-	turn[FORE_R]=turn[ARM_R]*Basis(Vector3.RIGHT,q[ELBOW_R])
+-	turn[THIGH_L]=turn[HIP]*Basis(Vector3.BACK,-q[WIDE_L])*Basis(Vector3.RIGHT,q[STEP_L])
+-	turn[THIGH_R]=turn[HIP]*Basis(Vector3.BACK,q[WIDE_R])*Basis(Vector3.RIGHT,q[STEP_R])
+-	turn[SHIN_L]=turn[THIGH_L]*Basis(Vector3.RIGHT,-q[KNEE_L])
+-	turn[SHIN_R]=turn[THIGH_R]*Basis(Vector3.RIGHT,-q[KNEE_R])
+-	turn[FOOT_L]=turn[SHIN_L]*Basis(Vector3.RIGHT,q[ANKLE_L])
+-	turn[FOOT_R]=turn[SHIN_R]*Basis(Vector3.RIGHT,q[ANKLE_R])
+-	at[HIP]=JOINT[HIP]
+-	for b in range(1,BONES):
+-		var up=PARENT[b]
+-		var offset=JOINT[b]-JOINT[up]
+-		if b==ARM_L or b==ARM_R:offset.y+=q[SHRUG]
+-		at[b]=at[up]+turn[up]*offset
+-	if both>.002 and GRIP.has(held):reach(GRIP[held],both)
+-
+-func crown(hat):
+-	var c=Color(1,1,1)
+-	if hat!=null and hat.cut=="kerchief":return
+-	match HAIR[style] if style>0 else ("long" if long else "short"):
+-		"long":locks()
+-		"tail":
+-			tube([[Vector3(0,1.74,.1),.034,.03,HEAD,HEAD,1.],[Vector3(0,1.715,.145),.03,.03,HEAD,HEAD,1.],[Vector3(0,1.6,.15),.036,.03,HEAD,HEAD,1.],[Vector3(0,1.47,.13),.028,.022,HEAD,CHEST,.6],[Vector3(0,1.4,.13),.008,.008,HEAD,CHEST,.4]],c,.2,7)
+-		"knot":tube([[Vector3(0,1.71,.115),.02,.02,HEAD,HEAD,1.],[Vector3(0,1.735,.125),.046,.044,HEAD,HEAD,1.],[Vector3(0,1.775,.12),.044,.042,HEAD,HEAD,1.],[Vector3(0,1.8,.112),.018,.018,HEAD,HEAD,1.]],c,.2,8)
+-		"curls":
+-			if hat!=null:return
+-			tube([[Vector3(0,1.63,.055),.075,.06,HEAD,HEAD,1.],[Vector3(0,1.68,.04),.106,.092,HEAD,HEAD,1.],[Vector3(0,1.75,.022),.115,.118,HEAD,HEAD,1.],[Vector3(0,1.81,.016),.092,.102,HEAD,HEAD,1.],[Vector3(0,1.845,.016),.04,.045,HEAD,HEAD,1.]],c,.2,10)
+-
+-func trunk(y:float)->Array:
+-	var bare=thin_trunk(y)
+-	if woman:
+-		# Narrower in shoulder and waist, broader in the hip.
+-		var chest=maxf(0.,1.-pow((y-1.29)/.12,2.))
+-		bare=[bare[0]*(1.-.1*smoothstep(1.2,1.36,y)*(1.-smoothstep(1.43,1.475,y))-.1*maxf(0.,1.-pow((y-1.1)/.14,2.))+.045*maxf(0.,1.-pow((y-.92)/.13,2.))),bare[1]*(1.-.05*smoothstep(1.,1.1,y))+.02*chest,bare[2]-.022*chest]
+-	if girth==0.:return bare
+-	var belly=girth*smoothstep(.82,1.02,y)*(1.-smoothstep(1.16,1.42,y))
+-	return [bare[0]+belly,bare[1]+belly*1.15,bare[2]-belly*.35]
+-
+-func shell(from:float,to:float,loose:float,col:Color,kind:float,flare:=0.):
++# The body of the dead, as life/husk.gd draws it many times over. It starts from the figure of
++# the living and is then spoiled: starved or swollen, neck pushed forward, back humped, hems in
++# rags, long nails. What each of them is comes from Husk.LOOKS and Husk.RUNS.
++const RAW:=Color("5a1614")
++const BONE:=Color("b9ad8d")
++# broad, brawn, girth, stoop as in BUILDS; hump, neck, arm: how much longer from the elbow down.
++const WRECKS:={"gaunt":[-.016,-.24,-.026,.0,.03,.06,1.1],"bent":[0.,-.1,-.006,.0,.05,.075,1.08],"swollen":[.0,.0,.095,.0,.01,.04,1.02],"big":[.024,.1,-.004,.0,.02,.075,1.1],"runner":[.012,-.24,-.032,.0,.07,.085,1.2]}
++var hump:=0.
++var neck_:=0.
++var arm_:=1.
++var runs:=false
++var bulky:=0.
++
++func spoil(what:String):
++	var b=WRECKS[what]
++	broad=b[0]-(.016 if woman else 0.)
++	brawn=b[1]
++	girth=b[2]
++	stoop=0.
++	hump=b[4]
++	neck_=b[5]
++	arm_=b[6]
++	runs=what=="runner"
++	bulky=0.
++
++func whole(look:Dictionary,outfit:Dictionary)->ArrayMesh:
++	woman=look.has("woman")
++	style=look.get("style",0)
++	lacks=look.get("lacks",[])
++	spoil(look.get("wreck","gaunt"))
++	span=.011+broad+maxf(0.,girth)*.3
++	# Under a thick coat a bent back shows less.
++	if outfit.get("coat")!=null:bulky=.6
++	var has=look.get("mark",[])
++	begin()
++	head(outfit.get("hat"),outfit.get("coat"))
++	crown(outfit.get("hat"))
++	if outfit.get("face")!=null:face_gear(outfit.face)
++	if has.has("jaw"):
++		# The jaw hangs by one side.
++		box(Vector3(.012,1.565,-.075),Vector3(.075,.035,.07),RAW,GEAR,HEAD,Basis(Vector3.BACK,.3)*Basis(Vector3.RIGHT,-.5))
++		box(Vector3(.006,1.6,-.085),Vector3(.07,.04,.03),RAW.darkened(.5),GEAR,HEAD)
++	for i in verts.size():if joints[i].x==HEAD:verts[i]=(verts[i]-NAPE)*HEADS+NAPE
++	if outfit.get("top")!=null and outfit.top.cut=="gown":gown(outfit.top.col)
++	else:
++		torso(outfit)
++	arms(outfit if outfit.get("top")==null or outfit.top.cut!="gown" else {"top":{"cut":"tee","col":outfit.top.col}})
++	legs(outfit)
++	if outfit.get("back")!=null:pack(outfit.back)
++	rags(look,outfit)
++	nails(outfit)
++	for m in has:mark(m)
++	if runs:spine()
++	warp()
++	return finish()
++
++# What is left of a hospital gown: open behind, to the knee.
++func gown(c:Color):
++	shell(.86,1.47,.014,c,CLOTH)
+ 	var rings=[]
+-	var ys=[from]
+-	for t in TRUNK:
+-		if t[0]>from+.02 and t[0]<to-.015:ys.append(t[0])
+-	ys.append(to)
+-	for y in ys:
+-		var s=trunk(maxf(y,.9) if flare>0. else y)
+-		var hip=1.-smoothstep(.98,1.17,y)
+-		# Shoulders carry the cloth: less room there.
+-		var room=(loose+(maxf(0.,girth)*.35 if loose>0. else 0.))*(1.-.45*smoothstep(1.35,1.47,y))+flare*(1.-smoothstep(from,1.05,y))
+-		rings.append([Vector3(0,y,s[2]),s[0]+room,s[1]+room,HIP,CHEST,hip])
+-	tube(rings,col,kind,12,Vector3.RIGHT,Vector3.FORWARD,3,.06)
++	for y in [.52,.68,.87]:
++		var s=trunk(.9)
++		var f=(.87-y)/.35
++		rings.append([Vector3(0,y,s[2]),s[0]+.02+.03*f,s[1]+.02+.04*f,HIP,THIGH_L,lerpf(1.,.4,f)])
++	var from=verts.size()
++	tube(rings,c,CLOTH,12,Vector3.RIGHT,Vector3.FORWARD,0,.04)
++	for i in range(from,verts.size()):if verts[i].x>0.:joints[i].y=THIGH_R
++
++static func dice(a:float,b:float)->float:
++	return fposmod(sin(a*127.1+b*311.7)*43758.5453,1.)
++
++# Where cloth ends it is torn: every other point of the hem climbs or hangs.
++func fray(y0:float,amount:float,seed_:float,sleeve:=false):
++	for i in verts.size():
++		if colors[i].a<.95 or absf(verts[i].y-y0)>.014:continue
++		var arm=joints[i].x>=ARM_L and joints[i].x<=FORE_R
++		if arm!=sleeve:continue
++		var a=roundf(atan2(verts[i].z,verts[i].x-(signf(verts[i].x)*.23 if arm else 0.))*6.)
++		verts[i].y+=amount*(dice(a,seed_)*1.5-.45)
++
++func strip(p:Vector3,long_:float,wide:float,c:Color,b:int,lean:=Vector3.ZERO):
++	var q=p+Vector3(0,-long_,0)+lean
++	tube([[q,wide*.18,.004,b,b,1.],[p.lerp(q,.5),wide*.42,.005,b,b,1.],[p,wide*.5,.006,b,b,1.]],c,CLOTH,4)
+ 
+-func torso(outfit):
+-	var top=outfit.get("top")
++func rags(look:Dictionary,outfit:Dictionary):
++	var s=look.get("seed",1.)
+ 	var coat=outfit.get("coat")
+-	if top!=null:
+-		var loose={"tee":.01,"shirt":.014,"sweater":.022,"hoodie":.026}.get(top.cut,.014)
+-		weave=top.get("weave",0)
+-		shell(.9,1.475,loose,top.col,CLOTH)
+-		weave=0.
+-		if top.cut=="hoodie":
+-			# The hood lies on the shoulders, the pocket on the belly.
+-			tube([[Vector3(0,1.4,.09),.1,.06,CHEST,CHEST,1.],[Vector3(0,1.465,.085),.115,.075,CHEST,CHEST,1.],[Vector3(0,1.53,.075),.09,.055,CHEST,CHEST,1.]],top.col.darkened(.12),CLOTH,10)
+-			box(Vector3(0,1.03,-trunk(1.03)[1]-.03),Vector3(.2,.11,.02),top.col.darkened(.16),CLOTH,HIP)
+-			for s in [-1.,1.]:box(Vector3(.03*s,1.36,-trunk(1.36)[1]-.026),Vector3(.01,.13,.008),top.col.lightened(.5),GEAR,CHEST)
+-		elif top.cut=="shirt":box(Vector3(0,1.2,-trunk(1.2)[1]-.0155),Vector3(.016,.48,.006),top.col.darkened(.22),CLOTH,CHEST)
+-		if top.cut=="sweater":tube([[Vector3(0,1.455,.01),.08,.075,CHEST,CHEST,1.],[Vector3(0,1.5,.008),.074,.072,CHEST,CHEST,1.]],top.col.darkened(.12),CLOTH,9)
+-	else:shell(.9,1.475,0.,tone,SKIN)
+-	if coat==null:return
+-	var c=coat.col
+-	if coat.cut=="plate":
+-		plates(c)
+-		return
+-	if coat.cut=="apron":
+-		apron(c)
+-		return
+-	var thick={"jacket":.034,"parka":.052,"rain":.036,"vest":.034,"hivis":.028,"blazer":.026,"coat":.042,"lab":.024}.get(coat.cut,.034)
+-	weave=WEAVE.bands if coat.cut=="hivis" else coat.get("weave",0)
+-	shell(.86,1.478,thick,c,CLOTH)
+-	weave=0.
+-	if coat.cut in ["parka","rain","coat","lab"]:
+-		# The skirt follows the thigh on its own side.
+-		var rings=[]
+-		var hem={"coat":.5,"lab":.56}.get(coat.cut,.66)
+-		for y in [hem,lerpf(hem,.87,.48),.87]:
+-			var s=trunk(.9)
+-			rings.append([Vector3(0,y,s[2]),s[0]+thick+.028*(.87-y)/.21,s[1]+thick+.03*(.87-y)/.21,HIP,THIGH_L,lerpf(.42,1.,(y-hem)/(.87-hem))])
+-		var from=verts.size()
+-		tube(rings,c,CLOTH,12,Vector3.RIGHT,Vector3.FORWARD,1,.06)
+-		for i in range(from,verts.size()):
+-			if verts[i].x>0.:joints[i].y=THIGH_R
+-	if coat.cut in ["blazer","coat","lab"]:
+-		lapels(coat.cut,c,thick,top)
+-		return
+-	if coat.cut=="hivis":return
+-	# Collar or hood, zip, pockets, hem.
+-	if coat.cut=="jacket" or coat.cut=="vest":
+-		tube([[Vector3(0,1.45,.012),.093,.088,CHEST,CHEST,1.],[Vector3(0,1.52,.014),.086,.086,CHEST,CHEST,1.]],c.darkened(.18),CLOTH,10)
+-		tube([[Vector3(0,.85,.012),.168+thick+.006,.114+thick+.006,HIP,HIP,1.],[Vector3(0,.885,.012),.168+thick+.004,.114+thick+.004,HIP,HIP,1.]],c.darkened(.25),CLOTH,12,Vector3.RIGHT,Vector3.FORWARD,3,.06)
+-	else:
+-		var fur=c.lightened(.35) if coat.cut=="parka" else c.darkened(.12)
+-		tube([[Vector3(0,1.44,.05),.105,.1,CHEST,CHEST,1.],[Vector3(0,1.49,.075),.118,.09,CHEST,CHEST,1.],[Vector3(0,1.55,.085),.1,.066,CHEST,CHEST,1.]],fur,CLOTH,10)
+-	var front=-trunk(1.2)[1]-thick
+-	box(Vector3(0,1.16,front-.002),Vector3(.014,.5,.012),c.darkened(.42),GEAR,CHEST)
+-	for s in [-1.,1.]:
+-		box(Vector3(.092*s,1.02,-trunk(1.02)[1]-thick+.002),Vector3(.085,.095,.022),c.darkened(.14),CLOTH,HIP)
+-		if coat.cut!="rain":box(Vector3(.088*s,1.3,front+.004),Vector3(.075,.07,.018),c.darkened(.12),CLOTH,CHEST)
+-
+-func lapels(cut:String,c:Color,thick:float,top):
+-	var under=top.col if top!=null else tone
+-	var front=func(y:float,out:float)->float:return trunk(y)[2]-trunk(y)[1]-thick-out
+-	var low=1.14 if cut=="blazer" else (1.2 if cut=="coat" else .8)
+-	for k in 4:
+-		# A wedge that narrows downwards.
+-		var y=lerpf(1.42,low,(k+.5)/4.)
+-		box(Vector3(0,y,front.call(y,-.002)),Vector3(lerpf(.12,.03 if cut!="lab" else .1,(k+.5)/4.),(1.42-low)/4.+.004,.012),under,CLOTH,CHEST if y>1.05 else HIP)
+-	if cut!="lab" and top!=null and top.cut=="shirt":box(Vector3(0,1.31,front.call(1.31,.006)),Vector3(.026,.2,.008),Color("7a2f2c"),CLOTH,CHEST)
+-	for s in [-1.,1.]:
+-		box(Vector3(.062*s,1.35,front.call(1.35,.001)),Vector3(.05,.17,.014),c.darkened(.2),CLOTH,CHEST,Basis(Vector3.BACK,.28*s))
+-		box(Vector3(.095*s,1.,front.call(1.,-.002)),Vector3(.085,.03 if cut!="lab" else .1,.02),c.darkened(.2 if cut!="lab" else .1),CLOTH,HIP)
+-	tube([[Vector3(0,1.45,.02),.09,.082,CHEST,CHEST,1.],[Vector3(0,1.505,.026),.084,.076,CHEST,CHEST,1.]],c.darkened(.16),CLOTH,10)
+-	if cut=="coat":
+-		for y in [1.14,1.04,.94]:
+-			for s in [-1.,1.]:box(Vector3(.045*s,y,front.call(y,.003)),Vector3(.02,.02,.012),c.darkened(.5),GEAR,CHEST if y>1.05 else HIP)
+-
+-func arms(outfit):
+ 	var top=outfit.get("top")
+-	var coat=outfit.get("coat")
+-	var loose=0.
+-	var col=tone
+-	var short=false
+-	if top!=null:
+-		loose={"tee":.012,"shirt":.012,"sweater":.02,"hoodie":.022}.get(top.cut,.012)
+-		col=top.col
+-		short=top.cut=="tee"
+-	var print_=top.get("weave",0) if top!=null else 0
+-	if coat!=null and not coat.cut in SLEEVELESS:
+-		loose={"jacket":.026,"parka":.042,"rain":.028,"blazer":.02,"coat":.032,"lab":.02}.get(coat.cut,.026)
+-		print_=coat.get("weave",0)
+-		col=coat.col
+-		short=false
+-	var gloves=outfit.get("hands")
+-	for side in 2:
+-		var s=-1. if side==0 else 1.
+-		var upper=ARM_L+side
+-		var fore=FORE_L+side
+-		var ring=func(y:float,r:float,extra:float)->Array:
+-			# Hanging arms lean out a little toward the wrist.
+-			var x=lerpf(.225,.186,clampf((y-.86)/.6,0.,1.))*s
+-			var w=smoothstep(1.105,1.195,y)
+-			var z=lerpf(-.012,.014,clampf((y-.86)/.35,0.,1.))
+-			r*=(.88 if woman else 1.)+girth*2.5
+-			return [Vector3(x,y,z),(r+extra),(r+extra)*1.06,upper,fore,w]
+-		var gone=side==0 and lacks.has("arm")
+-		var cap=func(extra:float)->Array:
+-			return [ring.call(1.27,.045,extra),ring.call(1.36,.05,extra),ring.call(1.42,.052,extra),[Vector3(.168*s,1.462,.012),.042+extra*.6,.046+extra*.6,upper,CHEST,.75],[Vector3(.145*s,1.485,.012),.016,.02,CHEST,CHEST,1.]]
+-		var low=[ring.call(.87,.027,loose*.7),ring.call(.95,.033,loose),ring.call(1.05,.039,loose),ring.call(1.11,.04,loose),ring.call(1.15,.0405,loose*1.05),ring.call(1.19,.0415,loose)]
+-		if short or col==tone:
+-			tube([ring.call(.87,.027,0.),ring.call(.95,.033,0.),ring.call(1.05,.039,0.),ring.call(1.11,.04,0.),ring.call(1.15,.0405,0.),ring.call(1.19,.0415,0.),ring.call(1.3,.045,0.)]+([] if short else cap.call(0.).slice(1)),tone,SKIN,8)
+-			if short:
+-				weave=print_
+-				tube([ring.call(1.235,.05,loose)]+cap.call(loose).slice(1),col,CLOTH,8)
+-				weave=0.
+-		else:
+-			weave=print_
+-			tube((low.slice(3) if gone else low)+cap.call(loose),col,CLOTH,8)
+-			weave=0.
+-			if gone:
+-				# Torn off below the elbow.
+-				tube([ring.call(1.05,.02,0.),ring.call(1.1,.04,.004),ring.call(1.13,.041,.004)],Color("5e1512"),GEAR,8)
+-				continue
+-			tube([ring.call(.862,.029,loose*.7+.003),ring.call(.892,.03,loose*.7+.003)],col.darkened(.2),CLOTH,8)
+-		var hand=tone if gloves==null else gloves.col
+-		var kind=SKIN if gloves==null else CLOTH
+-		var plump=0. if gloves==null else .006
+-		var x=.226*s
+-		tube([[Vector3(x-.004*s,.69,-.02),.008+plump,.02+plump,fore,fore,1.],[Vector3(x,.735,-.018),.0135+plump,.036+plump,fore,fore,1.],[Vector3(x+.002*s,.79,-.012),.0165+plump,.043+plump,fore,fore,1.],[Vector3(x,.835,-.01),.0175+plump,.034+plump,fore,fore,1.],[Vector3(x,.88,-.01),.02+plump,.025+plump,fore,fore,1.]],hand,kind,8)
+-		box(Vector3(x-.012*s,.795,-.055),Vector3(.018,.06,.02),hand,kind,fore,Basis(Vector3.RIGHT,.45))
+-
+-func legs(outfit):
+-	var wear=outfit.get("legs")
+-	var feet=outfit.get("feet")
+-	var loose=0.
+-	var col=tone
+-	if wear!=null:
+-		loose={"jeans":.012,"cargo":.02,"thermal":.024,"shorts":.022,"track":.024}.get(wear.cut,.014)
+-		col=wear.col
++	var legs_=outfit.get("legs")
++	if coat!=null and not coat.cut in ["plate","apron"]:
++		var low={"coat":.5,"lab":.56,"parka":.66,"rain":.66}.get(coat.cut,.86)
++		fray(low,.17 if low<.8 else .07,s)
++		if not coat.cut in SLEEVELESS:fray(.87,.09,s+2.,true)
++		for k in 4:
++			var a=TAU*(k+.3+dice(k,s)*.5)/4.
++			strip(Vector3(cos(a)*.19,low+.05,sin(a)*.14),.11+.13*dice(k,s+4.),.075,coat.col.darkened(.12+.2*dice(k,s+1.)),HIP if low>.8 else (THIGH_L if cos(a)<0. else THIGH_R))
++	elif top!=null:
++		fray(.9 if top.cut!="gown" else .52,.09 if top.cut!="gown" else .2,s)
++		for k in 3:
++			var a=TAU*(k+dice(k,s))/3.
++			strip(Vector3(cos(a)*.175,.95,sin(a)*.12),.12+.12*dice(k,s+4.),.07,top.col.darkened(.15+.2*dice(k,s+1.)),HIP)
++	if top!=null and (coat==null or coat.cut in SLEEVELESS) and top.cut!="tee" and top.cut!="gown":
++		fray(.87,.13,s+3.,true)
++		for side in 2:
++			if side==0 and lacks.has("arm"):continue
++			strip(Vector3((.225+span)*(-1. if side==0 else 1.),.95,.045),.13+.1*dice(side,s),.05,top.col.darkened(.25),FORE_L+side)
++	if top!=null and top.cut in ["tee","gown"]:fray(1.235,.06,s,true)
++	if legs_!=null and legs_.cut in ["jeans","cargo","track","thermal"]:fray(.085 if outfit.get("feet")==null or outfit.feet.cut=="sneakers" else .19,.16 if runs else .07,s+5.)
++	if legs_!=null and legs_.cut=="skirt":fray(.4,.16,s+6.)
++	if legs_!=null and legs_.cut=="shorts":fray(.54,.15,s+6.)
++
++func nails(outfit):
++	if outfit.get("hands")!=null:return
++	var long_=.1 if runs else .055
+ 	for side in 2:
++		if side==0 and lacks.has("arm"):continue
+ 		var s=-1. if side==0 else 1.
+-		var thigh=THIGH_L+side
+-		var shin=SHIN_L+side
+-		var foot=FOOT_L+side
+-		var ring=func(y:float,r:float,extra:float,z:=0.)->Array:
+-			var x=lerpf(.1,.088,clampf((y-.1)/.75,0.,1.))*s
+-			var a=thigh
+-			var b=shin
+-			var w=smoothstep(.44,.56,y)
+-			if y>.78:
+-				b=HIP
+-				w=1.-smoothstep(.79,.95,y)*.85
+-			elif y<.2:
+-				a=shin
+-				b=foot
+-				w=smoothstep(.06,.12,y)
+-			r*=1.+girth*1.2
+-			return [Vector3(x,y,z),r+extra,(r+extra)*1.07,a,b,w]
+-		var bare=[ring.call(.075,.033,0.,.018),ring.call(.15,.034,0.,.014),ring.call(.25,.045,0.,.016),ring.call(.35,.055,0.,.014),ring.call(.42,.053,0.,.008),ring.call(.5,.052,0.,-.004),ring.call(.56,.056,0.),ring.call(.66,.067,0.),ring.call(.76,.077,0.),ring.call(.84,.084,0.),ring.call(.92,.084,0.)]
+-		if wear==null:
+-			tube(bare.slice(0,9),tone,SKIN,9)
+-			tube([ring.call(.74,.077,.008),ring.call(.84,.086,.008),ring.call(.92,.086,.008)],Color("4a5568"),CLOTH,9)
+-		elif wear.cut=="skirt":
+-			# Dark stockings below it.
+-			tube(bare.slice(0,9),Color("3a3336"),CLOTH,9)
+-		elif wear.cut=="shorts":
+-			tube(bare.slice(0,8),tone,SKIN,9)
+-			tube([ring.call(.54,.066,loose+.006),ring.call(.66,.069,loose),ring.call(.76,.077,loose),ring.call(.84,.084,loose*.6),ring.call(.93,.084,loose*.4)],col,CLOTH,9)
+-		else:
+-			# Trouser legs hang straighter than the calf and break over the shoe.
+-			# High boots take them inside.
+-			var ends=[ring.call(.085,.044,loose+.008,.012),ring.call(.13,.042,loose+.002,.012),ring.call(.25,.048,loose,.01)]
+-			if feet!=null and feet.cut in ["boots","rubber"]:ends=[ring.call(.19,.04,.004,.012),ring.call(.27,.049,loose,.01)]
+-			weave=wear.get("weave",0)
+-			var torn=side==1 and lacks.has("leg")
+-			if torn:
+-				tube(bare.slice(0,6),tone,SKIN,9)
+-			var all=ends+[ring.call(.35,.055,loose*(.9 if feet==null or feet.cut!="rubber" else .2),.008),ring.call(.42,.054,loose),ring.call(.5,.055,loose*.9,-.004),ring.call(.56,.058,loose*.9),ring.call(.66,.068,loose*.8),ring.call(.76,.078,loose*.6),ring.call(.84,.084,loose*.5),ring.call(.93,.084,loose*.4)]
+-			tube(all.slice(ends.size()+1) if torn else all,col,CLOTH,9)
+-			weave=0.
+-			if wear.cut=="cargo":box(Vector3(.187*s,.64,0),Vector3(.022,.13,.1),col.darkened(.14),CLOTH,thigh)
+-		shoe(feet,s,shin,foot)
+-	if wear!=null and wear.cut=="skirt":
+-		var rings=[]
+-		for y in [.4,.55,.7,.86,.97]:
+-			var t=trunk(maxf(.88,y))
+-			var fall=(.97-y)/.57
+-			rings.append([Vector3(0,y,t[2]),t[0]+.012+.045*fall,t[1]+.014+.05*fall,HIP,THIGH_L,lerpf(1.,.4,fall)])
+-		var from=verts.size()
+-		weave=wear.get("weave",0)
+-		tube(rings,col,CLOTH,14,Vector3.RIGHT,Vector3.FORWARD,3,.04)
+-		weave=0.
+-		for i in range(from,verts.size()):
+-			if verts[i].x>0.:joints[i].y=THIGH_R
+-	# Seat and belt.
+-	var low=trunk(.86)
+-	var hips=[]
+-	for y in [.845,.9,.965]:
++		for k in 4:
++			var at_=Vector3((.224+span)*s,.71,-.05+.022*k)
++			var tip=at_+Vector3(-.016*s,-long_*(1. if k!=3 else .7),-.034+.014*k)
++			tube([[tip,.0035,.0035,FORE_L+side,FORE_L+side,1.],[at_,.0095,.0095,FORE_L+side,FORE_L+side,1.]],tone,SKIN,4)
++
++func mark(what:String):
++	match what:
++		"ribs":
++			# The side is open: ribs over the dark.
++			for k in 4:box(Vector3(.1,1.15+.05*k,trunk(1.2)[2]-trunk(1.2)[1]*.86-.012),Vector3(.13,.016,.03),BONE,GEAR,CHEST,Basis(Vector3.BACK,-.22)*Basis(Vector3.UP,-.45))
++			box(Vector3(.095,1.23,trunk(1.2)[2]-trunk(1.2)[1]*.84),Vector3(.15,.23,.02),RAW.darkened(.55),GEAR,CHEST,Basis(Vector3.UP,-.45))
++		"belly":
++			box(Vector3(.02,1.04,trunk(1.04)[2]-trunk(1.04)[1]-.018),Vector3(.13,.15,.03),RAW.darkened(.45),GEAR,HIP)
++			for k in 3:strip(Vector3(-.03+.035*k,1.02,trunk(1.)[2]-trunk(1.)[1]-.035),.13+.05*dice(k,3.),.045,RAW,HIP,Vector3(.01*k,0,-.02))
++		"stake":
++			# Something went through him and stayed.
++			box(Vector3(-.09,1.26,.02),Vector3(.028,.028,.62),Color("5a4632"),GEAR,CHEST,Basis(Vector3.RIGHT,.35)*Basis(Vector3.UP,.2))
++		"band":
++			# The band of those who were to be taken away (Büyük Tahliye).
++			var x=.216+span
++			tube([[Vector3(x,1.235,.013),.062,.068,ARM_R,ARM_R,1.],[Vector3(x-.004,1.305,.013),.064,.07,ARM_R,ARM_R,1.]],Color("c9a23c"),GEAR,8)
++		"wrist":
++			tube([[Vector3(-.226-span,.862,-.01),.034,.037,FORE_L,FORE_L,1.],[Vector3(-.226-span,.888,-.01),.034,.037,FORE_L,FORE_L,1.]],Color("cfd3cb"),GEAR,8)
++		"ivy":
++			for k in 13:
++				var y=1.46-.05*k*dice(k,2.)-.012*k
++				var a=-.6+2.3*dice(k,7.)
++				var t=trunk(y)
++				box(Vector3(cos(a)*(t[0]+.035),y,sin(a)*(t[1]+.04)+t[2]),Vector3(.055+.03*dice(k,1.),.03,.055),Color("4c5f33").lerp(Color("6d7440"),dice(k,5.)),GEAR,CHEST if y>1.08 else HIP,Basis(Vector3.UP,a*2.+k))
++			for k in 3:strip(Vector3(-.16+.13*k,1.05,.17),.36+.14*dice(k,8.),.05,Color("46562f"),HIP)
++
++# The bones of the back stand out.
++func spine():
++	for k in 7:
++		var y=1.02+.062*k
+ 		var t=trunk(y)
+-		hips.append([Vector3(0,y,t[2]),t[0]+loose*.35-(.03 if y<.86 else 0.),t[1]+loose*.35-(.02 if y<.86 else 0.),HIP,HIP,1.])
+-	tube(hips,col if wear!=null else Color("4a5568"),CLOTH,12,Vector3.RIGHT,Vector3.FORWARD,3,.06)
+-	if wear!=null and not wear.cut in ["shorts","skirt","track"]:
+-		var t=trunk(.98)
+-		tube([[Vector3(0,.965,t[2]),t[0]+.009,t[1]+.009,HIP,HIP,1.],[Vector3(0,.995,t[2]),t[0]+.007,t[1]+.007,HIP,HIP,1.]],Color("2a2220"),GEAR,12,Vector3.RIGHT,Vector3.FORWARD,3,.06)
++		box(Vector3(0,y,t[2]+t[1]+.004),Vector3(.026,.03,.034),tone,SKIN,CHEST if y>1.08 else HIP)
++	for s in [-1.,1.]:box(Vector3(.075*s,1.33,trunk(1.33)[2]+trunk(1.33)[1]-.004),Vector3(.085,.13,.03),tone,SKIN,CHEST,Basis(Vector3.BACK,.3*s))
++
++func warp():
++	for i in verts.size():
++		var v=verts[i]
++		var j=int(joints[i].x)
++		if j==CHEST or int(joints[i].y)==CHEST:
++			var k=maxf(0.,1.-pow((v.y-1.38)/.24,2.))
++			v.z+=hump*(1.-bulky)*k*(1. if v.z>0. else .35)
++			v.y+=hump*(1.-bulky)*.35*k*smoothstep(0.,.1,v.z)
++		if j==HEAD:
++			v.z-=neck_
++			v.y-=neck_*.45
++		elif int(joints[i].y)==HEAD:v.z-=neck_*(1.-share[i].x)
++		if (j==FORE_L or j==FORE_R) and v.y<1.1:v.y=1.1-(1.1-v.y)*arm_
++		if runs and colors[i].a<.7:share[i].y+=20.
++		verts[i]=v
+--- a/life/husk.gd
++++ b/life/husk.gd
+@@ -14,28 +14,36 @@
+ const STRIDE:={"drag":.98,"limp":.82,"reach":1.3,"claw":1.08,"run":2.3,"crawl":.62}
+ # Who they were. Each garment: [cut, colour, weave]; has: what such a one still carries.
+ const LOOKS:=[
+-	{"top":["shirt","7d6a55",2],"legs":["jeans","3f5068",6],"feet":["boots","3a2c22"]},
+-	{"top":["tee","6f7f86",1],"legs":["cargo","4d4a3c"],"feet":["sneakers","74787a"]},
+-	{"top":["sweater","5c4c46"],"legs":["thermal","33363c"],"feet":["boots","2f2a28"],"woman":1,"style":1},
+-	{"top":["shirt","8b8a80"],"coat":["jacket","46525c"],"legs":["jeans","384559"],"feet":["sneakers","5d5a57"],"hat":["cap","4f4a44"]},
+-	{"top":["tee","9a5a4c"],"legs":["jeans","5a6a7c",6],"feet":["sneakers","8a8580"],"woman":1,"style":1},
+-	{"top":["shirt","5f6b58"],"coat":["vest","a8642c"],"legs":["cargo","43413a"],"feet":["boots","3a2f26"],"hat":["beanie","3a3f46"]},
++	{"top":["shirt","7d6a55",2],"legs":["jeans","3f5068",6],"feet":["boots","3a2c22"],"wreck":"bent","mark":["ribs"]},
++	{"top":["tee","6f7f86",1],"legs":["cargo","4d4a3c"],"feet":["sneakers","74787a"],"wreck":"gaunt","style":5},
++	{"top":["sweater","5c4c46"],"legs":["skirt","4a4038"],"feet":["boots","2f2a28"],"woman":1,"style":1,"wreck":"bent"},
++	# 3: on the way to the buses, with the band on the arm.
++	{"top":["shirt","8b8a80"],"coat":["jacket","46525c"],"legs":["jeans","384559"],"feet":["sneakers","5d5a57"],"back":["pack","7a4a34"],"wreck":"gaunt","mark":["band"]},
++	{"top":["tee","9a5a4c"],"legs":["jeans","5a6a7c",6],"feet":["sneakers","8a8580"],"woman":1,"style":1,"wreck":"gaunt","mark":["belly"]},
++	{"top":["shirt","5f6b58"],"coat":["parka","6b5a3a"],"legs":["cargo","43413a"],"feet":["boots","3a2f26"],"hat":["beanie","3a3f46"],"wreck":"big","mark":["ivy"]},
+ 	# 6: out of an office, tie and all.
+-	{"top":["shirt","c9c6ba"],"coat":["blazer","3d424c"],"legs":["jeans","353a44"],"feet":["boots","26211d"],"style":0,"has":{"paper":8,"lighter":5,"letter":4,"painkiller":3}},
+-	{"top":["shirt","5f8f8c"],"legs":["cargo","5a8886"],"feet":["sneakers","b9b6ab"],"woman":1,"style":2,"has":{"bandage":9,"painkiller":6,"antibiotic":2}},
+-	{"top":["shirt","7f94a8"],"coat":["lab","d8d4c8"],"legs":["jeans","3f434a"],"feet":["boots","2a2420"],"style":5,"has":{"bandage":7,"painkiller":7,"antibiotic":4,"paper":3}},
++	{"top":["shirt","c9c6ba"],"coat":["blazer","3d424c"],"legs":["jeans","353a44"],"feet":["boots","26211d"],"style":5,"wreck":"bent","mark":["jaw"],"has":{"paper":8,"lighter":5,"letter":4,"painkiller":3}},
++	{"top":["shirt","5f8f8c"],"legs":["cargo","5a8886"],"feet":["sneakers","b9b6ab"],"woman":1,"style":2,"wreck":"gaunt","mark":["belly"],"has":{"bandage":9,"painkiller":6,"antibiotic":2}},
++	{"top":["shirt","7f94a8"],"coat":["lab","d8d4c8"],"legs":["jeans","3f434a"],"feet":["boots","2a2420"],"style":5,"wreck":"bent","has":{"bandage":7,"painkiller":7,"antibiotic":4,"paper":3}},
+ 	# 9: a policeman, and 10 a soldier.
+-	{"top":["shirt","4a6482"],"legs":["cargo","27303d"],"feet":["boots","1f1c1a"],"hat":["cap","232c3a"],"has":{"rounds":6,"flashlight":5,"bandage":3,"pistol":1}},
+-	{"top":["shirt","5d6644",3],"coat":["plate","545c40"],"legs":["cargo","565f3f",3],"feet":["boots","2b2723"],"hat":["helmet","56603f"],"has":{"mil_rounds":6,"ration":5,"bandage":5,"batteries":2,"grenade":.3}},
+-	{"top":["tee","6b6d70"],"coat":["hivis","c9752a"],"legs":["jeans","4d5a66",6],"feet":["boots","4a3527"],"hat":["hard","c9a03a"],"lacks":["leg"],"has":{"nail":7,"tape":5,"gloves":6,"screwdriver":3}},
+-	{"top":["shirt","84503c",2],"legs":["cargo","5b5340"],"feet":["rubber","36493c"],"hat":["flat","5d564c"],"fat":.02,"has":{"cord":6,"matches":6,"knife":3,"apple":2}},
+-	{"top":["sweater","6d5560",4],"legs":["skirt","4d4450"],"feet":["sneakers","5a4c44"],"hat":["kerchief","8f5450"],"woman":1,"has":{"thread":7,"needle":4,"candle":4,"soap":3}},
++	{"top":["shirt","4a6482"],"legs":["cargo","27303d"],"feet":["boots","1f1c1a"],"hat":["cap","232c3a"],"wreck":"big","mark":["ribs"],"has":{"rounds":6,"flashlight":5,"bandage":3,"pistol":1}},
++	{"top":["shirt","5d6644",3],"coat":["plate","545c40"],"legs":["cargo","565f3f",3],"feet":["boots","2b2723"],"hat":["helmet","56603f"],"face":["mask","3a3f38"],"wreck":"big","has":{"mil_rounds":6,"ration":5,"bandage":5,"batteries":2,"grenade":.3}},
++	{"top":["tee","6b6d70"],"coat":["hivis","c9752a"],"legs":["jeans","4d5a66",6],"feet":["boots","4a3527"],"hat":["hard","c9a03a"],"lacks":["leg"],"wreck":"big","mark":["stake"],"has":{"nail":7,"tape":5,"gloves":6,"screwdriver":3}},
++	{"top":["shirt","84503c",2],"legs":["cargo","5b5340"],"feet":["rubber","36493c"],"hat":["flat","5d564c"],"wreck":"swollen","has":{"cord":6,"matches":6,"knife":3,"apple":2}},
++	{"top":["sweater","6d5560",4],"legs":["skirt","4d4450"],"feet":["sneakers","5a4c44"],"hat":["kerchief","8f5450"],"woman":1,"wreck":"bent","has":{"thread":7,"needle":4,"candle":4,"soap":3}},
+ 	# 14: caught at home, in his vest and without shoes.
+-	{"top":["tee","c4c0b2"],"legs":["track","454b55",7],"fat":.045,"style":5,"has":{"lighter":5,"rag":5,"painkiller":3}},
+-	{"top":["hoodie","5b4a5e"],"legs":["track","2f3742",7],"feet":["sneakers","a39f94"],"lacks":["arm"],"has":{"chocolate":5,"lighter":4,"cards":4}},
+-	{"top":["shirt","cfcabd"],"coat":["apron","bdb6a6"],"legs":["jeans","40454d"],"feet":["boots","2f2a26"],"fat":.03,"has":{"salt":6,"knife":4,"matches":4}},
+-	{"top":["tee","a85f4e"],"legs":["skirt","5d6a78",2],"feet":["sneakers","8d8780"],"woman":1,"style":3,"lacks":["arm"],"has":{"cologne":5,"letter":4,"biscuits":3}},
+-	{"top":["sweater","4f5a52"],"coat":["coat","4b4038"],"legs":["jeans","3a3d42"],"feet":["boots","2a2420"],"hat":["flat","3f3c38"],"has":{"letter":5,"cologne":4,"painkiller":4}}]
++	{"top":["tee","c4c0b2"],"legs":["track","454b55",7],"style":5,"wreck":"swollen","mark":["belly"],"has":{"lighter":5,"rag":5,"painkiller":3}},
++	{"top":["hoodie","5b4a5e"],"legs":["track","2f3742",7],"feet":["sneakers","a39f94"],"lacks":["arm"],"wreck":"gaunt","has":{"chocolate":5,"lighter":4,"cards":4}},
++	{"top":["shirt","cfcabd"],"coat":["apron","bdb6a6"],"legs":["jeans","40454d"],"feet":["boots","2f2a26"],"wreck":"swollen","mark":["jaw"],"has":{"salt":6,"knife":4,"matches":4}},
++	{"top":["tee","a85f4e"],"legs":["skirt","5d6a78",2],"feet":["sneakers","8d8780"],"woman":1,"style":3,"lacks":["arm"],"wreck":"gaunt","mark":["band"],"has":{"cologne":5,"letter":4,"biscuits":3}},
++	{"top":["sweater","4f5a52"],"coat":["coat","4b4038"],"legs":["jeans","3a3d42"],"feet":["boots","2a2420"],"hat":["flat","3f3c38"],"wreck":"bent","mark":["band"],"has":{"letter":5,"cologne":4,"painkiller":4}}]
++# Those that run wear next to nothing any more. The gown and the band round the wrist: the wards
++# were where it began.
++const RUNS:=[
++	{"legs":["jeans","3a4152",6],"wreck":"runner","style":5,"seed":2.},
++	{"top":["gown","8fa09b"],"wreck":"runner","style":5,"mark":["wrist"],"seed":3.},
++	{"top":["tee","4a3b3f"],"legs":["shorts","2f333c"],"wreck":"runner","style":1,"woman":1,"seed":4.},
++	{"legs":["cargo","454535",3],"wreck":"runner","mark":["ribs"],"seed":5.}]
+ # Who is met where: numbers of LOOKS, those named more than once are met more often.
+ const CROWD:={
+ 	"town":[0,1,2,3,4,5,6,6,9,11,13,14,15,16,17,18,7],
+@@ -52,6 +60,11 @@
+ 	return from[posmod(hash(who*7+3),from.size())]
+ 
+ static var starts={}
++# Rows of one way of holding oneself. Three for the slow, the last for those that run.
++static var long_:=0
++const WAYS:=4
++static func way(who:int,runs:bool)->int:
++	return 3 if runs else posmod(hash(who*13+5),3)
+ static var film:ImageTexture
+ static var meshes=[]
+ 
+@@ -60,9 +73,9 @@
+ 	return [starts[name],CLIPS[name][0],CLIPS[name][1]]
+ 
+ # Where a movement stands at t (0..1): the two rows around it and how far between.
+-static func frame(name:String,t:float)->Vector3:
++static func frame(name:String,t:float,way:=0)->Vector3:
+ 	var n=CLIPS[name][0]
+-	var first=starts[name]
++	var first=starts[name]+way*long_
+ 	if CLIPS[name][1]:
+ 		var x=fposmod(t,1.)*n
+ 		var i=int(x)%n
+@@ -76,40 +89,172 @@
+ 	var f=Corpse.new()
+ 	f.tone=Color.WHITE
+ 	f.node=MeshInstance3D.new()
+-	for look in LOOKS:meshes.append(body(f,look))
++	for look in LOOKS+RUNS:meshes.append(body(f,look))
++	f.spoil("gaunt")
++	f.span=.011
+ 	f.node.free()
+ 	var rows=0
+ 	for name in CLIPS:
+ 		starts[name]=rows
+ 		rows+=CLIPS[name][0]
++	long_=rows
+ 	var data=PackedFloat32Array()
+ 	var m=M.new(f)
+-	for name in CLIPS:
+-		var n=CLIPS[name][0]
+-		for i in n:
+-			var pose=moment(m,name,i/float(n) if CLIPS[name][1] else i/float(n-1))
+-			f.settle(pose[0],pose[1])
+-			for v in f.rows:data.append_array([v.x,v.y,v.z,v.w])
+-	film=ImageTexture.create_from_image(Image.create_from_data(F.BONES*3,rows,false,Image.FORMAT_RGBAF,data.to_byte_array()))
++	for w in WAYS:
++		for name in CLIPS:
++			var n=CLIPS[name][0]
++			for i in n:
++				var t=i/float(n) if CLIPS[name][1] else i/float(n-1)
++				var pose=moment(m,name,t) if w<3 else hunter(m,name,t)
++				if w<3:carry(pose[0],name,w,t)
++				f.settle(pose[0],pose[1])
++				for v in f.rows:data.append_array([v.x,v.y,v.z,v.w])
++	film=ImageTexture.create_from_image(Image.create_from_data(F.BONES*3,rows*WAYS,false,Image.FORMAT_RGBAF,data.to_byte_array()))
+ 
+ static func body(f,look:Dictionary)->ArrayMesh:
+ 	var outfit={}
+ 	for k in look:
+-		if look[k] is Array and k!="lacks":outfit[k]={"cut":look[k][0],"col":Color(look[k][1]),"weave":look[k][2] if look[k].size()>2 else 0}
+-	f.woman=look.has("woman")
+-	f.style=look.get("style",0)
+-	f.girth=look.get("fat",0.)
+-	f.lacks=look.get("lacks",[])
+-	f.begin()
+-	f.head(outfit.get("hat"),outfit.get("coat"))
+-	f.crown(outfit.get("hat"))
+-	f.torso(outfit)
+-	f.arms(outfit)
+-	f.legs(outfit)
+-	return f.finish()
++		if look[k] is Array and not k in ["lacks","mark"]:outfit[k]={"cut":look[k][0],"col":Color(look[k][1]),"weave":look[k][2] if look[k].size()>2 else 0}
++	if not look.has("seed"):look=look.merged({"seed":float(look.hash()%97)})
++	return f.whole(look,outfit)
+ 
+ # --- Movements --------------------------------------------------------------------------
+ 
++# How each of the slow ones holds himself: bowed low, twisted to one side, or stiff with the head
++# fallen back.
++static func carry(q,name:String,w:int,t:float):
++	if not name in ["idle","drag","limp","reach","claw"]:return
++	var x=TAU*t
++	var hunts=name in ["reach","claw"]
++	match w:
++		0:
++			q[F.BEND]-=.14 if hunts else .2
++			q[F.NOD]+=.26 if hunts else .2
++			q[F.TILT]+=.16
++			if not hunts:
++				q[F.SWING_L]+=.42
++				q[F.SWING_R]+=.36
++				q[F.ELBOW_L]=.12
++				q[F.ELBOW_R]=.2
++		1:
++			q[F.LEAN]+=.24
++			q[F.BEND]-=.1
++			q[F.TWIST]-=.3
++			q[F.TILT]=-.52
++			q[F.LOOK]+=.2
++			if hunts:
++				q[F.SWING_R]=.2+.1*sin(x)
++				q[F.ELBOW_R]=.3
++				q[F.OUT_R]=.12
++				q[F.SWING_L]=1.62+.06*sin(x)
++			else:
++				q[F.SWING_R]=.35
++				q[F.ELBOW_R]=1.7
++				q[F.IN_R]=.7
++				q[F.SWING_L]=-.12+.1*sin(x)
++				q[F.OUT_L]=.16
++		2:
++			q[F.BEND]+=.1
++			q[F.NOD]+=.34
++			q[F.TILT]=.4
++			q[F.OUT_L]=.24
++			q[F.OUT_R]=.3
++			if hunts:
++				q[F.ELBOW_L]=.12
++				q[F.ELBOW_R]=.95
++			else:
++				q[F.ELBOW_L]=.75
++				q[F.ELBOW_R]=.4
++	if name!="idle":
++		# The head and the arms come after the step, like things that merely hang there.
++		q[F.NOD]+=.07*sin(x*2.-1.1)
++		q[F.TILT]+=.06*sin(x-.8)
++		if not hunts:
++			q[F.SWING_L]+=.13*sin(x-1.)
++			q[F.SWING_R]-=.13*sin(x-1.)
++			q[F.OUT_L]+=.04*sin(x*2.)
++	if name=="idle":M.flat(q)
++
++# Those that run: never upright, the head thrust forward on a low back, arms like something that
++# is about to use them.
++static func hunter(m,name:String,t:float)->Array:
++	var w=TAU*t
++	match name:
++		"idle","drag","limp","reach","claw":
++			var pose
++			if name=="idle":pose=moment(m,name,t)
++			else:pose=[F.stand(),-1.]
++			var q=pose[0]
++			var tense=1. if name in ["reach","claw"] else 0.
++			if name!="idle":step(m,q,t,1.5 if tense>0. else .95,0.,STRIDE[name])
++			else:
++				q[F.STEP_L]=.62
++				q[F.KNEE_L]=.95
++				q[F.STEP_R]=.05
++				q[F.KNEE_R]=.6
++				q[F.WIDE_L]=.13
++				q[F.WIDE_R]=.13
++				q[F.TILT]=0.
++				q[F.LEAN]=0.
++			# Short jerks of the head: it listens.
++			var jerk=smoothstep(.1,.14,t)-smoothstep(.42,.45,t)-(smoothstep(.6,.63,t)-smoothstep(.88,.92,t))
++			q[F.PITCH]-=.12
++			q[F.STEP_L]+=.12
++			q[F.STEP_R]+=.12
++			q[F.BEND]=-.62+.03*sin(w*2.)
++			q[F.NOD]=.78
++			q[F.LOOK]=.42*jerk if tense==0. else .06*jerk
++			q[F.TILT]=.22*jerk
++			q[F.SHRUG]=.02
++			for s in 2:
++				var x=w+PI*s
++				q[F.SWING_L+s*4]=.75+.35*tense+.14*sin(x)
++				q[F.ELBOW_L+s*4]=.55+.35*tense+.12*cos(x)
++				q[F.OUT_L+s*4]=.34
++				q[F.IN_L+s*4]=.3
++			if name=="idle":M.flat(q)
++			return pose
++		"run":
++			var q=F.stand()
++			step(m,q,t,3.6,0.,STRIDE[name])
++			for k in [F.STEP_L,F.STEP_R]:q[k]+=.2
++			q[F.PITCH]-=.2
++			q[F.BEND]=-.5+.05*sin(w*2.)
++			q[F.NOD]=.86-.05*sin(w*2.)
++			q[F.LOOK]=.08*sin(w)
++			q[F.TILT]=.14*sin(w+1.)
++			q[F.ROLL]+=.08*sin(w)
++			q[F.TWIST]=.34*sin(w)
++			q[F.SHRUG]=.015
++			for s in 2:
++				# One claws ahead while the other is thrown back.
++				var x=.5+.5*sin(w+PI*s)
++				q[F.SWING_L+s*4]=lerpf(-.55,1.95,smoothstep(.0,1.,x))
++				q[F.ELBOW_L+s*4]=lerpf(.35,.7,1.-absf(x*2.-1.))
++				q[F.OUT_L+s*4]=lerpf(.5,.16,x)
++				q[F.IN_L+s*4]=.12
++			return [q,Shamble.high(m,t,1.)-M.HIP_AT-.03]
++	var pose=moment(m,name,t)
++	var q=pose[0]
++	match name:
++		"grab":
++			q[F.BEND]-=.3
++			q[F.NOD]+=.42
++			q[F.KNEE_L]+=.25
++			q[F.STEP_L]+=.2
++			q[F.KNEE_R]+=.3
++			q[F.WIDE_L]=.12
++			M.flat(q)
++		"bang":
++			q[F.BEND]-=.24+.1*sin(w*2.)
++			q[F.NOD]+=.3
++			for s in 2:q[F.OUT_L+s*4]=.3
++			M.flat(q)
++		"crawl":
++			# On all fours rather than on the belly.
++			for s in 2:q[F.OUT_L+s*4]+=.2
++	return pose
++
+ # The joints at a moment, and how far both feet may be off the ground.
+ static func moment(m,name:String,t:float)->Array:
+ 	var q=F.stand()
+--- a/life/husk.gdshader
++++ b/life/husk.gdshader
+@@ -7,6 +7,7 @@
+ #include "res://world/cast.gdshaderinc"
+ #else
+ render_mode specular_disabled, ambient_light_disabled;
++#define PLANES
+ #include "res://world/light.gdshaderinc"
+ #endif
+ // Many of the dead at once (life/husk.gd). film holds the joints of every moment, one row
+@@ -29,7 +30,18 @@
+ 	return fract(sin(dot(floor(p),vec3(12.9898,78.233,37.719)))*43758.5453);
+ }
+ void vertex(){
+-	rest=VERTEX;
++	rest=abs(UV.x-2.)<.5?(VERTEX+vec3(0.,.0,0.)-vec3(0.,1.555,.004))/1.12+vec3(0.,1.555,.004):VERTEX;
++	{
++		float s=sign(rest.x);
++		float in_=max(0.,-s*NORMAL.x);
++		float limb=step(2.5,UV.x);
++		float leg=step(6.5,UV.x);
++		float ao=1.-limb*in_*mix(.28,.18,leg);
++		ao*=1.-(1.-limb)*step(rest.y,1.44)*.32*smoothstep(.55,1.,abs(NORMAL.x))*smoothstep(1.05,1.2,rest.y);
++		ao*=1.-.4*(1.-smoothstep(.0,.06,abs(rest.y-1.5)))*(1.-limb);
++		ao*=1.-leg*.16*smoothstep(.72,.86,rest.y);
++		COLOR.rgb*=ao;
++	}
+ 	weave=UV2.y;
+ 	int ra=int(INSTANCE_CUSTOM.x+.5);
+ 	int rb=int(INSTANCE_CUSTOM.y+.5);
+@@ -68,40 +80,70 @@
+ 	float r3=fract(who*.139+.6);
+ 	vec3 hair=mix(vec3(.1,.08,.065),mix(vec3(.3,.21,.13),vec3(.5,.49,.46),step(.6,r3)),step(.45,r2));
+ 	float rag=noise(rest*24.+who);
++	float runs=step(19.5,weave);
++	float cloth=mod(weave,20.);
++	float shine=0.;
+ 	if(kind<.7){
+-		vec3 skin=mix(vec3(.62,.7,.52),vec3(.72,.7,.6),r1);
+-		skin=mix(skin,vec3(.47,.5,.42),step(.72,r2)*.7);
+-		// Blotches under the skin.
+-		skin*=1.-.24*step(.62,noise(rest*13.+who*3.))-.12*rag;
+-		c=skin;
++		vec3 skin=mix(vec3(.56,.62,.47),vec3(.68,.66,.55),r1);
++		skin=mix(skin,vec3(.4,.43,.38),step(.72,r2)*.75);
++		// Blood sunk to hands and feet, blotches under the skin.
++		skin*=1.-.3*step(.62,noise(rest*13.+who*3.))-.12*rag;
++		skin=mix(skin,vec3(.24,.17,.17),.65*(1.-smoothstep(.78,.98,rest.y)));
++		// Those that run are bruised dark all over, raw where the skin has split.
++		vec3 raw=mix(vec3(.56,.5,.5),vec3(.6,.5,.42),r2);
++		raw*=1.-.22*rag;
++		raw=mix(raw,vec3(.25,.105,.09),step(.72,noise(rest*vec3(17.,8.,17.)+who)));
++		raw=mix(raw,vec3(.2,.085,.075),(1.-smoothstep(.84,1.02,rest.y-.05*rag))*.85);
++		if(rest.y>1.08&&rest.y<1.4&&kind>.5){
++			float rib=sin((rest.y+abs(rest.x)*.45)*84.);
++			raw*=1.+.34*floor(rib+.5)*smoothstep(1.08,1.14,rest.y)*step(rest.z,.02);
++		}
++		c=mix(skin,raw,runs);
+ 	}
+-	if(kind<.3)c=hair*(.8+.35*rag);
++	if(kind<.3)c=hair*(.95+.6*smoothstep(1.62,1.8,rest.y));
+ 	else if(kind<.5){
+ 		float line=mix(1.742,1.618,smoothstep(-.075,.05,rest.z));
+-		float grown=smoothstep(line-.004,line+.004,rest.y)*step(.24*r3,noise(rest*30.+who))*step(weave,8.5);
++		// Hair has come out in tufts.
++		float grown=smoothstep(line-.004,line+.004,rest.y)*step(.3*r3,noise(rest*30.+who))*step(cloth,8.5);
+ 		float across=abs(rest.x);
+-		if(rest.z<-.045){
++		// Cheeks fallen in.
++		c*=1.-.32*smoothstep(.045,.07,across)*(1.-smoothstep(1.66,1.69,rest.y))*step(rest.z,.0);
++		c=mix(c,hair*(.8+.35*rag),grown);
++		if(rest.z<-.04){
+ 			// Sunken eyes without a colour, and a torn mouth.
+-			float hole=step(length(vec2(across-.029,(rest.y-1.7)*1.2)),.0185);
+-			float eye=step(abs(rest.y-1.698),.0062)*step(.018,across)*step(across,.04);
+-			float mouth=step(abs(rest.y-1.63),.0085+.004*rag)*step(across,.03);
+-			c=mix(c,vec3(.2,.15,.13),hole*.85);
+-			c=mix(c,vec3(.8,.8,.68),eye);
+-			c=mix(c,vec3(.17,.035,.03),mouth);
+-			float smear=step(rest.y,1.632)*step(across,.034+.02*rag)*step(r1,.62+.38*gore);
+-			c=mix(c,vec3(.29,.04,.03),smear*.85*step(.3,rag));
++			float size=fwidth(rest.y);
++			float hole=1.-step(.024,length(vec2(across-.031,(rest.y-1.697)*1.05)));
++			float eye=step(abs(rest.y-1.697),.0065)*step(.021,across)*step(across,.042)*(1.-smoothstep(.006,.014,size));
++			float mouth=step(length(vec2(rest.x*.62,rest.y-1.622)),.0195+.006*runs+.005*rag);
++			float smear=step(rest.y,1.64)*step(across,.046+.02*rag);
++			c=mix(c,vec3(.27,.035,.028),smear*(r1<.7||runs>.5?.85:.0));
++			c=mix(c,vec3(.1,.07,.07),hole*.9);
++			c=mix(c,vec3(.78,.76,.62),eye*(1.-runs*.6));
++			c=mix(c,vec3(.09,.02,.02),mouth);
++			c=mix(c,vec3(.6,.55,.4),step(abs(rest.y-1.633),.003)*step(across,.02)*step(.4,fract(rest.x*90.))*(1.-smoothstep(.003,.008,size)));
++			// Those that run: something behind the eye throws back what light there is. Never
++			// less than a texel wide, whatever the distance; nothing of it by day.
++			if(runs>.5&&dark>.02){
++				float r=max(.0125,.62*size);
++				float spot=step(abs(rest.y-1.697),r)*step(abs(across-.031),max(r,.55*fwidth(rest.x)));
++				float lit=min(1.,dot(beams(pos,normalize(vec3(0.,1.,0.)-INV_VIEW_MATRIX[2].xyz*0.),0.),vec3(.4)));
++				shine=spot*smoothstep(.12,.9,dark)*(.95+.35*lit);
++			}
+ 		}
+-		c=mix(c,hair*(.8+.35*rag),grown);
+ 	}
+ 	if(kind>.7){
+-		c=woven(c,int(weave+.5),rest);
++		c=woven(c,int(cloth+.5),rest);
++		// Seven years outside: washed out, and grown over where it stays damp.
++		c=mix(c,vec3(dot(c,vec3(.34,.42,.24)))*vec3(.98,.97,.88),.34)*step(.95,kind)+c*(1.-step(.95,kind));
++		c=mix(c,vec3(.29,.33,.19),.7*step(.62,r3)*step(.58,noise(rest*vec3(11.,9.,11.)+who))*smoothstep(1.05,1.4,rest.y));
+ 		float fold=sin(rest.y*27.+3.4*sin(rest.x*9.+rest.y*5.)+rest.z*11.)*sin(rest.x*21.-rest.z*17.+rest.y*7.);
+ 		c*=.98+.06*fold-.18*rag;
+ 		// Earth up the legs, holes where the skin shows.
+-		c=mix(c,vec3(.27,.22,.16),(1.-smoothstep(.1,.75,rest.y+.2*rag))*.6);
++		c=mix(c,vec3(.27,.22,.16),(1.-smoothstep(.1,.85,rest.y+.25*rag))*.72);
+ 		float hole=step(.93-.05*r3,noise(rest*vec3(9.,7.,9.)+who*5.))*step(.95,kind);
+ 		c=mix(c,vec3(.42,.36,.3),hole*.8);
+ 	}
++	c*=kind<.7&&kind>.3?1.38:1.24;
+ 	// Old blood where it was bitten, fresh where it was struck.
+ 	vec3 w1=vec3(.17*sign(r1-.5),1.42-.3*r2,-.05);
+ 	vec3 w2=vec3(.1*sign(r3-.5),.55+.5*r1,-.07);
+@@ -112,6 +154,7 @@
+ 	c=mix(c,vec3(.34,.03,.025),cut*step(.05,gore));
+ 	float cover=snow_on*smoothstep(.45,.8,facing.y);
+ 	c=mix(c,vec3(.88,.92,.98),cover);
+-	ALBEDO=c;
++	ALBEDO=mix(c,vec3(0.),step(.01,shine));
++	EMISSION=vec3(1.,.74,.4)*shine;
+ #endif
+ }
+--- a/life/husk_ink.gdshader
++++ b/life/husk_ink.gdshader
+@@ -0,0 +1,29 @@
++shader_type spatial;
++render_mode unshaded, cull_front, shadows_disabled;
++// One texel of dark round each of the dead: the same mesh once more, turned inside out, pushed out
++// by a texel of the picture and set back, so that only what stands off gets a line.
++uniform sampler2D film:filter_nearest,repeat_disable;
++uniform float thick=1.;
++uniform vec3 daylight=vec3(1.);
++vec3 bend(int b,vec4 v,int r){
++	return vec3(dot(texelFetch(film,ivec2(b*3,r),0),v),dot(texelFetch(film,ivec2(b*3+1,r),0),v),dot(texelFetch(film,ivec2(b*3+2,r),0),v));
++}
++void vertex(){
++	int ra=int(INSTANCE_CUSTOM.x+.5);
++	int rb=int(INSTANCE_CUSTOM.y+.5);
++	int a=int(UV.x+.5);
++	int b=int(UV.y+.5);
++	vec4 p=vec4(VERTEX,1.);
++	vec4 n=vec4(NORMAL,0.);
++	vec3 v=mix(mix(bend(b,p,ra),bend(b,p,rb),INSTANCE_CUSTOM.z),mix(bend(a,p,ra),bend(a,p,rb),INSTANCE_CUSTOM.z),UV2.x);
++	vec3 m=normalize(mix(bend(b,n,ra),bend(a,n,ra),UV2.x));
++	vec4 at=MODELVIEW_MATRIX*vec4(v,1.);
++	vec2 out_=normalize((PROJECTION_MATRIX*vec4((MODELVIEW_MATRIX*vec4(m,0.)).xy,0.,0.)).xy*vec2(VIEWPORT_SIZE.x/VIEWPORT_SIZE.y,1.)+vec2(1e-6));
++	at.z-=.1;
++	vec4 c=PROJECTION_MATRIX*at;
++	c.xy+=out_*2.*thick/VIEWPORT_SIZE;
++	POSITION=c;
++}
++void fragment(){
++	ALBEDO=vec3(.075,.06,.07)*daylight;
++}
+--- a/life/undead.gd
++++ b/life/undead.gd
+@@ -70,6 +70,7 @@
+ var siege_day:=-1.
+ var sheets=[]
+ var mat=ShaderMaterial.new()
++var ink=ShaderMaterial.new()
+ var dice=RandomNumberGenerator.new()
+ # What stands in the way, by squares of 2 m; squares of 1 m nobody sees through.
+ var stops={}
+@@ -93,6 +94,9 @@
+ 	add_child(throats)
+ 	throats.setup(self)
+ 	Husk.make()
++	ink.shader=preload("res://life/husk_ink.gdshader")
++	mat.next_pass=ink
++	ink.set_shader_parameter("film",Husk.film)
+ 	mat.shader=preload("res://life/husk.gdshader")
+ 	mat.set_shader_parameter("film",Husk.film)
+ 	for mesh in Husk.meshes:
+@@ -1542,7 +1546,7 @@
+ 		var table={}
+ 		for id in POCKETS:table[id]=int(POCKETS[id]*20.)
+ 		# What he carried in his trade.
+-		var own=Husk.LOOKS[b.look].get("has",{})
++		var own=(Husk.LOOKS+Husk.RUNS)[b.look].get("has",{})
+ 		for id in own:table[id]=table.get(id,0)+int(own[id]*60.)
+ 		b.things=Loot.draw(r,table,1 if r.randf()<.75 else 2,life.time)
+ 
+@@ -1561,7 +1565,9 @@
+ 		if z.p.distance_squared_to(eye)>3600.:continue
+ 		if z.floor>=0 and not (house.inside and house.floor_==z.floor) and z.climb.is_empty():continue
+ 		if n[z.look]>=SHEET:continue
+-		var at=Husk.frame(z.clip,z.t) if z.clip!="" else Vector3.ZERO
++		if z.kind==RUNNER and z.look<Husk.LOOKS.size():z.look=Husk.LOOKS.size()+posmod(z.who,Husk.RUNS.size())
++		if n[z.look]>=SHEET:continue
++		var at=Husk.frame(z.clip,z.t,Husk.way(z.who,z.kind==RUNNER)) if z.clip!="" else Vector3.ZERO
+ 		z.row=int(at.y if at.z>.5 else at.x)
+ 		var how=Color(at.x,at.y,at.z,z.who+.98*z.gore)
+ 		if z.fade<1.:how=Color(z.from,z.row,smoothstep(0.,1.,z.fade),how.a)
+@@ -1572,7 +1578,7 @@
+ 		if b.p.distance_squared_to(eye)>3600. or n[b.look]>=SHEET:continue
+ 		if b.floor>=0 and not (house.inside and house.floor_==b.floor and house.key_of(house.s)==b.home):continue
+ 		b.t=minf(1.,b.t+dt/.75)
+-		var at=Husk.frame(b.clip,b.t)
++		var at=Husk.frame(b.clip,b.t,Husk.way(b.who,b.look>=Husk.LOOKS.size()))
+ 		place(b.look,n[b.look],Vector3(b.p.x,b.y,b.p.y),b.yaw,b.size,b.who,Color(at.x,at.y,at.z,b.who+.98*b.gore))
+ 		n[b.look]+=1
+ 	for k in sheets.size():sheets[k].visible_instance_count=n[k]
