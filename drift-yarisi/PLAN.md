@@ -1,0 +1,91 @@
+# APEX: Sideways — çalışma planı (24 Aralık 2026)
+
+Oyuncunun isteği: 100 farklı otomobil, 100 farklı pist, The Silence'ın hava sistemi. Mevcut oyun
+korunur, izometrik piksel görünüm değişmez, hedef telefonda sabit 60 FPS. Kalite sayıdan önce gelir.
+
+Kurallar: açık dünya oyununun (deponun kökü) hiçbir dosyası değişmez. `main` ve TestFlight için her
+seferinde oyuncunun ayrı onayı gerekir; oyuncu "gönder" demeden derleme gönderilmez.
+
+## İncelemede bulunanlar
+
+- **The Silence ayrı bir depo değil, bu deponun kökündeki açık dünya oyunu.** Hava sistemi doğrudan okunabilir.
+- **Gölgelendiriciler neredeyse aynı.** `coast`, `objects`, `shade`, `car`, `light`, `snow` iki oyunda bire bir;
+  ıslaklık, yağmur, şimşek ve mevsim girişleri zemin gölgelendiricisinde zaten var. APEX'in kendi
+  `road.gdshader` dosyasında ıslaklık, kırağı ve buz yok, eklenecek.
+- **Hava takvimi (`world/climate.gd`) zaman ve tohumdan hesaplanır, canlı zar atmaz.** Aynı tohum ve saat her
+  cihazda aynı havayı verir. Anlık hava (`world/weather.gd`) adım adım birikir (ıslaklık, sis, buz), bunun
+  çok oyunculuda ev sahibinden ara ara eşitlenmesi gerekir.
+- **Arabalar kodla çiziliyor.** Üç gövde var, biri 11-16 bin üçgen. 100 model dosya boyutunu az büyütür.
+- **Motor eğrisi, vites oranları ve çekiş bütün arabalarda aynı.** Yalnız dört çarpan değişiyor (çekiş, son hız,
+  tutuş, puan). 100 araba gerçekten farklı sürülsün diye bunlar araca ait olmalı.
+- **Ses:** üç motor kaydı var. Uygulamada yer tutacak asıl şey yeni sesler.
+- **Pistler kodla kuruluyor,** bellekte yalnız seçili pist durur. Kurulum bilgisayarda 0,3-0,7 sn, bellek 76-130 MB
+  (telefon ölçümü değil). 100 pist belleği büyütmez.
+- **Pist çekirdeğinin sınırları:** yol kendi üstünden geçemez, genişliği sabittir, yükseklik yalnız yumuşak tepelerdir.
+  Viyadük, katlı otopark ve gerçek dağ yolu için önce bu çekirdek geliştirilmeli.
+- **Çok oyunculu mod yok.** Ne APEX'te ne The Silence'ta ağ kodu var. Baştan yapılacak bir özellik.
+- **Menüler dörder pist ve üçer arabaya göre.** 100 içerik için liste, süzgeç ve açılma düzeni gerekir.
+
+## Aşamalar
+
+| # | İş | Bitti sayılması için |
+|---|---|---|
+| 1 | Hava sistemi | aşağıdaki hava ölçütleri, telefonda onay |
+| 2 | Araç altyapısı ve ilk 10 araba | oyuncunun kalite onayı |
+| 3 | Pist altyapısı ve ilk 8 pist | oyuncunun kalite onayı |
+| 4 | Garaj, pist seçimi, açılma ve fiyat düzeni | 100 içerikle rahat gezinme |
+| 5 | Arabalar 11-100, 15'erlik gruplar | her grup kendi denetiminden geçer |
+| 6 | Pistler 13-100, 10-12'lik gruplar | her grup kendi denetiminden geçer |
+| 7 | Çok oyunculu | iki ve daha çok gerçek telefonda deneme |
+| 8 | Genel denge, performans, son denetim | bütün testler, telefonda uzun oturum |
+
+5 ve 6 dönüşümlü gider: her derlemede hem yeni araba hem yeni pist olur. Çok oyunculu en sonda ama
+1-3 ona göre yazılır: durum tek yerde tutulur, hava tohumla başlar, araç ve pist sabit kimlikle anılır.
+
+### 1. Hava
+- Aktarılacaklar: yağmur, sağanak, gök gürültülü fırtına ve yıldırım, dolu, sis, kuru fırtına ve toz, kar yağışı, tipi,
+  sıcak dalgası, kırağı, buzlanma, ıslak yol ve kuruma, rüzgâr, gece-gündüz, dört mevsim, bunların sesleri.
+- Seçim: **Piste özel** (varsayılan, pistin ikliminden), **Rastgele**, **Elle** (hava, saat, mevsim).
+- İklim: her piste soğukluk, nem ve açıklık değeri. Çölde kar, karlı geçitte sıcak dalgası çıkmaz.
+- Fizik: ıslak yol, suda kayma, buz, dolu, kar; yandan rüzgâr; görüş mesafesi. Rakipler de havaya göre yavaşlar.
+- Rekorlar kuru, ıslak ve karlı yol için ayrı tutulur; bugünkü rekorlar korunur.
+- Ölçüt: aynı tohum aynı havayı verir; her hava × her pistte yarış biter; en ağır havada kare süresi ölçülür.
+
+### 2 ve 5. Arabalar (toplam 100, bugünkü 3 dahil)
+Japon tarzı spor 18 · klasik 14 · sedan 14 · modern spor 16 · profesyonel drift 14 · hatchback ve ralli 8 ·
+Amerikan tarzı güçlü 8 · kamyonet, minibüs ve iş araçları 8.
+- Her birinin kendi gövdesi, farı, stopu, jantı ve ayrıntısı olur. Hazır parçalar yalnız görünmeyen yerlerde ortaktır.
+- Her birine ait: güç, tork eğrisi, devir sınırı, vites oranları, ağırlık ve dağılımı, dingil açıklığı, önden, arkadan ya da
+  dört çeker, tutuş, drift açısı ve toparlanma.
+- Ses: motor aileleri (dört silindir, turbo, boksör, sıralı altı, V6, V8, V10, V12, döner pistonlu, dizel) ve araca özel egzoz,
+  devir, turbo ıslığı, patlama. Yalnız perde değiştirmek yetmez; sesler birbirinden ölçülerek ayrılır.
+- **Lisans:** gerçek marka, model adı, amblem ve tanınan tasarımlar izin gerektirebilir. Bütün arabalar özgün tasarım
+  ve uydurma ad taşır; bir dönemin ve sınıfın havasını verir, tek bir gerçek modelin kopyası olmaz. (Hukuki görüş değildir.)
+- Ölçüt: siluetler ikişer ikişer karşılaştırılır, birbirine fazla benzeyen geçmez; sürüş değerleri ve tur süreleri
+  karşılaştırılır; oyun ölçeğinde ve garajda görüntüye tek tek bakılır; üçgen bütçesi aşılmaz.
+
+### 3 ve 6. Pistler (toplam 100, bugünkü 4 dahil)
+Dağ 10 · sahil 9 · şehir 10 · orman 9 · drift pisti 10 · liman 8 · endüstri 8 · havalimanı 6 · otopark 7 · çöl 8 ·
+karlı dağ 8 · otoyol ve viyadük 7.
+- Çekirdek: üst üste geçen yol, değişen genişlik, yokuş ve inişin piste özel çizilmesi, yatık viraj, başlangıcı ve bitişi
+  ayrı yol (dağ inişi).
+- 12 çevrenin her birinin kendi yapıları, zemini, bitkisi ve ışığı olur. Aynı çevredeki pistler de farklı yer olarak kurulur.
+- İlk 8 pist, henüz olmayan sekiz çevreden birer örnektir: dağ, şehir, drift pisti, endüstri, havalimanı, otopark, çöl, otoyol.
+- Ölçüt: pistlerin viraj dizisi döndürülerek, aynalanarak ve kaydırılarak karşılaştırılır, benzeyen geçmez; sürücü her havada
+  üç turu takılmadan bitirir; her pistin birkaç yerinden görüntüye bakılır; kare ve kurulum süresi ölçülür.
+
+### 7. Çok oyunculu
+- Öneri: önce aynı Wi-Fi'da 4 kişiye kadar, sunucusuz. Her telefon kendi arabasını hesaplar, diğerlerini yumuşatarak gösterir;
+  havayı, rakipleri ve sonucu odayı kuran yönetir.
+- İnternetten oynamak ayrı bir karardır: ya Apple Game Center eklentisi ya da aylık ücretli bir sunucu gerekir.
+- Kipler: birlikte yarış, ortak drift puanı, serbest sürüş.
+- Bu bölüm bilgisayarda birden çok oyunla denenir, ama gerçek sonuç için en az iki telefon şarttır.
+
+## Performans sınırları
+- Her grupta karşılaştırılır: kare işi, çizim çağrısı, üçgen, bellek, uygulama boyutu, açılış ve pist yükleme.
+- Bellek pist ve araba sayısıyla büyümemeli: yalnız seçili pist ve sahnedeki arabalar yüklenir.
+- 60 FPS ancak telefonda doğrulanır. 1. aşamada duraklatma ekranına kare süresi göstergesi eklenir.
+
+## Oyuncunun kararları
+1. Arabalar uydurma adlı ve özgün tasarımlı (önerilen).
+2. Çok oyunculu önce aynı Wi-Fi'da (önerilen) ya da baştan internet üzerinden.

@@ -98,3 +98,5 @@ Müzik asıl oyunun müziğidir. Kayıtlar Freesound'dan, [CC0 1.0](https://crea
 Geri sayım, tık ve kazanç sesleri kodda hesaplanır (`ui/tones.gd`).
 
 Tüm hakları saklıdır; ayrıntı üst klasördeki `LICENSE` dosyasında.
+
+Yapılacaklar ve aşamalar: `PLAN.md`.
