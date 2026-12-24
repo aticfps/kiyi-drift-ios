@@ -181,9 +181,24 @@ func run():
 		g.engine_audio.tick(.02,g.me.sim,1.,false)
 		if g.me.car.kind!=g.show or g.me.sim.kind!=g.show:break
 	ok("oklar bütün arabaları gezer",seen.size()==all.size() and g.show=="coupe",str(seen.size()))
+	# Aynı aileden iki motor aynı sesi çıkarmaz.
+	var same=[]
+	var Makes=Shop.Makes
+	for i in all.size():
+		for j in i:
+			var x=Makes.kind(all[i].id)
+			var y=Makes.kind(all[j].id)
+			if not x.has("engine") or x.engine!=y.get("engine",""):continue
+			var far=absf(x.voice.tune-y.voice.tune)*40.
+			for k in 4:far+=absf(x.voice.eq[k]-y.voice.eq[k])
+			if far<4.:same.append(x.name+"="+y.name)
+	ok("her arabanın sesi kendine özgü",same.is_empty(),str(same))
+	var quiet=[]
+	for e in Makes.Engines.FAMILIES:if not g.engine_audio.FAMILIES.has(e):quiet.append(e)
+	ok("her motor ailesinin sesi var",quiet.is_empty(),str(quiet))
 	await button("last")
 	ok("en sondaki araba",g.show==all[-1].id)
-	for k in 20:
+	for k in all.size():
 		if g.show=="pickup":break
 		await button("last")
 	await button("try")

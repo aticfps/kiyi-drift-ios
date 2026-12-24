@@ -52,6 +52,9 @@ seferinde oyuncunun ayrı onayı gerekir; oyuncu "gönder" demeden derleme gönd
 - Ölçüt: aynı tohum aynı havayı verir; her hava × her pistte yarış biter; en ağır havada kare süresi ölçülür.
 
 ### 2 ve 5. Arabalar (toplam 100, bugünkü 3 dahil)
+
+Durum: 28 araba hazır (14–28 **yapıldı**, onay bekliyor). Dağılım: Japon spor 5/18, klasik 5/14, sedan 4/14, modern 4/16,
+profesyonel drift 3/14, hatchback ve ralli 3/8, Amerikan güçlü 2/8, iş aracı 2/8.
 Japon tarzı spor 18 · klasik 14 · sedan 14 · modern spor 16 · profesyonel drift 14 · hatchback ve ralli 8 ·
 Amerikan tarzı güçlü 8 · kamyonet, minibüs ve iş araçları 8.
 - Her birinin kendi gövdesi, farı, stopu, jantı ve ayrıntısı olur. Hazır parçalar yalnız görünmeyen yerlerde ortaktır.

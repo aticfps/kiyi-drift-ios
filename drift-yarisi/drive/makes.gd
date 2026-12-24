@@ -57,7 +57,7 @@ static func kind(id:String)->Dictionary:
 		"pull":c.power,"top":c.top,"hold":1.,"soft":.6 if awd else 1.,"lean":1.,"kg":c.kg,"cg":c.cg,"bounce":c.get("bounce",1.75),"damper":c.get("damper",.36),
 		"flank":half.y*high*.98,"front":.5+half.x*high*.17,"fog":true,"high":[deck,high],"seams":[cab.cowl,cab.front,cab.back,cab.tail],"door":[9.,9.1,9.,9.1,0.],
 		"glass":[deck,cab.cowl,roof,cab.front],"boot":160.,"logs":0,"fuel":50.,"thirst":1.,"store":"Bagaj",
-		"grip":c.grip,"angle":c.angle,"snap":c.snap,"save":c.save,"drive":c.drive,"front_share":c.front,"r":c.wheel.r,"engine":c.engine,"brow":maxf(c.wheel.r*2.+.07,minf(Smith.on(c.deck,-c.fore,c.smooth),Smith.on(c.deck,c.aft,c.smooth)))-.03}
+		"grip":c.grip,"angle":c.angle,"snap":c.snap,"save":c.save,"drive":c.drive,"front_share":c.front,"r":c.wheel.r,"engine":c.engine,"motor":c.get("motor",Engines.FAMILIES[c.engine].name),"voice":c.get("voice",{"tune":1.,"eq":[0.,0.,0.,0.],"pop":1.}),"brow":maxf(c.wheel.r*2.+.07,minf(Smith.on(c.deck,-c.fore,c.smooth),Smith.on(c.deck,c.aft,c.smooth)))-.03}
 	# Vitesler: açık dünyadaki beş vitesin eğrisi bu arabanın vites sayısına ve hızına yayılır.
 	var tops=[]
 	var pulls=[]

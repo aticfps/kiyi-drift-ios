@@ -603,7 +603,7 @@ func draw_garage():
 		label(Vector2(box.position.x+14.,y+8.),traits[i][0],10,DIM)
 		draw_rect(Rect2(box.position.x+62.,y+1.,box.size.x-76.,6.),Color(1.,1.,1.,.13))
 		draw_rect(Rect2(box.position.x+62.,y+1.,(box.size.x-76.)*traits[i][1],6.),GOLD)
-	var engine=Shop.Makes.Engines.FAMILIES.get(m.get("engine",""),{"name":"1.8 dört silindir"}).name
+	var engine=m.get("motor","1.8 dört silindir")
 	label(Vector2(box.position.x+14.,box.end.y-27.),engine,10,WHITE)
 	label(Vector2(box.position.x+14.,box.end.y-12.),"%s · %d kg"%[{"fr":"Arkadan itiş","rr":"Motoru arkada, arkadan itiş","mr":"Motoru ortada, arkadan itiş","ff":"Önden çekiş","awd":"Dört çeker"}[m.get("drive","fr")],m.kg],10,DIM)
 	# Renkler; ilki fabrikanınki.

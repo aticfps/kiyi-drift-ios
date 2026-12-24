@@ -470,7 +470,7 @@ func wing(p:Array):
 	for e in [-1.,1.]:
 		if p[5]>0.:
 			var foot=roof_of(p[5],minf(z-.02,z1-.06))
-			b.box(Vector3(e*p[5],(foot+y)*.5,z-.02),Vector3(.03,y-foot+.02,p[4]*.55),ink(p[7]))
+			b.box(Vector3(e*p[5],(foot+y)*.5-.02,z-.02),Vector3(.03,y-foot-.01,p[4]*.55),ink(p[7]))
 		if end>0.:b.box(Vector3(e*p[3],y-.02,z+.02),Vector3(.025,end,p[4]*1.25),col)
 
 # Bagaj ucundaki dudak: [lip, z, yarı genişlik, yükseklik, derinlik, renk]

@@ -25,7 +25,17 @@ const FAMILIES:={
 	"v6tt":{"idle":preload("res://art/motor_v6tt_idle.ogg"),"drive":preload("res://art/motor_v6tt_low.ogg"),"high":preload("res://art/motor_v6tt_high.ogg"),"at":[800.,2500.,5300.],"loud":0.9,"dull":1100.,"open":4000.,"heavy":0.9,"revs":1.,"whine":.5,"squeak":.1},
 	"v8":{"idle":preload("res://art/motor_v8_idle.ogg"),"drive":preload("res://art/motor_v8_low.ogg"),"high":preload("res://art/motor_v8_high.ogg"),"at":[760.,2000.,4300.],"loud":1.1,"dull":900.,"open":3200.,"heavy":0.85,"revs":1.,"whine":.5,"squeak":.1},
 	"v8r":{"idle":preload("res://art/motor_v8r_idle.ogg"),"drive":preload("res://art/motor_v8r_low.ogg"),"high":preload("res://art/motor_v8r_high.ogg"),"at":[1150.,3000.,6700.],"loud":0.76,"dull":1700.,"open":6500.,"heavy":1.0,"revs":1.,"whine":2.2,"squeak":.1},
-	"v10":{"idle":preload("res://art/motor_v10_idle.ogg"),"drive":preload("res://art/motor_v10_low.ogg"),"high":preload("res://art/motor_v10_high.ogg"),"at":[1000.,3000.,6800.],"loud":0.76,"dull":1600.,"open":6200.,"heavy":1.05,"revs":1.,"whine":.5,"squeak":.1}}
+	"v10":{"idle":preload("res://art/motor_v10_idle.ogg"),"drive":preload("res://art/motor_v10_low.ogg"),"high":preload("res://art/motor_v10_high.ogg"),"at":[1000.,3000.,6800.],"loud":0.76,"dull":1600.,"open":6200.,"heavy":1.05,"revs":1.,"whine":.5,"squeak":.1},
+	"i4t":{"idle":preload("res://art/motor_i4t_idle.ogg"),"drive":preload("res://art/motor_i4t_low.ogg"),"high":preload("res://art/motor_i4t_high.ogg"),"at":[870., 2500., 5400.],"loud":0.84,"dull":1200.,"open":4600.,"heavy":0.98,"revs":1.,"whine":0.5,"squeak":.1},
+	"i6c":{"idle":preload("res://art/motor_i6c_idle.ogg"),"drive":preload("res://art/motor_i6c_low.ogg"),"high":preload("res://art/motor_i6c_high.ogg"),"at":[740., 2100., 4500.],"loud":0.9,"dull":950.,"open":3400.,"heavy":0.9,"revs":1.,"whine":0.5,"squeak":.1},
+	"i6r":{"idle":preload("res://art/motor_i6r_idle.ogg"),"drive":preload("res://art/motor_i6r_low.ogg"),"high":preload("res://art/motor_i6r_high.ogg"),"at":[1200., 3100., 6900.],"loud":0.76,"dull":1800.,"open":6800.,"heavy":1.05,"revs":1.,"whine":1.6,"squeak":.1},
+	"flat4a":{"idle":preload("res://art/motor_flat4a_idle.ogg"),"drive":preload("res://art/motor_flat4a_low.ogg"),"high":preload("res://art/motor_flat4a_high.ogg"),"at":[940., 2000., 4100.],"loud":0.8,"dull":1100.,"open":3600.,"heavy":1.08,"revs":1.,"whine":0.5,"squeak":.1},
+	"flat4t":{"idle":preload("res://art/motor_flat4t_idle.ogg"),"drive":preload("res://art/motor_flat4t_low.ogg"),"high":preload("res://art/motor_flat4t_high.ogg"),"at":[870., 2600., 5600.],"loud":0.92,"dull":1050.,"open":4000.,"heavy":0.95,"revs":1.,"whine":0.5,"squeak":.1},
+	"v6":{"idle":preload("res://art/motor_v6_idle.ogg"),"drive":preload("res://art/motor_v6_low.ogg"),"high":preload("res://art/motor_v6_high.ogg"),"at":[880., 2600., 5500.],"loud":0.82,"dull":1350.,"open":5200.,"heavy":1.0,"revs":1.,"whine":0.5,"squeak":.1},
+	"v8t":{"idle":preload("res://art/motor_v8t_idle.ogg"),"drive":preload("res://art/motor_v8t_low.ogg"),"high":preload("res://art/motor_v8t_high.ogg"),"at":[700., 2200., 4900.],"loud":1.02,"dull":850.,"open":3200.,"heavy":0.85,"revs":1.,"whine":0.5,"squeak":.1},
+	"v8s":{"idle":preload("res://art/motor_v8s_idle.ogg"),"drive":preload("res://art/motor_v8s_low.ogg"),"high":preload("res://art/motor_v8s_high.ogg"),"at":[870., 2300., 5000.],"loud":1.0,"dull":1100.,"open":4300.,"heavy":0.88,"revs":1.,"whine":0.5,"squeak":.1,"blow":1.},
+	"v12":{"idle":preload("res://art/motor_v12_idle.ogg"),"drive":preload("res://art/motor_v12_low.ogg"),"high":preload("res://art/motor_v12_high.ogg"),"at":[880., 2900., 6500.],"loud":0.78,"dull":1450.,"open":6000.,"heavy":1.05,"revs":1.,"whine":0.5,"squeak":.1}}
+const PLAIN:={"tune":1.,"eq":[0.,0.,0.,0.],"pop":1.}
 const SHOTS:={"sigh":preload("res://art/turbo_sigh.ogg"),"pop0":preload("res://art/exhaust_pop0.ogg"),"pop1":preload("res://art/exhaust_pop1.ogg"),"pop2":preload("res://art/exhaust_pop2.ogg"),
 	"gear0":preload("res://art/gear0.ogg"),"gear1":preload("res://art/gear1.ogg"),"gear2":preload("res://art/gear2.ogg"),
 	"handbrake":preload("res://art/handbrake.ogg"),"squeak":preload("res://art/brake_squeak.ogg"),"off":preload("res://art/engine_off.ogg"),"stalk":preload("res://art/stalk.ogg")}
@@ -42,6 +52,9 @@ var rub:AudioStreamPlayer
 var whistle:AudioStreamPlayer
 # O arabanın sesleri: eskilerde türün, yenilerde motor ailesinin.
 var voice:Dictionary=VOICES.coupe
+# Aynı aileden iki motoru ayıran egzoz: cars/list.gd "voice".
+var throat:Dictionary=PLAIN
+var tone:AudioEffectEQ6
 var charge:=0.
 var popped:=0.
 var shots:=[]
@@ -72,6 +85,9 @@ func _ready():
 	filter=AudioEffectLowPassFilter.new()
 	filter.cutoff_hz=900.
 	AudioServer.add_bus_effect(bus,filter)
+	tone=AudioEffectEQ6.new()
+	AudioServer.add_bus_effect(bus,tone)
+	AudioServer.set_bus_effect_enabled(bus,1,false)
 	loops={"idle":make(VOICES.coupe.idle,"KiyiEngine"),"drive":make(VOICES.coupe.drive,"KiyiEngine"),"high":make(FAMILIES.i4.high,"KiyiEngine")}
 	whistle=make(preload("res://art/turbo_whistle.ogg"))
 	roll=make(preload("res://art/tyre_gravel.ogg"))
@@ -104,7 +120,11 @@ func players()->Array:
 func become(what:String):
 	if what==kind:return
 	kind=what
-	voice=VOICES[what] if VOICES.has(what) else FAMILIES.get(preload("res://drive/makes.gd").kind(what).get("engine",""),VOICES.coupe)
+	var m=preload("res://drive/makes.gd").kind(what)
+	voice=VOICES[what] if VOICES.has(what) else FAMILIES.get(m.get("engine",""),VOICES.coupe)
+	throat=m.get("voice",PLAIN)
+	for i in 4:tone.set_band_gain_db(i+1,throat.eq[i])
+	AudioServer.set_bus_effect_enabled(bus,1,throat!=PLAIN)
 	charge=0.
 	for key in loops:
 		if not voice.has(key):
@@ -164,11 +184,17 @@ func tick(dt:float,sim,gas:float,on_foot:bool,hand:=false):
 	var rough=1.+sim.engine*.02*sin(sim.elapsed*23.)*sin(sim.elapsed*4.1)
 	loops["idle"].pitch_scale=clampf(pow(rpm/its.at[0],.6),.82,1.5)*rough
 	if its.has("high"):
+		rough*=throat.tune
 		loops["idle"].pitch_scale=clampf(rpm/its.at[0],.7,2.)*rough
 		loops["drive"].pitch_scale=clampf(rpm/its.at[1],.4,2.4)*rough
 		loops["high"].pitch_scale=clampf(rpm/its.at[2],.4,1.8)*rough
 	else:loops["drive"].pitch_scale=clampf(pow(rpm/its.at[1],its.bend),.62,2.05)*rough
 	breath(dt,sim,gas)
+	# Kompresör kayışla döner: devirle birlikte uğuldar.
+	if its.has("blow"):
+		var turn=rpm/sim.REDLINE
+		set_gain(whistle,.06*its.blow*(.25+.75*throttle)*smoothstep(.2,.8,turn))
+		whistle.pitch_scale=.3+.62*turn
 	filter.cutoff_hz=lerpf(filter.cutoff_hz,its.dull+its.open*throttle+.4*rpm,1.-exp(-dt*8.))
 	var speed=sim.v.length()
 	works(dt,sim,gas,hand,its,speed)
@@ -201,7 +227,7 @@ func breath(dt:float,sim,gas:float):
 		charge=0.
 		popped=.5
 	elif sim.family!="" and sim.lift_pop and popped<=0.:
-		once("pop%d"%(randi()%3),{"rotary":.5,"i5t":.42,"v8r":.42,"v8":.34}.get(sim.family,.24),1.05)
+		once("pop%d"%(randi()%3),{"rotary":.5,"i5t":.42,"v8r":.42,"v8":.34,"i4t":.32,"flat4t":.38,"i6r":.4,"v8s":.42,"v8t":.3}.get(sim.family,.24)*throat.pop,1.05*lerpf(1.,throat.tune,.5))
 		popped=.3
 
 # Gears and brakes.
