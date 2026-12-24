@@ -97,6 +97,17 @@ const WORDS:={
 "opening.last":"Biz hâlâ bekliyoruz.",
 "opening.skip":"ATLA",
 
+# --- The first night, in the empty house.
+"arrival.when":"Yedi yıl sonra",
+"start.house":"Fırtınalı bir gece, terk edilmiş bir ev, sönmek üzere bir soba ve eski bir radyo",
+"start.woods":"Sabah, ormanın ortası. Üstündekilerden başka hiçbir şeyin yok",
+# Broadcasts: a heading, then line by line as they are spoken.
+"cast.first":["Kesilen yayın","…Bizi duyabilen herhangi biri varsa…","Burada hâlâ insanlar var.","Tahliye tamamlanmadı.","Bize söylenenler doğru değildi.","Kuzeye doğru ilerleyin…","Sakın…"],
+"cast.second":["İkinci ses","Bu yayını takip etmeyin."],
+"records":"KAYITLAR",
+"records.none":"Henüz sakladığın bir yayın yok.",
+"records.kept":"Radyo sustu. Duyduklarını istediğin zaman MOLA ekranındaki KAYITLAR'da bulursun",
+
 "credits":[["head","YAPIMCI"],["","Muhammed Göçer"],["",""],
 	["head","OYUN MOTORU"],["","Godot Engine 4.8, MIT lisansı"],["","© 2014-bugün Godot Engine katkıcıları"],["","© 2007-2014 Juan Linietsky, Ariel Manzur"],["",""],
 	["head","MÜZİK"],["","Bu oyun için yazıldı"],["",""],

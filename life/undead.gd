@@ -246,7 +246,8 @@ func gather(p:Vector2):
 		if z.p.distance_to(p)<LEAVE:continue
 		list.erase(z)
 		if z.floor<0:add(cell_of(z.p),1)
-	if life.haste>30. or many<=0.:return
+	# Nobody comes out of the woods while the storm of the first night lasts.
+	if life.haste>30. or many<=0. or life.arrival.calm(p):return
 	var r=ceili(WAKE/CELL)
 	var mid=cell_of(p)
 	for x in range(-r,r+1):

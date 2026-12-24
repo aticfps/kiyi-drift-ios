@@ -187,6 +187,8 @@ func page():
 	s.person.unpack(was)
 
 func begun():
+	# In the bare woods; the night of the broadcast is in tests/arrival.gd.
+	h.maker.tale=false
 	press(h.maker.go_box().get_center())
 	t.test(s.on and h.mode=="foot" and s.lives==1 and s.bag.is_empty(),"a life begins with empty hands")
 	t.test(s.skills.level("wood")==4 and s.skills.level("build")==1 and s.skills.level("hunt")==0,"what the trade taught is there")

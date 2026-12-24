@@ -82,6 +82,10 @@ var stations=Stations.new()
 var story=Story.new()
 # What the hands have learned.
 var skills=Skills.new()
+# The great story: what he has heard of it, and the night it began.
+const Saga=preload("res://life/saga.gd")
+var saga=Saga.new()
+var arrival=preload("res://life/arrival.gd").new()
 const Person=preload("res://life/person.gd")
 var person=Person.new()
 var lesson=preload("res://life/lesson.gd").new()
@@ -169,7 +173,7 @@ func setup(to):
 	house.setup(self)
 	add_child(cars)
 	cars.setup(self)
-	for part in [wild,hunt,angling,larder,undead,havens,folk,farm,stock,power,story,stations,blaze,events]:
+	for part in [wild,hunt,angling,larder,undead,havens,folk,farm,stock,power,story,stations,blaze,events,arrival]:
 		add_child(part)
 		part.setup(self)
 	fight.setup(self)
@@ -178,6 +182,7 @@ func setup(to):
 	skills.setup(self)
 	person.setup(self)
 	lesson.setup(self)
+	saga.setup(self)
 	mind.setup(self)
 	creative.setup(self)
 	dice.randomize()
@@ -285,6 +290,8 @@ func enter(fresh:bool)->Vector2:
 		person.unpack(who)
 		create()
 	elif over!="":revive()
+	arrival.wanted=false
+	arrival.place(arrival.houses)
 	since=0.
 	owed=0.
 	unsaved=0.
@@ -324,7 +331,8 @@ func blank():
 	builds.clear()
 	house.clear()
 	cars.clear()
-	for part in [wild,hunt,angling,larder,undead,havens,folk,blaze,events,fight,kit,skills,lesson,mind,stock,power,story,stations]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,havens,folk,blaze,events,fight,kit,skills,lesson,mind,stock,power,story,stations,saga,arrival]:part.clear()
+	arrival.houses=[]
 	upstairs=-1
 
 # No thread of this life asks about the land any more (game.gd, inhabit).
@@ -349,7 +357,7 @@ func leave():
 	house.clear()
 	cars.leave()
 	creative.finish()
-	for part in [wild,hunt,angling,larder,undead,havens,folk,blaze,events,fight,kit,stock,power,story]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,havens,folk,blaze,events,fight,kit,stock,power,story,arrival]:part.clear()
 	swimming=false
 	game.walker.reach=.5
 	game.walker.swims=false
@@ -382,6 +390,8 @@ func create():
 	person.begin(body,skills)
 	known()
 	story.fresh()
+	saga.clear()
+	arrival.clear()
 	undead.list=[]
 	undead.coming=[]
 	undead.siege_day=-1.
@@ -393,6 +403,7 @@ func create():
 		at=creative.first()
 		say("Yaratıcı mod: sağ üstteki değnekle her şeye ulaşırsın" if creative.ride=="" else "Durunca inebilirsin, her şey değnekte",9.)
 		return
+	if arrival.wanted and arrival.begin():return
 	at=L.camps[dice.randi()%L.camps.size()]
 	say("Ormanda uyandın. Üstündekilerden başka hiçbir şeyin yok.",8.)
 
@@ -549,7 +560,7 @@ func pack()->Dictionary:
 	own.merge({"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"high":high,"home":home,"body":body.pack(),"bag":bag,
 		"fires":fires.list.filter(func(f):return not f.has("camp")),"folk":folk.pack(),"kit":kit.pack(),"blaze":blaze.pack(),"events":events.pack(),"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,"wrecked":wrecked,"scars":scars,"standing":STANDING,"yard":yard,"planted":PLANTED,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,"wick":wick,
-		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"creative":creative.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1})
+		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"creative":creative.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"saga":saga.pack(),"arrival":arrival.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1})
 	return own
 
 func unpack(from:Dictionary):
@@ -606,6 +617,8 @@ func unpack(from:Dictionary):
 	creative.apply()
 	lesson.unpack(from.get("lesson",-1))
 	story.unpack(from.get("story",{}))
+	saga.unpack(from.get("saga",{}))
+	arrival.unpack(from.get("arrival",{}))
 	fell=from.get("fell",Vector2.INF)
 	atlas.unpack(from.get("map",{}))
 	if not from.has("map"):remember()
@@ -693,7 +706,7 @@ func waiting()->String:
 	var saved=read(file)
 	peek={}
 	if saved.is_empty() or saved.over==Story.GONE:return ""
-	peek={"seed":saved.get("seed",Genesis.HOME),"at":saved.at,"yard":saved.get("yard",{}),"made":saved.get("made",0)}
+	peek={"seed":saved.get("seed",Genesis.HOME),"at":saved.at,"yard":saved.get("yard",{}),"made":saved.get("made",0),"houses":saved.get("arrival",{}).get("houses",[])}
 	return "%s %d. gün"%[game.climate.SEASONS[game.climate.season_of(saved.time)],int(fmod(fposmod(saved.time,32.),8.))+1]
 
 # --- What is around ---------------------------------------------------------------------
@@ -708,6 +721,16 @@ func cover(p:Vector2,from:=-INF)->float:
 	var own=builds.cover_at(p)
 	if own>.95 or Flyover.roof(p,-INF)==INF:return own
 	return maxf(own,.95) if Flyover.roof(p,(L.y(p) if from==-INF else from)+2.)<INF else own
+
+# Whether no rain comes down there on the picture: under what he built, and over the rooms
+# of the house he is in, up to the top of the walls behind.
+func keeps_off(q:Vector2)->bool:
+	if house.inside:
+		var o=house.to_own(q).abs()
+		if o.x<house.s.w*.5 and o.y<house.s.d*.5:return true
+		o=house.to_own(q+Vector2(0,2.6)).abs()
+		if o.x<house.s.w*.5 and o.y<house.s.d*.5:return true
+	return builds.cover_at(q)>.5
 
 func overhead()->float:
 	if up_high():return 0.
@@ -1121,6 +1144,7 @@ func goal()->String:
 	if fell!=Vector2.INF:
 		if not piles.any(func(q):return q.p.distance_to(fell)<.1 and not q.things.is_empty()):fell=Vector2.INF
 		elif here().distance_to(fell)>3.:return "Eşyaların: %s"%story.way_to(fell)
+	if arrival.running():return ""
 	var told=story.goal()
 	if told!="":return told
 	# The lessons are for who starts with nothing.
@@ -2134,6 +2158,7 @@ func settle_in():
 		walker.lift=house.height
 		walker.pose()
 		walker.hero.body.reset_physics_interpolation()
+	arrival.settle()
 	if not in_lean() and not up_high():return
 	if up_high():
 		walker.hero.p=home.p
@@ -2264,6 +2289,7 @@ func make_fire():
 	var fuel=kindling()
 	if fuel=="" or Items.count(bag,"stick")<3:return
 	var hearth=builds.hearth_near(here())
+	if hearth.is_empty():hearth=house.hearth_near(here())
 	if hearth.is_empty() and builds.cover_at(here()+game.walker.hero.aim*.8)>0.:
 		say("Çatı altında ateş için taş ocak gerek")
 		return
@@ -2286,6 +2312,7 @@ func make_fire():
 		if not hearth.is_empty() and hearth.kind=="stove":
 			extra={"stove":hearth.at,"y":hearth.level if hearth.has("room") else L.y(p),"mouth":p-Vector2(Builds.NEXT[hearth.turn]).rotated(hearth.get("yaw",0.))*.27,"roof":1.,"calm":1.}
 			if hearth.has("room"):extra.room=hearth.room
+		if hearth.has("grate"):extra=hearth.grate
 		fires.start(p.snappedf(.01),3.*Items.DEF.stick.burn,extra)
 	say("Ateş tuttu")
 	unsaved=SAVE_EVERY
@@ -2403,6 +2430,7 @@ func step(dt:float,stick:Vector2,quick:bool):
 	stock.step(dt)
 	power.step(dt)
 	story.tick(dt)
+	arrival.step(dt)
 	undead.step(dt)
 	if over!="":return
 	folk.step(dt)
@@ -2455,6 +2483,7 @@ func ride(dt:float):
 	stock.step(dt)
 	power.step(dt)
 	story.tick(dt)
+	arrival.step(dt)
 	wild.run_over()
 	undead.step(dt)
 	undead.run_over()

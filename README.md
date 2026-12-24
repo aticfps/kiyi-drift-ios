@@ -4,7 +4,7 @@ Godot 4.8 Standard ile çalışan, çevrimdışı ve tek oyunculu bir açık dü
 
 Dünya sınırsızdır ve tamamı üretilir. Elle çizilmiş bir harita yoktur. Aynı tohum (`L.SEED`) her açılışta aynı dünyayı verir. Kıyılar, göller, ovalar, tarlalar, bozkır, ormanlar, bataklıklar, dağlar ve karlı yaylalar birbirine geçer. Mezralar, köyler ve kasabalar seyrektir, şehirler nadirdir ama yaklaşık 2 km genişliğindedir; hepsi toprak, çakıl ve parke yollarla bağlanır. Sağ üstte bulunduğun yerin adı yazar, örneğin "ASHFORD" ya da "HOLLOWAY MARSHES".
 
-Menüde **Hayatta kal**, **Yaratıcı mod**, **Serbest sürüş** ve **Karda sürüş** var. Yaratıcı mod ayrı kayıtlı bir deneme dünyasıdır: üstteki değnek düğmesi bütün eşyaları, araçları, canlıları, yapıları, havayı ve kuralları açar. Hayatta kalma modunda ormanda arabasız uyanırsın; soğuk, ıslaklık, açlık, susuzluk, yorgunluk, yaralar ve hastalıklar gerçek saatlerle ilerler (aşağıya bak).
+İlk açılışta kısa bir sinematik oynar (dokununca geçilir). Menüde **Devam et** (kayıt varsa), **Yeni oyun**, **Serbest mod**, **Ayarlar** ve **Jenerik** var; arkasında oyunun kendi dünyasından canlı bir manzara durur. Yeni oyun, yedi yıl sonra fırtınalı bir gecede boş bir evde başlar: soba sönmek üzeredir ve eski radyo ilk yayını çalar. Kontrol hep sendedir, hiçbir görev zorunlu değildir; duyduğun yayınlar mola ekranındaki **KAYITLAR** sayfasında durur. Karakter ekranındaki ZORLUK bölümünden eski usul, ormanda başlamayı da seçebilirsin. Hikâyesiz modlar **Serbest mod** sayfasındadır: Yaratıcı mod, Serbest sürüş, Karda sürüş. Yaratıcı mod ayrı kayıtlı bir deneme dünyasıdır: üstteki değnek düğmesi bütün eşyaları, araçları, canlıları, yapıları, havayı ve kuralları açar. Hayatta kalma modunda araban yoktur; soğuk, ıslaklık, açlık, susuzluk, yorgunluk, yaralar ve hastalıklar gerçek saatlerle ilerler (aşağıya bak).
 
 Serbest sürüş ve karda sürüş aynı canlı dünyada, çalışan bir arabada başlar; değnek düğmesi orada da vardır, kayıt tutulmaz. Araba neredeyse durduğunda sağ üstte **İN** düğmesi çıkar, arabadan inip her yerde yürüyebilirsin. Arabanın yanında **BİN** düğmesi çıkar. Duraklatma menüsündeki **Araca dön** seni doğrudan arabaya bindirir. **Aracı toparla** arabayı onarır, uzaktaysa yanına getirir.
 
@@ -311,5 +311,7 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 - [Tiagorlp – Hammer breaking concrete](https://freesound.org/people/Tiagorlp/sounds/700981/) (`tool_sledge0`, `tool_sledge1`)
 
 ## Lisans
+
+Müzik (`music_*`) ve radyodaki sesler (`cast_*`) yalnız bu oyun için yazılan programlarla üretildi; içlerinde başkasının kaydı, bestesi, hazır döngüsü ya da sesi yoktur.
 
 Tüm hakları saklıdır, ayrıntı `LICENSE` dosyasında. Yukarıda adı geçen ses kayıtları CC0, Godot Engine MIT lisanslıdır.

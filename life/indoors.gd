@@ -711,6 +711,12 @@ func offers(p:Vector2)->Array:
 		if b>=0:
 			if life.body.tired>.3:out.append(life.offer("couch","UYU",Loot.BEDS[things()[b].k][0],b))
 			else:out.append(life.offer("rest","DİNLEN",Loot.BEDS[things()[b].k][0]))
+		# An old iron stove burns as well as one of his own.
+		var g=thing_at(p,func(t):return t.k=="woodstove")
+		if g>=0:
+			var fire=burning(g)
+			if fire>=0:out=life.fire_offers(fire)+out
+			elif life.has_spark() and life.kindling()!="" and Items.count(life.bag,"stick")>=3:out.push_front(life.offer("fire","ATEŞ YAK","Soba"))
 		# Emptied, it is still good for boards and nails.
 		var w=thing_at(p,func(t):return Salvage.WHAT.has(t.k))
 		if w>=0 and Salvage.held(life)!="":
@@ -730,6 +736,26 @@ func offers(p:Vector2)->Array:
 		else:out.push_front(life.offer("door","AÇ","Kapı",d))
 		if inside and not is_broken(d):board_offers(d,out)
 	return out
+
+# What a fire needs to know that burns in the iron stove k (life/fires.gd).
+func grate(k:int)->Dictionary:
+	var t=things()[k]
+	var out=[Vector2.DOWN,Vector2.RIGHT,Vector2.UP,Vector2.LEFT][t.t].rotated(s.yaw)
+	return {"stove":box_key(k),"y":s.y+Plans.level(s,floor_),"mouth":to_world(t.r.get_center())+out*.27,"room":key_of(s),"size":s.w*s.d*s.floors,"roof":1.,"calm":1.}
+
+# The number of the fire in stove k, -1 for none.
+func burning(k:int)->int:
+	var key=box_key(k)
+	for i in life.fires.list.size():
+		var f=life.fires.list[i]
+		if f.get("stove") is Vector4i and f.stove==key:return i
+	return -1
+
+# The stove of the house he stands at, as life/builds.gd describes a hearth; {} without one.
+func hearth_near(p:Vector2)->Dictionary:
+	if not inside:return {}
+	var k=thing_at(p,func(t):return t.k=="woodstove")
+	return {} if k<0 else {"kind":"grate","at":box_key(k),"pos":to_world(things()[k].r.get_center()).snappedf(.01),"grate":grate(k)}
 
 func use_door(k:int):
 	var open=not is_open(k)
@@ -767,6 +793,7 @@ func unmake(k:int):
 	if t.has("gone"):return
 	var key=box_key(k)
 	life.searched[key]={"things":[],"day":snappedf(life.time,.01),"gone":true}
+	if t.k=="woodstove" and burning(k)>=0:life.fires.remove(life.fires.list[burning(k)])
 	t.gone=true
 	var got=Salvage.yield_of(t.k,life.skills.share("craft"),life.dice)
 	for i in got:life.leave_or_gain(i)

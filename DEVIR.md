@@ -12,7 +12,7 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 2349 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=places`, `PART=doors`, `PART=over`, `PART=worlds`, `PART=shelf`, `PART=flyover`, `PART=streets`, `PART=army`, `PART=tools`, `PART=stead`, `PART=haven`, `PART=skies`, `PART=bodies`, `PART=homes`, `PART=free`, `PART=soak`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 2349 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=places`, `PART=doors`, `PART=over`, `PART=worlds`, `PART=shelf`, `PART=flyover`, `PART=streets`, `PART=army`, `PART=tools`, `PART=stead`, `PART=haven`, `PART=skies`, `PART=bodies`, `PART=homes`, `PART=free`, `PART=tale`, `PART=title`, `PART=arrival`, `PART=soak`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
@@ -46,6 +46,24 @@ Oyuncunun Build 20 videosuyla gelen "Ek Geliştirme Talepleri ve Tespit Edilen H
 - Oyuncunun kararı: hiçbir kişi ve yer adı Türkçe olmayacak. `world/land.gd` `PREFIX`/`SUFFIX`/`BIOME_NAMES`, `world/safe.gd` `NAMES`, `world/kerbside.gd` sokaklar, `life/folk.gd` insanlar. Dükkân ve uyarı yazıları (MARKET, HASTANE) Türkçe kalır. Yer adında düz `.to_upper()` kullan, `L.upper()` yalnız Türkçe sözcükler içindir.
 - Eski kayıtlarda duran yer adları açılışta yenilenir (`life/story.gd`, `life/folk.gd`, `drive/atlas.gd`). Dünyanın yerleşimi değişmedi.
 - Hikâye metinleri `life/tale_tr.gd` tablosunda; `Tale.say(anahtar)`, `Tale.page(anahtar)`. Mektuplar kayıtta yalnız numarayla durur. Yeni parça: `PART=tale`.
+
+### Hikâye 2 — Açılış sinematiği ve ana menü
+
+- **Açılış:** `drive/opening.gd`, `drive/film.gdshader`, `art/film_*` (altı katmanlı resim). İlk açılışta oynar, dokununca biter; oynarken 3B dünya çizilmez (`get_viewport().disable_3d`).
+- **Menü:** `drive/title.gd` (sayfalar: ana, Serbest Mod, Ayarlar, Jenerik), `drive/stage.gd` (arkadaki canlı manzara; yeri tohumdan bulunur). Menü açıkken sahne kendi havasını ve saatini zorlar (`climate.forced`, `game.staged()`); oyuncunun `kept_time` tarihi buna karışmaz.
+- **Müzik:** `drive/score.gd` (`PIECES`, `play(ne)`). Sürekli çalmaz. Parçalar bu oyun için yazılan bir programla üretildi.
+- **Testler:** `tests/title.gd` (`PART=title`). **Denenmedi:** telefon.
+
+### Hikâye 3 — Yeni oyunun başlangıcı ve ilk yayın
+
+- **Ev:** `world/cabin.gd`. Tohuma değil kayıtlı hayata aittir (`Cabin.raised`, kayıtta `arrival.houses`), o yüzden `Genesis.VERSION` ve eski kayıtlar değişmedi. Yalnız çevresinde kesilmiş, kırılmış, yapılmış bir şey olmayan bir açıklığa konur; yoksa eski usul ormanda başlanır.
+- **Sahne:** `life/arrival.gd`. "Yedi yıl sonra", fırtına (2,6 saat, sonra takvimin havasına karışır), 22.33, sönmek üzere bir soba, iki ses. Sözler `life/tale_tr.gd` `cast.first` ve `cast.second`, belgedekinin aynısı. Radyo yanında kimse yokken ya da o uyurken konuşmaz, dönmesini bekler. Fırtına sürerken evin 90 m çevresinde zombi belirmez.
+- **HUD** dokunana ya da yayın bitene kadar gizlidir. Öğretici yayından sonra, evin içindeki işlerle başlar (`lesson.housed`).
+- **Kayıtlar:** `life/saga.gd` (`CASTS`, `kept`) ve `drive/records.gd` (mola ekranında KAYITLAR).
+- **Soba:** her evdeki demir soba artık yakılır, beslenir ve evi ısıtır (`house.grate`, `fires` içinde `stove`).
+- **Yağmur** içinde bulunulan evin odalarının üstüne çizilmez (`life.keeps_off`).
+- **Benim kararım:** karakter ekranının ZORLUK bölümünde "SON YAYIN / ORMANDA" seçimi var, varsayılan SON YAYIN. Radyodaki sesler kendi yazdığım konuşma programından; kulağa nasıl geldiğini oyuncu söylemeli.
+- **Testler:** `tests/arrival.gd` (`PART=arrival`). **Denenmedi:** telefon.
 
 ### Güncelleme 69 — Mantık hataları, genel denetim, performans
 

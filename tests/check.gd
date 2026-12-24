@@ -119,7 +119,7 @@ func run():
 	if part=="" or "places" in parts:landmark_tests()
 	if part=="" or "game" in parts:await game_part(true,false)
 	if part=="" or "sky" in parts:await game_part(false,true)
-	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf","flyover","streets","army","tools","stead","haven","skies","bodies","homes","free","tale","title","soak"]:
+	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf","flyover","streets","army","tools","stead","haven","skies","bodies","homes","free","tale","title","arrival","soak"]:
 		if part!="" and not name in parts:continue
 		# A script that does not load would leave the run hanging.
 		var set=load("res://tests/%s.gd"%name)
@@ -3151,7 +3151,7 @@ func atmosphere_tests(g):
 	g.hud.mode="foot"
 	test(g.hud.rain_count()>0,"rain on foot")
 	g.on_action("home")
-	test(not g.veil.visible and g.hud.rain_count()==0 and g.weather.sky.claps.is_empty(),"menu clears the veil, drops and thunder")
+	test(g.climate.severe==0. and g.climate.forced==g.stage.sky() and g.weather.sky.claps.is_empty(),"the menu has a shower of its own, and none of the thunder")
 	g.kept_time=.35
 
 # --- Severe storms --------------------------------------------------------------------

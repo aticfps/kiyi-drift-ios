@@ -1,7 +1,7 @@
 extends Node
 # Music. It is not always there: a piece plays, and then the weather is alone for a while.
-const PIECES:={"menu":preload("res://art/music_menu.ogg"),"opening":preload("res://art/music_opening.ogg")}
-const LOUD:={"menu":.5,"opening":.86}
+const PIECES:={"menu":preload("res://art/music_menu.ogg"),"opening":preload("res://art/music_opening.ogg"),"signal":preload("res://art/music_signal.ogg")}
+const LOUD:={"menu":.5,"opening":.86,"signal":.62}
 # Silence after a piece that comes back, in seconds.
 const REST:={"menu":38.}
 var wanted:=true
@@ -16,7 +16,11 @@ func _ready():
 	live=DisplayServer.get_name()!="headless"
 	out=AudioStreamPlayer.new()
 	add_child(out)
-	out.finished.connect(func():pause=REST.get(piece,0.) if REST.has(piece) else -1.)
+	out.finished.connect(ended)
+
+func ended():
+	if REST.has(piece):pause=REST[piece]
+	else:piece=""
 
 # "" lets what plays die away.
 func play(what:String,at_once:=false):

@@ -23,6 +23,7 @@ const Yard=preload("res://world/yard.gd")
 const Landmark=preload("res://world/landmark.gd")
 const Outpost=preload("res://world/outpost.gd")
 const Haven=preload("res://world/haven.gd")
+const Cabin=preload("res://world/cabin.gd")
 const Parcels=preload("res://world/parcels.gd")
 const Station=preload("res://world/station.gd")
 const Cemetery=preload("res://world/cemetery.gd")
@@ -112,6 +113,7 @@ func build(k:Vector2i)->Dictionary:
 	stations()
 	Outpost.along(self)
 	Haven.along(self)
+	Cabin.along(self)
 	Roads.town_signs(self)
 	Relics.along(self)
 	Wayside.along(self)
@@ -671,7 +673,7 @@ func scatter():
 		if Flyover.covered(p,4.):
 			if rng.randf()<.4 and water>2.5 and road>5.5:tuft(p,rng.randf_range(.3,.8),chill)
 			continue
-		if beds.any(func(c):return c.distance_to(p)<3.6):
+		if beds.any(func(c):return c.distance_to(p)<3.6) or Cabin.covers(p):
 			tuft(p,rng.randf_range(.3,.8),chill)
 			continue
 		wild(p,s,road,water,steep,town)

@@ -825,7 +825,7 @@ func warmth(p:Vector2)->float:
 func tick(h:float,here:Vector2):
 	warm_houses(h)
 	for f in life.fires.list:
-		if f.has("stove") and not pieces.has(f.stove):f.lit=false
+		if f.has("stove") and not f.stove is Vector4i and not pieces.has(f.stove):f.lit=false
 	if pieces.is_empty():
 		for f in life.fires.list:f.roof=1. if f.has("stove") else life.cover(f.p)
 		return
@@ -1300,17 +1300,23 @@ func show_sets():
 # Houses with a stove or a heater of his: degrees above what they would have.
 func warm_houses(h:float):
 	at_home()
-	if homes.is_empty():
+	var warmed=homes.keys()
+	for f in life.fires.list:
+		# In the iron stove that came with the house.
+		if f.get("stove") is Vector4i and not f.room in warmed:warmed.append(f.room)
+	if warmed.is_empty():
 		cosy.clear()
 		return
-	for room in homes:
+	for room in warmed:
 		var watts=0.
 		var size=80.
-		for k in homes[room]:
+		for k in homes.get(room,[]):
 			size=pieces[k].get("size",80.)
 			if life.power.fed.has(k) and pieces[k].kind=="heater":watts+=1400.
 		for f in life.fires.list:
-			if f.get("room")==room:watts+=3200.*f.heat
+			if f.get("room")==room:
+				watts+=3200.*f.heat
+				if f.has("size"):size=f.size
 		var was=cosy.get(room,0.)
 		if watts<=0. and was<.05:
 			cosy.erase(room)
@@ -1319,7 +1325,7 @@ func warm_houses(h:float):
 		var goal=minf(24.,watts/(60.+.75*size))*(.3 if draught else 1.)
 		cosy[room]=snappedf(lerpf(was,goal,1.-exp(-h/(.5 if goal>was else 2.5))),.001)
 	for room in cosy.keys():
-		if not homes.has(room):cosy.erase(room)
+		if not room in warmed:cosy.erase(room)
 
 # What he can do with his own things in a house.
 func indoor_offers(p:Vector2)->Array:

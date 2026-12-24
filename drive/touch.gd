@@ -16,6 +16,7 @@ var life_screen=preload("res://life/screen.gd").new()
 var maker=preload("res://life/maker.gd").new()
 var worlds=preload("res://drive/worlds.gd").new()
 var title=preload("res://drive/title.gd").new()
+var records=preload("res://drive/records.gd").new()
 var palette=preload("res://life/palette.gd").new()
 var chart=preload("res://drive/chart.gd").new()
 var looks=preload("res://drive/looks.gd").new()
@@ -45,6 +46,7 @@ func _ready():
 	life_screen.setup(self,game.life)
 	maker.setup(self)
 	worlds.setup(self)
+	records.setup(self)
 	title.setup(self)
 	palette.setup(self)
 	add_child(chart)
@@ -128,7 +130,7 @@ func read():
 func options():
 	match mode:
 		"home":return title.lines()
-		"pause":return [["play","DEVAM ET"],["home","ANA MENÜ"],["tune","GÖSTERGELER"]] if not game.at_large() else [["play","DEVAM ET"],["restart","ARACA DÖN" if game.walker.active else "ARACI TOPARLA"],["home","ANA MENÜ"],["tune","GÖSTERGELER"]]
+		"pause":return [["play","DEVAM ET"],["home","ANA MENÜ"],["tune","GÖSTERGELER"]]+([["records","KAYITLAR"]] if not game.life.creative.on else []) if not game.at_large() else [["play","DEVAM ET"],["restart","ARACA DÖN" if game.walker.active else "ARACI TOPARLA"],["home","ANA MENÜ"],["tune","GÖSTERGELER"]]
 	return []
 
 func menu_rect(i):
@@ -234,6 +236,9 @@ func _input(e):
 			if mode=="maker":
 				maker.strike(e)
 				return
+			if mode=="records":
+				records.strike(e)
+				return
 			if mode=="map":
 				if e.keycode in [KEY_ESCAPE,KEY_M,KEY_ENTER]:action.emit("play")
 				return
@@ -288,10 +293,14 @@ func _input(e):
 	if mode=="worlds":
 		if down and not drag:worlds.touch(p)
 		return
+	if mode=="records":
+		records.touch(id,p,down,drag)
+		return
 	if mode=="tune":
 		if down and not drag:looks.touch(p)
 		return
 	if mode=="foot":
+		if game.life.on and down and not drag:game.life.arrival.touch()
 		foot_input(id,p,down,drag)
 		return
 	if not down:
@@ -427,7 +436,7 @@ func draw_snow():
 		var col=Color(1.,1.,1.,layer[2]*(.75+.25*seed))*Color(glow,glow,glow*1.04,1.)
 		if not ground.is_empty():
 			var q=ground[0]+ground[1]*x0+ground[2]*y0
-			if roofed and game.life.builds.cover_at(q)>.5:continue
+			if roofed and game.life.keeps_off(q):continue
 			var hit=game.lights.lit(q.x,q.y)*night_blind if night_blind>.02 else 0.
 			if hit>.02:col=col.lerp(Color(1.,.95,.84,col.a),hit)
 		if texel>0.:
@@ -496,7 +505,7 @@ func draw_hail():
 			at+=Vector2((fposmod(i*.37+n*.71,1.)-.5)*30.*t,-high)*scale_px
 		if not ground.is_empty():
 			var q=ground[0]+ground[1]*at.x+ground[2]*at.y
-			if roofed and game.life.builds.cover_at(q)>.5:continue
+			if roofed and game.life.keeps_off(q):continue
 			if night_blind>.6 and game.lights.lit(q.x,q.y)<.08:continue
 		at=(at/texel).floor()*texel
 		var to=big if i%4==0 else small
@@ -611,7 +620,7 @@ func streaks(count:int,pace:Vector2,lean:Vector2,tint:Color):
 			a-=Vector2(24.,24.)
 			if roofed:
 				var q=ground[0]+ground[1]*a.x+ground[2]*a.y
-				if game.life.builds.cover_at(q)>.5:continue
+				if game.life.keeps_off(q):continue
 				seen.append(a)
 				seen.append(a+lines[i+1]-lines[i])
 			if in_light.is_empty() or a.x<0. or a.y<0. or a.x>=view().x or a.y>=view().y:continue
@@ -814,6 +823,8 @@ func draw_wand():
 
 func draw_mark(what:String,c:Vector2,col:Color):
 	match what:
+		"records":
+			for k in 4:pen.line(c+Vector2(-9,-7.5+k*5.),c+Vector2([9,5,8,2][k],-7.5+k*5.),col,2.,true)
 		"life":
 			pen.face(PackedVector2Array([c+Vector2(-6,3),c+Vector2(-3.5,-4),c+Vector2(0,-10),c+Vector2(2.5,-4.5),c+Vector2(4.5,-6),c+Vector2(6.5,3),c+Vector2(3.5,7),c+Vector2(-3.5,7)]),col)
 			for s in [-1.,1.]:pen.line(c+Vector2(-9,12.+s*1.2),c+Vector2(9,12.-s*1.2),col,2.4,true)
@@ -876,6 +887,9 @@ func face():
 		draw_rect(whole(),Color(.026,.088,.123,.9))
 		worlds.draw()
 		return
+	if mode=="records":
+		records.draw()
+		return
 	if mode=="wand":
 		palette.draw()
 		return
@@ -913,6 +927,7 @@ func face():
 			frame(rect,Color(GOLD,.96) if i==0 else GLASS,Color(1.,1.,1.,.35) if i==0 else RIM,13)
 			draw_mark(what,rect.position+Vector2(29,25),INK if i==0 else (TEAL if what=="snow" else GOLD))
 			label(rect.position+Vector2(56,31),options()[i][1],16,ink)
+			if what=="records" and game.life.saga.fresh>0:pen.circle(rect.position+Vector2(162,25),4.,Color("d9483b"),true,-1,true)
 			arrow(Vector2(rect.end.x-24,rect.get_center().y),0.,ink,.6)
 		if mode=="pause":
 			var r=seed_rect()
@@ -1085,11 +1100,15 @@ func foot_input(id,p,down,dragged):
 
 func foot_draw():
 	var a=game.walker
+	if game.life.on and game.life.arrival.quiet():
+		game.life.arrival.draw(self)
+		return
 	draw_plate()
 	draw_stick()
 	if looks.radius()>0. and (not game.life.on or game.life.over=="" and not game.life.body.asleep):chart.mini()
 	if game.life.on:
 		life_screen.draw()
+		game.life.arrival.draw(self)
 		return
 	# Where the car waits, once it is out of sight.
 	var point=spot(Vector3(a.car_pos.x,a.car_high+1.4,a.car_pos.y))

@@ -18,7 +18,7 @@ const REMEMBERED:={
 	"res://world/aftermath.gd":["camps"],"res://world/station.gd":["cache"],"res://world/estate.gd":["cache"],
 	"res://world/city.gd":["cache"],"res://world/parcels.gd":["cache"],"res://world/civic.gd":["cache"],
 	"res://world/cemetery.gd":["cache"],"res://world/bridge.gd":["spans"],"res://world/identity.gd":["routes"],
-	"res://world/cityplan.gd":["shapes"],"res://world/roads.gd":["lengths"],"res://world/wayside.gd":["known"],
+	"res://world/cabin.gd":["raised"],"res://world/cityplan.gd":["shapes"],"res://world/roads.gd":["lengths"],"res://world/wayside.gd":["known"],
 	"res://world/safe.gd":["found"],"res://world/landmark.gd":["cities","towns","squares","tiles"],"res://life/folk.gd":["sites"],
 	"res://world/flyover.gd":["plans","found","decks","done","numbers"]}
 

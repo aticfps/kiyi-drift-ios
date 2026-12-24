@@ -3,6 +3,7 @@ extends RefCounted
 # the left of the person himself, who stands where the car stood in the menu.
 const Person=preload("res://life/person.gd")
 const Genesis=preload("res://world/genesis.gd")
+const Tale=preload("res://life/tale.gd")
 const TABS:=[["world","DÜNYA"],["job","MESLEK"],["trait","ÖZELLİK"],["look","GÖRÜNÜŞ"],["rule","ZORLUK"]]
 const LEFT:=62.
 const WIDE:=520.
@@ -14,6 +15,9 @@ var tab:="job"
 var told:=""
 # Whether the first steps are shown (life/lesson.gd).
 var teach:=true
+# Whether it begins with the night of the broadcast (life/arrival.gd) or in the bare woods.
+var tale:=true
+var about:=""
 
 # Which world: the one that is there already, with all that was built in it, or a new one.
 var pad=preload("res://drive/seedpad.gd").new()
@@ -75,7 +79,10 @@ func strike(e:InputEventKey):
 	elif e.keycode in [KEY_ENTER,KEY_KP_ENTER]:touch(go_box().get_center())
 
 func teach_box()->Rect2:
-	return Rect2(LEFT,TOP+228,WIDE-18,32)
+	return Rect2(LEFT,TOP+228,164,32)
+
+func start_box(i:int)->Rect2:
+	return Rect2(LEFT+276+i*119,TOP+228,115,32)
 
 # Good ones cost points, bad ones give some: pairs stand side by side.
 static func traits()->Array:
@@ -149,7 +156,14 @@ func touch(p:Vector2):
 					if rule_box(k,i,n).has_point(p):who.rules[r]=i
 				k+=1
 			who.add_up()
-			if teach_box().has_point(p):teach=not teach
+			about=""
+			if teach_box().has_point(p):
+				teach=not teach
+				about="teach"
+			for i in 2:
+				if start_box(i).has_point(p):
+					tale=i==0
+					about="start.house" if tale else "start.woods"
 	hud.queue_redraw()
 
 # Somebody or other.
@@ -259,11 +273,16 @@ func draw():
 				k+=1
 			var t=teach_box()
 			hud.label(Vector2(LEFT,t.get_center().y+5),"ÖĞRETİCİ",12,hud.DIM)
-			hud.label(Vector2(LEFT+164,t.get_center().y+5),"İlk adımları gösterir",12,hud.WHITE)
+			hud.label(Vector2(LEFT+190,t.get_center().y+5),"BAŞLANGIÇ",12,hud.DIM)
+			for i in 2:
+				chosen(start_box(i),tale==(i==0))
+				hud.label(start_box(i).get_center()+Vector2(0,5),["SON YAYIN","ORMANDA"][i],12,hud.WHITE,true)
 			var knob=Rect2(t.end.x-54,t.get_center().y-10,40,20)
 			hud.frame(knob,Color(hud.TEAL,.85) if teach else Color(1.,1.,1.,.12),Color(1.,1.,1.,.2),10)
 			hud.pen.circle(knob.position+Vector2(30 if teach else 10,10),7.4,hud.INK if teach else hud.DIM,true,-1,true)
 			words=Person.LEVELS[l][2] if l>=0 else "Kendi ayarın"
+			if about=="teach":words="İlk adımları gösterir"
+			elif about!="":words=Tale.say(about)
 	hud.label(Vector2(LEFT,hud.size.y-34),words,hud.fit(words,13,WIDE),hud.WHITE)
 	# Who it will be, over the button.
 	var x=hud.size.x-162.

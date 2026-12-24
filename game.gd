@@ -190,6 +190,7 @@ func _ready():
 		# The menu stands in the world he will most likely go on in.
 		hud.waiting=life.waiting()
 		inhabit(life.peek.get("seed",Genesis.HOME) if not life.peek.is_empty() else kept_seed)
+		life.arrival.place(life.peek.get("houses",[]))
 		on_action("home")
 		# The first time the game is opened, and never again unless he asks for it.
 		if not config.get_value("driver","opening",false) and DisplayServer.get_name()!="headless":on_action("film")
@@ -1487,8 +1488,12 @@ func on_action(what:String):
 			snow_start=false
 			paused=false
 			hud.mode="foot"
+			life.arrival.wanted=what=="life_made" and hud.maker.tale
 			start_life(what!="life")
-			if what=="life_made" and hud.maker.teach:life.lesson.begin()
+			if what=="life_made" and hud.maker.teach:
+				# Not while the voices speak.
+				if life.arrival.running():life.lesson.waits=true
+				else:life.lesson.begin()
 			scene.drop_stock.call_deferred()
 		"creative","creative_new":
 			life.leave()
@@ -1529,6 +1534,10 @@ func on_action(what:String):
 			if not walker.active:inspect_car()
 			life.save()
 			save_prefs()
+		"records":
+			paused=true
+			hud.mode="records"
+			hud.records.open()
 		"tune":
 			paused=true
 			hud.mode="tune"

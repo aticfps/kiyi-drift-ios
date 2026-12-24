@@ -205,9 +205,9 @@ Ana referans `STORY_BIBLE.md` (metnini değiştirme). Aşamalar sırayla, her bi
 | Aşama | İş | Durum |
 |---|---|---|
 | 1 | Teknik plan, yeni ad, simge, yabancı kişi ve yer adları | yapıldı |
-| 2 | Açılış sinematiği ve ana menü | sırada |
-| 3 | Yeni oyun başlangıcı ve ilk yayın | |
-| 4 | Frekanslar, yayın kayıtları, ilerleme | |
+| 2 | Açılış sinematiği ve ana menü | yapıldı |
+| 3 | Yeni oyun başlangıcı ve ilk yayın | yapıldı |
+| 4 | Frekanslar, yayın kayıtları, ilerleme | sırada |
 | 5 | Çevresel hikâye anlatımı | |
 | 6 | Nadir topluluklar ve hikâye bağları | |
 | 7 | PROJE EDEN | |
@@ -217,7 +217,7 @@ Ana referans `STORY_BIBLE.md` (metnini değiştirme). Aşamalar sırayla, her bi
 **Mimari kararlar**
 - Bütün hikâye sözleri `life/tale_tr.gd` tablosunda, okuyan `life/tale.gd`. Yeni dil = aynı anahtarlı bir dosya ve `TONGUES` içinde bir satır. Koda hikâye cümlesi yazılmaz. `PART=tale` eksik anahtarı, boşluk sayısı tutmayan çeviriyi ve kalan eski adları yakalar.
 - Eski telsiz hikâyesi silinmedi: `life/story.gd` artık "röle" bölümü. Tobias Reed EDEN'in röle ekibindendi; kule, deniz uçağı, ada ve mevsimlik sandıklar aynen çalışır. Adımların numaraları ve kayıt biçimi değişmedi.
-- Ana hikâyenin durumu ayrı dosyada tutulacak (`life/saga.gd`, kayıtta kendi anahtarı). Alanı olmayan eski kayıt "hiçbir şey duymamış" sayılır; hiçbir eski alan silinmez.
+- Ana hikâyenin durumu ayrı dosyada tutulur (`life/saga.gd`, kayıtta kendi anahtarı). Alanı olmayan eski kayıt "hiçbir şey duymamış" sayılır; hiçbir eski alan silinmez.
 - Kilitlenme olmaması için iki kural: (1) belgeler sabit bir binaya değil sıraya bağlıdır, uygun türden hangi yeri ararsa sıradaki belge oradan çıkar; (2) EDEN'in yeri tohumdan hesaplanır ve yolu olan bir yer seçilir, bulunamazsa ölçüt gevşetilir.
 - Yayınlar tablo hâlindedir: frekans, saat, hava, yer ve cihaz koşulu. Hiçbir yayın görev vermez, zorunlu işaret koymaz.
 - Müzik yalnız önemli anlarda bir kez çalar. Bütün parçalar bu proje için yazılan bir programla üretildi (örnek ses, hazır döngü ya da başkasının bestesi yok), o yüzden kullanım hakkı sorunu yoktur.

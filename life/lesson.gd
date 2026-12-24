@@ -7,20 +7,31 @@ var at:=-1
 var since:=0.
 var from:=Vector2.ZERO
 var had:=0
+# Begun in the house of the story: the stove and the cupboards come before the woods.
+var housed:=false
+# Held back until the voices on the radio are done (life/arrival.gd).
+var waits:=false
 
 func setup(to):life=to
 
-func clear():at=-1
+func clear():
+	at=-1
+	housed=false
+	waits=false
 
-func begin():
+func begin(in_house:=false):
 	at=0
+	housed=in_house
+	waits=false
 	enter()
 
 func pack()->int:
-	return at
+	return at if not housed or at<0 else at+HOUSED
 
+const HOUSED:=100
 func unpack(n:int):
-	at=n
+	housed=n>=HOUSED
+	at=n-HOUSED if housed else n
 	if at>=0:enter()
 
 func enter():
@@ -28,12 +39,15 @@ func enter():
 	since=0.
 	from=life.here()
 	had=life.bag.size()
+	was=life.searched.size()
+	wood=0.
+	for f in life.fires.list:if f.get("stove") is Vector4i:wood=f.wood+.05
 
 # [text, where the ring goes, what ends it]
 func steps()->Array:
 	var sc=life.game.hud.life_screen
 	var h=life.game.hud
-	return [
+	var out=[
 		["Yürü: sol alttaki çubuğu sürükle",[Vector2(136,h.size.y-91),62.],func():return life.here().distance_to(from)>4.],
 		["Koş: parmağını halkanın dışına çek. Altındaki yay nefesindir",[Vector2(136,h.size.y-91),70.],func():return life.game.walker.going>2.9],
 		["Bitki, dal ya da taşın yanına git ve büyük düğmeyle topla",[sc.main_button(),54.],func():return life.bag.size()>had],
@@ -44,8 +58,16 @@ func steps()->Array:
 		["ÇÖMEL: sessiz ve yavaş yürürsün, zombi seni geç fark eder",[sc.low_button().get_center(),30.],func():return life.low],
 		["Haritaya dokun: gezdiğin yerler açılır, işaret koyabilirsin",[h.chart.AT,h.chart.RADIUS+8.],func():return looked],
 		["Gece zifiri karanlık. Hava kararmadan ateşin yanıyor olsun. İyi şanslar",[Vector2.ZERO,0.],func():return since>8.]]
+	if housed:
+		var button=[sc.main_button(),54.]
+		# In place of the plants outside.
+		out[2]=["Dolapların, çekmecelerin yanında büyük düğme onları arar",button,func():return life.searched.size()>was]
+		out.insert(1,["Sobanın yanına git, büyük düğmeyle dal at",button,func():return life.fires.list.any(func(f):return f.get("stove") is Vector4i and f.wood>wood) or not life.has("stick")])
+	return out
 
 var looked:=false
+var was:=0
+var wood:=0.
 
 func step(dt:float):
 	if at<0 or life.over!="":return
