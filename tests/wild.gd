@@ -4,6 +4,7 @@ extends RefCounted
 const L=preload("res://world/land.gd")
 const Items=preload("res://life/items.gd")
 const Beasts=preload("res://life/beasts.gd")
+const Limbs=preload("res://life/limbs.gd")
 const Wild=preload("res://life/wild.gd")
 const Hunt=preload("res://life/hunt.gd")
 const Angling=preload("res://life/angling.gd")
@@ -58,7 +59,7 @@ func tables():
 			var b=Beasts.body(kind,male)
 			var box=b.mesh.get_aabb()
 			var tall=box.end.y
-			var tris=b.mesh.surface_get_array_len(0)/3
+			var tris=b.mesh.surface_get_array_index_len(0)/3
 			if box.position.y<-.02 or tall<.2 or tall>2.5 or tris>1600 or absf(box.get_center().x)>.03:
 				shapes=false
 				print("Body ",Beasts.WHAT[kind].name," ",box," ",tris)
@@ -206,6 +207,9 @@ func played(tree:SceneTree):
 	field=bare_field()
 	senses()
 	gaits()
+	films()
+	falls()
+	deeds()
 	at_the_bank()
 	day_out()
 	engines()
@@ -348,13 +352,16 @@ func gaits():
 			print(what.name," gathers speed by ",hardest,", 80% after ",up)
 		if late>what.run*.92 and pace.burn<12.:tires=false
 		# At a walk and a trot the foot goes back as fast as the body goes on.
-		var hip=Beasts.body(kind).high.x
-		var sweep=Beasts.sweep(kind,hip)
-		for k in (2 if kind!=Beasts.RABBIT else 1):
-			var kept=4.*hip*sin(sweep[k])/pace.stride[k]
-			if kept<.72 or kept>1.05:
+		var form=Beasts.body(kind).form
+		form.stride=pace.stride
+		Limbs.ready_(form)
+		for n in ["walk","trot"]:
+			form.miss=0.
+			for i in 24:Limbs.moment(form,n,i/24.)
+			# Hopping it lands where it can.
+			if form.miss>form.hip*(.08 if n=="walk" else .2) and kind!=Beasts.RABBIT:
 				slides=false
-				print(what.name," slides: ",kept)
+				print(what.name," slides at a ",n,": ",form.miss/form.hip)
 		told.append("%s %d km/h (80%% after %.1f s, later %d)"%[what.name,roundi(top*3.6),up,roundi(late*3.6)])
 	print("In flight: ",", ".join(told))
 	t.test(fast,"no animal runs faster than its kind")
@@ -362,6 +369,149 @@ func gaits():
 	t.test(tires,"nobody runs flat out for long")
 	t.test(slides,"their feet do not slide over the ground")
 	t.test(Beasts.WHAT.all(func(o):return o.run<=13. and o.walk<=1.4) and Beasts.gait(0,1.1)==1. and Beasts.gait(0,3.3)<1.3 and Beasts.gait(0,9.)==2.,"walk, trot and run are three gaits")
+
+# How low the lowest corner of an animal is in one row of its film.
+func lowest(im:Image,ar:Array,row:int)->float:
+	var rows=[]
+	for j in Limbs.JOINTS:rows.append(im.get_pixel(j*3+1,row))
+	var low=9.
+	for i in ar[0].size():
+		var v=ar[0][i]
+		var a=rows[int(ar[4][i].x+.01)]
+		var y=a.r*v.x+a.g*v.y+a.b*v.z+a.a
+		var w=ar[5][i].x
+		if w<.999:
+			a=rows[int(ar[4][i].y+.01)]
+			y=y*w+(a.r*v.x+a.g*v.y+a.b*v.z+a.a)*(1.-w)
+		low=minf(low,y)
+	return low
+
+# What lies ready in life/gaits.res is what life/limbs.gd would work out.
+func films():
+	var ready_=Limbs.ready_made()
+	var stale=[]
+	var sunk=[]
+	for kind in Beasts.WHAT.size():
+		for male in ([false,true] if kind in Wild.SEXED else [false]):
+			var body=Beasts.body(kind,male)
+			var form=body.form
+			form.stride=Beasts.PACE[kind].stride
+			Limbs.ready_(form)
+			var im=Limbs.picture(ready_,Limbs.key(kind,male))
+			var one=PackedFloat32Array()
+			one.resize(Limbs.JOINTS*12)
+			for n in Limbs.CLIPS:
+				if n.trim_suffix("_") in ["fall","tumble"]:continue
+				var i=Limbs.CLIPS[n][1]/3
+				var q=Limbs.still_of(form,n,i)
+				Limbs.write(form,q,Limbs.place(form,q),one,0)
+				for x in range(0,Limbs.JOINTS*3,7):
+					var c=im.get_pixel(x,Limbs.CLIPS[n][0]+i)
+					for k in 4:if absf(c[k]-one[x*4+k])>.004+absf(c[k])*.002:stale.append([form.name,n,x])
+			var ar=body.mesh.surface_get_arrays(0)
+			for n in ["stand","graze","walk","alert"]:
+				var low=lowest(im,ar,Limbs.CLIPS[n][0])
+				if absf(low)>.035:sunk.append([form.name,n,snappedf(low,.001)])
+	t.test(stale.is_empty(),"the films that lie ready are up to date (deney/v3_hayvan/yaz.gd) %s"%[stale.slice(0,5)])
+	t.test(sunk.is_empty(),"whoever stands stands on the ground %s"%[sunk.slice(0,5)])
+	t.test(s.wild.mats.all(func(m):return m==null or m.next_pass!=null and m.next_pass.get_shader_parameter("film")==m.get_shader_parameter("film")),"the dark line moves with the animal")
+
+# Struck down it comes to lie with its back to the viewer and not in what stands there.
+func falls():
+	stand(field)
+	var eye=Vector2(g.camera.basis.z.x,g.camera.basis.z.z).normalized()
+	var good=true
+	for k in 8:
+		for ran in [false,true]:
+			var pack=herd(Beasts.DEER,field+Vector2(9,0))
+			var a=pack.list[0]
+			a.yaw=k*TAU/8.+.1
+			a.speed=8. if ran else 0.
+			var from=a.p
+			s.wild.fell(pack,a)
+			var c=s.wild.dead.back()
+			# The legs point the way it did not fall.
+			var legs=Vector2.RIGHT.rotated(a.yaw)*(1. if not c.how.ends_with("_") else -1.)
+			if legs.dot(eye)>.02 or c.how.begins_with("tumble")!=ran:good=false
+			var far=c.p.distance_to(from)
+			if far<.2 or far>2.6 or (c.p-from).dot(Vector2.UP.rotated(a.yaw))<(.8 if ran else -.4):good=false
+			# At first it is drawn where it stood.
+			var off=s.wild.gones[Beasts.DEER*2+(1 if c.male else 0)][c.how].rotated(c.yaw)*c.size
+			if (c.p+s.wild.falling[c.p][1]-off).distance_to(from)>.02:good=false
+	var same=true
+	for kind in Beasts.COATS:
+		for k in 12:
+			s.wild.dead.clear()
+			var pack=herd(kind,field+Vector2(9,0))
+			var a=s.wild.beast(kind,field+Vector2(9,0),k*31+kind)
+			pack.list=[a]
+			var coat=Beasts.tint(kind,a.tone)*a.tone
+			s.wild.fell(pack,a)
+			var c=s.wild.dead.back()
+			var now=s.wild.coat_of(c)
+			if absf(now.r-coat.r)+absf(now.g-coat.g)+absf(now.b-coat.b)>.001 or Wild.seed_of(c.tone)!=Wild.seed_of(a.tone):same=false
+	t.test(same,"dead it wears the coat it had alive")
+	t.test(good,"it falls over with its back to the viewer, at a run over its own legs")
+	s.wild.dead.clear()
+	var pack=herd(Beasts.DEER,field+Vector2(9,0))
+	var a=pack.list[0]
+	a.speed=8.
+	a.yaw=0.
+	var old=g.scene.chunks.values()[0]
+	var wall=Vector3(a.p.x,a.p.y-1.7,.9)
+	for c in g.scene.chunks.values():
+		if g.scene.solids_near(a.p,30.).any(func(o):return c.solids.has(o)):old=c
+	var kept=old.solids.duplicate()
+	old.solids.append(wall)
+	var seen=g.scene.solids_near(a.p,4.).has(wall)
+	s.wild.fell(pack,a)
+	var c=s.wild.dead.back()
+	t.test(not seen or c.p.distance_to(Vector2(wall.x,wall.y))>.95,"but not into a tree")
+	old.solids=kept
+	s.wild.unpack({"dead":[{"kind":Beasts.DEER,"male":true,"p":field+Vector2(5,0),"yaw":1.,"day":s.time,"size":1.}]})
+	s.wild.draw(0.)
+	t.test(s.wild.sheets[1].visible_instance_count==1,"one from an old save still lies there")
+	s.wild.clear()
+
+# What only some of them do.
+func deeds():
+	stand(field)
+	var pack=herd(Beasts.WOLF,field+Vector2(30,0),3)
+	for a in pack.list:
+		a.mood="calm"
+		a.lie=0.
+	s.wild.howls(pack)
+	var n=pack.list.filter(func(a):return a.has("act")).size()
+	var a=pack.list[0]
+	s.wild.go(pack,a,1.)
+	var row=Wild.stance(a,5.)
+	var clip=Limbs.CLIPS.act
+	var up=row.r>clip[0] and row.r<clip[0]+clip[1] and row.b<.01 and a.speed<.5
+	for i in 40:s.wild.go(pack,a,.1)
+	t.test(n==2 and up and not a.has("act"),"two of a pack howl, standing, and go on")
+	pack=herd(Beasts.DOG,field+Vector2(30,0))
+	a=pack.list[0]
+	a.mood="calm"
+	a.goal=a.p
+	a.look=8.
+	a.lie=0.
+	s.time=floorf(s.time)+.5
+	for i in 30:s.wild.go(pack,a,.05)
+	var sat=a.sit
+	a.mood="flee"
+	for i in 20:s.wild.go(pack,a,.05)
+	t.test(sat>.99 and a.sit<.01 and a.speed>2.,"a dog that looks round sits down, and is up again when it runs")
+	pack=herd(Beasts.BEAR,field+Vector2(6,0))
+	a=pack.list[0]
+	a.size=1.
+	a.fear=.9
+	for i in 200:
+		a.think=0.
+		s.wild.mind(pack,a,s.here())
+		if a.mood=="charge":break
+		a.fear=.9
+	t.test(a.mood=="charge" and a.has("act") and a.act[0]=="act","a bear rears up before it comes")
+	s.wild.clear()
 
 # At the water they turn off along the shore and stay dry.
 func at_the_bank():

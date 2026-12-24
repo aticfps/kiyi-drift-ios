@@ -7,6 +7,7 @@ const Flyover=preload("res://world/flyover.gd")
 const Ties=preload("res://life/ties.gd")
 const Beasts=preload("res://life/beasts.gd")
 const Batch=preload("res://world/batch.gd")
+const Limbs=preload("res://life/limbs.gd")
 const Errand=preload("res://life/errand.gd")
 var errand:=Errand.new()
 const CELL:=190.
@@ -53,12 +54,16 @@ var printed:=Vector2(1e9,1e9)
 var printed_day:=-9.
 var howl:=60.
 
+# How far from where it was struck each kind comes to lie: by sheet, then by clip.
+var gones={}
+
 func setup(to):
 	life=to
 	game=to.game
 	ties.setup(to,self)
 	dice.seed=11
 	var shader=preload("res://life/beast.gdshader")
+	var films=Limbs.ready_made()
 	for kind in Beasts.WHAT.size():
 		for male in 2:
 			var m=ShaderMaterial.new()
@@ -68,8 +73,9 @@ func setup(to):
 				mats.append(null)
 				continue
 			var body=Beasts.body(kind,male==1)
-			for k in ["high","along","graze","ears","wag","supple"]:m.set_shader_parameter(k,body[k])
-			m.set_shader_parameter("reach",Beasts.sweep(kind,body.high.x))
+			var key=Limbs.key(kind,male==1)
+			dress(m,body.form,Limbs.picture(films,key))
+			gones[kind*2+male]=films.get_meta(key)[1]
 			sheets.append(sheet(body.mesh,m,true,MANY))
 			mats.append(m)
 	for kind in Beasts.WHAT.size():prints.append(sheet(Beasts.track(kind).mesh(),game.scene.mat,false,PRINTS))
@@ -79,6 +85,22 @@ func setup(to):
 	b.box(Vector3(.06,.004,.05),Vector3(.04,.006,.04),Color("4a0c0a"))
 	drops=sheet(b.mesh(),game.scene.mat,false,DROPS)
 	hide()
+
+const INK=preload("res://life/beast_ink.gdshader")
+# What the coat has to know, the film of its movements, and the dark line round it.
+static func dress(m:ShaderMaterial,form:Dictionary,picture:Image):
+	var film=ImageTexture.create_from_image(picture)
+	var at=form.joints[Limbs.LOIN]
+	m.set_shader_parameter("film",film)
+	m.set_shader_parameter("pattern",form.coat)
+	m.set_shader_parameter("eye",Vector4(form.eye[0],form.eye[1],form.eye[2],form.eye[3]))
+	m.set_shader_parameter("trunk",Vector3(at.y,-at.z,form.hip*1.1))
+	var ink=ShaderMaterial.new()
+	ink.shader=INK
+	ink.set_shader_parameter("film",film)
+	ink.set_shader_parameter("off",clampf(form.hip*.13,.035,.14))
+	ink.set_shader_parameter("soft",lerpf(1.,.35,smoothstep(.15,.7,form.hip)))
+	m.next_pass=ink
 
 func sheet(mesh:Mesh,material,shadow:bool,many:int)->MultiMesh:
 	var m=MultiMesh.new()
@@ -424,7 +446,9 @@ func mind(h:Dictionary,a:Dictionary,p:Vector2):
 	var fierce=kind in [Beasts.BOAR,Beasts.BEAR] and d<(6.5 if kind==Beasts.BOAR else 9.) or kind==Beasts.WOLF and a.get("floor",-1)==0 and d<4. or kind==Beasts.DOG and d<4. and (h.list.size()>2 or a.bleed>0.)
 	if fierce and a.fear>.5 and a.size>.8 and not life.hidden() and dice.randf()<{Beasts.BEAR:.8,Beasts.DOG:.12}.get(kind,.35):
 		a.mood="charge"
-		a.wait=3.
+		a.wait=3. if kind!=Beasts.BEAR else 5.
+		# A bear rears up first, to look bigger still.
+		if kind==Beasts.BEAR and d>3.5:deed(a,"act",1.5)
 		if kind==Beasts.BOAR:game.fx.play_sound("rustle",.6,.6)
 		else:game.fx.play_sound("growl",.8,.55 if kind==Beasts.BEAR else 1.)
 		return
@@ -458,7 +482,7 @@ func mind(h:Dictionary,a:Dictionary,p:Vector2):
 		return
 	# Now and then one lifts its head and looks round.
 	if roll>.84:
-		a.look=dice.randf_range(1.5,4.)
+		a.look=dice.randf_range(1.5,4.)*(3. if kind in [Beasts.DOG,Beasts.CAT] else 1.)
 		a.wait=a.look
 		if dice.randf()<.5:a.aim=a.yaw+dice.randf_range(-1.2,1.2)
 		return
@@ -512,6 +536,7 @@ func pack_mind(h:Dictionary,p:Vector2,dt:float):
 			h.bold=.05
 			life.say("Yakında kurtlar uluyor",6.)
 			game.fx.play_sound("howl",.55)
+			howls(h)
 			if life.body.asleep:life.wake("Kurt ulumasıyla uyandın")
 		return
 	var guard=ward(p)
@@ -520,6 +545,7 @@ func pack_mind(h:Dictionary,p:Vector2,dt:float):
 	if howl<=0. and h.bold<.8:
 		howl=dice.randf_range(18.,40.)
 		game.fx.play_sound("howl",.35,dice.randf_range(.92,1.08))
+		howls(h)
 	if not dark and h.bold<.5:
 		for a in h.list:a.mood="flee"
 		h.bold=0.
@@ -566,13 +592,24 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 		ties.leaping(a,dt)
 		return
 	var to=a.goal-a.p
-	match a.mood:
+	if a.has("act"):
+		a.act[1]+=dt/a.act[2]
+		if a.act[1]>=1. or a.mood in ["flee","claw"]:a.erase("act")
+	var sits=false
+	match a.mood if not a.has("act") else "busy":
+		"busy":
+			# What it was about to do waits as long.
+			a.wait+=dt
+			a.lie=move_toward(a.lie,0.,dt*4.)
+			if a.mood in ["charge","bite","hunt"]:a.aim=Vector2.UP.angle_to((h.after.p if a.mood=="hunt" and h.has("after") else p)-a.p)
+			else:a.aim=a.yaw
 		"calm":
 			var asleep=a.rest>0. or not Beasts.awake(a.kind,fposmod(life.time,1.)*24.) and a.p.distance_to(a.goal)<2.
 			a.lie=move_toward(a.lie,1. if asleep and not Beasts.flies(a.kind) else 0.,dt*.5)
 			if to.length()>.6 and a.lie<.05:
 				a.aim=Vector2.UP.angle_to(to)
 				pace=w.walk if to.length()<20. else m.trot
+			sits=a.kind in [Beasts.DOG,Beasts.CAT] and a.look>0. and pace<.1 and a.lie<.05
 			a.neck=move_toward(a.neck,-.92 if pace<.1 and a.lie<.1 and a.look<=0. else (.75 if a.look>0. else .1),dt*1.6)
 		"follow":
 			a.lie=move_toward(a.lie,0.,dt*3.)
@@ -580,6 +617,11 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 			if to.length()>1.7:
 				a.aim=Vector2.UP.angle_to(to)
 				pace=clampf((to.length()-1.3)*1.6,.4,4.2)
+				a.idle=0.
+			else:
+				# While he stands about it sits down beside him.
+				a.idle=a.get("idle",0.)+dt
+				sits=a.kind==Beasts.DOG and a.idle>2.5
 		"alert":
 			a.lie=move_toward(a.lie,0.,dt*2.)
 			a.neck=move_toward(a.neck,1.,dt*4.)
@@ -681,6 +723,7 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 					pace=minf(pace,q.speed)
 					if a.bite<=0.:
 						a.bite=.9
+						blow(a)
 						ties.mauled(q,.34,"kurt kaptı")
 		"eat":
 			a.lie=0.
@@ -703,6 +746,8 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 					return
 				a.bite=dice.randf_range(3.,6.)
 				a.wait=5.
+	a.sit=move_toward(a.get("sit",0.),1. if sits else 0.,dt*(1.6 if a.mood in ["calm","follow"] else 5.))
+	if a.sit>.3 and pace<w.run*.5:pace=0.
 	if a.has("bank"):
 		if a.bank[0]>clock:a.aim=a.bank[1]
 		else:a.erase("bank")
@@ -781,10 +826,12 @@ func strike(h:Dictionary,a:Dictionary):
 		a.foe=null
 		a.mood="alert"
 		a.wait=1.2
+		blow(a)
 		life.undead.swiped(foe,.45 if a.kind==Beasts.BOAR else 1.3,(foe.p-a.p).normalized())
 		return
 	a.mood="bite"
 	a.bite=.9
+	blow(a)
 	if life.over!="":return
 	var body=life.body
 	game.walker.motion.struck(a.p)
@@ -827,18 +874,34 @@ func fell(h:Dictionary,a:Dictionary):
 	h.list.erase(a)
 	a.gone=true
 	thin(h.cell)
-	var c=lay(a.kind,a.male,a.p,a.yaw,a.size)
-	c.tone=snappedf(a.tone,.0001)
-	if a.get("floor",-1)==0:c.y=snappedf(a.y,.01)
+	# To the last digit: its coat follows from it.
+	drop(a).tone=a.tone
 	spill(a.p,1.8)
 
-func lay(kind:int,male:bool,p:Vector2,yaw:float,size:float,snare:=false)->Dictionary:
-	var c={"kind":kind,"male":male,"p":p.snappedf(.01),"yaw":snappedf(yaw,.01),"day":snappedf(life.time,.001),"size":snappedf(size,.01)}
-	if snare:c.snare=true
-	dead.append(c)
-	falling[c.p]=clock
+# An animal goes down where it stands, or over its own legs when it was running.
+func drop(a:Dictionary)->Dictionary:
+	var c=lay(a.kind,a.male,a.p,a.yaw,a.size)
+	c.how=way_down(a.yaw,a.get("speed",0.)>Beasts.PACE[a.kind].trot*.8,Vector2(game.camera.basis.z.x,game.camera.basis.z.z))
+	var inside=a.get("floor",-1)==0
+	if inside:c.y=snappedf(a.y,.01)
+	# It comes to lie some way from where it was struck, unless something is there.
+	var off=gones[c.kind*2+(1 if c.male and c.kind in SEXED else 0)][c.how].rotated(c.yaw)*c.size
+	var r=Beasts.WHAT[c.kind].body.y*c.size
+	falling.erase(c.p)
+	for share in ([1.,.6,.3,0.] if not inside else [0.]):
+		var q=a.p+off*share
+		if share>0. and (L.dist(q)<minf(.3,L.dist(a.p)) or game.scene.solids_near(q,r+2.5).any(func(o):return q.distance_to(Vector2(o.x,o.y))<o.z+r)):continue
+		c.p=q.snappedf(.01)
+		break
+	falling[c.p]=[clock,a.p+off-c.p]
 	return c
-# Those that are just going down: where, and since when.
+
+func lay(kind:int,male:bool,p:Vector2,yaw:float,size:float)->Dictionary:
+	var c={"kind":kind,"male":male,"p":p.snappedf(.01),"yaw":snappedf(yaw,.01),"day":snappedf(life.time,.001),"size":snappedf(size,.01)}
+	dead.append(c)
+	return c
+
+# What is still going down: since when, and how far beside its place it would come to lie.
 var falling={}
 
 # An arrow or a spear. power: 0..1.5, off: how far beside the middle, 0..1. Returns how it went.
@@ -1080,28 +1143,98 @@ func draw(_dt:float):
 				basis=basis*Basis(Vector3.RIGHT,a.rise)*Basis(Vector3.BACK,-a.roll)
 			var tint=Beasts.tint(a.kind,a.tone)
 			var tone=Color(a.tone*tint.r,a.tone*tint.g,a.tone*tint.b,a.gore)
-			put(k,counts[k],Transform3D(basis.scaled(Vector3.ONE*a.size),Vector3(p.x,y,p.y)),tone,Color(a.phase,a.gait,a.neck,a.lie))
+			put(k,counts[k],Transform3D(basis.scaled(Vector3.ONE*a.size),Vector3(p.x,y,p.y)),tone,stance(a,clock))
 			counts[k]+=1
 	for c in dead:
 		if c.p.distance_squared_to(eye)>4900.:continue
 		var k=c.kind*2+(1 if c.male and c.kind in SEXED else 0)
 		if counts[k]>=MANY:continue
-		var w=Beasts.WHAT[c.kind]
-		# On its side.
-		var over=1.
+		var t=1.
+		var off=Vector2.ZERO
 		if falling.has(c.p):
-			# The legs give way first, then it rolls over.
-			over=clampf((clock-falling[c.p])/.6,0.,1.)
-			if over>=1.:falling.erase(c.p)
-			over=over*over*(3.-2.*over)
-		var basis=Basis(Vector3.UP,-c.yaw)*Basis(Vector3.BACK,PI*.5*over)
-		put(k,counts[k],Transform3D(basis.scaled(Vector3.ONE*c.size),L.xyz(c.p,lerpf(w.high,w.body.y*.8,over)*c.size)-basis*Vector3(0,w.high*c.size,0)+Vector3(0,c.y-L.y(c.p) if c.has("y") else 0.,0)),coat_of(c),Color(0,0,.1,-1))
+			t=clampf((clock-falling[c.p][0])/fall_time(c.kind),0.,1.)
+			off=falling[c.p][1]*(1.-smoothstep(0.,.8,t))
+			if t>=1.:falling.erase(c.p)
+		var clip=Limbs.CLIPS[c.get("how","fall")]
+		put(k,counts[k],Transform3D((bed(c.p,t) if not c.has("y") else Basis())*Basis(Vector3.UP,-c.yaw).scaled(Vector3.ONE*c.size),L.xyz(c.p+off)+Vector3(0,c.y-L.y(c.p+off) if c.has("y") else 0.,0)),coat_of(c),Color(clip[0]+t*(clip[1]-1),0.,0.,seed_of(c.get("tone",.97))))
 		counts[k]+=1
 	for k in sheets.size():
 		if sheets[k]!=null:sheets[k].visible_instance_count=counts[k]
 
+# It lies along the slope, not level in the air above it.
+var beds={}
+func bed(p:Vector2,t:float)->Basis:
+	if not beds.has(p):
+		if beds.size()>200:beds.clear()
+		var s=L.slope(p).limit_length(.7)
+		beds[p]=Basis(Quaternion(Vector3.UP,Vector3(-s.x,1.,-s.y).normalized()))
+	return beds[p] if t>=1. else Basis().slerp(beds[p],t)
+
+static func seed_of(tone:float)->float:return floorf(fposmod(tone*7919.37,1.)*32.)
+
+static func row(clip:String,t:float)->float:
+	var c=Limbs.CLIPS[clip]
+	return c[0]+fposmod(t,1.)*c[1]
+
+# Which two moments of the film it is between, and how far: from what it does, how fast it
+# goes and where it holds its head.
+static func stance(a:Dictionary,now:float)->Color:
+	var who=seed_of(a.tone)
+	var own=now+who*3.7
+	var idle=func(clip):return row(clip,own/Limbs.CLIPS[clip][2])
+	if a.has("act"):
+		var c=Limbs.CLIPS[a.act[0]]
+		var on=smoothstep(0.,.14,(a.act[1]-a.act[3])*a.act[2])*smoothstep(0.,.14,(1.-a.act[1])*a.act[2])
+		return Color(c[0]+clampf(a.act[1],0.,1.)*(c[1]-1),idle.call("stand"),1.-on,who)
+	if a.get("sit",0.)>.001:
+		# Down on its haunches: the first part of what a dog and a cat do.
+		var c=Limbs.CLIPS.act
+		return Color(c[0]+.32*a.sit*(c[1]-1),idle.call("stand"),1.-smoothstep(0.,.1,a.sit),who)
+	if Beasts.flies(a.kind) and a.air>.05:return Color(row("run",a.phase),idle.call("stand"),1.-smoothstep(1.,1.6,a.gait),who)
+	if a.lie>.001:
+		return Color(Limbs.CLIPS.lay[0]+minf(a.lie,1.)*(Limbs.CLIPS.lay[1]-1),idle.call("rest"),smoothstep(.85,1.,a.lie),who)
+	var low=clampf(-a.neck,0.,1.)
+	var rest=idle.call("graze" if low>.5 else ("alert" if a.neck>.5 else "stand"))
+	if a.gait<.02:
+		if low>.0:return Color(idle.call("stand"),idle.call("graze"),low,who)
+		return Color(idle.call("stand"),idle.call("alert"),smoothstep(.3,.8,a.neck),who)
+	if a.gait<.3:return Color(rest,row("step" if low>.5 else "walk",a.phase),smoothstep(0.,.3,a.gait),who)
+	if a.gait<=1.001:return Color(row("walk",a.phase),row("step",a.phase),low,who)
+	if a.gait<1.25 or a.kind in [Beasts.HEN]:return Color(row("walk",a.phase),row("trot",a.phase),smoothstep(1.,1.2,a.gait),who)
+	if a.kind in [Beasts.DUCK,Beasts.PARTRIDGE]:return Color(row("trot",a.phase),0.,0.,who)
+	return Color(row("trot",a.phase),row("run",a.phase),smoothstep(1.25,1.5,a.gait),who)
+
+# One of its own movements, from start (0..1) on: it stands still for that. secs: how long all
+# of it takes. A start below 0 waits a while.
+static func deed(a:Dictionary,clip:String,secs:float,start:=0.):
+	a.act=[clip,start,secs,maxf(0.,start)]
+	a.sit=0.
+
+# With teeth, tusks or paws.
+static func blow(a:Dictionary):
+	if a.kind==Beasts.BEAR:deed(a,"act",1.5,.3)
+	else:deed(a,"strike",.8 if a.kind!=Beasts.BOAR else 1.,.28)
+	a.speed*=.25
+
+# One or two of them lift their heads and howl.
+func howls(h:Dictionary):
+	var n=0
+	for a in h.list:
+		if a.kind!=Beasts.WOLF or not a.mood in ["calm","stalk","alert"] or a.has("act") or a.lie>.1:continue
+		deed(a,"act",3.4,-.2*n)
+		n+=1
+		if n==2:return
+
+# Which way it goes down: with its back to the viewer, or it would look like one that stands.
+static func way_down(yaw:float,ran:bool,eye:Vector2)->String:
+	return ("tumble" if ran else "fall")+("_" if Vector2.RIGHT.rotated(yaw).dot(eye)>0. else "")
+
+# Small ones are down sooner than big ones, as everything that falls.
+static func fall_time(kind:int)->float:return Limbs.CLIPS.fall[2]*sqrt(maxf(.12,Beasts.WHAT[kind].high*.95))
+
 func coat_of(c:Dictionary)->Color:
-	var t=Beasts.tint(c.kind,c.get("tone",.97))
+	var tone=c.get("tone",.97)
+	var t=Beasts.tint(c.kind,tone)*tone
 	return Color(t.r,t.g,t.b,.7+1.6*c.get("eaten",0.))
 
 func put(k:int,i:int,at:Transform3D,tone:Color,how:Color):

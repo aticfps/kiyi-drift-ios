@@ -41,6 +41,21 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 - Karşılaştırma çekimi: gerçek yürüyücüyle iki kopyada aynı yer (`deney/v3/film.sh`), zemin ölçümü `deney/v3/titre_gercek.gd`, zombi duruşlarının özeti `deney/v3/husk.gd`. Testler: `PART=bodies` (dört eğim, üç hız). Yürüme yavaşladığı için `tests/undead.gd` içinde "yürüyen zombiyi geride bırakır" sınırı 6 → 5 m; zombi sesi sayımı zara bağlıydı, 100 yerine 300 saniye ölçülür.
 - **Bilinen sınır:** `PART=bodies` dik yokuşta (%45) yürürken ayağın %15'e kadar kaymasına izin verir (ölçülen %9,5; düzde %2–3).
 
+### V3, 4. adım — Hayvanlar (24 Aralık 2026, önizlemeden sonra oyuncunun onayıyla: "Evet, yeni hayvanları oyuna ekle")
+
+Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, telefonda denenmedi. Dışarıdan varlık yok, hepsi kendi kodumuz.
+
+- **Beden:** `life/pelts.gd` (on dört tür, 27 eklem, 554–1232 üçgen). `Beasts.body()` artık `{"mesh","form"}` döndürür; eski `high/along/graze` alanları ve `Beasts.sweep()` yok. Tabanlar düz kesilir.
+- **Hareket:** `life/limbs.gd`. Her hareket bir kez hesaplanıp resme yazılır (`CLIPS`, 462 satır), gölgelendirici satırları okur (`life/beast.gdshader`). **Telefonda hesaplanmaz:** hazır filmler `life/gaits.res` (3,3 MB). `limbs.gd`, `pelts.gd`, `Beasts.PACE` ya da ölüm kayıtları değişirse yeniden yaz: `godot --headless --path . --script res://deney/v3_hayvan/yaz.gd`. Eskiyse `PART=wild` düşer. Bu bilgisayarda açılışa toplam 55 ms (yükleme 13, beden 41).
+- **Hangi an çizilir:** `Wild.stance()` hız, boyun, yatma ve `act`'e göre iki satır ve arasını verir. Satır numarası yarım duyarlı sayıdır; 512'yi geçme.
+- **Ölüm:** gövdeler fizik motorunda düşürüldü (`deney/v3_hayvan/olum.gd`, kayıtlar `olum/`). `Wild.drop(a)` yönü ve yeri seçer: koşarken takılıp yuvarlanır (`tumble`), dururken yana devrilir (`fall`), `_` ile biten aynalanmıştır; sırtı hep oyuncuya gelir (`way_down()`), yoksa duruyor gibi görünüyordu. Leş, vurulduğu yerden `gones` kadar öteye yatar; ağaç, duvar ya da su varsa daha yakına; eğime yatar (`bed()`). `Wild.lay()` yalnız kapandan çıkan ölü hayvan içindir. Eski kayıtlarda `how` yoktur, "fall" sayılır.
+- **Kendine özgü hareketler:** `Wild.deed()` hayvanı durdurup hareketi oynatır, niyetinin süresi o arada işlemez. Kurt ulur (`howls()`, sesle birlikte bir iki kurt), ayı saldırmadan önce 1,5 sn şahlanır, domuz, keçi ve koyun başıyla, kurt, tilki, köpek dişiyle vurur (`blow()`). Vuran hayvan artık vurduğu yerde durur, sonra çekilir. Köpek ve kedi bakınırken oturur, yanında gezen köpek 2,5 sn beklersen oturur (`a.sit`).
+- **Denge değişti:** ayı artık saldırıdan önce uyarır (3,5 m'den uzaksa), ama saldırısı 3 yerine 5 sn sürer; önce yarı yolda vazgeçebiliyordu.
+- **Dış çizgi:** `life/beast_ink.gdshader`, `next_pass`; boynuza çizilmez, küçük hayvanda yumuşar. Her hayvan bir kez daha çizilir. Isı dürbününde artık insan, zombi ve hayvanın çizgisi de aynı ışığı alır (`game.gd`).
+- **Düzeltilen eski hata:** ölen hayvanın renginden son basamaklar atılıyordu, inek, köpek, kedi ve keçi ölünce başka renge dönebiliyordu.
+- **Bilinen sınırlar:** en hızlı koşuda ayak biraz kayar, en çok tavşanda; tavşan ve kuş küçük olduğu için az ayrıntı görünür; yatan inek ve keçinin alttaki boynuzu toprağa girer. Telefonda yük ölçülmedi.
+- **Çekim:** `deney/v3_hayvan/canli.gd` (oyunun kendi davranışı), `film.gd`, `sira.gd`; ölçüm `olc.gd` (ayak), `yerde.gd` (zemin), `sure.gd` (açılış). Testler: `PART=wild` (`films`, `falls`, `deeds`, `gaits`), `PART=bodies`.
+
 ### V3, 3. adım — Zombiler, Runner, gece gözleri (24 Aralık 2026, iki önizlemeden sonra oyuncunun onayıyla: "Şimdi olmuş işte evet ekle")
 
 Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, telefonda denenmedi.
@@ -58,8 +73,6 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 - **Çekim:** `deney/v3_zombi/` içinde `dizi.gd` (sıra), `goz.gd` ve `gece.gd` (gece), `film.gd` (hareketler), `oyunda.gd` (oyunun kendi akışında düşme), `yigin.gd` ve `kal.gd` (ölçüm). Testler: `PART=undead`, `PART=bodies`.
 
 **Bu arada düzeltilen iki hata (oyunda):** (1) `world/cast.gdshaderinc` uzaklığı bir kez fazla dönüştürüyordu; fener, far ya da ateş ışığındaki her beden kendi gölgesinde kapkara kalıyordu. (2) "Ormanda başla" seçilince önceki karakterin evinin içinde uyanılabiliyordu; `Arrival.clearing()` ev duran açıklığı seçmez.
-
-**V3 adım 4, hayvanlar: önizleme oyuncuya gönderildi, onay bekleniyor. OYUNDA DEĞİL.** Yedeği `deney/v3_hayvan/` (`life/` altındaki dosyalar oyundakilerin yerine geçecek hâli, `olum/` fizikle kaydedilen ölümler, geri kalanı çekim betikleri). Onaydan sonra yapılacak: dosyaları `life/` içine al, hareket filmlerini önceden hesaplayıp `.res` yap (şu an açılışa yaklaşık 5 sn ekler), `olum` kayıtlarını da aynı `.res` içine koy, `Wild.fell()` içinde `way_down()` ve `gones` ile yönü ve yeri ver, kendine özgü hareketleri (`act`) davranışa bağla, `tests/wild.gd` ile `tests/bodies.gd` içinde eski `high/along/graze` alanlarını uyarla, yükü ölç, Apple denetimi.
 
 **Yeni zombilerden sonra bulunan ve düzeltilen hata, yatanların gölgesi:** koyu çizgi katmanı (`life/ink.gdshader`, `life/husk_ink.gdshader`) yalnız `POSITION` yazıyordu; Godot böyle bir gölgelendirici için gölge haritasına eğilmemiş modeli çizer. Yerde yatan zombinin altında ayakta duranın gölgesi vardı. Artık `VERTEX` da yazılıyor ve `IN_SHADOW_PASS` içinde hiçbir şey çizilmiyor. Yeni bir çizgi gölgelendiricisi yazılırsa aynısı gerekir. Test: `tests/bodies.gd` `lines()`.
 

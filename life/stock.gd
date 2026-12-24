@@ -302,7 +302,7 @@ static func title(a:Dictionary,taken:=false)->String:
 func lose(a:Dictionary,text:String,there:bool):
 	a.gone=true
 	list.erase(a)
-	if there:life.wild.lay(a.kind,a.male,a.p,a.yaw,a.size).tone=a.tone
+	if there:life.wild.drop(a).tone=a.tone
 	tell(text,a.p)
 
 func tell(text:String,p:Vector2):
@@ -613,7 +613,7 @@ func slay(a:Dictionary):
 	a.gone=true
 	list.erase(a)
 	if a.led:life.gain(Items.make("cord"))
-	life.wild.lay(a.kind,a.male,a.p,a.yaw,a.size).tone=a.tone
+	life.wild.drop(a).tone=a.tone
 	life.wild.spill(a.p,1.4)
 	life.works.wear_out("knife",1)
 	game.fx.play_sound("hack",.3,1.2)

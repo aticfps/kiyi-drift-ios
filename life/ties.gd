@@ -233,6 +233,7 @@ func pack(h:Dictionary,p:Vector2,dt:float)->bool:
 	if h.has("after"):
 		h.spent=0.
 		if from.distance_to(p)<70.:game.fx.play_sound("howl",.4,1.05)
+		wild.howls(h)
 	return h.has("after")
 
 # --- A bear -----------------------------------------------------------------------------
@@ -252,6 +253,7 @@ func bear(h:Dictionary,p:Vector2,dt:float):
 			h.erase("meal")
 			a.mood="charge"
 			a.wait=5.
+			if d>3.5:wild.deed(a,"act",1.5)
 			game.fx.play_sound("growl",.9,.55)
 			return
 		a.mood="eat"

@@ -22,8 +22,8 @@ const FROM:=[-1,0,0,2,3,4,5,5,1,8,9,2,11,12,13,2,15,16,17,1,19,20,21,1,23,24,25]
 
 # The movements: [first row, how many moments, seconds for one round; 0 goes by the steps].
 # A round has one row more, which is its first again.
-const CLIPS:={"walk":[0,24,0.0],"step":[25,24,0.0],"trot":[50,20,0.0],"run":[71,20,0.0],"lay":[92,16,1.0],"fall":[108,40,2.2],"tumble":[148,40,2.2],"act":[188,30,1.5],"stand":[218,48,9.0],"graze":[267,32,7.0],"alert":[300,24,5.0],"rest":[325,32,8.0],"fall_":[358,40,2.2],"tumble_":[398,40,2.2]}
-const ROWS:=438
+const CLIPS:={"walk":[0,24,0.0],"step":[25,24,0.0],"trot":[50,20,0.0],"run":[71,20,0.0],"lay":[92,16,1.0],"fall":[108,40,2.2],"tumble":[148,40,2.2],"act":[188,30,1.5],"stand":[218,48,9.0],"graze":[267,32,7.0],"alert":[300,24,5.0],"rest":[325,32,8.0],"fall_":[358,40,2.2],"tumble_":[398,40,2.2],"strike":[438,24,.9]}
+const ROWS:=462
 const ROUND:=["walk","step","trot","run","stand","graze","alert","rest"]
 
 class Pose:
@@ -346,34 +346,6 @@ static func laying(form:Dictionary,t:float)->Pose:
 	settle(form,q)
 	return q
 
-# Struck down: the legs give way, it goes over on its side, and the head comes last.
-static func falling(form:Dictionary,t:float)->Pose:
-	var q=standing(form,0.)
-	var give=smoothstep(0.,.42,t)
-	var over=smoothstep(.2,.68,t)
-	var last=smoothstep(.5,.9,t)
-	var shake=exp(-6.*maxf(0.,t-.68))*sin(26.*(t-.68))*step(.68,t)
-	q.lean=(PI*.5-.06)*over*over+.05*shake
-	q.tilt=-.16*sin(PI*minf(1.,t*1.7))
-	q.pitch[CHEST]=-.1*give
-	carry(form,q,lerpf(.12*sin(PI*give),-.18,last),lerpf(0.,.15,last))
-	q.roll[NECK]=lerpf(-.35*over,.12,last)
-	q.roll[HEAD]=.1*last
-	for k in 4:
-		var limp=form.dead[k/2]
-		var low=k%2==0
-		angles(form,q,k,limp.map(func(a):return a+(.16 if low else -.1)),(-.1 if low else .14)*over)
-		var a=standing(form,0.)
-		# They fold under the weight on the way and stretch out on the ground.
-		var fold=sin(PI*clampf(t*1.55,0.,1.))
-		for i in 4:
-			var n=LEG[k]+i
-			q.pitch[n]=lerpf(a.pitch[n],q.pitch[n],smoothstep(.1,.75,t))+fold*[[-.35,.75,-.8,-.3],[.45,-.75,.6,.1]][k/2][i]
-	for i in 3:q.pitch[TAIL+i]=-.1*last
-	if form.bird:birdlike(form,q,"fall",t)
-	settle(form,q)
-	return q
-
 static func step(at:float,x:float)->float:return 1. if x>=at else 0.
 
 # What belongs to a bird: folded wings on the ground, spread ones in the air, the head that
@@ -412,11 +384,13 @@ static func birdlike(form:Dictionary,q:Pose,name:String,t:float):
 # --- The picture -------------------------------------------------------------------------
 
 # A movement of its own for each kind: life/pelts.gd names it.
-static func acting(form:Dictionary,t:float)->Pose:
+# With what each strikes: teeth, tusks or horns. A bear rears for it, that is its "act".
+const STRIKES:={"wolf":"bite","fox":"bite","dog":"bite","cat":"bite","boar":"toss","sheep":"toss","goat":"toss","cow":"toss","deer":"toss"}
+static func acting(form:Dictionary,t:float,what:String)->Pose:
 	var q=standing(form,0.)
 	var k=sin(PI*clampf(t,0.,1.))
 	var hold=smoothstep(0.,.25,t)*(1.-smoothstep(.75,1.,t))
-	match form.get("act",""):
+	match what:
 		"howl":
 			carry(form,q,.55*hold,1.05*hold+.04*hold*sin(t*40.))
 			q.pitch[EAR]=-.5*hold
@@ -475,51 +449,52 @@ static func moment(form:Dictionary,name:String,t:float)->Pose:
 		"graze":return grazing(form,t)
 		"rest":return down_pose(form,t)
 		"lay":return laying(form,t)
-		"fall":return falling(form,t)
-	return acting(form,t)
+		"strike":return acting(form,t,STRIKES.get(form.name.left(-1),""))
+	return acting(form,t,form.get("act",""))
 
 static func ready_(form:Dictionary):
 	form.legs=[]
 	for k in 4:form.legs.append(bones(form,k))
 	form.miss=0.
 
-static func film(form:Dictionary)->Image:
+# Every movement of one kind in one picture. deaths: how it lay down when it was let drop.
+# Too slow for the phone: it is done beforehand (deney/v3_hayvan/yaz.gd) and kept in BAKED.
+static func film(form:Dictionary,deaths:Dictionary)->Image:
 	ready_(form)
 	var data=PackedFloat32Array()
 	data.resize(ROWS*JOINTS*12)
 	form.gone={}
 	for name in CLIPS:
 		var c=CLIPS[name]
-		if name.trim_suffix("_") in ["fall","tumble"] and died(form).has(name.trim_suffix("_")):
-			dying(form,name,data)
+		if name.trim_suffix("_") in ["fall","tumble"]:
+			dying(form,name,data,deaths[form.name+name.trim_suffix("_")])
 			continue
-		var round_=name in ROUND
-		for n in c[1]+(1 if round_ else 0):
-			var t=fposmod(n/float(c[1]),1.) if round_ else n/float(c[1]-1)
-			var all=place(form,moment(form,name,t))
-			write(form,moment(form,name,t),all,data,c[0]+n)
-	return Image.create_from_data(JOINTS*3,ROWS,false,Image.FORMAT_RGBAF,data.to_byte_array())
+		for n in c[1]+(1 if name in ROUND else 0):
+			var q=still_of(form,name,n)
+			write(form,q,place(form,q),data,c[0]+n)
+	var out=Image.create_from_data(JOINTS*3,ROWS,false,Image.FORMAT_RGBAF,data.to_byte_array())
+	# Half as big, and every phone can blend between two rows of it.
+	out.convert(Image.FORMAT_RGBAH)
+	return out
+
+static func still_of(form:Dictionary,name:String,n:int)->Pose:
+	var c=CLIPS[name]
+	return moment(form,name,fposmod(n/float(c[1]),1.) if name in ROUND else n/float(c[1]-1))
+
+# The films as they lie ready: for each kind and sex the picture and where it comes to lie.
+const BAKED:="res://life/gaits.res"
+static func ready_made()->Resource:return ResourceLoader.load(BAKED,"",ResourceLoader.CACHE_MODE_IGNORE)
+static func key(kind:int,male:bool)->String:return "k%d%s"%[kind,"m" if male else "f"]
+static func picture(from:Resource,key_:String)->Image:
+	return Image.create_from_data(JOINTS*3,ROWS,false,Image.FORMAT_RGBAH,from.get_meta(key_)[0])
 
 # How each kind lay down when Godot's physics let it drop (deney/v3_hayvan): one frame every
 # thirtieth of a second, for an animal whose hip is a metre high.
-static var deaths={}
-static func died(form:Dictionary)->Dictionary:
-	if deaths.is_empty():
-		for f in DirAccess.get_files_at("res://life/olum"):
-			var file=FileAccess.open("res://life/olum/"+f,FileAccess.READ)
-			deaths.merge(file.get_var())
-	var out={}
-	for n in ["fall","tumble"]:
-		var all=deaths.get(form.name+n)
-		if all!=null:out[n]=all
-	return out
-
 # The row before the last is where it lies for good: over the place that wild.gd keeps for it.
 # form.gone: how far from where it was struck, metres to its right and behind it.
-static func dying(form:Dictionary,name:String,data:PackedFloat32Array):
+static func dying(form:Dictionary,name:String,data:PackedFloat32Array,all:Array):
 	# With the underscore it goes down to the other side.
 	var over=name.ends_with("_")
-	var all=died(form)[name.trim_suffix("_")]
 	var c=CLIPS[name]
 	var j=form.joints
 	var end=all[mini(roundi(c[2]*30.),all.size()-1)][0].origin*form.hip-j[0]
@@ -548,8 +523,26 @@ static func dying(form:Dictionary,name:String,data:PackedFloat32Array):
 				to[i]=Transform3D(flip*was[other].basis*flip,was[other].origin*Vector3(-1,1,1))
 		write(form,q,to,data,c[0]+n)
 
+# A tail lies on the ground, not in it.
+static func trail(form:Dictionary,all:Array):
+	var j=form.joints
+	for i in [TAIL,TAIL+1,TAIL+2]:
+		var bone=j[i+1]-j[i] if i<TAIL+2 else (j[i]-j[i-1])*1.3
+		var way=all[i].basis*bone
+		var low=.02+.03*form.hip-all[i].origin.y
+		if way.y>=low:continue
+		var level=Vector3(way.x,0,way.z)
+		if level.length()<.001:level=Vector3(0,0,1)
+		var long=way.length()
+		var high=clampf(low/long,-1.,.7)
+		var goal=level.normalized()*sqrt(1.-high*high)+Vector3(0,high,0)
+		var turn=Basis(Quaternion(way.normalized(),goal))
+		var at=all[i].origin
+		for k in range(i,TAIL+3):all[k]=Transform3D(turn*all[k].basis,at+turn*(all[k].origin-at))
+
 static func write(form:Dictionary,q:Pose,all:Array,data:PackedFloat32Array,row:int):
 	var o=row*JOINTS*12
+	if not form.bird:trail(form,all)
 	for i in JOINTS:
 		var at:Transform3D=all[i]
 		var b=at.basis

@@ -399,7 +399,8 @@ func bears():
 		b=herd(Beasts.BEAR,Vector2(6,0))
 		b.list[0].fear=.9
 		b.list[0].yaw=-PI*.5
-		for i in 40:
+		# It rears up first.
+		for i in 55:
 			play(.1)
 			if not s.body.wounds.is_empty():break
 		if not s.body.wounds.is_empty():struck+=1

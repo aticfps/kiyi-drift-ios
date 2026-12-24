@@ -67,14 +67,7 @@ static func stride(kind:int,speed:float)->float:
 	if speed<m.trot:return lerpf(m.stride[0],m.stride[1],smoothstep(w.walk,m.trot,speed))
 	return lerpf(m.stride[1],m.stride[2],smoothstep(m.trot,maxf(w.run*.85,m.trot+.1),speed))
 
-# How far a leg swings to each side at a walk, a trot and a run, so that a foot on the ground
-# stays where it was put down: it is down for half of the stride. hip: metres.
-static func sweep(kind:int,hip:float)->Vector3:
-	var long=PACE[kind].stride
-	var at=func(i:int):return asin(clampf(long[i]/(4.*hip),0.,.78))
-	return Vector3(at.call(0),at.call(1),at.call(2))
-
-# What the shader calls it: up to 1 a walk, to 1.25 a trot, 2 a gallop.
+# What the films are chosen by: up to 1 a walk, to 1.25 a trot, 2 a gallop.
 static func gait(kind:int,speed:float)->float:
 	var w=WHAT[kind]
 	var m=PACE[kind]
@@ -106,7 +99,7 @@ static func odds(forest:float,dry:float,mountain:float,swamp:float,shore:float)-
 # --- Bodies -----------------------------------------------------------------------------
 
 const FORMS:=["deer","rabbit","boar","wolf","partridge","duck","sheep","hen","bear","fox","dog","cat","goat","cow"]
-# The mesh and what the shader needs to know: {"mesh","high","along","graze"}.
+# {"mesh","form"}: the skin and its joints, see life/pelts.gd.
 static func body(kind:int,male:=false)->Dictionary:
 	return Pelts.body(FORMS[kind],male)
 
@@ -118,10 +111,10 @@ const COATS:={
 	WOLF:[[1.,Color(1,1,1)],[.25,Color(.66,.62,.6)],[.2,Color(1.1,1.03,.92)]],
 	BEAR:[[1.,Color(1,1,1)],[.35,Color(.66,.6,.58)]],
 	SHEEP:[[1.,Color(1,1,1)],[.14,Color(.36,.31,.3)],[.12,Color(.84,.68,.5)]],
-	HEN:[[1.,Color(.86,.52,.34)],[.6,Color(1.1,1.1,1.12)],[.45,Color(.32,.3,.34)]],
+	HEN:[[1.,Color(.84,.62,.46)],[.6,Color(1.1,1.1,1.12)],[.45,Color(.32,.3,.34)]],
 	DOG:[[1.,Color(1,1,1)],[.6,Color(.62,.45,.32)],[.5,Color(.44,.41,.42)],[.3,Color(1.1,1.12,1.16)]],
 	CAT:[[1.,Color(.92,.92,.95)],[.7,Color(1.05,.66,.36)],[.5,Color(.42,.4,.43)],[.4,Color(1.1,1.12,1.16)],[.4,Color(.66,.64,.68)]],
-	GOAT:[[1.,Color(.46,.42,.42)],[.6,Color(.8,.56,.38)],[.5,Color(1.08,1.08,1.1)],[.3,Color(.6,.56,.54)]],
+	GOAT:[[1.,Color(1.02,1.02,1.03)],[.6,Color(.78,.6,.46)],[.5,Color(.52,.47,.46)],[.3,Color(.6,.56,.54)]],
 	COW:[[1.,Color(1,1,1)],[.8,Color(.72,.47,.3)],[.4,Color(.46,.42,.41)],[.4,Color(1.,.85,.62)]]}
 static func tint(kind:int,tone:float)->Color:
 	var all=COATS.get(kind)

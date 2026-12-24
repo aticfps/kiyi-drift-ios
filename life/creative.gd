@@ -395,7 +395,7 @@ func game_of(kind:int)->Dictionary:
 	if p==Vector2.INF:return {}
 	serial+=1
 	var b=life.wild.beast(kind,p,serial*7919)
-	var c=life.wild.lay(kind,b.male,p,b.yaw,b.size)
+	var c=life.wild.drop(b)
 	c.tone=b.tone
 	return c
 

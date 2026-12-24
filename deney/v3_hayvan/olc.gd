@@ -12,12 +12,11 @@ func _init():
 		f.stride=Beasts.PACE[kind].stride
 		Limbs.ready_(f)
 		var out=[]
-		for n in ["stand","graze","walk","step","trot","run","lay","rest","fall","act"]:
+		for n in ["stand","graze","walk","step","trot","run","lay","rest","strike","act"]:
 			f.miss=0.
 			for i in 24:Limbs.moment(f,n,i/24.)
 			out.append("%s %.0f"%[n,f.miss/f.hip*1000.])
 		var t2=Time.get_ticks_msec()
-		var im=Limbs.film(f)
-		print(Beasts.FORMS[kind]," mesh ",t1-t," film ",Time.get_ticks_msec()-t2," tri ",b.mesh.surface_get_array_index_len(0)/3," miss/hip‰ ",out," box ",b.mesh.get_aabb())
+		print(Beasts.FORMS[kind]," mesh ",t1-t," moments ",t2-t1," tri ",b.mesh.surface_get_array_index_len(0)/3," miss/hip‰ ",out," box ",b.mesh.get_aabb())
 	print("all ",Time.get_ticks_msec()-all)
 	quit()

@@ -1257,7 +1257,9 @@ func paint():
 		# The tubes make much of the little light there is; warmth needs none at all.
 		sun=sun.max(Vector3.ONE*(.58 if sight==1 else .3)) if sight==1 else Vector3.ONE*.3
 	var hot=1. if sight==2 else 0.
-	for m in life.warm_ones():tell(m,&"warm",hot)
+	for m in life.warm_ones():
+		tell(m,&"warm",hot)
+		if m.next_pass!=null:tell(m.next_pass,&"warm",hot)
 	# The relay sits under the dashboard: only who is in the car hears it.
 	if lights.blinkers.heard!="" and not walker.active and not paused:
 		hud.queue_redraw()

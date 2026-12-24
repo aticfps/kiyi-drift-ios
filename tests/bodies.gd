@@ -377,7 +377,7 @@ func pelts():
 	for kind in Beasts.WHAT.size():
 		for male in [false,true]:
 			var box=Beasts.body(kind,male).mesh.get_aabb()
-			if box.position.y<-.03 or box.position.y>.06:odd.append([Beasts.WHAT[kind],snappedf(box.position.y,.001)])
+			if box.position.y<-.03 or box.position.y>.06:odd.append([Beasts.WHAT[kind].name,snappedf(box.position.y,.001)])
 	t.test(odd.is_empty(),"animals stand on the ground %s"%[odd])
 
 func people():
@@ -417,9 +417,9 @@ func people():
 # A shader that sets only POSITION gets the unbent mesh in the shadow map: whoever lay on the
 # ground had the shadow of somebody standing.
 func lines():
-	for file in ["ink","husk_ink"]:
+	for file in ["ink","husk_ink","beast_ink"]:
 		var code=load("res://life/%s.gdshader"%file).code
-		t.test(code.contains("VERTEX=v;") and code.contains("IN_SHADOW_PASS?"),"the dark line (%s) throws no shadow of its own"%file)
+		t.test(code.contains("VERTEX=v;") and code.contains("POSITION=IN_SHADOW_PASS"),"the dark line (%s) throws no shadow of its own"%file)
 
 func maker():
 	var p=s.person

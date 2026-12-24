@@ -61,7 +61,7 @@ func go():
 			a.speed=move_toward(a.speed,pace,dt*(m.push if pace>w.walk or a.speed>w.walk else 1.6))
 			a.neck=move_toward(a.neck,{"graze":-1.,"step":-1.,"alert":1.}.get(what,0.),dt*1.6)
 			a.lie=move_toward(a.lie,1. if what=="lie" else 0.,dt/1.)
-			if what=="act":a.act=clampf(gone/1.5,0.,1.)
+			if what=="act":a.act=["act",clampf(gone/1.5,0.,1.),1.5,0.]
 			else:a.erase("act")
 			if Beasts.flies(a.kind):a.air=clampf(a.air+dt*(1.1 if what=="fly" else -1.4),0.,1.1)
 			a.was=a.p
@@ -79,7 +79,7 @@ func go():
 				if "gones" in l.wild:
 					c.how=l.wild.way_down(a.yaw,c.ran,near)
 					c.p+=l.wild.gones[a.kind*2+(1 if a.male else 0)][c.how].rotated(a.yaw)
-				l.wild.dead.append(c);l.wild.falling[c.p]=l.wild.clock
+				l.wild.dead.append(c);l.wild.falling[c.p]=[l.wild.clock,Vector2.ZERO]
 		if what=="fall":l.wild.herds={}
 		eye=herd[0].p if env("SABIT","")=="" else p
 		if what=="fall" and l.wild.dead[0].ran:eye=eye.lerp(l.wild.dead[0].p,smoothstep(0.,.6,gone))
