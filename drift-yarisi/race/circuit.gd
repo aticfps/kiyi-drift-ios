@@ -12,7 +12,9 @@ const SITES:={"harbour":preload("res://race/sites/harbour.gd"),"mountain":preloa
 	"camp":preload("res://race/sites/camp.gd"),"shore":preload("res://race/sites/shore.gd"),"shipyard":preload("res://race/sites/shipyard.gd"),"refinery":preload("res://race/sites/refinery.gd"),"resort":preload("res://race/sites/resort.gd"),"boneyard":preload("res://race/sites/boneyard.gd"),
 	"oldtown":preload("res://race/sites/oldtown.gd"),"swamp":preload("res://race/sites/swamp.gd"),"fair":preload("res://race/sites/fair.gd"),"wharf":preload("res://race/sites/wharf.gd"),"dam":preload("res://race/sites/dam.gd"),"drivein":preload("res://race/sites/drivein.gd"),"island":preload("res://race/sites/island.gd"),"quarry":preload("res://race/sites/quarry.gd"),"ruins":preload("res://race/sites/ruins.gd"),"village":preload("res://race/sites/village.gd"),"cosmos":preload("res://race/sites/cosmos.gd"),"strait":preload("res://race/sites/strait.gd"),
 	"temple":preload("res://race/sites/temple.gd"),"terraces":preload("res://race/sites/terraces.gd"),"rising":preload("res://race/sites/rising.gd"),"sawmill":preload("res://race/sites/sawmill.gd"),"stadium":preload("res://race/sites/stadium.gd"),"marina":preload("res://race/sites/marina.gd"),
-	"railyard":preload("res://race/sites/railyard.gd"),"airbase":preload("res://race/sites/airbase.gd"),"meet":preload("res://race/sites/meet.gd"),"ghosttown":preload("res://race/sites/ghosttown.gd"),"polar":preload("res://race/sites/polar.gd"),"windfarm":preload("res://race/sites/windfarm.gd")}
+	"railyard":preload("res://race/sites/railyard.gd"),"airbase":preload("res://race/sites/airbase.gd"),"meet":preload("res://race/sites/meet.gd"),"ghosttown":preload("res://race/sites/ghosttown.gd"),"polar":preload("res://race/sites/polar.gd"),"windfarm":preload("res://race/sites/windfarm.gd"),
+	"castle":preload("res://race/sites/castle.gd"),"beach":preload("res://race/sites/beach.gd"),"neon":preload("res://race/sites/neon.gd"),"jungle":preload("res://race/sites/jungle.gd"),"autodrome":preload("res://race/sites/autodrome.gd"),"tallship":preload("res://race/sites/tallship.gd"),
+	"steelworks":preload("res://race/sites/steelworks.gd"),"balloons":preload("res://race/sites/balloons.gd"),"charge":preload("res://race/sites/charge.gd"),"oasis":preload("res://race/sites/oasis.gd"),"icecity":preload("res://race/sites/icecity.gd"),"volcano":preload("res://race/sites/volcano.gd")}
 const GRID:=3.
 const MARGIN:=62.
 const CELL:=48.
@@ -58,6 +60,7 @@ func build(of:Dictionary):
 		m.set_shader_parameter("grains",grains)
 		m.set_shader_parameter("sands",of.get("sands",0.))
 		m.set_shader_parameter("rocky",of.get("rocky",0.))
+		m.set_shader_parameter("basalt",of.get("basalt",0.))
 		m.set_shader_parameter("muddy",1. if of.has("lakes") and not of.get("lagoon",false) else 0.)
 	road.set_shader_parameter("lot",float(of.get("lot",0)))
 	road.set_shader_parameter("marks",float(of.get("marks",0)))
@@ -329,6 +332,51 @@ func rail(b,a:Vector3,c:Vector3,s:float,i:int,outer:bool):
 			b.box((a+c)*.5+Vector3.UP*.3,Vector3(a.distance_to(c)-.12,.6,.56),col,Basis(x,Vector3.UP,z))
 			b.box((a+c)*.5+Vector3.UP*.68,Vector3(a.distance_to(c)-.5,.2,.3),col*.93,Basis(x,Vector3.UP,z))
 			if i%6==0:Kit.glow(b,a+Vector3.UP*.92,Vector3(.2,.24,.2),Color("ffb13b") if outer else Color("4fa3ff"),Basis.IDENTITY,.8)
+		"merlon":
+			# Kale bedeni: taş duvar, üstünde dişler.
+			var x=(c-a).normalized()
+			var z=x.cross(Vector3.UP).normalized()
+			var t=Basis(x,z.cross(x),z)
+			var run=a.distance_to(c)
+			for k in 2:b.box(a.lerp(c,.25+.5*k)+Vector3.UP*.34,Vector3(run*.5-.04,.68,.62),Color("8f8b84")*rng.randf_range(.86,1.08),t)
+			for k in 2:b.box(a.lerp(c,.25+.5*k)+Vector3.UP*.86,Vector3(run*.26,.4,.6),(Color("a5392e") if k==0 else Color("e0d9c8")) if outer else Color("a19c93")*rng.randf_range(.92,1.06),t)
+		"chain":
+			# Eski rıhtım: bordür taşı, dökme demir babalar, aralarında zincir.
+			beam(b,a,c,0.,.34,.7,Color("8d867c")*rng.randf_range(.92,1.05))
+			var col=(red if i%2==0 else white) if outer else Color("2f3238")
+			b.rod(a+Vector3.UP*.3,a+Vector3.UP*.95,.2,col,8,.15)
+			b.rod(a+Vector3.UP*.95,a+Vector3.UP*1.12,.24,col,8,.1)
+			var last=a+Vector3.UP*.88
+			for k in 4:
+				var u=(k+1)/4.
+				var p=a.lerp(c,u)+Vector3.UP*(.88-.9*u*(1.-u))
+				b.rod(last,p,.05,Color("4a4d54"),4,-1.,false)
+				last=p
+			if outer:
+				var x=(c-a).normalized()
+				var z=x.cross(Vector3.UP).normalized()
+				b.rod((a+c)*.5+z*s*.75,(a+c)*.5+z*s*.75+Vector3.UP*.9,.38,Color("8a6846")*rng.randf_range(.86,1.08),8)
+		"ice":
+			# Buz tuğlaları; içinden ışır, renk aralıklarla döner.
+			var x=(c-a).normalized()
+			var z=x.cross(Vector3.UP).normalized()
+			var t=Basis(x,z.cross(x),z)
+			var run=a.distance_to(c)
+			var tone=[Color("68c4ff"),Color("9fe0ff"),Color("50b0f4"),Color("c59bff")][int(i/3.)%4]
+			for k in 2:Kit.glow(b,a.lerp(c,.25+.5*k)+Vector3.UP*.36,Vector3(run*.5-.05,.7,.5),(tone if not outer else (Color("ff6f8f") if (i+k)%2==0 else Color("d9f2ff")))*rng.randf_range(.9,1.06),t,.55)
+			b.box((a+c)*.5+Vector3.UP*.76,Vector3(run,.12,.6),Color("eef6fb"),t)
+			if i%4==0:Kit.glow(b,a+Vector3.UP*1.02,Vector3(.3,.44,.3),Color("ffd68a"),t,.9)
+		"neon":
+			# Koyu bariyerde iki ışıklı şerit.
+			var one=[Color("ff3f9b"),Color("3fd6e8"),Color("b26bff")][int(i/8.)%3]
+			beam(b,a,c,0.,.8,.36,Color("23262e"))
+			beam(b,a,c,.8,.9,.46,Color("363b46"))
+			var x=(c-a).normalized()
+			var z=x.cross(Vector3.UP).normalized()
+			var t=Basis(x,z.cross(x),z)
+			var run=a.distance_to(c)+.02
+			Kit.glow(b,(a+c)*.5+Vector3.UP*.95,Vector3(run,.09,.16),one if not outer or i%2==0 else Color("ffd23f"),t,.9)
+			for e in [-1.,1.]:Kit.glow(b,(a+c)*.5+Vector3.UP*.4+z*e*.2,Vector3(run,.12,.05),(Color("ff4a3a") if i%2==0 else white) if outer else one,t,.9)
 		"parapet":
 			beam(b,a,c,0.,1.05,.34,Color("b6b2ab") if not outer else (Color("e0a92e") if i%2==0 else Color("26272b")))
 			beam(b,a,c,1.05,1.15,.46,Color("8f8c87"))
@@ -977,5 +1025,5 @@ func _process(dt):
 	for i in crowd.size():crowd[i].position.y=maxf(0.,sin(clock*(5.6+i*.7)+i*2.1))*.13
 	for s in spinners:s[0].rotate_object_local(Vector3.BACK,s[1]*dt)
 	for w in waves:
-		w[0].rotation.z=.05*sin(clock*1.1+w[1])
+		w[0].rotation.z=(w[2] if w.size()>2 else .05)*sin(clock*1.1+w[1])
 		w[0].position.y=(-1. if yard else 0.)+.07*sin(clock*1.4+w[1]*2.)

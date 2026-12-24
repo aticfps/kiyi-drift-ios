@@ -77,7 +77,7 @@ const FIRST:=[
 		"path":[[-150.,74.,40.],[128.,74.,44.],[206.,56.,34.],[206.,-56.,30.],[126.,-74.,34.],[62.,-14.,27.],[-34.,-16.,28.],[-92.,-78.,27.],[-200.,-80.,32.],[-222.,20.,34.]],
 		"bank":.08,"rail":"armco","post":3.,"marks":2,"site":"motorway","over":.05,"stand":1,"fans":0,"trees":[[Flora.BROAD,Flora.OAK],[Flora.BROAD,Flora.USUAL],[Flora.PINE,Flora.CYPRESS]],"bushes":[Flora.HAZEL,Flora.BROOM,Flora.BRAMBLE],"scrub":.18,"air":"open",
 		"hills":0.,"sea":-9999.,"seed":139,"forest":.14,"dry":.3,"chill":180.,"snow":0.,"pay":[2300,1400,800,450],"stars":[4000,9000,16000],"skill":.7}]
-static var LIST:=FIRST+preload("res://race/tracks_b.gd").LIST+preload("res://race/tracks_c.gd").LIST+preload("res://race/tracks_d.gd").LIST
+static var LIST:=FIRST+preload("res://race/tracks_b.gd").LIST+preload("res://race/tracks_c.gd").LIST+preload("res://race/tracks_d.gd").LIST+preload("res://race/tracks_e.gd").LIST
 
 static func index(id:String)->int:
 	for i in LIST.size():

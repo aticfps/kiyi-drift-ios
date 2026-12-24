@@ -53,7 +53,7 @@ seferinde oyuncunun ayrı onayı gerekir; oyuncu "gönder" demeden derleme gönd
 
 ### 2 ve 5. Arabalar (toplam 100, bugünkü 3 dahil)
 
-Durum: 72 araba hazır; 1–58 **onaylı**, 59–72 **onay bekliyor**. Dağılım: Japon spor 13/18, klasik 11/14, sedan 11/14,
+Durum: 72 araba hazır; hepsi **onaylı**. Dağılım: Japon spor 13/18, klasik 11/14, sedan 11/14,
 modern 11/16, profesyonel drift 9/14, hatchback ve ralli 6/8, Amerikan güçlü 5/8, iş aracı 6/8.
 Japon tarzı spor 18 · klasik 14 · sedan 14 · modern spor 16 · profesyonel drift 14 · hatchback ve ralli 8 ·
 Amerikan tarzı güçlü 8 · kamyonet, minibüs ve iş araçları 8.
@@ -73,13 +73,16 @@ karlı dağ 8 · otoyol ve viyadük 7.
 - Çekirdek: üst üste geçen yol, değişen genişlik, yokuş ve inişin piste özel çizilmesi, yatık viraj, başlangıcı ve bitişi
   ayrı yol (dağ inişi).
 - 12 çevrenin her birinin kendi yapıları, zemini, bitkisi ve ışığı olur. Aynı çevredeki pistler de farklı yer olarak kurulur.
-- Durum: 48 pist hazır (13–24 **onaylandı**): Kingsway Kavşağı (şehir, üst geçit), Fernholt Korusu (orman, kütük köprü),
+- Durum: 60 pist hazır (13–24 **onaylandı**): Kingsway Kavşağı (şehir, üst geçit), Fernholt Korusu (orman, kütük köprü),
   Hollowfell İnişi (dağ, tek yön), Saltmere Feneri (sahil), Twin Hollow Sekizi (drift pisti, sekiz çizer), Greysand Tersanesi
   (liman), Redwater Kanyonu (çöl, tek yön, taş kemer), Coldharbour Rafinerisi (endüstri), Frostholm Kayak Merkezi (kar, tek yön),
   Skyline Çatısı (otopark, çift kat), Hawkmoor Uçak Mezarlığı (havalimanı), Highmoor Düğümü (otoyol, üç köprü).
 - 37–48 hazır, **onaylandı** (`race/tracks_d.gd`), yine 12 çevrenin her birinden yeni bir yer: Kagemori (dağ tapınağı),
   Solvara (beyaz evli ada), Highcrane (şantiye), Timberfall (bıçkıhane), Ironbowl (stadyum), Pearlgate (marina), Sparrowfield (gar),
   Falconridge (hava üssü), Redline (gece buluşması), Goldhollow (hayalet kasaba), Icefall (kutup), Windermoor (rüzgâr çiftliği).
+- 49–60 hazır, onay bekliyor (`race/tracks_e.gd`), 12 çevrenin her birinden yeni bir yer: Drakenfell (dağ kalesi), Palmera (plaj),
+  Lumengate (neon semti), Verdania (cangıl), Briarcrest (otodrom), Kingsquay (yelkenli rıhtımı), Emberforge (çelik fabrikası),
+  Cloudmere (balon şenliği), Volterra (şarj parkı), Zahara (vaha), Frostlight (buz şehri), Cinderpeak (yanardağ).
 - 25–36 hazır, **onaylandı** (`race/tracks_c.gd`), 12 çevrenin her birinden yeni bir yer: Oldgate Çarşısı (surlu eski kent),
   Mirewood Bataklığı, Merrydown Lunaparkı, Gullwick Balıkçı Limanı, Brackwater Barajı, Moonrise Sineması (arabalı sinema),
   Coralhaven Adası, Blackthorn Taş Ocağı, Amberdune Harabeleri, Wintermere Köyü, Starfall Fırlatma Üssü, Longspan Köprüsü.

@@ -22,6 +22,8 @@ vec3 desert(vec3 pos,vec3 norm,vec3 broad,vec3 fine){
 }
 // Taş ocağı: kırma taş, tekerlek tozu, ince molozun aktığı izler; dik yerde kesilmiş boz kaya.
 uniform float rocky=0.;
+// 1: kara lav tarlası.
+uniform float basalt=0.;
 vec3 quarry(vec3 pos,vec3 norm,vec3 broad,vec3 fine){
 	vec2 p=pos.xz;
 	vec3 clod=texture(grains,p*.047+.17).rgb;
@@ -35,7 +37,16 @@ vec3 quarry(vec3 pos,vec3 norm,vec3 broad,vec3 fine){
 	float bed=texture(grains,vec2(p.x*.017+p.y*.013,pos.y*.13)).g;
 	vec3 rock=mix(vec3(.36,.355,.365),vec3(.58,.555,.52),smoothstep(.34,.64,bed))+.14*(fine.r-.5);
 	rock*=1.-.26*step(.8,fract(pos.y*.55+.2*(clod.g-.5)));
-	return mix(c,rock,steep);
+	c=mix(c,rock,steep);
+	if(basalt>.01){
+		// Soğumuş lav: kara, kabuk kabuk; yarıklarında köz.
+		float crust=abs(clod.r-.5+.5*(rubble.b-.5));
+		vec3 lava=mix(vec3(.235,.215,.235),vec3(.42,.385,.39),clamp(.5+1.4*(broad.r-.5)+.7*(clod.g-.5),0.,1.))+.13*(rubble.g-.5);
+		lava=mix(lava,vec3(.50,.34,.27)+.12*(rubble.r-.5),smoothstep(.57,.68,broad.b+.2*(fine.g-.5))*.6);
+		lava=mix(lava,vec3(.95,.36,.1),(1.-smoothstep(.0,.022,crust))*smoothstep(.55,.66,broad.g)*.85);
+		c=mix(c,lava*(1.-.2*steep),basalt);
+	}
+	return c;
 }
 // Ormanın üstündeki kısa otlar, taşlık ve dik yerin kayası: coast.gdshader ile aynı sayılar.
 vec3 heights(vec3 land,vec3 pos,vec3 norm,float chill,vec3 broad,vec3 fine,float tired){
