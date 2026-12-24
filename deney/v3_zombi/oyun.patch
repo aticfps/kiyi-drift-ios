@@ -440,7 +440,15 @@
 +		verts[i]=v
 --- a/life/husk.gd
 +++ b/life/husk.gd
-@@ -14,28 +14,36 @@
+@@ -8,34 +8,42 @@
+ const Shamble=preload("res://life/shamble.gd")
+ # Moments of each movement, and whether it goes round.
+ const CLIPS:={"idle":[20,true],"drag":[24,true],"limp":[24,true],"reach":[24,true],"claw":[24,true],"run":[20,true],
+-	"grab":[18,true],"bang":[18,true],"reel":[12,false],"back":[16,false],"front":[16,false],"rise":[22,false],
+-	"rise_back":[22,false],"crawl":[24,true],"feed":[18,true],"over":[20,false]}
++	"grab":[18,true],"bang":[18,true],"reel":[12,false],"back":[32,false],"front":[32,false],"rise":[42,false],
++	"rise_back":[42,false],"crawl":[24,true],"feed":[18,true],"over":[20,false]}
+ # Metres covered by one round of the walks.
  const STRIDE:={"drag":.98,"limp":.82,"reach":1.3,"claw":1.08,"run":2.3,"crawl":.62}
  # Who they were. Each garment: [cut, colour, weave]; has: what such a one still carries.
  const LOOKS:=[
@@ -496,7 +504,7 @@
  # Who is met where: numbers of LOOKS, those named more than once are met more often.
  const CROWD:={
  	"town":[0,1,2,3,4,5,6,6,9,11,13,14,15,16,17,18,7],
-@@ -52,6 +60,11 @@
+@@ -52,6 +60,23 @@
  	return from[posmod(hash(who*7+3),from.size())]
  
  static var starts={}
@@ -505,10 +513,22 @@
 +const WAYS:=4
 +static func way(who:int,runs:bool)->int:
 +	return 3 if runs else posmod(hash(who*13+5),3)
++# Seconds a fall takes, and getting up again: the slow ones, those that run.
++const FALLS:=1.1
++const RISES:=[2.5,1.35]
++# Falls are weighed bodies that were let go (deney/v3_zombi/dusme.gd); getting up from the back was
++# recorded (Quaternius, Universal Animation Library 2, CC0). Turns of the joints and the hip's place.
++static var taken:={}
++# How far the hip has travelled at each row of the film, so that what is on the ground stays there.
++static var gone:=PackedVector2Array()
++static func drift(name:String,t:float,way:=0)->Vector2:
++	var r=frame(name,t,way)
++	return gone[int(r.x)].lerp(gone[int(r.y)],r.z)
++static func drifts(name:String)->bool:return name in ["back","front","rise","rise_back"]
  static var film:ImageTexture
  static var meshes=[]
  
-@@ -60,9 +73,9 @@
+@@ -60,9 +85,9 @@
  	return [starts[name],CLIPS[name][0],CLIPS[name][1]]
  
  # Where a movement stands at t (0..1): the two rows around it and how far between.
@@ -520,7 +540,7 @@
  	if CLIPS[name][1]:
  		var x=fposmod(t,1.)*n
  		var i=int(x)%n
-@@ -76,40 +89,172 @@
+@@ -76,40 +101,386 @@
  	var f=Corpse.new()
  	f.tone=Color.WHITE
  	f.node=MeshInstance3D.new()
@@ -543,10 +563,15 @@
 -			f.settle(pose[0],pose[1])
 -			for v in f.rows:data.append_array([v.x,v.y,v.z,v.w])
 -	film=ImageTexture.create_from_image(Image.create_from_data(F.BONES*3,rows,false,Image.FORMAT_RGBAF,data.to_byte_array()))
++	taken=FileAccess.open("res://life/falls.dat",FileAccess.READ).get_var()
 +	for w in WAYS:
 +		for name in CLIPS:
 +			var n=CLIPS[name][0]
++			if drifts(name):
++				down(m,f,name,w,n,data)
++				continue
 +			for i in n:
++				gone.append(Vector2.ZERO)
 +				var t=i/float(n) if CLIPS[name][1] else i/float(n-1)
 +				var pose=moment(m,name,t) if w<3 else hunter(m,name,t)
 +				if w<3:carry(pose[0],name,w,t)
@@ -572,6 +597,212 @@
 +		if look[k] is Array and not k in ["lacks","mark"]:outfit[k]={"cut":look[k][0],"col":Color(look[k][1]),"weave":look[k][2] if look[k].size()>2 else 0}
 +	if not look.has("seed"):look=look.merged({"seed":float(look.hash()%97)})
 +	return f.whole(look,outfit)
++
++# --- Down and up ------------------------------------------------------------------------
++
++const HANDS:=[[F.FORE_L,Vector3(-.222,.735,-.03)],[F.FORE_R,Vector3(.222,.735,-.03)]]
++static func quats(f)->Array:
++	var row=[]
++	for b in F.BONES:row.append(f.turn[b].orthonormalized().get_rotation_quaternion())
++	return row
++static func mix(a:Array,b:Array,w:float)->Array:
++	var row=[]
++	for i in a.size():row.append(a[i].slerp(b[i],w))
++	return row
++static func taken_at(name:String,t:float)->Array:
++	var fr=taken[name].frames
++	var x=clampf(t,0.,1.)*(fr.size()-1)
++	var i=mini(int(x),fr.size()-2)
++	return [mix(fr[i][0],fr[i+1][0],x-i),fr[i][1].lerp(fr[i+1][1],x-i)]
++# Joints from turns, with the hip over the middle; hands never go through the ground.
++static func put(f,row:Array,high:=-1.):
++	for b in F.BONES:f.turn[b]=Basis(row[b])
++	f.at[0]=F.JOINT[0]
++	chain(f)
++	if high<0.:
++		f.lift(-f.lowest())
++	else:
++		f.lift(high-f.at[0].y)
++		f.lift(maxf(0.,-f.lowest()))
++	for s in 2:
++		var h=HANDS[s]
++		for k in 3:
++			var p=f.place(h[0],h[1])
++			if p.y>=.012:break
++			var from=f.at[F.ARM_L+s]
++			var arm=p-from
++			var to=Vector3(arm.x,.014-from.y,arm.z)
++			to=to.normalized() if Vector2(arm.x,arm.z).length()>.03 else (to+Vector3(0,0,-.2)).normalized()
++			var by=Basis(Quaternion(arm.normalized(),to))
++			f.turn[F.ARM_L+s]=by*f.turn[F.ARM_L+s]
++			f.turn[F.FORE_L+s]=by*f.turn[F.FORE_L+s]
++			chain(f)
++static func chain(f):
++	for b in range(1,F.BONES):
++		var up=F.PARENT[b]
++		f.at[b]=f.at[up]+f.turn[up]*(F.JOINT[b]-F.JOINT[up])
++static func turns(f,q)->Array:
++	f.bend(q)
++	return quats(f)
++# On hands and knees, one foot under him, half up.
++static func risen(k:int,fast:bool)->PackedFloat32Array:
++	var q=F.stand()
++	match k:
++		0:
++			q[F.PITCH]=-1.5
++			q[F.BEND]=.1
++			q[F.NOD]=.45
++			q[F.STEP_L]=.25
++			q[F.KNEE_L]=.55
++			q[F.WIDE_L]=.2
++			q[F.WIDE_R]=.12
++			q[F.KNEE_R]=.2
++			q[F.ANKLE_L]=-.8
++			q[F.ANKLE_R]=-.9
++			for s in 2:
++				q[F.SWING_L+s*4]=-.25
++				q[F.OUT_L+s*4]=.35
++				q[F.ELBOW_L+s*4]=1.75
++		1:
++			q[F.PITCH]=-1.12
++			q[F.BEND]=-.18
++			q[F.NOD]=.15 if not fast else .8
++			q[F.TILT]=.2
++			q[F.STEP_L]=1.35
++			q[F.KNEE_L]=1.75
++			q[F.STEP_R]=.98
++			q[F.KNEE_R]=1.45
++			q[F.WIDE_L]=.14
++			q[F.WIDE_R]=.12
++			q[F.ANKLE_L]=-1.2
++			q[F.ANKLE_R]=-1.2
++			q[F.SWING_L]=1.45
++			q[F.SWING_R]=1.2
++			q[F.ELBOW_L]=.12
++			q[F.ELBOW_R]=.3
++			q[F.OUT_L]=.14
++			q[F.OUT_R]=.2
++		2:
++			# The knee drawn up beside the hand, the foot clear of the ground.
++			q[F.PITCH]=-1.06
++			q[F.BEND]=-.3
++			q[F.NOD]=.12 if not fast else .82
++			q[F.TILT]=.24
++			q[F.TWIST]=.1
++			q[F.STEP_L]=2.2
++			q[F.KNEE_L]=2.35
++			q[F.STEP_R]=.98
++			q[F.KNEE_R]=1.5
++			q[F.WIDE_L]=.26
++			q[F.WIDE_R]=.12
++			q[F.ANKLE_L]=.2
++			q[F.ANKLE_R]=-1.1
++			q[F.SWING_L]=1.4
++			q[F.SWING_R]=1.35
++			q[F.ELBOW_L]=.2
++			q[F.ELBOW_R]=.15
++			q[F.OUT_L]=.2
++			q[F.OUT_R]=.2
++		3:
++			q[F.PITCH]=-.86
++			q[F.BEND]=-.34
++			q[F.NOD]=.05 if not fast else .85
++			q[F.TILT]=.26
++			q[F.TWIST]=.2
++			q[F.STEP_L]=2.12
++			q[F.KNEE_L]=1.95
++			q[F.STEP_R]=.76
++			q[F.KNEE_R]=1.5
++			q[F.WIDE_L]=.2
++			q[F.WIDE_R]=.1
++			q[F.SWING_L]=1.1
++			q[F.SWING_R]=1.3
++			q[F.ELBOW_L]=.5
++			q[F.ELBOW_R]=.15
++			q[F.OUT_R]=.2
++			M.flat(q)
++			q[F.ANKLE_R]=-.75
++		4:
++			q[F.PITCH]=-.5
++			q[F.BEND]=-.42
++			q[F.NOD]=-.1 if not fast else .8
++			q[F.TILT]=.3
++			q[F.STEP_L]=1.32
++			q[F.KNEE_L]=1.32
++			q[F.STEP_R]=.42
++			q[F.KNEE_R]=1.05
++			q[F.WIDE_L]=.18
++			q[F.WIDE_R]=.12
++			q[F.SWING_L]=.85
++			q[F.SWING_R]=.7
++			q[F.ELBOW_L]=.35
++			q[F.ELBOW_R]=.2
++			q[F.OUT_L]=.12
++			q[F.OUT_R]=.22
++			M.flat(q)
++	return q
++const WHEN:=[0.,.16,.36,.48,.6,.8,1.]
++static func glide(a:Quaternion,b:Quaternion,c:Quaternion,d:Quaternion,x:float)->Quaternion:
++	return b.spherical_cubic_interpolate(c,a,d,x).normalized()
++static func down(m,f,name:String,w:int,n:int,data:PackedFloat32Array):
++	var runs=w==3
++	var stand=moment(m,"idle",0.) if not runs else hunter(m,"idle",0.)
++	if not runs:carry(stand[0],"idle",w,0.)
++	var upright=turns(f,stand[0])
++	var fell=("run" if runs else "front") if name in ["front","rise"] else "back"
++	var keys=[]
++	if name=="rise":
++		keys.append(taken_at(fell,1.)[0])
++		for k in 5:keys.append(turns(f,risen(k,runs)))
++		keys.append(upright)
++	var points=F.TOUCH+HANDS
++	const FINE:=4
++	var was=[]
++	var at_=Vector2.ZERO
++	var total=(n-1)*FINE
++	for i in total+1:
++		var t=i/float(total)
++		var row
++		if name=="rise":
++			var k=0
++			while k<5 and t>WHEN[k+1]:k+=1
++			var x=(t-WHEN[k])/(WHEN[k+1]-WHEN[k])
++			row=[]
++			for b in F.BONES:row.append(glide(keys[maxi(k-1,0)][b],keys[k][b],keys[k+1][b],keys[mini(k+2,6)][b],x))
++			put(f,row)
++		elif name=="rise_back":
++			# He lies a while, then comes up as a man did, only heavier.
++			var x=taken_at("up",lerpf(t,t*t*(3.-2.*t),.35))
++			row=mix(taken_at(fell,1.)[0],x[0],smoothstep(0.,.22,t))
++			var hang=.4*smoothstep(.3,.5,t)*(1.-smoothstep(.75,1.,t))
++			if not runs:row[F.HEAD]=Quaternion(Vector3.RIGHT,-hang)*row[F.HEAD]
++			row=mix(row,upright,smoothstep(.66,1.,t))
++			put(f,row)
++		else:
++			var x=taken_at(fell,t)
++			put(f,x[0],x[1].y)
++			at_=Vector2(x[1].x,x[1].z)
++		if not name in ["back","front"]:
++			# What rests on the ground does not slide on it: the hip goes instead.
++			var now=points.map(func(p):return f.place(p[0],p[1]))
++			if was.size()>0:
++				var sum=Vector2.ZERO
++				var all=0.
++				for k in now.size():
++					var g=exp(-maxf(now[k].y,was[k].y)/.012)
++					# While he kneels it is the knee and the hands that bear him, then the foot in front.
++					if name=="rise":
++						if t>.62:g*=1. if k<2 else 0.
++						elif t>.3:g*=1. if k==5 or k>=points.size()-2 else 0.
++						elif k<4:g=0.
++					sum+=Vector2(was[k].x-now[k].x,was[k].z-now[k].z)*g
++					all+=g
++				if all>.001:at_+=sum/all
++			was=now
++		if i%FINE==0:
++			gone.append(at_)
++			f.send()
++			for v in f.rows:data.append_array([v.x,v.y,v.z,v.w])
  
  # --- Movements --------------------------------------------------------------------------
  
@@ -663,8 +894,8 @@
 +			q[F.SHRUG]=.02
 +			for s in 2:
 +				var x=w+PI*s
-+				q[F.SWING_L+s*4]=.75+.35*tense+.14*sin(x)
-+				q[F.ELBOW_L+s*4]=.55+.35*tense+.12*cos(x)
++				q[F.SWING_L+s*4]=.75+.35*tense+.04*sin(x)
++				q[F.ELBOW_L+s*4]=.55+.35*tense+.04*cos(x)
 +				q[F.OUT_L+s*4]=.34
 +				q[F.IN_L+s*4]=.3
 +			if name=="idle":M.flat(q)
@@ -679,15 +910,18 @@
 +			q[F.LOOK]=.08*sin(w)
 +			q[F.TILT]=.14*sin(w+1.)
 +			q[F.ROLL]+=.08*sin(w)
-+			q[F.TWIST]=.34*sin(w)
++			q[F.TWIST]=.1*sin(w)
 +			q[F.SHRUG]=.015
-+			for s in 2:
-+				# One claws ahead while the other is thrown back.
-+				var x=.5+.5*sin(w+PI*s)
-+				q[F.SWING_L+s*4]=lerpf(-.55,1.95,smoothstep(.0,1.,x))
-+				q[F.ELBOW_L+s*4]=lerpf(.35,.7,1.-absf(x*2.-1.))
-+				q[F.OUT_L+s*4]=lerpf(.5,.16,x)
-+				q[F.IN_L+s*4]=.12
++			# The hands are held ready before it and stay there; only the steps shake them a little.
++			var shake=.05*sin(w*2.+.6)
++			q[F.SWING_L]=1.42+shake
++			q[F.ELBOW_L]=.5-shake
++			q[F.OUT_L]=.24
++			q[F.IN_L]=.05
++			q[F.SWING_R]=.42+shake
++			q[F.ELBOW_R]=1.5-shake
++			q[F.OUT_R]=.34
++			q[F.IN_R]=.1
 +			return [q,Shamble.high(m,t,1.)-M.HIP_AT-.03]
 +	var pose=moment(m,name,t)
 +	var q=pose[0]

@@ -3,7 +3,7 @@ extends SceneTree
 const L=preload("res://world/land.gd")
 const Husk=preload("res://life/husk.gd")
 const HIZ:={"drag":.62,"limp":.5,"reach":1.28,"claw":.95,"run":3.2,"crawl":.34}
-const SURE:={"idle":4.,"grab":1.1,"bang":.8,"feed":1.7,"reel":.55,"back":.8,"front":.8,"rise":1.7,"rise_back":1.7,"over":1.5}
+const SURE:={"idle":4.,"grab":1.1,"bang":.8,"feed":1.7,"reel":.55,"back":Husk.FALLS,"front":Husk.FALLS,"rise":2.5,"rise_back":2.5,"over":1.5}
 # kind, look, who, x, near, angle (0 to the right, 90 to the viewer), [[clip, seconds]..]
 var scenes=[
 	[[0,1,40,-4.2,.1,12.,[["drag",9]]],[0,5,41,-1.9,-.5,18.,[["drag",9]]],[0,6,45,.6,.2,8.,[["drag",9]]],[1,4,43,2.6,-.4,14.,[["limp",9]]]],
@@ -11,7 +11,9 @@ var scenes=[
 	[[2,0,40,-5.5,.1,4.,[["run",9]]],[2,4,45,-9.,-.5,6.,[["run",9]]],[2,15,42,-12.,.3,2.,[["run",9]]]],
 	[[2,0,40,-2.7,.2,70.,[["idle",9]]],[2,4,41,-.6,-.5,40.,[["idle",1.6],["drag",9]]],[2,15,43,2.2,.3,160.,[["drag",3.2],["idle",.7],["run",9]]]],
 	[[0,16,40,-3.4,.3,50.,[["grab",9]]],[2,4,41,-1.2,.2,30.,[["grab",9]]],[0,11,42,1.,.1,130.,[["bang",9]]],[1,2,46,3.2,.2,120.,[["feed",9]]]],
-	[[0,3,40,-2.8,-.3,40.,[["reach",1.],["reel",.55],["reach",.8],["back",.8],["back_",.7],["rise_back",1.7],["reach",9]]],[2,6,41,3.4,-.8,165.,[["run",.8],["front",.8],["front_",.5],["rise",1.7],["run",9]]],[0,17,42,-.6,1.2,20.,[["crawl",9]]]]]
+	[[0,3,40,-1.7,-.2,35.,[["reach",.6],["back",1.1],["back_",.5],["rise_back",2.5],["reach",9]]],[0,1,45,.1,.3,12.,[["reach",.9],["front",1.1],["front_",.6],["rise",2.5],["drag",9]]]],
+	[[2,6,41,2.6,-.1,176.,[["run",.75],["front",1.1],["front_",.3],["rise",1.35],["run",9]]]],
+	[[2,4,41,-3.2,.1,14.,[["run",9]]]]]
 func _init():go()
 func go():
 	var env=func(k,d):return OS.get_environment(k) if OS.has_environment(k) else d
@@ -66,9 +68,13 @@ func go():
 				z.t=fposmod(z.t+v*dt/Husk.STRIDE[z.clip],1.)
 				if (z.p-p).dot(right)*signf(z.d.dot(right))>7.5:z.p-=z.d*15.
 			elif not step[0].ends_with("_"):
-				z.t+=dt/SURE[z.clip]
+				var way=Husk.way(z.who,z.kind==2)
+				var was=Husk.drift(z.clip,z.t,way)
+				z.t+=dt/(1.35 if z.kind==2 and z.clip.begins_with("rise") else SURE[z.clip])
 				if Husk.CLIPS[z.clip][1]:z.t=fposmod(z.t,1.)
-				else:z.t=minf(z.t,1.)
+				else:
+					z.t=minf(z.t,1.)
+					z.p+=(Husk.drift(z.clip,z.t,way)-was).rotated(z.yaw)
 			z.was=z.p;z.y=L.xyz(z.p).y
 		u.draw(dt)
 		await process_frame

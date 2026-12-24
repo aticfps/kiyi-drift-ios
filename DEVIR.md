@@ -46,6 +46,10 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 - **Deneme** `deney/v3_zombi/oyun.patch` (depo köküne `patch -p1`). Yeni `life/corpse.gd` insan modelinden başlar ve bozar: `WRECKS` (gaunt, bent, swollen, big, runner: omuz, kas, bel, kambur, boyun, kol boyu), yırtık etekler (`fray`, `strip`), tırnak, `mark()` (açık kaburga, karın, kopuk çene, saplanan demir, tahliye bandı, hasta bilekliği, sarmaşık).
 - **Duruş:** filmde her hareketten dört tane var (`Husk.WAYS`): eğik, yana bükük, başı arkada; dördüncüsü Runner (`hunter()`). 1288 satır; yarım duyarlı sayı yüzünden 2048'i geçmemeli.
 - **Runner:** ayrı dört beden (`Husk.RUNS`), alçak koşu, uzun kol. Koşunun ayak hesabı eskisi gibi, yer hızıyla uyumlu.
+- **Oyuncunun yorumu (ilk video):** koşu güzel; eller durmadan sallanıyor, düşme ve kalkma gerçekçi değil. İkinci önizleme bunları değiştirdi, onay bekliyor.
+- **Eller:** Runner koşarken bir eli önde, öbürü göğsünde durur; yalnız adımla hafif titrer (`hunter()`, "run").
+- **Düşme:** 13 ağırlıklı parça oyunun fizik motorunda düşürüldü, hareketi yazıldı (`dusme.gd`, `sim.sh`): geriye, öne, koşarken takılıp öne. **Kalkma:** sırtüstünden kayıt (Quaternius, UAL 2, CC0, "LayToIdle"), yüzüstünden elle (`Husk.risen`: eller, dört ayak, diz, tek ayak). Hepsi `life/falls.dat` içinde; `topla.gd` yazar.
+- **Kaymasın diye** kalçanın yolu `Husk.gone` içinde durur: `Husk.drift(hareket, t, duruş)` farkını zombinin yerine eklemek gerekir (`film.gd` böyle yapar). **`undead.gd` henüz yapmıyor**; onaydan sonra "down", "rise" ve ölüm için eklenecek, süreler `FALLS` 1,1 sn, `RISES` yavaş 2,5 / Runner 1,35 sn (bugün .75 ve 1,5). Kalkma süresi dengeyi etkiler. Film 1576 satır oldu. `falls.dat` iOS paketine girmeli (export süzgecine bak).
 - **Göz:** `husk.gdshader` içinde yüze boyanır, ayrı nesne ya da ışık yok; en az bir piksel; `dark` ile artar, gündüz sıfır; duvar arkasında görünmez. Yalnız Runner.
 - **Yük:** zombi başına ortalama üçgen 2319 → 2701, artı dış çizgi için ikinci çizim. Kare süresi ölçülmedi, telefonda denenmedi.
 - **Onaydan sonra:** testler (`PART=undead`, `bodies` içindeki `LOOKS` sayımları, kayıtta `look` numarası ≥19), kuşatmada 50 zombi ölçümü, Apple grafik denetimi, iki belge.
@@ -53,7 +57,7 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 
 **Bu arada düzeltilen iki hata (oyunda):** (1) `world/cast.gdshaderinc` uzaklığı bir kez fazla dönüştürüyordu; fener, far ya da ateş ışığındaki her beden kendi gölgesinde kapkara kalıyordu. (2) "Ormanda başla" seçilince önceki karakterin evinin içinde uyanılabiliyordu; `Arrival.clearing()` ev duran açıklığı seçmez.
 
-**Apple denetimi:** 51598796145 yarım kaldı (GitHub iki işe Mac makinesi veremedi), 51603735538 sırada.
+**Apple denetimi:** 51603735538: çekimler ve `opengl3` çizimi geçti; `opengl3_angle` ile `link` Mac makinesi bulunamadığı için iptal oldu, yeniden başlatıldı. (51598796145 içinde `opengl3_angle` geçmişti, ama gölge düzeltmesinden önceki kodla.)
 
 ### V3, 2. adım — İnsan modelleri (24 Aralık 2026, önizlemeden sonra oyuncunun onayıyla: "Evet")
 
