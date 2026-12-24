@@ -100,8 +100,9 @@ Oyuncunun Build 20 videosuyla gelen "Ek Geliştirme Talepleri ve Tespit Edilen H
 
 ### Tanıtım filmi (24 Aralık 2026)
 - Oyuncu Instagram Reels için bir tanıtım filmi istedi, müziği kendisi verdi. Müzik ve film **depoya konmaz** (depo herkese açık, müziğin hakkı bizde değil). Bu film oyunun resmî fragmanı değil; App Store için hakkı temiz müzikle ayrı bir film gerekir.
-- Biçim: 1080×1920, 30 kare, yaklaşık 2 dk 42 sn. Oyun yatay çekildi ve dosyaya sağa yatırıldı; başta "Rotate your phone / Use headphones" kartı, sonda "YAKINDA" ile App Store, Google Play ve Steam simgeleri var.
-- Çekim yolu: oyunun bir kopyasında görüntü alanı 480×270, `lines`=270; yaratıcı modun `find_place`, `snow`, `complete`, `hold` ve `undead.rise` işlevleriyle sahneler kuruldu, kareler ham olarak kaydedilip ffmpeg ile 4 kat (en yakın komşu) büyütüldü. Oyunun kodunda değişiklik yok.
+- İlk sürüm (2 dk 42 sn) beğenilmedi: uzun, tekrarlı, sahneler yapay. İkinci sürüm sıfırdan kuruldu: **yaklaşık 59 sn, hiçbir sahne tekrar etmez, film içinde yazı yoktur** (oyuncunun isteği).
+- Biçim: 1080×1920, 30 kare. Oyun yatay çekildi ve dosyaya sağa yatırıldı; başta "Rotate your phone / Use headphones" kartı, sonda oyunun adı, "YAKINDA" ve App Store, Google Play, Steam simgeleri var.
+- Çekim yolu: oyunun bir kopyasında görüntü alanı 640×360, `lines`=360, `--fixed-fps 60` (ağır çekim için); yaratıcı modun `find_place`, `snow`, `complete`, `hold` ve `undead.rise` işlevleriyle sahneler kuruldu, kareler ham kaydedilip 3 kat (en yakın komşu) büyütüldü. Zombiler aynı hedefe yürüyünce tek sıraya diziliyor; her birine ayrı hedef ve aralarına itme verilince doğal duruyor. Oyunun kodunda değişiklik yok.
 
 ### Hikâye 9 — Baştan sona denetim ve performans
 
