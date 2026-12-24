@@ -82,5 +82,5 @@ void fragment(){
 	c*=mix(.72,1.3,up);
 	c=mix(c,vec3(.66,.64,.4)*(.45+.8*lum),flat_*.45);
 	c=mix(c,vec3(.94,.99,1.05),line*(.5+.35*up));
-	ALBEDO=c;
+	ALBEDO=clamp(c,0.,1.2);
 }

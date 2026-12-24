@@ -482,7 +482,8 @@ void fragment(){
 		float glint=smoothstep(.637+sx*sx*.126-sparkle,.786+sx*sx*.156-sparkle,shine);
 		col+=smoothstep(.3,3.,depth)*glint*vec3(.89,.85,.79)*(1.-swamp*.7)*(1.-.75*river);
 	}
-	ALBEDO=col;
+	// As in house.gdshader: nothing is brighter than snow.
+	ALBEDO=clamp(col,0.,1.2);
 	EMISSION=vec3(1.15,.36,.06)*ember;
 }
 void light(){

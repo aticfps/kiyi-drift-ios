@@ -299,11 +299,12 @@ void fragment(){
 	}else if(finish>13.5 && finish<14.5){
 		col=mix(vec3(.62,.77,.88),vec3(.93,.99,1.04),smoothstep(.2,.8,fract(share.r*3.+fleck.b*.4)));
 	}
-	ALBEDO=mix(col,vec3(.95,1.,1.06),slab||finish>13.5||bared?0.:roof_snow);
+	// Nothing is brighter than snow, whatever the numbers at the rim of a wall say.
+	ALBEDO=clamp(mix(col,vec3(.95,1.,1.06),slab||finish>13.5||bared?0.:roof_snow),0.,1.2);
 	if(section){
 		// Sawn walls round a dark inside.
 		vec3 shown=rim<.26?vec3(.43,.4,.35):vec3(.17,.16,.145);
 		ALBEDO=vec3(0.);
-		EMISSION=shown*daylight;
+		EMISSION=clamp(shown,0.,1.2)*daylight;
 	}
 }

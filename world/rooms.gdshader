@@ -24,7 +24,7 @@ void fragment(){
 	if(wall)finish-=10.;
 	float up=pos.y-ground;
 	if(up>ceiling || (stub>0. && up>stub))discard;
-	vec3 c=COLOR.rgb;
+	vec3 c=clamp(COLOR.rgb,0.,1.);
 	if(wall){
 		vec2 eye=normalize(toward.xz);
 		float ahead=dot(pos.xz-seek.xz,eye);
@@ -61,5 +61,5 @@ void fragment(){
 	if(finish>2.5 && finish<3.5){
 		ALBEDO=c*.25;
 		EMISSION=c*daylight*1.05;
-	}else EMISSION=c*daylight*glow.x*vec3(.62,.6,.55);
+	}else EMISSION=c*daylight*clamp(glow.x,0.,2.)*vec3(.62,.6,.55);
 }

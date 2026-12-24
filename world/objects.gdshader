@@ -157,5 +157,5 @@ void fragment(){
 		float line=snow_cover(pack,.12*sin(pos.x*2.1+pos.z*3.3));
 		c=mix(c,vec3(.94,.99,1.05),line*smoothstep(.5,.8,up_normal.y));
 	}
-	ALBEDO=c;
+	ALBEDO=clamp(c,0.,1.2);
 }
