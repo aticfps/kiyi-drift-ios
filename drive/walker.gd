@@ -8,7 +8,8 @@ const Figure=preload("res://life/figure.gd")
 const Motion=preload("res://life/motion.gd")
 const Scramble=preload("res://drive/scramble.gd")
 const YAW=-.55
-const WALK:=2.3
+# A man walks at a metre and a half a second; from two on he would rather run.
+const WALK:=1.5
 const RUN:=5.25
 # What the driver of the free drive wears.
 const DRIVER:={"hat":{"cut":"cap","col":Color("24232a")},"top":{"cut":"shirt","col":Color("8a4b32")},
@@ -262,8 +263,7 @@ func step(dt,game,stick:Vector2,quick:=true,able:=1.):
 	var turn=-Vector2.UP.angle_to(hero.aim)
 	heading=lerp_angle(heading,turn,1.-exp(-dt*(13. if walking else 5.)))
 	var was=motion.stride
-	motion.speed=going if going>.12 else 0.
-	if going>.12:motion.stride+=going*dt/Motion.stride_length(going)
+	motion.travel(going,dt)
 	# A heel comes down twice a stride.
 	if floorf(was*2.)!=floorf(motion.stride*2.):
 		foot=1-foot
@@ -343,6 +343,16 @@ func weather(dt:float,game):
 	soak=clampf(soak+dt*(game.weather.rain*.03-(.008 if game.weather.rain<.05 else 0.)),0.,1.)
 	dusted=clampf(dusted+dt*((0. if room!=null and room.inside else game.weather.snowfall*.02)-going*.012-.004),0.,.85)
 
+# What his feet find: the land as it is drawn, a bridge, or a level floor.
+func under()->Callable:
+	if room!=null and room.inside or swims:return Callable()
+	if absf(lift)<.05:return L.drawn
+	return planks if lift>0. and on_deck() else Callable()
+
+func planks(p:Vector2)->float:
+	var high=Flyover.top(p,feet+Flyover.STEP_UP)
+	return high if high>-INF else feet
+
 # Once per drawn frame: the joints, and what the shader needs to know.
 func draw(dt:float,game):
 	if not active and not passing:return
@@ -354,7 +364,8 @@ func draw(dt:float,game):
 		figure.hold(carry)
 	else:figure.hold("lamp" if motion.weight.hold>.3 and lamp else "")
 	motion.load=1. if carry in ["log","logs","tyre"] else 0.
-	motion.tick(dt)
+	motion.ground=under()
+	motion.tick(dt,Engine.get_physics_interpolation_fraction())
 	if not game.life.hidden():game.lights.casts.person(figure,hero.body.get_global_transform_interpolated(),true)
 	figure.material.set_shader_parameter("soak",soak)
 	figure.material.set_shader_parameter("snow_on",dusted)

@@ -1,7 +1,7 @@
 extends RefCounted
 # How a person moves: fills the joint angles of life/figure.gd from what the body is doing.
-# Walking and running are worked out from the feet: a foot that carries him stays where it was
-# put down, and hip and knee follow from that. So nobody slides, at whatever speed.
+# He walks by a recorded stride and runs by measured joint angles; walking, a foot that carries
+# him stays where it was put down. On a slope each foot goes to the ground that is under it.
 const F=preload("res://life/figure.gd")
 const Scramble=preload("res://drive/scramble.gd")
 
@@ -9,6 +9,14 @@ const Scramble=preload("res://drive/scramble.gd")
 var speed:=0.
 # Strides since the start; whole numbers are a left heel on the ground.
 var stride:=0.
+# How much of that came with the last step of the physics, and where in it the picture is.
+var fresh:=0.
+var phase:=0.
+# Height of the ground at a place of the world, or nothing where it is level (a floor).
+var ground:=Callable()
+# How it rises ahead of him, and how far the hip is down so that the lower foot reaches it.
+var steep:=0.
+var drop:=0.
 # "", "kneel", "sit", "lie", "fall": what the legs do instead of standing.
 var stance:=""
 # 0..1 each: out of breath, weary, hugging itself, shivering, wading through deep snow.
@@ -76,9 +84,23 @@ const BOTH:=["chop","hew","dig","mow","rake","buzz"]
 func _init(to):
 	figure=to
 
+# 0 walking at ease, 1 in haste or running.
+static func hurry(v:float)->float:
+	return smoothstep(1.6,2.1,v)
+
 # Metres covered by one stride (two steps) at this speed.
 static func stride_length(v:float)->float:
-	return lerpf(.55+.62*v,1.05+.44*v,smoothstep(2.6,3.4,v))
+	return lerpf(.6+.52*v,lerpf(.55+.62*v,1.05+.44*v,smoothstep(2.6,3.4,v)),hurry(v))
+
+# The same for him, here: shorter on a slope.
+func stride_metres()->float:
+	return (long if long>0. else stride_length(speed))/(1.+lerpf(1.1,.7,hurry(speed))*absf(steep))
+
+# Moves on by so much in one step of the physics.
+func travel(v:float,dt:float):
+	speed=v if v>.12 else 0.
+	fresh=speed*dt/stride_metres()
+	stride+=fresh
 
 # His own gait, always the same for the same number; the old go bent and short.
 func manner(of:int,old:=false,woman:=false):
@@ -111,6 +133,8 @@ func snap():
 	push=0.
 	bank=0.
 	spin=0.
+	steep=0.
+	drop=0.
 
 func target(k:String)->float:
 	match k:
@@ -129,8 +153,10 @@ func target(k:String)->float:
 		"warm":return warming if stance=="sit" else 0.
 	return 0.
 
-func tick(dt:float):
+# share: how far the picture is between the last two steps of the physics.
+func tick(dt:float,share:=1.):
 	clock+=dt
+	phase=stride-fresh*(1.-share)
 	left=maxf(0.,left-dt)
 	if gesture!="":last_gesture=gesture
 	if left<=0.:gesture=""
@@ -147,7 +173,7 @@ func tick(dt:float):
 		else:q=s
 		# Between two running steps neither foot is down.
 		var run=smoothstep(2.7,3.7,speed)
-		if run>.0 and weight.go>.9 and weight.low<.1:floor_lift=lerpf(-1.,high(fposmod(stride,1.),run)-HIP_AT,smoothstep(.0,.35,run))
+		if run>.0 and weight.go>.9:floor_lift=lerpf(-1.,-.062-.042*cos(TAU*2.*(phase-.15)),run)
 	lean(q)
 	bear(q)
 	if weight.low>.002:stoop(q,weight.low)
@@ -160,7 +186,12 @@ func tick(dt:float):
 	if not over.is_empty():
 		cross(q)
 		return
-	figure.settle(q,floor_lift)
+	# Up a slope he leans into it, down one back.
+	q[F.BEND]-=.38*clampf(steep,-.5,.5)*weight.go
+	q[F.NOD]+=.38*clampf(steep,-.5,.5)*weight.go
+	figure.bend(q)
+	plant(dt,maxf(-figure.lowest(),floor_lift)+q[F.LIFT])
+	figure.send()
 
 static func blend(q:PackedFloat32Array,to:PackedFloat32Array,w:float):
 	for i in F.COUNT:q[i]=lerpf(q[i],to[i],w)
@@ -174,33 +205,38 @@ const HIP_AT:=.92
 const ANKLE_AT:=.085
 const HEEL:=-.05
 const TOE:=.15
+const LEG:=THIGH+SHANK-.006
 
-# How much of a stride a foot is down.
-static func duty(v:float,run:float)->float:
-	return lerpf(lerpf(.68,.6,smoothstep(.4,1.9,v)),lerpf(.42,.34,smoothstep(3.4,5.3,v)),run)
+# How much of a stride a walking foot is down.
+const DOWN:=.6
+# One stride of a man walking at ease, as it was recorded (Quaternius, Universal Animation
+# Library, CC0). TIP: how far the foot is tipped, toes up, at every fortieth of a stride from
+# the left heel on. FORTH and UP: how far the free foot has come, and what it is lifted, at
+# every sixteenth of its way; it leaves and meets the ground going back with it. CALM: metres of that stride.
+const TIP:=[.457,.409,.296,.161,.047,0.,0.,0.,0.,-.009,-.033,-.069,-.115,-.166,-.221,-.276,-.327,-.373,-.409,-.433,-.442,-.455,-.501,-.587,
+	-.721,-.91,-1.108,-1.262,-1.373,-1.44,-1.462,-1.383,-1.178,-.891,-.57,-.261,-.002,.199,.342,.428,.457]
+const FORTH:=[0.,-.03,0.,.075,.17,.272,.38,.488,.592,.69,.78,.858,.923,.976,1.016,1.036,1.]
+const UP:=[0.,.036,.062,.082,.094,.098,.096,.09,.081,.07,.059,.048,.038,.028,.019,.01,0.]
+const CALM:=1.306
+# The run and the haste before it, by measured angles of hip, knee and ankle: degrees at every
+# tenth of a stride, from heel strike.
+const HASTE:=[[30.,25.,14.,3.,-6.,-11.,-4.,14.,28.,33.],[5.,17.,15.,8.,5.,11.,35.,60.,50.,18.],[0.,-4.,4.,8.,11.,8.,-15.,-10.,0.,2.]]
+const RUN:=[[36.,30.,14.,0.,-12.,-6.,14.,38.,50.,46.],[16.,36.,38.,25.,18.,44.,84.,100.,84.,40.],[4.,16.,22.,6.,-20.,-20.,-8.,0.,3.,5.]]
 
-# Where the ankle is at x of its stride, the foot coming down at 0: [before the hip, above the
-# ground, toes up]. size: metres of the stride.
-func foot(x:float,size:float,run:float,d:float)->Vector3:
-	var mid=lerpf(.02,.0,run)
-	var lead=size*d*.5+mid
-	# From heel to toe: down in front, flat, and off over the toes.
-	var strike=lerpf(.3,.12,run)*(1.-shuffle)*smoothstep(.3,1.2,size)
-	var off=lerpf(.72,.95,run)*(1.-.55*shuffle)*smoothstep(.15,1.,size)
-	if x<d:
-		var y=x/d
-		return roll_over(lead-size*x,strike*(1.-smoothstep(0.,.2,y))-off*pow(smoothstep(.48,1.,y),1.5))
-	var u=(x-d)/(1.-d)
-	var a=roll_over(lead-size*d,-off)
-	var b=roll_over(lead,strike)
-	# It leaves and meets the ground with the speed of the ground.
-	var m=-size*(1.-d)
-	var u2=u*u
-	var u3=u2*u
-	var f=(2.*u3-3.*u2+1.)*a.x+(u3-2.*u2+u)*m*1.6+(3.*u2-2.*u3)*b.x+(u3-u2)*m
-	var lift=lerpf(.055*(1.-.7*shuffle)+.05*smoothstep(.8,1.8,size),.25,run)+.28*wade
-	var up=sin(PI*pow(u,lerpf(.85,.72,run)))
-	return Vector3(f,lerpf(a.y,b.y,smoothstep(0.,1.,u))+lift*up*up,lerpf(-off,strike,smoothstep(.0,.75,u))-.25*run*up)
+static func between(table:Array,x:float)->float:
+	var p=clampf(x,0.,1.)*(table.size()-1)
+	var i=mini(int(p),table.size()-2)
+	return lerpf(table[i],table[i+1],p-i)
+
+static func along(table:Array,x:float)->float:
+	var p=fposmod(x,1.)*10.
+	var i=int(p)
+	var t=p-i
+	var a=table[(i+9)%10]
+	var b=table[i%10]
+	var c=table[(i+1)%10]
+	var d=table[(i+2)%10]
+	return deg_to_rad(b+.5*t*(c-a+t*(2.*a-5.*b+4.*c-d+t*(3.*(b-c)+d-a))))
 
 # The ankle over a foot that is tipped by tilt (toes up) and touches at its heel or its toes.
 static func roll_over(at:float,tilt:float)->Vector3:
@@ -209,48 +245,107 @@ static func roll_over(at:float,tilt:float)->Vector3:
 	var s=sin(tilt)
 	return Vector3(at+on-(on*c+ANKLE_AT*s),ANKLE_AT*c-on*s,tilt)
 
-# The hip above the ground: as high as the leg that carries him lets it be, so it rises over
-# the foot and sinks between two steps; running it gives way on the foot and flies between.
-func high(x:float,run:float)->float:
-	var size=long if long>0. else stride_length(speed)
-	var d=duty(speed,run)
-	var top=HIP_AT-.012-.03*shuffle
-	var reach_=(THIGH+SHANK)*.992
-	var most=top
-	for side in 2:
-		var y=fposmod(x+side*.5,1.)
-		if y>=d:continue
-		var a=foot(y,size,run,d)
-		var h=sqrt(maxf(.09,reach_*reach_-a.x*a.x))+a.y
-		# A soft corner where one leg takes over from the other.
-		most=-log(exp(-most*40.)+exp(-h*40.))/40.
-	var spring=HIP_AT-.105-.016*cos(TAU*2.*(x-d*.5))
-	return lerpf(most,minf(spring,most+.02),run)-.2*weight.low
+# Where the ankle is at x of its stride, the foot coming down at 0: [before the hip, above the
+# ground, toes up]. size: metres of the stride.
+func foot(x:float,size:float)->Vector3:
+	var lead=size*(DOWN*.5-.046)
+	var heel=(1.-shuffle)*smoothstep(.3,1.2,size)
+	var toes=(1.-.55*shuffle)*smoothstep(.15,1.,size)
+	var tip=between(TIP,x)
+	tip*=heel if tip>0. else toes
+	if x<DOWN:return roll_over(lead-size*x,tip)
+	var u=(x-DOWN)/(1.-DOWN)
+	# Uphill the toes come up in time, so that they do not scrape over the slope.
+	if tip<0.:tip*=lerpf(1.,.4,clampf(steep*3.,0.,1.)*smoothstep(0.,.4,u))
+	var a=roll_over(lead-size*DOWN,TIP[24]*toes)
+	var b=roll_over(lead,TIP[0]*heel)
+	var up=sin(PI*u)
+	var lift=between(UP,u)*(1.-.7*shuffle)*smoothstep(.1,1.2,size)+.28*wade*up*up
+	return Vector3(lerpf(a.x,b.x,between(FORTH,u)),lerpf(a.y,b.y,u)+lift,tip)
+
+# The hip above the ground: lowest when a foot lands far ahead, as low as that leg needs it,
+# highest when he passes over the other.
+func high(x:float,size:float)->float:
+	var a=foot(0.,size)
+	var reach_=(THIGH+SHANK)*.997
+	var least=minf(lerpf(HIP_AT-.012,.883,minf(1.,size/CALM)),sqrt(maxf(.09,reach_*reach_-a.x*a.x))+a.y-.002)
+	return lerpf(least,HIP_AT-.01,.5-.5*cos(TAU*2.*x))-.03*shuffle-.2*weight.low
 
 func walk(q):
-	var run=smoothstep(2.7,3.7,speed)
-	var size=lerpf(clampf(speed/1.95,.42,1.12),clampf(speed/4.6,.8,1.1),run)
-	var step=long if long>0. else stride_length(speed)
-	var d=duty(speed,run)
-	q[F.PITCH]=-lerpf(.03,.1,run)-.12*wade
-	var hip=high(fposmod(stride,1.),run)
+	var w=hurry(speed)
+	if w<1.:stroll(q)
+	if w<=0.:return
+	var s=F.stand()
+	dash(s)
+	if w<1.:blend(q,s,w)
+	else:for i in F.COUNT:q[i]=s[i]
+
+func stroll(q):
+	var size=stride_metres()
+	var x0=fposmod(phase,1.)
+	var hip=high(x0,size)
+	var k0=minf(1.2,size/CALM)
+	var c=cos(TAU*x0)*k0
+	var s=sin(TAU*x0)*k0
+	var twice=(.015*cos(TAU*2.*x0)-.009*sin(TAU*2.*x0))*k0
+	q[F.PITCH]=-.12*wade
 	for side in 2:
 		var bad=limp*(-1. if side==0 else 1.)>.1
-		var x=fposmod(stride+side*.5,1.)
-		var a=foot(x,step,run,d)
+		var x=fposmod(phase+side*.5,1.)
+		var a=foot(x,size)
 		# A bad leg is swung round stiff.
-		if bad and x>=d:a.y-=.04*absf(limp)
+		if bad and x>=DOWN:a.y-=.04*absf(limp)
 		# Hip and knee so that the ankle comes there.
-		var down=hip-a.y
-		var far=clampf(sqrt(a.x*a.x+down*down),.3,THIGH+SHANK-.0008)
+		var one=1. if side==0 else -1.
+		var down=hip-one*.09*.042*c*roll-a.y
+		var far=clampf(sqrt(a.x*a.x+down*down),.3,THIGH+SHANK-.0006)
 		var knee=PI-acos(clampf((THIGH*THIGH+SHANK*SHANK-far*far)/(2.*THIGH*SHANK),-1.,1.))
 		var up=atan2(a.x,down)+acos(clampf((THIGH*THIGH+far*far-SHANK*SHANK)/(2.*THIGH*far),-1.,1.))
 		var k=F.STEP_L+side*4
+		# The bones do not lie quite straight in the body at rest.
+		up-=.0095
+		knee-=.067
 		q[k]=up-q[F.PITCH]
+		q[k+1]=.012+one*(.059*c-.016*s)*roll
 		q[k+2]=knee
 		q[k+3]=clampf(a.z+knee-up,-1.1,.8)
+		var arm=F.SWING_L+side*4
+		q[arm]=-.05-one*(.19*c+.03*s)*arms
+		q[arm+1]=.13
+		q[arm+2]=.1
+		q[arm+3]=.36-one*(.03*c+.1*s)*arms
+	q[F.YAW]=-.034*c
+	q[F.TWIST]=.09*c*arms
+	q[F.LOOK]=-.056*c
+	q[F.ROLL]=.042*c*roll
+	q[F.LEAN]=-.054*c*roll
+	q[F.BEND]=-.07+twice
+	q[F.NOD]=.02-twice
+	hobble(q)
+
+func dash(q):
+	var run=smoothstep(2.7,3.7,speed)
+	var size=lerpf(clampf(speed/1.95,.42,1.12),clampf(speed/4.6,.8,1.1),run)
+	for side in 2:
+		var bad=limp*(-1. if side==0 else 1.)>.1
+		var x=fposmod(phase+side*.5,1.)
+		# A bad leg carries the weight as briefly as it can, and stays stiff.
+		if bad:x=pow(x,lerpf(1.,.72,absf(limp)))
+		var k=F.STEP_L+side*4
+		var hip=lerpf(along(HASTE[0],x),along(RUN[0],x),run)*size
+		var knee=lerpf(along(HASTE[1],x),along(RUN[1],x),run)*size
+		if bad:
+			hip*=lerpf(1.,.55,absf(limp))
+			knee=lerpf(knee,.12,.7*absf(limp))
+		if wade>0.:
+			var swing=smoothstep(.52,.72,x)*(1.-smoothstep(.84,.98,x))
+			hip+=.55*wade*swing
+			knee+=.75*wade*swing
+		q[k]=hip
 		q[k+1]=.015
-	var beat=cos(TAU*stride)
+		q[k+2]=knee
+		q[k+3]=lerpf(along(HASTE[2],x),along(RUN[2],x),run)*size
+	var beat=cos(TAU*phase)
 	var arm=lerpf(deg_to_rad(21.)*size,deg_to_rad(42.),run)*arms
 	q[F.SWING_L]=-arm*beat+lerpf(-.03,.1,run)
 	q[F.SWING_R]=arm*beat+lerpf(-.03,.1,run)
@@ -260,20 +355,77 @@ func walk(q):
 	q[F.IN_R]=lerpf(.12,.42,run)
 	q[F.OUT_L]=lerpf(.08,.16,run)
 	q[F.OUT_R]=lerpf(.08,.16,run)
-	q[F.YAW]=-lerpf(.06,.1,run)*beat*size
-	q[F.TWIST]=lerpf(.15,.28,run)*beat*size*arms
+	q[F.YAW]=-lerpf(.09,.13,run)*beat*size
+	q[F.TWIST]=lerpf(.17,.3,run)*beat*size*arms
 	q[F.LOOK]=-lerpf(.08,.17,run)*beat*size
-	q[F.ROLL]=.03*sin(TAU*stride)*size*roll
-	q[F.LEAN]=-.035*sin(TAU*stride)*size*roll
+	q[F.ROLL]=.045*sin(TAU*phase)*size*roll
+	q[F.LEAN]=-.035*sin(TAU*phase)*size*roll
+	q[F.PITCH]=-lerpf(.03,.1,run)-.12*wade
 	q[F.BEND]=-lerpf(.03,.13,run)
 	q[F.NOD]=lerpf(.04,.16,run)
-	if limp!=0.:
-		# The trunk falls over the bad leg while it stands on it.
-		var x=fposmod(stride+(0. if limp<0. else .5),1.)
-		var on=1.-smoothstep(.25,.5,x)
-		q[F.LEAN]+=-.2*limp*on
-		q[F.BEND]-=.14*absf(limp)*on
-		q[F.NOD]-=.05*absf(limp)
+	hobble(q)
+
+# The trunk falls over a bad leg while it stands on it.
+func hobble(q):
+	if limp==0.:return
+	var x=fposmod(phase+(0. if limp<0. else .5),1.)
+	var on=1.-smoothstep(.25,.5,x)
+	q[F.LEAN]+=-.2*limp*on
+	q[F.BEND]-=.14*absf(limp)*on
+	q[F.NOD]-=.05*absf(limp)
+
+# --- The ground he walks on ---------------------------------------------------------------
+
+# Most the ground under a foot may differ from that under the body and still be stepped on.
+const UNEVEN:=.42
+
+# Each foot goes to the ground that is really under it, and the hip down as far as the lower
+# one needs. rise: what puts the lowest point of the body on level ground.
+func plant(dt:float,rise:float):
+	var on=1.-maxf(maxf(weight.kneel,maxf(weight.sit,weight.lie)),maxf(weight.fall,maxf(weight.swim,weight.ladder)))
+	if not ground.is_valid() or on<.02 or figure.node==null or not figure.node.is_inside_tree():
+		steep=0.
+		drop=0.
+		figure.lift(rise)
+		return
+	var body=figure.node.get_global_transform_interpolated()
+	var here=Vector2(body.origin.x,body.origin.z)
+	var fore=Vector2(-body.basis.z.x,-body.basis.z.z)
+	var right=Vector2(body.basis.x.x,body.basis.x.z)
+	var base=ground.call(here)
+	var goes=clampf(ground.call(here+fore*.5)-ground.call(here-fore*.5),-.7,.7)
+	steep=lerpf(steep,goes,1.-exp(-dt*8.)) if dt>0. else goes
+	var shorter=lerpf(1.,1./(1.+.7*absf(steep)),hurry(speed)*weight.go)
+	var goal=[]
+	var lean_=[]
+	var held=[]
+	var need=0.
+	var level=absf(steep)<.004 and drop<.002
+	for s in 2:
+		var a=figure.at[F.FOOT_L+s]
+		var low=INF
+		for toe in [.07,-.13]:low=minf(low,figure.place(F.FOOT_L+s,Vector3(-.1+.2*s,0.,toe)).y)
+		a.z=figure.at[F.HIP].z+(a.z-figure.at[F.HIP].z)*shorter
+		var to=here-fore*a.z+right*a.x
+		var h=ground.call(to)
+		var up=clampf(h-base,-UNEVEN,UNEVEN)*on
+		if absf(up)>.004:level=false
+		var ahead=clampf((ground.call(to+fore*.12)-h)/.12,-.8,.8)*on
+		var side=clampf((ground.call(to+right*.12)-h)/.12,-.8,.8)*on
+		lean_.append(Quaternion(Vector3.UP,Vector3(-side,1.,ahead).normalized()))
+		held.append(1.-smoothstep(.012,.05,low+rise))
+		# A tilted sole reaches a little further down than a level one; the free foot has to clear
+		# the slope.
+		goal.append(Vector3(a.x,a.y+rise+up+ANKLE_AT*(sqrt(1.+ahead*ahead+side*side)-1.)+.2*absf(steep)*on*(1.-held[s])*weight.go,a.z))
+		var hip=figure.at[F.THIGH_L+s]
+		var flat_=Vector2(a.x-hip.x,a.z-hip.z).length()
+		need=maxf(need,hip.y+rise-(goal[s].y+sqrt(maxf(.01,LEG*LEG-flat_*flat_))))
+	if level:
+		figure.lift(rise)
+		return
+	drop=maxf(lerpf(drop,need,1.-exp(-dt*16.)),need-.03) if dt>0. else need
+	figure.lift(rise-drop)
+	for s in 2:figure.leg(s,goal[s],lean_[s],held[s])
 
 # How speed and direction change, seen from the body itself.
 func sway(dt:float):
@@ -381,7 +533,7 @@ func bear(q):
 	q[F.BEND]-=.13*c
 	q[F.NOD]-=.16*c
 	q[F.LOOK]*=1.-.7*c
-	var moving=.08*cos(TAU*stride) if speed>.05 else 0.
+	var moving=.08*cos(TAU*phase) if speed>.05 else 0.
 	for side in 2:
 		var k=F.SWING_L+side*4
 		q[k]=lerpf(q[k],(.62 if side==0 else .5)+moving,c)
@@ -905,7 +1057,7 @@ func hands(q):
 	var up=weight.lie+weight.fall<.3
 	if weight.hold>.002 and up:
 		var w=weight.hold
-		q[F.SWING_R]=lerpf(q[F.SWING_R],.42+.04*sin(TAU*stride),w)
+		q[F.SWING_R]=lerpf(q[F.SWING_R],.42+.04*sin(TAU*phase),w)
 		q[F.ELBOW_R]=lerpf(q[F.ELBOW_R],1.12,w)
 		q[F.IN_R]=lerpf(q[F.IN_R],.16,w)
 		q[F.OUT_R]=lerpf(q[F.OUT_R],.1,w)

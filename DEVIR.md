@@ -26,6 +26,21 @@
 - **Build 17'nin içinde ayrıca:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
 
+### V3, 1. adım — Hareketler (24 Aralık 2026, oyuncunun onayıyla: "Evet, hareketleri ekle")
+
+Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, telefonda denenmedi. V3 sırası: hareketler (bitti) → insan modelleri → zombiler, Runner ve gece gözleri → hayvanlar → yollar → başarımlar. **Her adım için önce önizleme, sonra oyuncunun onayı.**
+
+- **Yürüyüş** kaydedilmiş bir adımdan gelir (Quaternius, `Walk_Formal_Loop`, CC0): `life/motion.gd` `TIP`, `FORTH`, `UP` tabloları ve `stroll()`. Clip dosyası oyuna girmez, yalnız bu sayılar. Kolların salınımı kayıttakinden fazla, ayağın kalkışı biraz daha azdır. Basan ayak sabit kalır.
+- **Koşu ve hızlanma eski harekettir** (Güncelleme 66 öncesi açı tabloları): `HASTE`, `RUN`, `dash()`. Yürüyüşle arasını `hurry()` (1,6–2,1 m/sn) açar. Koşuyu ayak hesabına çevirme, oyuncu istemedi.
+- **Yokuş:** `Motion.ground` verilirse `plant()` her ayağı altındaki gerçek zemine koyar, kalçayı alttaki ayağın yettiği kadar indirir, tabanı eğime yatırır, adımı kısaltır (`stride_metres()`), gövdeyi eğer. Zemin `L.drawn` (chunk'ın 2 m üçgenleri); köprüde `walker.planks`; bina içinde ve suda yok. İnsanlarda 30 m içinde açık.
+- Adım `Motion.travel(hız, dt)` ile ilerler; `tick(dt, pay)` resmin iki fizik adımı arasındaki yerini alır, ayak gövdenin gerisinde kalmaz.
+- **`Walker.WALK` 2,3 → 1,5 m/sn.** Sonuçları: koşarak kovalayan yürüyen zombi (1,28) artık yük ya da kar altında yürüyeni yakalar; Runner (3,2) zaten koşmadan geçilmez. Koşu 5,25 aynı.
+- **Zombiler değişmedi:** onların adımı `life/shamble.gd` içine ayrıldı, pişmiş duruşları öncekiyle bire bir aynı çıktı.
+- **Ölçüm** (gerçek dünya zemini, 300 satırlık resimde piksel; önce → şimdi): dik yokuşta yürürken basan ayağın zeminden sapması ortalama 1,3–2,1 → 0,08–0,13; kayması kare başına 0,57–0,73 → 0,08–0,11. Düzde kayma aynı (0,05). **Koşuda ayak düzde önceki koşudan çok kayar** (0,2–0,3 → 0,7–0,8): eski hareketin bedeli, oyuncunun seçimi. Kişi başına hesap bilgisayarda 0,06 → 0,12 ms.
+- Yokuş yukarı salınan ayağın burnu yere sürtmesin diye ayak eğimle biraz kalkar ve burun daha az iner (`plant()`, `stroll()`).
+- Karşılaştırma çekimi: gerçek yürüyücüyle iki kopyada aynı yer (`deney/v3/film.sh`), zemin ölçümü `deney/v3/titre_gercek.gd`, zombi duruşlarının özeti `deney/v3/husk.gd`. Testler: `PART=bodies` (dört eğim, üç hız). Yürüme yavaşladığı için `tests/undead.gd` içinde "yürüyen zombiyi geride bırakır" sınırı 6 → 5 m; zombi sesi sayımı zara bağlıydı, 100 yerine 300 saniye ölçülür.
+- **Bilinen sınır:** `PART=bodies` dik yokuşta (%45) yürürken ayağın %15'e kadar kaymasına izin verir (ölçülen %9,5; düzde %2–3).
+
 ### V3 belgesi — inceleme (24 Aralık 2026), oyuna hiçbir şey eklenmedi
 
 Oyuncunun "Yeni Geliştirme Talepleri ve Kalite Hedefleri V3" belgesi: önce inceleme, önizleme ve rapor; **uygulamaya onun onayıyla geçilir**, her geliştirmenin önizlemesi gösterilir.

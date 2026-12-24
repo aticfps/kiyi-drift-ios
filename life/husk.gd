@@ -4,6 +4,7 @@ extends RefCounted
 # kept in one picture that life/husk.gdshader bends the bodies by.
 const F=preload("res://life/figure.gd")
 const M=preload("res://life/motion.gd")
+const Shamble=preload("res://life/shamble.gd")
 # Moments of each movement, and whether it goes round.
 const CLIPS:={"idle":[20,true],"drag":[24,true],"limp":[24,true],"reach":[24,true],"claw":[24,true],"run":[20,true],
 	"grab":[18,true],"bang":[18,true],"reel":[12,false],"back":[16,false],"front":[16,false],"rise":[22,false],
@@ -161,7 +162,7 @@ static func moment(m,name:String,t:float)->Array:
 			q[F.NOD]=.3
 			q[F.ROLL]+=.06*sin(w)
 			out(q,.22*sin(w),1.25,1.05)
-			return [q,m.high(t,1.)-M.HIP_AT]
+			return [q,Shamble.high(m,t,1.)-M.HIP_AT]
 		"over":
 			# Hands on the edge, belly on it, head first down the other side.
 			var up=smoothstep(.12,.4,t)*(1.-smoothstep(.7,.86,t))
@@ -273,7 +274,7 @@ static func step(m,q,t:float,v:float,limp:float,long_:float):
 	m.long=long_
 	m.shuffle=.0 if v>3. else .75
 	m.limp=limp
-	m.walk(q)
+	Shamble.walk(m,q)
 	q[F.WIDE_L]+=.055
 	q[F.WIDE_R]+=.055
 

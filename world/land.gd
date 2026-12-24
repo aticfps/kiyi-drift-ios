@@ -1581,6 +1581,19 @@ static func xyz(p:Vector2,lift:=0.)->Vector3:
 static func slope(p:Vector2)->Vector2:
 	return Vector2(y(p+Vector2(.3,0))-y(p-Vector2(.3,0)),y(p+Vector2(0,.3))-y(p-Vector2(0,.3)))/.6
 
+# Height of the ground as the chunks draw it, in triangles over two metres (chunk.gd).
+static func drawn(p:Vector2)->float:
+	var o=(p*.5).floor()
+	var f=p*.5-o
+	o*=2.
+	var a=y(o)
+	var d=y(o+Vector2(2.,2.))
+	if f.x>f.y:
+		var b=y(o+Vector2(2.,0.))
+		return a+(b-a)*f.x+(d-b)*f.y
+	var c=y(o+Vector2(0.,2.))
+	return a+(c-a)*f.y+(d-c)*f.x
+
 # Signed distance to open water, metres; negative in the sea, lakes and swamp pools.
 # Pools are shallow, so they slow the car but never hold it.
 static func dist(p:Vector2)->float:

@@ -74,6 +74,12 @@ func place(bone:int,rest:Vector3)->Vector3:
 	return at[bone]+turn[bone]*(rest-JOINT[bone])
 
 func settle(q:PackedFloat32Array,floor_lift:=-1.):
+	bend(q)
+	# Between two running steps neither foot is down.
+	lift(maxf(-lowest(),floor_lift)+q[LIFT])
+	send()
+
+func bend(q:PackedFloat32Array):
 	turn[HIP]=Basis.from_euler(Vector3(q[PITCH],q[YAW],q[ROLL]))
 	turn[CHEST]=turn[HIP]*Basis.from_euler(Vector3(q[BEND],q[TWIST],q[LEAN]))
 	turn[HEAD]=turn[CHEST]*Basis.from_euler(Vector3(q[NOD],q[LOOK],q[TILT]))
@@ -95,18 +101,45 @@ func settle(q:PackedFloat32Array,floor_lift:=-1.):
 		if b==ARM_L or b==ARM_R:offset.y+=q[SHRUG]
 		at[b]=at[up]+turn[up]*offset
 	if both>.002 and GRIP.has(held):reach(GRIP[held],both)
+
+func lowest()->float:
 	var low=INF
 	for t in TOUCH:low=minf(low,place(t[0],t[1]).y)
-	# Between two running steps neither foot is down.
-	var rise=maxf(-low,floor_lift)+q[LIFT]
+	return low
+
+func lift(by:float):
+	for b in BONES:at[b].y+=by
+
+func send():
 	for b in BONES:
-		at[b].y+=rise
 		var o=at[b]-turn[b]*JOINT[b]
 		var m=turn[b]
 		rows[b*3]=Vector4(m.x.x,m.y.x,m.z.x,o.x)
 		rows[b*3+1]=Vector4(m.x.y,m.y.y,m.z.y,o.y)
 		rows[b*3+2]=Vector4(m.x.z,m.y.z,m.z.z,o.z)
 	material.set_shader_parameter("bones",rows)
+
+# Hip and knee so that the ankle comes to goal, the knee bending the way it does; the sole
+# follows the ground as far as it carries him.
+func leg(s:int,goal:Vector3,ground:Quaternion,held_:float):
+	var hip=at[THIGH_L+s]
+	var knee=at[SHIN_L+s]
+	var a=(JOINT[SHIN_L+s]-JOINT[THIGH_L+s]).length()
+	var b=(JOINT[FOOT_L+s]-JOINT[SHIN_L+s]).length()
+	var line=goal-hip
+	var far=clampf(line.length(),.2,a+b-.002)
+	line=line.normalized()
+	var pole=knee-(hip+at[FOOT_L+s])*.5+turn[HIP]*Vector3(0,0,-.05)
+	pole=(pole-line*pole.dot(line)).normalized()
+	var x=(a*a-b*b+far*far)/(2.*far)
+	var bent=hip+line*x+pole*sqrt(maxf(0.,a*a-x*x))
+	var end=hip+line*far
+	turn[THIGH_L+s]=shift((knee-hip).normalized(),(bent-hip).normalized(),1.)*turn[THIGH_L+s]
+	var was=(turn[SHIN_L+s]*(JOINT[FOOT_L+s]-JOINT[SHIN_L+s])).normalized()
+	turn[SHIN_L+s]=shift(was,(end-bent).normalized(),1.)*turn[SHIN_L+s]
+	at[SHIN_L+s]=bent
+	at[FOOT_L+s]=end
+	turn[FOOT_L+s]=Basis(Quaternion.IDENTITY.slerp(ground,.7+.3*held_))*turn[FOOT_L+s]
 
 # The left arm goes to a point of what the right hand holds, the elbow hanging out and down.
 # Where it is too short for that, the hand slides up the handle towards the other one.

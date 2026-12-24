@@ -585,8 +585,7 @@ func act(z:Dictionary,dt:float,p:Vector2):
 		z.pace=0.
 	var v=z.p.distance_to(next)/maxf(dt,.0001)
 	z.p=next
-	z.motion.speed=v if v>.12 else 0.
-	if v>.12:z.motion.stride+=v*dt/Motion.stride_length(v)
+	z.motion.travel(v,dt)
 	z.y=h.s.y+Plans.level(h.s,h.floor_)
 
 func same_room(a:Vector2,b:Vector2)->bool:

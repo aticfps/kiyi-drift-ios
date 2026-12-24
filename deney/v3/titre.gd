@@ -64,26 +64,29 @@ func go():
 					w.step(1./120.,g,dir.rotated(w.YAW),quick,1.)
 					g.view_on_foot(1./120.)
 					if i%2==1:
+						w.hero.body.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
+						w.motion.ground=w.under()
 						w.motion.tick(1./60.)
 						if i<150:continue
 						var b=w.hero.body.position
+						if i==301:print("FARK ",w.hero.body.get_global_transform_interpolated().origin-b," ",w.hero.body.is_physics_interpolated_and_enabled()," kar ",w.in_snow," lift ",w.lift)
 						var d=b-g.camera.position
 						ys.append(d.dot(g.camera.basis.y)/tx)
 						pace.append(w.motion.speed)
 						sink.append((b.y-drawn(w.hero.p))/tx)
-						var low=INF;var at=[]
+						var least=INF
 						for s in 2:
-							for q in [Vector3(-.1+.2*s,0,.07),Vector3(-.1+.2*s,0,-.13)]:at.append(w.figure.place(F.FOOT_L+s,q))
-						for q in at:low=minf(low,q.y)
-						for s in 2:
-							var k=0 if at[s*2].y<at[s*2+1].y else 1
-							var q=at[s*2+k]
-							if q.y<.012:
-								var world_=b+Basis(Vector3.UP,w.heading)*q
-								hover.append((world_.y-drawn(Vector2(world_.x,world_.z)))/tx)
-								if last[s]!=null and last[s][1]==k:slip.append((world_-last[s][0]).length()/tx)
-								last[s]=[world_,k]
+							var best=INF;var pt=null;var k=0
+							for z in 2:
+								var q=b+Basis(Vector3.UP,w.heading)*w.figure.place(F.FOOT_L+s,Vector3(-.1+.2*s,0,[.07,-.13][z]))
+								var o=q.y-drawn(Vector2(q.x,q.z))
+								if o<best:best=o;pt=q;k=z
+							least=minf(least,best)
+							if best<.012:
+								if last[s]!=null and last[s][1]==k:slip.append((pt-last[s][0]).length()/tx)
+								last[s]=[pt,k]
 							else:last[s]=null
+						hover.append(least/tx)
 				var jerk=[];var dp=[]
 				for i in range(2,ys.size()):jerk.append(ys[i]-2.*ys[i-1]+ys[i-2])
 				for i in range(1,pace.size()):dp.append(pace[i]-pace[i-1])

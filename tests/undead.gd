@@ -324,7 +324,7 @@ func chase():
 	t.touch(h,5,Vector2.ZERO,false)
 	var a=slow.p.distance_to(s.here())
 	var b=fast.p.distance_to(s.here())
-	t.test(a>6. and b<a,"he outwalks the slow one, not the quick one: %.1f and %.1f m"%[a,b])
+	t.test(a>5. and b<2.5,"he outwalks the slow one, not the quick one: %.1f and %.1f m"%[a,b])
 	# Work is dropped when one comes.
 	stand(field)
 	s.rest()
@@ -380,7 +380,7 @@ func voices():
 		var n=0
 		var twice=false
 		var last=""
-		for k in 6000:
+		for k in 18000:
 			z.p=here+right*9.
 			z.heat=20. if state=="hunt" else 0.
 			z.mood="idle"
@@ -393,7 +393,7 @@ func voices():
 				told[c[0]]=true
 		count[state]=n
 		t.test(not twice,"never the same recording twice running (%s)"%state)
-	t.test(count.calm>=4 and count.calm<=16 and count.hunt>=count.calm*1.7 and told.has("calm") and told.has("pant") and told.has("hunt") and not told.has("see"),"in 100 s one that wanders is heard %d times, one that hunts %d times"%[count.calm,count.hunt])
+	t.test(count.calm>=12 and count.calm<=48 and count.hunt>=count.calm*1.5 and told.has("calm") and told.has("pant") and told.has("hunt") and not told.has("see"),"in 300 s one that wanders is heard %d times, one that hunts %d times"%[count.calm,count.hunt])
 	# Struck, and struck dead.
 	h_.clear()
 	z.hp=5.

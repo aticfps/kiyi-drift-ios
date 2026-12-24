@@ -319,4 +319,6 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 
 Müzik (`music_*`) ve radyodaki sesler (`cast_*`) yalnız bu oyun için yazılan programlarla üretildi; içlerinde başkasının kaydı, bestesi, hazır döngüsü ya da sesi yoktur.
 
+Yürüyüş hareketinin sayıları Quaternius – Universal Animation Library (Standard, CC0 1.0; [alındığı depo](https://github.com/IAFahim/humanoid-clips)) içindeki bir yürüyüşten ölçüldü (`life/motion.gd`).
+
 Tüm hakları saklıdır, ayrıntı `LICENSE` dosyasında. Yukarıda adı geçen ses kayıtları CC0, Godot Engine MIT lisanslıdır.

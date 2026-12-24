@@ -1215,10 +1215,10 @@ func settle(z:Dictionary,dt:float,to:Vector2,speed:float):
 		off=z.p-q.p
 		if off.length()<.6 and off.length()>.01 and z.motion.stance=="":slide(z,off.normalized()*(.6-off.length())*.5)
 	var v=moved/maxf(dt,.0001)
-	z.motion.speed=v if v>.12 else 0.
-	if v>.12:z.motion.stride+=v*dt/Motion.stride_length(v)
+	z.motion.travel(v,dt)
 	if z.p.distance_squared_to(z.y_at)>.02:
 		var up=game.scene.raised(z.p,z.y)
+		z.raised=up>.05
 		z.y=L.y(z.p)+(up if up>.05 else -game.walker.in_snow)-(minf(1.,maxf(0.,life.depth_at(z.p))) if Flyover.top(z.p,z.y+Flyover.STEP_UP)==-INF else 0.)
 		z.y_at=z.p
 
@@ -1250,7 +1250,8 @@ func draw(dt:float):
 		z.fig.hold(("pistol_up" if z.motion.weight.aim>.5 else "pistol") if armed and z.arm=="pistol" and z.foe==null else (z.who.arm if armed and not z.get("shoots",false) else z.get("carry","")))
 		if not hostile(z) and not z.get("shoots",false):z.motion.aim=0.
 		z.motion.limp=.5 if z.hp<.6 else 0.
-		z.motion.tick(dt)
+		z.motion.ground=L.drawn if d<30. and not z.get("raised",false) else Callable()
+		z.motion.tick(dt,f)
 		life.game.lights.casts.person(z.fig,z.node.global_transform)
 		z.fig.material.set_shader_parameter("soak",game.walker.soak)
 

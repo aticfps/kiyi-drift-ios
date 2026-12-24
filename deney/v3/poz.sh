@@ -1,0 +1,2 @@
+S=/tmp/claude-0/s/988608902158/scratchpad; cd $S/v4
+env SET="$2" KIP="$3" EGIM=${4:-0} SATIR=106 BOYUT=4.1 OUT=$S/v4/$1_yeni.rgb XDG_DATA_HOME=$(mktemp -d $S/xr.XXXX) timeout 100 xvfb-run -a -s "-screen 0 2000x1000x24" $S/Godot_v4.8-stable_linux.x86_64 --rendering-driver opengl3 --audio-driver Dummy --path /home/user/kiyi-drift-ios --resolution 640x480 --script $S/v4/film.gd 2>&1 | grep -E "ERROR|at: .*gd|^OUT|\.gd:" | head -6

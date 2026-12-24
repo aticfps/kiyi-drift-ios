@@ -225,6 +225,10 @@ Ana referans `STORY_BIBLE.md` (metnini değiştirme). Aşamalar sırayla, her bi
 
 **Kişiler:** ilk ses Mara Lindqvist (EDEN sakini, telsizci); ikinci ses Elias Voss (EDEN'den kaçan görevli); EDEN'in yöneticisi Dr. Helen Ashcroft; röle görevlisi Tobias Reed.
 
+## V3 — kalite (oyuncunun belgesi, 24 Aralık 2026)
+
+Her adımda önce önizleme, sonra onay. Sıra: 1. hareketler (**bitti**), 2. insan modelleri, 3. zombiler, Runner ve gece gözleri, 4. hayvanlar, 5. yollar, 6. başarımlar ve yeni mekanikler.
+
 ## İstek nereye gitti
 
 | İstek | Güncelleme |
