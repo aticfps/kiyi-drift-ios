@@ -29,7 +29,7 @@ concurrency:
 jobs:
   testflight:
     runs-on: ${{ inputs.runner || 'macos-26' }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       APPLE_TEAM_ID: "4PSPS9W997"
       BUNDLE_ID: com.aticfps.kiyidrift
