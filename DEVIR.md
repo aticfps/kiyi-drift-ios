@@ -43,7 +43,7 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 
 ### V3, 6. adım — Başarımlar ve üç yeni mekanik (24 Aralık 2026, önizlemeden sonra oyuncunun onayıyla: "Evet ekle")
 
-Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, telefonda denenmedi, FPS ölçülmedi. Dışarıdan varlık yok. Önizleme parçaları `deney/v3_basarim/` içinde kaldı (eski hâl, oyuna alma).
+Main'de; TestFlight'a gönderilmedi, telefonda denenmedi, FPS ölçülmedi. Dışarıdan varlık yok. Önizleme parçaları `deney/v3_basarim/` içinde kaldı (eski hâl, oyuna alma).
 
 - **Başarımlar:** `life/feats.gd` 50 başarım, 7 grup, 3 zorluk, gizliler. Oyuncuya aittir, hayata değil: `user://feats.cfg`. Yaratıcı modda kazanılmaz; ekransız testlerde dosya kullanılmaz. **Steam:** `outside` (id alan, başarınca `true` dönen fonksiyon) ve `owed` (henüz iletilmeyenler); kimlikler aynı kalmalı. `drive/plaque.gd` üstten inen bildirim (kovalanırken, uyurken, sayfa açıkken bekler), `drive/honours.gd` sayfa (ana menü ve mola), simgeler `art/feats.png` (çizen: `deney/v3_basarim/simge.py`).
 - **Koşullar tek yerde:** `life/deeds.gd`. Yarım saniyede bir bakar (`tick`), gerisi olay yerlerinden çağrılır (`struck`, `drove`, `healed`, `made`, `searched`, `heard`, `lightning`…). Süren sayımlar kayıtla saklanır; ölünce "ölmeden" isteyenler baştan başlar (`died`, `revived`). Eski kayıtta zaten yapılmış hikâye işleri açılışta sayılır (`remember`). Yeni başarım: `ALL`'a satır, simge, `deeds.gd`'de koşul, `tests/feats.gd`'de test.
@@ -58,7 +58,8 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 - **Ölçüm** (bilgisayarda, telefon değil): ev planı 4,4 → 4,6 ms (yan iş parçacığında), başarım yoklaması yarım saniyede bir 0,02 ms, iki saniyede bir 0,10 ms. FPS ölçülmedi.
 - `drive/looks.gd`: GÖSTERGELER satırları BÜYÜK boyda sıklaşır (`line()`), yoksa dokuz satır ekrana sığmıyor. Onuncu satırdan önce dokunma yüksekliğine bak.
 - Testler dördü aşkın koşu bir arada çalışırsa bellek biter ve parça hata yazmadan kesilir: `FAILURES=0` yoksa parça geçmemiştir. `creative` yer yer gezerken kare ilerletmediği için 4 GB'a çıkıyordu; oyunda sızıntı yok (kare ilerleyince 190–330 MB). Test artık her yerden sonra bir kare bekliyor, yine de 2,5 GB kullanıyor.
-- **Main ileri gitti (24 Aralık 2026):** başka bir oturum main'e `drift-yarisi/` klasörünü (ayrı oyun, "APEX: Sideways") ve `.github/workflows/drift-yarisi-ios.yml` dosyasını ekledi. Bizim dosyalara dokunmuyor, deneme birleştirmesi çakışmasız. Ama çalışma dalı artık `--ff-only` ile main'e alınamaz: onay gelince önce `origin/main` çalışma dalına birleştirilmeli, testler geçince main ilerletilmeli. O klasöre dokunma.
+- **V3'ün altı adımı main'de** (24 Aralık 2026, oyuncunun onayıyla: "maine al"). Birleşmiş hâlde 44 parça, 2938 kontrol, `FAILURES=0`. TestFlight'a gönderilmedi (orada Build 24); Build 25 için ayrı onay gerekir.
+- **Main'de ayrı bir oyun da var:** başka bir oturum `drift-yarisi/` klasörünü ("APEX: Sideways") ve `.github/workflows/drift-yarisi-ios.yml` dosyasını ekledi. Bizim oyunun derlemesine girmez (Godot klasörü atlar). Dokunma; main yine ilerlemişse önce `origin/main`'i çalışma dalına birleştir.
 
 ### V3, 4. adım — Hayvanlar (24 Aralık 2026, önizlemeden sonra oyuncunun onayıyla: "Evet, yeni hayvanları oyuna ekle")
 
