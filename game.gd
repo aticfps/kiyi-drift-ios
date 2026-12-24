@@ -920,7 +920,8 @@ const GALE:=27.
 # The clock and the weather feed the tyre model, so they advance with physics.
 func advance(dt):
 	climate.advance(dt*life.haste*life.creative.sun())
-	if not snow_start and at_large():kept_time=climate.time
+	# The evening behind the menu is nobody's.
+	if not snow_start and not stage.on and at_large():kept_time=climate.time
 	advance_sky(dt)
 	exposure.tick(dt)
 	storm_light(dt,Vector2(aim.x,aim.z))
@@ -1181,7 +1182,8 @@ func paint():
 	var high=climate.sun
 	var bright=smoothstep(-.12,.24,high)
 	# Dusk is blue; after it only shapes against the sky are left.
-	var black=pitch()
+	# Behind the menu the shapes of the wood can still be made out.
+	var black=pitch()*(.66 if staged() else 1.)
 	var sun=Vector3(.22,.31,.53).lerp(NIGHT,black).lerp(Vector3(.95,.97,1.01).lerp(Vector3.ONE,smoothstep(.35,.75,high)),bright)
 	sun+=Vector3(.26,.055,-.075)*(1.-smoothstep(.0,.24,absf(high-.02)))*(1.-.7*climate.cloud)
 	# A menu: nobody has to be seen in the view. And the page on which he makes himself up is

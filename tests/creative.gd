@@ -87,7 +87,8 @@ func run(tree_:SceneTree):
 
 # Its own line in the menu, its own file.
 func apart():
-	t.test(h.options().map(func(o):return o[0])==["life","creative","free","snow"],"the menu has a line for the creative mode")
+	h.title.go("modes")
+	t.test(h.options().map(func(o):return o[0])==["free","snow","creative","worlds"],"the menu has a line for the creative mode")
 	g.on_action("life")
 	s.bag=[Items.make("stick",3)]
 	var stood=s.here()
@@ -462,7 +463,7 @@ func keeping():
 	c.apply()
 	s.bag=[c.thing("scope")]
 	g.on_action("home")
-	t.test(not c.on and g.climate.forced.is_empty() and not s.body.whole,"nothing of it stays outside")
+	t.test(not c.on and g.climate.forced==g.stage.sky() and not s.body.whole,"nothing of it stays outside")
 	g.on_action("life")
 	t.test(Items.count(s.bag,"stick")==3 and not s.has("scope") and s.cars.list.is_empty() and s.builds.pieces.is_empty() and s.person.k("dead")==1. and s.skills.level("wood")==0,"the survivor has what he had, and nothing more")
 	t.test(not s.fits(Items.make("scrap",400)) and s.works.power("axe")==0. and s.outlook()==1.,"with the rules of survival")

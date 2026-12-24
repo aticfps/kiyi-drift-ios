@@ -85,9 +85,9 @@ func shelf():
 	s.forage.taken={Vector2i(1,1):{0:s.time}}
 	g.on_action("home")
 	t.test(L.SEED==777000111 and h.waiting!="","the menu stays in the world he will go on in")
-	press(h.anew_rect().get_center())
-	press(h.anew_rect().get_center())
+	press(t.line_of(h,"new"))
 	var m=h.maker
+	press(m.world_box(0).get_center())
 	t.test(h.mode=="maker" and not m.fresh and m.there==777000111,"somebody new wakes in the same world")
 	press(m.tab_box(0).get_center())
 	press(m.world_box(1).get_center())
@@ -95,7 +95,7 @@ func shelf():
 	press(m.go_box().get_center())
 	t.test(L.SEED==L.HOME and s.lives==1 and s.forage.taken.is_empty() and s.piles.is_empty(),"or in a new one, where nobody has been")
 	g.on_action("home")
-	press(h.worlds_rect().get_center())
+	press(t.line_of(h,"worlds"))
 	var w=h.worlds
 	t.test(h.mode=="worlds" and w.worlds.size()==2 and w.worlds[0].seed==L.HOME and w.worlds[1].seed==777000111,"both are listed")
 	var boxes=[w.back_box(),w.new_box(),w.go_box(),w.side(0),w.side(1)]+range(3).map(w.tab_box)+range(7).map(w.row)
@@ -108,7 +108,7 @@ func shelf():
 	press(w.go_box().get_center())
 	t.test(s.on and L.SEED==777000111 and g.walker.hero.p.distance_to(first)<3. and s.shelf.list("life")[1].seed==L.HOME,"and he goes on in the other one, where he was")
 	g.on_action("home")
-	press(h.worlds_rect().get_center())
+	press(t.line_of(h,"worlds"))
 	press(w.row(1).get_center())
 	press(w.side(1).get_center())
 	t.test(w.worlds.size()==2 and w.sure,"giving one up is asked twice")
@@ -137,7 +137,7 @@ func shelf():
 func free_drive():
 	g.kept_felled={Vector2i(2,2):{0:[0.,g.climate.time]}}
 	g.on_action("home")
-	press(h.worlds_rect().get_center())
+	press(t.line_of(h,"worlds"))
 	var w=h.worlds
 	press(w.tab_box(2).get_center())
 	t.test(w.pad.code==g.kept_seed and g.kept_seed==L.HOME,"the free drive has a world too")

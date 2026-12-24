@@ -36,6 +36,8 @@ func touch(h,id:int,p:Vector2,pressed:bool):
 
 # Where the menu shows this choice.
 func line_of(h,what:String)->Vector2:
+	# Some lines of the menu stand on a page behind it.
+	if h.mode=="home" and what in ["free","snow","creative","worlds"] and h.title.page!="modes":h.title.go("modes")
 	for i in h.options().size():
 		if h.options()[i][0]==what:return h.menu_rect(i).get_center()
 	return Vector2.ZERO
@@ -117,7 +119,7 @@ func run():
 	if part=="" or "places" in parts:landmark_tests()
 	if part=="" or "game" in parts:await game_part(true,false)
 	if part=="" or "sky" in parts:await game_part(false,true)
-	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf","flyover","streets","army","tools","stead","haven","skies","bodies","homes","free","tale","soak"]:
+	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf","flyover","streets","army","tools","stead","haven","skies","bodies","homes","free","tale","title","soak"]:
 		if part!="" and not name in parts:continue
 		# A script that does not load would leave the run hanging.
 		var set=load("res://tests/%s.gd"%name)
@@ -948,7 +950,7 @@ func game_part(streets:bool,sky:bool):
 	var h=g.hud
 	if streets:impact_tests(g)
 	test(h.mode=="home" and g.paused and h.size.x>h.size.y,"landscape menu")
-	test(h.options().map(func(o):return o[0])==["life","creative","free","snow"],"menu: survival, creative, free and snow")
+	test(h.options().map(func(o):return o[0])==["new","modes","tune","names"],"menu: a new game, the free modes, settings and names")
 	touch(h,9,line_of(h,"free"),true)
 	test(not g.paused and h.mode=="drive","free drive")
 	test(L.ground_kind(g.sim.p)==L.GRAVEL and g.scene.chunks.size()>=9,"start on a gravel road with the ground around it")
@@ -2601,8 +2603,8 @@ func view_tests(g,h):
 	root.size=Vector2i(896,414)
 	g.on_action("pixel")
 	g.on_action("home")
-	test(not g.walker.active and not g.walker.visible and not g.pixel.visible and h.mode=="home","clean return home")
-	test(L.dist(g.sim.p)>2. and L.dist(g.sim.p)<8.,"home screen on a beach")
+	test(not g.walker.active and not g.walker.visible and g.pixel.visible==g.pixel_style and h.mode=="home","clean return home")
+	test(g.stage.on and g.stage.at.distance_to(g.sim.p)<30. and absf(L.road_at(g.sim.p)[0])<4.,"the menu stands by a road below the mast")
 	var Sounds=preload("res://world/ambience.gd")
 	test(Sounds.BEDS.values().all(func(s):return s.loop and s.get_length()>8.) and g.ambience.beds.size()==Sounds.BEDS.size(),"every bed of the ambience is a long loop")
 	test(Sounds.CALLS.values().all(func(c):return c[0].all(func(s):return not s.loop and s.get_length()>.8)),"and every call plays once")

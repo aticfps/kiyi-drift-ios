@@ -677,7 +677,7 @@ func played(tree:SceneTree):
 	s.file=FILE
 	s.dice.seed=4
 	g.on_action("home")
-	t.test(h.options()[0]==["life","HAYATTA KAL"] and h.waiting=="" and h.options().size()==4,"menu: survive, creative, free, snow")
+	t.test(h.options()[0]==["new","YENİ OYUN"] and h.waiting=="" and h.options().size()==4,"menu: nobody to go on with yet")
 	var date=g.kept_time
 	press(h,9,h.menu_rect(0).get_center())
 	t.test(h.mode=="maker" and not s.on,"who he is comes first")
@@ -961,7 +961,7 @@ func save_tests(g,h,date:float):
 	t.test(g.paused and h.mode=="pause" and h.options().size()==3 and h.at(h.skip_rect(0).get_center())=="","the pause screen of a life cannot skip time")
 	var kept=var_to_str(s.pack())
 	press(h,9,h.menu_rect(1).get_center())
-	t.test(h.mode=="home" and not s.on and h.waiting!="" and h.options()[0][1].begins_with("DEVAM") and s.fires.nodes.is_empty(),"the menu offers to go on")
+	t.test(h.mode=="home" and not s.on and h.waiting!="" and h.options()[0]==["life","DEVAM ET"] and h.options().size()==5 and s.fires.nodes.is_empty(),"the menu offers to go on")
 	t.test(absf(g.kept_time-date)<.01 and g.kept_felled!=s.felled or g.kept_felled.is_empty(),"the free drive keeps its own date and trees")
 	press(h,9,t.line_of(h,"free"))
 	t.test(h.mode=="drive" and g.car.visible and not s.on and g.life.haste==1.,"the free drive has its car")
@@ -1027,13 +1027,13 @@ func save_tests(g,h,date:float):
 		var p=s.aside(spot)
 		if L.drive_dist(p)<4. or p.distance_to(spot)<100.:t.test(false,"he wakes on dry land")
 	s.unpack(data)
-	# Giving up the living one is asked twice.
+	# Giving up the living one is a choice of its own.
 	press(h,9,Vector2(83,43))
 	press(h,9,h.menu_rect(1).get_center())
-	press(h,9,h.anew_rect().get_center())
-	t.test(h.mode=="home" and h.sure,"starting over asks first")
-	press(h,9,h.anew_rect().get_center())
-	t.test(h.mode=="maker" and not s.on,"and lets one choose anew")
+	press(h,9,t.line_of(h,"new"))
+	t.test(h.mode=="maker" and not s.on and h.maker.fresh and h.maker.there!=0,"a new game begins in a world of its own, the old one is kept")
+	press(h,9,h.maker.world_box(0).get_center())
+	t.test(not h.maker.fresh,"unless he chooses the one he knows")
 	press(h,9,h.maker.go_box().get_center())
 	t.test(s.on and s.lives==2 and s.piles.any(func(q):return q.has("who")) and s.skills.level("wood")==0,"and then does it, with someone who knows nothing yet")
 	# Winter clothes for who begins in winter.

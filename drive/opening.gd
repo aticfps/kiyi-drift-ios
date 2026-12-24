@@ -68,6 +68,7 @@ func begin(music):
 func end():
 	if not running:return
 	running=false
+	get_viewport().disable_3d=false
 	for p in [hiss,rain,wind,thunder]:p.stop()
 	sheet.hide()
 	hide()
@@ -79,6 +80,9 @@ func touch():
 	if clock-touched<4.:end()
 	else:touched=clock
 
+# How long its music is.
+func music_long()->float:return preload("res://drive/score.gd").PIECES.opening.get_length()
+
 static func window(t:float,a:float,b:float,soft:float)->float:
 	return smoothstep(a,a+soft,t)*(1.-smoothstep(b-soft,b,t))
 
@@ -88,6 +92,8 @@ func _process(dt:float):
 	# The ear is led by the music; a slow first second must not part them.
 	var heard=score.where() if score.piece=="opening" else -1.
 	if heard>0. and absf(heard-clock)>.08:clock=lerpf(clock,heard,.2) if absf(heard-clock)<1. else heard
+	# The world behind it is not drawn meanwhile, once it has warmed up (game.warm_up).
+	get_viewport().disable_3d=clock>1.5
 	if clock>=LONG:
 		end()
 		return

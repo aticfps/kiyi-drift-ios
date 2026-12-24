@@ -45,7 +45,9 @@ static func road()->Array:
 						if good>most:
 							most=good
 							best=[p,dir]
-		if most>.0:break
+				# Good enough: the land further off costs time to be made.
+				if most>(-.5 if ring<2 else -1.6):return best
+		if most>-1.3 or ring>1 and most>-9.:break
 	return best
 
 # The car stands where no crown hides it from the eye.
