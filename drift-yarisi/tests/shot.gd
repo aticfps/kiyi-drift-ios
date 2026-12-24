@@ -1,6 +1,6 @@
 extends SceneTree
 # Bir ekran görüntüsü alır; sürücünün yerine race/brain.gd geçer.
-#   xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1792x828 --script tests/shot.gd -- <pist> <race|drift|free|menu|garage|settings> <saniye> <dosya.png> [grid|pause|end|nopixel|wild|bare|at<metre>]
+#   xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1792x828 --script tests/shot.gd -- <pist> <race|drift|free|menu|tracks|garage|settings> <saniye> <dosya.png> [grid|pause|end|nopixel|wild|bare|at<metre>]
 var g
 func _init():
 	go()
@@ -26,6 +26,7 @@ func go():
 
 	elif a[1]=="garage":g.to_garage()
 	elif a[1]=="settings":g.act("settings")
+	elif a[1]=="tracks":g.turn_to("tracks")
 	print("ready")
 	var brain=load("res://race/brain.gd").new()
 	brain.setup(4,.6,0.)
@@ -52,6 +53,7 @@ func go():
 			g.cloud.advance(0.)
 			for r in g.racers:r.trail.flush()
 	g.veil=0.
+	g.hud.opened=9.
 	if "pause" in a:g.mode="pause"
 	if "end" in a:
 		for r in g.racers:

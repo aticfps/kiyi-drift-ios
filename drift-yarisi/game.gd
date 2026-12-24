@@ -1,6 +1,7 @@
 extends Node3D
 # Drift yarışının tamamı: pist, arabalar, kamera, ışık, piksel görüntü ve kipler.
-#   menu     arkada rakipler yarışır       garage  araba start çizgisinde döner
+#   menu     arkada rakipler yarışır; page: home ana menü, tracks pist seçimi
+#   garage  araba start çizgisinde döner
 #   grid     geri sayım                    drive   yarış, drift puanı ya da serbest
 const Circuit=preload("res://race/circuit.gd")
 const Racer=preload("res://race/racer.gd")
@@ -19,6 +20,7 @@ const NAMES:=["Mara Voss","Dex Harlan","Ilse Kovac","Bram Teller","Nora Finch","
 const FACES:=[Color("c8392b"),Color("35617b"),Color("e0a32e"),Color("3f7d5a"),Color("d96f2c"),Color("7fb8c2"),Color("6d4a86")]
 var store=preload("res://store.gd").new()
 var mode:="menu"
+var page:="home"
 # Sürülen kip: race, drift, free.
 var play:="race"
 var circuit=null
@@ -260,6 +262,7 @@ func fresh():
 	hud.let_go()
 	shake=0.
 	aim=Vector3(me.sim.p.x,me.sim.springs.y,me.sim.p.y)
+	hud.opened=0.
 	over=view_size()
 	record_eye(true)
 	eye_from=eye_to
@@ -286,6 +289,10 @@ func act(id:String):
 	elif id.begins_with("mode_"):
 		store.d.mode=id.substr(5)
 		store.keep()
+	elif id.begins_with("play_"):
+		store.d.mode=id.substr(5)
+		store.keep()
+		turn_to("tracks")
 	elif id.begins_with("set_"):
 		store.d[id.substr(4)]=not store.d[id.substr(4)]
 		store.keep()
@@ -310,9 +317,12 @@ func act(id:String):
 		match id:
 			"go","again":fade(to_grid)
 			"menu":
-				if mode in ["settings"]:mode="menu"
+				if mode in ["settings"]:
+					mode="menu"
+					hud.opened=0.
 				else:fade(to_menu)
 			"garage":fade(to_garage)
+			"home":turn_to("home")
 			"settings":mode="settings"
 			"pause":pause()
 			"resume":
@@ -333,6 +343,10 @@ func act(id:String):
 				store.d.car=show
 				store.keep()
 
+func turn_to(what:String):
+	page=what
+	hud.opened=0.
+
 func pause():
 	if mode!="drive":return
 	mode="pause"
@@ -351,8 +365,9 @@ func _unhandled_input(e):
 				if mode=="drive":act("pause")
 				elif mode=="pause":act("resume")
 				elif mode in ["garage","settings"]:act("menu")
+				elif mode=="menu" and page=="tracks":act("home")
 			KEY_ENTER:
-				if mode=="menu":act("go")
+				if mode=="menu":act("go" if page=="tracks" else "play_race")
 				elif mode=="end":act("again")
 			KEY_R:
 				if mode=="drive":act("back")
@@ -528,6 +543,8 @@ func record_eye(now:=false):
 	else:
 		# Gidilen yönde ileriye bakar; yukarısı kısa olduğu için orada daha çok.
 		want+=Vector3(sim.v.x*.3,0.,sim.v.y*(.36 if sim.v.y<0. else .3))
+	# Ana menüde düğmeler solda durur; yarış sağda görünsün.
+	if mode=="menu" and page=="home":want.x-=11.
 	aim=want if now else aim.lerp(want,1.-exp(-dt*5.5))
 	over=view_size() if now else lerpf(over,view_size(),1.-exp(-dt*2.2))
 	shake=maxf(0.,shake-dt*.9)

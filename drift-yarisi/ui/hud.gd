@@ -21,6 +21,8 @@ var touched:=false
 var hot:=[]
 var pressed:=""
 var clock:=0.
+# Sayfa açılalı kaç saniye oldu.
+var opened:=0.
 var flakes:=PackedVector3Array()
 var map_line:=PackedVector2Array()
 var map_box:=Rect2()
@@ -34,6 +36,7 @@ func _ready():
 
 func _process(dt):
 	clock+=dt
+	opened+=minf(dt,.05)
 	queue_redraw()
 
 # --- Kalem --------------------------------------------------------------------------------
@@ -164,11 +167,14 @@ func _draw():
 	hot.clear()
 	if game==null or game.circuit==null:
 		draw_rect(Rect2(Vector2.ZERO,size),Color("05080a"))
-		word(size*.5,"HAZIRLANIYOR",16,GOLD,1)
+		logo(Vector2(size.x*.5-150.,size.y*.5-10.),1.)
+		word(Vector2(size.x*.5,size.y*.5+78.),"HAZIRLANIYOR",13,DIM,1)
 		return
 	if game.track_data().snow>0.:draw_snow()
 	match game.mode:
-		"menu":draw_menu()
+		"menu":
+			if game.page=="home":draw_home()
+			else:draw_menu()
 		"garage":draw_garage()
 		"settings":draw_settings()
 		"grid","drive":draw_drive()
@@ -188,9 +194,42 @@ func draw_snow():
 		var r=1.+f.z*1.6
 		draw_rect(Rect2(floorf(x/1.45)*1.45,floorf(y/1.45)*1.45,r,r),Color(.96,.98,1.,.35+.4*f.z))
 
-func title(p:Vector2):
-	word(p,"APEX:",40,WHITE)
-	word(p+Vector2(wide_of("APEX:",40)+9.,0.),"SIDEWAYS",40,GOLD)
+# Yana yatmış yazı ve altında bordür. p: üst satırın tabanı; in_: 0..1 yerine kayar.
+func logo(p:Vector2,in_:float):
+	var a=smoothstep(0.,.7,in_)
+	p.x-=60.*(1.-a)*(1.-a)
+	draw_set_transform_matrix(Transform2D(Vector2(1.,0.),Vector2(-.22,1.),p))
+	word(Vector2.ZERO,"APEX:",76,Color(WHITE,a))
+	word(Vector2(0.,46.),"SIDEWAYS",49,Color(GOLD,a))
+	var w=wide_of("SIDEWAYS",49)
+	for i in 14:
+		if i/14.<in_*1.2:draw_rect(Rect2(i*w/14.,58.,w/14.+.5,8.),RED if i%2==0 else WHITE)
+	draw_set_transform_matrix(Transform2D.IDENTITY)
+
+# Ana menü: solda logo ve düğmeler, sağda süren yarış.
+func draw_home():
+	var dark=Color(.012,.035,.05,.9)
+	var none=Color(dark,0.)
+	draw_polygon([Vector2.ZERO,Vector2(560.,0.),Vector2(440.,size.y),Vector2(0.,size.y)],[dark,none,none,dark])
+	logo(Vector2(76.,100.),opened*1.6)
+	purse(Vector2(size.x-70.,34.))
+	var rows=[[Rect2(70.,192.,308.,56.),"play_race","YARIŞ",21],[Rect2(70.,258.,149.,46.),"play_drift","DRİFT PUANI",15],[Rect2(229.,258.,149.,46.),"play_free","SERBEST",15],[Rect2(70.,314.,149.,46.),"garage","GARAJ",15],[Rect2(229.,314.,149.,46.),"settings","AYARLAR",15]]
+	for i in rows.size():
+		var r=rows[i]
+		# Satırlar sırayla girer; aynı satırdakiler birlikte, yoksa üst üste binerler.
+		var late=1.-smoothstep(0.,.3,opened-.08-int((i+1)/2.)*.07)
+		btn(Rect2(r[0].position-Vector2(late*late*420.,0.),r[0].size),r[1],r[2],r[3],i==0)
+	var won=0
+	var stars=0
+	for t in Tracks.LIST:
+		won+=int(int(game.store.d.places.get(t.id,9))==1)
+		stars+=int(game.store.d.stars.get(t.id,0))
+	var x=size.x-70.
+	frame(Rect2(x-172.,size.y-86.,172.,46.),Color(GLASS,.72),RIM,14)
+	for k in 2:
+		var c=x-129.+k*86.
+		label(Vector2(c,size.y-66.),["BİRİNCİLİK","YILDIZ"][k],10,DIM,1)
+		label(Vector2(c,size.y-48.),["%d/%d"%[won,Tracks.LIST.size()],"%d/%d"%[stars,Tracks.LIST.size()*3]][k],15,GOLD if [won,stars][k]>0 else WHITE,1)
 
 func purse(p:Vector2):
 	var t=cash(game.store.d.money)
@@ -203,7 +242,7 @@ const MODES:=[["race","YARIŞ","3 tur, 3 rakip"],["drift","DRİFT PUANI","3 tur,
 func draw_menu():
 	draw_rect(Rect2(0.,0.,size.x,size.y),Color(.01,.03,.045,.34))
 	var x=70.
-	title(Vector2(x,66.))
+	word(Vector2(x,64.),"PİST SEÇ",30,WHITE)
 	purse(Vector2(size.x-70.,34.))
 	# Pist kartları.
 	var w=(size.x-2.*x-3.*12.)/4.
@@ -230,8 +269,8 @@ func draw_menu():
 		label(r.position+Vector2(16.,22.),m[1],14,GOLD if on else WHITE)
 		label(r.position+Vector2(16.,38.),m[2],11,DIM)
 		hot.append([r,"mode_"+m[0]])
-	btn(Rect2(x,size.y-98.,128.,52.),"garage","GARAJ",16)
-	btn(Rect2(x+140.,size.y-98.,128.,52.),"settings","AYARLAR",16)
+	btn(Rect2(x,size.y-98.,128.,52.),"home","GERİ",16)
+	btn(Rect2(x+140.,size.y-98.,128.,52.),"garage","GARAJ",16)
 	btn(Rect2(size.x-x-230.,size.y-98.,230.,52.),"go","BAŞLA",20,true)
 
 func fit(t:String,px:int,w:float)->int:
