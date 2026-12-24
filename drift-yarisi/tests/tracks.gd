@@ -58,7 +58,15 @@ func _init():
 							if k<0:continue
 							var h=w.y-high[k]
 							if h<.35:continue
-							if h<4.5 and flat.distance_to(t.pts[k])<t.halves[k]+.3:on[Vector2i(flat.round())]=[n.name,h]
+							if t.open_ and (k<5 or k>t.n-6):continue
+							var up=t.overhead(flat)
+							if up>=0:
+								# Köprünün üstünde duran şey; döşemenin kendisi sayılmaz.
+								t.deck=true
+								var lift=w.y-t.height(flat)
+								t.deck=false
+								if lift>.35 and lift<4.5 and flat.distance_to(t.pts[up])<t.halves[up]+.3:on[Vector2i(flat.round())]=[n.name,lift]
+							if h<4.5 and flat.distance_to(t.pts[k])<t.halves[k]+.3 and (up<0 or h<3.4 and w.y<t.tall[up]-2.2):on[Vector2i(flat.round())]=[n.name,h]
 							if h>1.2:
 								var seen=flat-Vector2(0.,h*.754)
 								var j=t.nearest(seen)

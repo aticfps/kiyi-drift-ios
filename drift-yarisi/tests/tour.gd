@@ -1,8 +1,9 @@
 extends SceneTree
 # Bir pisti baştan başa gezip görüntüler: tek açılışta count kare, hepsi tek resimde.
-#   xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 896x414 --script tests/tour.gd -- <pist> <dosya.png> [kare] [sky=clear hour=1 season=0 zoom=1.2 nopixel from=0]
+#   xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 896x414 --script tests/tour.gd -- <pist> <dosya.png> [kare] [sky=clear hour=1 season=0 zoom=1.2 nopixel from=0 at=40,120,300]
 func _init():run()
 func run():
+	var spots:=PackedFloat64Array()
 	var a=OS.get_cmdline_user_args()
 	var set_={"count":8,"zoom":1.,"from":0.}
 	var g=load("res://main.tscn").instantiate()
@@ -11,6 +12,10 @@ func run():
 	g.store.d.mode="free"
 	g.store.d.pixel=not "nopixel" in a
 	for x in a:
+		if x.begins_with("at="):
+			spots=x.substr(3).split_floats(",")
+			set_.count=spots.size()
+			continue
 		if not "=" in x:continue
 		var k=x.get_slice("=",0)
 		var v=x.get_slice("=",1)
@@ -39,7 +44,7 @@ func run():
 	var draws=0
 	var n=int(set_.count)
 	for i in n:
-		g.me.start(set_.from+g.L.track.length*i/n,0.)
+		g.me.start(spots[i] if not spots.is_empty() else g.L.track.first+set_.from+g.L.track.length*i/n,0.)
 		for k in 30:
 			g._physics_process(1./120.)
 			g.record_eye()

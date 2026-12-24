@@ -8,7 +8,8 @@ const Flora=preload("res://world/flora.gd")
 const L=preload("res://world/land.gd")
 const Kit=preload("res://world/kit.gd")
 const SITES:={"harbour":preload("res://race/sites/harbour.gd"),"mountain":preload("res://race/sites/mountain.gd"),"city":preload("res://race/sites/city.gd"),"arena":preload("res://race/sites/arena.gd"),"works":preload("res://race/sites/works.gd"),
-	"airfield":preload("res://race/sites/airfield.gd"),"deck":preload("res://race/sites/deck.gd"),"desert":preload("res://race/sites/desert.gd"),"motorway":preload("res://race/sites/motorway.gd")}
+	"airfield":preload("res://race/sites/airfield.gd"),"deck":preload("res://race/sites/deck.gd"),"desert":preload("res://race/sites/desert.gd"),"motorway":preload("res://race/sites/motorway.gd"),
+	"camp":preload("res://race/sites/camp.gd"),"shore":preload("res://race/sites/shore.gd"),"shipyard":preload("res://race/sites/shipyard.gd"),"refinery":preload("res://race/sites/refinery.gd"),"resort":preload("res://race/sites/resort.gd"),"boneyard":preload("res://race/sites/boneyard.gd")}
 const GRID:=3.
 const MARGIN:=62.
 const CELL:=48.
@@ -56,7 +57,8 @@ func build(of:Dictionary):
 	road.set_shader_parameter("lot",float(of.get("lot",0)))
 	road.set_shader_parameter("marks",float(of.get("marks",0)))
 	road.set_shader_parameter("kind",float(of.kind))
-	road.set_shader_parameter("total",track.length)
+	road.set_shader_parameter("total",track.length if not track.open_ else 88.*8000.)
+	if track.open_:road.set_shader_parameter("goal",track.lap)
 	road.set_shader_parameter("yard",1. if yard else 0.)
 	lit=[coast,road,objects]
 	wet=[coast,road]
@@ -66,6 +68,10 @@ func build(of:Dictionary):
 	fence()
 	boards()
 	gantry(0.)
+	if track.open_:
+		gantry(track.lap)
+		for at in [track.first+3.,track.last-3.]:barrier(at)
+	if not track.bridges.is_empty():flyovers()
 	stand()
 	if of.has("site"):SITES[of.site].build(self)
 	if of.has("trees"):woods()
@@ -115,6 +121,9 @@ func terrain():
 			# Yolun altında kalan yer biraz aşağıdadır.
 			if near>=0:wall=track.walls[near]
 			var low=.5*(1.-smoothstep(wall+.4,wall+2.8,off))
+			# Köprünün başında dolgu döşemenin altında kalır.
+			var up=track.overhead(p)
+			if up>=0 and p.distance_to(track.pts[up])<track.walls[up]+1.:h=minf(h,track.tall[up]-.55)
 			var shore=track.shore(p) if data.sea>-9000. else 99.
 			v[k]=Vector3(p.x,h-low-(1. if quay and shore<-.1 else 0.),p.y)
 			nor[k]=Vector3(h-track.height(p+Vector2(.5,0.)),.5,h-track.height(p+Vector2(0.,.5))).normalized()
@@ -159,6 +168,8 @@ func strip():
 	var part=48
 	for start in range(0,track.n,part):
 		var rows=mini(part,track.n-start)+1
+		if track.open_:rows=mini(rows,track.n-start)
+		if rows<2:continue
 		var v=PackedVector3Array()
 		var nor=PackedVector3Array()
 		var uv=PackedVector2Array()
@@ -171,17 +182,22 @@ func strip():
 			var out=Vector2(-track.dirs[k].y,track.dirs[k].x)
 			var half=track.halves[k]
 			var wall=track.walls[k]
+			var up=track.hung(k,0)
+			track.deck=up
 			for o in [-wall-3.2,-wall-1.4,-wall,-half-.8,-half,-half*.5,0.,half*.5,half,half+.8,wall,wall+1.4,wall+3.2]:
 				broad.append_array([half,0.,0.,0.])
+				# Köprünün kıyısı yoktur.
+				if up:o=clampf(o,-wall-.75,wall+.75)
 				var p=at+out*o
 				var h=track.height(p)
-				var sunk=.1 if absf(o)>wall+3. else 0.
+				var sunk=.1 if absf(o)>wall+3. and not up else 0.
 				v.append(Vector3(p.x,h+.03-sunk,p.y))
 				nor.append(Vector3(h-track.height(p+Vector2(.5,0.)),.5,h-track.height(p+Vector2(0.,.5))).normalized())
-				uv.append(Vector2(o,(start+r)*track.step))
+				uv.append(Vector2(o,track.first+(start+r)*track.step))
 				uv2.append(Vector2(track.bend[k],data.chill))
 				var shore=track.shore(p) if data.sea>-9000. else 99.
 				col.append(Color(wood(p,shore),clampf(shore/40.,0.,1.),0.,data.dry))
+		track.deck=false
 		var index=PackedInt32Array()
 		for r in rows-1:
 			for i in w-1:
@@ -208,7 +224,10 @@ func batch()->Batch:
 func spot(along:float,o:float)->Transform3D:
 	var p=track.place(along,o)
 	var d=track.heading(along)
-	return Transform3D(Basis(Vector3(d.x,0.,d.y),Vector3.UP,Vector3(-d.y,0.,d.x)),L.xyz(p))
+	track.deck=track.on_deck(along)
+	var at_=L.xyz(p)
+	track.deck=false
+	return Transform3D(Basis(Vector3(d.x,0.,d.y),Vector3.UP,Vector3(-d.y,0.,d.x)),at_)
 
 func fence():
 	var every=data.get("post",2.4)
@@ -218,7 +237,7 @@ func fence():
 	for start in range(0,count,part):
 		var b=batch()
 		for i in range(start,mini(count,start+part)):
-			var along=i*every
+			var along=track.first+i*every
 			for s in [-1.,1.]:
 				var a=spot(along,s*(track.wall_at(along)+.28))
 				var c=spot(along+every,s*(track.wall_at(along+every)+.28))
@@ -333,15 +352,120 @@ func tyres(b,a:Vector3,c:Vector3,s:float,col:Color):
 		b.rod(p,p+Vector3.UP*.78,.37,Color("2c2a2e"),7)
 		b.rod(p+Vector3.UP*.5,p+Vector3.UP*.72,.385,col,7,-1.,false)
 
+# Ucu açık yolun iki ucu: yolu boydan boya kesen boyalı bloklar.
+func barrier(at:float):
+	var b=batch()
+	var t=spot(at,0.)
+	var w=track.wall_at(at)
+	var n=int(w*2./1.9)
+	for i in n:
+		var z=-w+(i+.5)*w*2./n
+		for k in 2:b.box(t.origin+t.basis*Vector3(0.,.45+.62*k,z+.2*(k%2)),Vector3(.9-.2*k,.66,w*2./n-.1),Color("c23a2c") if (i+k)%2==0 else Color("e8e4da"),t.basis)
+	b.put(self,objects)
+
+# Üstten geçen yolun altı: döşeme, kirişler, ayaklar, uçlarda duvar. "flyover": concrete beton,
+# steel çelik kafes, wood kütük, stone taş kemer.
+func flyovers():
+	for one in track.bridges:
+		var b=batch()
+		var style=data.flyover
+		var col={"concrete":Color("a9a59c"),"steel":Color("8d3f35"),"wood":Color("7d5b3f"),"stone":Color("8d8a83")}[style]
+		var from:float=track.first+one[0]*track.step
+		var to:float=track.first+one[1]*track.step
+		var n=ceili((to-from)/3.)
+		for i in n:
+			var a=from+(to-from)*i/n
+			var c=from+(to-from)*(i+1)/n
+			var u=spot(a,0.)
+			var v=spot(c,0.)
+			var w=track.wall_at(a)+.8
+			var thick={"concrete":1.1,"steel":.5,"wood":.55,"stone":1.5}[style]
+			slab(b,a,c,w,thick,col*.86)
+			for s in [-1.,1.]:
+				var p=u.origin+u.basis.z*s*w
+				var q=v.origin+v.basis.z*s*w
+				if style=="steel":
+					# Kafes kiriş yolun altında kalır, sürücünün önünü kesmez.
+					beam(b,p,q,-.3,.3,.34,col)
+					beam(b,p,q,-1.7,-1.45,.3,col)
+					b.rod(p+Vector3.UP*(-.3 if i%2==0 else -1.6),q+Vector3.UP*(-1.6 if i%2==0 else -.3),.12,col*.9,5,-1.,false)
+				elif style=="wood":
+					for h in [-.3,-.85]:b.rod(p+Vector3.UP*h,q+Vector3.UP*h,.3,col*rng.randf_range(.88,1.06),7)
+				elif style=="stone":beam(b,p,q,-1.7,.34,.5,col*rng.randf_range(.9,1.06))
+				else:
+					beam(b,p,q,-1.25,.32,.4,Color("c4c0b6"))
+					if i%2==0:b.box((p+q)*.5+Vector3.UP*-.45,Vector3(.5,.24,.46),Color("d9a32e"),u.basis)
+		# Ayaklar: alttaki yola basmaz.
+		var under=one[2]
+		var gap=5.5 if style!="wood" else 4.
+		for side in [-1,1]:
+			var m=(from+to)*.5+side*2.
+			var last=-99.
+			while m>from+track.HEEL and m<to-track.HEEL:
+				var p=track.place(m,0.)
+				var w=track.wall_at(m)
+				var clear=1e9
+				for z in [-1.,-.5,0.,.5,1.]:
+					var q=track.place(m,z*(w-.6))
+					for j in range(under-30,under+31):clear=minf(clear,q.distance_to(track.pts[track.after(j,0)])-track.walls[track.after(j,0)])
+				if clear>1.3 and absf(m-last)>gap:
+					last=m
+					pier(b,m,w,style,col)
+				m+=side
+		# Uç duvarları dolguyu tutar.
+		for at_ in [from+track.HEEL-.6,to-track.HEEL+.6]:
+			var t=spot(at_,0.)
+			var w=track.wall_at(at_)+1.6
+			var low=minf(L.y(track.place(at_,w)),L.y(track.place(at_,-w)))
+			var way=1. if at_<(from+to)*.5 else -1.
+			low=minf(low,L.y(track.place(at_+way*6.,0.)))-1.
+			var tall=t.origin.y-1.2-low
+			b.box(Vector3(t.origin.x,low+tall*.5,t.origin.z),Vector3(1.2,tall,w*2.),col*.9,t.basis)
+			for s in [-1.,1.]:
+				# Yan kanatlar.
+				var o=t.origin+t.basis.z*s*w-t.basis.x*way*4.6
+				b.box(Vector3(o.x,low+tall*.5-.3,o.z),Vector3(10.4,tall,.8),col*.96,t.basis)
+			busy.append([Vector2(t.origin.x,t.origin.z),w+1.])
+		b.put(self,objects)
+
+# Döşeme: yatık virajda yolla birlikte yatar.
+func slab(b,a:float,c:float,w:float,thick:float,col:Color):
+	var q=[spot(a,-w).origin,spot(a,w).origin,spot(c,w).origin,spot(c,-w).origin]
+	var up=q.map(func(p):return p-Vector3.UP*.1)
+	var low=q.map(func(p):return p-Vector3.UP*(thick+.1))
+	b.quad(up[0],up[1],up[2],up[3],col)
+	b.quad(low[3],low[2],low[1],low[0],col*.8)
+	b.quad(up[3],low[3],low[0],up[0],col)
+	b.quad(up[1],low[1],low[2],up[2],col)
+
+func pier(b,m:float,w:float,style:String,col:Color):
+	var t=spot(m,0.)
+	var foot=[]
+	var legs={"concrete":[-.55,.55],"steel":[-.8,.8],"wood":[-.9,-.3,.3,.9],"stone":[0.]}[style]
+	for z in legs:
+		var p=track.place(m,z*w)
+		var top=Vector3(p.x,t.origin.y-1.,p.y)
+		var low=L.xyz(p,-.4)
+		foot.append([low,top])
+		if style=="concrete":b.rod(low,top,.85,col,10,.75)
+		elif style=="steel":Kit.lattice(b,low,top,1.1,col)
+		elif style=="wood":b.rod(low+t.basis.z*z*.7,top,.26,col*rng.randf_range(.88,1.06),7)
+		else:b.box((low+top)*.5,Vector3(1.8,top.y-low.y,w*2.+.6),col,t.basis)
+	if style!="stone":
+		b.box(t.origin-Vector3.UP*1.45,Vector3(1.5 if style=="concrete" else .5,.7,w*2.),col*.94,t.basis)
+		if style=="wood":
+			b.rod(foot[0][0]+Vector3.UP*.8,foot[3][1]-Vector3.UP*.3,.14,col*.9,5)
+			b.rod(foot[3][0]+Vector3.UP*.8,foot[0][1]-Vector3.UP*.3,.14,col*.9,5)
+
 # Keskin virajların dışında oklu levhalar.
 func boards():
 	var b=batch()
 	var next=-99.
 	var step=7.
-	var along=0.
-	while along<track.length:
+	var along=track.first
+	while along<track.last:
 		var bend=track.bend_at(along)
-		if absf(bend)>.036 and along-next>step:
+		if absf(bend)>.036 and along-next>step and not track.on_deck(along):
 			next=along
 			var s=-signf(bend)
 			var t=spot(along,s*(track.wall_at(along)+1.5))
@@ -390,12 +514,14 @@ func gantry(along:float):
 
 # Seyirciler ve tribün başlangıç düzlüğünün kuzeyinde, yüzleri yola ve kameraya dönük.
 func stand():
-	var side=1. if track.place(4.,5.).y<track.place(4.,-5.).y else -1.
+	# Ucu açık yolda bitişin yanında.
+	var home:float=track.lap if track.open_ else 0.
+	var side=1. if track.place(home+4.,5.).y<track.place(home+4.,-5.).y else -1.
 	for k in 3:
 		people.append(batch())
 		people[k].tag=Vector2.ZERO
 	for block in int(data.get("stand",2)):
-		var at=-15.+block*26.
+		var at=home-15.+block*26.
 		var t=spot(at,side*(track.wall_at(at)+2.6))
 		# Yol boyunca x, dışarı z.
 		var out=t.basis.z*side
@@ -439,9 +565,9 @@ func person(foot:Vector3,frame:Basis):
 func corners_full():
 	var left=int(data.get("fans",0))
 	var along=30.
-	while along<track.length-20. and left>0:
+	while along<track.last-20. and left>0:
 		var bend=track.bend_at(along)
-		if absf(bend)>.03:
+		if absf(bend)>.03 and not track.on_deck(along,10.):
 			var s=-signf(bend)
 			for i in 16:
 				var at=along+(i-8)*.72
@@ -469,9 +595,10 @@ func flush():
 
 # Dikdörtgen yolun margin metre dışında ve boş mu?
 func room(q:Rect2,margin:float)->bool:
+	if track.beyond(q.get_center())<margin or track.beyond(q.position)<margin or track.beyond(q.end)<margin:return false
 	for o in plots:
 		if o.intersects(q):return false
-	if track.beyond(q.get_center())<margin or not empty_round(q):return false
+	if not empty_round(q):return false
 	var n=maxi(1,ceili(q.size.x/3.))
 	var m=maxi(1,ceili(q.size.y/3.))
 	for j in m+1:
@@ -494,6 +621,16 @@ func apart(what:String,p:Vector2,far:float)->bool:
 	if not placed.has(what):placed[what]=[]
 	placed[what].append(p)
 	return true
+
+# Pist boyu count parçaya bölünür, her parçaya bir tane düşer: az sayıdaki büyük şeyler baştan sona yayılır.
+func share(what:String,p:Vector2,count:int,far:float)->bool:
+	var k=track.nearest(p)
+	if k<0:return false
+	var band=what+str(int(k*count/float(track.n)))
+	if shared.has(band) or not apart(what,p,far):return false
+	shared[band]=true
+	return true
+var shared:={}
 
 # Düz bir döşemenin yüksekliği: altındaki yerin en yükseği.
 func pad(q:Rect2)->Vector3:
@@ -519,9 +656,16 @@ func headroom(q:Rect2,most:=30.)->float:
 			if k>=0 and up.distance_to(track.pts[k])<track.walls[k]+.3:
 				best=minf(best,maxf(0.,d/.754+L.y(up)-ground))
 				break
+		for b in track.bridges:
+			var middle:Vector2=track.pts[track.after(int((b[0]+b[1])*.5),0)]
+			if p.y<middle.y-44. or absf(p.x-middle.x)>48. or p.y>middle.y+74.:continue
+			for i_ in range(b[0],b[1]+1,2):
+				var o:Vector2=track.pts[track.after(i_,0)]-p
+				if absf(o.x)<track.walls[track.after(i_,0)]+.5 and o.y<0.:best=minf(best,maxf(0.,(-o.y-track.walls[track.after(i_,0)])/.754+track.tall[track.after(i_,0)]-ground))
 	return best
 
 # Bütün çevreyi gezer; sizes büyükten küçüğe: [en, boy]. make(dikdörtgen, izinli yükseklik).
+# make yerleştirmezse false, artık hiç yerleştirmeyecekse null döndürür.
 # near: ortası duvardan en çok bu kadar uzakta, yani yarışırken görünen yerde.
 func pack(sizes:Array,margin:float,lane:float,chance:float,make:Callable,near:=99.):
 	var area=track.box.grow(48.)
@@ -534,7 +678,10 @@ func pack(sizes:Array,margin:float,lane:float,chance:float,make:Callable,near:=9
 			for s in sizes:
 				var q=Rect2(Vector2(x,y),Vector2(s[0],s[1]))
 				if q.end.x>area.end.x+4. or near<99. and track.beyond(q.get_center())>near or rng.randf()>chance or not room(q.grow(lane*.5),margin):continue
-				if make.call(q,headroom(q))!=false:
+				var made=make.call(q,headroom(q))
+				# Hepsi kondu: gerisine bakılmaz.
+				if made==null:return
+				if made!=false:
 					take(q.grow(lane*.5))
 					on=s[0]+lane
 				break
@@ -547,7 +694,8 @@ func along_road(every:float,off:float,make:Callable,both:=false):
 	for i in count:
 		for s in [-1.,1.]:
 			if not both and (s>0.)!=(i%2==0):continue
-			var m=(i+.5)*track.length/count
+			var m=track.first+(i+.5)*track.length/count
+			if track.on_deck(m,2.):continue
 			var t=spot(m,s*(track.wall_at(m)+off))
 			var p=Vector2(t.origin.x,t.origin.z)
 			if track.beyond(p)<off-.7:continue
@@ -560,7 +708,8 @@ func lamps(every:float,off:=1.1,tall:=6.4,col:=Color(0,0,0,0)):
 	along_road(every,off,func(p,out,_i):
 		var q=Vector2(p.x,p.z)
 		if not empty(q,-3.):return
-		light(Kit.lamp(at(q),p,-out,tall),col)
+		# Dolgunun dibindeki direk yolun üstünden ölçülür.
+		light(Kit.lamp(at(q),p,-out,tall+maxf(0.,L.y(q-Vector2(out.x,out.z)*(off+1.))-p.y)),col)
 		busy.append([q,.6]))
 
 # Yolun kuzeyinde, yüzü yola ve kameraya dönük reklam levhaları.
@@ -601,11 +750,14 @@ func clear_of(p:Vector2,tall:float)->bool:
 	var away=p.distance_to(q)
 	if away<track.walls[k]+1.9:return false
 	var ground=L.y(p)
+	if track.overhead(p)>=0 or track.beyond(p)<1.9:return false
 	for d in 6:
 		# Görüntüde yukarı doğru örttüğü yerde yol var mı? Tacın eni ve yokuş da sayılır:
 		# hiçbir şey arabanın çevresinde açılmaz.
 		var up=tall*(d+1)/6.
 		var back=p-Vector2(0.,up*.754)
+		var high=track.overhead(p-Vector2(0.,maxf(0.,up-6.)*.754))
+		if high>=0:return false
 		var j=track.nearest(back)
 		if j<0:continue
 		back.y-=(ground-L.y(track.pts[j]))*.754
@@ -703,7 +855,7 @@ func woods():
 			var turn=Basis(Vector3.UP,rng.randf()*TAU)
 			if roll<lush*.86 and shore>16.:
 				var tall=rng.randf_range(size[0],size[1])
-				if not clear_of(p,tall) or not empty(p,1.5):continue
+				if not clear_of(p,tall) or not empty(p,1.5) or track.beyond(p)<tall*data.get("crown",0.):continue
 				var k=tall/Flora.GROWN
 				kinds[rng.randi()%shrubs][1].append(Transform3D(turn*Basis.from_scale(Vector3(k,k,k)),L.xyz(p)))
 			elif roll<data.get("scrub",.55)+.3*lush:
@@ -714,8 +866,11 @@ func woods():
 		y+=gap
 	# Otlar bariyerin dibinde ve pistin kıyısında sıklaşır.
 	if data.snow<20.:
-		var along=0.
-		while along<track.length:
+		var along=track.first
+		while along<track.last:
+			if track.on_deck(along,3.):
+				along+=1.5
+				continue
 			for s in [-1.,1.]:
 				for k in 3:
 					var o=track.wall_at(along)+(.5+rng.randf()*rng.randf()*7. if k>0 else -.1-rng.randf()*rng.randf()*1.6)

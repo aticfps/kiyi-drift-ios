@@ -576,6 +576,7 @@ func fence():
 	var road=L.road_at(p)
 	if road[9]>90.:return
 	var limit=road[11]
+	if L.track.open_:fence_end()
 	if road[9]<limit-3.:return
 	for i in 4:
 		var f=Vector2.UP.rotated(yaw)
@@ -590,6 +591,16 @@ func fence():
 		scraped=maxf(scraped,absf(along))
 		# Sac duvara sürtünür.
 		v-=v.normalized()*minf(v.length(),.035)
+
+# Başı ve sonu ayrı yolun iki ucundaki engel.
+func fence_end():
+	if L.track.beyond_end(p)<-4.:return
+	var road=L.road_at(p)
+	var normal=Vector2(road[4],road[5])*(1. if road[3]<L.track.lap*.5 else -1.)
+	for i in 4:
+		var arm=Vector2.RIGHT.rotated(yaw)*(body.x-.08)*(-1. if i%2==0 else 1.)+Vector2.UP.rotated(yaw)*(body.y-.1)*(-1. if i<2 else 1.)
+		var deep=L.track.beyond_end(p+arm)
+		if deep>0.:push_off(arm,normal,minf(deep,.6),1.12)
 
 # What a blow does to it.
 func wounded():

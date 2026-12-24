@@ -108,6 +108,7 @@ func paint(dt:float):
 		RenderingServer.set_default_clear_color(Color(.5*sun.x,.52*sun.y,.42*sun.z).clamp())
 	lamps.dark=clampf((1.-maxf(sun.x,sun.y)-FAINT)/(1.-FAINT),0.,1.)
 	lamps.dim=sky.sight()<.75 or w.rain>.2 or w.snowfall>.2
+	lamps.white=clampf(sky.lying/6.,0.,1.)
 	lamps.tick(0. if still else dt,game.me,game.racers.filter(func(r):return r!=game.me),circuit.posts,game.eye_flat())
 	drape()
 	var dark=smoothstep(.55,.86,lamps.dark)

@@ -13,6 +13,7 @@ static func build(c):
 	var deck:Rect2=c.floor_
 	edge(c,deck)
 	below(c,deck)
+	if c.data.get("roof",false):roof(c,deck)
 	# Kuleler ve rampalar.
 	c.pack([[10.,8.]],2.6,8.,.35,func(q,room):
 		if room<4. or not deck.grow(-1.).encloses(q) or not c.apart("tower",q.get_center(),34.):return false
@@ -49,6 +50,99 @@ static func build(c):
 		c.light(Kit.lamp(c.at(q),p,-out,5.6,1.8,Color("3b3f48"),col.lerp(Color.WHITE,.35)),col.lerp(Color(1.,.9,.75),.45))
 		c.busy.append([q,.5]))
 	c.sponsors(42.,1.3,true)
+
+# Çatı terası: helikopter pisti, havuz ve şezlonglar, ışık dizili bar, güneş panelleri.
+static func roof(c,deck:Rect2):
+	var rng=c.rng
+	var track=c.track
+	var n=[0]
+	c.pack([[19.,17.],[15.,14.]],2.6,3.,.7,func(q,room):
+		if n[0]>=4:return null
+		if room<2.4 or not deck.grow(-1.).encloses(q):return false
+		var b=c.at(q.get_center())
+		var o=L.xyz(q.get_center())
+		var kind=n[0]
+		if kind==1 and room<4.2:return false
+		n[0]+=1
+		if kind==0:heli(c,b,o,minf(q.size.x,q.size.y)*.5-.6)
+		elif kind==1:bar(c,b,o,q.size)
+		elif kind==2:pool(b,o,q.size,rng)
+		else:panels(b,o,q.size)
+		return true)
+	c.pack([[9.,6.]],2.4,3.,.5,func(q,room):
+		if room<1.8 or not deck.grow(-1.).encloses(q) or not c.apart("panel",q.get_center(),24.):return false
+		panels(c.at(q.get_center()),L.xyz(q.get_center()),q.size)
+		return true)
+
+static func heli(c,b,o:Vector3,r:float):
+	b.rod(o,o+Vector3.UP*.5,r,Color("5b6066"),20)
+	b.rod(o+Vector3.UP*.5,o+Vector3.UP*.54,r*.9,Color("e0a92e"),20)
+	b.rod(o+Vector3.UP*.54,o+Vector3.UP*.57,r*.82,Color("474b52"),20)
+	for s in [-1.,1.]:b.box(o+Vector3(s*r*.3,.6,r*.1),Vector3(.6,.04,r*.95),Color("f1ece0"))
+	b.box(o+Vector3(0.,.6,r*.1),Vector3(r*.6,.04,.6),Color("f1ece0"))
+	for k in 10:Kit.glow(b,o+Vector3(cos(TAU*k/10.)*r*.95,.62,sin(TAU*k/10.)*r*.95),Vector3(.26,.2,.26),Color("6affb0") if k%2==0 else Color("fff1cf"),Basis.IDENTITY,.9)
+	# Helikopter.
+	var t=Basis(Vector3.UP,.5)
+	var m=o+Vector3.UP*2.1
+	var col=Color("c8372d")
+	b.rod(m-t.x*1.6,m+t.x*1.,1.05,col,10,1.)
+	b.rod(m+t.x*1.,m+t.x*2.3,1.,Color("1f2a33"),10,.35)
+	b.rod(m-t.x*1.6,m-t.x*5.6+Vector3.UP*.5,.8,col,8,.18)
+	b.box(m-t.x*5.6+Vector3.UP*1.,Vector3(.7,1.5,.12),Color("f1ece0"),t)
+	for s in [-1.,1.]:
+		b.rod(m+t*Vector3(-1.6,-1.45,s*1.05),m+t*Vector3(1.8,-1.45,s*1.05),.09,Kit.DARK,5)
+		for x in [-.9,.9]:b.rod(m+t*Vector3(x,-1.4,s*1.05),m+t*Vector3(x,-.6,s*.6),.06,Kit.DARK,4)
+	b.rod(m+Vector3.UP*.9,m+Vector3.UP*1.5,.14,Kit.DARK,6)
+	var hub=Node3D.new()
+	hub.position=m+Vector3.UP*1.55
+	hub.rotation.x=-PI*.5
+	c.add_child(hub)
+	var w=c.batch()
+	for k in 4:w.box(Basis(Vector3.BACK,TAU*k/4.)*Vector3(0.,2.2,0.),Vector3(.3,4.4,.05),Color("33383f"),Basis(Vector3.BACK,TAU*k/4.))
+	w.put(hub,c.objects)
+	c.spinners.append([hub,.7])
+
+static func bar(c,b,o:Vector3,s:Vector2):
+	b.box(o+Vector3.UP*.1,Vector3(s.x-1.,.2,s.y-1.),Color("9a7550"))
+	for i in int(s.y-1.):b.box(o+Vector3(0.,.21,-s.y*.5+1.+i),Vector3(s.x-1.,.01,.07),Color("7d5b3f"))
+	var h=o+Vector3(0.,.2,-s.y*.5+3.)
+	b.box(h+Vector3.UP*.6,Vector3(s.x*.6,1.2,1.),Color("39454d"))
+	Kit.glow(b,h+Vector3(0.,.6,.54),Vector3(s.x*.58,.14,.06),TINTS[1],Basis.IDENTITY,.9)
+	b.box(h+Vector3(0.,1.6,-1.3),Vector3(s.x*.6,2.6,.3),Color("5b4638"))
+	for k in 9:Kit.glow(b,h+Vector3(-s.x*.27+k*s.x*.068,1.9,-1.1),Vector3(.24,.5,.12),TINTS[k%4],Basis.IDENTITY,.8)
+	b.box(h+Vector3(0.,3.,-.3),Vector3(s.x*.66,.16,3.),Color("c8553c"))
+	Kit.words(b,"SKY BAR",h+Vector3(0.,3.6,1.),1.2,TINTS[2],Basis(Vector3.RIGHT,-.4),1.)
+	for i in 5:
+		var p=o+Vector3(-s.x*.34+(i%3)*s.x*.34,.2,1.6+int(i/3.)*3.4)
+		b.rod(p,p+Vector3.UP*.8,.08,Kit.DARK,5)
+		b.rod(p+Vector3.UP*.8,p+Vector3.UP*.88,.62,Color("e8e4da"),9)
+		for a in 3:b.box(p+Vector3(cos(a*2.1)*1.1,.3,sin(a*2.1)*1.1),Vector3(.44,.6,.44),[Color("d9572f"),Color("2f8f8a"),Color("f0b63e")][a])
+	# Işık dizisi.
+	for e in [-1.,1.]:
+		var a=o+Vector3(e*(s.x*.5-1.),0.,-s.y*.5+1.2)
+		var z=o+Vector3(e*(s.x*.5-1.),0.,s.y*.5-1.2)
+		for p in [a,z]:b.rod(p,p+Vector3.UP*3.6,.06,Kit.DARK,5)
+		for k in 9:Kit.glow(b,a.lerp(z,k/8.)+Vector3.UP*(3.5-sin(PI*k/8.)*.7),Vector3(.2,.2,.2),Color("ffdf9a"),Basis.IDENTITY,.95)
+	c.light(o+Vector3(0.,3.,2.),Color(1.,.8,.56))
+
+static func pool(b,o:Vector3,s:Vector2,rng):
+	b.box(o+Vector3.UP*.12,Vector3(s.x-1.,.25,s.y-1.),Color("d8ccb2"))
+	var w=Vector3(s.x*.56,.02,s.y*.46)
+	b.box(o+Vector3(0.,.26,-s.y*.12),w+Vector3(.8,.06,.8),Color("f1ece0"))
+	Kit.glow(b,o+Vector3(0.,.31,-s.y*.12),w,Color("3fb4c8"),Basis.IDENTITY,.25)
+	for i in 3:b.box(o+Vector3(0.,.33,-s.y*.12+(i-1)*s.y*.13),Vector3(w.x*.94,.01,.12),Color("8fdce4"))
+	for i in 6:
+		var p=o+Vector3(-s.x*.38+i*s.x*.15,.4,s.y*.32)
+		b.box(p,Vector3(.8,.18,2.),[Color("f1ece0"),Color("e0523a"),Color("2f8fa8")][i%3])
+		b.box(p+Vector3(0.,.3,-.8),Vector3(.8,.14,.8),[Color("f1ece0"),Color("e0523a"),Color("2f8fa8")][i%3],Basis(Vector3.RIGHT,.7))
+
+static func panels(b,o:Vector3,s:Vector2):
+	for r in int(s.y/2.8):
+		for k in int(s.x/2.3):
+			var p=o+Vector3(-s.x*.5+1.4+k*2.3,.8,-s.y*.5+1.5+r*2.8)
+			b.box(p,Vector3(2.1,.08,1.7),Color("24405f"),Basis(Vector3.RIGHT,.5))
+			for x in [-.5,.5]:b.box(p+Vector3(x,.05,.03),Vector3(.04,.08,1.7),Color("8fa8b8"),Basis(Vector3.RIGHT,.5))
+			b.box(p-Vector3(0.,.4,.3),Vector3(1.7,.7,.08),Kit.STEEL)
 
 static func edge(c,deck:Rect2):
 	var q=[Vector2(deck.position.x,deck.end.y),deck.end,Vector2(deck.end.x,deck.position.y),deck.position]

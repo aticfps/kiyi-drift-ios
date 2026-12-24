@@ -38,7 +38,11 @@ func run():
 	while g.mode!="end" and i<120*300:
 		i+=1
 		if g.mode=="drive":
-			if i%2==0:brain.think(1./60.,g.me.sim)
+			if i%2==0:
+				# Sürücü yolu oyuncunun katından görür.
+				g.me.level()
+				brain.think(1./60.,g.me.sim)
+				g.L.track.deck=false
 			g.hud.fingers={}
 			# Düğmeye kısa kısa basar: direksiyon istediği yere gelince bırakır.
 			var need=brain.steer-g.me.sim.steering

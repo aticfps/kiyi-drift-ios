@@ -17,6 +17,8 @@ var wild:=false
 # Hava ne kadar uzağı gösteriyor, 0..1 (race/sky.gd).
 var sight:=1.
 var rest:=0.
+# Yolun sonuna kaç metre kala durur.
+var halt:=0.
 var stuck:=0.
 var backing:=0.
 var rng:=RandomNumberGenerator.new()
@@ -53,6 +55,8 @@ func think(dt:float,sim):
 		var corner=sqrt((10.8+3.4*skill)*hold/b)
 		allowed=minf(allowed,sqrt(corner*corner+2.*(7.5*hold)*maxf(0.,d-3.)))
 	allowed*=lerpf(.86,1.,sight)
+	# Ucu açık yolda bitişten sonra durur; herkes başka yerde.
+	if t.open_:allowed=minf(allowed,sqrt(9.*maxf(0.,t.last-20.-halt-along)))
 	gas=1. if speed<allowed else (-.55 if speed>allowed+2.2 and sim.slide<.5 else 0.)
 	yank=maxf(0.,yank-dt)
 	rest=maxf(0.,rest-dt)
@@ -77,8 +81,12 @@ func think(dt:float,sim):
 	if brake:
 		steer=signf(bend)
 		gas=1.
-	turbo=sharp<.01 and absf(t.bend_at(along+30.))<.01 and speed>12.
+	turbo=allowed>20. and sharp<.01 and absf(t.bend_at(along+30.))<.01 and speed>12.
 	# Duvara dayandıysa geri çekilir.
+	if allowed<1.:
+		gas=0. if speed<1. else -1.
+		turbo=false
+		return
 	stuck=stuck+dt if speed<1.4 else 0.
 	if stuck>1.2:
 		backing=1.1

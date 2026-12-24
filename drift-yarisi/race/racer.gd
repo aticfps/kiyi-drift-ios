@@ -25,6 +25,8 @@ var tank_size:=1.
 # Pistte alınan yol, metre; başlangıç çizgisinde 0.
 var travel:=0.
 var along:=0.
+# Üst üste geçen yolda köprünün üstünde mi.
+var up:=false
 var lap:=0
 var laps:=[]
 var lap_time:=0.
@@ -67,6 +69,8 @@ func bonus()->float:return TRIM[kind][3] if TRIM.has(kind) else snappedf(clampf(
 
 func put(at:float,off:float):
 	var d=L.track.heading(at)
+	along=L.track.norm(at)
+	level()
 	sim.reset(L.track.place(at,off),Vector2.UP.angle_to(d))
 	car.panels.repair()
 	car.springs.spill.clear()
@@ -74,8 +78,12 @@ func put(at:float,off:float):
 	puffs.clear()
 	prints=[]
 	travel=at
-	along=fposmod(at,L.track.length)
 	pose(.01,true)
+
+# Yer hangi kattan sorulsun: arabanın adımından, izinden, dumanından önce çağrılır.
+func level():
+	up=not L.track.bridges.is_empty() and L.track.on_deck(along,L.track.EARLY)
+	L.track.deck=up
 
 func start(at:float,off:float):
 	put(at,off)
@@ -113,6 +121,7 @@ func pose(dt:float,instant:=false):
 
 func move(dt:float,racing:bool):
 	tick_+=1
+	level()
 	if brain!=null and tick_%2==0:
 		brain.think(dt*2.,sim)
 		gas=brain.gas
@@ -131,10 +140,11 @@ func move(dt:float,racing:bool):
 	if road[9]<90.:
 		travel+=wrapf(road[3]-along,-L.track.length*.5,L.track.length*.5)
 		along=road[3]
+		level()
 	if racing and not done:
 		clock+=dt
 		lap_time+=dt
-		if travel>=(lap+1)*L.track.length:
+		if travel>=(lap+1)*L.track.lap:
 			lap+=1
 			laps.append(lap_time)
 			lap_time=0.
@@ -154,7 +164,7 @@ func lens(on:float,stopping:bool):
 static func touch(a,b)->float:
 	var s=a.sim
 	var o=b.sim
-	if s.p.distance_squared_to(o.p)>34.:return 0.
+	if s.p.distance_squared_to(o.p)>34. or absf(s.springs.y-o.springs.y)>2.4:return 0.
 	var deep=0.
 	var n=Vector2.ZERO
 	var at=Vector2.ZERO

@@ -91,16 +91,16 @@ static func street(c):
 	c.lamps(24.,.95,6.6)
 	# Köşelerde trafik ışığı, araları arabalar, ağaçlar, sokak eşyası.
 	var last=-99.
-	var m=0.
-	while m<track.length:
+	var m:float=track.first
+	while m<track.last:
 		var bend=absf(track.bend_at(m))
-		if bend>.03 and m-last>40.:
+		if bend>.03 and m-last>40. and not track.on_deck(m,14.):
 			last=m
 			var s=1. if track.bend_at(m)<0. else -1.
 			var t=c.spot(m-9.,s*(track.wall_at(m)+1.))
 			var q=Vector2(t.origin.x,t.origin.z)
 			if track.beyond(q)>.5:
-				Kit.signal_(c.at(q),t.origin,-t.basis.z*s)
+				Kit.signal_(c.at(q),t.origin+Vector3.UP*.2,-t.basis.z*s)
 				c.busy.append([q,.7])
 		m+=1.
 	c.along_road(6.2,2.15,func(p,out,_i):

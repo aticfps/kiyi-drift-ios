@@ -253,7 +253,7 @@ static func bin_(b,p:Vector3,col:Color):
 
 # Trafik ışığı; kolu arm yönünde.
 static func signal_(b,p:Vector3,arm:Vector3):
-	b.rod(p,p+Vector3.UP*5.2,.09,DARK,6)
+	b.rod(p-Vector3.UP*.4,p+Vector3.UP*5.2,.09,DARK,6)
 	b.rod(p+Vector3.UP*5.1,p+Vector3.UP*5.3+arm*3.4,.06,DARK,5)
 	var turn=Basis(arm,Vector3.UP,arm.cross(Vector3.UP))
 	for at in [p+Vector3.UP*5.1+arm*3.4,p+Vector3.UP*2.8]:

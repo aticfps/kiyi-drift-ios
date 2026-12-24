@@ -11,7 +11,7 @@ static func build(c):
 	# Köprüler ve levhalar düzlüklerde.
 	var spots=[]
 	var m=60.
-	while m<track.length-50.:
+	while m<track.last-50.:
 		var calm=0.
 		for k in 7:calm=maxf(calm,absf(track.bend_at(m+k*4.-12.)))
 		if calm<.012 and (spots.is_empty() or m-spots[-1]>82.):spots.append(m)
@@ -19,7 +19,8 @@ static func build(c):
 	services(c)
 	for i in spots.size():
 		# Doğu batı giden yolda levha yandan görünür: orada kenara, yüzü güneye konur.
-		if i%3==1:bridge(c,spots[i])
+		# Kendi köprüleri olan düğümde başka köprü araya sıkışmaz.
+		if i%3==1 and track.bridges.is_empty():bridge(c,spots[i])
 		elif absf(track.heading(spots[i]).x)>.75:roadside(c,spots[i],i)
 		else:signs(c,spots[i],i)
 	var n=[0]
@@ -91,6 +92,10 @@ static func roadside(c,m:float,i:int):
 	var track=c.track
 	var s=1. if track.heading(m).x>0. else -1.
 	var p=track.place(m,-s*(track.wall_at(m)+2.4))
+	# Yol çapraz gidiyorsa levhanın köşeleri de duvarın dışında kalsın.
+	for k in 12:
+		if minf(track.beyond(p-Vector2(6.3,0.)),track.beyond(p+Vector2(6.3,0.)))>.6:break
+		p-=Vector2(-track.heading(m).y,track.heading(m).x)*s*.7
 	if not c.empty(p,6.):return
 	var o=L.xyz(p)
 	var b=c.at(p)

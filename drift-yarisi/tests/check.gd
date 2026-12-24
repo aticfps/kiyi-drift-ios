@@ -43,7 +43,8 @@ func run():
 		for b in t.bend:tight=minf(tight,1./maxf(absf(b),.0001))
 		var wrong=0
 		for k in 200:
-			var along=t.length*k/200.
+			var along=t.first+t.length*(k+.5)/200.
+			t.deck=t.on_deck(along)
 			var off=lerpf(-d.wall,d.wall,fmod(k*.37,1.))
 			var s=t.seek(t.place(along,off))
 			if absf(s[7]-off)>.25 or absf(wrapf(s[3]-along,-t.length*.5,t.length*.5))>1.:wrong+=1
@@ -55,7 +56,7 @@ func run():
 		var t=load("res://race/track.gd").new()
 		t.build(d)
 		var row=[]
-		for k in 100:row.append(wrapf(t.heading(t.length*(k+1)/100.).angle()-t.heading(t.length*k/100.).angle(),-PI,PI))
+		for k in 100:row.append(wrapf(t.heading(t.first+t.length*(k+1)/100.).angle()-t.heading(t.first+t.length*k/100.).angle(),-PI,PI))
 		turns.append(row)
 	var twins=0
 	for i in turns.size():
@@ -249,7 +250,7 @@ func run():
 	await button("play_race")
 	await button("env_harbour")
 	for k in 3:await process_frame
-	ok("süzgeç",g.hud.track_row()==[2] and not g.hud.hot.any(func(h):return h[1]=="track0"))
+	ok("süzgeç",g.hud.track_row().all(func(i):return load("res://race/tracks.gd").LIST[i].place=="harbour") and g.hud.track_row().size()==2 and not g.hud.hot.any(func(h):return h[1]=="track0"))
 	await button("env_")
 	await button("track6")
 	ok("kilitli pist açılmaz",g.store.d.track==0 and g.hud.toast[1]>0.,g.hud.toast[0])

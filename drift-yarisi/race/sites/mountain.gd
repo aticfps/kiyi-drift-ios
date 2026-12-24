@@ -18,9 +18,10 @@ static func build(c):
 			p+=Vector2(4.,-2.)
 		var o=L.xyz(p,-.5)
 		var b=c.at(p)
-		Kit.lattice(b,o,o+Vector3.UP*11.,1.1,Color("8d3a30"))
-		b.box(o+Vector3.UP*11.2,Vector3(4.6,.4,.6),Color("59626b"))
-		tops.append(o+Vector3.UP*11.)
+		var high:float=c.data.get("mast",11.)
+		Kit.lattice(b,o,o+Vector3.UP*high,1.1,Color("8d3a30"))
+		b.box(o+Vector3.UP*(high+.2),Vector3(4.6,.4,.6),Color("59626b"))
+		tops.append(o+Vector3.UP*high)
 		c.busy.append([p,2.2])
 	for i in tops.size()-1:
 		for s in [-2.,2.]:
@@ -39,8 +40,8 @@ static func build(c):
 	# Yol yamaca oyulmuştur: yukarı yanında kaya duvar yükselir.
 	var walls=[]
 	for look in 5:walls.append([c.mesh_of(func(b,d):cliff(b,d),look+90),[],true])
-	var m=0.
-	while m<track.length:
+	var m:float=track.first
+	while m<track.last:
 		for s in [-1.,1.]:
 			var off=track.wall_at(m)
 			var here=track.place(m,s*off)

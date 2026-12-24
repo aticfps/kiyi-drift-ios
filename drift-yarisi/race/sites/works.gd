@@ -111,8 +111,8 @@ static func heap(c,q:Rect2):
 static func pipes(c):
 	var track=c.track
 	var from=-1.
-	var m=0.
-	while m<track.length:
+	var m:float=track.first
+	while m<track.last:
 		var good=true
 		for k in 9:
 			var t=c.spot(m+k*5.,-(track.wall_at(m)+3.4))

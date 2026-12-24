@@ -1,13 +1,15 @@
 extends SceneTree
 # Her arabanın sürüşü sayıyla: hızlanma, son hız, frenleme, drift açısı, bırakınca toplanması
 # ve sürücünün pistlerdeki tur süresi. Sonda "N hata".
-#   godot --headless --path . --script tests/roster.gd -- [kaçıncı/kaça] [id ...]
+#   godot --headless --path . --script tests/roster.gd -- [kaçıncı/kaça] [id ...] [from=<ilk pist>]
 const L=preload("res://world/land.gd")
 class Plain extends RefCounted:
 	var data={"kind":3,"hills":0.,"sea":-9999.}
 	var wall:=9.
 	var half:=5.5
 	var length:=1e6
+	var open_:=false
+	var deck:=false
 	func seek(_p:Vector2):return PackedFloat32Array([0.,data.kind,0.,0.,0.,-1.,999.,0.,0.,0.,6.,1e9])
 	func height(_p):return 0.
 	func shore(_p):return 99.
@@ -36,6 +38,7 @@ func lap(id:String,t)->Array:
 	var slow=0.
 	var wide_=0.
 	while clock<240.:
+		t.deck=not t.bridges.is_empty() and t.on_deck(along,t.EARLY)
 		if int(clock*120.+.5)%2==0:brain.think(1./60.,s)
 		s.step(1./120.,brain.gas,brain.steer,brain.brake,false)
 		clock+=1./120.
@@ -45,11 +48,16 @@ func lap(id:String,t)->Array:
 			along=r[3]
 		if s.v.length()<2. and clock>3.:slow+=1./120.
 		if s.slide>.5:wide_+=1./120.
+		if t.open_ and travel>=t.lap:return [clock,slow,s.damage,wide_/clock]
 		if first==0. and travel>=t.length:first=clock
 		if travel>=t.length*2.:return [clock-first,slow,s.damage,wide_/clock]
 	return [999.,slow,s.damage,0.]
 func _init():
 	var a=Array(OS.get_cmdline_user_args())
+	var skip=0
+	for x in a:
+		if x.begins_with("from="):skip=int(x.substr(5))
+	a=a.filter(func(x):return not "=" in x)
 	var ids=["coupe","pickup","van"]+load("res://cars/list.gd").CARS.map(func(c):return c.id)
 	if not a.is_empty() and "/" in a[0]:
 		var k=int(a[0].get_slice("/",0))
@@ -57,7 +65,7 @@ func _init():
 		ids=range(ids.size()).filter(func(i):return i%n==k).map(func(i):return ids[i])
 	elif not a.is_empty():ids=a
 	var tracks=[]
-	for d in load("res://race/tracks.gd").LIST:
+	for d in load("res://race/tracks.gd").LIST.slice(skip):
 		var t=load("res://race/track.gd").new()
 		t.build(d)
 		tracks.append(t)

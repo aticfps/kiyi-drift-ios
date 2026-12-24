@@ -13,6 +13,8 @@ varying float half_;
 // 1 toprak, 2 çakıl, 3 asfalt.
 uniform float kind=3.;
 uniform float total=800.;
+// Ucu açık yolda bitiş çizgisinin metresi.
+uniform float goal=-1.;
 // Yolun dışı da sert mi, ve neyle kaplı: 0 rıhtım betonu, 1 şehir kaldırımı, 2 asfalt saha,
 // 3 yağlı fabrika sahası, 4 otopark.
 uniform float yard=0.;
@@ -195,6 +197,10 @@ void fragment(){
 			float box=max(band(abs(x),1.35,1.5)*band(from,at-1.4,at+.15),band(from,at,at+.15)*step(abs(x),1.5));
 			land=mix(land,white,box*.85);
 		}
+	}
+	if(goal>0. && off<half_-.1 && abs(s-goal)<1.24){
+		vec2 sq=floor(vec2(UV.x,s-goal)/.62);
+		land=mix(land,mix(vec3(.08),vec3(.86,.85,.82),mod(sq.x+sq.y,2.)),.95);
 	}
 	// Kar: yolun ortası ezilmiş, kenarı yumuşak; tekerlekler iz açar.
 	float pack=snow_at(UV2.y);

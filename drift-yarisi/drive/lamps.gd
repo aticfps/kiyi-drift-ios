@@ -41,6 +41,9 @@ static func output(health:float,time:float,seed_:float)->float:
 	if health>=.75:return 1.
 	return .7 if sin(time*23.+seed_*9.)*sin(time*7.3+seed_*4.)<.8 else .3
 
+# Yer ne kadar karla örtülü, 0..1: kar ışığı geri atar, farlar bembeyaz patlamasın.
+var white:=0.
+
 # me, others: race/racer.gd. posts: pist lambaları. eye: görüntünün ortası.
 func tick(dt:float,me,others:Array,posts:Array,eye:Vector2):
 	clock+=dt
@@ -55,7 +58,7 @@ func tick(dt:float,me,others:Array,posts:Array,eye:Vector2):
 		var side=-1. if i==0 else 1.
 		var p=sim.p+Vector2(make.side*side,-make.nose).rotated(sim.yaw)
 		var dir=ahead.rotated(.075*side+sim.lamp_bend[i])
-		at[i]=Vector4(p.x,y+slope*make.nose,p.y,on*output(sim.lamps[i],clock,i*3.1)*1.5)
+		at[i]=Vector4(p.x,y+slope*make.nose,p.y,on*output(sim.lamps[i],clock,i*3.1)*1.5*(1.-.42*white))
 		to[i]=Vector4(dir.x,dir.y,LOW[0],LOW[1])
 		lift[i]=Vector4(slope+LOW[2],LOW[3],y+2.6,0.)
 	var stopping=me.brake or me.gas<0.
@@ -72,7 +75,7 @@ func tick(dt:float,me,others:Array,posts:Array,eye:Vector2):
 		var tail=s.p-f*2.5
 		var hold=o.brake or o.gas<0.
 		if k<10:
-			glow(k,Vector3(nose.x,s.springs.y+.8,nose.y),on*2.1,HALOGEN,10.,f)
+			glow(k,Vector3(nose.x,s.springs.y+.8,nose.y),on*2.1*(1.-.3*white),HALOGEN,10.,f)
 			glow(k+1,Vector3(tail.x,s.springs.y+.8,tail.y),(1. if hold else .36*on)*2.4,RED,5.5,-f)
 			k+=2
 		o.lens(on,hold)

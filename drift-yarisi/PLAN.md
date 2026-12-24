@@ -21,8 +21,8 @@ seferinde oyuncunun ayrı onayı gerekir; oyuncu "gönder" demeden derleme gönd
 - **Ses:** üç motor kaydı var. Uygulamada yer tutacak asıl şey yeni sesler.
 - **Pistler kodla kuruluyor,** bellekte yalnız seçili pist durur. Kurulum bilgisayarda 0,3-0,7 sn, bellek 76-130 MB
   (telefon ölçümü değil). 100 pist belleği büyütmez.
-- **Pist çekirdeğinin sınırları:** genişlik değişebilir, kayalık ve basamaklı yamaç kurulabilir (3. aşama). Yol hâlâ kendi
-  üstünden geçemez, başlangıcı ve bitişi ayrı yol yoktur; ikisi 6. aşamada, onlara gerek duyan pistlerden önce yapılır.
+- **Pist çekirdeğinin sınırları:** genişlik değişebilir, kayalık ve basamaklı yamaç kurulabilir (3. aşama). Yol kendi
+  üstünden köprüyle geçebilir (`flyover`), başı ve sonu ayrı olabilir (`sprint`); ikisi 6. aşamada yapıldı.
 - **Çok oyunculu mod yok.** Ne APEX'te ne The Silence'ta ağ kodu var. Baştan yapılacak bir özellik.
 - **Menüler 100 içeriğe hazır** (4. aşama): süzgeçli, parmakla kayan pist ve araba listeleri.
 
@@ -53,7 +53,7 @@ seferinde oyuncunun ayrı onayı gerekir; oyuncu "gönder" demeden derleme gönd
 
 ### 2 ve 5. Arabalar (toplam 100, bugünkü 3 dahil)
 
-Durum: 28 araba hazır (14–28 **yapıldı**, onay bekliyor). Dağılım: Japon spor 5/18, klasik 5/14, sedan 4/14, modern 4/16,
+Durum: 28 araba hazır ve **onaylı**. Dağılım: Japon spor 5/18, klasik 5/14, sedan 4/14, modern 4/16,
 profesyonel drift 3/14, hatchback ve ralli 3/8, Amerikan güçlü 2/8, iş aracı 2/8.
 Japon tarzı spor 18 · klasik 14 · sedan 14 · modern spor 16 · profesyonel drift 14 · hatchback ve ralli 8 ·
 Amerikan tarzı güçlü 8 · kamyonet, minibüs ve iş araçları 8.
@@ -73,6 +73,10 @@ karlı dağ 8 · otoyol ve viyadük 7.
 - Çekirdek: üst üste geçen yol, değişen genişlik, yokuş ve inişin piste özel çizilmesi, yatık viraj, başlangıcı ve bitişi
   ayrı yol (dağ inişi).
 - 12 çevrenin her birinin kendi yapıları, zemini, bitkisi ve ışığı olur. Aynı çevredeki pistler de farklı yer olarak kurulur.
+- Durum: 24 pist hazır (13–24 **yapıldı**, onay bekliyor): Kingsway Kavşağı (şehir, üst geçit), Fernholt Korusu (orman, kütük köprü),
+  Hollowfell İnişi (dağ, tek yön), Saltmere Feneri (sahil), Twin Hollow Sekizi (drift pisti, sekiz çizer), Greysand Tersanesi
+  (liman), Redwater Kanyonu (çöl, tek yön, taş kemer), Coldharbour Rafinerisi (endüstri), Frostholm Kayak Merkezi (kar, tek yön),
+  Skyline Çatısı (otopark, çift kat), Hawkmoor Uçak Mezarlığı (havalimanı), Highmoor Düğümü (otoyol, üç köprü).
 - İlk 8 pist, henüz olmayan sekiz çevreden birer örnektir: dağ, şehir, drift pisti, endüstri, havalimanı, otopark, çöl, otoyol.
 - Köprü, çatı ve ağaç arabayı örterse araba görünmez; asıl oyundaki saydamlaşma burada yoktur. Bu yüzden yolu örten
   şeyler az tutulur ve `tests/tracks.gd` örtülen payı ölçer.

@@ -140,8 +140,8 @@ func shape(i:int)->Array:
 		var line=PackedVector2Array()
 		for p in one.pts:
 			if line.is_empty() or line[-1].distance_squared_to(p)>9.:line.append(p)
-		line.append(line[0])
-		shapes[i]=[line,one.box,Tracks.hardness(one.data,one.pts)]
+		if not one.open_:line.append(line[0])
+		shapes[i]=[line,one.box,Tracks.hardness(one.data,one.pts),one.open_]
 	return shapes[i]
 
 func settle_options():
@@ -206,6 +206,7 @@ func step_sky(dt:float):
 		r.sim.gale=sky.gale
 		if r.brain!=null:r.brain.sight=sight
 		bare_car(r,dt,falling)
+		L.track.deck=false
 		if w.hail>.1:
 			r.hail_in-=dt*w.hail
 			if r.hail_in<=0.:
@@ -216,6 +217,7 @@ func step_sky(dt:float):
 
 # Arabanın üstündeki kar: yağarken birikir, hızlanınca savrulur, frende tavandan kayar.
 func bare_car(r,dt:float,falling:Dictionary):
+	r.level()
 	var sim=r.sim
 	if r.coat.total()+r.coat.sides<=.001 and falling.fall<=0. and sim.powder<=0.:
 		r.was=sim.v
@@ -272,6 +274,7 @@ func rival(i:int,pick:Array):
 	r.brain=preload("res://race/brain.gd").new()
 	var level=clampf(track_data().skill*.6+.16*i+.1,0.,1.)
 	r.brain.setup(dice.randi(),level,[-1.8,1.6,-.2][i%3])
+	r.brain.halt=9.*i
 	r.set_meta("level",level)
 	r.sim.top*=.925+.075*level
 	return r
@@ -645,8 +648,8 @@ func _physics_process(dt):
 	if mode in ["menu","settings"]:parade(dt)
 	for r in racers:
 		if r==me and mode=="end" or r.done and r.brain==null:
-			# Bitince araba kendiliğinden yavaşlar.
-			r.gas=0.
+			# Bitince araba kendiliğinden yavaşlar; ucu açık yolda fren de yapar.
+			r.gas=-1. if circuit.track.open_ and r.sim.v.dot(Vector2.UP.rotated(r.sim.yaw))>3. else 0.
 			r.brake=false
 			r.steer=0.
 		if r.brain!=null:
@@ -665,12 +668,17 @@ func _physics_process(dt):
 				if store.d.sound:fx.collide(blow,0.,"car")
 				shake=maxf(shake,.02*blow)
 	for r in racers:felt(r,dt)
+	L.track.deck=false
 	rank()
+	# Serbest sürüşte ucu açık yolun sonu yine başıdır.
+	if play=="free" and racing and circuit.track.open_ and me.along>circuit.track.last-34.:fade(to_grid)
 	if racing:watch(dt)
+	L.track.deck=false
 	if store.d.sound and mode in ["drive","end"]:engine_audio.tick(dt,me.sim,me.gas,false,me.brake)
 
 # Çarpma, toz, iz.
 func felt(r,dt:float):
+	r.level()
 	var sim=r.sim
 	var mine=r==me
 	if sim.energy>0.:
@@ -696,7 +704,7 @@ func dodge(r):
 	var want=0.
 	var f=Vector2.UP.rotated(r.sim.yaw)
 	for o in racers:
-		if o==r:continue
+		if o==r or o.up!=r.up:continue
 		var to=o.sim.p-r.sim.p
 		var ahead=to.dot(f)
 		if ahead<-3. or ahead>15.:continue
@@ -714,6 +722,7 @@ func rank():
 	for i in order.size():order[i].place=i+1
 
 func watch(dt:float):
+	me.level()
 	go=maxf(0.,go-dt)
 	var sim=me.sim
 	var road=L.road_at(sim.p)

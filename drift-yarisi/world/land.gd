@@ -14,17 +14,21 @@ static var track=null
 static var SEED:=1
 static var n_wiggle:=FastNoiseLite.new()
 static var asked:={}
+# Köprünün üstündekilerin yanıtları ayrı durur: aynı yerin altında da yol vardır.
+static var asked_up:={}
 
 static func use(what):
 	track=what
 	asked.clear()
+	asked_up.clear()
 
 static func road_at(p:Vector2)->PackedFloat32Array:
-	var had=asked.get(p)
+	var known=asked_up if track.deck else asked
+	var had=known.get(p)
 	if had!=null:return had
-	if asked.size()>=600:asked.clear()
+	if known.size()>=600:known.clear()
 	had=track.seek(p)
-	asked[p]=had
+	known[p]=had
 	return had
 
 static func y(p:Vector2,_road=null)->float:return track.height(p)

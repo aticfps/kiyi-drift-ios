@@ -467,7 +467,7 @@ func draw_menu():
 		var on=game.store.d.mode==m[0]
 		frame(r,Color(.05,.13,.17,.9) if on else GLASS,GOLD if on else RIM,13,2 if on else 1)
 		label(Vector2(r.get_center().x,r.position.y+18.),m[1],12,GOLD if on else WHITE,1)
-		label(Vector2(r.get_center().x,r.position.y+30.),("%d tur · "%game.track_data().laps if m[0]!="free" else "")+m[2],9,DIM,1)
+		label(Vector2(r.get_center().x,r.position.y+30.),(("%d tur · "%game.track_data().laps if not game.track_data().get("sprint",false) else "Tek yön · ") if m[0]!="free" else "")+m[2],9,DIM,1)
 		hot.append([r,"mode_"+m[0]])
 	if not gate().has("chips"):
 		gates.chips=[["","TÜMÜ",Tracks.LIST.size()],["open","AÇIK",gates.open.size()]]
@@ -579,7 +579,11 @@ func draw_outline(shape:Array,r:Rect2,col:Color,wide:float):
 	var line=Transform2D(0.,Vector2(k,k),0.,at)*pts
 	pen.draw_polyline(line,Color(0.,.02,.03,.5*col.a),wide+3.,true)
 	pen.draw_polyline(line,col,wide,true)
-	pen.draw_circle(line[0],wide*1.2,RED)
+	if shape.size()>3 and shape[3]:
+		# Başı yeşil, sonu kırmızı.
+		pen.draw_circle(line[0],wide*1.2,Color(TEAL,col.a))
+		pen.draw_circle(line[-1],wide*1.2,Color(RED,col.a))
+	else:pen.draw_circle(line[0],wide*1.2,RED)
 
 func draw_garage():
 	var d=game.store.d
@@ -829,12 +833,18 @@ static func soft_plate()->StyleBoxFlat:
 	s.set_corner_radius_all(14)
 	return s
 
+# Kaçıncı tur; başlangıcı ve bitişi ayrı yolda kalan metre.
+func leg(me)->String:
+	var d=game.track_data()
+	if not d.get("sprint",false):return "TUR %d/%d"%[mini(me.lap+1,d.laps),d.laps]
+	return "%d m"%(ceili(maxf(0.,game.circuit.track.lap-me.travel)/10.)*10)
+
 func draw_race(me):
 	var x=70.
 	plate(Rect2(x-12.,18.,206.,54.+15.*game.order.size()))
 	word(Vector2(x,58.),"%d"%me.place,42,GOLD if me.place==1 else WHITE)
 	word(Vector2(x+wide_of(str(me.place),42)+4.,58.),"/%d"%game.racers.size(),18,Color(WHITE,.8))
-	word(Vector2(x+74.,38.),"TUR %d/%d"%[mini(me.lap+1,game.track_data().laps),game.track_data().laps],14,WHITE)
+	word(Vector2(x+74.,38.),leg(me),14,WHITE)
 	word(Vector2(x+74.,57.),time(me.clock) if me.clock>0. else "0:00.00",14,Color(WHITE,.85))
 	# Sıralama.
 	var y=80.
@@ -853,7 +863,7 @@ func draw_score():
 	plate(Rect2(x-12.,18.,160.,128.))
 	word(Vector2(x,34.),"PUAN",11,DIM)
 	word(Vector2(x,62.),num(s.total),30,GOLD)
-	word(Vector2(x,82.),"TUR %d/%d"%[mini(game.me.lap+1,game.track_data().laps),game.track_data().laps],13,WHITE)
+	word(Vector2(x,82.),leg(game.me),13,WHITE)
 	word(Vector2(x+74.,82.),time(game.me.clock) if game.me.clock>0. else "0:00.00",13,Color(WHITE,.8))
 	var goals=game.track_data().stars
 	for i in 3:

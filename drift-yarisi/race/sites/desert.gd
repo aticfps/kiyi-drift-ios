@@ -8,7 +8,8 @@ const BEDS:=[Color("8f4630"),Color("b8693f"),Color("d08a58"),Color("a3563a"),Col
 static func build(c):
 	var rng=c.rng
 	var track=c.track
-	motel(c)
+	if c.data.get("canyon",false):canyon(c)
+	else:motel(c)
 	c.pack([[30.,22.],[22.,16.],[15.,12.]],5.,4.,.5,func(q,room):
 		if room<4. or rng.randf()<.3:return false
 		mesa(c,q,minf(room,rng.randf_range(6.,15.)))
@@ -52,6 +53,80 @@ static func build(c):
 	c.plant(molds)
 	poles(c)
 	c.sponsors(120.,1.7,false,1.6,1.1)
+
+# Kanyon: doğal kemerler, dengede duran kayalar, eski maden.
+static func canyon(c):
+	var rng=c.rng
+	var track=c.track
+	var n=[0,0]
+	c.pack([[17.,8.]],3.,3.,.4,func(q,room):
+		if n[0]>=9:return null
+		if room<7. or not c.share("arch",q.get_center(),9,60.):return false
+		n[0]+=1
+		arch(c.at(q.get_center()),L.xyz(q.get_center(),-.6),rng,minf(room,11.))
+		return true,20.)
+	c.pack([[14.,11.]],3.2,3.,.5,func(q,room):
+		if n[1]>=5:return null
+		if room<8. or not c.share("mine",q.get_center(),5,100.):return false
+		n[1]+=1
+		mine(c,q)
+		return true,18.)
+	c.pack([[6.,6.],[4.,4.]],2.6,5.,.35,func(q,room):
+		if room<4. or not c.apart("pillar",q.get_center(),17.):return false
+		pillar(c.at(q.get_center()),L.xyz(q.get_center(),-.5),rng,q.size.x*.32,minf(room,rng.randf_range(5.,11.)))
+		return true,26.)
+
+static func pillar(b,o:Vector3,rng,r:float,high:float):
+	var had=b.tag
+	b.tag=Vector2(3.,.3)
+	var n=maxi(4,int(high/1.3))
+	var w=r
+	for k in n:
+		var t=(k+1.)/n
+		var next=r*(lerpf(1.,.5,minf(1.,t*1.3)) if k<n-2 else [1.15,.7][k-n+2])*rng.randf_range(.9,1.08)
+		b.rod(o+Vector3.UP*high*k/n,o+Vector3.UP*high*(k+1)/n,w,BEDS[(k+int(absf(o.x)))%6],9,next,k==n-1)
+		w=next
+	b.tag=had
+
+static func arch(b,o:Vector3,rng,high:float):
+	var had=b.tag
+	b.tag=Vector2(3.,.3)
+	var n=9
+	var last=null
+	for k in n+1:
+		var a=PI*k/n
+		var p=o+Vector3(-cos(a)*6.2,sin(a)*high*.8,sin(a*2.)*.5)
+		var r=lerpf(2.3,1.25,sin(a))*rng.randf_range(.92,1.1)
+		if last!=null:b.rod(last[0],p,last[1],BEDS[(k+2)%6],8,r)
+		last=[p,r]
+	b.tag=had
+
+# Maden: kuyu başı iskelesi, vagonlar, cevher yığını.
+static func mine(c,q:Rect2):
+	var rng=c.rng
+	var o=c.pad(q)
+	var b=c.at(q.get_center())
+	b.box(o-Vector3.UP*.9,Vector3(14.,2.,11.),Color("9a6a4a"))
+	o+=Vector3.UP*.1
+	var wood=Color("6a4a34")
+	for x in [-1.,1.]:
+		for z in [-1.,1.]:b.rod(o+Vector3(-3.+x*1.9,0.,-2.+z*1.9),o+Vector3(-3.+x*.8,6.6,-2.+z*.8),.17,wood,6)
+	for h in [2.2,4.4]:
+		for s in [-1.,1.]:
+			b.rod(o+Vector3(-4.6,h,-2.+s*1.4),o+Vector3(-1.4,h,-2.+s*1.4),.1,wood,5)
+			b.rod(o+Vector3(-3.+s*1.4,h,-3.6),o+Vector3(-3.+s*1.4,h,-.4),.1,wood,5)
+	b.rod(o+Vector3(-3.,6.8,-2.2),o+Vector3(-3.,6.8,-1.8),1.1,Color("59626b"),12)
+	b.rod(o+Vector3(-3.,6.8,-1.),o+Vector3(1.4,1.2,-1.),.05,Color("23262b"),4)
+	Kit.hut(b,o+Vector3(3.4,0.,-2.4),Basis.IDENTITY,Vector3(5.2,2.6,4.2),Color("8a6243"),Color("7a6a5c"),rng)
+	for x in 13:b.box(o+Vector3(-6.4+x*1.05,.06,2.6),Vector3(.24,.1,1.7),wood)
+	for s in [-.5,.5]:b.box(o+Vector3(0.,.16,2.6+s),Vector3(13.4,.1,.09),Color("8f8578"))
+	for k in 3:
+		var w=o+Vector3(-4.+k*2.6,.8,2.6)
+		b.box(w,Vector3(1.8,.9,1.3),Color("7d4a36"))
+		b.box(w+Vector3.UP*.5,Vector3(1.5,.3,1.),BEDS[k])
+		for e in [-.5,.5]:b.rod(w+Vector3(e,-.5,-.6),w+Vector3(e,-.5,.6),.26,Color("2b2a2c"),7)
+	b.rod(o+Vector3(5.2,-.1,3.4),o+Vector3(5.2,1.6,3.4),1.7,BEDS[0],9,.2)
+	c.light(o+Vector3(2.,2.8,1.))
 
 # Yamaçları kat kat, damı düz tepe.
 static func mesa(c,q:Rect2,high:float):
@@ -131,7 +206,7 @@ static func poles(c):
 	var last=null
 	var track=c.track
 	var m=12.
-	while m<track.length:
+	while m<track.last:
 		var t=c.spot(m,track.wall_at(m)+3.6)
 		m+=26.
 		var p=Vector2(t.origin.x,t.origin.z)
