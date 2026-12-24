@@ -282,6 +282,8 @@ func keeping(tree:SceneTree):
 	g.start_life(false)
 	await tree.process_frame
 	t.test(d.below and s.house.s.get("kind","")=="eden" and s.house.floor_==1 and s.here().distance_to(at_)<.1,"a game saved down there goes on down there")
+	g.paint()
+	t.test(RenderingServer.get_default_clear_color().is_equal_approx(Depths.VOID),"and nothing but dark lies behind the rooms, also after the menu")
 	t.test(d.state.fixed and d.state.told.get("mara",0)==4 and d.state.open,"with all that was said and done")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(s.file))
 	s.file=""

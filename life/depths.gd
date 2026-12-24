@@ -56,6 +56,8 @@ var paths_of:=-1
 var spots:={}
 var look:=0.
 var clear_was=Color.BLACK
+# What lies behind everything down there.
+const VOID:=Color("0b0e10")
 var mask_was:=0
 var kept_glow:=Vector3.ONE
 var fire=null
@@ -229,7 +231,7 @@ func enter(f:int,x:float,p:=Vector2.INF):
 	mask_was=game.camera.cull_mask
 	game.camera.cull_mask=LAYER
 	clear_was=RenderingServer.get_default_clear_color()
-	RenderingServer.set_default_clear_color(Color("0b0e10"))
+	RenderingServer.set_default_clear_color(VOID)
 	build_lift()
 	people()
 	show_deep()

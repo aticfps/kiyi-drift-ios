@@ -37,9 +37,11 @@ void vertex(){
 	up_normal=normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz);
 }
 void fragment(){
+	// As in house.gdshader: what is seen from its edge does not glitter.
+	if(!IN_SHADOW_PASS && abs(NORMAL.z)<.004)discard;
 	if(!IN_SHADOW_PASS && opened(pos,FRAGCOORD.xy,UV.x==1.||UV.x==2.||UV.x==7.?-1.7:open_from))discard;
 	if(!IN_SHADOW_PASS && open_from>.5 && UV.x!=4. && close_by(pos,FRAGCOORD.xy))discard;
-	vec3 c=COLOR.rgb;
+	vec3 c=clamp(COLOR.rgb,0.,1.);
 	float kind=UV.x;
 	// Trees that blossom are trees with leaves in every other respect.
 	bool blossoms=kind>6.5;

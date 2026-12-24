@@ -1184,6 +1184,8 @@ const FAINT:=.06
 const AIR:=[&"daylight",&"soft",&"level",&"gain",&"winter",&"fall",&"spring",&"snow_depth",&"snow_crown",&"thaw_line"]
 # How he sees just now: life/kit.gd PLAIN, NIGHT, WARM.
 var sight:=0
+const SAND:=Color(.93,.76,.54)
+var backdrop:=Vector3.INF
 func paint():
 	var high=climate.sun
 	var bright=smoothstep(-.12,.24,high)
@@ -1233,6 +1235,14 @@ func paint():
 		light.look_at(light.global_position-show,Vector3.UP)
 		sun_from=show.normalized()
 	sun=(sun*4096.).round()/4096.
+	if deep:
+		# Also when he comes back down from the menu.
+		if backdrop!=Vector3.INF:RenderingServer.set_default_clear_color(life.depths.VOID)
+		backdrop=Vector3.INF
+	elif not backdrop.is_equal_approx(sun):
+		# Behind everything lies sand, and no more light falls on it than on the rest.
+		backdrop=sun
+		RenderingServer.set_default_clear_color(Color(SAND.r*sun.x,SAND.g*sun.y,SAND.b*sun.z).clamp())
 	# Half of the day is a little less than fully bright; no lamp is seen in that, and working
 	# them out for every dot of the picture has to stop.
 	lights.dark=clampf((1.-maxf(sun.x,sun.y)-FAINT)/(1.-FAINT),0.,1.)

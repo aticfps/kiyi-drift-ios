@@ -119,6 +119,7 @@ void vertex(){
 	rest=VERTEX;
 }
 void fragment(){
+	if(!IN_SHADOW_PASS && abs(NORMAL.z)<.004)discard;
 	bool open=ajar.x+ajar.y>.001;
 	if(open){
 		bool cut=in_door(plain);

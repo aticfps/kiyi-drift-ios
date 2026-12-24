@@ -18,6 +18,7 @@ void vertex(){
 	glow=UV2;
 }
 void fragment(){
+	if(!IN_SHADOW_PASS && abs(NORMAL.z)<.004)discard;
 	float finish=glow.y;
 	bool wall=finish>9.5;
 	if(wall)finish-=10.;

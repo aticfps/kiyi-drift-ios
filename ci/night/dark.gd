@@ -1,6 +1,7 @@
 extends SceneTree
 # A town in a night without a lamp: nothing may shine there. Counts the dots that do, from a
 # car that stands still, and tells where and in what colour. Run by hand on Apple hardware
+# Its first count is the game as it is, the others tell what the dots are made of.
 # (.github/workflows/apple-night.yml), whose drivers show seams that no other one shows.
 const FRAMES:=14
 const SPOTS:=7

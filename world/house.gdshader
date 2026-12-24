@@ -163,6 +163,10 @@ vec3 breach(vec3 col,vec2 uv,float made){
 	return col;
 }
 void fragment(){
+	// A wall seen exactly from its edge covers nothing and need not be drawn. On an iPhone
+	// bright dots flashed along such corners at night (24 December 2026). Other machines do not
+	// show them, so that this is where they came from is likely, not proven: ci/night/dark.gd.
+	if(!IN_SHADOW_PASS && abs(NORMAL.z)<.004)discard;
 	int lowered=int(round(local.w));
 	float wear=state.x;
 	float roof_snow=state.y;
@@ -187,7 +191,7 @@ void fragment(){
 		if(rim>=.26 && (SCREEN[cell]+.5)/16.>veil_fill[lowered])discard;
 		section=true;
 	}
-	vec3 col=coat.rgb;
+	vec3 col=clamp(coat.rgb,0.,1.);
 	float finish=UV2.y;
 	bool slab=finish>8.5 && finish<10.;
 	if(slab && (roof_cm<2.5 || amount_off>.3))discard;

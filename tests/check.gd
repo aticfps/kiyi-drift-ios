@@ -189,6 +189,7 @@ func light_load(g):
 	g.set_date(4.5)
 	g.paint()
 	var noon=g.scene.mat.get_shader_parameter("daylight")
+	var behind=RenderingServer.get_default_clear_color()
 	g.climate.depth[g.climate.depth.size()/2]+=3.
 	g.set_date(4.02)
 	g.paint()
@@ -197,6 +198,7 @@ func light_load(g):
 		if m==g.car.panels.material:continue
 		right=right and m.get_shader_parameter("daylight")==g.air_of[0] and m.get_shader_parameter("snow_depth")==g.climate.depth and m.get_shader_parameter("dark")==g.lights.dark
 	test(right and g.scene.mat.get_shader_parameter("daylight")!=noon and g.lights.dark>.8,"hour and snow reach everything that is lit")
+	test(behind.get_luminance()>.4 and RenderingServer.get_default_clear_color().get_luminance()<.06,"what lies behind everything is sand by day and dark at night: %s, %s"%[behind,RenderingServer.get_default_clear_color()])
 	var on=0
 	for i in 40:
 		g.set_date(4.3+i*.01)
