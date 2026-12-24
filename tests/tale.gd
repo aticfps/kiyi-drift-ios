@@ -57,7 +57,7 @@ func words():
 			var text=FileAccess.get_file_as_string("res://%s/%s"%[dir,f])
 			for m in find.search_all(text):asked[m.get_string(1)]=f
 			for w in GONE:if w in text:old.append("%s: %s"%[f,w])
-	for id in load("res://life/airtime.gd").VOICES:asked["cast."+id]="saga.gd"
+	for id in load("res://life/airtime.gd").LINES.keys()+load("res://life/airtime.gd").EARLY:asked["cast."+id]="saga.gd"
 	var all=func(tongue):
 		var out={}
 		for part in Tale.TONGUES[tongue]:out.merge(part.WORDS)

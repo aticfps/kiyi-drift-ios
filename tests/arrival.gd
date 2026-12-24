@@ -203,10 +203,13 @@ func storm():
 	s.time=a.state.until+Arrival.FADES*.5/24.
 	a.step(.1)
 	var half=g.climate.forced.duplicate()
+	# Half the storm and half what the calendar has for that hour, clouded over or not.
+	var real=g.climate.sky_at(s.time)
+	var between=half.size()==9 and absf(half[0]-(.82+real[0])*.5)<.02 and absf(half[1]-(1.+real[1])*.5)<.02
 	s.time=a.state.until+Arrival.FADES*1.1/24.
 	var calm=a.calm(s.here())
 	a.step(.1)
-	t.test(half.size()==9 and half[1]<1. and g.climate.forced.is_empty() and a.state.is_empty() and not calm,"the storm goes over into the weather of the calendar, and all is as ever")
+	t.test(between and g.climate.forced.is_empty() and a.state.is_empty() and not calm,"the storm goes over into the weather of the calendar, and all is as ever")
 	s.time=was
 
 func leaves():

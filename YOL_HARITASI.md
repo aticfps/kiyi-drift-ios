@@ -212,7 +212,7 @@ Ana referans `STORY_BIBLE.md` (metnini değiştirme). Aşamalar sırayla, her bi
 | 6 | Nadir topluluklar ve hikâye bağları | yapıldı |
 | 7 | PROJE EDEN | yapıldı |
 | 8 | Üç son ve sonuçları | yapıldı |
-| 9 | Baştan sona denetim ve performans | sırada |
+| 9 | Baştan sona denetim ve performans | yapıldı |
 
 **Mimari kararlar**
 - Bütün hikâye sözleri `life/tale_tr.gd` tablosunda, okuyan `life/tale.gd`. Yeni dil = aynı anahtarlı bir dosya ve `TONGUES` içinde bir satır. Koda hikâye cümlesi yazılmaz. `PART=tale` eksik anahtarı, boşluk sayısı tutmayan çeviriyi ve kalan eski adları yakalar.
