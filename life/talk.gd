@@ -104,7 +104,7 @@ func do_option(o:Array):
 		words=o[2]+"."
 		return
 	match o[0]:
-		"ask","give":words=life.depths.choose(o[0],z)
+		"ask","give","fate":words=life.depths.choose(o[0],z)
 		"trade":page="trade"
 		"news":words=f.news(z)
 		"past":words=life.havens.tell(z)

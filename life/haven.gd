@@ -294,7 +294,7 @@ func duty(i:int,time:=-1.)->Dictionary:
 	elif job in ["guard","tower"] and h>=6.6 and h<20.:return out.call("watch",post_of(i))
 	if h>=22. or h<6.2:return out.call("sleep",home_of(i))
 	# What is done together is done at the same time.
-	var own=Creed.habit(creed,fposmod(game.climate.hour_of(t)-i*.012,24.))
+	var own="" if life.fate.gave_up(creed) else Creed.habit(creed,fposmod(game.climate.hour_of(t)-i*.012,24.))
 	if own!="":
 		var spot=meet(own,i,h)
 		if not spot.is_empty():return out.call("home" if own=="home" else "walk",spot)
@@ -580,6 +580,7 @@ func mind(p:Vector2):
 
 func welcome(p:Vector2):
 	var d=p.distance_to(plan.gate if plan.gate!=Vector2.INF else at.p)
+	if d<30. and life.folk.share>0.:life.fate.arrive(note(),creed)
 	if life.folk.share<=0. or life.time-said<.02:return
 	if within(p):
 		var n=note()
@@ -694,7 +695,7 @@ func took(p:Vector2,things:Array):
 
 # The least he can pay so much with, out of what is not a tool, a weapon or worn: [thing, how many].
 func price(worth:float)->Array:
-	if creed!="":worth*=Creed.CREEDS[creed].price
+	if creed!="":worth*=Creed.CREEDS[creed].price*life.fate.price(creed)
 	var best=[]
 	var least=INF
 	for i in life.bag:
@@ -803,6 +804,7 @@ func nearest_awake()->Dictionary:
 # [what, words, second line, whether it can be done], [] where there is nothing to tell.
 func past()->Array:
 	if creed=="":return []
+	if life.fate.news(note(),creed):return ["past",Tale.say("fate.news"),Tale.say("fate.news.sub"),true]
 	var n=note().get("told",0)
 	if n>=5:return ["past",Tale.say("talk.air"),Tale.say("talk.past.done"),false]
 	# What they make of the two voices, once he has heard both.
@@ -815,6 +817,7 @@ func past()->Array:
 # The next thing they tell. It goes into his papers, and with the last comes a sheet they kept.
 func tell(z:Dictionary)->String:
 	var n=note()
+	if life.fate.news(n,creed):return life.fate.tell(n,creed)
 	var k=n.get("told",0)
 	n.told=k+1
 	var with={"town":called(),"mhz":unheard()}

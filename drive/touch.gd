@@ -224,6 +224,9 @@ func at(p):
 	return ""
 
 func _input(e):
+	if game.closing.running:
+		if (e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventKey) and e.pressed and not e.is_echo():game.closing.touch()
+		return
 	if game.opening.running:
 		if (e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventKey) and e.pressed and not e.is_echo():game.opening.touch()
 		return

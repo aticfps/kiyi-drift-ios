@@ -1,7 +1,8 @@
 extends Node
 # Music. It is not always there: a piece plays, and then the weather is alone for a while.
-const PIECES:={"menu":preload("res://art/music_menu.ogg"),"opening":preload("res://art/music_opening.ogg"),"signal":preload("res://art/music_signal.ogg"),"eden":preload("res://art/music_eden.ogg")}
-const LOUD:={"menu":.5,"opening":.86,"signal":.62,"eden":.55}
+const PIECES:={"menu":preload("res://art/music_menu.ogg"),"opening":preload("res://art/music_opening.ogg"),"signal":preload("res://art/music_signal.ogg"),"eden":preload("res://art/music_eden.ogg"),
+	"dawn":preload("res://art/music_dawn.ogg"),"truth":preload("res://art/music_truth.ogg"),"road":preload("res://art/music_road.ogg")}
+const LOUD:={"menu":.5,"opening":.86,"signal":.62,"eden":.55,"dawn":.8,"truth":.8,"road":.8}
 # Silence after a piece that comes back, in seconds.
 const REST:={"menu":38.}
 var wanted:=true

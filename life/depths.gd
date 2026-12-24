@@ -128,10 +128,11 @@ func offers(p:Vector2)->Array:
 	if life.creative.on or not h.ready_ or not h.inside:return []
 	if below:return room_offers(p)
 	if h.floor_!=0 or not here_is(h.s) or h.to_own(p).distance_to(door_at(h.s))>1.5:return []
-	if state.open:return [life.offer("deep",Tale.say("eden.down"),Tale.say("eden.name"),"down")]
+	var away=life.fate.offers()
+	if state.open:return [life.offer("deep",Tale.say("eden.down"),Tale.say("eden.name"),"down")]+away
 	var out=[life.offer("deep",Tale.say("eden.knock"),Tale.say("eden.door"),"knock")]
 	if life.saga.heard("voss2"):out.push_front(life.offer("deep",Tale.say("eden.code"),Tale.say("eden.code.sub"),"code"))
-	return out
+	return out+away
 
 func room_offers(p:Vector2)->Array:
 	var out=life.folk.offers(p)
@@ -190,6 +191,7 @@ func unlock():
 # --- Down and up --------------------------------------------------------------------------
 
 func go_down():
+	life.fate.back()
 	vault=life.house.s
 	enter(HATCH,INF)
 	game.fx.play_sound("wood",.5,.4)
@@ -414,6 +416,9 @@ static func night(h:float)->bool:
 func place_of(id:String,h:float)->Array:
 	var c=CAST[id]
 	if night(h):return c.night
+	if life.fate.up(id,h):return []
+	# She does not sit at that desk any more.
+	if id=="ashcroft" and life.fate.is_("truth"):return [1,"reading","books"]
 	if c.at[0]==1 and (h>=12.4 and h<13.2 or h>=19. and h<20.) and id!="silas":return [1,"mess","longtable"]
 	return c.at
 
@@ -589,12 +594,15 @@ func same_room(a:Vector2,b:Vector2)->bool:
 # --- Talking ------------------------------------------------------------------------------
 
 func title(z:Dictionary)->String:
+	if z.cast=="ashcroft" and life.fate.is_("truth"):return Tale.say("eden.after.title")
 	return Tale.get_("eden.titles")[z.cast]
 
 func greeting(z:Dictionary)->String:
 	var all=Tale.get_("eden.greet")[z.cast]
 	var been=state.met.has(z.cast)
 	state.met[z.cast]=true
+	var now=life.fate.greeting(z.cast)
+	if now!="":return now
 	return all[1 if been else 0]
 
 # Rows for life/talk.gd.
@@ -608,11 +616,14 @@ func options(z:Dictionary)->Array:
 		else:
 			var lack=PARTS.filter(func(q):return Items.count(life.bag,q[0])<q[1]).map(func(q):return "%d %s"%[q[1]-Items.count(life.bag,q[0]),Items.DEF[q[0]].name.to_lower()])
 			out.append(["give",Tale.say("eden.give"),Tale.say("eden.give.sub",[", ".join(lack if not lack.is_empty() else PARTS.map(func(q):return "%d %s"%[q[1],Items.DEF[q[0]].name.to_lower()]))]),lack.is_empty()])
+	var end=life.fate.option(id)
+	if not end.is_empty():out.append(end)
 	return out
 
 func choose(what:String,z:Dictionary)->String:
 	var id=z.cast
 	match what:
+		"fate":return life.fate.choose(life.fate.WHO[id][0])
 		"ask":
 			var n=state.told.get(id,0)
 			state.told[id]=n+1
@@ -660,12 +671,30 @@ func voss():
 		fire.camp=true
 		fire.heat=.8
 	fire.wood=maxf(fire.wood,3.)
+	guests()
 	if z==null:
 		var at=state.camp+Vector2(1.5,.4)
 		z=life.folk.appear("voss",0,"voss",at,state.camp,at,"police")
 		z.cast="voss"
 		z.who.wary=false
 		z.who.brave=true
+
+# Once the doors are open some of them sit in the sun with him. Whatever comes, they are the
+# first to go in again, and nothing touches them.
+func guests():
+	var h=game.climate.hour_of(life.time)
+	var calm=life.undead.list.all(func(q):return q.p.distance_to(state.camp)>28.) and not life.fight.held
+	for k in life.fate.UP.size():
+		var id=life.fate.UP[k]
+		var z=who_is(id)
+		var want=calm and life.fate.up(id,h)
+		if z!=null and not want:life.folk.vanish(z)
+		elif z==null and want:
+			var at=state.camp+Vector2.from_angle(1.7+k*.85)*1.75
+			z=life.folk.appear("eden",CAST.keys().find(id),"eden",at,state.camp,at,CAST[id].job)
+			z.cast=id
+			z.safe=true
+			z.who.wary=false
 
 # Even ground with nothing on it, as near to the base as can be, but outside its wire.
 func camp()->Vector2:

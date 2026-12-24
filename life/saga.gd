@@ -39,6 +39,12 @@ const STATIONS:=[
 	{"mhz":4.625,"ids":["mara2"],"kind":"north","power":.63,"gap":40.,"hours":[20.,30.],"far":40000.,"after":["mara",1.4],"docs":2},
 	{"mhz":3.810,"ids":["voss2"],"kind":"north","power":.63,"gap":45.,"hours":[21.,29.],"after":["voss",1.],"docs":3},
 	{"mhz":7.335,"ids":["numbers"],"kind":"north","power":.56,"gap":22.,"far":26000.,"after":["voss",.4]},
+	{"mhz":4.625,"ids":["open"],"kind":"north","end":"dawn","since":[.2,4.],"power":.82,"gap":25.},
+	{"mhz":4.625,"ids":["short"],"kind":"north","end":"dawn","since":[4.,99999.],"power":.82,"gap":40.,"hours":[18.,31.]},
+	{"mhz":5.355,"ids":["net"],"kind":"live","end":"dawn","since":[1.,99999.],"power":.66,"gap":45.,"hours":[18.,23.]},
+	{"mhz":4.625,"ids":["files"],"kind":"north","end":"truth","since":[0.,99999.],"power":.86,"gap":18.},
+	{"mhz":5.355,"ids":["answer"],"kind":"live","end":"truth","since":[.8,99999.],"power":.66,"gap":50.,"hours":[19.,24.]},
+	{"mhz":4.625,"ids":["farewell"],"kind":"north","end":"road","since":[.1,6.],"power":.8,"gap":40.,"hours":[19.,31.]},
 	{"mhz":4.100,"ids":[],"kind":"dead","power":.6},{"mhz":6.050,"ids":[],"kind":"dead","power":.55},{"mhz":8.570,"ids":[],"kind":"dead","power":.5}]
 # Whatever has a name here can be kept. The two of the first night have times of their own.
 const FIRST_NIGHT:={"first":[.6,4.2,7.2,10.,13.4,16.6,17.45],"second":[.5,3.1]}
@@ -199,6 +205,7 @@ const HIGH:=9.
 
 # Whether it is sent now, whatever arrives of it.
 func on_air(s:Dictionary,gear:float)->bool:
+	if not life.fate.on_air(s):return false
 	var c=game.climate
 	if s.has("hours"):
 		var h=c.hour_of(life.time)

@@ -25,6 +25,12 @@ const LINES:={
 	"reed":[0.5, 4.5, 7.08, 10.94, 14.17],
 	"mara2":[0.5, 5.47, 11.18, 16.15, 20.4],
 	"voss2":[0.5, 7.28, 12.62, 19.33, 26.53],
+	"open":[0.5, 7.18, 12.28, 17.22, 21.63],
+	"short":[0.5, 5.21, 11.03, 16.7, 20.39],
+	"net":[0.5, 4.9, 8.9, 13.59, 18.43],
+	"files":[0.5, 6.3, 12.33, 18.29, 23.53],
+	"answer":[0.5, 5.41, 10.65, 16.64],
+	"farewell":[0.5, 5.49, 9.95, 15.05, 18.37],
 }
 const VOICES:={
 	"first":preload("res://art/cast_first.ogg"),
@@ -52,4 +58,10 @@ const VOICES:={
 	"reed":preload("res://art/cast_reed.ogg"),
 	"mara2":preload("res://art/cast_mara2.ogg"),
 	"voss2":preload("res://art/cast_voss2.ogg"),
+	"open":preload("res://art/cast_open.ogg"),
+	"short":preload("res://art/cast_short.ogg"),
+	"net":preload("res://art/cast_net.ogg"),
+	"files":preload("res://art/cast_files.ogg"),
+	"answer":preload("res://art/cast_answer.ogg"),
+	"farewell":preload("res://art/cast_farewell.ogg"),
 }

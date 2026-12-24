@@ -2,7 +2,7 @@ extends RefCounted
 # Every word of the story, by a key: life/tale_tr.gd and life/papers_tr.gd hold the Turkish
 # ones. Another language is files with the same keys and a line in TONGUES; no code changes.
 # STORY_BIBLE.md is what all of it is written after.
-const TONGUES:={"tr":[preload("res://life/tale_tr.gd"),preload("res://life/papers_tr.gd"),preload("res://life/people_tr.gd"),preload("res://life/eden_tr.gd")]}
+const TONGUES:={"tr":[preload("res://life/tale_tr.gd"),preload("res://life/papers_tr.gd"),preload("res://life/people_tr.gd"),preload("res://life/eden_tr.gd"),preload("res://life/ends_tr.gd")]}
 const FIRST:="tr"
 static var tongue:=FIRST
 

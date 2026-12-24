@@ -85,6 +85,7 @@ var skills=Skills.new()
 # The great story: what he has heard of it, and the night it began.
 const Saga=preload("res://life/saga.gd")
 var depths=preload("res://life/depths.gd").new()
+var fate=preload("res://life/fate.gd").new()
 var saga=Saga.new()
 var papers=preload("res://life/papers.gd").new()
 var arrival=preload("res://life/arrival.gd").new()
@@ -188,6 +189,8 @@ func setup(to):
 	papers.setup(self)
 	add_child(depths)
 	depths.setup(self)
+	add_child(fate)
+	fate.setup(self)
 	mind.setup(self)
 	creative.setup(self)
 	dice.randomize()
@@ -337,6 +340,7 @@ func blank():
 	house.clear()
 	cars.clear()
 	depths.clear()
+	fate.clear()
 	for part in [wild,hunt,angling,larder,undead,havens,folk,blaze,events,fight,kit,skills,lesson,mind,stock,power,story,stations,saga,arrival]:part.clear()
 	arrival.houses=[]
 	saga.eden={}
@@ -358,6 +362,7 @@ func leave():
 	haste=1.
 	home={}
 	depths.clear()
+	fate.clear()
 	fires.clear()
 	shelters.clear()
 	forage.hide()
@@ -401,6 +406,7 @@ func create():
 	story.fresh()
 	saga.clear()
 	depths.clear()
+	fate.clear()
 	arrival.clear()
 	undead.list=[]
 	undead.coming=[]
@@ -571,7 +577,7 @@ func pack()->Dictionary:
 	own.merge({"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"high":high,"home":home,"body":body.pack(),"bag":bag,
 		"fires":fires.list.filter(func(f):return not f.has("camp")),"folk":folk.pack(),"kit":kit.pack(),"blaze":blaze.pack(),"events":events.pack(),"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,"wrecked":wrecked,"scars":scars,"standing":STANDING,"yard":yard,"planted":PLANTED,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,"wick":wick,
-		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"creative":creative.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"depths":depths.pack(),"saga":saga.pack(),"arrival":arrival.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1})
+		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"creative":creative.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"depths":depths.pack(),"fate":fate.pack(),"saga":saga.pack(),"arrival":arrival.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"floor":house.floor_ if house.inside else -1})
 	return own
 
 func unpack(from:Dictionary):
@@ -630,6 +636,7 @@ func unpack(from:Dictionary):
 	story.unpack(from.get("story",{}))
 	saga.unpack(from.get("saga",{}))
 	depths.unpack(from.get("depths",{}))
+	fate.unpack(from.get("fate",{}))
 	arrival.unpack(from.get("arrival",{}))
 	fell=from.get("fell",Vector2.INF)
 	atlas.unpack(from.get("map",{}))
@@ -1373,6 +1380,11 @@ func start(what:String,arg=null,text:=""):
 	kit.gazing=false
 	if depths.below and (what in ["fire","camp","dig","quarry","plan","rack","kindle","shelter","build"]):
 		say(depths.Tale.say("eden.theirs"),5.)
+		return
+	if what=="fate":
+		stop()
+		fate.alone()
+		offers=find_offers()
 		return
 	if what=="deep":
 		stop()
@@ -2464,6 +2476,7 @@ func step(dt:float,stick:Vector2,quick:bool):
 	else:body.breathe(dt,walker.going>2.9,walker.going>.3,carried+(.22 if kit.worn().get("id","")=="gasmask" else 0.))
 	if over!="":return
 	depths.step(dt)
+	fate.step(dt)
 	if not depths.below:wild.step(dt)
 	stock.step(dt)
 	power.step(dt)

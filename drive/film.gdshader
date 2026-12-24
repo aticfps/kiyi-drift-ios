@@ -14,6 +14,7 @@ uniform vec2 span=vec2(620.,286.);
 uniform float left=0.;
 uniform float flash=0.;
 uniform float rain=1.;
+uniform float mist=1.;
 const vec2 SIZE=vec2(850.,286.);
 float hash(vec2 p){
 	p=fract(p*vec2(.1031,.1030));
@@ -54,7 +55,7 @@ void fragment(){
 	col+=lamp.rgb*power*(1.-col*.4);
 	// Banks of mist go by.
 	float bank=noise(cell*vec2(.011,.021)+vec2(clock*.16,clock*.02))*.65+noise(cell*vec2(.03,.05)+vec2(clock*.3,0.))*.35;
-	col=mix(col,vec3(.17,.2,.215),.42*smoothstep(.42,.95,bank));
+	col=mix(col,vec3(.17,.2,.215),.42*mist*smoothstep(.42,.95,bank));
 	float wet=drops(cell,7.,1.9,.62,.055)*.17+drops(cell+vec2(3.,0.),11.,2.7,.7,.09)*.2;
 	col+=vec3(.62,.72,.8)*wet*rain*(.55+.45*dot(lamp.rgb,vec3(1.)));
 	col*=1.+flash*2.6;

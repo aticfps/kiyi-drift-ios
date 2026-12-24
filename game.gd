@@ -58,6 +58,7 @@ const Stage=preload("res://drive/stage.gd")
 var stage=Stage.new()
 var score=preload("res://drive/score.gd").new()
 var opening=preload("res://drive/opening.gd").new()
+var closing=preload("res://drive/closing.gd").new()
 var pixel=ColorRect.new()
 var pixel_style=true
 var total_slide=0.
@@ -176,6 +177,7 @@ func _ready():
 		front.layer=20
 		add_child(front)
 		front.add_child(opening)
+		front.add_child(closing)
 		opening.over.connect(seen)
 		hud.music=sound
 		pixel_style=config.get_value("driver","pixel",true)
@@ -544,6 +546,7 @@ func controls():
 		elif t>10.43 and t<11.15:steer=.71
 
 func _physics_process(dt):
+	if closing.running:return
 	if paused:
 		if hud and opening.running:return
 		if hud and hud.mode in ["home","maker","worlds"]:
@@ -786,7 +789,7 @@ func _process(dt):
 	# Walls keep some of it out.
 	var muffled=outside()
 	crackle.volume_db=linear_to_db(maxf(.00001,maxf(life.fire_near()*.8,life.blaze.loud(here())*1.5 if life.on else 0.)*muffled))
-	var alive=not paused or hud.mode=="home" and not opening.running
+	var alive=not paused and not closing.running or hud.mode=="home" and not opening.running
 	if alive:skysound.tick(dt,self)
 	if fx.bang:
 		fx.bang=false

@@ -12,7 +12,7 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 2349 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=places`, `PART=doors`, `PART=over`, `PART=worlds`, `PART=shelf`, `PART=flyover`, `PART=streets`, `PART=army`, `PART=tools`, `PART=stead`, `PART=haven`, `PART=skies`, `PART=bodies`, `PART=homes`, `PART=free`, `PART=tale`, `PART=title`, `PART=arrival`, `PART=radio`, `PART=papers`, `PART=people`, `PART=eden`, `PART=soak`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 2349 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=world`, `PART=places`, `PART=doors`, `PART=over`, `PART=worlds`, `PART=shelf`, `PART=flyover`, `PART=streets`, `PART=army`, `PART=tools`, `PART=stead`, `PART=haven`, `PART=skies`, `PART=bodies`, `PART=homes`, `PART=free`, `PART=tale`, `PART=title`, `PART=arrival`, `PART=radio`, `PART=papers`, `PART=people`, `PART=eden`, `PART=ends`, `PART=soak`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
@@ -85,6 +85,22 @@ Oyuncunun Build 20 videosuyla gelen "Ek Geliştirme Talepleri ve Tespit Edilen H
 - `Genesis.VERSION` 68: levhalar yeni katı cisimler getirdi. Yollar, evler ve EDEN'in yeri değişmedi.
 - Yaratıcı ve serbest modlarda kâğıt ve levha okuma kapalı.
 - **Testler:** `tests/papers.gd` (`PART=papers`). **Denenmedi:** telefon.
+
+### Hikâye 8 — Üç son
+
+- **Seçim (`life/fate.gd`):** her biri iki kez sorulur, biri seçilince ötekiler kapanır, hiçbiri zorunlu değildir.
+  - *Yeniden Doğuş:* Mara ve Ashcroft'un dört adımı dinlendikten sonra Ashcroft'a KAPILARI AÇTIR.
+  - *Acı Gerçek:* Mara'nın dört adımı ve dokuz gizli kâğıttan altısı okunduktan sonra Mara'ya HEPSİNİ YAYIMLA; eksikleri o tamamlar.
+  - *Sonsuz Sessizlik:* EDEN'e girmiş ya da `voss` yayınını duymuş olan, çelik kapıda ya da Voss'un yanında YOLA ÇIK der. EDEN'den 2,5 km uzaklaşınca son gelir; ondan önce geri inerse vazgeçmiş olur.
+- **Kapanış filmi (`drive/closing.gd`):** 46 saniye, oyunun kendi dünyasından üçer kare (`art/end_*`), kendi müziği. İki dokunuşla geçilir, o sırada dünya bekler. Sonra oyun kaldığı yerden sürer; son, kâğıtların arasına yazılır.
+- **Dünyadaki izler:**
+  - Topluluklar haberi yarım gün sonra duyar (Acı Gerçek 0,2, Sessizlik 3 gün). Sekiz türün güveni farklı değişir, SON HABER satırında üç son için ayrı ayrı konuşurlar.
+  - Yeniden Doğuş: fiyatlar önce ucuzlar, 4. günden sonra kıtlıktan yükselir (su arıtma onarıldıysa az). Yollarda biraz daha çok insan olur, topluluklar birbirini haritaya işaretler, gündüz Agnes, Edith ve Wren yukarıda ateşin başındadır; onlara zarar gelmez.
+  - Acı Gerçek: Ashcroft yönetimi bırakır, sabah kapıda bekleyenler artık beklemez, asker sayımı kalkar, eski askerler pahalı satar, kapısını kapatanlar yeniden hediye ister.
+  - Sonsuz Sessizlik: kuzeyden bir veda yayını, sonra sessizlik. EDEN'in kapısı dönene yine açıktır.
+  - Altı yeni yayın: `open`, `short`, `net`, `files`, `answer`, `farewell`.
+- **Eski kayıtlar:** sonu olmayan hayat olarak açılır.
+- **Testler:** `tests/ends.gd` (`PART=ends`). **Denenmedi:** telefon; seslerin ve film müziğinin birlikte nasıl duyulduğu.
 
 ### Hikâye 7 — PROJE EDEN
 

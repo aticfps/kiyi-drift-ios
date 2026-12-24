@@ -42,6 +42,8 @@ const WORTH:={"mesh":14.,"barbed":9.,"cement":9.,"lime":5.,"raw_lime":1.,"tin":7
 
 # Whether there is anybody at all; the checks of other things turn it off.
 static var share:=1.
+# More camps than there were, once the doors of EDEN stand open (life/fate.gd).
+static var crowd:=1.
 
 var life
 var game
@@ -121,9 +123,11 @@ static func site(c:Vector2i)->Dictionary:
 
 # Whose camp is in this cell, and where. Safe beside the game.
 static func survey_cell(c:Vector2i)->Dictionary:
-	if L.hash2(c.x,c.y,1101)>SETTLED:return {}
+	var luck=L.hash2(c.x,c.y,1101)
+	if luck>SETTLED*crowd:return {}
 	var roll=L.hash2(c.x,c.y,1102)
 	var kind="loner" if roll<.36 else ("pair" if roll<.6 else ("trader" if roll<.79 else "robbers"))
+	if luck>SETTLED and kind=="robbers":kind="pair"
 	for k in (26 if kind=="trader" else 9):
 		var p=(Vector2(c)+Vector2(.1+.8*L.hash2(c.x,c.y,1110+k*2),.1+.8*L.hash2(c.x,c.y,1111+k*2)))*CELL
 		if L.dist(p)<18. or L.slope(p).length()>.13:continue
@@ -134,12 +138,16 @@ static func survey_cell(c:Vector2i)->Dictionary:
 		if not n.is_empty() and p.distance_to(n.p)<n.radius+(18. if kind=="trader" else 60.):continue
 		# No robbers near where lives begin.
 		if kind=="robbers" and L.camps.any(func(q):return p.distance_to(q)<380.):kind="loner"
-		return {"key":"%d,%d"%[c.x,c.y],"p":p,"kind":kind,"turn":L.hash2(c.x,c.y,1103)*TAU,"n":{"loner":1,"pair":2,"trader":1,"robbers":2+int(L.hash2(c.x,c.y,1104)*1.6)}[kind]}
+		return {"key":"%d,%d"%[c.x,c.y],"p":p,"kind":kind,"new":luck>SETTLED,"turn":L.hash2(c.x,c.y,1103)*TAU,"n":{"loner":1,"pair":2,"trader":1,"robbers":2+int(L.hash2(c.x,c.y,1104)*1.6)}[kind]}
 	return {}
 
 # Whether there is anybody at a camp: no robbers in the first days, none if he wants none.
 func awake(s:Dictionary)->bool:
 	if s.is_empty() or share<=0.:return false
+	# Newcomers do not settle in front of what he has built.
+	if s.get("new",false):
+		if not s.has("room"):s.room=not life.builds.pieces.values().any(func(q):return Vector2(q.at.x,q.at.y).distance_to(s.p*.5)<35.)
+		if not s.room:return false
 	if s.kind!="robbers":return true
 	return life.person.k("rob")>0. and life.time-life.began>2.
 
@@ -897,14 +905,15 @@ func bitten(z:Dictionary):
 
 # Somebody for one of the dead to go after.
 func prey(p:Vector2,reach:float):
-	return near(p,reach)
+	var z=near(p,reach)
+	return null if z!=null and z.get("safe",false) else z
 
 # What flies meets.
 func met_by(from:Vector3,to:Vector3)->Array:
 	var a=Vector2(from.x,from.z)
 	var b=Vector2(to.x,to.z)
 	for z in list:
-		if z.p.distance_squared_to(b)>6.:continue
+		if z.p.distance_squared_to(b)>6. or z.get("safe",false):continue
 		var q=Geometry2D.get_closest_point_to_segment(z.p,a,b)
 		if q.distance_to(z.p)>.32:continue
 		var h=(from.y+to.y)*.5-z.y
