@@ -9,7 +9,7 @@ out="$PWD/build/yaris-ios"
 [[ ! -e "$out" ]] || { echo "Zaten var: $out"; exit 1; }
 mkdir -p "$out"
 stage=$(mktemp -d)
-(cd drift-yarisi && cp -R art drive race ui world tests *.gd *.uid *.tscn project.godot export_presets.cfg "$stage/")
+(cd drift-yarisi && cp -R art cars drive race ui world tests *.gd *.uid *.tscn project.godot export_presets.cfg "$stage/")
 python3 - "$stage" <<'PY'
 import os, re, sys
 root = sys.argv[1]
@@ -19,6 +19,11 @@ text = open(path).read().split("[preset.1]")[0]
 for key, value in {"application/app_store_team_id": os.environ["APPLE_TEAM_ID"], "application/bundle_identifier": os.environ["BUNDLE_ID"], "application/version": os.environ["BUILD_NUMBER"]}.items():
     text, n = re.subn(rf"(?m)^{key}=.*$", f'{key}="{value}"', text)
     assert n == 1, key
+# "Her şey açık" düğmesi yalnız deneme derlemesinde bulunur. Mağazaya gidecek derlemede olmaz.
+if os.environ.get("TEST_BUILD") == "1":
+    assert text.count('custom_features=""') == 1
+    text = text.replace('custom_features=""', 'custom_features="deneme"')
+    print("Deneme derlemesi: her şey açık düğmesi var")
 open(path, "w").write(text)
 # Ana ekranda simgenin altına sığan ad.
 path = root + "/project.godot"

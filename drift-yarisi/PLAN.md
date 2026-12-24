@@ -33,7 +33,7 @@ seferinde oyuncunun ayrı onayı gerekir; oyuncu "gönder" demeden derleme gönd
 | 1 | Hava sistemi (**yapıldı**, telefonda onay bekliyor) | aşağıdaki hava ölçütleri, telefonda onay |
 | 2 | Araç altyapısı ve ilk 10 yeni araba (**onaylandı**) | oyuncunun kalite onayı |
 | 3 | Pist altyapısı ve ilk 8 yeni pist (**onaylandı**) | oyuncunun kalite onayı |
-| 4 | Garaj, pist seçimi, açılma ve fiyat düzeni (**yapıldı**, onay bekliyor) | 100 içerikle rahat gezinme |
+| 4 | Garaj, pist seçimi, açılma ve fiyat düzeni (**onaylandı**) | 100 içerikle rahat gezinme |
 | 5 | Arabalar 14-100, 15'erlik gruplar | her grup kendi denetiminden geçer |
 | 6 | Pistler 13-100, 10-12'lik gruplar | her grup kendi denetiminden geçer |
 | 7 | Çok oyunculu | iki ve daha çok gerçek telefonda deneme |
@@ -82,6 +82,8 @@ karlı dağ 8 · otoyol ve viyadük 7.
   iki yıldızla karşılanabilmeli (`tests/check.gd` denetler).
 - **Arabalar parayla alınır:** belirgin biçimde hızlı olan daha ucuz olamaz (`tests/check.gd`). Almadan denenebilir. Parça
   fiyatı arabanın fiyatıyla artar. Yeni yıldız bir kerelik para verir.
+- Oyuncunun telefon denemesi için ayarlarda "Her şey açık" düğmesi: yalnız `gonder N deneme` derlemesinde bulunur, normal
+  kullanıcıda hiç yoktur.
 - Galeri resimleri `tests/thumbs.gd` ile oyundaki modelden alınır; her yeni ya da değişen arabadan sonra çalıştırılır.
 
 ### 7. Çok oyunculu

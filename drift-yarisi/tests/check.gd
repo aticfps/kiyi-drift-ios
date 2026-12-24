@@ -138,6 +138,22 @@ func run():
 	r=Store.new(path)
 	r.load_()
 	ok("kilitli pistte açılmaz",r.d.track==0)
+	# "Her şey açık" yalnız deneme derlemesinde işler.
+	s.d.all=true
+	s.d.car="sturm"
+	s.keep()
+	r=Store.new(path)
+	r.load_()
+	ok("mağaza sürümünde kilitler durur",not r.tester and not r.everything() and r.d.car=="coupe" and r.d.track==0 and r.open_all().size()==5 and not r.has("sturm"))
+	s.tester=true
+	s.keep()
+	r=Store.new(path)
+	r.tester=true
+	r.load_()
+	ok("deneme sürümünde hepsi açık",r.d.car=="sturm" and r.d.track==T.index("midland") and r.open_all().size()==T.LIST.size() and r.has("tempesta") and not "sturm" in r.d.cars)
+	r.d.all=false
+	r.settle()
+	ok("düğme kapanınca kilitler döner",r.d.car=="coupe" and r.d.track==0)
 	DirAccess.remove_absolute(path)
 	print("Akış")
 	g=load("res://main.tscn").instantiate()
@@ -211,6 +227,8 @@ func run():
 	await button("home")
 	ok("geri, ana menü",g.page=="home" and g.mode=="menu")
 	await button("settings")
+	for k in 3:await process_frame
+	ok("düğme mağaza sürümünde görünmez",not g.hud.hot.any(func(h):return h[1]=="set_all"))
 	await button("menu")
 	ok("ayarlardan ana menüye",g.page=="home" and g.mode=="menu")
 	await button("play_race")

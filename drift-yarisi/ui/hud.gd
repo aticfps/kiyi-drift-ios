@@ -586,14 +586,14 @@ func draw_garage():
 	var car=game.show
 	word(Vector2(70.,52.),"GARAJ",28,WHITE)
 	purse(Vector2(size.x-70.,28.))
-	var owned=car in d.cars
+	var owned=game.store.has(car)
 	var c=Shop.car(car)
 	# Solda arabanın kendisi.
 	var box=Rect2(70.,74.,250.,178.)
 	frame(box,GLASS,RIM,13)
 	label(box.position+Vector2(14.,21.),c.brand.to_upper(),10,GOLD)
 	label(box.position+Vector2(14.,43.),c.name,19,WHITE)
-	label(Vector2(box.end.x-13.,box.position.y+21.),"SENİN" if owned else cash(c.price),12,TEAL if owned else GOLD,2)
+	label(Vector2(box.end.x-13.,box.position.y+21.),("SENİN" if car in d.cars else "DENEME") if owned else cash(c.price),12,TEAL if owned else GOLD,2)
 	grade_mark(Vector2(box.end.x-23.,box.position.y+40.),car,12)
 	label(box.position+Vector2(14.,60.),c.note,10,DIM)
 	var m=Shop.Makes.kind(car)
@@ -701,7 +701,7 @@ func draw_cars():
 static func big(t:String)->String:return t.replace("i","İ").replace("ı","I").to_upper()
 
 func car_card(r:Rect2,c:Dictionary):
-	var own=c.id in game.store.d.cars
+	var own=game.store.has(c.id)
 	var on=c.id==game.show
 	frame(r,Color(.05,.13,.17,.92) if on else GLASS,GOLD if on else RIM,14,2 if on else 1)
 	var tex=face(c.id)
@@ -709,7 +709,7 @@ func car_card(r:Rect2,c:Dictionary):
 	grade_mark(Vector2(r.end.x-18.,r.position.y+18.),c.id,11)
 	var x=r.position.x+12.
 	label(Vector2(x,r.position.y+76.),big(c.brand),9,GOLD)
-	var tail="SÜRDÜĞÜN" if c.id==game.store.d.car else ("SENİN" if own else cash(c.price))
+	var tail="SÜRDÜĞÜN" if c.id==game.store.d.car else ("SENİN" if c.id in game.store.d.cars else cash(c.price))
 	label(Vector2(r.end.x-12.,r.position.y+92.),tail,11,TEAL if own else (WHITE if c.price<=game.store.d.money else DIM),2)
 	label(Vector2(x,r.position.y+92.),c.name,fit(c.name,14,r.size.x-34.-wide_of(tail,11)),WHITE)
 	touchable(r,"car_"+c.id)
@@ -719,8 +719,9 @@ func draw_settings():
 	word(Vector2(70.,66.),"AYARLAR",28,WHITE)
 	var d=game.store.d
 	var rows=[["pixel","Piksel görünüm","Oyundaki 80 renkli piksel resim"],["sound","Ses","Motor, lastik, çarpma"],["music","Müzik","Menüde ve yarışta"]]
+	if game.store.tester:rows.append(["all","Her şey açık","Yalnız deneme sürümünde: bütün pistler ve arabalar"])
 	for i in rows.size():
-		var r=Rect2(70.,92.+i*66.,420.,56.)
+		var r=Rect2(70.,82.+i*60.,420.,54.)
 		frame(r,GLASS,RIM,13)
 		label(r.position+Vector2(16.,24.),rows[i][1],15,WHITE)
 		label(r.position+Vector2(16.,42.),rows[i][2],11,DIM)
@@ -729,7 +730,7 @@ func draw_settings():
 		frame(s,Color(GOLD,.92) if on else Color(1.,1.,1.,.12),RIM,14)
 		draw_circle(Vector2(s.end.x-14. if on else s.position.x+14.,s.position.y+14.),10.,INK if on else DIM,true,-1.,true)
 		hot.append([r,"set_"+rows[i][0]])
-	btn(Rect2(70.,size.y-98.,140.,52.),"menu","GERİ",16)
+	btn(Rect2(70.,size.y-76.,140.,50.),"menu","GERİ",16)
 
 # --- Sürüş --------------------------------------------------------------------------------
 func draw_drive():

@@ -35,6 +35,9 @@ func go():
 		var shop=load("res://race/shop.gd")
 		var one=shop.CARS.duplicate()
 		while shop.CARS.size()<100:shop.CARS.append(one[shop.CARS.size()%one.size()])
+	if "tester" in a:
+		g.store.tester=true
+		g.store.d.all=true
 	root.add_child(g)
 	while g.me==null:await process_frame
 	var t=Time.get_ticks_msec()

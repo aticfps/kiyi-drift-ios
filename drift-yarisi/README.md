@@ -66,6 +66,7 @@ Uygulama kimliği `com.aticfps.apexsideways`, açık dünya oyununkinden ayrıd�
 - `dene` derler ve denetler, hiçbir yere göndermez.
 - `kimlik` uygulama kimliğini Apple hesabına kaydeder.
 - `ekle 1` yüklenmiş derlemeyi iç test grubuna bağlar.
+- `gonder 2 deneme` aynı işi yapar, ama ayarlara "Her şey açık" düğmesini koyar. **Bu derleme App Store'a verilmez;** mağaza için sonunda `deneme` olmayan bir derleme gönderilir.
 - `gonder 2` 2 numaralı derlemeyi TestFlight'a gönderir. Her gönderim için oyuncunun ayrı onayı gerekir; numara her seferinde artar.
 
 App Store Connect'teki uygulama kaydını yalnız oyuncu açabilir. İç test grubunun adı `APEX Dahili`; yoksa ilk gönderimde kurulur. İmza ve yükleme ortak `ci/` betikleriyle yapılır.

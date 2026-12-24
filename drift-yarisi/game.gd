@@ -484,8 +484,15 @@ func act(id:String):
 		turn_to("tracks")
 	elif id.begins_with("set_"):
 		store.d[id.substr(4)]=not store.d[id.substr(4)]
+		store.settle()
 		store.keep()
 		settle_options()
+		hud.gates={}
+		hud.kept={}
+		# Kilitler geri geldiyse arkadaki pist de değişir.
+		if built!=store.d.track:fade(func():
+			load_track()
+			to_menu())
 	elif id=="next" or id=="last":
 		# Galerideki süzgeçle ve sırayla gezilir.
 		var row=hud.row()
@@ -504,7 +511,7 @@ func act(id:String):
 		var i=int(id.substr(2))
 		var ups=store.ups(show)
 		var price=Shop.cost(i,ups[i],show)
-		if ups[i]<3 and store.d.money>=price and show in store.d.cars:
+		if ups[i]<3 and store.d.money>=price and store.has(show):
 			ups[i]+=1
 			store.d.ups[show]=ups
 			store.money(-price)

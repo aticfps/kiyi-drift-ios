@@ -4,9 +4,12 @@ const Shop=preload("res://race/shop.gd")
 const Tracks=preload("res://race/tracks.gd")
 const PATH:="user://yaris.json"
 const FRESH:={"money":1500,"cars":["coupe"],"car":"coupe","paint":{"coupe":0,"pickup":2,"van":4},
-	"ups":{"coupe":[0,0,0],"pickup":[0,0,0],"van":[0,0,0]},"laps":{},"points":{},"stars":{},"places":{},"pixel":true,"sound":true,"music":true,"track":0,"mode":"race","order":"price",
+	"ups":{"coupe":[0,0,0],"pickup":[0,0,0],"van":[0,0,0]},"laps":{},"points":{},"stars":{},"places":{},"pixel":true,"sound":true,"music":true,"all":false,"track":0,"mode":"race","order":"price",
 	# Hava seçimi (race/sky.gd plan): how track, random ya da manual.
 	"sky":{"how":"track","sky":"clear","hour":1,"season":0}}
+# Deneme derlemesi mi (ci/export-ios.sh): ayarlarda "Her şey açık" yalnız onda çıkar. Mağaza
+# derlemesinde bu özellik yoktur; kayıtta açık kalmış olsa bile bir işe yaramaz.
+var tester:=OS.has_feature("deneme")
 var path:=PATH
 var d:={}
 
@@ -29,8 +32,17 @@ func load_():
 			else:d[k]=got[k]
 	d.cars=d.cars.filter(func(c):return Shop.has(c))
 	if d.cars.is_empty():d.cars=["coupe"]
-	if not d.car in d.cars:d.car=d.cars[0]
 	d.track=clampi(d.track,0,Tracks.LIST.size()-1)
+	settle()
+
+func everything()->bool:return tester and d.all
+
+# Kendi arabası gibi sürebildiği.
+func has(car:String)->bool:return everything() or car in d.cars
+
+# Kilitler geri gelince seçili araba ve pist elindekilerden olur.
+func settle():
+	if not has(d.car):d.car=d.cars[0]
 	if not open(d.track):d.track=0
 
 func keep():
@@ -52,7 +64,7 @@ func stars()->int:
 func driven(id:String)->bool:return d.places.has(id) or d.stars.has(id) or d.laps.keys().any(func(k):return k.get_slice(":",0)==id)
 func open(i:int)->bool:
 	var t=Tracks.LIST[i]
-	return stars()>=t.need or driven(t.id)
+	return everything() or stars()>=t.need or driven(t.id)
 func open_all()->Array:return range(Tracks.LIST.size()).filter(func(i):return open(i))
 
 # -1: fabrika rengi.
