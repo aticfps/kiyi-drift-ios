@@ -163,7 +163,7 @@ void fragment(){
 			vec3 autumn=mix(vec3(.86,.46,.13),vec3(.72,.2,.11),UV.y);
 			autumn=mix(autumn,vec3(.88,.7,.2),step(.78,UV.y));
 			c=mix(c,vec3(.56,.72,.31)*lum*2.3,spring*.6);
-			if(blossoms)c=mix(c,mix(vec3(.97,.92,.9),vec3(.95,.66,.74),step(.5,UV.y))*(.45+lum*1.7),smoothstep(.25,.7,spring)*.92);
+			if(blossoms)c=mix(c,mix(vec3(.97,.92,.9),vec3(.87,.50,.79),step(.5,UV.y))*(.45+lum*1.7),smoothstep(.25,.7,spring)*.92);
 			c=mix(c,autumn*lum*2.3,fall);
 			// In winter the crown becomes a grey-brown mesh of bare twigs.
 			c=mix(c,vec3(.4,.35,.31)*(.75+.5*UV.y),winter);

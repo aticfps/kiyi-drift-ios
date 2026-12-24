@@ -10,7 +10,9 @@ const Kit=preload("res://world/kit.gd")
 const SITES:={"harbour":preload("res://race/sites/harbour.gd"),"mountain":preload("res://race/sites/mountain.gd"),"city":preload("res://race/sites/city.gd"),"arena":preload("res://race/sites/arena.gd"),"works":preload("res://race/sites/works.gd"),
 	"airfield":preload("res://race/sites/airfield.gd"),"deck":preload("res://race/sites/deck.gd"),"desert":preload("res://race/sites/desert.gd"),"motorway":preload("res://race/sites/motorway.gd"),
 	"camp":preload("res://race/sites/camp.gd"),"shore":preload("res://race/sites/shore.gd"),"shipyard":preload("res://race/sites/shipyard.gd"),"refinery":preload("res://race/sites/refinery.gd"),"resort":preload("res://race/sites/resort.gd"),"boneyard":preload("res://race/sites/boneyard.gd"),
-	"oldtown":preload("res://race/sites/oldtown.gd"),"swamp":preload("res://race/sites/swamp.gd"),"fair":preload("res://race/sites/fair.gd"),"wharf":preload("res://race/sites/wharf.gd"),"dam":preload("res://race/sites/dam.gd"),"drivein":preload("res://race/sites/drivein.gd"),"island":preload("res://race/sites/island.gd"),"quarry":preload("res://race/sites/quarry.gd"),"ruins":preload("res://race/sites/ruins.gd"),"village":preload("res://race/sites/village.gd"),"cosmos":preload("res://race/sites/cosmos.gd"),"strait":preload("res://race/sites/strait.gd")}
+	"oldtown":preload("res://race/sites/oldtown.gd"),"swamp":preload("res://race/sites/swamp.gd"),"fair":preload("res://race/sites/fair.gd"),"wharf":preload("res://race/sites/wharf.gd"),"dam":preload("res://race/sites/dam.gd"),"drivein":preload("res://race/sites/drivein.gd"),"island":preload("res://race/sites/island.gd"),"quarry":preload("res://race/sites/quarry.gd"),"ruins":preload("res://race/sites/ruins.gd"),"village":preload("res://race/sites/village.gd"),"cosmos":preload("res://race/sites/cosmos.gd"),"strait":preload("res://race/sites/strait.gd"),
+	"temple":preload("res://race/sites/temple.gd"),"terraces":preload("res://race/sites/terraces.gd"),"rising":preload("res://race/sites/rising.gd"),"sawmill":preload("res://race/sites/sawmill.gd"),"stadium":preload("res://race/sites/stadium.gd"),"marina":preload("res://race/sites/marina.gd"),
+	"railyard":preload("res://race/sites/railyard.gd"),"airbase":preload("res://race/sites/airbase.gd"),"meet":preload("res://race/sites/meet.gd"),"ghosttown":preload("res://race/sites/ghosttown.gd"),"polar":preload("res://race/sites/polar.gd"),"windfarm":preload("res://race/sites/windfarm.gd")}
 const GRID:=3.
 const MARGIN:=62.
 const CELL:=48.
@@ -476,7 +478,8 @@ func pier(b,m:float,w:float,style:String,col:Color):
 	var legs={"concrete":[-.55,.55],"steel":[-.8,.8],"wood":[-.9,-.3,.3,.9],"stone":[0.]}[style]
 	for z in legs:
 		var p=track.place(m,z*w)
-		var top=Vector3(p.x,t.origin.y-1.,p.y)
+		# Yatık köprüde alçak yandaki ayak döşemeyi delmesin.
+		var top=Vector3(p.x,minf(t.origin.y,spot(m,z*w).origin.y)-1.,p.y)
 		var low=L.xyz(p,-.4)
 		foot.append([low,top])
 		if style=="concrete":b.rod(low,top,.85,col,10,.75)
@@ -486,6 +489,8 @@ func pier(b,m:float,w:float,style:String,col:Color):
 	if style!="stone":
 		b.box(t.origin-Vector3.UP*1.45,Vector3(1.5 if style=="concrete" else .5,.7,w*2.),col*.94,t.basis)
 		if style=="wood":
+			# Kıyıda ayak kısadır; çapraz kiriş döşemenin altında kalır.
+			for f in foot:f[0].y=minf(f[0].y,f[1].y-1.2)
 			b.rod(foot[0][0]+Vector3.UP*.8,foot[3][1]-Vector3.UP*.3,.14,col*.9,5)
 			b.rod(foot[3][0]+Vector3.UP*.8,foot[0][1]-Vector3.UP*.3,.14,col*.9,5)
 
@@ -698,8 +703,9 @@ func headroom(q:Rect2,most:=30.)->float:
 
 # Bütün çevreyi gezer; sizes büyükten küçüğe: [en, boy]. make(dikdörtgen, izinli yükseklik).
 # make yerleştirmezse false, artık hiç yerleştirmeyecekse null döndürür.
+# high: false ise yükseklik sorulmaz (alçak şeyler, daha hızlı).
 # near: ortası duvardan en çok bu kadar uzakta, yani yarışırken görünen yerde.
-func pack(sizes:Array,margin:float,lane:float,chance:float,make:Callable,near:=99.):
+func pack(sizes:Array,margin:float,lane:float,chance:float,make:Callable,near:=99.,high:=true):
 	var area=track.box.grow(48.)
 	var step=3.
 	var y=area.position.y
@@ -710,7 +716,7 @@ func pack(sizes:Array,margin:float,lane:float,chance:float,make:Callable,near:=9
 			for s in sizes:
 				var q=Rect2(Vector2(x,y),Vector2(s[0],s[1]))
 				if q.end.x>area.end.x+4. or near<99. and track.beyond(q.get_center())>near or rng.randf()>chance or not room(q.grow(lane*.5),margin):continue
-				var made=make.call(q,headroom(q))
+				var made=make.call(q,headroom(q) if high else 0.)
 				# Hepsi kondu: gerisine bakılmaz.
 				if made==null:return
 				if made!=false:
@@ -909,7 +915,7 @@ func woods():
 			var lush=clampf(data.forest+.45*sin(p.x*.06)*sin(p.y*.071+1.),.02,1.)
 			var roll=rng.randf()
 			var turn=Basis(Vector3.UP,rng.randf()*TAU)
-			if roll<lush*.86 and shore>16.:
+			if roll<lush*.86 and shore>16. and shrubs>0:
 				var tall=rng.randf_range(size[0],size[1])
 				if not clear_of(p,tall) or not empty(p,1.5) or track.beyond(p)<tall*data.get("crown",0.):continue
 				var k=tall/Flora.GROWN
@@ -917,7 +923,7 @@ func woods():
 			elif roll<data.get("scrub",.55)+.3*lush:
 				var tall=rng.randf_range(.8,1.5)
 				if not clear_of(p,tall) or not empty(p,.6):continue
-				if roll>.8 or shore<14.:kinds[stones+rng.randi()%3][1].append(Transform3D(turn*Basis.from_scale(Vector3.ONE*rng.randf_range(.4,1.1)),L.xyz(p,-.12)))
+				if roll>.8 or shore<14. or tufts==shrubs:kinds[stones+rng.randi()%3][1].append(Transform3D(turn*Basis.from_scale(Vector3.ONE*rng.randf_range(.4,1.1)),L.xyz(p,-.12)))
 				else:kinds[shrubs+rng.randi()%(tufts-shrubs)][1].append(Transform3D(turn*Basis.from_scale(Vector3.ONE*tall),L.xyz(p,-.1)))
 		y+=gap
 	# Otlar bariyerin dibinde ve pistin kıyısında sıklaşır.
