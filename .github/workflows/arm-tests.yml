@@ -1,0 +1,52 @@
+# The game's own tests on an ARM processor, the kind that iPhones and the build Macs have: it
+# rounds a little differently, which a computer with an Intel or AMD chip does not show. Every
+# part on a machine of its own, so that it takes minutes and not the best part of an hour.
+# Uses no secrets, uploads nothing.
+name: ARM tests
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["art/**", "drive/**", "life/**", "world/**", "tests/**", "game.gd", ".github/workflows/arm-tests.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: arm-tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  part:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        parts:
+          - free
+          - creative
+          - world
+          - people ends journey soak
+          - shelf worlds haven living
+          - life sky undead garage breakage
+          - game wild farm craft
+          - places events arsenal
+          - folk map person over
+          - doors flyover streets army
+          - tools stead skies bodies homes
+          - tale title arrival radio
+          - papers eden ranks feats
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsSL --retry 3 -o g.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.arm64.zip
+          unzip -q g.zip -d "$RUNNER_TEMP"
+          G="$RUNNER_TEMP/Godot_v4.8-stable_linux.arm64"
+          "$G" --headless --path . --import >/dev/null 2>&1 || true
+          bad=0
+          for part in ${{ matrix.parts }}; do
+            echo "== $part"
+            PART=$part timeout 2400 "$G" --headless --path . --script res://tests/check.gd >part.log 2>&1 || true
+            grep -E "^FAIL |SCRIPT ERROR|Parse Error|^ERROR:|^FAILURES=|^Through junctions" part.log | cut -c1-300 | head -n 60 || true
+            grep -Fxq FAILURES=0 part.log || bad=1
+            if grep -Eq "SCRIPT ERROR|Parse Error|^ERROR:" part.log; then bad=1; fi
+          done
+          exit $bad

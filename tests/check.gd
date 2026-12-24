@@ -3452,6 +3452,7 @@ func seam_tests():
 	test(walked>8000 and most<.03,"no step in the ground where roads meet")
 	var up=0.
 	var high=0.
+	var worst=""
 	var runs=0
 	for k in starts.size():
 		if k%3!=0:continue
@@ -3465,10 +3466,12 @@ func seam_tests():
 			for i in 260:
 				sim.step(1./120.,1. if sim.v.length()<14. else 0.,.35 if i>40 and i<130 and k%2==0 else 0.,false)
 				if L.drive_dist(sim.p)<6. or L.slope(sim.p).length()>.4:break
-				up=maxf(up,sim.springs.rise)
+				if sim.springs.rise>up:
+					up=sim.springs.rise
+					worst="%s at %s, way out %d, step %d, slope %.2f"%[kind,sim.p,k,i,L.slope(sim.p).length()]
 				high=maxf(high,sim.air)
 			runs+=1
-	print("Through junctions at 50 km/h: ",runs," runs, up ",snappedf(up,.01)," m/s, highest ",snappedf(high,.01)," m off the ground")
+	print("Through junctions at 50 km/h: ",runs," runs, up ",snappedf(up,.01)," m/s (",worst,"), highest ",snappedf(high,.01)," m off the ground")
 	test(runs>40 and up<6. and high<.8,"no car of any kind is thrown up at a junction")
 
 func spring_tests():
