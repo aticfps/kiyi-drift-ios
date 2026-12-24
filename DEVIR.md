@@ -59,7 +59,7 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 
 **Bu arada düzeltilen iki hata (oyunda):** (1) `world/cast.gdshaderinc` uzaklığı bir kez fazla dönüştürüyordu; fener, far ya da ateş ışığındaki her beden kendi gölgesinde kapkara kalıyordu. (2) "Ormanda başla" seçilince önceki karakterin evinin içinde uyanılabiliyordu; `Arrival.clearing()` ev duran açıklığı seçmez.
 
-**Apple denetimi:** 51603735538 (fener gölgesi düzeltmesiyle, yeni zombilerden önce) altı işin altısı da geçti. Yeni zombi gölgelendiricileri için 51610301499: çekimler geçti, üç Mac işi makine bulunamadığı için iptal oldu, yeniden başlatıldı.
+**Apple denetimi:** 51603735538 (fener gölgesi düzeltmesiyle, yeni zombilerden önce) altı işin altısı da geçti. Yeni zombi gölgelendiricileriyle 51610301499: altı işin altısı da geçti (183 program bağlandı, hatalı yok).
 
 ### V3, 2. adım — İnsan modelleri (24 Aralık 2026, önizlemeden sonra oyuncunun onayıyla: "Evet")
 
