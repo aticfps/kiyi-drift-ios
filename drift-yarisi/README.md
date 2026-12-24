@@ -4,7 +4,7 @@ Açık dünya oyunu Kıyı Drift'in yarış sürümü. Bu klasör kendi başına
 
 ## Ne var
 
-- **24 pist:** Ashford Kıyısı, Holloway Ormanı (toprak), Blackmoor Limanı, Ravenhill Geçidi (kar), Thornwick Dağı, Westbridge Merkezi (şehir), Crosswind Drift Parkı, Irongate Fabrikası, Larkmoor Havaalanı, Northgate Otoparkı (çatı katı), Dustwater Çölü, Midland Otoyolu, Kingsway Kavşağı, Fernholt Korusu, Hollowfell İnişi, Saltmere Feneri, Twin Hollow Sekizi, Greysand Tersanesi, Redwater Kanyonu, Coldharbour Rafinerisi, Frostholm Kayak Merkezi, Skyline Çatısı, Hawkmoor Uçak Mezarlığı, Highmoor Düğümü. Altısında yol kendi üstünden köprüyle geçer; üçü tek yönlü, başı ve sonu ayrı
+- **36 pist:** Ashford Kıyısı, Holloway Ormanı (toprak), Blackmoor Limanı, Ravenhill Geçidi (kar), Thornwick Dağı, Westbridge Merkezi (şehir), Crosswind Drift Parkı, Irongate Fabrikası, Larkmoor Havaalanı, Northgate Otoparkı (çatı katı), Dustwater Çölü, Midland Otoyolu, Kingsway Kavşağı, Fernholt Korusu, Hollowfell İnişi, Saltmere Feneri, Twin Hollow Sekizi, Greysand Tersanesi, Redwater Kanyonu, Coldharbour Rafinerisi, Frostholm Kayak Merkezi, Skyline Çatısı, Hawkmoor Uçak Mezarlığı, Highmoor Düğümü. Altısında yol kendi üstünden köprüyle geçer; üçü tek yönlü, başı ve sonu ayrı, Oldgate Çarşısı (surlu eski kent, Arnavut kaldırımı), Mirewood Bataklığı, Merrydown Lunaparkı, Gullwick Balıkçı Limanı, Brackwater Barajı, Moonrise Sineması (arabalı sinema), Coralhaven Adası (tropik), Blackthorn Taş Ocağı, Amberdune Harabeleri, Wintermere Köyü (kar), Starfall Fırlatma Üssü, Longspan Köprüsü (asma köprü, tek yön)
 - **3 kip:** Yarış (piste göre 2-3 tur, 3 rakip), Drift Puanı (aynı tur, zincir ve katsayı, 3 yıldız), Serbest
 - **Garaj:** 43 araba, sınıfa göre süzülen ve fiyat, hız ya da drifte göre sıralanan galeri, almadan deneme sürüşü; 16 renk; motor, lastik ve turbo deposu için üçer yükseltme
 - **Açılma:** ilk dört pist açık, ötekiler yıldızla; arabalar parayla
@@ -39,7 +39,7 @@ Arabaların gövdeleri, süspansiyon, vites, ezilme, far ve stoplar, motor sesle
 - `race/sky.gd`: pistin havası. `plan()` aynı tohumdan her cihazda aynı tarifi, `begin()` aynı tariften aynı havayı verir; `state()` ve `take()` çok oyunculuda eşitlemek içindir. Altındaki `world/climate.gd`, `weather.gd`, `lightning.gd`, `bolt.gd` ve `skysound.gd` asıl oyundandır.
 - `race/day.gd`: güneş, gölge, sis perdesi, yıldırım, malzemelere giden mevsim, su ve kar
 - `ui/fall.gd`: yağmur, kar, dolu, toz çizimi
-- `race/tracks.gd` (1–12), `race/tracks_b.gd` (13–24): pistlerin köşeleri, ödülleri, yıldız sınırları, rakip düzeyi
+- `race/tracks.gd` (1–12), `race/tracks_b.gd` (13–24), `race/tracks_c.gd` (25–36): pistlerin köşeleri, ödülleri, yıldız sınırları, rakip düzeyi
 - `race/track.gd`: pistin geometrisi
 - `race/circuit.gd`: pistin görünen hali; `race/sites/` her çevrenin kendi yapıları, `world/kit.gd` ortak parçalar
 - `race/brain.gd`: rakip sürücü

@@ -9,7 +9,8 @@ const L=preload("res://world/land.gd")
 const Kit=preload("res://world/kit.gd")
 const SITES:={"harbour":preload("res://race/sites/harbour.gd"),"mountain":preload("res://race/sites/mountain.gd"),"city":preload("res://race/sites/city.gd"),"arena":preload("res://race/sites/arena.gd"),"works":preload("res://race/sites/works.gd"),
 	"airfield":preload("res://race/sites/airfield.gd"),"deck":preload("res://race/sites/deck.gd"),"desert":preload("res://race/sites/desert.gd"),"motorway":preload("res://race/sites/motorway.gd"),
-	"camp":preload("res://race/sites/camp.gd"),"shore":preload("res://race/sites/shore.gd"),"shipyard":preload("res://race/sites/shipyard.gd"),"refinery":preload("res://race/sites/refinery.gd"),"resort":preload("res://race/sites/resort.gd"),"boneyard":preload("res://race/sites/boneyard.gd")}
+	"camp":preload("res://race/sites/camp.gd"),"shore":preload("res://race/sites/shore.gd"),"shipyard":preload("res://race/sites/shipyard.gd"),"refinery":preload("res://race/sites/refinery.gd"),"resort":preload("res://race/sites/resort.gd"),"boneyard":preload("res://race/sites/boneyard.gd"),
+	"oldtown":preload("res://race/sites/oldtown.gd"),"swamp":preload("res://race/sites/swamp.gd"),"fair":preload("res://race/sites/fair.gd"),"wharf":preload("res://race/sites/wharf.gd"),"dam":preload("res://race/sites/dam.gd"),"drivein":preload("res://race/sites/drivein.gd"),"island":preload("res://race/sites/island.gd"),"quarry":preload("res://race/sites/quarry.gd"),"ruins":preload("res://race/sites/ruins.gd"),"village":preload("res://race/sites/village.gd"),"cosmos":preload("res://race/sites/cosmos.gd"),"strait":preload("res://race/sites/strait.gd")}
 const GRID:=3.
 const MARGIN:=62.
 const CELL:=48.
@@ -54,6 +55,8 @@ func build(of:Dictionary):
 	for m in [coast,road]:
 		m.set_shader_parameter("grains",grains)
 		m.set_shader_parameter("sands",of.get("sands",0.))
+		m.set_shader_parameter("rocky",of.get("rocky",0.))
+		m.set_shader_parameter("muddy",1. if of.has("lakes") and not of.get("lagoon",false) else 0.)
 	road.set_shader_parameter("lot",float(of.get("lot",0)))
 	road.set_shader_parameter("marks",float(of.get("marks",0)))
 	road.set_shader_parameter("kind",float(of.kind))
@@ -124,13 +127,16 @@ func terrain():
 			# Köprünün başında dolgu döşemenin altında kalır.
 			var up=track.overhead(p)
 			if up>=0 and p.distance_to(track.pts[up])<track.walls[up]+1.:h=minf(h,track.tall[up]-.55)
-			var shore=track.shore(p) if data.sea>-9000. else 99.
+			var shore=track.shore(p)
+			var bank=track.bank(p)
 			v[k]=Vector3(p.x,h-low-(1. if quay and shore<-.1 else 0.),p.y)
 			nor[k]=Vector3(h-track.height(p+Vector2(.5,0.)),.5,h-track.height(p+Vector2(0.,.5))).normalized()
-			col[k]=Color(wood(p,shore),0.,0.,data.dry)
+			var away=track.beyond(p) if data.has("swamp") or data.has("farm") else 0.
+			col[k]=Color(wood(p,bank),data.get("swamp",0.)*maxf(smoothstep(2.6,7.,away),1.-smoothstep(4.,9.,shore)),data.get("farm",0.)*smoothstep(3.,8.,away),data.dry)
 			uv[k]=Vector2(shore,99.)
 			uv2[k]=Vector2(data.chill,0.)
 			extra[k*4]=99.
+			extra[k*4+3]=1. if bank>shore or bank<shore else 0.
 	var land=PackedInt32Array()
 	var sea=PackedInt32Array()
 	for j in ny-1:
@@ -164,6 +170,8 @@ func wood(p:Vector2,shore:float)->float:return clampf(data.forest+.35*sin(p.x*.0
 
 func strip():
 	var w=13
+	# Köprünün üstünde toprak yoktur: tahta ya da beton döşeme.
+	var planks=.5 if data.get("flyover","")=="wood" else 1.
 	# Parça parça: ekranda olmayan çizilmez.
 	var part=48
 	for start in range(0,track.n,part):
@@ -195,8 +203,8 @@ func strip():
 				nor.append(Vector3(h-track.height(p+Vector2(.5,0.)),.5,h-track.height(p+Vector2(0.,.5))).normalized())
 				uv.append(Vector2(o,track.first+(start+r)*track.step))
 				uv2.append(Vector2(track.bend[k],data.chill))
-				var shore=track.shore(p) if data.sea>-9000. else 99.
-				col.append(Color(wood(p,shore),clampf(shore/40.,0.,1.),0.,data.dry))
+				var shore=track.bank(p)
+				col.append(Color(wood(p,shore),clampf(shore/40.,0.,1.),planks if up else 0.,data.dry))
 		track.deck=false
 		var index=PackedInt32Array()
 		for r in rows-1:
@@ -374,6 +382,9 @@ func flyovers():
 		var to:float=track.first+one[1]*track.step
 		var n=ceili((to-from)/3.)
 		for i in n:
+			if i%16==15:
+				b.put(self,objects)
+				b=batch()
 			var a=from+(to-from)*i/n
 			var c=from+(to-from)*(i+1)/n
 			var u=spot(a,0.)
@@ -398,17 +409,21 @@ func flyovers():
 		# Ayaklar: alttaki yola basmaz.
 		var under=one[2]
 		var gap=5.5 if style!="wood" else 4.
+		if one.size()>3:gap=one[3]
+		if gap<=0.:gap=1e9
 		for side in [-1,1]:
-			var m=(from+to)*.5+side*2.
-			var last=-99.
+			var m=(from+to)*.5+side*(2. if under>=0 else minf(gap*.5,50.))
+			var last=-99. if gap<1e8 else m
 			while m>from+track.HEEL and m<to-track.HEEL:
 				var p=track.place(m,0.)
 				var w=track.wall_at(m)
 				var clear=1e9
 				for z in [-1.,-.5,0.,.5,1.]:
 					var q=track.place(m,z*(w-.6))
+					if under<0:continue
 					for j in range(under-30,under+31):clear=minf(clear,q.distance_to(track.pts[track.after(j,0)])-track.walls[track.after(j,0)])
 				if clear>1.3 and absf(m-last)>gap:
+					if style=="stone" and under<0 and last>-90.:arch(b,m,last,w,col)
 					last=m
 					pier(b,m,w,style,col)
 				m+=side
@@ -427,6 +442,23 @@ func flyovers():
 				b.box(Vector3(o.x,low+tall*.5-.3,o.z),Vector3(10.4,tall,.8),col*.96,t.basis)
 			busy.append([Vector2(t.origin.x,t.origin.z),w+1.])
 		b.put(self,objects)
+
+# Taş köprünün iki ayağı arasında yuvarlak kemer.
+func arch(b,m:float,to:float,w:float,col:Color):
+	var from=minf(m,to)
+	var run=absf(to-m)-1.8
+	var had=[]
+	for i in 9:
+		var x=-1.+i*.25
+		var t=spot(from+.9+run*(x*.5+.5),0.)
+		var low=t.origin-Vector3.UP*(1.6+run*.5*(1.-sqrt(maxf(0.,1.-x*x))))
+		var top=t.origin-Vector3.UP*1.5
+		var row=[]
+		for s in [-1.,1.]:row.append_array([low+t.basis.z*s*(w+.25),top+t.basis.z*s*(w+.25)])
+		if i>0:
+			for s in 2:b.quad(had[s*2],row[s*2],row[s*2+1],had[s*2+1],col*(1. if i%2==0 else .94))
+			b.quad(had[0],had[2],row[2],row[0],col*.7)
+		had=row
 
 # Döşeme: yatık virajda yolla birlikte yatar.
 func slab(b,a:float,c:float,w:float,thick:float,col:Color):
@@ -658,7 +690,7 @@ func headroom(q:Rect2,most:=30.)->float:
 				break
 		for b in track.bridges:
 			var middle:Vector2=track.pts[track.after(int((b[0]+b[1])*.5),0)]
-			if p.y<middle.y-44. or absf(p.x-middle.x)>48. or p.y>middle.y+74.:continue
+			if b.size()<4 and (p.y<middle.y-44. or absf(p.x-middle.x)>48. or p.y>middle.y+74.):continue
 			for i_ in range(b[0],b[1]+1,2):
 				var o:Vector2=track.pts[track.after(i_,0)]-p
 				if absf(o.x)<track.walls[track.after(i_,0)]+.5 and o.y<0.:best=minf(best,maxf(0.,(-o.y-track.walls[track.after(i_,0)])/.754+track.tall[track.after(i_,0)]-ground))
@@ -687,6 +719,32 @@ func pack(sizes:Array,margin:float,lane:float,chance:float,make:Callable,near:=9
 				break
 			x+=on
 		y+=step
+
+# Büyük şeyleri tura eşit yayar: n tane, her biri yolun hemen kıyısında. make(yer, en çok yükseklik,
+# sıra) koyduysa true, olmuyorsa false döner. Önce yolun kuzeyi denenir: oradakinin yüzü görünür.
+func beside(size:Array,n:int,off:float,make:Callable,phase:=.5,tries:=17):
+	var gap=track.length/n
+	var put=0
+	for k in n:
+		var done=false
+		for t in tries:
+			var m=(k+phase+(t+1)/2*(1. if t%2==0 else -1.)*.96/tries)*gap
+			m=track.first+(clampf(m,0.,track.length) if track.open_ else fposmod(m,track.length))
+			var d=track.heading(m)
+			var out=Vector2(-d.y,d.x)
+			if out.y>0.:out=-out
+			for s in [1.,-1.]:
+				var o=out*s
+				var half=Vector2(size[0],size[1])*.5
+				var side=1. if o.dot(Vector2(-d.y,d.x))>0. else -1.
+				var p=track.place(m,side*(track.wall_at(m)+off+absf(o.x)*half.x+absf(o.y)*half.y))
+				var q=Rect2(p-half,half*2.)
+				if not room(q,off-.4) or not make.call(q,headroom(q),put):continue
+				take(q.grow(1.))
+				put+=1
+				done=true
+				break
+			if done:break
 
 # Yolun iki yanında aralıklarla: make(yer, dışa doğru yön, sıra).
 func along_road(every:float,off:float,make:Callable,both:=false):
@@ -745,10 +803,8 @@ func empty(p:Vector2,r:float)->bool:
 # Kameraya yakın yandaki yüksek şeyler yolu kapatır: ne kadar uzakta durmalı.
 func clear_of(p:Vector2,tall:float)->bool:
 	var k=track.nearest(p)
-	if k<0:return true
-	var q=track.pts[k]
-	var away=p.distance_to(q)
-	if away<track.walls[k]+1.9:return false
+	if k<0 and not data.has("spans"):return true
+	if k>=0 and p.distance_to(track.pts[k])<track.walls[k]+1.9:return false
 	var ground=L.y(p)
 	if track.overhead(p)>=0 or track.beyond(p)<1.9:return false
 	for d in 6:
@@ -848,7 +904,7 @@ func woods():
 			var p=Vector2(x,y)+Vector2(rng.randf(),rng.randf())*gap*.86
 			x+=gap
 			if track.nearest(p)<0 and rng.randf()>.55:continue
-			var shore=track.shore(p) if data.sea>-9000. else 99.
+			var shore=track.bank(p)
 			if shore<7.:continue
 			var lush=clampf(data.forest+.45*sin(p.x*.06)*sin(p.y*.071+1.),.02,1.)
 			var roll=rng.randf()
@@ -875,7 +931,7 @@ func woods():
 				for k in 3:
 					var o=track.wall_at(along)+(.5+rng.randf()*rng.randf()*7. if k>0 else -.1-rng.randf()*rng.randf()*1.6)
 					var p=track.place(along+rng.randf()*1.5,s*o)
-					if track.shore(p)<9. or track.beyond(p)<-1.8 or not empty(p,-1.):continue
+					if track.bank(p)<9. or track.beyond(p)<-1.8 or not empty(p,-1.):continue
 					kinds[tufts+rng.randi()%3][1].append(Transform3D(Basis(Vector3.UP,rng.randf()*TAU)*Basis.from_scale(Vector3.ONE*rng.randf_range(.5,.95)),L.xyz(p)))
 			along+=1.5
 	plant(kinds)

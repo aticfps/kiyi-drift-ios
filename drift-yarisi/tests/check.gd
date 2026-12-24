@@ -250,7 +250,7 @@ func run():
 	await button("play_race")
 	await button("env_harbour")
 	for k in 3:await process_frame
-	ok("süzgeç",g.hud.track_row().all(func(i):return load("res://race/tracks.gd").LIST[i].place=="harbour") and g.hud.track_row().size()==2 and not g.hud.hot.any(func(h):return h[1]=="track0"))
+	ok("süzgeç",g.hud.track_row().all(func(i):return load("res://race/tracks.gd").LIST[i].place=="harbour") and g.hud.track_row().size()==load("res://race/tracks.gd").LIST.filter(func(d):return d.place=="harbour").size() and not g.hud.hot.any(func(h):return h[1]=="track0"))
 	await button("env_")
 	await button("track6")
 	ok("kilitli pist açılmaz",g.store.d.track==0 and g.hud.toast[1]>0.,g.hud.toast[0])

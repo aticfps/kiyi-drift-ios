@@ -66,6 +66,7 @@ func build(of:Dictionary):
 		waves.append([cos(a)*k,sin(a)*k,rng.randf()*TAU,of.hills*rng.randf_range(.5,1.)])
 	relief.clear()
 	lean=blur(blur(bend,6,open_),6,open_)
+	pools=of.get("lakes",[])
 	if of.has("rim") or of.has("bank") or not bridges.is_empty():raise_land()
 
 # Yolun çizgisi; harita için bu kadarı yeter.
@@ -206,20 +207,36 @@ func finish_line():
 # k'nın by nokta sonrası: ucu açık yol uçta durur.
 func after(k:int,by:int)->int:return clampi(k+by,0,n-1) if open_ else posmod(k+by,n)
 
-# Yolun kendisiyle kesiştiği yerler: üstten geçen, yüksek olandır.
+# Yolun kendisiyle kesiştiği yerler: üstten geçen, yüksek olandır. "spans": altında yol olmayan
+# köprüler, [x, z, x, z, ayak aralığı]: iki ucuna en yakın noktalar arası havadadır; altındaki
+# yolun noktası yerine -1 yazılır. Ayak aralığı 0 ise ayakları çevre dosyası kurar.
 func cross():
 	bridges=[]
 	if not data.has("flyover"):return
+	for s in data.get("spans",[]):
+		var a=closest(Vector2(s[0],s[1]))
+		var b=closest(Vector2(s[2],s[3]))
+		bridges.append([mini(a,b),maxi(a,b),-1,s[4]])
 	for i in range(0,n-1):
 		for j in range(i+20,n-1):
 			if not open_ and i+n-j<20 or pts[i].distance_squared_to(pts[j])>9.:continue
 			if Geometry2D.segment_intersects_segment(pts[i],pts[i+1],pts[j],pts[j+1])==null:continue
 			var over=i if tall[i]>tall[j] else j
 			var under=j if over==i else i
+			var had=bridges.filter(func(b):return b[2]<0 and over>b[0] and over<b[1])
+			if not had.is_empty():
+				had[0][2]=under
+				continue
 			var sine=maxf(.3,absf(dirs[i].cross(dirs[j])))
 			var reach_=(walls[under]+4.+walls[over]*absf(dirs[i].dot(dirs[j])))/sine+5.+HEEL
 			var most=ceili(reach_/step)
 			bridges.append([over-most,over+most,under])
+
+func closest(p:Vector2)->int:
+	var best=0
+	for k in n:
+		if p.distance_squared_to(pts[k])<p.distance_squared_to(pts[best]):best=k
+	return best
 
 # Bu metrede yol havada mı? grow: aralığın iki ucuna eklenen metre.
 func on_deck(along:float,grow:=0.)->bool:
@@ -314,6 +331,11 @@ func raise_land():
 			for at in free:
 				var p=origin+Vector2(at%nx,at/nx)*s
 				v[at]=lerpf(v[at],lerpf(rim[0],rim[1],clampf((p.y-box.position.y)/box.size.y,0.,1.)),smoothstep(3.,data.steep,beyond(p)))
+		if level==2 and not pools.is_empty():
+			# Göller düz; kıyıları altıncı sayı kadar metrede araziye çıkar.
+			for at in free:
+				var p=origin+Vector2(at%nx,at/nx)*s
+				for l in pools:v[at]=lerpf(l[4],v[at],smoothstep(0.,l[5],lake(p,l)))
 		had=v
 		wide_=nx
 		high_=ny
@@ -481,7 +503,25 @@ func bend_at(along:float)->float:
 
 # Metre olarak denize uzaklık, denizde eksi.
 func shore(p:Vector2)->float:
-	return minf(p.y-data.sea+2.6*sin(p.x*.031)+1.3*sin(p.x*.083+1.3),99.)
+	var d=minf(p.y-data.sea+2.6*sin(p.x*.031)+1.3*sin(p.x*.083+1.3),99.)
+	for l in pools:d=minf(d,lake(p,l))
+	return d
+
+# "lakes": göller, [x, z, yarı en, yarı boy, su yüzü, kıyının genişliği]. Kıyıya metre, içeride eksi.
+var pools:=[]
+func lake(p:Vector2,l:Array)->float:
+	var q=p-Vector2(l[0],l[1])
+	var r=Vector2(l[2],l[3])
+	var a=(q/r).length()
+	var b=(q/(r*r)).length()
+	return (a*(a-1.)/b if b>.0001 else -minf(r.x,r.y))+1.5*sin(p.x*.13+p.y*.05)+1.1*sin(p.y*.17-p.x*.07+2.)
+
+# Bitkiler ve kum için kıyıya uzaklık: gölün kıyısı denizinkinden dardır.
+func bank(p:Vector2)->float:
+	var d=minf(p.y-data.sea+2.6*sin(p.x*.031)+1.3*sin(p.x*.083+1.3),99.)
+	var wide_=1. if data.get("lagoon",false) else 4.
+	for l in pools:d=minf(d,lake(p,l)*wide_)
+	return d
 
 func height(p:Vector2)->float:
 	var up=risen(p) if across>0 and not relief.is_empty() else 0.

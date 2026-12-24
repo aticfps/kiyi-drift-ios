@@ -37,27 +37,7 @@ static func build(c):
 		b.box(mid+side,Vector3(1.5,1.7,2.2),[Color("d9483b"),Color("f0b63e"),Color("3f7fb0")][i%3])
 		b.box(mid+side+Vector3.UP*.25,Vector3(1.54,.7,2.24),Color("26313a"))
 		b.rod(mid+side+Vector3.UP*.8,mid+side+Vector3.UP*2.2,.06,Color("23262b"),4)
-	# Yol yamaca oyulmuştur: yukarı yanında kaya duvar yükselir.
-	var walls=[]
-	for look in 5:walls.append([c.mesh_of(func(b,d):cliff(b,d),look+90),[],true])
-	var m:float=track.first
-	while m<track.last:
-		for s in [-1.,1.]:
-			var off=track.wall_at(m)
-			var here=track.place(m,s*off)
-			var t=c.spot(m,s*(off+2.6))
-			var p=Vector2(t.origin.x,t.origin.z)
-			var up=L.y(track.place(m,s*(off+9.)))-L.y(here)
-			if up<1.5 or track.beyond(p)<1.9 or not c.empty(p,1.6):continue
-			# Güney yanındaki duvar yolu örtmesin.
-			var high=minf(up*1.15+.6,c.headroom(Rect2(p-Vector2(2.6,1.4),Vector2(5.2,2.8)))-.4)
-			if high<1.2:continue
-			var out=t.basis.z*s
-			var turn=Basis(Vector3.UP.cross(out),Vector3.UP,out)
-			walls[rng.randi()%5][1].append(Transform3D(turn*Basis.from_scale(Vector3(rng.randf_range(.95,1.2),high,rng.randf_range(.9,1.25))),Vector3(p.x,L.y(here)-.3,p.y)))
-			c.busy.append([p,2.4])
-		m+=4.4
-	c.plant(walls)
+	faces(c)
 	# Evler: düz sayılan yerlerde.
 	var left=[9]
 	c.pack([[9.,7.]],5.,3.,.35,func(q,room):
@@ -96,8 +76,34 @@ static func build(c):
 		c.busy.append([q,3.4]))
 	c.sponsors(130.)
 
+static func faces(c,top:=Color("857049")):
+	# Yol yamaca oyulmuştur: yukarı yanında kaya duvar yükselir.
+	var rng=c.rng
+	var track=c.track
+	var walls=[]
+	for look in 5:walls.append([c.mesh_of(func(b,d):cliff(b,d,top),look+90),[],true])
+	var m:float=track.first
+	while m<track.last:
+		for s in [-1.,1.]:
+			var off=track.wall_at(m)
+			var here=track.place(m,s*off)
+			var t=c.spot(m,s*(off+2.6))
+			var p=Vector2(t.origin.x,t.origin.z)
+			if track.on_deck(m,2.):continue
+			var up=L.y(track.place(m,s*(off+9.)))-L.y(here)
+			if up<1.5 or track.beyond(p)<1.9 or not c.empty(p,1.6):continue
+			# Güney yanındaki duvar yolu örtmesin.
+			var high=minf(up*1.15+.6,c.headroom(Rect2(p-Vector2(2.6,1.4),Vector2(5.2,2.8)))-.4)
+			if high<1.2:continue
+			var out=t.basis.z*s
+			var turn=Basis(Vector3.UP.cross(out),Vector3.UP,out)
+			walls[rng.randi()%5][1].append(Transform3D(turn*Basis.from_scale(Vector3(rng.randf_range(.95,1.2),high,rng.randf_range(.9,1.25))),Vector3(p.x,L.y(here)-.3,p.y)))
+			c.busy.append([p,2.4])
+		m+=4.4
+	c.plant(walls)
+
 # Bir boy kaya duvar: 5 m en, 1 birim yükseklik (yerine göre uzatılır), basamaklı yüz.
-static func cliff(b,rng):
+static func cliff(b,rng,top:=Color("857049")):
 	var n=4
 	var rows=4
 	var face=[]
@@ -115,7 +121,7 @@ static func cliff(b,rng):
 	for i in n:
 		var a=face[rows][i]
 		var e=face[rows][i+1]
-		b.quad(a,Vector3(a.x,a.y*.96,2.6),Vector3(e.x,e.y*.96,2.6),e,Color("857049")*rng.randf_range(.92,1.06))
+		b.quad(a,Vector3(a.x,a.y*.96,2.6),Vector3(e.x,e.y*.96,2.6),e,top*rng.randf_range(.92,1.06))
 	for s in [0,n]:
 		for j in rows:
 			var a=face[j][s]

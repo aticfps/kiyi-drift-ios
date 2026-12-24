@@ -167,34 +167,37 @@ static func turbine(c,o:Vector3,high:float,i:int):
 	c.spinners.append([hub,1.1+.12*i])
 
 static func services(c):
-	var rng=c.rng
 	var done=[0]
 	c.pack([[44.,22.]],3.6,3.,.5,func(q,room):
 		if done[0]>=3 or room<6.8 or c.track.beyond(q.get_center())>19. or not c.apart("stop",q.get_center(),150.):return false
 		done[0]+=1
-		var p=q.get_center()
-		var o=c.pad(q)
-		var b=c.at(p)
-		b.box(o-Vector3.UP*.9,Vector3(44.,2.,22.),Color("4f525a"))
-		o+=Vector3.UP*.1
-		var h=o+Vector3(-12.,0.,-6.4)
-		Kit.block(b,h,Vector3(18.,4.6,8.),Color("cfc6b4"),Kit.SHOPS,rng,Basis.IDENTITY,Color("6d7278"))
-		Kit.board(b,h+Vector3(0.,4.6,2.),["DINER 24",Color("b8322a"),Color("fff0c8")],1.9,Basis.IDENTITY,.5,.5,true)
-		var g=o+Vector3(9.,0.,-3.)
-		for x in [-1.,1.]:
-			for z in [-1.,1.]:b.rod(g+Vector3(x*6.,0.,z*2.6),g+Vector3(x*6.,4.8,z*2.6),.18,Color("e8e4da"),6)
-		b.box(g+Vector3.UP*5.,Vector3(17.,.6,9.),Color("e8e4da"))
-		b.box(g+Vector3.UP*5.,Vector3(17.2,.26,9.2),Color("1f7f86"))
-		for x in 3:
-			b.box(g+Vector3((x-1)*4.6,.8,0.),Vector3(.8,1.7,.7),Color("1f7f86"))
-			Kit.glow(b,g+Vector3((x-1)*4.6,1.3,.38),Vector3(.56,.4,.04),Color("eafcff"),Basis.IDENTITY,.8)
-			Kit.glow(b,g+Vector3((x-1)*4.6,4.66,2.),Vector3(2.4,.08,.6),Color("fff6dc"),Basis.IDENTITY,.7)
-		c.light(g+Vector3(0.,4.,3.))
-		c.light(h+Vector3(0.,3.2,6.))
-		for i in 9:
-			if rng.randf()<.75:Kit.car(b,o+Vector3(-20.+i*3.,0.,2.2),Basis(Vector3.UP,PI*.5),Kit.COATS[rng.randi()%Kit.COATS.size()],rng)
-			b.box(o+Vector3(-21.5+i*3.,.03,2.2),Vector3(.14,.04,5.),Color("d8d3c4"))
-		for i in 3:
-			var m=Kit.MAKERS[rng.randi()%Kit.MAKERS.size()]
-			Kit.truck(b,o+Vector3(-14.+i*13.4,0.,8.2),Basis.IDENTITY,m[2],m[1],m)
+		stop(c,q)
 		return true)
+
+static func stop(c,q:Rect2):
+	var rng=c.rng
+	var p=q.get_center()
+	var o=c.pad(q)
+	var b=c.at(p)
+	b.box(o-Vector3.UP*.9,Vector3(44.,2.,22.),Color("4f525a"))
+	o+=Vector3.UP*.1
+	var h=o+Vector3(-12.,0.,-6.4)
+	Kit.block(b,h,Vector3(18.,4.6,8.),Color("cfc6b4"),Kit.SHOPS,rng,Basis.IDENTITY,Color("6d7278"))
+	Kit.board(b,h+Vector3(0.,4.6,2.),["DINER 24",Color("b8322a"),Color("fff0c8")],1.9,Basis.IDENTITY,.5,.5,true)
+	var g=o+Vector3(9.,0.,-3.)
+	for x in [-1.,1.]:
+		for z in [-1.,1.]:b.rod(g+Vector3(x*6.,0.,z*2.6),g+Vector3(x*6.,4.8,z*2.6),.18,Color("e8e4da"),6)
+	b.box(g+Vector3.UP*5.,Vector3(17.,.6,9.),Color("e8e4da"))
+	b.box(g+Vector3.UP*5.,Vector3(17.2,.26,9.2),Color("1f7f86"))
+	for x in 3:
+		b.box(g+Vector3((x-1)*4.6,.8,0.),Vector3(.8,1.7,.7),Color("1f7f86"))
+		Kit.glow(b,g+Vector3((x-1)*4.6,1.3,.38),Vector3(.56,.4,.04),Color("eafcff"),Basis.IDENTITY,.8)
+		Kit.glow(b,g+Vector3((x-1)*4.6,4.66,2.),Vector3(2.4,.08,.6),Color("fff6dc"),Basis.IDENTITY,.7)
+	c.light(g+Vector3(0.,4.,3.))
+	c.light(h+Vector3(0.,3.2,6.))
+	for i in 9:
+		if rng.randf()<.75:Kit.car(b,o+Vector3(-20.+i*3.,0.,2.2),Basis(Vector3.UP,PI*.5),Kit.COATS[rng.randi()%Kit.COATS.size()],rng)
+		b.box(o+Vector3(-21.5+i*3.,.03,2.2),Vector3(.14,.04,5.),Color("d8d3c4"))
+	for i in 3:
+		var m=Kit.MAKERS[rng.randi()%Kit.MAKERS.size()]
+		Kit.truck(b,o+Vector3(-14.+i*13.4,0.,8.2),Basis.IDENTITY,m[2],m[1],m)

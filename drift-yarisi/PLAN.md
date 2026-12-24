@@ -53,7 +53,7 @@ seferinde oyuncunun ayrı onayı gerekir; oyuncu "gönder" demeden derleme gönd
 
 ### 2 ve 5. Arabalar (toplam 100, bugünkü 3 dahil)
 
-Durum: 28 araba **onaylı**, 29–43 **yapıldı**, onay bekliyor. Dağılım: Japon spor 8/18, klasik 7/14, sedan 6/14, modern 7/16,
+Durum: 43 araba hazır ve **onaylı**. Dağılım: Japon spor 8/18, klasik 7/14, sedan 6/14, modern 7/16,
 profesyonel drift 5/14, hatchback ve ralli 4/8, Amerikan güçlü 3/8, iş aracı 3/8.
 Japon tarzı spor 18 · klasik 14 · sedan 14 · modern spor 16 · profesyonel drift 14 · hatchback ve ralli 8 ·
 Amerikan tarzı güçlü 8 · kamyonet, minibüs ve iş araçları 8.
@@ -73,10 +73,14 @@ karlı dağ 8 · otoyol ve viyadük 7.
 - Çekirdek: üst üste geçen yol, değişen genişlik, yokuş ve inişin piste özel çizilmesi, yatık viraj, başlangıcı ve bitişi
   ayrı yol (dağ inişi).
 - 12 çevrenin her birinin kendi yapıları, zemini, bitkisi ve ışığı olur. Aynı çevredeki pistler de farklı yer olarak kurulur.
-- Durum: 24 pist hazır (13–24 **onaylandı**): Kingsway Kavşağı (şehir, üst geçit), Fernholt Korusu (orman, kütük köprü),
+- Durum: 36 pist hazır (13–24 **onaylandı**): Kingsway Kavşağı (şehir, üst geçit), Fernholt Korusu (orman, kütük köprü),
   Hollowfell İnişi (dağ, tek yön), Saltmere Feneri (sahil), Twin Hollow Sekizi (drift pisti, sekiz çizer), Greysand Tersanesi
   (liman), Redwater Kanyonu (çöl, tek yön, taş kemer), Coldharbour Rafinerisi (endüstri), Frostholm Kayak Merkezi (kar, tek yön),
   Skyline Çatısı (otopark, çift kat), Hawkmoor Uçak Mezarlığı (havalimanı), Highmoor Düğümü (otoyol, üç köprü).
+- 25–36 hazır, **onay bekliyor** (`race/tracks_c.gd`), 12 çevrenin her birinden yeni bir yer: Oldgate Çarşısı (surlu eski kent),
+  Mirewood Bataklığı, Merrydown Lunaparkı, Gullwick Balıkçı Limanı, Brackwater Barajı, Moonrise Sineması (arabalı sinema),
+  Coralhaven Adası, Blackthorn Taş Ocağı, Amberdune Harabeleri, Wintermere Köyü, Starfall Fırlatma Üssü, Longspan Köprüsü.
+- Yeni araçlar: göller (`"lakes"`), altında yol olmayan köprüler (`"spans"`), büyük yapıları tura eşit yayan `circuit.beside()`.
 - İlk 8 pist, henüz olmayan sekiz çevreden birer örnektir: dağ, şehir, drift pisti, endüstri, havalimanı, otopark, çöl, otoyol.
 - Köprü, çatı ve ağaç arabayı örterse araba görünmez; asıl oyundaki saydamlaşma burada yoktur. Bu yüzden yolu örten
   şeyler az tutulur ve `tests/tracks.gd` örtülen payı ölçer.

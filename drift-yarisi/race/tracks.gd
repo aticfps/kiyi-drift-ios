@@ -25,6 +25,9 @@ const PLACES:=[["mountain","DAĞ"],["coast","SAHİL"],["city","ŞEHİR"],["fores
 # 132 metre çizginin dışında kalır. "flyover": yol kendi üstünden geçer (concrete, steel, wood,
 # stone); köprü, üst üste gelen iki yoldan yüksek olanıdır. "steep": dolgunun eteği kaç metrede
 # düzlüğe iner.
+# "lakes": göller [x, z, yarı en, yarı boy, su yüzü, kıyının genişliği]; "lagoon": kıyıları kumsal.
+# Göl için arazi gerekir ("rim"). "spans": altında yol olmayan köprüler [x, z, x2, z2, ayak
+# aralığı]; aralık 0 ise ayakları çevre dosyası kurar. "rocky": zemin taş ocağı.
 const FIRST:=[
 	{"id":"ashford","place":"coast","need":0,"home":{"season":0,"day":4.,"hour":12.5,"skies":{"clear":6.,"cloudy":3.,"drizzle":2.,"rain":2.,"after":2.,"coming":2.,"storm":1.,"fog":1.,"heat":1.}},"damp":.5,"open":.9,"show":190.,"name":"ASHFORD KIYISI","about":"Asfalt · Öğle · Deniz kenarı","kind":PAVING,"laps":3,"half":5.8,"wall":9.,
 		"path":[[-60.,62.,20.],[92.,62.,21.],[92.,8.,17.],[36.,8.,16.],[36.,-44.,18.],[112.,-52.,20.],[108.,-98.,20.],[-14.,-98.,24.],[-34.,-34.,22.],[-78.,-74.,22.],[-128.,-40.,24.],[-120.,62.,26.]],
@@ -74,7 +77,7 @@ const FIRST:=[
 		"path":[[-150.,74.,40.],[128.,74.,44.],[206.,56.,34.],[206.,-56.,30.],[126.,-74.,34.],[62.,-14.,27.],[-34.,-16.,28.],[-92.,-78.,27.],[-200.,-80.,32.],[-222.,20.,34.]],
 		"bank":.08,"rail":"armco","post":3.,"marks":2,"site":"motorway","over":.05,"stand":1,"fans":0,"trees":[[Flora.BROAD,Flora.OAK],[Flora.BROAD,Flora.USUAL],[Flora.PINE,Flora.CYPRESS]],"bushes":[Flora.HAZEL,Flora.BROOM,Flora.BRAMBLE],"scrub":.18,"air":"open",
 		"hills":0.,"sea":-9999.,"seed":139,"forest":.14,"dry":.3,"chill":180.,"snow":0.,"pay":[2300,1400,800,450],"stars":[4000,9000,16000],"skill":.7}]
-static var LIST:=FIRST+preload("res://race/tracks_b.gd").LIST
+static var LIST:=FIRST+preload("res://race/tracks_b.gd").LIST+preload("res://race/tracks_c.gd").LIST
 
 static func index(id:String)->int:
 	for i in LIST.size():

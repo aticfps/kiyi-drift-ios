@@ -118,7 +118,7 @@ func stop():
 static func survey(p:Vector2,climate)->Dictionary:
 	var d=L.track.data
 	var yard=float(d.get("yard",false))
-	return {"woods":d.forest,"mountain":smoothstep(2.,5.,d.hills),"height":L.y(p),"water":1.-smoothstep(1.,60.,L.shore_distance(p)) if d.sea>-9000. else 0.,
+	return {"woods":d.forest,"mountain":smoothstep(2.,5.,d.hills),"height":L.y(p),"water":1.-smoothstep(1.,60.,L.shore_distance(p)) if d.sea>-9000. or d.has("lakes") else 0.,
 		"town":yard,"paved":maxf(yard,float(d.kind==3)*.8),"season":climate.season(),"air":climate.air_at(d.chill)}
 
 # How loud each bed is. e: the place from survey(), with rain, snow, severe, gust and wind,

@@ -21,11 +21,12 @@ uniform float yard=0.;
 uniform float lot=0.;
 // Aşağıdaki şehrin sokak lambaları: ışıkları boyadır, gerçek lamba harcamaz.
 uniform float pools=0.;
-// Yoldaki boya: 0 yarış, 1 şehir, 2 otoyol, 3 otopark, 4 pist ve taksi yolu, 5 drift, 6 dağ yolu.
+// Yoldaki boya: 0 yarış, 1 şehir, 2 otoyol, 3 otopark, 4 pist ve taksi yolu, 5 drift, 6 dağ yolu, 7 Arnavut kaldırımı.
 uniform float marks=0.;
 uniform vec3 daylight=vec3(1.);
 #include "res://world/beams.gdshaderinc"
 #include "res://world/snow.gdshaderinc"
+uniform float muddy=0.;
 uniform float soft=0.;
 uniform float level=.692;
 uniform float winter=0.;
@@ -71,8 +72,11 @@ void fragment(){
 	grass=mix(grass,litter,forest*smoothstep(.3,.6,broad.r+.3*fine.g));
 	float sandlight=clamp(.51+.34*(broad.r-.5)+.10*(fine.r-.5)+.17*(fine.b-.5)+.05*(broad.b-.5),0.,1.);
 	vec3 sand=mix(vec3(.829,.616,.371),vec3(1.075,.865,.607),sandlight);
+	// Göl kıyısı kumsal değil çamurdur.
+	sand=mix(sand,vec3(.36,.305,.215)+.1*(fine.g-.5),muddy);
 	grass=mix(sand,grass,smoothstep(14.,26.,shore+4.*(broad.r-.5)));
-	if(sands>.01)grass=mix(grass,desert(pos,norm,broad,fine),sands);
+	if(rocky>.01)grass=mix(grass,quarry(pos,norm,broad,fine),rocky);
+	else if(sands>.01)grass=mix(grass,desert(pos,norm,broad,fine),sands);
 	else if(norm.y<.95 || UV2.y>290.)grass=heights(grass,pos,norm,UV2.y,broad,fine,max(max(fall,winter),parched*.4));
 	vec3 slab=vec3(.34,.345,.36)+.09*(fine.g-.5)+.1*(broad.r-.5);
 	vec2 joint=abs(fract(p*.22)-.5);
@@ -106,6 +110,13 @@ void fragment(){
 		slab=mix(slab,vec3(.2,.2,.21),smoothstep(.66,.74,broad.b+.16*(fine.r-.5))*.5);
 	}
 	vec3 land=mix(grass,slab,yard);
+	if(COLOR.b>.3){
+		// Köprü döşemesi: beton plakalar ya da enine tahtalar.
+		float wide=COLOR.b>.75?.21:1.5;
+		vec3 deck=COLOR.b>.75?vec3(.46,.45,.435):mix(vec3(.36,.285,.21),vec3(.47,.38,.285),hash(vec2(floor(s*wide),3.)));
+		deck+=.1*(fine.g-.5)+.08*(broad.r-.5);
+		land=deck*(1.-.34*smoothstep(COLOR.b>.75?.475:.4,.495,abs(fract(s*wide)-.5)));
+	}
 	vec3 road;
 	float edge=off+.35*(1.-step(2.5,kind))*(fine.r-.5+1.6*(broad.b-.5));
 	if(kind>2.5){
@@ -160,12 +171,24 @@ void fragment(){
 			float zone=band(outer,half_-3.4,half_-.8)*curve;
 			road=mix(road,mix(vec3(.10,.52,.52),vec3(.86,.40,.16),step(.5,fract((s+outer)*.21))),zone*(.5+.3*worn));
 			road=mix(road,vec3(.88,.24,.2),band(-outer,half_-1.7,half_-.8)*smoothstep(.024,.03,abs(UV2.x))*step(.5,fract(s*.3))*.75);
-		}else if(marks>5.5){
+		}else if(marks>5.5 && marks<6.5){
 			road=mix(road,amber,(band(off,.07,.17))*old);
+		}else if(marks>6.5){
+			// Yontma taşlar yolu enine sıralar hâlinde kaplar; tekerlek yolunda parlak, kenarda yosunlu.
+			vec2 set=vec2(UV.x*1.9,s*2.6);
+			set.x+=.5*mod(floor(set.y),2.)+.25*(broad.r-.5);
+			vec2 gap=abs(fract(set)-.5);
+			float grout=smoothstep(.36,.49,max(gap.x,gap.y));
+			float tone=hash(floor(set));
+			road=mix(vec3(.37,.355,.36),vec3(.50,.465,.43),tone)+.07*(fine.g-.5)+.08*(broad.g-.5);
+			road*=1.+.07*(1.-smoothstep(.3,1.,abs(abs(UV.x-clamp(UV2.x*40.,-2.,2.))-1.)));
+			road=mix(road,mix(vec3(.21,.2,.2),vec3(.27,.31,.19),smoothstep(half_-2.2,half_-.6,off+1.4*(broad.b-.5))),grout*.8);
+			road=mix(road,vec3(.6,.57,.52)-.14*step(.44,abs(fract(s*1.1)-.5)),band(off,half_-.5,half_-.12));
 		}
 	}else{
 		road=kind<1.5?vec3(.47,.37,.26):vec3(.47,.402,.324);
 		road=mix(road,vec3(.70,.50,.33),sands*.85);
+		road=mix(road,vec3(.56,.525,.47),rocky*.8);
 		road+=.075*(fine.b-.5)+.08*(broad.r-.5);
 		float rut=1.-smoothstep(.2,.7,abs(abs(UV.x-clamp(UV2.x*40.,-2.,2.))-.9)+.3*(fine.g-.5));
 		road-=.075*rut;
@@ -178,7 +201,7 @@ void fragment(){
 		float curb=band(off,half_,half_+.72)*smoothstep(.014,.02,abs(UV2.x));
 		vec3 stripe=mix(vec3(.74,.19,.13),vec3(.86,.85,.8),step(.5,fract(s*.42)));
 		stripe*=.86+.14*sin(s*7.)+.2*(fine.g-.5);
-		if(marks<1.5 || marks>4.5)land=mix(land,stripe,curb);
+		if(marks<1.5 || marks>4.5 && marks<6.5)land=mix(land,stripe,curb);
 		else land=mix(land,mix(vec3(.17),vec3(.9,.68,.14),step(.5,fract(s*.42)))*(.86+.2*fine.g),curb);
 		land=mix(land,vec3(.45,.42,.36)+.1*(fine.b-.5),(1.-yard)*band(off,half_+.72,half_+1.5)*.7*smoothstep(.014,.02,abs(UV2.x)));
 	}

@@ -207,6 +207,7 @@ void fragment(){
 	// Kayalık yamaçta basamakların gölgeli çizgileri.
 	if(craggy>.5)pasture*=1.-.3*steep*step(.55,fract(pos.y*.62+.5*(clod.g-.5)));
 	if(sands>.01)pasture=mix(pasture,desert(pos,norm,broad,fine),sands);
+	if(rocky>.01)pasture=mix(pasture,quarry(pos,norm,broad,fine),rocky);
 	// Swamp pools have muddy banks, not beaches.
 	sand=mix(sand,mud*.85,smoothstep(.15,.5,swamp));
 	vec3 land=mix(sand,pasture,smoothstep(mix(14.,1.6,sweet),mix(26.,4.6,sweet),d+mix(4.,3.2,sweet)*(broad.r-.5)+sweet*1.6*(fine.g-.5))*(1.-wet*(1.-swamp)));
