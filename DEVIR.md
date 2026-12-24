@@ -28,7 +28,7 @@
 
 ### V3, 1. adım — Hareketler (24 Aralık 2026, oyuncunun onayıyla: "Evet, hareketleri ekle")
 
-Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, telefonda denenmedi. V3 sırası: hareketler (bitti) → insan modelleri → zombiler, Runner ve gece gözleri → hayvanlar → yollar → başarımlar. **Her adım için önce önizleme, sonra oyuncunun onayı.**
+Main'de (24 Aralık 2026); TestFlight'a gönderilmedi, telefonda denenmedi. V3 sırası: hareketler (bitti) → insan modelleri → zombiler, Runner ve gece gözleri → hayvanlar → yollar → başarımlar. **Her adım için önce önizleme, sonra oyuncunun onayı.**
 
 - **Yürüyüş** kaydedilmiş bir adımdan gelir (Quaternius, `Walk_Formal_Loop`, CC0): `life/motion.gd` `TIP`, `FORTH`, `UP` tabloları ve `stroll()`. Clip dosyası oyuna girmez, yalnız bu sayılar. Kolların salınımı kayıttakinden fazla, ayağın kalkışı biraz daha azdır. Basan ayak sabit kalır.
 - **Koşu ve hızlanma eski harekettir** (Güncelleme 66 öncesi açı tabloları): `HASTE`, `RUN`, `dash()`. Yürüyüşle arasını `hurry()` (1,6–2,1 m/sn) açar. Koşuyu ayak hesabına çevirme, oyuncu istemedi.
@@ -63,7 +63,7 @@ Main'de; TestFlight'a gönderilmedi, telefonda denenmedi, FPS ölçülmedi. Dı�
 
 ### V3, 4. adım — Hayvanlar (24 Aralık 2026, önizlemeden sonra oyuncunun onayıyla: "Evet, yeni hayvanları oyuna ekle")
 
-Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, telefonda denenmedi. Dışarıdan varlık yok, hepsi kendi kodumuz.
+Main'de (24 Aralık 2026); TestFlight'a gönderilmedi, telefonda denenmedi. Dışarıdan varlık yok, hepsi kendi kodumuz.
 
 - **Beden:** `life/pelts.gd` (on dört tür, 27 eklem, 554–1232 üçgen). `Beasts.body()` artık `{"mesh","form"}` döndürür; eski `high/along/graze` alanları ve `Beasts.sweep()` yok. Tabanlar düz kesilir.
 - **Hareket:** `life/limbs.gd`. Her hareket bir kez hesaplanıp resme yazılır (`CLIPS`, 462 satır), gölgelendirici satırları okur (`life/beast.gdshader`). **Telefonda hesaplanmaz:** hazır filmler `life/gaits.res` (3,3 MB). `limbs.gd`, `pelts.gd`, `Beasts.PACE` ya da ölüm kayıtları değişirse yeniden yaz: `godot --headless --path . --script res://deney/v3_hayvan/yaz.gd`. Eskiyse `PART=wild` düşer. Bu bilgisayarda açılışa toplam 55 ms (yükleme 13, beden 41).
@@ -78,7 +78,7 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 
 ### V3, 3. adım — Zombiler, Runner, gece gözleri (24 Aralık 2026, iki önizlemeden sonra oyuncunun onayıyla: "Şimdi olmuş işte evet ekle")
 
-Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, telefonda denenmedi.
+Main'de (24 Aralık 2026); TestFlight'a gönderilmedi, telefonda denenmedi.
 
 - **Beden:** `life/corpse.gd` artık insan modelinden başlar ve bozar: `WRECKS` (gaunt, bent, swollen, big, runner), yırtık etekler (`fray`, `strip`), tırnak, `mark()` (açık kaburga, karın, kopuk çene, saplanan demir, tahliye bandı, hasta bilekliği, sarmaşık). `SIDES` boruların kenarını azaltır; zombi başına ortalama üçgen 2319 → 2174, görüntü aynı.
 - **Görünüşler:** `Husk.LOOKS` (19 yavaş) ve `Husk.RUNS` (4 Runner). Numaradan görünüşe her zaman `Husk.look(n)` ile git, `LOOKS[n]` Runner'da patlar. Runner'ın görünüşü `Husk.running(who)`.
@@ -100,7 +100,7 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 
 ### V3, 2. adım — İnsan modelleri (24 Aralık 2026, önizlemeden sonra oyuncunun onayıyla: "Evet")
 
-Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, telefonda denenmedi. Piksel boyutu değişmedi (yürürken 300 satır).
+Main'de (24 Aralık 2026); TestFlight'a gönderilmedi, telefonda denenmedi. Piksel boyutu değişmedi (yürürken 300 satır).
 
 - **Vücut yapıları:** `Figure.BUILDS` (plain, slim, broad, heavy, old: omuz, kol ve bacak, bel, kamburluk, boy) ve `form()`. Görünüşte sayı olarak durur: `look.build`, adları `Person.SHAPES`. Başka insanlarda `Folk.who()` bunu özetten (hash) seçer, eski çekilişlerin sırası değişmez; yaşlılar hep "old". Oyuncu karakter ekranında **YAPI: NORMAL, İNCE, GENİŞ** seçer; kilosu yine `body.girth()` ile görünür. Eski kayıt "plain" olur.
 - **Model:** baş 1,12 kat (`HEADS`, gölgelendirici yüzü kendi boyunda boyar), saç ve sakal gerçek hacim (`mop()`, `beard()`), kalın kol ve el, kadın gövdesi. Cep, düğme şeridi ve fermuar `patch()` ile giysinin yüzeyini izler; giysinin gövdeden uzaklığı tek yerde: `room()`. Gömlek pantolonun içinde ve kemerli, ötekiler dışarıda.
@@ -115,7 +115,7 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 
 ### V3, 5. adım — Yollar (24 Aralık 2026, önizlemeden sonra oyuncunun onayıyla: "Evet")
 
-Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, telefonda denenmedi. Dışarıdan varlık yok. **`Genesis.VERSION` 68 → 69: eski kayıtlarda yollar değişir**, yerleşimlerin yeri aynıdır.
+Main'de (24 Aralık 2026); TestFlight'a gönderilmedi, telefonda denenmedi. Dışarıdan varlık yok. **`Genesis.VERSION` 68 → 69: eski kayıtlarda yollar değişir**, yerleşimlerin yeri aynıdır.
 
 - **Ağ (`world/ranks.gd`):** önce plan, sonra yol. Kasaba ve şehirler (boy 3–4) birbirine ana yolla (`MAIN`), köyler en yakın kasabaya ve komşu köye dar asfaltla (`COUNTRY`), mezralar en yakın köye asfalt ya da çakılla (`GRAVEL`) bağlanır, kalanı toprak (`TRACK`). Asfalt planlanan her parça gerçek yol çizgisiyle denetlenir (`trusted`), döşenemeyen bırakılıp başka yol aranır. Plan geliş yönüne bağlı değildir: çakıl hedefleri yalnız ilk tahmine (`costs`), asfalt hedefleri kesinleşmiş değerlere (`worths`) bakar.
 - **Sertlik:** 0 toprak, 1 çakıl, 2 köy asfaltı, 3 ana yol; arası sürekli. `L.hardness(e, metre, boy)` uçlarda yavaşça değişir (`tips_of`), `L.raised(n)` gelen yolu yerleşimin ana sokağından geçirir. `road_at` [10] sertlik, [11] kaldırım (ray için -1), [12] yıpranma. Segment 18 sayı. Tutuş `ground_weights` ile aynı oranda karışır.
