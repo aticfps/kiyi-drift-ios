@@ -27,7 +27,10 @@ void vertex(){
 	at.z-=.1;
 	vec4 c=PROJECTION_MATRIX*at;
 	c.xy+=out_*2.*thick/VIEWPORT_SIZE;
-	POSITION=c;
+	// It throws no shadow. VERTEX has to be written as well, or Godot takes the unbent mesh for the
+	// shadow map, and somebody lying down has the shadow of one who stands.
+	VERTEX=v;
+	POSITION=IN_SHADOW_PASS?vec4(2.,2.,2.,1.):c;
 }
 void fragment(){
 	ALBEDO=vec3(.075,.06,.07)*daylight;

@@ -26,6 +26,7 @@ func run(tree:SceneTree):
 	cloth(tree)
 	crowd()
 	pelts()
+	lines()
 	g=load("res://coast.tscn").instantiate()
 	tree.root.add_child(g)
 	await tree.process_frame
@@ -412,6 +413,13 @@ func people():
 	var a=s.folk.dressed(w)
 	var b=s.folk.dressed(w)
 	t.test(str(a)==str(b),"and each always dresses alike")
+
+# A shader that sets only POSITION gets the unbent mesh in the shadow map: whoever lay on the
+# ground had the shadow of somebody standing.
+func lines():
+	for file in ["ink","husk_ink"]:
+		var code=load("res://life/%s.gdshader"%file).code
+		t.test(code.contains("VERTEX=v;") and code.contains("IN_SHADOW_PASS?"),"the dark line (%s) throws no shadow of its own"%file)
 
 func maker():
 	var p=s.person
