@@ -1,0 +1,138 @@
+# Drift yarışının iOS derlemesi. Açık dünya oyununun düzeninden ayrıdır: kendi kimliği, kendi grubu.
+# drift-yarisi/ci/gonder.txt değişince çalışır; ilk sözcük ne yapılacağını söyler:
+#   dene       derler ve denetler; sır kullanmaz, hiçbir yere göndermez
+#   kimlik     uygulama kimliğini Apple hesabına kaydeder
+#   gonder N   derler ve N numarasıyla TestFlight'a gönderir (her gönderim için oyuncunun onayı gerekir)
+name: Drift yarisi iOS
+on:
+  push:
+    branches: ["claude/hopeful-babbage-nf4pjy"]
+    paths: ["drift-yarisi/ci/gonder.txt"]
+permissions:
+  contents: read
+concurrency:
+  group: drift-yarisi-ios
+  cancel-in-progress: false
+env:
+  APPLE_TEAM_ID: "4PSPS9W997"
+  BUNDLE_ID: com.aticfps.kiyidriftyarisi
+  TF_GROUP: "Drift Yarışı Dahili"
+  TF_WAIT_MINUTES: "40"
+jobs:
+  oku:
+    runs-on: ubuntu-latest
+    outputs:
+      is: ${{ steps.oku.outputs.is }}
+      no: ${{ steps.oku.outputs.no }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: oku
+        run: |
+          set -eu
+          # Dal yeniden kurulursa eski bir istek yeniden çalışmasın.
+          git diff --name-only HEAD~1 HEAD | grep -Fxq drift-yarisi/ci/gonder.txt || { echo "Son kayıtta istek yok"; exit 1; }
+          read -r is no < drift-yarisi/ci/gonder.txt || true
+          case "$is" in
+            dene) no=1 ;;
+            kimlik) no=0 ;;
+            gonder) [[ "$no" =~ ^[1-9][0-9]*$ ]] || { echo "Derleme numarası gerek"; exit 1; } ;;
+            *) echo "Bilinmeyen istek"; exit 1 ;;
+          esac
+          echo "is=$is" >> "$GITHUB_OUTPUT"
+          echo "no=$no" >> "$GITHUB_OUTPUT"
+  hesap:
+    needs: oku
+    if: needs.oku.outputs.is != 'dene'
+    runs-on: ubuntu-latest
+    env:
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv "$RUNNER_TEMP/tf" && "$RUNNER_TEMP/tf/bin/pip" install --quiet pyjwt cryptography
+      - if: needs.oku.outputs.is == 'kimlik'
+        run: '"$RUNNER_TEMP/tf/bin/python" drift-yarisi/ci/hesap.py kimlik'
+      # Mac'i boşuna çalıştırmadan önce uygulama kaydına bakar.
+      - if: needs.oku.outputs.is == 'gonder'
+        run: '"$RUNNER_TEMP/tf/bin/python" drift-yarisi/ci/hesap.py bak'
+  derle:
+    needs: [oku, hesap]
+    if: ${{ !cancelled() && needs.oku.result == 'success' && (needs.oku.outputs.is == 'dene' || needs.oku.outputs.is == 'gonder' && needs.hesap.result == 'success') }}
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      BUILD_NUMBER: ${{ needs.oku.outputs.no }}
+      TF_BUILD: ${{ needs.oku.outputs.no }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode'u seç
+        run: |
+          set -eu
+          xcode=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          [ -n "$xcode" ] || xcode=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$xcode" ]; then sudo xcode-select -s "$xcode"; fi
+          xcodebuild -version
+          sdk=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iphoneos SDK $sdk"
+          [ "${sdk%%.*}" -ge 26 ] || { echo "iOS 26 SDK gerek"; exit 1; }
+      - name: Godot ve iOS şablonu
+        run: CM_BUILD_DIR="$GITHUB_WORKSPACE" CM_ENV="$GITHUB_ENV" bash ci/install.sh
+      - name: Denetle ve Xcode projesini çıkar
+        run: bash drift-yarisi/ci/export-ios.sh
+      - name: İmzasız arşivle
+        run: |
+          set -euo pipefail
+          xcodebuild -project build/yaris-ios/KiyiDriftYarisi.xcodeproj -scheme KiyiDriftYarisi -configuration Release -destination 'generic/platform=iOS' -sdk iphoneos \
+            -archivePath "$PWD/build/KiyiDriftYarisi.xcarchive" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= \
+            PROVISIONING_PROFILE_SPECIFIER= PROVISIONING_PROFILE= COMPILER_INDEX_STORE_ENABLE=NO archive > build/archive.log 2>&1 || { tail -n 60 build/archive.log; exit 1; }
+          python3 ci/seal.py check build/yaris-ios build/KiyiDriftYarisi.xcarchive/Products/Applications
+          app=$(ls -d build/KiyiDriftYarisi.xcarchive/Products/Applications/*.app)
+          du -sh "$app"
+          for k in CFBundleIdentifier CFBundleDisplayName CFBundleShortVersionString CFBundleVersion MinimumOSVersion UISupportedInterfaceOrientations; do
+            echo "$k: $(/usr/libexec/PlistBuddy -c "Print :$k" "$app/Info.plist" | tr '\n' ' ')"
+          done
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = "$BUNDLE_ID" ]
+      - name: API anahtarı
+        if: needs.oku.outputs.is == 'gonder'
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          set -eu
+          python3 -m venv "$RUNNER_TEMP/tf"
+          "$RUNNER_TEMP/tf/bin/pip" install --quiet pyjwt cryptography
+          "$RUNNER_TEMP/tf/bin/python" -c "import os,sys;sys.path.insert(0,'ci');import testflight_status as t;open(os.environ['RUNNER_TEMP']+'/AuthKey.p8','w').write(t.signing_key(os.environ['APP_STORE_CONNECT_PRIVATE_KEY']))"
+          chmod 600 "$RUNNER_TEMP/AuthKey.p8"
+          "$RUNNER_TEMP/tf/bin/python" drift-yarisi/ci/hesap.py bak
+      - name: İmzala ve TestFlight'a gönder
+        if: needs.oku.outputs.is == 'gonder'
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          # Var olan sertifikalara dokunulmaz.
+          REVOKE_EXPIRING: ""
+        run: bash ci/resign_upload.sh "$PWD/build/KiyiDriftYarisi.xcarchive"
+      - name: Gruba ekle
+        if: needs.oku.outputs.is == 'gonder'
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          "$RUNNER_TEMP/tf/bin/python" drift-yarisi/ci/hesap.py grup
+          "$RUNNER_TEMP/tf/bin/python" ci/testflight_status.py
+      - name: Geçici sertifikayı kaldır
+        if: always() && needs.oku.outputs.is == 'gonder'
+        env:
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          if [ -f "$RUNNER_TEMP/ci-keychain-path" ]; then security delete-keychain "$(cat "$RUNNER_TEMP/ci-keychain-path")" || true; fi
+          if [ -x "$RUNNER_TEMP/tf/bin/python" ]; then "$RUNNER_TEMP/tf/bin/python" ci/temp_signing.py cleanup "$RUNNER_TEMP/sign/ids.json"; fi
+          rm -f "$RUNNER_TEMP/AuthKey.p8"

@@ -55,7 +55,13 @@ godot --headless --path . --script tests/race.gd -- 0 race .6
 
 ## iOS
 
-`export_presets.cfg` hazır, paket adı `com.aticfps.kiyidriftyarisi`. App Store Connect'te bu ad için ayrı bir uygulama açılması gerekir. Henüz derlenmedi.
+Uygulama kimliği `com.aticfps.kiyidriftyarisi`, açık dünya oyununkinden ayrıdır; telefonda yan yana dururlar. Derleme `.github/workflows/drift-yarisi-ios.yml` ile GitHub'ın Mac'inde yapılır. `ci/gonder.txt` dosyasına yazılan istek gönderilince başlar:
+
+- `dene` derler ve denetler, hiçbir yere göndermez.
+- `kimlik` uygulama kimliğini Apple hesabına kaydeder.
+- `gonder 2` 2 numaralı derlemeyi TestFlight'a gönderir. Her gönderim için oyuncunun ayrı onayı gerekir; numara her seferinde artar.
+
+App Store Connect'teki uygulama kaydını yalnız oyuncu açabilir. İç test grubunun adı `Drift Yarışı Dahili`; yoksa ilk gönderimde kurulur. İmza ve yükleme ortak `ci/` betikleriyle yapılır.
 
 ## Tarayıcı sürümü
 
