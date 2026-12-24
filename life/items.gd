@@ -350,7 +350,7 @@ static func label(item:Dictionary,today:=0.)->String:
 	var d=DEF[item.id]
 	var text=d.name
 	# A page is called by its first line, in the tongue of today.
-	if item.id=="letter" and item.has("about"):text=Tale.leaf(item.about)[0]
+	if item.id=="letter" and item.has("about"):text=Tale.leaf(item.about,item.get("with",{}))[0]
 	elif item.has("name"):text=d.as%item.name.to_lower() if d.has("as") else item.name
 	match rot(item,today):
 		1:text+=" (bayat)"

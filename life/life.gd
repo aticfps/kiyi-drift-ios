@@ -85,6 +85,7 @@ var skills=Skills.new()
 # The great story: what he has heard of it, and the night it began.
 const Saga=preload("res://life/saga.gd")
 var saga=Saga.new()
+var papers=preload("res://life/papers.gd").new()
 var arrival=preload("res://life/arrival.gd").new()
 const Person=preload("res://life/person.gd")
 var person=Person.new()
@@ -183,6 +184,7 @@ func setup(to):
 	person.setup(self)
 	lesson.setup(self)
 	saga.setup(self)
+	papers.setup(self)
 	mind.setup(self)
 	creative.setup(self)
 	dice.randomize()
@@ -1047,6 +1049,7 @@ func find_offers()->Array:
 	out.append_array(folk.offers(p))
 	out.append_array(events.offers(p))
 	out.append_array(story.offers(p))
+	out.append_array(papers.offers(p))
 	out.append_array(hunt.offers(p))
 	out.append_array(house.offers(p))
 	var hearth=fires.nearest(p,1.9)
@@ -1421,6 +1424,9 @@ func start(what:String,arg=null,text:=""):
 			return
 		"letter":
 			story.read_letter(arg)
+			return
+		"notice":
+			papers.read_board(arg)
 			return
 		"switch","flick":
 			stop()
@@ -2129,6 +2135,8 @@ func leave_or_gain(item:Dictionary):
 
 func open_place(place:Array):
 	var things=person.portion(Loot.roll(place[0],place[1],time),place[1],3)
+	var paper=papers.at([place[0]],place[1],key_of(place))
+	if not paper.is_empty():things.append(paper)
 	searched[key_of(place)]={"things":things,"day":snappedf(time,.01)}
 	if things.is_empty():say("Boş")
 	else:

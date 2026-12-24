@@ -58,6 +58,11 @@ var got:={}
 var when_:={}
 # Papers of the great story he has read (life/papers.gd).
 var docs:=[]
+# Everything he has read: {"about","with","time"}. given: the buildings that had a paper for
+# him, dry: how often he looked in vain since the last one.
+var read:=[]
+var given:={}
+var dry:={}
 # Old wireless sets in houses that he has turned on: what is left in them.
 var sets:={}
 # Where the dial stood.
@@ -79,6 +84,9 @@ func clear():
 	got={}
 	when_={}
 	docs=[]
+	read=[]
+	given={}
+	dry={}
 	sets={}
 	mhz=5.45
 	around={}
@@ -90,7 +98,7 @@ func forget():
 	eden={}
 
 func pack()->Dictionary:
-	return {"kept":kept,"fresh":fresh,"got":got,"when":when_,"docs":docs,"sets":sets,"mhz":mhz,"eden":eden}
+	return {"kept":kept,"fresh":fresh,"got":got,"when":when_,"docs":docs,"read":read,"given":given,"dry":dry,"sets":sets,"mhz":mhz,"eden":eden}
 
 func unpack(from:Dictionary):
 	forget()
@@ -99,6 +107,9 @@ func unpack(from:Dictionary):
 	got=from.get("got",{})
 	when_=from.get("when",{})
 	docs=from.get("docs",[])
+	read=from.get("read",[]).filter(func(r):return r.has_all(["about","with","time"]))
+	given=from.get("given",{})
+	dry=from.get("dry",{})
 	sets=from.get("sets",{})
 	mhz=clampf(from.get("mhz",5.45),LOW,HIGH)
 	eden=from.get("eden",{})

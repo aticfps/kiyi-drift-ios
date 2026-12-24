@@ -315,7 +315,7 @@ func worth(i:Dictionary)->String:
 		"solar":parts.append("YAP menüsünden kurulur, sessiz elektrik")
 		"dead_set":parts.append("onarılmaz, içinden parça çıkar")
 		"dead_flashlight","dead_radio","dead_heater","dead_coolbox","dead_generator":parts.append("onarılır ya da parçalanır")
-		"letter":parts.append("okunmamış" if not i.about in life.story.state.letters and i.about>=0 else "")
+		"letter":parts.append("" if i.about is int and i.about<0 or life.papers.known(i.about,i.get("with",{}).get("town","")) or i.about is int and i.about in life.story.state.letters else "okunmamış")
 		"generator":parts.append("YAP menüsünden kurulur, benzin yakar")
 		"coolbox","heater","bulb","wire":parts.append("jeneratörle çalışır")
 		"hen":parts.append("çitli bir yerde sal")
@@ -745,7 +745,7 @@ func draw_ride():
 
 func draw_notes():
 	var y=hud.size.y-(26 if hud.mode!="drive" else 116)-(life.notes.size()-1)*24
-	var x=hud.size.x*.5-(60. if open=="" else (214. if cards.on() or open in ["talk","radio"] else 143.))
+	var x=hud.size.x*.5-(60. if open=="" else (243. if open in ["radio","page"] else (214. if cards.on() or open=="talk" else 143.)))
 	for n in life.notes:
 		var a=minf(1.,n[1]*2.)
 		var w=hud.font.get_string_size(n[0],HORIZONTAL_ALIGNMENT_LEFT,-1,13).x

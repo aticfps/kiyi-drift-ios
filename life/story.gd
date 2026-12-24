@@ -272,8 +272,12 @@ func voice()->Array:
 	return [Tale.say("radio.friend",[span(maxf(.05,left))])]
 
 func read_letter(item:Dictionary):
-	var leaf=Tale.leaf(item.about)
+	var leaf=Tale.leaf(item.about,item.get("with",{}))
 	var out=[leaf[1]]
+	life.papers.note(item)
+	if item.about is String:
+		game.hud.life_screen.open_page(leaf[0],out)
+		return
 	if item.about>=0:
 		if not item.about in state.letters:state.letters.append(item.about)
 		out.append(Tale.say("letters.read",[state.letters.size(),Tale.letters()]))

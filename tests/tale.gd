@@ -58,16 +58,18 @@ func words():
 			for m in find.search_all(text):asked[m.get_string(1)]=f
 			for w in GONE:if w in text:old.append("%s: %s"%[f,w])
 	for id in load("res://life/airtime.gd").VOICES:asked["cast."+id]="saga.gd"
-	var first=Tale.TONGUES[Tale.FIRST].WORDS
+	var all=func(tongue):
+		var out={}
+		for part in Tale.TONGUES[tongue]:out.merge(part.WORDS)
+		return out
+	var first=all.call(Tale.FIRST)
 	for k in asked:if not first.has(k):bad.append("%s (%s)"%[k,asked[k]])
 	t.test(asked.size()>30 and bad.is_empty(),"every word of the story that is asked for is there: %d %s"%[asked.size(),bad])
 	t.test(old.is_empty(),"nobody and nothing of the old names is left: %s"%[old.slice(0,5)])
-	var gaps=func(v):
-		var n=0
-		for q in (v if v is Array else [v]):n+=(" ".join(q) if q is Array else q).count("%s")
-		return n
+	var gaps=func(v):return [str(v).count("%s"),str(v).count("{")]
 	for tongue in Tale.TONGUES:
-		for k in Tale.TONGUES[tongue].WORDS:if not first.has(k) or gaps.call(first[k])!=gaps.call(Tale.TONGUES[tongue].WORDS[k]):bad.append(tongue+" "+k)
+		var own=all.call(tongue)
+		for k in own:if not first.has(k) or gaps.call(first[k])!=gaps.call(own[k]):bad.append(tongue+" "+k)
 	t.test(bad.is_empty(),"other tongues have the same gaps: %s"%[bad])
 	t.test(Tale.letters()==19 and Tale.leaf(-1)[0]=="Çantadaki not" and Tale.leaf(3)[0]==Tale.get_("letters")[3][0],"pages by their number")
 

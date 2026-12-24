@@ -12,6 +12,8 @@ const FAINT:=Color("8b9090")
 const EMBER:=Color("d9483b")
 var hud
 var chosen:=0
+# "air" for broadcasts, "papers" for what he read.
+var shelf:="air"
 # How far the list and the text are pushed up, and the finger that does it.
 var pushed:=0.
 var read_on:=0.
@@ -23,9 +25,25 @@ func setup(to):hud=to
 
 func saga():return hud.game.life.saga
 
+func all_()->Array:
+	return saga().entries() if shelf=="air" else hud.game.life.papers.entries()
+
+func tab(k:int)->Rect2:
+	return Rect2(TEXT-14.+k*150.,24.,140.,40.)
+
+func turn_to(what:String):
+	shelf=what
+	pushed=0.
+	choose(maxi(0,all_().size()-1))
+	pushed=clampf(chosen*STEP-STEP*2.,0.,most())
+
 func open():
 	pushed=0.
 	held={}
+	shelf="air" if saga().fresh>0 or saga().read.is_empty() or not saga().kept.is_empty() and saga().kept[-1].time>saga().read[-1].time else "papers"
+	if shelf=="papers":
+		turn_to(shelf)
+		return
 	choose(maxi(0,saga().entries().size()-maxi(1,saga().fresh)))
 	saga().fresh=0
 	pushed=clampf(chosen*STEP-STEP*2.,0.,most())
@@ -35,7 +53,7 @@ func choose(i:int):
 	read_on=0.
 	wrapped=[]
 	tall=0.
-	var all=saga().entries()
+	var all=all_()
 	if all.is_empty():return
 	for part in all[i].text:
 		for row in split(part,room()):wrapped.append(row)
@@ -67,14 +85,15 @@ func floor_()->float:
 	return hud.size.y-72.
 
 func most()->float:
-	return maxf(0.,saga().entries().size()*STEP-(floor_()-TOP))
+	return maxf(0.,all_().size()*STEP-(floor_()-TOP))
 
 func furthest()->float:
 	return maxf(0.,tall-(floor_()-TOP))
 
 func strike(e:InputEventKey):
-	var n=saga().entries().size()
+	var n=all_().size()
 	if e.keycode==KEY_ESCAPE:hud.action.emit("pause")
+	elif e.keycode in [KEY_LEFT,KEY_RIGHT]:turn_to("air" if e.keycode==KEY_LEFT else "papers")
 	elif e.keycode in [KEY_DOWN,KEY_UP] and n>0:choose(posmod(chosen+(1 if e.keycode==KEY_DOWN else -1),n))
 	hud.queue_redraw()
 
@@ -98,16 +117,25 @@ func tap(p:Vector2):
 	if back_box().has_point(p):
 		hud.action.emit("pause")
 		return
+	for k in 2:
+		if tab(k).has_point(p):
+			turn_to(["air","papers"][k])
+			return
 	if p.y<TOP-4. or p.y>floor_():return
-	for i in saga().entries().size():
+	for i in all_().size():
 		if row(i).has_point(p):choose(i)
 
 func draw():
 	var t=hud.title
 	hud.draw_rect(hud.whole(),Color(.012,.02,.026,.93))
 	t.spaced(Vector2(LEFT,52.),Tale.say("records"),22,PALE)
-	var all=saga().entries()
-	if all.is_empty():t.quiet(Vector2(LEFT,TOP+24.),Tale.say("records.none"),15,FAINT)
+	for k in 2:
+		var here=shelf==["air","papers"][k]
+		var r=tab(k)
+		t.spaced(r.position+Vector2(14.,25.),Tale.say(["papers.air","papers"][k]),14,PALE if here else FAINT)
+		if here:hud.draw_rect(Rect2(r.position.x+14.,r.position.y+33.,26.,2.),EMBER)
+	var all=all_()
+	if all.is_empty():t.quiet(Vector2(LEFT,TOP+24.),Tale.say("records.none" if shelf=="air" else "papers.none"),15,FAINT)
 	for i in all.size():
 		var r=row(i)
 		var a=smoothstep(TOP-30.,TOP-4.,r.position.y)*(1.-smoothstep(floor_()-34.,floor_()-8.,r.position.y))

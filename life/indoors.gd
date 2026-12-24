@@ -783,6 +783,8 @@ func rummage(k:int):
 	var here=[] if Tales.bare(s,floor_,k) else Loot.box(t.k,room_kind(k),s.kind,to_world(t.p),floor_,life.time)
 	var word=Tales.letter_in(s,floor_,k,t.k)
 	if word>=0:here.append(Loot.Story.letter(word))
+	var paper=life.papers.at([s.kind,room_kind(k),t.k],s.p,key_of(s),s.has("lived"))
+	if not paper.is_empty():here.append(paper)
 	var found=life.person.portion(here,to_world(t.p),floor_)
 	life.searched[box_key(k)]={"things":found,"day":snappedf(life.time,.01)}
 	life.havens.took(to_world(t.p),found)
