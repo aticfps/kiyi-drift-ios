@@ -250,7 +250,7 @@ func chain():
 	g.walker.hero.p=q.eden.p+Vector2(0,900)
 	var near=q.strength(station("numbers"),0.)
 	g.walker.hero.p=q.eden.p+Vector2(0,24000)
-	t.test(near>q.strength(station("numbers"),0.)+.4,"and it does, the nearer he comes")
+	t.test(near>q.strength(station("numbers"),0.)+.25,"and it does, the nearer he comes")
 	g.walker.hero.p=p
 	h.life_screen.close()
 	listen(.2)

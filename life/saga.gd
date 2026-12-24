@@ -38,7 +38,7 @@ const STATIONS:=[
 	{"mhz":3.810,"ids":["voss"],"kind":"north","power":.6,"gap":45.,"hours":[21.,29.],"after":["mara",.4]},
 	{"mhz":4.625,"ids":["mara2"],"kind":"north","power":.63,"gap":40.,"hours":[20.,30.],"far":40000.,"after":["mara",1.4],"docs":2},
 	{"mhz":3.810,"ids":["voss2"],"kind":"north","power":.63,"gap":45.,"hours":[21.,29.],"after":["voss",1.],"docs":3},
-	{"mhz":7.335,"ids":["numbers"],"kind":"north","power":.56,"gap":22.,"far":26000.,"after":["voss",.4]},
+	{"mhz":7.335,"ids":["numbers"],"kind":"north","power":.56,"gap":22.,"far":45000.,"after":["voss",.4]},
 	{"mhz":4.625,"ids":["open"],"kind":"north","end":"dawn","since":[.2,4.],"power":.82,"gap":25.},
 	{"mhz":4.625,"ids":["short"],"kind":"north","end":"dawn","since":[4.,99999.],"power":.82,"gap":40.,"hours":[18.,31.]},
 	{"mhz":5.355,"ids":["net"],"kind":"live","end":"dawn","since":[1.,99999.],"power":.66,"gap":45.,"hours":[18.,23.]},
@@ -252,7 +252,7 @@ func strength(s:Dictionary,gear:float)->float:
 		if life.depths.below:return 0.
 	if s.has("far") and not eden.is_empty():
 		var d=p.distance_to(eden.p)
-		out+=.3*(1.-smoothstep(1500.,14000.,d))-.45*smoothstep(s.far*.5,s.far,d)
+		out+=.3*(1.-smoothstep(1500.,14000.,d))-.2*smoothstep(s.far*.5,s.far,d)
 	if s.has("place"):
 		var near=INF
 		for k in s.place:near=minf(near,around.get(k,INF))
