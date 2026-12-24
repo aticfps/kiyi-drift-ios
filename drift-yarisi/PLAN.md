@@ -31,10 +31,10 @@ seferinde oyuncunun ayrı onayı gerekir; oyuncu "gönder" demeden derleme gönd
 | # | İş | Bitti sayılması için |
 |---|---|---|
 | 1 | Hava sistemi | aşağıdaki hava ölçütleri, telefonda onay |
-| 2 | Araç altyapısı ve ilk 10 araba | oyuncunun kalite onayı |
-| 3 | Pist altyapısı ve ilk 8 pist | oyuncunun kalite onayı |
+| 2 | Araç altyapısı ve ilk 10 yeni araba | oyuncunun kalite onayı |
+| 3 | Pist altyapısı ve ilk 8 yeni pist | oyuncunun kalite onayı |
 | 4 | Garaj, pist seçimi, açılma ve fiyat düzeni | 100 içerikle rahat gezinme |
-| 5 | Arabalar 11-100, 15'erlik gruplar | her grup kendi denetiminden geçer |
+| 5 | Arabalar 14-100, 15'erlik gruplar | her grup kendi denetiminden geçer |
 | 6 | Pistler 13-100, 10-12'lik gruplar | her grup kendi denetiminden geçer |
 | 7 | Çok oyunculu | iki ve daha çok gerçek telefonda deneme |
 | 8 | Genel denge, performans, son denetim | bütün testler, telefonda uzun oturum |
