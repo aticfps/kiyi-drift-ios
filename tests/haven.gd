@@ -241,7 +241,7 @@ func round_():
 			for z in s.folk.list:
 				if z.up<=0. and u.blocked(z,z.p) and z.p.distance_to(s.here())<40.:bad.append([z.role,hour,(z.p-q.p).rotated(-q.yaw)])
 				if not h.within(z.p,.6):bad.append([z.role,"outside",hour])
-		var late=s.folk.list.filter(func(z):return z.path.is_empty() and z.up in [0.,1.] or z.late>5.).filter(func(z):return z.duty.is_empty() or z.p.distance_to(z.duty.p if z.duty.high<=1. or z.up>=1. else h.foot(z.duty))>2.4)
+		var late=s.folk.list.filter(func(z):return z.path.is_empty() and z.up in [0.,1.] or z.late>2. or z.tries>1).filter(func(z):return z.duty.is_empty() or z.p.distance_to(z.duty.p if z.duty.high<=1. or z.up>=1. else h.foot(z.duty))>2.4)
 		seen[hour]={"about":s.folk.list.size(),"in":h.inside.size(),"sit":s.folk.list.filter(func(z):return z.motion.stance=="sit").size(),"up":s.folk.list.filter(func(z):return z.up>=1.).size(),"fire":h.fire!=null,"late":late.map(func(z):return [z.role,z.duty.get("what"),(z.p-q.p).rotated(-q.yaw)])}
 	print("INFO the day ",seen)
 	t.test(bad.is_empty(),"nobody walks through anything or out of the gate: %s"%[bad.slice(0,4)])

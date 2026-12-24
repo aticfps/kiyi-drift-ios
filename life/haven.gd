@@ -325,6 +325,8 @@ func appear(i:int,p:Vector2)->Dictionary:
 	z.path=[]
 	z.up=0.
 	z.late=0.
+	z.tries=0
+	z.left=INF
 	z.recheck=0.
 	z.draw=0.
 	z.carry=""
@@ -346,16 +348,32 @@ func routine(z:Dictionary,dt:float)->Vector2:
 			z.carry=""
 			z.path=path(z.p,foot(now))
 			z.late=0.
+			z.tries=0
+			z.left=INF
 	if not z.path.is_empty():
 		var to=z.path[0]
-		z.late+=dt
-		if z.p.distance_to(to)<(.5 if z.path.size()>1 else .28):
+		var left=z.p.distance_to(to)
+		# Late is who does not come nearer, however long the way is.
+		if left<z.left-.1:
+			z.left=left
+			z.late=0.
+		else:z.late+=dt
+		if left<(.5 if z.path.size()>1 else .28):
 			z.path.pop_front()
 			z.late=0.
-		elif z.late>9.:
-			# Something stands there that did not before.
+			z.tries=0
+			z.left=INF
+		elif z.late>2.5:
+			# Caught on a corner: back to the middle of the free metre he stands in, and on
+			# from there. Where that does not help, something stands there that did not before.
 			z.late=0.
-			if z.path.size()>1:z.path.pop_front()
+			z.left=INF
+			z.tries+=1
+			var free_=free_cell(z.p) if grid!=null else null
+			if z.tries<4 and free_!=null:
+				z.path=path(z.p,foot(z.duty))
+				z.path.push_front(Vector2(free_)+Vector2(.5,.5))
+			elif z.path.size()>1:z.path.pop_front()
 			else:z.path=[]
 		return z.path[0] if not z.path.is_empty() else Vector2.INF
 	var d=z.duty

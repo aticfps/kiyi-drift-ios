@@ -271,11 +271,24 @@ static func walled(g:Dictionary):
 	for k in (2+s.rank*2 if live else 7+s.rank*4):stand_(g,"mound",-hx*.75+k*1.7+rng.randf_range(-.2,.2),hz+8.5+(k%2)*.7,rng.randf_range(-.1,.1),{"old":k%3})
 	if not live:ruin(g,hx,hz)
 
+# Somewhere in this rectangle, but not in or against a house.
+static func strew(g:Dictionary,kind:String,from:Vector2,to:Vector2):
+	var at=from
+	for k in 24:
+		at=Vector2(g.rng.randf_range(from.x,to.x),g.rng.randf_range(from.y,to.y))
+		if g.out.all(func(o):return o.kind!="house" or beside(at,o)>2.4):break
+	stand_(g,kind,at.x,at.y,g.rng.randf()*TAU)
+
+# Metres from a point of the yard to the walls of a house.
+static func beside(at:Vector2,o:Dictionary)->float:
+	var own=(at-o.at).rotated(-o.way).abs()-Vector2(o.w,o.d)*.5
+	return Vector2(maxf(own.x,0.),maxf(own.y,0.)).length()
+
 # What happened here: a fire, beds in the open, a last stand at the gate.
 static func ruin(g:Dictionary,hx:float,hz:float):
 	var rng:RandomNumberGenerator=g.rng
 	stand_(g,"notice",6.4,hz+7.,rng.randf_range(-.2,.2),{"word":["HASTALIK VAR","GİRME","GERİ DÖN","KİMSE KALMADI"][rng.randi_range(0,3)]})
-	for k in 3+g.s.rank*2:stand_(g,"debris",rng.randf_range(-hx+6.,hx-6.),rng.randf_range(-4.,hz-4.),rng.randf()*TAU)
+	for k in 3+g.s.rank*2:strew(g,"debris",Vector2(-hx+6.,-4.),Vector2(hx-6.,hz-4.))
 	for k in 2:stand_(g,"refuge",rng.randf_range(-8.,8.)+k*4.,rng.randf_range(6.,hz-8.),rng.randf()*TAU)
 	stand_(g,"crates2",rng.randf_range(-6.,6.),-7.,rng.randf()*3.)
 
@@ -386,7 +399,7 @@ static func islet(g:Dictionary):
 	for q in [[0.,7.],[-9.,-3.],[8.,-4.]]:spot(g,"stroll",q[0],q[1])
 	spot(g,"watch",door.x*.86+1.,door.y*.86,(dir.angle()+PI*.5)-s.yaw)
 	if not live:
-		for k in 2:stand_(g,"debris",rng.randf_range(-9.,9.),rng.randf_range(-3.,8.),rng.randf()*TAU)
+		for k in 2:strew(g,"debris",Vector2(-9.,-3.),Vector2(9.,8.))
 		for k in 6:stand_(g,"mound",-6.+k*1.7,-17.,0.,{"old":k%3})
 
 # --- Walls --------------------------------------------------------------------------------
@@ -562,7 +575,7 @@ func perch_(o:Dictionary,rng:RandomNumberGenerator):
 	b.tag.x=0.
 	if o.down:
 		for k in 4:b.rod(Vector3(-1.+k*.5,.2+k*.1,-1.2),Vector3(5.,.4+k*.3,-1.+k*.7),.13,LOG_*.8,5)
-		for k in 6:box(5.6+k*.3,.3+.1*k,rng.randf_range(-1.,1.),.24,.06,2.4,LOG_*rng.randf_range(.8,1.1),Basis(Vector3.BACK,rng.randf_range(-.5,.5)))
+		for k in 6:box(5.6+k*.3,.3+.1*k,rng.randf_range(-.4,.4),.24,.06,2.4,LOG_*rng.randf_range(.8,1.1),Basis(Vector3.BACK,rng.randf_range(-.5,.5)))
 		for x in [0.,2.,4.,6.]:hit(x,0,1.,1.)
 		return
 	for x in [-1.1,1.1]:
