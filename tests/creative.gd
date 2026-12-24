@@ -76,7 +76,7 @@ func run(tree_:SceneTree):
 	living()
 	pieces()
 	world()
-	travel()
+	await travel()
 	body()
 	rules()
 	loose()
@@ -331,6 +331,8 @@ func travel():
 				ok=ok and not big.is_empty() and big[0]==L.Cityplan.WORD[q[0]]
 			_:ok=ok and L.biome(me)==q[0]
 		t.test(ok,"%s: %s, %d m, found in %d ms"%[q[0],L.region(me),roundi(from.distance_to(me)),took])
+		# What was left behind goes with the next picture; without one it piles up to gigabytes.
+		await tree.process_frame
 	c.go_to(Creative.field())
 	g.on_action("map")
 	s.atlas.pin=s.here()+Vector2(300,40)
