@@ -93,6 +93,16 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 - **Çekim araçları:** `deney/v3_insan/insan.gd` (oyunun kendi ürettiği insanlar: kamp, kaban, alet, gece), `ekran.gd` (karakter ekranı), `cek.sh`. Testler: `PART=bodies`.
 - **Seçenek (yapılmadı):** 414 satırlık ince piksel; yaklaşık 1,9 kat piksel çizer, ayarlara konup telefonda denenmeli.
 
+### V3, 5. adım — Yollar: önizleme hazır, ONAY BEKLİYOR, oyuna eklenmedi
+
+- **Yer:** `deney/v3_yol/`. Deponun bir kopyasına `oyun.patch` uygulanır, `ranks.gd` ve `road.gdshaderinc` dosyaları `world/` içine konur. Betikler geçici klasörü gösterir, yolları düzelt.
+- **Yol sınıfları (`ranks.gd`):** ağ yukarıdan planlanır. Kasaba ve şehirler ana yolla (3), köyler asfaltla (2), mezralar asfalt ya da çakılla (1) bağlanır, kalanı toprak (0). Plan gerçek yol çizgileriyle denetlenir; dağda döşenemeyen parça bırakılır, başka yol aranır.
+- **Sertlik:** her yol parçası `hard` taşır (0 toprak, 1 çakıl, 2 köy asfaltı, 3 ana yol) ve uçlarında yavaşça değişir; tutuş da öyle. `coast.gdshader` bunu CUSTOM1 ile alır, kaldırımsız yolları `road.gdshaderinc` boyar.
+- **Eski hatalar:** iki yüzey arasındaki düz kahverengi şerit (karışan tür numarası demiryolu sanılıyordu) ve ayrılan yolların arasındaki leke denemede düzeldi.
+- **Ölçüm (tohum 0, 777, 4242):** asfalt payı %32, %48, %41 (eskiden 0 tohumunda %3,4).
+- **Uygularken yapılacak:** yol planı bu makinede ilk açılışta 3-4 sn ekliyor; dünya başına kaydedilmeli ya da arka planda hesaplanmalı. `Genesis.VERSION` yükselmeli, bütün testler ve Apple çizim denetimi koşmalı, atlas ana yolu kalın çizmeli, tabela ve kavşak denetlenmeli.
+- **4. adımın Apple denetimi:** 51628710526 koşusunun altı işi de başarılı (üçüncü denemede Mac bulundu).
+
 ### V3 belgesi — inceleme (24 Aralık 2026), oyuna hiçbir şey eklenmedi
 
 Oyuncunun "Yeni Geliştirme Talepleri ve Kalite Hedefleri V3" belgesi: önce inceleme, önizleme ve rapor; **uygulamaya onun onayıyla geçilir**, her geliştirmenin önizlemesi gösterilir.
