@@ -151,7 +151,9 @@ static func pile(rng:RandomNumberGenerator,p:Vector2,yaw:float,rows:int,chill:fl
 	for k in [-.6,.6]:
 		var q=p+Vector2(along.x,along.z)*length*.5*k
 		solids.append(Vector3(q.x,q.y,.62+rows*.08))
-	return {"kind":"pile","batch":b,"loose":loose,"p":p,"solids":solids,"strength":1.}
+	# Where the topmost row ends: lamps shine over it.
+	var high=r*2.+(rows-1)*r*1.75
+	return {"kind":"pile","batch":b,"loose":loose,"p":p,"solids":solids,"low":solids.map(func(o):return [o,high]),"strength":1.}
 
 static func sapling(rng:RandomNumberGenerator,p:Vector2,chill:float)->Dictionary:
 	var b=Batch.new()

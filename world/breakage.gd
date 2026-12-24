@@ -219,6 +219,11 @@ func fall(key:Vector2i,entry:Dictionary,i:int,down:bool):
 		for s in part.solids:
 			var q=end.origin+turn*(Vector3(s.x,part.at.y,s.y)-part.at)
 			lies.append(Vector3(q.x,q.z,s.z))
+		# As high as before. What tells no height counts as a house: lamps would throw a shadow
+		# without an end from it, and nobody could climb over.
+		var high=0.
+		for v in part.verts:high=maxf(high,v.y)
+		for k in lies.size():world.tops[lies[k]]=world.tops.get(part.solids[k],high)
 		for s in lies:frail[s]=[kind.need,kind.mass,"part",key,i,lies]
 		world.add_solids(entry,lies)
 		# Whoever wants to look through the bin finds it here now.

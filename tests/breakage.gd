@@ -199,6 +199,10 @@ func world_tests():
 	t.test(first!="" and lies.size()==part.solids.size() and lies.all(func(o):return s.obstacles.has(o)),"what is heavy is shoved and stays an obstacle")
 	var gone=Vector2(lies[0].x,lies[0].y).distance_to(Vector2(part.solids[0].x,part.solids[0].y))
 	t.test(gone>.2 and gone<3.,"by %.1f m"%gone)
+	# Forgotten once: a barrier a car had touched kept the headlights off everything behind it.
+	var high=part.solids.map(func(o):return s.tops.get(o,-1.))
+	t.test(lies.all(func(o):return s.tops.get(o,99.)<2.4 and high.any(func(h):return is_equal_approx(h,s.tops[o]))),"it is as high as before, so that lamps shine over it: %s"%[lies.map(func(o):return s.tops.get(o,99.))])
+	t.test(bin[1].items.filter(func(o):return o.kind=="pile").all(func(o):return o.solids.all(func(q):return s.tops.get(q,99.)<2.4)),"a wood pile tells its height as well")
 	s.breakage.strike(lies[0],bin[3],6.)
 	for i in 240:s.breakage.tick(1./120.)
 	var later=s.breakage.frail.keys().filter(func(o):return s.breakage.frail[o][3]==bin[0] and s.breakage.frail[o][4]==bin[2] and s.breakage.frail[o][2]=="part")
