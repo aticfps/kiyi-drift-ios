@@ -1,0 +1,34 @@
+shader_type spatial;
+render_mode unshaded, cull_front, shadows_disabled;
+// One texel of dark round each of the dead: the same mesh once more, turned inside out, pushed out
+// by a texel of the picture and set back, so that only what stands off gets a line.
+uniform sampler2D film:filter_nearest,repeat_disable;
+uniform float thick=1.;
+uniform vec3 daylight=vec3(1.);
+vec3 bend(int b,vec4 v,int r){
+	return vec3(dot(texelFetch(film,ivec2(b*3,r),0),v),dot(texelFetch(film,ivec2(b*3+1,r),0),v),dot(texelFetch(film,ivec2(b*3+2,r),0),v));
+}
+void vertex(){
+	int ra=int(INSTANCE_CUSTOM.x+.5);
+	int rb=int(INSTANCE_CUSTOM.y+.5);
+	int a=int(UV.x+.5);
+	int b=int(UV.y+.5);
+	vec4 p=vec4(VERTEX,1.);
+	vec4 n=vec4(NORMAL,0.);
+	vec3 v=mix(bend(a,p,ra),bend(a,p,rb),INSTANCE_CUSTOM.z);
+	vec3 m=bend(a,n,ra);
+	if(UV2.x<.999&&a!=b){
+		v=mix(mix(bend(b,p,ra),bend(b,p,rb),INSTANCE_CUSTOM.z),v,UV2.x);
+		m=mix(bend(b,n,ra),m,UV2.x);
+	}
+	m=normalize(m);
+	vec4 at=MODELVIEW_MATRIX*vec4(v,1.);
+	vec2 out_=normalize((PROJECTION_MATRIX*vec4((MODELVIEW_MATRIX*vec4(m,0.)).xy,0.,0.)).xy*vec2(VIEWPORT_SIZE.x/VIEWPORT_SIZE.y,1.)+vec2(1e-6));
+	at.z-=.1;
+	vec4 c=PROJECTION_MATRIX*at;
+	c.xy+=out_*2.*thick/VIEWPORT_SIZE;
+	POSITION=c;
+}
+void fragment(){
+	ALBEDO=vec3(.075,.06,.07)*daylight;
+}

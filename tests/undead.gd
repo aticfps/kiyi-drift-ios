@@ -51,16 +51,20 @@ func tables():
 	var sound=img.get_width()==39
 	for name in Husk.CLIPS:
 		for k in 5:
-			var f=Husk.frame(name,k/4.)
-			var c=Husk.clip(name)
-			sound=sound and f.x>=c[0] and f.y<c[0]+c[1] and f.z>=0. and f.z<=1.
+			for way in Husk.WAYS:
+				var f=Husk.frame(name,k/4.,way)
+				var c=Husk.clip(name)
+				var first=c[0]+way*Husk.long_
+				sound=sound and f.x>=first and f.y<first+c[1] and f.z>=0. and f.z<=1.
+	# The instances name their rows in half floats, and those are whole only so far.
+	sound=sound and img.get_height()==Husk.WAYS*Husk.long_ and img.get_height()<2048 and Husk.gone.size()==img.get_height()
 	for y in img.get_height():
 		for x in 39:
 			var c=img.get_pixel(x,y)
 			if is_nan(c.r+c.g+c.b+c.a) or absf(c.a)>4.:sound=false
 	for m in Husk.meshes:
 		var box=m.get_aabb()
-		if box.position.y<-.03 or box.end.y<1.7 or box.end.y>2.05 or m.surface_get_array_len(0)/3>2600:
+		if box.position.y<-.03 or box.end.y<1.6 or box.end.y>2.05 or m.surface_get_array_index_len(0)/3>3600:
 			print("Body ",box," ",m.surface_get_array_len(0)/3)
 			sound=false
 	t.test(sound,"every movement is kept whole, every body is lifesize")
@@ -68,6 +72,7 @@ func tables():
 	var head=func(name,k):
 		var row=int(Husk.frame(name,k).y)
 		return img.get_pixel(3*3+1,row)
+	falls(img)
 	var city=L.city_of(0,0)
 	var town=L.node(8,-8)
 	var sum=func(at:Vector2,r:float):
@@ -85,6 +90,43 @@ func tables():
 	print("The dead per 48 m square: city centre %.1f, its edge %.1f, a town %.1f, the country %.3f"%[core,edge,small,out])
 	t.test(core>3. and core>edge*1.4 and edge>small*.5 and small>.4 and out<.2,"crowds in the city, hardly one in the woods")
 	t.test(Undead.crowd(Vector2i(100,101))==Undead.crowd(Vector2i(100,101)),"the same place always holds the same number")
+
+# How it goes down and gets up: from its feet to the ground, never under it, and what bears it
+# stays where it is.
+func falls(img:Image):
+	var F=preload("res://life/figure.gd")
+	var spot=func(row:int,bone:int,p:Vector3)->Vector3:
+		var v=[]
+		for k in 3:
+			var c=img.get_pixel(bone*3+k,row)
+			v.append(c.r*p.x+c.g*p.y+c.b*p.z+c.a)
+		return Vector3(v[0],v[1],v[2])
+	var under=0.
+	var jump=0.
+	var slip=0.
+	var tall=[]
+	for name in ["front","back","rise","rise_back"]:
+		for way in Husk.WAYS:
+			var from=int(Husk.frame(name,0.,way).x)
+			var n=Husk.CLIPS[name][0]
+			var before={}
+			for i in n:
+				var row=from+i
+				var off=Vector3(Husk.gone[row].x,0,Husk.gone[row].y)
+				for p in F.TOUCH+Husk.HANDS:
+					var at=spot.call(row,p[0],p[1])
+					under=minf(under,at.y)
+				var hip=spot.call(row,F.HIP,F.JOINT[F.HIP])+off
+				if before.has("hip"):jump=maxf(jump,hip.distance_to(before.hip))
+				before.hip=hip
+				# The foot he gets up on.
+				if name=="rise" and i>n*.68:
+					var foot=spot.call(row,F.FOOT_L,Vector3(-.1,0,-.05))+off
+					if before.has("foot"):slip=maxf(slip,Vector2(foot.x-before.foot.x,foot.z-before.foot.z).length())
+					before.foot=foot
+				if i==0 or i==n-1:tall.append([name,i>0,spot.call(row,F.HEAD,Vector3(0,1.7,0)).y])
+	t.test(under>-.06 and jump<.2 and slip<.03,"it falls and gets up on the ground: %.3f m under it, %.2f m in a step, the foot slips %.3f m"%[under,jump,slip])
+	t.test(tall.all(func(v):return v[2]>1. if v[1]==v[0].begins_with("rise") else v[2]<.4),"from its feet to the ground and back up")
 
 func mazes():
 	# A room with one door: around the wall, or through it when it is weak.
@@ -175,6 +217,7 @@ func played(tree:SceneTree):
 	chase()
 	warned()
 	pushing()
+	down_and_up()
 	blows()
 	guns()
 	walls()
@@ -356,6 +399,9 @@ func voices():
 		z.look=k%Husk.LOOKS.size()
 		tones[snappedf(h_.pitch(z),.01)]=true
 		kinds[h_.voice(z)]=true
+	var lady=put(Vector2(340,0),2,false)
+	lady.look=Husk.LOOKS.size()+2
+	t.test(range(9).all(func(k):return put(Vector2(350.+k,0),2,false).look>=Husk.LOOKS.size()) and h_.voice(lady) in ["high","dry"],"those that run look like none of the others, and have voices")
 	t.test(tones.size()>=14 and kinds.size()==4 and h_.recordings().size()==49 and not h_.recordings().values().has(null),"the dead have throats of their own: %d pitches, %d voices, %d recordings"%[tones.size(),kinds.size(),h_.recordings().size()])
 	u.list.clear()
 	# Nearer is louder and brighter, and it comes from its side.
@@ -483,6 +529,41 @@ func pushing():
 		by.press(h,9,h.life_screen.shove_at())
 		n+=1
 	t.test(not u.list.has(z) and u.bodies.size()==1 and n>=3,"after %d kicks it is over"%n)
+
+# Down it goes with its whole length, and up again in its own time; one that dies lies where it fell.
+func down_and_up():
+	var took=[]
+	for kind in [0,2]:
+		for way in [Vector2.RIGHT,Vector2.LEFT]:
+			stand(field)
+			var z=put(Vector2(9.,0),kind,false)
+			z.yaw=Vector2.UP.angle_to(Vector2.LEFT)
+			z.think=99.
+			u.topple(z,way)
+			z.stay=.2
+			var from=z.p
+			var secs=0.
+			while z.mood=="down" and secs<9.:
+				u.go(z,1./60.,s.here())
+				secs+=1./60.
+			var far=(z.p-from).dot(way)
+			while z.mood=="rise" and secs<9.:
+				u.go(z,1./60.,s.here())
+				secs+=1./60.
+			took.append([z.clip,snappedf(secs,.1),snappedf(far,.01)])
+	t.test(took.all(func(v):return v[2]>.6 and v[2]<1.7) and absf(took[0][1]-3.6)<.15 and absf(took[2][1]-2.45)<.15,"it falls its length and gets up, the quick one sooner: %s"%[took])
+	stand(field)
+	u.bodies.clear()
+	var z=put(Vector2(9.,0),0,false)
+	z.yaw=Vector2.UP.angle_to(Vector2.LEFT)
+	var from=z.p
+	u.fell(z,Vector2.RIGHT)
+	u.list.erase(z)
+	var b=u.bodies[0]
+	var ends=b.p
+	for k in 90:u.draw(1./60.)
+	t.test(b.clip=="back" and b.t>=1. and not b.has("from") and b.p==ends and (ends-from).dot(Vector2.RIGHT)>.6,"a dead one lies where it fell")
+	u.bodies.clear()
 
 func blows():
 	var need={}

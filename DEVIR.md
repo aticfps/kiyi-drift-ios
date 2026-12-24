@@ -41,23 +41,25 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 - Karşılaştırma çekimi: gerçek yürüyücüyle iki kopyada aynı yer (`deney/v3/film.sh`), zemin ölçümü `deney/v3/titre_gercek.gd`, zombi duruşlarının özeti `deney/v3/husk.gd`. Testler: `PART=bodies` (dört eğim, üç hız). Yürüme yavaşladığı için `tests/undead.gd` içinde "yürüyen zombiyi geride bırakır" sınırı 6 → 5 m; zombi sesi sayımı zara bağlıydı, 100 yerine 300 saniye ölçülür.
 - **Bilinen sınır:** `PART=bodies` dik yokuşta (%45) yürürken ayağın %15'e kadar kaymasına izin verir (ölçülen %9,5; düzde %2–3).
 
-### V3, 3. adım — Zombiler, Runner, gece gözleri: ÖNİZLEME (24 Aralık 2026), oyunda değil, onay bekliyor
+### V3, 3. adım — Zombiler, Runner, gece gözleri (24 Aralık 2026, iki önizlemeden sonra oyuncunun onayıyla: "Şimdi olmuş işte evet ekle")
 
-- **Deneme** `deney/v3_zombi/oyun.patch` (depo köküne `patch -p1`). Yeni `life/corpse.gd` insan modelinden başlar ve bozar: `WRECKS` (gaunt, bent, swollen, big, runner: omuz, kas, bel, kambur, boyun, kol boyu), yırtık etekler (`fray`, `strip`), tırnak, `mark()` (açık kaburga, karın, kopuk çene, saplanan demir, tahliye bandı, hasta bilekliği, sarmaşık).
-- **Duruş:** filmde her hareketten dört tane var (`Husk.WAYS`): eğik, yana bükük, başı arkada; dördüncüsü Runner (`hunter()`). 1288 satır; yarım duyarlı sayı yüzünden 2048'i geçmemeli.
-- **Runner:** ayrı dört beden (`Husk.RUNS`), alçak koşu, uzun kol. Koşunun ayak hesabı eskisi gibi, yer hızıyla uyumlu.
-- **Oyuncunun yorumu (ilk video):** koşu güzel; eller durmadan sallanıyor, düşme ve kalkma gerçekçi değil. İkinci önizleme bunları değiştirdi, onay bekliyor.
-- **Eller:** Runner koşarken bir eli önde, öbürü göğsünde durur; yalnız adımla hafif titrer (`hunter()`, "run").
-- **Düşme:** 13 ağırlıklı parça oyunun fizik motorunda düşürüldü, hareketi yazıldı (`dusme.gd`, `sim.sh`): geriye, öne, koşarken takılıp öne. **Kalkma:** sırtüstünden kayıt (Quaternius, UAL 2, CC0, "LayToIdle"), yüzüstünden elle (`Husk.risen`: eller, dört ayak, diz, tek ayak). Hepsi `life/falls.dat` içinde; `topla.gd` yazar.
-- **Kaymasın diye** kalçanın yolu `Husk.gone` içinde durur: `Husk.drift(hareket, t, duruş)` farkını zombinin yerine eklemek gerekir (`film.gd` böyle yapar). **`undead.gd` henüz yapmıyor**; onaydan sonra "down", "rise" ve ölüm için eklenecek, süreler `FALLS` 1,1 sn, `RISES` yavaş 2,5 / Runner 1,35 sn (bugün .75 ve 1,5). Kalkma süresi dengeyi etkiler. Film 1576 satır oldu. `falls.dat` iOS paketine girmeli (export süzgecine bak).
+Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, telefonda denenmedi.
+
+- **Beden:** `life/corpse.gd` artık insan modelinden başlar ve bozar: `WRECKS` (gaunt, bent, swollen, big, runner), yırtık etekler (`fray`, `strip`), tırnak, `mark()` (açık kaburga, karın, kopuk çene, saplanan demir, tahliye bandı, hasta bilekliği, sarmaşık). `SIDES` boruların kenarını azaltır; zombi başına ortalama üçgen 2319 → 2174, görüntü aynı.
+- **Görünüşler:** `Husk.LOOKS` (19 yavaş) ve `Husk.RUNS` (4 Runner). Numaradan görünüşe her zaman `Husk.look(n)` ile git, `LOOKS[n]` Runner'da patlar. Runner'ın görünüşü `Husk.running(who)`.
+- **Duruş:** filmde her hareketten dört tane var (`Husk.WAYS`, `way()`): eğik, yana bükük, başı arkada, dördüncüsü Runner (`hunter()`). Film 1576 satır; yarım duyarlı sayı yüzünden 2048'i geçmemeli (test bakar).
+- **Runner koşusu:** alçak; bir eli önde, öbürü göğsünde, savrulmaz (oyuncunun isteği).
+- **Düşme:** 13 ağırlıklı parça oyunun fizik motorunda düşürüldü, hareketi yazıldı (`deney/v3_zombi/dusme.gd`, `sim.sh`): geriye, öne, koşarken takılıp öne. **Kalkma:** sırtüstünden hazır animasyon (Quaternius, UAL 2, CC0, "LayToIdle"), yüzüstünden elle (`Husk.risen`). Hepsi `life/falls.res`; yeniden yazmak için sırasıyla `sim.sh`, `kayit.gd`, `topla.gd`, `yaz.gd`.
+- **Yer değiştirme:** kalçanın yolu `Husk.gone` içinde. `undead.tumble()` farkı zombinin yerine ekler, yere basan el, diz ve ayak kaymaz. Duvar varsa durur. Ölen beden `bodies` içinde yatacağı yerde durur, `from/row/fade` anahtarları yalnız düşerken vardır.
+- **Süreler:** `FALLS` 1,1 sn; `RISES` yavaş 2,5, Runner 1,35 sn (önce hepsi 1,5). Yarasıyla bir daha ayağa kalkamayanlar artık yüzüstü düşünce doğrudan sürünür, önce kalkıp sonra yere inmez.
 - **Göz:** `husk.gdshader` içinde yüze boyanır, ayrı nesne ya da ışık yok; en az bir piksel; `dark` ile artar, gündüz sıfır; duvar arkasında görünmez. Yalnız Runner.
-- **Yük:** zombi başına ortalama üçgen 2319 → 2701, artı dış çizgi için ikinci çizim. Kare süresi ölçülmedi, telefonda denenmedi.
-- **Onaydan sonra:** testler (`PART=undead`, `bodies` içindeki `LOOKS` sayımları, kayıtta `look` numarası ≥19), kuşatmada 50 zombi ölçümü, Apple grafik denetimi, iki belge.
-- **Çekim:** `dizi.gd` (sıra), `goz.gd` (gece), `film.gd` ve `gece.gd` (video kareleri), `yuk.gd` (üçgen).
+- **Dış çizgi:** `life/husk_ink.gdshader`, `next_pass`; her zombi bir kez daha çizilir.
+- **Yük (bu makinede, eski ve yeni sırayla ikişer kez; telefon değil):** şehirde 50 zombiyle kare işi ortancası açık havada 3,3–3,4 → 3,7–3,8 ms, fırtınada 3,8–4,6 → 4,4–4,9 ms. Yazılım çiziminde ekrandaki 50 zombinin payı 33–35 → 47–56 ms, çizim çağrısı 38 → 59; artış dış çizgiden. Telefonda kalabalıkta yavaşlarsa ilk bakılacak yer burası.
+- **Çekim:** `deney/v3_zombi/` içinde `dizi.gd` (sıra), `goz.gd` ve `gece.gd` (gece), `film.gd` (hareketler), `oyunda.gd` (oyunun kendi akışında düşme), `yigin.gd` ve `kal.gd` (ölçüm). Testler: `PART=undead`, `PART=bodies`.
 
 **Bu arada düzeltilen iki hata (oyunda):** (1) `world/cast.gdshaderinc` uzaklığı bir kez fazla dönüştürüyordu; fener, far ya da ateş ışığındaki her beden kendi gölgesinde kapkara kalıyordu. (2) "Ormanda başla" seçilince önceki karakterin evinin içinde uyanılabiliyordu; `Arrival.clearing()` ev duran açıklığı seçmez.
 
-**Apple denetimi:** 51603735538: çekimler ve `opengl3` çizimi geçti; `opengl3_angle` ile `link` Mac makinesi bulunamadığı için iptal oldu, yeniden başlatıldı. (51598796145 içinde `opengl3_angle` geçmişti, ama gölge düzeltmesinden önceki kodla.)
+**Apple denetimi:** 51603735538 (fener gölgesi düzeltmesiyle, yeni zombilerden önce) altı işin altısı da geçti. Yeni zombi gölgelendiricileri için yeni çalıştırma başlatıldı.
 
 ### V3, 2. adım — İnsan modelleri (24 Aralık 2026, önizlemeden sonra oyuncunun onayıyla: "Evet")
 
@@ -69,7 +71,7 @@ Yalnız çalışma dalında; main'e alınmadı, TestFlight'a gönderilmedi, tele
 - **Dış çizgi:** `life/ink.gdshader`, malzemenin `next_pass`'i (`figure.ink`). Eklemler `send()` içinde, günün ışığı `game.paint()` içinde verilir. Her insan bir kez daha çizilir. Gölge ve lamba çizimine girmez.
 - **Işık:** `PLANES` tanımlayan gölgelendiricide güneş üç basamaktır (`world/light.gdshaderinc`); şimdilik yalnız insanlar.
 - **Duruşlar:** `Motion.EASE` (kollar kavuşuk, eller cepte, el belde, ayaklar açık, tek ayağa yaslanma). Boşta 3 saniye duran kişi kendi duruşlarından birine geçer, 14 saniye kalır. Yürüyünce, iş yaparken, nişan alırken, üşürken bırakır; elinde bir şey varken kollarını kavuşturmaz.
-- **Zombiler değişmedi:** `life/corpse.gd` onların eski bedenini tutar; ağların ve duruşların özeti öncekiyle aynı (`deney/v3_insan/cap.gd`). 3. adımda zombiler yenilenince bu dosya silinir.
+- **Zombiler** bu adımda değişmedi, 3. adımda yenilendi.
 - **Karakter ekranı artık pikselli** (oyuncu sordu, önizlemeden sonra "Evet"): aynı 300 satır, kamera yakın olduğu için ince görünür. Piksel ayarı kapalıysa orada da kapalıdır; o zaman gözün akı ve bebeği de görünür.
 - **Çekim araçları:** `deney/v3_insan/insan.gd` (oyunun kendi ürettiği insanlar: kamp, kaban, alet, gece), `ekran.gd` (karakter ekranı), `cek.sh`. Testler: `PART=bodies`.
 - **Seçenek (yapılmadı):** 414 satırlık ince piksel; yaklaşık 1,9 kat piksel çizer, ayarlara konup telefonda denenmeli.

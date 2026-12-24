@@ -319,6 +319,6 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 
 Müzik (`music_*`) ve radyodaki sesler (`cast_*`) yalnız bu oyun için yazılan programlarla üretildi; içlerinde başkasının kaydı, bestesi, hazır döngüsü ya da sesi yoktur.
 
-Yürüyüş hareketinin sayıları Quaternius – Universal Animation Library (Standard, CC0 1.0; [alındığı depo](https://github.com/IAFahim/humanoid-clips)) içindeki bir yürüyüşten ölçüldü (`life/motion.gd`).
+Yürüyüş hareketinin sayıları Quaternius – Universal Animation Library (Standard, CC0 1.0; [alındığı depo](https://github.com/IAFahim/humanoid-clips)) içindeki bir yürüyüşten ölçüldü (`life/motion.gd`). Zombilerin sırtüstünden kalkışı aynı kaynağın Universal Animation Library 2 (Standard, CC0 1.0) paketindeki "LayToIdle" animasyonundan uyarlandı; düşmeler oyunun kendi fizik motorunda üretildi (`life/falls.res`).
 
 Tüm hakları saklıdır, ayrıntı `LICENSE` dosyasında. Yukarıda adı geçen ses kayıtları CC0, Godot Engine MIT lisanslıdır.

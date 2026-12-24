@@ -354,8 +354,8 @@ func cloth(tree):
 
 func crowd():
 	var odd=[]
-	for i in Husk.LOOKS.size():
-		var look=Husk.LOOKS[i]
+	for i in Husk.LOOKS.size()+Husk.RUNS.size():
+		var look=Husk.look(i)
 		for k in look:
 			if look[k] is Array and k!="lacks" and look[k].size()>3:odd.append([i,k])
 		for id in look.get("has",{}):if not Items.DEF.has(id):odd.append([i,id])

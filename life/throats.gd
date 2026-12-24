@@ -80,7 +80,7 @@ static func voice(z:Dictionary)->String:
 	return VOICES[z.who%3]
 
 static func undead_look(z:Dictionary)->Dictionary:
-	return preload("res://life/husk.gd").LOOKS[z.look]
+	return preload("res://life/husk.gd").look(z.look)
 
 # Large ones are deeper; the rest is its own.
 static func pitch(z:Dictionary)->float:

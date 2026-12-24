@@ -70,6 +70,7 @@ var home_hits:=0.
 var siege_day:=-1.
 var sheets=[]
 var mat=ShaderMaterial.new()
+var ink=ShaderMaterial.new()
 var dice=RandomNumberGenerator.new()
 # What stands in the way, by squares of 2 m; squares of 1 m nobody sees through.
 var stops={}
@@ -93,6 +94,9 @@ func setup(to):
 	add_child(throats)
 	throats.setup(self)
 	Husk.make()
+	ink.shader=preload("res://life/husk_ink.gdshader")
+	mat.next_pass=ink
+	ink.set_shader_parameter("film",Husk.film)
 	mat.shader=preload("res://life/husk.gdshader")
 	mat.set_shader_parameter("film",Husk.film)
 	for mesh in Husk.meshes:
@@ -154,7 +158,7 @@ func unpack(from:Dictionary):
 		var z=rise(q[0],q[4],q[3])
 		z.yaw=q[1]
 		z.aim=q[1]
-		z.look=q[2]
+		if q[4]!=RUNNER:z.look=q[2]
 		z.hp=q[5]
 		z.gore=q[6]
 		z.home=q[7]
@@ -222,7 +226,7 @@ static func people_of(p:Vector2)->String:
 const TRADES:={"barracks":"army","hq":"army","vault":"army","health":"ward","office":"office","bank":"office","school":"office","library":"office","police":"law","mill":"works","depot":"works","garage":"works","fire":"works","hotel":"food"}
 
 func rise(p:Vector2,kind:int,who:int)->Dictionary:
-	var z={"p":p,"was":p,"yaw":dice.randf()*TAU,"aim":0.,"look":Husk.pick(surroundings(p),who),"who":who,"kind":kind,"hp":KIND[kind].hp,"gore":0.,
+	var z={"p":p,"was":p,"yaw":dice.randf()*TAU,"aim":0.,"look":Husk.running(who) if kind==RUNNER else Husk.pick(surroundings(p),who),"who":who,"kind":kind,"hp":KIND[kind].hp,"gore":0.,
 		"wary":0.,"vault":[],"clip":"idle","t":dice.randf(),"row":0,"from":0.,"fade":1.,"mood":"idle","heat":0.,"goal":p,"think":dice.randf()*.4,"wait":dice.randf()*8.,"pace":0.,
 		"size":dice.randf_range(.93,1.05),"home":Vector2i.ZERO,"floor":-1,"low":false,"y":L.y(p),"y_at":p,"side":1. if dice.randf()<.5 else -1.,"stuck":0.,"prey":null,"meal":null,"turn":0.,"stay":0.,
 		"climb":[],"over":{},"hits":0,"bored":0.,"sees":false,"held":false,"what":[]}
@@ -794,6 +798,20 @@ func play(z:Dictionary,clip:String,t:=0.):
 	z.clip=clip
 	z.t=t
 
+# Down or up again: it goes as far as the body does, so that hands and feet stay where they are set.
+func tumble(z:Dictionary,by:float):
+	if not Husk.drifts(z.clip):return
+	var way=Husk.way(z.who,z.kind==RUNNER)
+	var was=Husk.drift(z.clip,z.t,way)
+	z.t=minf(1.,z.t+by)
+	var go_=(Husk.drift(z.clip,z.t,way)-was).rotated(z.yaw)*z.size
+	if go_==Vector2.ZERO:return
+	for axis in 2:
+		var q=z.p
+		q[axis]+=go_[axis]
+		if not blocked(z,q):z.p=q
+	settle_floor(z)
+
 func quick(z:Dictionary)->float:
 	# Livelier in the dark, stiff in the frost.
 	return (1.+.14*clampf(game.lights.dark,0.,1.))*lerpf(1.,.55,smoothstep(0.,-12.,game.climate.air_at(game.felt_chill)))*(1. if z.floor<0 else .85)
@@ -821,15 +839,20 @@ func go(z:Dictionary,dt:float,p:Vector2):
 				z.pace=maxf(0.,z.pace-dt*5.)
 			return
 		"down":
-			z.t=minf(1.,z.t+dt/.75)
-			if z.stay<=0.:
+			tumble(z,dt/Husk.FALLS)
+			if z.stay<=0. and z.t>=1.:
+				# Those that will not stand again go on where they lie.
+				if z.low and z.clip=="front":
+					z.mood="idle"
+					play(z,"crawl")
+					return
 				z.mood="rise"
-				z.stay=1.5
+				z.stay=Husk.RISES[1 if z.kind==RUNNER else 0]
 				play(z,"rise_back" if z.clip=="back" else "rise")
 			return
 		"rise":
-			z.t=minf(1.,z.t+dt/1.5)
-			if z.stay<=0.:z.mood="idle"
+			tumble(z,dt/Husk.RISES[1 if z.kind==RUNNER else 0])
+			if z.t>=1.:z.mood="idle"
 			return
 		"grab":
 			hold(z,dt,p)
@@ -1398,16 +1421,26 @@ func topple(z:Dictionary,way:Vector2):
 	z.pace=0.
 	play(z,"back" if Vector2.UP.rotated(z.yaw).dot(way)<0. else "front")
 	# Some do not get their legs under them again.
-	if z.hp<.35 and dice.randf()<.3:z.low=true
+	if z.clip=="front" and z.hp<.35 and dice.randf()<.5:z.low=true
 
 func fell(z:Dictionary,way:Vector2):
 	z.mood="dead"
 	if not z.over.is_empty():off_sill(z)
 	throats.cry(z,"end")
 	list.erase(z)
-	var lies=z.clip in ["back","front","crawl"]
-	var clip=z.clip if lies and z.clip!="crawl" else ("front" if z.clip=="crawl" or Vector2.UP.rotated(z.yaw).dot(way)>0. else "back")
-	bodies.append({"p":z.p.snappedf(.01),"y":snappedf(z.y,.01),"yaw":snappedf(z.yaw,.01),"look":z.look,"who":z.who,"clip":clip,"day":snappedf(life.time,.001),"home":z.home if z.floor>=0 else Vector2i.ZERO,"floor":z.floor,"size":z.size,"gore":z.gore,"t":1. if lies else 0.})
+	var lies=z.clip in ["back","front","crawl"] or z.clip in ["rise","rise_back"] and z.t<.45
+	var row=z.row
+	var from=z.p
+	if z.clip in ["crawl","rise","rise_back"] and lies:
+		z.clip="back" if z.clip=="rise_back" else "front"
+		z.t=1.
+	elif not lies:
+		z.clip="front" if Vector2.UP.rotated(z.yaw).dot(way)>0. else "back"
+		z.t=0.
+	# Where it comes to rest; until then it is drawn on its way there.
+	var t=z.t
+	for k in 8:tumble(z,(1.-t)/8.+.001)
+	bodies.append({"p":z.p.snappedf(.01),"y":snappedf(z.y,.01),"yaw":snappedf(z.yaw,.01),"look":z.look,"who":z.who,"clip":z.clip,"day":snappedf(life.time,.001),"home":z.home if z.floor>=0 else Vector2i.ZERO,"floor":z.floor,"size":z.size,"gore":z.gore,"t":t,"from":from-z.p,"row":row,"fade":0. if t in [0.,1.] else 1.})
 	if bodies.size()>BODIES:bodies.pop_front()
 	if z.floor>=0 and housed.has(z.home):housed[z.home][z.floor]=maxi(0,housed[z.home].get(z.floor,1)-1)
 	life.wild.spill(z.p,1.5)
@@ -1516,7 +1549,7 @@ func indoors():
 				var z=rise(p,kind_for(r.randf()),r.randi()%997)
 				z.floor=f
 				z.home=key
-				if TRADES.has(house.s.kind):z.look=Husk.pick(TRADES[house.s.kind],z.who)
+				if TRADES.has(house.s.kind) and z.kind!=RUNNER:z.look=Husk.pick(TRADES[house.s.kind],z.who)
 				z.y=house.s.y+Plans.level(house.s,f)
 				break
 
@@ -1542,7 +1575,7 @@ func search(b:Dictionary):
 		var table={}
 		for id in POCKETS:table[id]=int(POCKETS[id]*20.)
 		# What he carried in his trade.
-		var own=Husk.LOOKS[b.look].get("has",{})
+		var own=Husk.look(b.look).get("has",{})
 		for id in own:table[id]=table.get(id,0)+int(own[id]*60.)
 		b.things=Loot.draw(r,table,1 if r.randf()<.75 else 2,life.time)
 
@@ -1560,8 +1593,9 @@ func draw(dt:float):
 	for z in list:
 		if z.p.distance_squared_to(eye)>3600.:continue
 		if z.floor>=0 and not (house.inside and house.floor_==z.floor) and z.climb.is_empty():continue
+		if z.kind==RUNNER and z.look<Husk.LOOKS.size():z.look=Husk.running(z.who)
 		if n[z.look]>=SHEET:continue
-		var at=Husk.frame(z.clip,z.t) if z.clip!="" else Vector3.ZERO
+		var at=Husk.frame(z.clip,z.t,Husk.way(z.who,z.kind==RUNNER)) if z.clip!="" else Vector3.ZERO
 		z.row=int(at.y if at.z>.5 else at.x)
 		var how=Color(at.x,at.y,at.z,z.who+.98*z.gore)
 		if z.fade<1.:how=Color(z.from,z.row,smoothstep(0.,1.,z.fade),how.a)
@@ -1571,9 +1605,18 @@ func draw(dt:float):
 	for b in bodies:
 		if b.p.distance_squared_to(eye)>3600. or n[b.look]>=SHEET:continue
 		if b.floor>=0 and not (house.inside and house.floor_==b.floor and house.key_of(house.s)==b.home):continue
-		b.t=minf(1.,b.t+dt/.75)
-		var at=Husk.frame(b.clip,b.t)
-		place(b.look,n[b.look],Vector3(b.p.x,b.y,b.p.y),b.yaw,b.size,b.who,Color(at.x,at.y,at.z,b.who+.98*b.gore))
+		var way=Husk.way(b.who,b.look>=Husk.LOOKS.size())
+		var at=Husk.frame(b.clip,b.t,way)
+		var how=Color(at.x,at.y,at.z,b.who+.98*b.gore)
+		var p=b.p
+		if b.has("from"):
+			var whole=Husk.drift(b.clip,1.,way)
+			p+=b.from*clampf(1.-Husk.drift(b.clip,b.t,way).dot(whole)/whole.length_squared(),0.,1.)
+			if b.fade<1.:how=Color(b.row,at.y if at.z>.5 else at.x,smoothstep(0.,1.,b.fade),how.a)
+			b.fade=minf(1.,b.fade+dt*6.)
+			if b.t>=1. and b.fade>=1.:for k in ["from","row","fade"]:b.erase(k)
+		b.t=minf(1.,b.t+dt/Husk.FALLS)
+		place(b.look,n[b.look],Vector3(p.x,b.y,p.y),b.yaw,b.size,b.who,how)
 		n[b.look]+=1
 	for k in sheets.size():sheets[k].visible_instance_count=n[k]
 
