@@ -3,8 +3,8 @@ extends SceneTree
 # car that stands still, and tells where and in what colour. Run by hand on Apple hardware
 # Its first count is the game as it is, the others tell what the dots are made of.
 # (.github/workflows/apple-night.yml), whose drivers show seams that no other one shows.
-const FRAMES:=14
-const SPOTS:=7
+const FRAMES:=3
+const SPOTS:=48
 const FLOOR:=52
 var g
 func _init():go()
@@ -17,20 +17,22 @@ func count(name:String):
 	var seen={}
 	var last:Image
 	for i in SPOTS:
-		g.sim.p=Vector2(-556.+i*1.137,709.5+i*.031)
+		g.sim.p=Vector2(-561.+i*.411,709.5+i*.013)
 		g.sim.v=Vector2.ZERO
 		g.view_on_car(0.,true)
 		for k in 3:await process_frame
 		for k in FRAMES:
 			var im=await grab()
 			im.convert(Image.FORMAT_RGB8)
+			# One pixel for each of the coarse picture's, as many as on the phone.
+			im.resize(roundi(im.get_width()*307./im.get_height()),307,Image.INTERPOLATE_NEAREST)
 			var w=im.get_width()
 			var h=im.get_height()
 			var d=im.get_data()
-			var car=Rect2i(int(w*.40),int(h*.32),int(w*.2),int(h*.3))
+			var car=Rect2i(int(w*.40),int(h*.32),int(w*.2),int(h*.36))
 			var here=0
-			for y in range(1,h,2):
-				for x in range(0,w,2):
+			for y in h:
+				for x in w:
 					var o=(y*w+x)*3
 					if d[o]<FLOOR and d[o+1]<FLOOR and d[o+2]<FLOOR:continue
 					if car.has_point(Vector2i(x,y)):continue
@@ -66,17 +68,8 @@ func go():
 	for k in 60:await process_frame
 	print("DARK on ",RenderingServer.get_video_adapter_name()," ",RenderingServer.get_video_adapter_api_version()," ",root.size)
 	await count("as_it_is")
-	var was=RenderingServer.get_default_clear_color()
+	# With a green ground behind it all, what shows through a gap is green.
+	g.set_process(false)
 	RenderingServer.set_default_clear_color(Color.GREEN)
 	await count("green_ground")
-	RenderingServer.set_default_clear_color(Color.BLACK)
-	await count("black_ground")
-	RenderingServer.set_default_clear_color(was)
-	g.light.shadow_enabled=false
-	await count("no_shadows")
-	g.light.shadow_enabled=true
-	var houses=[]
-	for k in g.scene.chunks:for item in g.scene.chunks[k].items:if item.get("node")!=null:houses.append(item.node)
-	for n in houses:n.hide()
-	await count("no_houses")
 	quit()

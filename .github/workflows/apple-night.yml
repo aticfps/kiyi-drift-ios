@@ -30,7 +30,7 @@ jobs:
             git archive $rev art drive life world tests coast.tscn project.godot export_presets.cfg game.gd | tar x -C "$D"
             cp ci/night/dark.gd "$D/"
             "$G" --headless --path "$D" --import >/dev/null 2>&1 || true
-            OUT="$RUNNER_TEMP/out/$rev" "$G" --rendering-driver ${{ matrix.driver }} --rendering-method gl_compatibility --audio-driver Dummy --path "$D" --resolution 1600x738 --script res://dark.gd > dark.log 2>&1 & p=$!
+            OUT="$RUNNER_TEMP/out/$rev" "$G" --rendering-driver ${{ matrix.driver }} --rendering-method gl_compatibility --audio-driver Dummy --path "$D" --resolution 1008x466 --script res://dark.gd > dark.log 2>&1 & p=$!
             ( sleep 600; kill -9 $p 2>/dev/null ) & w=$!
             wait $p || true; kill $w 2>/dev/null || true
             echo "DARK code $rev"
