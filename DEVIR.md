@@ -87,6 +87,10 @@ Oyuncunun Build 20 videosuyla gelen "Ek Geliştirme Talepleri ve Tespit Edilen H
 - Yaratıcı ve serbest modlarda kâğıt ve levha okuma kapalı.
 - **Testler:** `tests/papers.gd` (`PART=papers`). **Denenmedi:** telefon.
 
+### Build 24 yorumu (24 Aralık 2026)
+
+- Oyuncu: "On numara olmuş şok içindeyim". Tek hata: açılış filminin şehir sahnesinde apartman ışıkları "kare kare duruyor". Işıklar düz dikdörtgenlerdi, cephenin eğimine uymuyordu. Yeni `art/film_city_lit.png`: her ışık kendi camının içinde ve cephe eğiminde, çevresinde hafif parıltı. Sahne resmi ve gölgelendirici aynı. Build 24'te yok.
+
 ### Hikâye 9 — Baştan sona denetim ve performans
 
 - **Baştan sona hikâye testi (`tests/journey.gd`, `PART=journey`):** üç dünyada, elde yalnız pilli küçük radyoyla ilk geceden sona kadar oynanır; hiçbir şey hazır verilmez. Yayınlar uyanılan yerden 1.–4. gecede duyuluyor, dokuz gizli kâğıt dünyanın gerçek yerlerinde 5–8 aramayla ve toplam 18–22 km yolla bulunuyor, kapı açılıyor, üç son da geliyor.
