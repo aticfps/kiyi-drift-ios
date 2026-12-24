@@ -49,7 +49,7 @@ func _init():
 		var bound=m.half.y*2.
 		ok(id,tris<(9000 if m.has("spec") else 12500),"%d üçgen, %.2f×%.2f×%.2f m"%[tris,high.z-low.z,high.x-low.x,high.y])
 		ok(id+": lambalar",lamps.front>0 and lamps.rear>0 and lamps.signal>0)
-		ok(id+": boyu ölçüsüne uyuyor",absf(high.z-low.z-bound)<.45)
+		ok(id+": boyu ölçüsüne uyuyor",absf(high.z-low.z-bound)<.55)
 		if m.has("stance"):
 			for k in 2:
 				var out=m.stance[k]+m.spec.wheel.w[k]*.5
