@@ -246,6 +246,13 @@ func others():
 	h.maker.tale=false
 	g.on_action("life_made")
 	t.test(s.arrival.state.is_empty() and not s.house.inside and s.saga.kept.is_empty() and not s.lesson.housed,"in the woods, as before, for who wants that")
+	var near=0
+	var been={}
+	for k in 400:
+		var p=s.arrival.clearing()
+		been[p]=true
+		if Cabin.raised.any(func(o):return o.p.distance_to(p)<20.):near+=1
+	t.test(near==0 and not Cabin.raised.is_empty() and been.size()>=mini(3,L.camps.size()-Cabin.raised.size()),"and never in the house of one before him (%d clearings, %d houses)"%[been.size(),Cabin.raised.size()])
 	g.on_action("pause")
 	g.on_action("home")
 	h.maker.tale=true

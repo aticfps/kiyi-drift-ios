@@ -48,8 +48,9 @@ vec4 cast(vec3 p,vec3 middle,out vec3 spot){
 }
 vec3 cast_show(vec3 spot){
 	if(abs(spot.x)>1.||spot.y<0.||spot.y>1.||spot.z<.002||spot.z>1.)discard;
-	// Two bytes; written so that they are left as they are after the way to the screen.
+	// Two bytes. The sheet keeps them as they are: turned into light first, every body stood in
+	// its own shadow.
 	float d=spot.z*254.;
 	vec3 c=vec3(floor(d)/255.,fract(d),0.);
-	return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));
+	return c;
 }

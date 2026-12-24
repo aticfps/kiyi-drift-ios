@@ -421,7 +421,7 @@ func create():
 		say("Yaratıcı mod: sağ üstteki değnekle her şeye ulaşırsın" if creative.ride=="" else "Durunca inebilirsin, her şey değnekte",9.)
 		return
 	if arrival.wanted and arrival.begin():return
-	at=L.camps[dice.randi()%L.camps.size()]
+	at=arrival.clearing()
 	say("Ormanda uyandın. Üstündekilerden başka hiçbir şeyin yok.",8.)
 
 # Clothes for the season wherever he wears none.

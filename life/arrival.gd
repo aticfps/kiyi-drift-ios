@@ -101,6 +101,12 @@ func find_house()->Dictionary:
 		return h
 	return {}
 
+# A clearing to wake up in: not one where the house of somebody before him stands.
+func clearing()->Vector2:
+	var open=Array(L.camps).filter(func(c):return not Cabin.raised.any(func(h):return h.p.distance_to(c)<20.))
+	if open.is_empty():open=Array(L.camps)
+	return open[life.dice.randi()%open.size()]
+
 func touched_land(camp:Vector2)->bool:
 	var c=Vector2i((camp/64.).floor())
 	for i in range(-1,2):
