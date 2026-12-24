@@ -263,8 +263,11 @@ static func natural(p:Vector2,rivers:=true)->PackedFloat32Array:
 
 # --- Settlements --------------------------------------------------------------------
 
-const PREFIX=["Kara","Ak","Yeşil","Kızıl","Gök","Sarı","Değirmen","Çam","Kavak","Pınar","Taş","Göl","Demir","Ilıca","Soğuk","Yazı","Ceviz","Elma","Kuş","Ayı","Söğüt","Meşe","Kuru","Yıldız"]
-const SUFFIX=["köy","ova","dere","tepe","pınar","yurt","bel","kaya","alan","bük","yaka","çay","ören","dağ","su","yayla"]
+# Names of places are foreign, by the player's wish; as many as before, so that no world moves.
+const PREFIX=["Ash","Black","Brook","Cold","Copper","Elm","Fair","Fox","Glen","Grey","Hart","High","Iron","Lake","Long","Marsh","Mill","Oak","Raven","Red","Stone","West","White","Winter"]
+const SUFFIX=["ford","field","wood","ton","bury","dale","haven","mere","well","port","ridge","vale","ham","wick","ley","cross"]
+# A city takes one of these.
+const CITY=["burgh","chester","minster"]
 
 # Cities are rare: at most one in every 7 x 7 grid cells, near the middle of those, where
 # there is room for two kilometres of streets. Empty where the land has none.
@@ -302,7 +305,7 @@ static func find_city(m:Vector2i)->Dictionary:
 		if wet>3 or steep>2:continue
 		var h=lerpf(f[0],sum/25.,.7)
 		var style="coast" if f[1]<450. else ("highland" if chill_at(p,h,f[1])>268. else ("timber" if f[4]>.05 else "plain"))
-		var name=PREFIX[int(hash2(c.x,c.y,41)*PREFIX.size())]+["şehir","hisar","kent"][int(hash2(c.x,c.y,42)*3.)]
+		var name=PREFIX[int(hash2(c.x,c.y,41)*PREFIX.size())]+CITY[int(hash2(c.x,c.y,42)*3.)]
 		return {"style":style,"angle":(hash2(c.x,c.y,91)-.5)*.7,"layout":0,"p":p,"h":h,"size":4,"name":name,"cell":c,"radius":Cityplan.RADIUS}
 	return {}
 
@@ -1739,6 +1742,7 @@ static func lane_gap(p:Vector2)->float:
 
 # --- Names --------------------------------------------------------------------------
 
+# For Turkish words. Names of places take to_upper(): their i has no dot above.
 static func upper(s:String)->String:
 	return s.replace("i","İ").replace("ı","I").to_upper()
 
@@ -1769,15 +1773,15 @@ static func biome(p:Vector2)->String:
 	if s[6]>.5:return "bozkır"
 	return "ova"
 
-const BIOME_NAMES={"kıyı":" Sahili","dağ":" Dağları","yayla":" Yaylası","bataklık":" Bataklığı","orman":" Ormanı","bozkır":" Bozkırı","ova":" Ovası"}
+const BIOME_NAMES={"kıyı":" Coast","dağ":" Mountains","yayla":" Highlands","bataklık":" Marshes","orman":" Forest","bozkır":" Moors","ova":" Plains"}
 
 static func region(p:Vector2)->String:
 	var built=Landmark.at(p)
-	if not built.is_empty():return upper((built.town.name+" " if built.has("town") else "")+Landmark.called(built))
+	if not built.is_empty():return (built.town.name.to_upper()+" " if built.has("town") else "")+(built.name if built.has("name") else upper(Landmark.called(built)))
 	var n=nearest_node(p)
-	if n.is_empty():return upper(BIOME_NAMES[biome(p)].strip_edges())
-	if p.distance_to(n.p)<n.radius:return upper(n.name)
-	return upper(n.name+BIOME_NAMES[biome(p)])
+	if n.is_empty():return ("The"+BIOME_NAMES[biome(p)]).to_upper()
+	if p.distance_to(n.p)<n.radius:return n.name.to_upper()
+	return (n.name+BIOME_NAMES[biome(p)]).to_upper()
 
 # Never true: the world has no edge.
 static func outside(_p:Vector2,_margin:=0.)->bool:

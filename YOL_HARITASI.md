@@ -198,6 +198,33 @@ Oyuncunun 14 maddelik "Kapsamlı Dünya Geliştirmeleri, Hayatta Kalma Mekanikle
 
 Her güncellemede geçerli: çevrimdışı oyun, sonsuz dünya, izometrik piksel tarz, mobil performans; ileride PC ve Steam sürümünü zorlaştıracak karar yok; açık onay olmadan ücretli hizmet yok.
 
+## Dokuzuncu liste — hikâye: The Silence: The Last Broadcast (24 Aralık 2026)
+
+Ana referans `STORY_BIBLE.md` (metnini değiştirme). Aşamalar sırayla, her biri bitince rapor. Main ve derleme için ayrı onay.
+
+| Aşama | İş | Durum |
+|---|---|---|
+| 1 | Teknik plan, yeni ad, simge, yabancı kişi ve yer adları | yapıldı |
+| 2 | Açılış sinematiği ve ana menü | sırada |
+| 3 | Yeni oyun başlangıcı ve ilk yayın | |
+| 4 | Frekanslar, yayın kayıtları, ilerleme | |
+| 5 | Çevresel hikâye anlatımı | |
+| 6 | Nadir topluluklar ve hikâye bağları | |
+| 7 | PROJE EDEN | |
+| 8 | Üç son ve sonuçları | |
+| 9 | Baştan sona denetim ve performans | |
+
+**Mimari kararlar**
+- Bütün hikâye sözleri `life/tale_tr.gd` tablosunda, okuyan `life/tale.gd`. Yeni dil = aynı anahtarlı bir dosya ve `TONGUES` içinde bir satır. Koda hikâye cümlesi yazılmaz. `PART=tale` eksik anahtarı, boşluk sayısı tutmayan çeviriyi ve kalan eski adları yakalar.
+- Eski telsiz hikâyesi silinmedi: `life/story.gd` artık "röle" bölümü. Tobias Reed EDEN'in röle ekibindendi; kule, deniz uçağı, ada ve mevsimlik sandıklar aynen çalışır. Adımların numaraları ve kayıt biçimi değişmedi.
+- Ana hikâyenin durumu ayrı dosyada tutulacak (`life/saga.gd`, kayıtta kendi anahtarı). Alanı olmayan eski kayıt "hiçbir şey duymamış" sayılır; hiçbir eski alan silinmez.
+- Kilitlenme olmaması için iki kural: (1) belgeler sabit bir binaya değil sıraya bağlıdır, uygun türden hangi yeri ararsa sıradaki belge oradan çıkar; (2) EDEN'in yeri tohumdan hesaplanır ve yolu olan bir yer seçilir, bulunamazsa ölçüt gevşetilir.
+- Yayınlar tablo hâlindedir: frekans, saat, hava, yer ve cihaz koşulu. Hiçbir yayın görev vermez, zorunlu işaret koymaz.
+- Müzik yalnız önemli anlarda bir kez çalar. Bütün parçalar bu proje için yazılan bir programla üretildi (örnek ses, hazır döngü ya da başkasının bestesi yok), o yüzden kullanım hakkı sorunu yoktur.
+- Uygulama kimliği `com.aticfps.kiyidrift`, Xcode proje adı, TestFlight grubu ve ses kanalı adları eski kalır: değişirse kayıtlar ve güncelleme zinciri kopar.
+
+**Kişiler:** ilk ses Mara Lindqvist (EDEN sakini, telsizci); ikinci ses Elias Voss (EDEN'den kaçan görevli); EDEN'in yöneticisi Dr. Helen Ashcroft; röle görevlisi Tobias Reed.
+
 ## İstek nereye gitti
 
 | İstek | Güncelleme |

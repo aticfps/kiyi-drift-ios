@@ -154,5 +154,5 @@ class Glimpse:
 				var at=p/wide+Vector2(.5,.5)
 				if at.x<.02 or at.y<.02 or at.x>.98 or at.y>.98:continue
 				var c=Vector2i((p/L.CELL).floor())
-				list.append([at,L.PREFIX[int(dice(c.x,c.y,41)*L.PREFIX.size())]+["şehir","hisar","kent"][int(dice(c.x,c.y,42)*3.)]])
+				list.append([at,L.PREFIX[int(dice(c.x,c.y,41)*L.PREFIX.size())]+L.CITY[int(dice(c.x,c.y,42)*3.)]])
 		return {"img":img,"cities":list}

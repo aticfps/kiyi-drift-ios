@@ -11,7 +11,7 @@ const KINDS:=["haven","post","lookout","isle"]
 const HALF:=[Vector2(26.,22.),Vector2(35.,30.),Vector2(47.,39.)]
 # How many live there.
 const PEOPLE:=[5,8,12]
-const NAMES:=["DİRLİK","OCAKBAŞI","SON DURAK","TAŞKAPI","UMUTKENT","BEŞEVLER","DUMANTEPE","PINARBAŞI","KUZEYKAPI","GÜNDOĞDU","ÇİTLİKÖY","SAĞLAM","YENİYURT","KARAÇAM","DURAKLI","DEMİRKAPI","SAKİNLER","AKDAM","NÖBETTEPE","IŞIKLI"]
+const NAMES:=["LASTLIGHT","EMBERTON","HAVENBROOK","STONEGATE","NEW HOPE","FIVE OAKS","SMOKEHILL","SPRINGWELL","NORTHGATE","DAYBREAK","PALISADE","STEADFAST","NEWSTEAD","BLACKPINE","WAYREST","IRONGATE","STILLWATER","WHITEROOF","WATCHHILL","LANTERN"]
 static var found:={}
 static var lock:=Mutex.new()
 
@@ -37,6 +37,9 @@ static func known(c:Vector2i):
 static func cell_of(p:Vector2)->Vector2i:
 	return Vector2i((p/WIDE).floor())
 
+static func name_in(c:Vector2i)->String:
+	return NAMES[int(L.hash2(c.x,c.y,6403)*NAMES.size())]
+
 static func find(c:Vector2i)->Array:
 	var draw=L.hash2(c.x,c.y,6401)
 	var s={}
@@ -47,7 +50,7 @@ static func find(c:Vector2i)->Array:
 	if s.is_empty() and L.hash2(c.x,c.y,6402)<.05:s=isle(c)
 	if s.is_empty():return []
 	s.key="%s:%d,%d"%[s.kind,c.x,c.y]
-	s.name=NAMES[int(L.hash2(c.x,c.y,6403)*NAMES.size())]
+	s.name=name_in(c)
 	# Some of them did not hold.
 	s.alive=L.hash2(c.x,c.y,6404)<{"haven":.8,"post":.55,"lookout":.4,"isle":.85}[s.kind]
 	s.people=0 if not s.alive else {"haven":PEOPLE[s.get("rank",0)],"post":2+int(L.hash2(c.x,c.y,6405)*2.),"lookout":1,"isle":5}[s.kind]

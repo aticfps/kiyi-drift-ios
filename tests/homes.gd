@@ -139,7 +139,7 @@ func tales():
 	t.test(count.size()==6 and count.values().min()>20,"six endings, all of them happen: %s"%[count])
 	t.test(by.values().min()>270 and by.values().max()<560,"most houses end as their town did, never all: %s"%[by])
 	t.test(Tales.of({"seed":5,"kind":"house","fate":"panic","lived":true})=="left" and Tales.of({"seed":5,"kind":"vault","fate":"panic"})=="left","where people live nothing of it is seen")
-	for k in Tales.WORDS:if not Tales.LETTERS.has(k) or Tales.LETTERS[k].any(func(i):return i<0 or i>=Story.LETTERS.size()):t.test(false,"letters of "+k)
+	for k in Tales.WORDS:if not Tales.LETTERS.has(k) or Tales.LETTERS[k].any(func(i):return i<0 or i>=Story.Tale.letters()):t.test(false,"letters of "+k)
 	# What each ending leaves in the rooms.
 	var traces={}
 	for k in 160:
@@ -268,9 +268,10 @@ func visit(tree:SceneTree):
 	for k in things.size():if Loot.BOX.has(things[k].k) and not Tales.bare(was,0,k):at=k
 	var found=house.rummage(at)
 	t.test(at>=0 and found is Array and s.searched.has(house.box_key(at)),"what stands there can be searched")
-	for k in range(8,Story.LETTERS.size()):
+	for k in range(8,Story.Tale.letters()):
 		var l=Story.letter(k)
-		if l.name=="" or Story.LETTERS[k][1].length()<60 or Story.LETTERS[k][1].length()>330:t.test(false,"letter %d"%k)
+		var text=Story.Tale.leaf(l.about)[1]
+		if text.length()<60 or text.length()>330:t.test(false,"letter %d"%k)
 	s.story.read_letter(Story.letter(12))
 	t.test(12 in s.story.state.letters,"a letter of those who held out is read")
 	# Taking a piece apart leaves the others with their numbers.

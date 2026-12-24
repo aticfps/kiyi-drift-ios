@@ -376,7 +376,7 @@ static func terminus(chunk,w:Dictionary,end:int):
 		if k==1:
 			var from=o.b.verts.size()
 			for x in [-1.4,1.4]:o.box(x,1.9,3.9,.1,2.6,.1,STEEL*.8)
-			var name=L.upper(town.name)
+			var name=town.name.to_upper()
 			var wide=(name.length()*4+3)*.1
 			o.box(0,2.9,3.9,wide+.14,.78,.06,Color("d5d8d4"))
 			Sign.panel(o.b,0.,2.9,3.95,wide,.66,LIMIT_BLUE_)
@@ -535,7 +535,7 @@ func box_car(paint:Color,rng:RandomNumberGenerator):
 			for k in 3:
 				var x=rng.randf_range(-.8,.8)
 				box(x,1.4,s*1.05,.6,.5,.5,WOOD*rng.randf_range(.8,1.05))
-	Sign.text(b,-3.6,2.6,1.3,"TCD "+str(rng.randi_range(100,999)),.07,IVORY*.8)
+	Sign.text(b,-3.6,2.6,1.3,"NR "+str(rng.randi_range(100,999)),.07,IVORY*.8)
 
 func tank(paint:Color,rng:RandomNumberGenerator):
 	b.rod(Vector3(-5.5,2.15,0),Vector3(5.5,2.15,0),1.18,paint.lerp(Color("c9c6ba"),.4),14)

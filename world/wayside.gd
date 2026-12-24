@@ -88,7 +88,7 @@ static func find_exits(w:Dictionary,k:int)->Array:
 							for s in 2:
 								var n=L.node(x,y) if s==0 else L.node(x+(e.id.z&1),y+(e.id.z>>1))
 								if n.is_empty() or n.size<1:continue
-								goals.append([L.upper(n.name),there if s==0 else Roads.edge_length(e.id)-there,1. if (n.p-c).dot(right(dir))>0. else -1.])
+								goals.append([n.name.to_upper(),there if s==0 else Roads.edge_length(e.id)-there,1. if (n.p-c).dot(right(dir))>0. else -1.])
 							out.append([w.arcs[i]+w.pts[i].distance_to(c),9.+6./maxf(.35,absf(dir.cross((q-p)/maxf(d,.01)))),goals])
 					run+=d
 	return out
@@ -311,7 +311,7 @@ static func signs(chunk,w:Dictionary,lo:float,hi:float):
 				var n=L.node(e.id.x,e.id.y) if q==0 else L.node(e.id.x+(e.id.z&1),e.id.y+(e.id.z>>1))
 				if n.is_empty() or n.size<1:continue
 				var far=n.p.distance_to(f.pts[-1])*1.08+f.arcs[-1]
-				if best.is_empty() or far<best[1]:best=[L.upper(n.name),far,side]
+				if best.is_empty() or far<best[1]:best=[n.name.to_upper(),far,side]
 			if not best.is_empty():goals.append(best)
 		if goals.is_empty():continue
 		for s in [1.,-1.]:exit_board(chunk,w,j.arc-s*(j.reach+64.),s,goals)
@@ -391,7 +391,7 @@ static func gantry(chunk,w:Dictionary,arc:float,at:Array):
 		var from=o.b.verts.size()
 		var goal=w.to if s>0. else w.from
 		var left=w.length-arc if s>0. else arc
-		var name=L.upper(goal.name)
+		var name=goal.name.to_upper()
 		var text=name+" "+km(left)
 		var scale=minf(.13,7.6/(text.length()*4+3))
 		var wide=(text.length()*4+3)*scale
@@ -470,7 +470,7 @@ static func plaza(chunk,w:Dictionary,arc:float,at:Array):
 		var face=o.b.verts.size()
 		Sign.panel(o.b,0.,0.,.02,24.,.86,GREEN)
 		for k in [-7.6,7.6]:Sign.text(o.b,k,0.,.05,"GİŞELER",.12,IVORY)
-		Sign.text(o.b,0.,0.,.05,L.upper((w.from if arc<w.length*.5 else w.to).name),.12,IVORY)
+		Sign.text(o.b,0.,0.,.05,(w.from if arc<w.length*.5 else w.to).name.to_upper(),.12,IVORY)
 		o.b.place(face,Vector3.ZERO,TURN[1 if s>0. else 0],Vector3(-s*4.74,5.95,0))
 		# Over each lane a light that says whether it is open.
 		for z in [-7.1,-2.25,2.25,7.1]:o.box(-s*4.78,5.35,z,.1,.36,.36,INK)

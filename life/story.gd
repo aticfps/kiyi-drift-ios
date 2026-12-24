@@ -1,12 +1,13 @@
 extends Node3D
 # What can be heard on a radio, and where it leads. Every day the weather to come, read from
 # the same calendar the sky follows; in the evening a voice. Who follows it finds a bag in a
-# village, a mast on a hill that can be brought back to life, and a shore where a plane comes
-# down once. Whether to go aboard is his to decide; who stays gets a crate every season.
+# village, a relay on a hill that can be brought back to life, and a shore where a plane from
+# the island comes down once. All words of it are in life/tale_tr.gd. Whether to go aboard is his to decide; who stays gets a crate every season.
 # The places follow from where the voice was first heard, so they are the same after loading.
 const L=preload("res://world/land.gd")
 const Items=preload("res://life/items.gd")
 const Batch=preload("res://world/batch.gd")
+const Tale=preload("res://life/tale.gd")
 const EVENING:=[18.,21.]
 const NEEDS:=5.
 # Days from the call to the plane, hours it waits.
@@ -15,30 +16,6 @@ const STAYS:=4.
 const SEASON:=8.
 const GONE:="Deniz uçağıyla adaya gittin"
 enum {SILENT,VOICE,NOTE,MAST,CALLED,LANDED,STAYED}
-
-# Pages left behind by others. Found in drawers and on shelves.
-const LETTERS:=[
-	["Yarım mektup","Anne, otobüs seferleri dün kalktı. Kasabanın girişine kum torbası yığıyorlar. Belediye 'evinizde kalın' diyor ama belediyede kimse yok. Suyu kaynatmadan içmeyin. Yolda bulursam telefon ederim."],
-	["Hastane nöbet defteri","Üçüncü gece. Ateş kırkı geçince tanımıyorlar kimseyi. Isırılanların hepsi hasta olmadı; yarası hemen yıkanıp kolonya sürülenlerin çoğu ayakta. Bunu yukarıya yazdım, cevap gelmedi."],
-	["Çocuk defteri","Bugün okul yoktu. Dedem tavukları saldı, 'başlarının çaresine baksınlar' dedi. Koyunlar tepeye gitti. Dedem gece ışık yakmıyor, ışığa geliyorlarmış."],
-	["Jandarma tutanağı","Şehir merkezine girilmeyecek. Ses çıkarılmayacak. Araç sesi en az iki yüz metreden duyuluyor. Tahliye tekneleri doldu, kalanlara kuzey yolu gösterildi. Mühimmat: yok."],
-	["Bakkal veresiye defteri","Son sayfa: Herkes borcunu silsin. Dükkânın anahtarı saksının altında. Konserveyi bölüşün. Tuzu ziyan etmeyin, kışın eti o saklar."],
-	["Balıkçının notu","Motoru sattım, benzin kalmadı. Oltayla günde iki balık çıkıyor. Akşam serininde ve sabah erken vuruyor. Buz tutunca kıyıda bekleme, buz seni taşımaz sanma ama güvenme de."],
-	["Telsizci kartı","Kıyı İstasyonu her gün hava raporu yayınlar, kayıt kendi kendine döner. Akşam altı ile dokuz arası canlı yayın: D. Kıraç. Tepe vericisi beş litre benzinle dört gün çalışır."],
-	["Duvardan koparılmış ilan","KIŞA HAZIRLIK: Kişi başı yüz elli kilo patates, elli kilo un. Tarla ekilmezse kış geçmez. Buğday güzden ekilir, kar altında bekler. Tohumunuzu yemeyin."],
-	["Kapıya iliştirilmiş not","Ablama gidiyoruz, üç gün sonra döneriz. Çiçekleri suladım. Dolapta yemek var, bozulmadan yiyin. Anahtar Nermin'de. (Altına başka bir kalemle: On sekiz gün oldu.)"],
-	["Taşınma listesi","Alınacaklar: kışlıklar, tapu, fotoğraflar, ilaçlar, kedinin maması. Kalacaklar: piyano, kitaplar, büyük ayna. Hepsinin üstü çizili. En alta 've Pamuk, bulamadık' yazılmış."],
-	["Yırtık defter sayfası","Siren çaldı, yemek ocakta. Çocukları arabaya koydum. Komşunun kapısını çaldım, açmadı. Açtı da ben mi beklemedim, bilmiyorum."],
-	["Buruşuk not","Merdivenden inme, arka kapıdan çık. Köprüde buluşuruz. Telefonum çekmezse yine köprüde bekle. Akşama kadar beklerim."],
-	["Duvar takvimi arkası","Kırk birinci gün. Su günde iki bardak. Kapıya dolabı da çektik. Gece konuşmuyoruz, mum yakmıyoruz. Yağmur yağarsa leğenleri balkona."],
-	["Nöbet çizelgesi","22-02 Hasan, 02-06 Elif, 06-10 ben. Son üç gün yalnız benim adım var. Kapıda ses olursa sayma, bekle; onlar sabırsız değil, biz sabırsızız."],
-	["Dolaba çizilmiş yazı","Konserve yok, ilaç yok, arama. Bodruma bakan son kişi de bendim. Yukarı mahalleyi dene."],
-	["Hasta bakım notu","Ateşi dün kırktı, bugün otuz dokuz. Yarayı kolonyayla iki saatte bir sildim. Su içiyor. Beni tanıdı. Belki."],
-	["Katlanmış mektup","Üstünü ben örttüm. Battaniyesi en sevdiğiydi. Buraya bakan olursa yalvarırım kaldırmayın. İlaçların kalanı komodinde, lazım olan alsın."],
-	["Yolcu notu","İki gece kaldık. Çatı akmıyor, soba çekiyor. Odunu biz bitirdik, kusura bakmayın; yerine iki kutu kibrit bıraktık."],
-	["Haritanın kenarı","Kuzey yolu açık ama uzun. Şehirden geçme. Işık yakan evde insan var; önce seslen, sonra yaklaş. Bizi soran olursa kıyıya indik."]]
-const DERYA:=["Derya'nın notu","Telsizi duyduysan buraya kadar geldin demektir, sağ ol. Ben Derya, Kıyı İstasyonu. Tepedeki verici sustu, lambası yandı. Yedek lambayı bu çantada bırakıyorum; ayağım kötü, ikisini birden taşıyamam. Vericinin yanında jeneratör var ama deposu boş: beş litre benzin, iki kangal kablo ve anahtar takımı lazım. Verici çalışırsa adadakiler duyar. Uçakları var. Ben yola çıkıyorum, belki orada buluşuruz."]
-const DIARY:=["Derya'nın günlüğü","Tepeye çıktım. Isırık değil, düşerken bacağımı kestim, kaç gündür kapanmıyor. Jeneratörü söktüm, temizledim, benzin olsa çalışacak. Gece ovada tek ışık yok. Yine de her akşam konuşuyorum; biri dinliyor sanki. Sen isen: korkma, düğmeye bas ve konuş. Adada kırk kişiyiz."]
 
 var life
 var game
@@ -88,6 +65,10 @@ func unpack(from:Dictionary):
 	clear()
 	state=blank()
 	state.merge(from,true)
+	# The name of the town as it stands on its signs today.
+	if state.has("spot"):
+		var n=L.nearest_node(state.spot)
+		if not n.is_empty():state.town=n.name
 
 # --- Where ------------------------------------------------------------------------------
 
@@ -183,21 +164,21 @@ func goal()->String:
 	match state.step:
 		VOICE:
 			if state.has("bag") and life.here().distance_to(state.bag)<90.:
-				if life.bag.any(func(i):return i.id=="letter" and i.about==-1):return "Derya'nın notunu oku (ÇANTA)"
-				return "Derya'nın çantası: %s"%way_to(state.bag)
-			return "Derya'nın köyü %s: %s"%[state.town,way_to(state.spot)]
+				if life.bag.any(func(i):return i.id=="letter" and i.about==-1):return Tale.say("relay.goal.note")
+				return Tale.say("relay.goal.bag",[way_to(state.bag)])
+			return Tale.say("relay.goal.town",[state.town,way_to(state.spot)])
 		NOTE:
 			var lack=lacking()
-			if lack!="" and life.here().distance_to(state.relay)<60.:return "Verici için gereken: %s"%lack
-			return "Tepedeki verici: %s"%way_to(state.relay)
-		MAST:return "Vericiden yayın yap: %s"%way_to(state.relay)
+			if lack!="" and life.here().distance_to(state.relay)<60.:return Tale.say("relay.goal.lack",[lack])
+			return Tale.say("relay.goal.mast",[way_to(state.relay)])
+		MAST:return Tale.say("relay.goal.call",[way_to(state.relay)])
 		CALLED:
 			var left=state.due-life.time
-			if left>1./24.:return "Uçak %s sonra kıyıda: %s"%[span(left),way_to(state.shore)]
-			return "Uçak seni arıyor! Kıyıda ateş yak: %s"%way_to(state.shore)
-		LANDED:return "Uçak bekliyor: bin ya da kal" if life.here().distance_to(state.shore)<16. else "Uçak bekliyor: %s"%way_to(state.shore)
+			if left>1./24.:return Tale.say("relay.goal.wait",[span(left),way_to(state.shore)])
+			return Tale.say("relay.goal.fire",[way_to(state.shore)])
+		LANDED:return Tale.say("relay.goal.here") if life.here().distance_to(state.shore)<16. else Tale.say("relay.goal.plane",[way_to(state.shore)])
 		STAYED:
-			if state.has("crate"):return "Kıyıda erzak sandığı var: %s"%way_to(state.crate) if life.here().distance_to(state.crate)>4. else ""
+			if state.has("crate"):return Tale.say("relay.goal.crate",[way_to(state.crate)]) if life.here().distance_to(state.crate)>4. else ""
 	return ""
 
 static func span(days:float)->String:
@@ -259,51 +240,49 @@ func clock(t:float)->String:
 
 func listen(radio:Dictionary):
 	if radio.get("charge",0.)<.04:
-		life.say("Telsizin pili bitmiş. Çalışan bir jeneratörde dolar",6.)
+		life.say(Tale.say("radio.flat"),6.)
 		return
 	radio.charge=snappedf(radio.charge-(.013 if radio.id=="field_radio" else .04),.001)
 	game.fx.play_sound("radio",.4)
 	life.mind.tuned()
 	life.sound(life.here(),14.)
-	var out=["Kıyı İstasyonu, otomatik hava raporu."]
+	var out=[Tale.say("radio.weather")]
 	out.append_array(forecast())
 	out.append_array(life.events.news())
 	out.append_array(voice())
-	game.hud.life_screen.open_page("Telsiz",out)
+	game.hud.life_screen.open_page(Tale.say("radio"),out)
 
 func voice()->Array:
 	var hour=game.climate.hour_of(life.time)
 	var on_air=hour>=EVENING[0] and hour<EVENING[1]
 	match state.step:
 		SILENT:
-			if not on_air:return ["...cızırtı... Sesli yayın her akşam 18:00 ile 21:00 arasında. Kaydı dinliyorsun."]
+			if not on_air:return [Tale.say("radio.hiss")]
 			choose(life.here())
 			state.step=MAST if state.get("fixed",false) else VOICE
-			if state.get("fixed",false):return ["Ses: 'Ada burası. Tepedeki vericiden bir kere yayın geldi, sonra sustu. Hâlâ orada biri varsa düğmeye basıp konuşsun.'"]
-			return ["Bir kadın sesi, çok zayıf: 'Burası Kıyı İstasyonu, ben Derya. Beni duyan varsa... verici can çekişiyor, bu belki son yayınım. %s köyündeyim. Çantamı meydanda, duvarın dibinde bırakıyorum, içinde ne yapacağın yazıyor. Yalnız değilsin.' Sonra yalnız cızırtı."%state.town]
-		VOICE,NOTE:return ["Canlı kanalda yalnız cızırtı var."]
-		MAST:return ["Çok uzaktan, kesik kesik: '...ada... duyan... tepeden cevap verin...'"]
-		CALLED:return ["Ses: 'Uçak hazırlanıyor. %s sonra kıyıda. Gündüz değil, akşam ışığında geleceğiz: ateşi yak ki seni görelim.'"%span(maxf(0.,state.due-life.time))]
-		LANDED:return ["Ses: 'Aşağıdayız, motor çalışıyor. Çok bekleyemeyiz.'"]
+			if state.get("fixed",false):return [Tale.say("reed.late")]
+			return [Tale.say("reed.voice",[state.town])]
+		VOICE,NOTE:return [Tale.say("radio.empty")]
+		MAST:return [Tale.say("radio.far")]
+		CALLED:return [Tale.say("radio.coming",[span(maxf(0.,state.due-life.time))])]
+		LANDED:return [Tale.say("radio.down")]
 	var left=state.get("next",life.time)-life.time
-	return ["Ses: 'Kıyıdaki dostumuza selam. Adada herkes iyi. Bir sonraki sandık %s sonra aynı yerde.'"%span(maxf(.05,left))]
+	return [Tale.say("radio.friend",[span(maxf(.05,left))])]
 
 func read_letter(item:Dictionary):
-	if item.about==-1:
-		game.hud.life_screen.open_page(DERYA[0],[DERYA[1]])
-		if state.step in [SILENT,VOICE]:
-			choose(life.here())
-			state.step=NOTE if not state.get("fixed",false) else MAST
-		return
-	if item.about==-2:
-		game.hud.life_screen.open_page(DIARY[0],[DIARY[1]])
-		return
-	var l=LETTERS[posmod(item.about,LETTERS.size())]
-	if not item.about in state.letters:state.letters.append(item.about)
-	game.hud.life_screen.open_page(l[0],[l[1],"Okunan sayfa: %d / %d"%[state.letters.size(),LETTERS.size()]])
+	var leaf=Tale.leaf(item.about)
+	var out=[leaf[1]]
+	if item.about>=0:
+		if not item.about in state.letters:state.letters.append(item.about)
+		out.append(Tale.say("letters.read",[state.letters.size(),Tale.letters()]))
+	game.hud.life_screen.open_page(leaf[0],out)
+	if item.about==-1 and state.step in [SILENT,VOICE]:
+		choose(life.here())
+		state.step=NOTE if not state.get("fixed",false) else MAST
 
+# Items.label() reads its name from the page itself, so an old one is called by the new words.
 static func letter(k:int)->Dictionary:
-	return {"id":"letter","n":1,"about":k,"name":DERYA[0] if k==-1 else (DIARY[0] if k==-2 else LETTERS[k][0])}
+	return {"id":"letter","n":1,"about":k}
 
 # --- The mast ---------------------------------------------------------------------------
 
@@ -325,10 +304,10 @@ func offers(p:Vector2)->Array:
 	if state.has("relay") and state.step>=NOTE and p.distance_to(state.relay)<4.2:
 		if not state.get("fixed",false):
 			var lack=lacking()
-			if lack=="":out.append(life.offer("relay","ONAR","Verici",null))
-			else:out.append(life.offer("tell","VERİCİ","Bozuk","Gereken: %s"%lack))
-		elif state.step==MAST:out.append(life.offer("call","YAYIN YAP","Verici",null))
-		else:out.append(life.offer("tell","VERİCİ","Çalışıyor","Göstergeler yanıyor. Adadakiler artık seni duyuyor"))
+			if lack=="":out.append(life.offer("relay","ONAR",Tale.say("relay.name"),null))
+			else:out.append(life.offer("tell","RÖLE",Tale.say("relay.broken"),Tale.say("relay.need",[lack])))
+		elif state.step==MAST:out.append(life.offer("call","YAYIN YAP",Tale.say("relay.name"),null))
+		else:out.append(life.offer("tell","RÖLE",Tale.say("relay.works"),Tale.say("relay.lit")))
 	if state.step==LANDED and p.distance_to(float_at())<12.5:
 		out.append(life.offer("aboard","UÇAĞA BİN","Dönüşü yok",null))
 		out.append(life.offer("stay","KAL","Erzak iner, uçak gider",null))
@@ -343,7 +322,7 @@ func repair():
 	life.works.wear_out("wrench",12)
 	state.fixed=true
 	state.step=maxi(state.step,MAST)
-	life.say("Verici ısınıyor, ışıkları yandı. Düğmeye bas ve konuş",8.)
+	life.say(Tale.say("relay.mended"),8.)
 	game.fx.play_sound("starter",.4,1.2)
 	# The old generator beside it is heard far over the plain.
 	life.sound(state.relay,140.)
@@ -355,10 +334,7 @@ func call_out():
 	state.due=floorf(life.time)+WAIT+17./24.
 	life.sound(state.relay,150.)
 	game.fx.play_sound("radio",.4)
-	game.hud.life_screen.open_page("Yayın",["Düğmeye basıp konuşuyorsun. Uzun bir sessizlik.",
-		"Sonra: 'Seni duyuyoruz! Burası ada, kırk bir kişiyiz. Derya nerede? ...Anladık. Başımız sağ olsun.'",
-		"'Küçük bir deniz uçağımız var, bir kişilik yer açarız. Üç gün sonra, saat 17:00'de kıyıya ineceğiz. Akşam dokuza kadar bekleriz. Kıyıda ateş yak, yoksa seni bulamayız.'",
-		"Jeneratörün sesi ovaya yayılıyor. Burada fazla oyalanma."])
+	game.hud.life_screen.open_page.callv(Tale.page("relay.call"))
 
 # --- The plane --------------------------------------------------------------------------
 
@@ -373,24 +349,24 @@ func hours(h:float):
 		if life.time>state.due+STAYS/24.:
 			state.step=MAST
 			state.erase("due")
-			life.say("Uçak seni bulamadan döndü. Vericiden yeniden çağırabilirsin",9.)
+			life.say(Tale.say("plane.missed"),9.)
 		elif life.here().distance_to(state.shore)<260. and signal_fire():
 			state.step=LANDED
 			look=0.
 			life.wake() if life.body.asleep else life.stop()
-			life.say("Motor sesi! Bir deniz uçağı kıyıya iniyor",9.)
+			life.say(Tale.say("plane.comes"),9.)
 			game.fx.play_sound("plane",.7)
 			life.sound(state.shore,120.)
 	elif state.step==LANDED and life.time>state.due+STAYS/24.+.05:
 		state.step=MAST
 		state.erase("due")
-		life.say("Uçak daha fazla bekleyemedi ve havalandı",9.)
+		life.say(Tale.say("plane.leaves"),9.)
 	elif state.step==STAYED:
 		if state.has("crate") and not life.piles.any(func(q):return q.p.distance_to(state.crate)<.5):state.erase("crate")
 		if life.time>=state.next:
 			state.next+=SEASON
 			drop_crate()
-			if (life.has("radio") or life.has("field_radio")):life.say("Telsiz: 'Sandığı kıyıya bıraktık, kendine iyi bak'",8.)
+			if (life.has("radio") or life.has("field_radio")):life.say(Tale.say("radio.crate"),8.)
 
 func drop_crate():
 	var r=RandomNumberGenerator.new()
@@ -416,10 +392,7 @@ func stay():
 	drop_crate()
 	look=0.
 	game.fx.play_sound("plane",.6)
-	game.hud.life_screen.open_page("Kıyıda",["Pilot kapıyı açık tutuyor. Başını sallıyorsun: hayır.",
-		"'Burada mı kalacaksın? ...Tarlan, evin var demek. Peki. O zaman Kıyı İstasyonu artık sensin.'",
-		"Bir sandık indiriyorlar. Her mevsim bir tane daha gelecek. Uçak suyu yararak uzaklaşıyor, ses kayboluyor.",
-		"Hikâye burada bitiyor, hayat bitmiyor."])
+	game.hud.life_screen.open_page.callv(Tale.page("plane.stay"))
 
 # --- Close by ---------------------------------------------------------------------------
 

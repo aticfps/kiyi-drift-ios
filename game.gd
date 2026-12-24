@@ -54,6 +54,10 @@ var engine_audio
 var ambience
 var snow_start=false
 var walker=preload("res://drive/walker.gd").new()
+const Stage=preload("res://drive/stage.gd")
+var stage=Stage.new()
+var score=preload("res://drive/score.gd").new()
+var opening=preload("res://drive/opening.gd").new()
 var pixel=ColorRect.new()
 var pixel_style=true
 var total_slide=0.
@@ -119,6 +123,8 @@ func _ready():
 	add_child(walker)
 	walker.setup(self)
 	add_child(life)
+	stage.setup(self)
+	add_child(stage)
 	exposure.setup(self)
 	life.setup(self)
 	var grade=CanvasLayer.new()
@@ -144,6 +150,7 @@ func _ready():
 	add_child(skysound)
 	ambience=preload("res://world/ambience.gd").new()
 	add_child(ambience)
+	add_child(score)
 	bolt=preload("res://world/bolt.gd").new()
 	add_child(bolt)
 	crackle=player(preload("res://art/fire_loop.ogg"),-80)
@@ -165,20 +172,36 @@ func _ready():
 		hud.game=self
 		layer.add_child(hud)
 		hud.action.connect(on_action)
+		var front=CanvasLayer.new()
+		front.layer=20
+		add_child(front)
+		front.add_child(opening)
+		opening.over.connect(seen)
 		hud.music=sound
 		pixel_style=config.get_value("driver","pixel",true)
 		close_view=config.get_value("driver","close",true)
+		score.wanted=config.get_value("driver","music",true)
 		hud.looks.read(config)
 		read_world()
 		climate.jump(kept_time)
 		AudioServer.set_bus_mute(0,not sound)
-	if preview:restart("beach" in args)
+	if preview:restart("beach" if "beach" in args else "free")
 	else:
 		# The menu stands in the world he will most likely go on in.
 		hud.waiting=life.waiting()
 		inhabit(life.peek.get("seed",Genesis.HOME) if not life.peek.is_empty() else kept_seed)
 		on_action("home")
+		# The first time the game is opened, and never again unless he asks for it.
+		if not config.get_value("driver","opening",false) and DisplayServer.get_name()!="headless":on_action("film")
 	print("SCENE_READY ms=",Time.get_ticks_msec()-begin," solids=",sim.surfaces.size())
+
+# The opening is over, or was passed over: the menu comes out of the dark.
+func seen():
+	hud.title.shown=0.
+	score.play("menu")
+	if DisplayServer.get_name()!="headless":
+		config.set_value("driver","opening",true)
+		save_prefs()
 
 # --- Worlds -------------------------------------------------------------------------------
 
@@ -235,6 +258,9 @@ func spawn(kind:String)->Array:
 		return spawns.snow
 	var spot=first_road()
 	if kind=="snow":spot=snowy_road()
+	elif kind=="title":
+		var found=Stage.road()
+		if not found.is_empty():spot=found
 	elif kind=="beach":
 		var q=L.find(spot[0],24.,60,func(q):
 			var d=L.shore_distance(q)
@@ -328,7 +354,7 @@ func warm_up():
 	walker.hero.body.scale=Vector3.ONE
 	if not walker.active:walker.hide()
 	life.cool()
-	if hud.mode in ["home","maker","worlds"]:veil.hide()
+	if hud.mode=="maker":veil.hide()
 	show_pixels()
 
 func place_car(spot:Array):
@@ -445,7 +471,7 @@ func move_to(p:Vector2):
 	life.sense=0.
 	life.save()
 
-func restart(beach=false):
+func restart(where:="free"):
 	walker.exit()
 	car.show()
 	fx.reset()
@@ -471,7 +497,7 @@ func restart(beach=false):
 	distance=0.
 	grace=0.
 	if hud:hud.reset_input()
-	place_car(spawn("snow" if snow_start else ("beach" if beach else "free")))
+	place_car(spawn("snow" if snow_start else where))
 	car.pose(sim.p,sim.yaw,0.,0.,0.,0.,.01,true)
 	sky(0.)
 	dust.clear()
@@ -518,7 +544,12 @@ func controls():
 
 func _physics_process(dt):
 	if paused:
-		if hud and hud.mode in ["home","maker","worlds"]:birds.tick(dt,sim.p)
+		if hud and opening.running:return
+		if hud and hud.mode in ["home","maker","worlds"]:
+			birds.tick(dt,sim.p)
+			if hud.mode!="maker":stage.tick(dt)
+			hud.title.tick(dt)
+			hud.refresh()
 		return
 	advance(dt)
 	look_wait-=dt
@@ -754,16 +785,18 @@ func _process(dt):
 	# Walls keep some of it out.
 	var muffled=outside()
 	crackle.volume_db=linear_to_db(maxf(.00001,maxf(life.fire_near()*.8,life.blaze.loud(here())*1.5 if life.on else 0.)*muffled))
-	if not paused or hud.mode=="home":skysound.tick(dt,self)
+	var alive=not paused or hud.mode=="home" and not opening.running
+	if alive:skysound.tick(dt,self)
 	if fx.bang:
 		fx.bang=false
 		ambience.hush=dt+24.
-	ambience.tick(dt,here(),climate,weather,muffled,not paused or hud.mode=="home")
+	score.tick(dt)
+	ambience.tick(dt,here(),climate,weather,muffled,alive)
 	if not paused:
 		lights.casts.begin()
 		walker.draw(dt,self)
 		life.draw(dt)
-	if not paused:paint()
+	if not paused or staged():paint()
 	if not paused:scene.collect()
 	if not sim.pack.tiles.is_empty():sim.pack.upload([scene.coast,scene.sward],here(),dt)
 	if not paused:dust.draw_puffs()
@@ -784,6 +817,7 @@ func save_prefs():
 	config.set_value("driver","sound",sound)
 	config.set_value("driver","pixel",pixel_style)
 	config.set_value("driver","close",close_view)
+	config.set_value("driver","music",score.wanted)
 	if hud:hud.looks.write(config)
 	write_world()
 	config.save("user://driver.cfg")
@@ -887,12 +921,9 @@ const GALE:=27.
 func advance(dt):
 	climate.advance(dt*life.haste*life.creative.sun())
 	if not snow_start and at_large():kept_time=climate.time
-	var where=Vector2(aim.x,aim.z)
-	feel(where)
-	weather.follow(where,camera.size,camera.rotation.y)
-	weather.tick(dt,climate,felt_chill,felt_damp,felt_open)
+	advance_sky(dt)
 	exposure.tick(dt)
-	storm_light(dt,where)
+	storm_light(dt,Vector2(aim.x,aim.z))
 	sim.snow=climate.depth
 	sim.gale=weather.shove*GALE
 	var falling=weather.snowfall
@@ -903,6 +934,17 @@ func advance(dt):
 	if lying<.3 and not sim.pack.tiles.is_empty():sim.pack.fill(.0006,dt)
 	elif falling>.02:sim.pack.fill(falling*(.024+.05*climate.severe)/clampf(lying,3.,30.)*3.,dt)
 	wear_snow(dt)
+
+# The air over the place in view: also what the menu needs of it (drive/stage.gd).
+func advance_sky(dt:float):
+	var where=Vector2(aim.x,aim.z)
+	feel(where)
+	weather.follow(where,camera.size,camera.rotation.y)
+	weather.tick(dt,climate,felt_chill,felt_damp,felt_open)
+
+# The menu is up, over a living scene.
+func staged()->bool:
+	return hud!=null and stage.on and not opening.running and hud.mode in ["home","worlds"]
 
 # Lightning that comes down close by finds the tallest thing there, and thunder arrives.
 var split:=[]
@@ -1142,10 +1184,13 @@ func paint():
 	var black=pitch()
 	var sun=Vector3(.22,.31,.53).lerp(NIGHT,black).lerp(Vector3(.95,.97,1.01).lerp(Vector3.ONE,smoothstep(.35,.75,high)),bright)
 	sun+=Vector3(.26,.055,-.075)*(1.-smoothstep(.0,.24,absf(high-.02)))*(1.-.7*climate.cloud)
+	# A menu: nobody has to be seen in the view. And the page on which he makes himself up is
+	# lit plainly.
 	var home=hud!=null and hud.mode in ["home","maker","worlds"]
-	var front=0. if home else maxf(weather.storm,climate.cloud*.6)
+	var plain=home and not stage.on or hud!=null and hud.mode=="maker"
+	var front=0. if plain else maxf(weather.storm,climate.cloud*.6)
 	sun*=Vector3.ONE.lerp(Vector3(.6,.665,.745),front)
-	if not home:
+	if not plain:
 		# A sick yellow-green light before a severe storm, then the day goes dark.
 		sun*=Vector3.ONE.lerp(Vector3(.87,.87,.68),climate.omen)
 		sun*=Vector3.ONE.lerp([Vector3(.66,.67,.69),Vector3(.7,.74,.72),Vector3(.9,.88,.84),Vector3(.6,.64,.7)][climate.kind],climate.severe)
@@ -1153,7 +1198,7 @@ func paint():
 		sun*=Vector3.ONE.lerp(Vector3(.97,.86,.66),.8*weather.dust)
 		sun*=Vector3.ONE.lerp(Vector3(1.06,1.,.87),climate.heat*smoothstep(0.,.3,high))
 		sun*=Vector3.ONE.lerp(Vector3(.95,1.,1.06),climate.bitter)
-	var flare=0. if home else weather.sky.light
+	var flare=0. if plain else weather.sky.light
 	sun+=weather.sky.tint*flare
 	bolt.draw(weather.sky.now,flare)
 	# Under the ground there is neither day nor lightning.
@@ -1161,13 +1206,13 @@ func paint():
 	if low>0.:
 		sun=sun.lerp(NIGHT,low)
 		black=lerpf(black,1.,low)
-	var hard=0. if home or low>.5 else weather.sky.hard()
+	var hard=0. if plain or low>.5 else weather.sky.hard()
 	if hard>0.:
 		# For this moment the shadows fall away from the bolt.
 		light.look_at(light.global_position-weather.sky.way(),Vector3.UP)
 		sun_from=weather.sky.way()
 	else:turn_sun()
-	if home:
+	if plain:
 		sun=Vector3.ONE
 		black=0.
 		var show=Vector3(.29,.96,-.96)
@@ -1177,7 +1222,7 @@ func paint():
 	# Half of the day is a little less than fully bright; no lamp is seen in that, and working
 	# them out for every dot of the picture has to stop.
 	lights.dark=clampf((1.-maxf(sun.x,sun.y)-FAINT)/(1.-FAINT),0.,1.)
-	lights.tick(0. if paused else get_process_delta_time(),self)
+	lights.tick(0. if paused and not staged() else get_process_delta_time(),self)
 	var seen=0 if home or not walker.active else life.kit.sight()
 	if seen!=sight:
 		sight=seen
@@ -1193,7 +1238,7 @@ func paint():
 	if lights.blinkers.heard!="" and not walker.active and not paused:
 		hud.queue_redraw()
 		if sound:engine_audio.relay(lights.blinkers.heard=="tick")
-	veil.visible=not home and sight!=2 and maxf(maxf(weather.mist,weather.blind),maxf(weather.dust,weather.swelter))>.018
+	veil.visible=not plain and sight!=2 and maxf(maxf(weather.mist,weather.blind),maxf(weather.dust,weather.swelter))>.018
 	if veil.visible:
 		veil.material.set_shader_parameter("anchor",Vector2(aim.x,aim.z))
 		var screen=get_viewport().get_visible_rect().size
@@ -1233,7 +1278,7 @@ func paint():
 	tell(scene.coast,&"parched",fine(climate.parched))
 	tell(scene.coast,&"ice_line",fine(climate.ice))
 	# A closed cover of clouds leaves no shadows at all.
-	var soft=0. if home else maxf(climate.cloud*lerpf(.85,1.,smoothstep(.7,.95,climate.cloud)),1.-smoothstep(-.02,.17,high))
+	var soft=0. if plain else maxf(climate.cloud*lerpf(.85,1.,smoothstep(.7,.95,climate.cloud)),1.-smoothstep(-.02,.17,high))
 	soft=minf(soft,1.-hard)
 	# At night and under heavy clouds nobody sees a shadow of the sun, so nothing is drawn for one. Not by switching the
 	# shadows off: that would have every shader made anew at dusk and at dawn.
@@ -1409,6 +1454,9 @@ func on_action(what:String):
 		return
 	if what=="map" and (paused or not hud.mode in ["drive","foot"] or life.on and (life.over!="" or life.body.asleep)):return
 	hud.reset_input()
+	if not what in ["home","worlds","maker","maker_new","sound","music","pixel","film"]:
+		stage.close()
+		score.play("")
 	if what=="restart" and walker.active and not life.on:what="board"
 	match what:
 		"later","season","storm":skip(what)
@@ -1427,12 +1475,10 @@ func on_action(what:String):
 			life.person.clear()
 			paused=true
 			hud.mode="maker"
-			hud.sure=false
 			hud.maker.open(what=="maker_new")
 		"worlds":
 			paused=true
 			hud.mode="worlds"
-			hud.sure=false
 			hud.worlds.open(hud.worlds.tab)
 			car.hide()
 		"life","life_new","life_made":
@@ -1465,18 +1511,15 @@ func on_action(what:String):
 		"home":
 			life.leave()
 			hud.waiting=life.waiting()
-			hud.sure=false
 			snow_start=false
 			paused=true
 			hud.mode="home"
-			restart(true)
+			restart("title")
 			dress_driver()
-			car.pose(sim.p,sim.yaw,.42,0.,0.,0.,.01,true)
-			camera.rotation=Vector3(CAR_PITCH,0.,0.)
-			camera.size=7.6
-			camera.position=Flyover.xyz(sim.p,.82)+camera.basis.z*back-Vector3(2.65,0,.35)
-			jump_camera()
 			car.reset_physics_interpolation()
+			hud.title.open()
+			stage.open()
+			score.play("menu")
 			prepare_start()
 		"pause":
 			paused=true
@@ -1524,6 +1567,11 @@ func on_action(what:String):
 			if life.on:life.creative.tidy()
 			else:recover()
 			view_on_car(0.,true)
+		"film":
+			opening.begin(score)
+		"music":
+			score.wanted=not score.wanted
+			save_prefs()
 		"sound":
 			sound=not sound
 			hud.music=sound
@@ -1541,7 +1589,7 @@ func on_action(what:String):
 # Menus and the plain view stay sharp.
 # The coarse picture: by choice, and always through goggles, whose colours it makes.
 func show_pixels():
-	pixel.visible=(pixel_style or sight>0) and not hud.mode in ["home","maker","worlds"]
+	pixel.visible=(pixel_style or sight>0) and hud.mode!="maker"
 	fit_resolution()
 
 func fit_resolution():

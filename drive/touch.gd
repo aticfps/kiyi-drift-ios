@@ -15,14 +15,13 @@ var game
 var life_screen=preload("res://life/screen.gd").new()
 var maker=preload("res://life/maker.gd").new()
 var worlds=preload("res://drive/worlds.gd").new()
+var title=preload("res://drive/title.gd").new()
 var palette=preload("res://life/palette.gd").new()
 var chart=preload("res://drive/chart.gd").new()
 var looks=preload("res://drive/looks.gd").new()
 var pen=preload("res://drive/pen.gd").new()
 # When the saved survivor is, for the menu; empty without one.
 var waiting:=""
-# Asked once whether the living one shall be given up.
-var sure:=false
 var font=ThemeDB.fallback_font
 const INK=Color("102631")
 const WHITE=Color("fff7e6")
@@ -46,6 +45,7 @@ func _ready():
 	life_screen.setup(self,game.life)
 	maker.setup(self)
 	worlds.setup(self)
+	title.setup(self)
 	palette.setup(self)
 	add_child(chart)
 	chart.setup(self)
@@ -127,23 +127,17 @@ func read():
 
 func options():
 	match mode:
-		"home":return [["life","HAYATTA KAL" if waiting=="" else "DEVAM  "+game.L.upper(waiting)],["creative","YARATICI MOD"],["free","SERBEST SÜRÜŞ"],["snow","KARDA SÜRÜŞ"]]
+		"home":return title.lines()
 		"pause":return [["play","DEVAM ET"],["home","ANA MENÜ"],["tune","GÖSTERGELER"]] if not game.at_large() else [["play","DEVAM ET"],["restart","ARACA DÖN" if game.walker.active else "ARACI TOPARLA"],["home","ANA MENÜ"],["tune","GÖSTERGELER"]]
 	return []
 
 func menu_rect(i):
-	# The home menu has a fourth line: the snow drive stands beside the free one.
-	# On the pause screen the frame times stand below it.
-	if i==3:return Rect2(354,size.y*.5+15+(2*56 if mode=="home" else 0),226,50)
+	if mode=="home":return title.rect(i)
+	# On the pause screen the frame times stand below the fourth.
+	if i==3:return Rect2(354,size.y*.5+15,226,50)
 	return Rect2(62,size.y*.5+15+i*56,284,50)
 
-# Beside the first line of the menu: give up the living one and begin again.
-func anew_rect():
-	return Rect2(354,size.y*.5+15,104,50)
-
-# The page of worlds; and the seed of this one on the pause screen, to be copied.
-func worlds_rect():
-	return Rect2(354,size.y*.5+15+56,226,50)
+# The seed of this world on the pause screen, to be copied.
 func seed_rect():
 	return Rect2(354,size.y*.5+15+56,226,50)
 var copied:=0
@@ -212,15 +206,10 @@ func at(p):
 		for k in positions():
 			var d=p-positions()[k]
 			if abs(d.x)<45 and abs(d.y)<(55 if k=="gas" else 39):return k
+	elif mode=="home":return title.at(p)
 	else:
 		if Rect2(size.x-298,16,130,50).has_point(p):return "pixel"
 		if Rect2(size.x-164,16,112,50).has_point(p):return "sound"
-		if mode=="home" and waiting!="" and anew_rect().has_point(p):
-			if sure:return "maker"
-			sure=true
-			return ""
-		sure=false
-		if mode=="home" and worlds_rect().has_point(p):return "worlds"
 		if mode=="pause" and seed_rect().has_point(p):
 			DisplayServer.clipboard_set(str(game.L.SEED))
 			copied=game.L.SEED
@@ -229,10 +218,13 @@ func at(p):
 			for i in SKIPS.size():
 				if skip_rect(i).has_point(p):return SKIPS[i][0]
 		for i in options().size():
-			if menu_rect(i).has_point(p):return "maker" if mode=="home" and options()[i][0]=="life" and waiting=="" else options()[i][0]
+			if menu_rect(i).has_point(p):return options()[i][0]
 	return ""
 
 func _input(e):
+	if game.opening.running:
+		if (e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventKey) and e.pressed and not e.is_echo():game.opening.touch()
+		return
 	if game.moving_to!=0:return
 	if e is InputEventKey:
 		if e.pressed and not e.echo:
@@ -261,7 +253,8 @@ func _input(e):
 			if mode=="drive" and e.keycode in [KEY_Z,KEY_X,KEY_H]:action.emit({KEY_Z:"turn_left",KEY_X:"turn_right",KEY_H:"hazard"}[e.keycode])
 			if e.keycode==KEY_C and mode=="drive":action.emit("view")
 			if e.keycode==KEY_F and mode in ["drive","foot"]:action.emit("lights" if mode=="drive" else "torch")
-		elif e.keycode==KEY_ENTER and mode not in ["drive","foot"]:action.emit(options()[0][0])
+			if mode=="home":title.strike(e)
+		elif e.keycode==KEY_ENTER and mode not in ["drive","foot","home"]:action.emit(options()[0][0])
 		return
 	var id=1000
 	var down=true
@@ -456,7 +449,7 @@ func draw_snow():
 const RAIN_PER_LAYER=104
 
 func rain_count()->int:
-	if mode!="drive" and mode!="foot":return 0
+	if not mode in ["drive","foot","home"]:return 0
 	return int(game.weather.rain*RAIN_PER_LAYER*(1.+(1.15 if game.climate.kind==game.climate.FLOOD else .7)*game.climate.severe))
 
 func draw_rain():
@@ -779,7 +772,6 @@ func small(c:Vector2,text:String,icon:Callable,rim:=RIM):
 	icon.call(c)
 	if looks.names():word(c+Vector2(0,32),text,fit(text,9,66),WHITE,true)
 
-const SAID={"creative":"Her şey elinde, sınırsız dene","life":"Topla, yap, ısın, dayan","free":"Direksiyonda başla, istediğin yerde in","snow":"Kış, kar ve buz"}
 # A stick with a star.
 func wand_icon(c:Vector2,col:Color):
 	pen.line(c+Vector2(-9,9),c+Vector2(1,-1),col,3.,true)
@@ -887,6 +879,9 @@ func face():
 	if mode=="wand":
 		palette.draw()
 		return
+	if mode=="home":
+		title.draw()
+		return
 	if mode=="foot" or mode=="tune":
 		if game.walker.active or mode=="foot":foot_draw()
 		else:drive_draw()
@@ -907,13 +902,7 @@ func face():
 			var knob=Rect2(r.end.x-48,r.position.y+10,34,18)
 			frame(knob,Color(TEAL,.85) if q[2] else Color(1.,1.,1.,.12),Color(1.,1.,1.,.2),9)
 			pen.circle(knob.position+Vector2(25 if q[2] else 9,9),6.4,INK if q[2] else DIM,true,-1,true)
-		for i in 3:pen.face(PackedVector2Array([Vector2(68+13*i,h-146),Vector2(77+13*i,h-146),Vector2(84+13*i,h-161),Vector2(75+13*i,h-161)]),GOLD)
-		label(Vector2(120,h-148),"SINIRSIZ DÜNYA",12,GOLD)
-		if mode=="home":
-			label(Vector2(64,h-80),"KIYI",61)
-			label(Vector2(64,h-22),"DRIFT",61,GOLD)
-			label(Vector2(68,h+2),"KIYIDAN DAĞLARA, UCU YOK",12)
-		else:
+		if mode=="pause":
 			label(Vector2(65,h-76),"MOLA",36)
 			label(Vector2(68,h-39),game.L.region(game.here()),16,GOLD)
 			label(Vector2(68,h-10),"Serbest sürüş" if game.life.creative.ride!="" else "Yaratıcı mod" if game.life.creative.on else game.life.lasted()+" hayattasın" if game.life.on else "Yürüyorsun" if game.walker.active else "HASAR  %d%%     /     DRİFT  %d m" % [game.sim.damage*100,game.total_slide],13)
@@ -923,20 +912,8 @@ func face():
 			var ink=INK if i==0 else WHITE
 			frame(rect,Color(GOLD,.96) if i==0 else GLASS,Color(1.,1.,1.,.35) if i==0 else RIM,13)
 			draw_mark(what,rect.position+Vector2(29,25),INK if i==0 else (TEAL if what=="snow" else GOLD))
-			var said=SAID.get(what,"")
-			label(rect.position+Vector2(56,31 if said=="" else 23),options()[i][1],16,ink)
-			if said!="":label(rect.position+Vector2(56,39),said,11,Color(INK,.8) if i==0 else DIM)
+			label(rect.position+Vector2(56,31),options()[i][1],16,ink)
 			arrow(Vector2(rect.end.x-24,rect.get_center().y),0.,ink,.6)
-		if mode=="home" and waiting!="":
-			frame(anew_rect(),Color("8d3324") if sure else GLASS,RIM,13)
-			label(anew_rect().get_center()+Vector2(0,5),"EMİN MİSİN?" if sure else "YENİ",13,WHITE,true)
-		if mode=="home":
-			var r=worlds_rect()
-			frame(r,GLASS,RIM,13)
-			draw_mark("worlds",r.position+Vector2(29,25),GOLD)
-			label(r.position+Vector2(56,23),"DÜNYALAR",16,WHITE)
-			label(r.position+Vector2(56,39),"Tohum "+game.Genesis.show(game.L.SEED),11,DIM)
-			arrow(Vector2(r.end.x-24,r.get_center().y),0.,WHITE,.6)
 		if mode=="pause":
 			var r=seed_rect()
 			frame(r,GLASS,RIM,13)

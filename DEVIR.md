@@ -1,4 +1,4 @@
-# Kıyı Drift · Claude için oturum devri · 23 Aralık 2026
+# The Silence (eski adı Kıyı Drift) · Claude için oturum devri · 24 Aralık 2026
 
 ## ŞU ANKİ DURUM (en güncel; önce bunu oku)
 
@@ -38,6 +38,14 @@ Oyuncunun 23 Aralık listesi. Sıra: araç fırlaması ve gölgeler (38), ormand
 ### Altıncı liste — görünmez binalar, sinyaller, yıldırım, hava sesleri (Güncelleme 48–51)
 
 Oyuncunun Build 20 videosuyla gelen "Ek Geliştirme Talepleri ve Tespit Edilen Hatalar" listesi. Oyuncu iş bitince main ve Build 21 için onay verdi ("İşin bitince maine alıp build al").
+
+### Hikâye 1 — Teknik plan, yeni ad ve marka
+
+- Plan, mimari kararlar ve karakterler `YOL_HARITASI.md` "Dokuzuncu liste — hikâye" bölümünde. Belgenin kendisi `STORY_BIBLE.md`, metni değiştirilmez.
+- Oyunun adı `project.godot` içinde "The Silence"; simge `art/icon.png`, menüdeki yazı `art/logo.png`. Bundle ID, Xcode projesinin adı, TestFlight grubu ve ses kanallarının adları bilerek eski kaldı; değişirse imza ve kayıtlar bozulur. App Store Connect'teki görünen ad hâlâ "Kıyı Drift", onu yalnız oyuncu değiştirebilir.
+- Oyuncunun kararı: hiçbir kişi ve yer adı Türkçe olmayacak. `world/land.gd` `PREFIX`/`SUFFIX`/`BIOME_NAMES`, `world/safe.gd` `NAMES`, `world/kerbside.gd` sokaklar, `life/folk.gd` insanlar. Dükkân ve uyarı yazıları (MARKET, HASTANE) Türkçe kalır. Yer adında düz `.to_upper()` kullan, `L.upper()` yalnız Türkçe sözcükler içindir.
+- Eski kayıtlarda duran yer adları açılışta yenilenir (`life/story.gd`, `life/folk.gd`, `drive/atlas.gd`). Dünyanın yerleşimi değişmedi.
+- Hikâye metinleri `life/tale_tr.gd` tablosunda; `Tale.say(anahtar)`, `Tale.page(anahtar)`. Mektuplar kayıtta yalnız numarayla durur. Yeni parça: `PART=tale`.
 
 ### Güncelleme 69 — Mantık hataları, genel denetim, performans
 

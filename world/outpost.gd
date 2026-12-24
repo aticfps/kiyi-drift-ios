@@ -6,7 +6,7 @@ const Decor_=preload("res://world/decor.gd")
 const OLIVE:=Color("5c6343")
 const HULL:=Color("70402f")
 const BOXES:=["8c3f33","3f6480","a9803a","4d6b4c","7d7f7a","8a5a3a"]
-const CARRIERS:=[["b03a34","KUZEY"],["2f5f94","MAVİ"],["c98f2e","ANADOLU"]]
+const CARRIERS:=[["b03a34","NORTHLINE"],["2f5f94","BLUEBIRD"],["c98f2e","MERIDIAN"]]
 
 static func along(chunk):
 	var area=Rect2(chunk.origin,Vector2.ONE*chunk.SIZE)
@@ -1103,7 +1103,7 @@ func ship_(o:Dictionary,rng:RandomNumberGenerator):
 	b.rod(Vector3(-.4,5.,0),Vector3(8.6,11.6,1.6),.14,Color("c9a03c"),5)
 	for k in 2:box(5.+k*1.5,5.9,1.-k*2.,6.1,2.4,2.4,Color(BOXES[k*2]),Basis(Vector3.UP,.1-k*.2))
 	b.rod(Vector3(26.,4.6,0),Vector3(26.,8.4,0),.1,IVORY_,5)
-	Sign.text(b,21.,3.,4.35,["YAKAMOZ","POYRAZ","DENİZ KIZI"][rng.randi_range(0,2)],.13,IVORY_*.85)
+	Sign.text(b,21.,3.,4.35,["MOONLIGHT","NORTHWIND","MERMAID"][rng.randi_range(0,2)],.13,IVORY_*.85)
 	b.place(from,Vector3.ZERO,Basis(Vector3.RIGHT,o.list)*Basis(Vector3.BACK,.022),Vector3(0,.1,0))
 	for k in 20:hit(-26.+k*2.9,0,5.4 if k<16 else 5.4-(k-15)*1.2,6.)
 	# The gangway.

@@ -191,10 +191,7 @@ static func held(p:Vector2)->bool:
 
 # What a map or a sign calls it.
 static func called(s:Dictionary)->String:
-	return s.name.substr(0,1)+lower(s.name.substr(1)) if s.kind in ["haven","isle"] else WORD[s.kind]
-
-static func lower(t:String)->String:
-	return t.replace("I","ı").replace("İ","i").to_lower()
+	return s.name.capitalize() if s.kind in ["haven","isle"] else WORD[s.kind]
 
 const WORD:={"airport":"Havaalanı","base":"Askerî üs","port":"Liman","depot":"Su deposu","pier":"İskele","mill":"Yel değirmenleri","tower":"Su kulesi","bunker":"Sığınak","vault":"Yeraltı üssü","haven":"Yerleşim","post":"Kontrol noktası","lookout":"Gözetleme kulesi","isle":"Ada yerleşimi"}
 

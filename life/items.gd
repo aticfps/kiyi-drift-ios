@@ -12,6 +12,7 @@ extends RefCounted
 # dries, fired: days until clay may go into the kiln, and what it is afterwards. leaves: what
 # is left of it when eaten. prot, vit: grams of protein, per cent of a day's vitamins. cure: a medicine and its hours. steel: can be sharpened. guard:
 # teeth it keeps out. plate: share of a bullet it stops. camo: hides him a little. A garment may carry "hole" 0..1, a full bottle the "case" it is in.
+const Tale=preload("res://life/tale.gd")
 const DEF:={
 	"tee":{"name":"Tişört","kg":.2,"slot":"top","cut":"tee","col":"b8483c","clo":.14},
 	"shirt":{"name":"Gömlek","kg":.3,"slot":"top","cut":"shirt","col":"8a6a4a","clo":.24},
@@ -348,7 +349,9 @@ static func make(id:String,n:=1,extra:={})->Dictionary:
 static func label(item:Dictionary,today:=0.)->String:
 	var d=DEF[item.id]
 	var text=d.name
-	if item.has("name"):text=d.as%item.name.to_lower() if d.has("as") else item.name
+	# A page is called by its first line, in the tongue of today.
+	if item.id=="letter" and item.has("about"):text=Tale.leaf(item.about)[0]
+	elif item.has("name"):text=d.as%item.name.to_lower() if d.has("as") else item.name
 	match rot(item,today):
 		1:text+=" (bayat)"
 		2:text+=" (bozuk)"

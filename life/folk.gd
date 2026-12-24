@@ -19,8 +19,8 @@ const SETTLED:=.34
 const WAKE:=72.
 const LEAVE:=98.
 const MOST:=7
-const MEN:=["Hasan","Murat","Yusuf","Cemal","Emre","Selim","Rıza","Kemal","Orhan","Tarık","İsmail","Serkan","Halil","Barış","Nuri","Levent"]
-const WOMEN:=["Ayşe","Zeynep","Elif","Fatma","Sevgi","Nermin","Hülya","Gül","Derin","Melek","Esra","Songül","Pınar","Sibel"]
+const MEN:=["Thomas","Daniel","Marcus","Edgar","Viktor","Samuel","Henrik","Adrian","Lucas","Owen","Martin","Simon","Felix","Walter","Noah","Jonas"]
+const WOMEN:=["Clara","Hannah","Nora","Evelyn","Ingrid","Ruth","Alice","Vera","Julia","Marta","Irene","Claire","Sofia","Astrid"]
 # Who sells and what they have about them.
 const TRADE:={"chip":4,"solder":3,"magazine":3,"solder_iron":1,"cell":2,"dead_radio":2,"vitamins":3,"cartridges":2,"gun_oil":2,"beans":9,"tuna":7,"compote":5,"biscuits":6,"honey":3,"salt":7,"flour":4,"seeds":7,"bandage":7,"antibiotic":2,"painkiller":5,"cologne":5,"matches":6,"lighter":4,"candle":4,"nail":6,"thread":4,"needle":2,"rounds":4,"shells":3,"hammer":2,"saw":2,"axe":2,"knife":3,"pistol":1,"battery":1,"oil":2,"canister":2,"boots":3,"parka":1,"bag":2,"pack":1,"radio":1,"book":3,"bulb":2,"wire":2,"chocolate":4,"tea_bag":5,"harmonica":1,"rod":2}
 const CAMP:={"beans":7,"tuna":4,"jerky":4,"walnut":6,"rosehip":4,"rag":5,"bandage":4,"cord":7,"flint":4,"salt":3,"knife":2,"matches":4,"clean_water":6,"tea_bag":4,"thyme":3,"yarrow":3,"honey":2,"scarf":2,"blanket":1,"arrow":3,"resin":3,"cards":1,"seeds":3}
@@ -87,8 +87,17 @@ func unpack(from:Dictionary):
 	clear()
 	met=from.get("met",{})
 	known=from.get("known",[])
+	# Places are called as their signs call them today, whatever an old save says.
+	for q in known:q[2]=place_now(q)
 	due=from.get("due",-1.)
 	visits=from.get("visits",0)
+
+static func place_now(q:Array)->String:
+	if q[0]=="town":
+		var n=L.nearest_node(q[1])
+		return n.name if not n.is_empty() and n.p.distance_to(q[1])<n.radius else q[2]
+	if q[0]=="haven" or q[0]=="danger" and q[2]!="Haydut" and not q[2] in L.Landmark.WORD.values():return L.Landmark.Safe.name_in(L.Landmark.Safe.cell_of(q[1])).capitalize()
+	return q[2]
 
 func lit()->Array:
 	return list.map(func(z):return z.fig.material)

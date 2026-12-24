@@ -219,7 +219,7 @@ static func draw(r:RandomNumberGenerator,table:Dictionary,n:int,today:float)->Ar
 				"carbine":item.load=r.randi_range(0,12)
 				"smg":item.load=r.randi_range(0,14)
 				"radio":item.charge=snappedf(r.randf_range(.2,.9),.01)
-				"letter":item=Story.letter(r.randi_range(0,Story.LETTERS.size()-1))
+				"letter":item=Story.letter(r.randi_range(0,Story.Tale.letters()-1))
 				"book":item=Gadgets.book([1,1,2,3][r.randi_range(0,3)]) if table==TECH or table==SHELVES and r.randf()<.4 else Skills.book(r)
 				"magazine":item=Gadgets.paper(r.randi_range(0,Gadgets.ISSUES.size()-1))
 				"chip":item.n=r.randi_range(1,4)

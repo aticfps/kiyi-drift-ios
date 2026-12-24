@@ -457,7 +457,7 @@ func names():
 				named[key]=n if not n.is_empty() and n.size>0 and (atlas.knows(n.p) or range(12).any(func(k):return atlas.knows(n.p+Vector2.from_angle(k*TAU/12.)*n.radius*(.35+.45*(k%2))))) else {}
 			var n=named[key]
 			if n.is_empty() or n.size==1 and spread>8.:continue
-			hud.word(to_screen(n.p)+Vector2(0,-6),L.upper(n.name),[11,11,12,14,17][n.size],Color("fff1cf"),true)
+			hud.word(to_screen(n.p)+Vector2(0,-6),n.name.to_upper(),[11,11,12,14,17][n.size],Color("fff1cf"),true)
 
 func zoom_to(value:float,at:Vector2):
 	aim_full()

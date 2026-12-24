@@ -51,6 +51,11 @@ func unpack(from:Dictionary):
 	houses=from.get("houses",{})
 	pin=from.get("pin",Vector2.INF)
 	found=from.get("found",{})
+	# A walled place is called as its gate calls it today, whatever an old save says.
+	for k in found:
+		if found[k] in L.Landmark.WORD.values():continue
+		var s=L.Landmark.at(Vector2(k))
+		if not s.is_empty():found[k]=L.Landmark.called(s)
 
 static func sheet_of(p:Vector2)->Vector2i:
 	return Vector2i(floori(p.x/SHEET),floori(p.y/SHEET))

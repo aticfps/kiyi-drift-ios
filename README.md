@@ -1,8 +1,8 @@
-# Kıyı Drift · Sınırsız Dünya
+# The Silence: The Last Broadcast
 
-Godot 4.8 Standard ile çalışan, çevrimdışı ve tek oyunculu bir açık dünya sürüş oyunu. Projeyi içe aktarıp F5 ile başlat.
+Godot 4.8 Standard ile çalışan, çevrimdışı ve tek oyunculu bir açık dünya hayatta kalma oyunu. Eski adı Kıyı Drift'ti; uygulama kimliği, kayıt dosyaları ve iş akışlarının adları o yüzden hâlâ öyledir. Hikâyenin tamamı `STORY_BIBLE.md` içindedir (sonları da anlatır). Hikâye metinleri koddan ayrı durur: `life/tale.gd` okur, Türkçesi `life/tale_tr.gd` içindedir. Oyunun dili Türkçe, kişi ve yer adları yabancıdır. Projeyi içe aktarıp F5 ile başlat.
 
-Dünya sınırsızdır ve tamamı üretilir. Elle çizilmiş bir harita yoktur. Aynı tohum (`L.SEED`) her açılışta aynı dünyayı verir. Kıyılar, göller, ovalar, tarlalar, bozkır, ormanlar, bataklıklar, dağlar ve karlı yaylalar birbirine geçer. Mezralar, köyler ve kasabalar seyrektir, şehirler nadirdir ama yaklaşık 2 km genişliğindedir; hepsi toprak, çakıl ve parke yollarla bağlanır. Sağ üstte bulunduğun yerin adı yazar, örneğin "KAVAKSU" ya da "YAZIÇAY BATAKLIĞI".
+Dünya sınırsızdır ve tamamı üretilir. Elle çizilmiş bir harita yoktur. Aynı tohum (`L.SEED`) her açılışta aynı dünyayı verir. Kıyılar, göller, ovalar, tarlalar, bozkır, ormanlar, bataklıklar, dağlar ve karlı yaylalar birbirine geçer. Mezralar, köyler ve kasabalar seyrektir, şehirler nadirdir ama yaklaşık 2 km genişliğindedir; hepsi toprak, çakıl ve parke yollarla bağlanır. Sağ üstte bulunduğun yerin adı yazar, örneğin "ASHFORD" ya da "HOLLOWAY MARSHES".
 
 Menüde **Hayatta kal**, **Yaratıcı mod**, **Serbest sürüş** ve **Karda sürüş** var. Yaratıcı mod ayrı kayıtlı bir deneme dünyasıdır: üstteki değnek düğmesi bütün eşyaları, araçları, canlıları, yapıları, havayı ve kuralları açar. Hayatta kalma modunda ormanda arabasız uyanırsın; soğuk, ıslaklık, açlık, susuzluk, yorgunluk, yaralar ve hastalıklar gerçek saatlerle ilerler (aşağıya bak).
 

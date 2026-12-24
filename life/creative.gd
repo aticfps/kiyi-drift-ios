@@ -219,7 +219,7 @@ func thing(id:String,n:=1)->Dictionary:
 		"hen":return life.stock.under_arm(life.stock.alive({"kind":Beasts.HEN,"male":false,"p":life.here(),"yaw":0.,"tone":life.dice.randf()}))
 		"book":out=Skills.book(life.dice)
 		"magazine":out=Skills.Gadgets.paper(life.dice.randi()%Skills.Gadgets.ISSUES.size())
-		"letter":out=Story.letter(life.dice.randi()%Story.LETTERS.size())
+		"letter":out=Story.letter(life.dice.randi()%Story.Tale.letters())
 		"seeds":out=Farm.packet(life.dice)
 		"generator":out.merge({"wear":1.,"petrol":5.})
 		"radio","field_radio","nvg","heatgog","power_drill","grinder":out.charge=1.
@@ -253,7 +253,7 @@ func stock()->Array:
 		var all=[]
 		match id:
 			"letter":
-				for k in range(-2,Story.LETTERS.size()):all.append(Story.letter(k))
+				for k in range(-2,Story.Tale.letters()):all.append(Story.letter(k))
 			"book":
 				for s in Skills.WHAT:if s!="electro":all.append({"id":"book","n":1,"about":s,"name":Skills.title(s)})
 				for k in 3:all.append(Skills.Gadgets.book(k+1))

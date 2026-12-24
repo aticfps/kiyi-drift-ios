@@ -372,7 +372,7 @@ static func sites(s)->Array:
 		var at=s[7]+a.distance_to(hit[0])
 		var left=total-at if cell==start else at
 		var number=100+int(L.hash2(int(s[9])*4+int(s[11]),int(s[10]),920)*8.)*50+int(L.hash2(int(s[9]),int(s[10])*4+int(s[11]),921)*5.)*10
-		out.append(["direction",hit[0]+inward.orthogonal()*5.8,atan2(-inward.x,inward.y),town,[L.upper(goal.name),left,number]])
+		out.append(["direction",hit[0]+inward.orthogonal()*5.8,atan2(-inward.x,inward.y),town,[goal.name.to_upper(),left,number]])
 	return out
 
 # True when a wire from a to b would pass over a sign or a stop.
@@ -429,7 +429,7 @@ static func name_sign(p:Vector2,yaw:float,town:Dictionary,chill:float)->Dictiona
 	var b=Batch.new()
 	b.chill=chill
 	b.tag=Vector2(5.,.25)
-	var name=L.upper(town.name)
+	var name=town.name.to_upper()
 	var size=.82
 	var scale=.092*size
 	var w=maxf(3.82*size,(name.length()*4+3)*scale)
@@ -538,7 +538,7 @@ static func bus_stop(b,p:Vector2,yaw:float,town:Dictionary,chill:float):
 		b.box(Vector3(0,.45,-.45),Vector3(3.6,.1,.45),Color("7a5d42"))
 		b.box(Vector3(0,.22,-.45),Vector3(3.4,.44,.3),wall*.9)
 		# The village's name on a fascia board under the front of the roof.
-		var name=L.upper(town.name)
+		var name=town.name.to_upper()
 		var w=maxf(2.4,(name.length()*4+3)*.065)
 		joints.append(b.verts.size())
 		b.box(Vector3(0,2.2,.86),Vector3(w,.5,.06),Color("ece6d6"))

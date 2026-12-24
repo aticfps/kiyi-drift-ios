@@ -935,7 +935,7 @@ func radio():
 	# The voice in the evening.
 	at_day(6.+19./24.)
 	y.listen(s.bag[0])
-	t.test(y.state.step==y.VOICE and "Derya" in words() and y.state.town in words(),"in the evening a voice names a village")
+	t.test(y.state.step==y.VOICE and "Tobias" in words() and y.state.town in words(),"in the evening a voice names a village")
 	t.test(y.state.town in s.goal() and ("km" in s.goal() or " m" in s.goal()),"the way there is told: "+s.goal())
 	for k in ["spot","relay","shore"]:t.test(L.dist(y.state[k])>1.,k+" is on dry ground")
 	t.test(L.slope(y.state.relay).length()<.32 and absf(L.road_at(y.state.relay)[0])>20.,"the mast stands level, off the road")
@@ -951,7 +951,7 @@ func radio():
 	for i in heap.duplicate():s.take_from(heap,i)
 	t.test(s.has("valve") and s.has("letter"),"with a valve and a note")
 	s.start("letter",s.find("letter"))
-	t.test(y.state.step==y.NOTE and "verici" in s.goal(),"the note leads to the mast")
+	t.test(y.state.step==y.NOTE and "röle" in s.goal(),"the note leads to the mast")
 	# The mast.
 	s.bag=[Items.make("radio",1,{"charge":.5}),Items.make("valve")]
 	h.life_screen.close()
@@ -1012,4 +1012,4 @@ func radio():
 	y.state={"step":y.CALLED,"town":town,"spot":Vector2.ZERO,"relay":Vector2(9,9),"shore":Vector2(5,5),"fixed":true,"letters":[1],"due":3.}
 	s.create()
 	t.test(y.state.step==y.SILENT and y.state.fixed and y.state.relay==Vector2(9,9) and not y.state.has("due"),"a mended mast stays mended")
-	t.test(Story.LETTERS.size()==19 and Story.letter(3).name==Story.LETTERS[3][0],"pages of others")
+	t.test(Story.Tale.letters()==19 and Items.label(Story.letter(3))==Story.Tale.get_("letters")[3][0],"pages of others")

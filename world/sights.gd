@@ -872,7 +872,7 @@ func long_coach(o:Dictionary,rng:RandomNumberGenerator):
 	box(4.9,1.5+low,1.245,.9,2.1,.03,INK if rng.randf()<.6 else c*.8)
 	box(5.87,2.2+low,0,.04,1.2,2.2,GLASS_)
 	for s in [-.85,.85]:box(5.88,1.05+low,s,.04,.24,.4,IVORY_)
-	Sign.text(b,-1.5,1.5+low,1.27,["ANADOLU","YILDIZ","GÜVEN","KARDEŞLER","SAHİL"][o.club],.1,c*.7)
+	Sign.text(b,-1.5,1.5+low,1.27,["UNITED","NORTH STAR","UNION","ROVERS","HARBOR"][o.club],.1,c*.7)
 	for k in 5:box(rng.randf_range(-5.,5.),3.1+low,rng.randf_range(-.8,.8),rng.randf_range(.4,1.3),.1,.5,PLANT*rng.randf_range(.75,1.1))
 	for k in 7:hit(-4.8+k*1.6,0,1.25,3.)
 
@@ -896,7 +896,7 @@ func arcade(o:Dictionary,rng:RandomNumberGenerator):
 			for z in [-2.,0.,2.]:hit(s*(w*.5-.4),z,.65,5.)
 		box(0,5.1,.3,w,1.6,5.8,stone*1.02)
 		box(0,4.3,3.24,w-1.,.3,.1,stone*.8)
-		Sign.text(b,0,5.2,3.24,"TAŞ HAN",.09,Color("5a4632"))
+		Sign.text(b,0,5.2,3.24,"OLD INN",.09,Color("5a4632"))
 		return
 	# Outer wall with a slit of a window, cells behind an arch to the court.
 	box(0,2.3,2.4,w,4.6,.7,stone)

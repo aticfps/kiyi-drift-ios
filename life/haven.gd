@@ -759,5 +759,5 @@ func rumours(p:Vector2)->Array:
 				var way=life.folk.way(s.p)
 				if s.kind=="post":out.append(["folk" if s.alive else "danger",gate,name,("Yolda bir kontrol noktası var, hâlâ tutuyorlar: %s."if s.alive else "Yoldaki kontrol noktası düşmüş: %s. Dikkatli geç.")%way])
 				elif s.alive:out.append(["haven",gate,name,"%s diye bir yer var, duvarların ardında insanlar yaşıyormuş: %s."%[name,way]])
-				else:out.append(["danger",gate,name,"%s'den haber gelmez oldu: %s. Ölüler dolaşıyor diyorlar."%[name,way]])
+				else:out.append(["danger",gate,name,"%s artık susmuş: %s. Ölüler dolaşıyor diyorlar."%[name,way]])
 	return out

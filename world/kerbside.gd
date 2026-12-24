@@ -18,7 +18,7 @@ const POST:=Color("84898a")
 const RUST:=Color("7a4a30")
 const DARK:=Color("2b2e30")
 const BAGS:=["22262a","2c3238","1e2a24","3a3f45"]
-const NAMES:=["ÇINAR","LALE","OKUL","FIRIN","YILDIZ","PAPATYA","SÖĞÜT","KORU","LİMAN","DEĞİRMEN","AYVA","GÜVEN","ÇEŞME","KUYU","MENEKŞE","ZEYTİN","UMUT","KERVAN","PINAR","ÇAYIR","İNCİR","BARIŞ","KEMER","TURNA","DEREBOYU","SAHİL","HAN","TABAK","BAĞ","GÜL"]
+const NAMES:=["MAPLE","TULIP","SCHOOL","BAKER","STAR","DAISY","WILLOW","GROVE","HARBOR","MILL","ORCHARD","UNION","FOUNTAIN","WELL","VIOLET","OLIVE","HOPE","STATION","SPRING","MEADOW","CHERRY","LIBERTY","BRIDGE","CRANE","RIVERSIDE","SHORE","CHAPEL","TANNER","VINE","ROSE"]
 # At the kerb. kind: [how often before shops, homes, works, in the old town; half as long, half
 # as deep; how far behind the kerb its middle stands; how high].
 const THINGS:={
@@ -379,7 +379,7 @@ static func still(p:Vector2,dir:Vector2)->bool:
 
 static func street_name(s)->String:
 	var pick_=L.hash2(int(s[9])*37+int(s[11]),int(s[10])*53,915)
-	return NAMES[int(pick_*NAMES.size())]+(" CD." if s[12]<1. else " SK.")
+	return NAMES[int(pick_*NAMES.size())]+(" ST." if s[12]<1. else " LN.")
 
 # An arrow on the lane, pointing `to`. turn 1: straight on and to the right.
 static func arrow(chunk,p:Vector2,to:Vector2,turn:int,paint:Color):
@@ -549,7 +549,7 @@ func postbox(rng:RandomNumberGenerator):
 	box(0,1.45,0,.6,.08,.46,col*.88)
 	box(0,1.24,.216,.36,.05,.02,DARK)
 	b.tag.x=0.
-	Sign.text(b,0,1.02,.225,"PTT",.03,Color("2b3b6b"))
+	Sign.text(b,0,1.02,.225,"POST",.03,Color("2b3b6b"))
 	b.tag.x=5.
 	if rng.randf()<.3:lean(from,0,0,rng.randf_range(.1,.3),rng.randf()*TAU)
 	loose(from,"frame",0,0,[[0.,0.,.3]],1.5)
