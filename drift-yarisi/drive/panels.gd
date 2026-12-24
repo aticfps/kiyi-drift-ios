@@ -26,13 +26,13 @@ func split(a:Vector3,b:Vector3,c:Vector3,color:Color):
 
 # The fine mesh is built once. car.gdshader bends it from the dent uniforms,
 # so a crash no longer rebuilds 13k vertices on the CPU.
-func setup(b,body):
+func setup(mesh:ArrayMesh,body):
 	material.shader=preload("res://drive/car.gdshader")
 	skin=MeshInstance3D.new()
 	skin.material_override=material
 	body.add_child(skin)
 	blanket(body)
-	wear(fine(b))
+	wear(mesh)
 	upload()
 
 # A door that swings: the same body, of which the shader leaves only the door.

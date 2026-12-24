@@ -10,7 +10,10 @@ func run():
 	g.store.d.mode=a[1] if a.size()>1 else "race"
 	g.store.d.sky={"how":"manual","sky":"clear","hour":2,"season":0}
 	for x in a:
-		if "=" in x:g.store.d.sky[x.get_slice("=",0)]=x.get_slice("=",1)
+		if x.begins_with("car="):
+			g.store.d.car=x.substr(4)
+			g.store.d.cars=[x.substr(4)]
+		elif "=" in x:g.store.d.sky[x.get_slice("=",0)]=x.get_slice("=",1)
 	a=PackedStringArray(Array(a).filter(func(x):return not "=" in x))
 	g.store.keep()
 	root.add_child(g)

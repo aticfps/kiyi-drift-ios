@@ -13,9 +13,12 @@ func go():
 	g.store.d.mode=a[1] if a[1] in ["race","drift","free"] else "race"
 	g.store.d.pixel=not "nopixel" in a
 	g.store.d.money=5200
+	for x in a:if x.begins_with("car="):
+		g.store.d.car=x.substr(4)
+		g.store.d.cars=["coupe",x.substr(4)]
 	# Hava: sky=storm hour=4 season=1 ya da how=random.
 	for x in a:
-		if not "=" in x:continue
+		if not "=" in x or x.begins_with("car="):continue
 		var of=x.split("=")
 		if of[0]!="how" and of[0]!="seed":g.store.d.sky.how="manual"
 		if of[0]!="seed":g.store.d.sky[of[0]]=of[1] if of[0] in ["sky","how"] else int(of[1])

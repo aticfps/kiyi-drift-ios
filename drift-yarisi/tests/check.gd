@@ -95,7 +95,20 @@ func run():
 	ok("garaj",await until(func():return g.mode=="garage",3.))
 	await button("up0")
 	ok("motor yükseltilir",g.store.ups("coupe")[0]==1 and g.store.d.money==4300,str(g.store.d.money))
-	await button("car_pickup")
+	# Oklarla bütün katalog dolaşılır; her birinin gövdesi, rengi ve motor sesi takılır.
+	var all=preload("res://race/shop.gd").CARS
+	var seen={}
+	for i in all.size():
+		await button("next")
+		seen[g.show]=1
+		g.engine_audio.become(g.show)
+		g.engine_audio.tick(.02,g.me.sim,1.,false)
+		if g.me.car.kind!=g.show or g.me.sim.kind!=g.show:break
+	ok("oklar bütün arabaları gezer",seen.size()==all.size() and g.show=="coupe",str(seen.size()))
+	await button("last")
+	ok("en sondaki araba",g.show==all[-1].id)
+	while g.show!="pickup":
+		if not await button("last"):break
 	await button("buy")
 	ok("kamyonet alınır","pickup" in g.store.d.cars and g.store.d.car=="pickup" and g.store.d.money==300)
 	await button("paint3")

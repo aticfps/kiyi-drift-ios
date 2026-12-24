@@ -47,7 +47,7 @@ func tick(dt:float,me,others:Array,posts:Array,eye:Vector2):
 	var on=1. if dark>.15 or dim else 0.
 	for i in GLOWS:glow_at[i].w=0.
 	var sim=me.sim
-	var make=Makes.KINDS[sim.kind]
+	var make=Makes.kind(sim.kind)
 	var ahead=Vector2.UP.rotated(sim.yaw)
 	var slope=tan(me.car.tilt)
 	var y=me.car.position.y+make.lens

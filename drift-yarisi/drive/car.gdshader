@@ -24,6 +24,11 @@ float snow_here(float z){
 }
 // The colour it was sprayed in, and how far years outdoors have dulled it.
 uniform vec3 coat=vec3(1.,.973,.914);
+uniform vec3 coat2=vec3(.15,.14,.16);
+// Tekerlek yuvasının ortasının yüksekliği.
+uniform float axle=.47;
+// Yuva bundan yukarısını kesmez: kaput ve çamurluk üstü bütün kalır.
+uniform float brow=9.;
 uniform float dust=0.;
 varying vec3 paint;
 varying float facing;
@@ -77,11 +82,12 @@ void vertex(){
 	paint=COLOR.rgb;
 	glass=0.;
 	if(distance(paint,vec3(1.,.961,.808))<.03)glass=VERTEX.x<0.?1.:2.;
-	else if(distance(paint,vec3(.863,.212,.137))<.03 && VERTEX.z>2.)glass=VERTEX.x<0.?3.:4.;
+	else if(distance(paint,vec3(.863,.212,.137))<.03 && VERTEX.z>1.2)glass=VERTEX.x<0.?3.:4.;
 	if(distance(paint,vec3(.949,.824,.478))<.03)glass=5.;
 	if(distance(paint,vec3(.925,.51,.11))<.03)glass=(VERTEX.x<0.?6.:7.)+(VERTEX.z>0.?2.:0.);
 	body=distance(paint,vec3(1.,.973,.914))<.03?1.:0.;
 	if(body>.5)paint=coat;
+	else if(distance(paint,vec3(.1,.9,.5))<.03)paint=coat2;
 	vec3 own=paint;
 	plain=VERTEX;
 	cover_of=COLOR.a<.5?1.:0.;
@@ -126,8 +132,8 @@ void fragment(){
 		if(leaf!=0.){if(!cut || plain.x*leaf<0.)discard;}
 		else if(cut && (plain.x<0.?ajar.x:ajar.y)>.001)discard;
 	}
-	if(arch.w>0. && abs(plain.x)>arch.z){
-		float round_=min(length(vec2(plain.z+arch.x,plain.y-.47)),length(vec2(plain.z-arch.y,plain.y-.47)));
+	if(arch.w>0. && abs(plain.x)>arch.z && plain.y<brow){
+		float round_=min(length(vec2(plain.z+arch.x,plain.y-axle)),length(vec2(plain.z-arch.y,plain.y-axle)));
 		if(round_<arch.w)discard;
 	}
 	vec3 c=paint;

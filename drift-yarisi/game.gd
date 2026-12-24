@@ -215,8 +215,8 @@ func bare_car(r,dt:float,falling:Dictionary):
 	r.was=sim.v
 	r.coat.step(dt,dt*24./sky.climate.DAY_SECONDS,falling,sim.v.length(),push if absf(push)<30. else 0.,true,sim.powder)
 	if sim.hit>2.:r.coat.jolt(sim.hit*.05)
-	r.car.panels.snow(r.coat)
-	var high=r.car.Makes.KINDS[r.car.kind].high[1]
+	r.car.snow(r.coat)
+	var high=r.car.Makes.kind(r.car.kind).high[1]
 	if r.coat.blown>.012 and randf()<minf(.6,r.coat.blown*9.):
 		var from=sim.p-along*randf_range(-.4,1.6)+along.orthogonal()*randf_range(-.7,.7)
 		cloud.cast_off(L.xyz(from,high),Vector3(sim.v.x,0.,sim.v.y)*.45,r.coat.blown*20.,1 if randf()<.4 else 0)
@@ -237,6 +237,7 @@ func add_racer(name_:String,kind:String,col:Color)->Object:
 	r.name=name_
 	r.dress(kind,col)
 	r.sim.snow=sky.snow
+	if not sky.snow.is_empty() or sky.recipe.get("sky","") in ["snow","blizzard"]:r.car.snowy()
 	# Karda aynı izleri paylaşırlar.
 	if not racers.is_empty():r.sim.pack=racers[0].sim.pack
 	racers.append(r)
@@ -249,12 +250,12 @@ func ride_mine(r):
 	r.sim.grip_up=1.+Shop.UPS[1][2]*ups[1]
 	r.tank_size=1.+Shop.UPS[2][2]*ups[2]
 
-func my_paint(car:String)->Color:return Shop.PAINTS[int(store.d.paint[car])]
+func my_paint(car:String)->Color:return Shop.colour(car,store.paint(car))
 
 func rival(i:int,pick:Array):
 	var dice=RandomNumberGenerator.new()
 	dice.randomize()
-	var kind="coupe" if dice.randf()<.7 else ("pickup" if dice.randf()<.6 else "van")
+	var kind=pick[2]
 	var r=add_racer(pick[0],kind,pick[1])
 	r.brain=preload("res://race/brain.gd").new()
 	var level=clampf(track_data().skill*.6+.16*i+.1,0.,1.)
@@ -270,8 +271,14 @@ func cast()->Array:
 	cols.shuffle()
 	var mine=my_paint(store.d.car)
 	cols=cols.filter(func(c):return absf(c.h-mine.h)+absf(c.s-mine.s)+absf(c.v-mine.v)>.25)
+	# Rakipler oyuncununkine yakın hızda arabalarla gelir; aynısı iki kez çıkmaz.
+	var kinds=Shop.peers(store.d.car if mode!="menu" else "",4)
 	var out=[]
-	for i in 4:out.append([names[i],cols[i%cols.size()]])
+	for i in 4:
+		var own=Shop.car(kinds[i]).own
+		# Yarısı kendi fabrika renginde.
+		var col=cols[i%cols.size()] if own=="" or randf()<.4 or absf(Color(own).h-mine.h)+absf(Color(own).s-mine.s)+absf(Color(own).v-mine.v)<.2 else Color(own)
+		out.append([names[i],col,kinds[i]])
 	return out
 
 func grid_spot(i:int)->Array:return [-3.4-6.5*i-1.6,2.1 if i%2==1 else -2.1]
@@ -452,6 +459,12 @@ func act(id:String):
 		store.d[id.substr(4)]=not store.d[id.substr(4)]
 		store.keep()
 		settle_options()
+	elif id=="next" or id=="last":
+		var at=0
+		for i in Shop.CARS.size():
+			if Shop.CARS[i].id==show:at=i
+		show=Shop.CARS[posmod(at+(1 if id=="next" else -1),Shop.CARS.size())].id
+		me.dress(show,my_paint(show))
 	elif id.begins_with("car_"):
 		show=id.substr(4)
 		me.dress(show,my_paint(show))

@@ -57,12 +57,13 @@ func dress(what:String,col:Color):
 	car.become(what)
 	car.dress(col,.0,[0.,0.,0.,0.])
 	sim.make(what)
-	var t=TRIM[what]
+	var t=TRIM[what] if TRIM.has(what) else [sim.vigour,sim.top,1.,1.]
 	sim.vigour=t[0]
 	sim.top=t[1]
 	sim.hold_on=t[2]
 
-func bonus()->float:return TRIM[kind][3]
+# Güçsüz arabayla kazanılan drift puanı biraz daha çoktur.
+func bonus()->float:return TRIM[kind][3] if TRIM.has(kind) else snappedf(clampf(1.+(1.15-sim.Makes.kind(kind).pull)*.6,.9,1.2),.05)
 
 func put(at:float,off:float):
 	var d=L.track.heading(at)

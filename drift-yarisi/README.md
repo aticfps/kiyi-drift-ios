@@ -105,3 +105,14 @@ Geri sayım, tık ve kazanç sesleri kodda hesaplanır (`ui/tones.gd`).
 Tüm hakları saklıdır; ayrıntı üst klasördeki `LICENSE` dosyasında.
 
 Yapılacaklar ve aşamalar: `PLAN.md`.
+
+## Arabalar
+
+`cars/list.gd` katalogdur: her arabanın gövde ölçüleri, parçaları, ağırlığı, gücü, vitesleri ve huyu
+orada yazar. `cars/smith.gd` gövdeyi bu ölçülerden kurar, `cars/engines.gd` motor ailelerini tutar,
+`cars/motor.py` motor seslerini hesaplayıp `art/motor_*.ogg` olarak yazar (kayıt kullanılmaz).
+Markalar ve adlar uydurmadır; gerçek amblem, ad ve desen kullanılmaz.
+
+- `tests/shapes.gd`: üçgen bütçesi, lambalar, tekerleklerin yeri, siluetlerin birbirinden farkı.
+- `tests/roster.gd -- 0/3`: hızlanma, drift açısı, toplama ve dört pistte tur süresi (üçe bölünmüş).
+- `tests/cars.gd -- <png> <açılar> [pixel] [id ...]`: arabaların görüntüleri.

@@ -18,6 +18,7 @@ const HOLE=Color("0f0e10")
 const SEAT=Color("5a4a40")
 const Drift=preload("res://drive/drift.gd")
 const Makes=preload("res://drive/makes.gd")
+const Smith=preload("res://cars/smith.gd")
 var panels=preload("res://drive/panels.gd").new()
 var contact=MeshInstance3D.new()
 var body:Node3D
@@ -50,8 +51,9 @@ func ring(y:float,w:float,f:float,r:float,k:float):
 	return [Vector3(-w+k,y,-f),Vector3(w-k,y,-f),Vector3(w,y,-f+k),Vector3(w,y,r-k),Vector3(w-k,y,r),Vector3(-w+k,y,r),Vector3(-w,y,r-k),Vector3(-w,y,-f+k)]
 
 # The meshes of each kind, made when it is first seen: "skin", "wheels", "axles", "contact".
-# A copy shares them with the car it was made from.
-var shapes={}
+# Bütün arabalar aynı depoyu kullanır; en son kullanılan on altısı durur.
+static var shapes:={}
+static var recent:=[]
 var kind:=""
 var mat:Material
 # What lies in the open bed of a pickup.
@@ -65,9 +67,8 @@ func build(with):
 	occlusion.render_priority=-1
 	contact.material_override=occlusion
 	frame()
-	panels.setup(body_of("coupe"),body)
-	shapes.coupe={"skin":panels.original}
-	finish("coupe")
+	ready_shape("coupe")
+	panels.setup(shapes.coupe.skin,body)
 	become("coupe")
 
 # The nodes, still without their meshes.
@@ -92,40 +93,64 @@ func frame():
 
 # The order of the wheels everywhere: front left, rear left, front right, rear right.
 func finish(what:String):
-	var m=Makes.KINDS[what]
+	var m=Makes.kind(what)
 	var shape=shapes[what]
 	var plane=PlaneMesh.new()
 	plane.size=Vector2(2.*m.half.x+1.01,2.*m.half.y+1.03)
 	shape.contact=plane
-	shape.cover=Drift.over(body_of(what).verts)
 	shape.axles=[]
 	shape.wheels=[]
 	for s in [-1,1]:
-		var mesh=rim(s,what)
+		var mesh=rim(s,what) if not m.has("spec") else null
 		for z in [-m.fore,m.aft]:
-			shape.axles.append(Vector2(s*m.track,z))
-			shape.wheels.append(mesh)
+			shape.axles.append(Vector2(s*(m.stance[int(z>0.)] if m.has("stance") else m.track),z))
+			shape.wheels.append(mesh if mesh!=null else Smith.wheel(s,m.spec.wheel,z>0.).mesh())
+	shape.r=m.get("r",.415)
 
 # Makes the meshes of a kind ahead of time.
 func ready_shape(what:String):
+	recent.erase(what)
+	recent.append(what)
 	if shapes.has(what):return
-	shapes[what]={"skin":panels.fine(body_of(what))}
+	while recent.size()>16:shapes.erase(recent.pop_front())
+	var raw=body_of(what)
+	shapes[what]={"skin":panels.fine(raw),"raw":raw.verts}
 	finish(what)
 
+# Üstündeki kar. Kar örtüsü ancak gerekince kurulur.
+func snowy():
+	var shape=shapes[kind]
+	if not shape.has("cover"):shape.cover=Drift.over(shape.raw)
+	panels.cover.mesh=shape.cover
+func snow(coat):
+	panels.snow(coat)
+	if panels.cover.visible and panels.cover.mesh==null:snowy()
+
+# Tekerlek yuvasının iç duvarı: dar arabada daha içeride.
+static func inner(m:Dictionary)->float:
+	return minf(m.stance[0]-m.spec.wheel.w[0]*.5,m.stance[1]-m.spec.wheel.w[1]*.5)-.02 if m.has("spec") else INNER
+
+var high_wheel:=.415
 func become(what:String):
 	if kind==what:return
 	ready_shape(what)
 	kind=what
-	springs.fit(Makes.KINDS[what])
+	var m=Makes.kind(what)
+	springs.fit(m)
 	var shape=shapes[what]
 	panels.wear(shape.skin)
-	panels.cover.mesh=shape.cover
-	var z=Makes.KINDS[what].seams
+	panels.cover.mesh=shape.get("cover")
+	var z=m.seams
 	panels.material.set_shader_parameter("seams",Vector4(z[0],z[1],z[2],z[3]))
-	var d=Makes.KINDS[what].door
+	var d=m.door
 	panels.material.set_shader_parameter("door",Vector4(d[0],d[1],d[2],d[3]))
 	panels.material.set_shader_parameter("pillar",d[4])
-	panels.material.set_shader_parameter("arch",Vector4(Makes.KINDS[what].fore,Makes.KINDS[what].aft,INNER+.03,ARCH))
+	panels.material.set_shader_parameter("arch",Vector4(m.fore,m.aft,inner(m)+.03,m.r+.05 if m.has("r") else ARCH))
+	panels.material.set_shader_parameter("axle",m.r+.02 if m.has("r") else .47)
+	panels.material.set_shader_parameter("brow",m.get("brow",9.))
+	var two=Color(m.spec.second) if m.has("spec") else BLACK
+	panels.material.set_shader_parameter("coat2",Vector3(two.r,two.g,two.b))
+	high_wheel=shape.r
 	contact.mesh=shape.contact
 	for i in 4:
 		wheels[i][1].mesh=shape.wheels[i]
@@ -193,7 +218,7 @@ func wipe(dt:float,on:bool):
 			wipers.append(w)
 	sweep+=dt/1.15
 	if sweep>=1.:sweep=sweep-1. if on else 0.
-	var m=Makes.KINDS[kind]
+	var m=Makes.kind(kind)
 	# The glass, from its lower edge to the roof.
 	var low=Vector3(0,m.glass[0],m.glass[1])
 	var up=Vector3(0,m.glass[2],m.glass[3])-low
@@ -230,9 +255,16 @@ func rim(s:int,what:String)->ArrayMesh:
 
 func body_of(what:String):
 	var b=Batch.new()
-	var m=Makes.KINDS[what]
+	var m=Makes.kind(what)
+	var up=m.r+.02 if m.has("r") else .47
+	var round_=m.r+.05 if m.has("r") else ARCH
+	var deep=inner(m)
 	for s in [-1,1]:
-		for z in [-m.fore,m.aft]:b.rod(Vector3(s*(INNER-.04),.47,z),Vector3(s*INNER,.47,z),ARCH+.03,HOLE,18)
+		for z in [-m.fore,m.aft]:b.rod(Vector3(s*(deep-.04),up,z),Vector3(s*deep,up,z),round_+(.03 if up+round_+.03<m.get("brow",9.) else 0.),HOLE,18)
+	if m.has("spec"):
+		Smith.new().build(b,m.spec)
+		belly(b,m)
+		return b
 	match what:
 		"pickup":pickup(b)
 		"van":van(b)
@@ -249,17 +281,19 @@ func belly(b,m:Dictionary):
 	var f:float=m.fore
 	var a:float=m.aft
 	var y=.335
+	# Dar gövdede taban da dardır.
+	var slim=minf(1.,m.half.x*.96)
 	b.box(Vector3(0,y,(m.rear-m.nose)*.5),Vector3(1.16,.03,m.rear+m.nose-.3),UNDER)
-	b.box(Vector3(0,y,(a-f)*.5),Vector3(1.72,.032,a+f-1.02),UNDER)
+	b.box(Vector3(0,y,(a-f)*.5),Vector3(1.72*slim,.032,a+f-1.02),UNDER)
 	for s in [-1,1]:
 		b.box(Vector3(s*.47,y-.035,(a-f)*.5),Vector3(.08,.06,a+f+.7),RUST.darkened(.25))
-		b.box(Vector3(s*.83,y-.02,(a-f)*.5),Vector3(.07,.05,a+f-1.06),RUST.darkened(.1))
-		b.rod(Vector3(s*.72,.4,-f),Vector3(s*.2,.33,-f+.12),.032,RUST,5)
-	for k in 3:b.box(Vector3(0,y-.03,lerpf(-f+.72,a-.72,k*.5)),Vector3(1.6,.045,.09),RUST.darkened(.25))
+		b.box(Vector3(s*.83*slim,y-.02,(a-f)*.5),Vector3(.07,.05,a+f-1.06),RUST.darkened(.1))
+		b.rod(Vector3(s*.72*slim,.4,-f),Vector3(s*.2,.33,-f+.12),.032,RUST,5)
+	for k in 3:b.box(Vector3(0,y-.03,lerpf(-f+.72,a-.72,k*.5)),Vector3(1.6*slim,.045,.09),RUST.darkened(.25))
 	b.box(Vector3(0,y-.05,-f-.05),Vector3(.44,.13,.62),TRIM.darkened(.45))
 	b.box(Vector3(0,y-.03,-f+.62),Vector3(.3,.12,.6),TRIM.darkened(.3))
 	b.rod(Vector3(0,y-.02,-f+.9),Vector3(0,.38,a-.16),.042,TRIM.darkened(.35),6)
-	b.rod(Vector3(-.74,.4,a),Vector3(.74,.4,a),.055,RUST.darkened(.15),6)
+	b.rod(Vector3(-.74*slim,.4,a),Vector3(.74*slim,.4,a),.055,RUST.darkened(.15),6)
 	b.box(Vector3(0,.39,a),Vector3(.3,.24,.3),RUST.darkened(.2))
 	b.rod(Vector3(.29,y-.05,-f+.3),Vector3(.29,y-.05,a-.75),.033,RUST.lightened(.12),6)
 	b.rod(Vector3(.29,y-.055,a-.95),Vector3(.29,y-.055,a-.35),.085,RUST.lightened(.05),8)
@@ -384,7 +418,6 @@ func van(b):
 # Another one for a car standing by: the same meshes, its own dents and paint.
 func copy(of):
 	mat=of.mat
-	shapes=of.shapes
 	contact.material_override=of.contact.material_override
 	frame()
 	panels.share(of.panels,body)
@@ -437,7 +470,7 @@ func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:flo
 	if not locked:rear_spin=fmod(rear_spin-(v+signf(v)*wheelspin*4.)*dt/.415,TAU)
 	for i in 4:
 		# A wheel moves in its arch and nowhere else.
-		wheels[i][0].position=body.position+body.basis*Vector3(axles[i].x,(-s.DOWN*.8 if spilt else s.travel[i])+.417,axles[i].y)
+		wheels[i][0].position=body.position+body.basis*Vector3(axles[i].x,(-s.DOWN*.8 if spilt else s.travel[i])+high_wheel+.002,axles[i].y)
 		wheels[i][0].rotation.y=-steer*lerpf(.49,.295,smoothstep(3.,15.,absf(v))) if i%2==0 else 0.
 		wheels[i][0].rotation.y+=panels.toe[i]
 		wheels[i][0].rotation.z=roll+panels.toe[i]*.75

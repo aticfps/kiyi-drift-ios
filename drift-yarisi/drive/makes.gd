@@ -25,7 +25,51 @@ const KINDS:={
 		"pull":.74,"top":.76,"hold":.8,"soft":1.05,"lean":1.75,"kg":1750.,"cg":.8,"bounce":1.42,"damper":.29,"flank":7.2,"front":1.5,"fog":false,"high":[1.5,2.05],"seams":[-2.3,-1.72,2.56,2.64],"door":[-1.26,-.36,.86,1.84,0.],"glass":[1.235,-2.3,1.86,-1.72],"boot":300.,"logs":4,"fuel":70.,"thirst":1.25,"store":"Arka bölme"}}
 
 static func of(c:Dictionary)->Dictionary:
-	return KINDS[c.get("kind","coupe")]
+	return kind(c.get("kind","coupe"))
+
+# cars/list.gd'deki arabaların ölçüleri de aynı biçime çevrilir.
+const Cars=preload("res://cars/list.gd")
+const Smith=preload("res://cars/smith.gd")
+const Engines=preload("res://cars/engines.gd")
+static var made:={}
+static func kind(id:String)->Dictionary:
+	if KINDS.has(id):return KINDS[id]
+	if made.has(id):return made[id]
+	var c=Cars.of(id)
+	if c.is_empty():return KINDS.coupe
+	var cab=c.cab
+	var deck=Smith.on(c.deck,cab.cowl,c.smooth)
+	var roof=Smith.on(cab.roof,cab.front,c.smooth)
+	var high=0.
+	for p in cab.roof:high=maxf(high,p[1])
+	var lens=Vector2(c.half[0]*.65,.7)
+	for p in c.parts:
+		if p.size()>3 and "lamp" in p:
+			if p[0]=="round":lens=Vector2(p[2],p[3])
+			elif p[0]=="boxes":lens=Vector2(p[1][0],p[1][1])
+			elif p[2][0] is Array:lens=Vector2((p[2][0][0]+p[2][2][0])*.5,(p[2][0][1]+p[2][2][1])*.5)
+			else:lens=Vector2((p[2][0]+p[2][1])*.5,(p[2][2]+p[2][3])*.5)
+			break
+	var half=Vector2(c.half[0],c.half[1])
+	var stance=Smith.stance(c)
+	var awd=c.drive=="awd"
+	var m={"name":c.name,"spec":c,"half":half,"fore":c.fore,"aft":c.aft,"track":(stance[0]+stance[1])*.5,"stance":stance,"nose":half.y-.03,"lens":lens.y,"side":lens.x,"rear":half.y-.02,
+		"pull":c.power,"top":c.top,"hold":1.,"soft":.6 if awd else 1.,"lean":1.,"kg":c.kg,"cg":c.cg,"bounce":c.get("bounce",1.75),"damper":c.get("damper",.36),
+		"flank":half.y*high*.98,"front":.5+half.x*high*.17,"fog":true,"high":[deck,high],"seams":[cab.cowl,cab.front,cab.back,cab.tail],"door":[9.,9.1,9.,9.1,0.],
+		"glass":[deck,cab.cowl,roof,cab.front],"boot":160.,"logs":0,"fuel":50.,"thirst":1.,"store":"Bagaj",
+		"grip":c.grip,"angle":c.angle,"snap":c.snap,"save":c.save,"drive":c.drive,"front_share":c.front,"r":c.wheel.r,"engine":c.engine,"brow":maxf(c.wheel.r*2.+.07,minf(Smith.on(c.deck,-c.fore,c.smooth),Smith.on(c.deck,c.aft,c.smooth)))-.03}
+	# Vitesler: açık dünyadaki beş vitesin eğrisi bu arabanın vites sayısına ve hızına yayılır.
+	var tops=[]
+	var pulls=[]
+	for i in c.gears:
+		var at=4.*i/(c.gears-1)
+		var k=mini(int(at),3)
+		tops.append(lerpf([8.5,14.,20.,27.,36.][k],[8.5,14.,20.,27.,36.][k+1],at-k)*c.top)
+		pulls.append(lerpf([1.28,1.1,1.05,1.03,.97][k],[1.28,1.1,1.05,1.03,.97][k+1],at-k))
+	m.tops=tops
+	m.pulls=pulls
+	made[id]=m
+	return m
 
 # Which one stands somewhere, by a roll of 0..1.
 static func pick(roll:float)->String:

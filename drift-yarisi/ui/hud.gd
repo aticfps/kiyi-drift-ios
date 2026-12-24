@@ -332,23 +332,37 @@ func draw_garage():
 	word(Vector2(70.,52.),"GARAJ",28,WHITE)
 	purse(Vector2(size.x-70.,28.))
 	var owned=car in d.cars
-	# Solda arabalar.
-	for i in Shop.CARS.size():
-		var c=Shop.CARS[i]
-		var r=Rect2(70.,74.+i*62.,190.,54.)
-		var on=c.id==car
-		frame(r,Color(.05,.13,.17,.88) if on else GLASS,GOLD if on else RIM,13,2 if on else 1)
-		label(r.position+Vector2(14.,23.),c.name,15,WHITE)
-		label(r.position+Vector2(14.,41.),c.note,10,DIM)
-		label(Vector2(r.end.x-13.,r.position.y+23.),"SENİN" if c.id in d.cars else cash(c.price),11,TEAL if c.id in d.cars else GOLD,2)
-		hot.append([r,"car_"+c.id])
-	# Renkler.
-	label(Vector2(70.,277.),"RENK",11,DIM)
-	for i in Shop.PAINTS.size():
-		var c=Vector2(81.+(i%8)*25.,294.+int(i/8.)*25.)
-		draw_circle(c,9.,Shop.PAINTS[i],true,-1.,true)
-		if int(d.paint[car])==i:draw_arc(c,11.5,0.,TAU,28,GOLD,2.,true)
-		hot.append([Rect2(c-Vector2(11.,11.),Vector2(22.,22.)),"paint%d"%i])
+	var c=Shop.car(car)
+	# Solda arabanın kendisi.
+	var box=Rect2(70.,74.,250.,178.)
+	frame(box,GLASS,RIM,13)
+	label(box.position+Vector2(14.,21.),c.brand.to_upper(),10,GOLD)
+	label(box.position+Vector2(14.,43.),c.name,19,WHITE)
+	label(Vector2(box.end.x-13.,box.position.y+21.),"SENİN" if owned else cash(c.price),12,TEAL if owned else GOLD,2)
+	label(box.position+Vector2(14.,60.),c.note,10,DIM)
+	var m=Shop.Makes.kind(car)
+	var traits=Shop.traits(car)
+	for i in traits.size():
+		var y=box.position.y+76.+i*17.
+		label(Vector2(box.position.x+14.,y+8.),traits[i][0],10,DIM)
+		draw_rect(Rect2(box.position.x+62.,y+1.,box.size.x-76.,6.),Color(1.,1.,1.,.13))
+		draw_rect(Rect2(box.position.x+62.,y+1.,(box.size.x-76.)*traits[i][1],6.),GOLD)
+	var engine=Shop.Makes.Engines.FAMILIES.get(m.get("engine",""),{"name":"1.8 dört silindir"}).name
+	label(Vector2(box.position.x+14.,box.end.y-27.),engine,10,WHITE)
+	label(Vector2(box.position.x+14.,box.end.y-12.),"%s · %d kg"%[{"fr":"Arkadan itiş","rr":"Motoru arkada, arkadan itiş","mr":"Motoru ortada, arkadan itiş","ff":"Önden çekiş","awd":"Dört çeker"}[m.get("drive","fr")],m.kg],10,DIM)
+	# Renkler; ilki fabrikanınki.
+	label(Vector2(70.,273.),"RENK",11,DIM)
+	var paints=range(0 if c.own=="" else -1,Shop.PAINTS.size())
+	for k in paints.size():
+		var at=Vector2(81.+(k%9)*25.,291.+int(k/9.)*25.)
+		draw_circle(at,9.,Shop.colour(car,paints[k]),true,-1.,true)
+		if game.store.paint(car)==paints[k]:draw_arc(at,11.5,0.,TAU,28,GOLD,2.,true)
+		hot.append([Rect2(at-Vector2(11.,11.),Vector2(22.,22.)),"paint%d"%paints[k]])
+	# Altta öncekine ve sonrakine geçiş.
+	var mid=(320.+size.x-280.)*.5
+	btn(Rect2(mid-98.,size.y-68.,56.,46.),"last","‹",22)
+	btn(Rect2(mid+42.,size.y-68.,56.,46.),"next","›",22)
+	label(Vector2(mid,size.y-40.),"%d / %d"%[Shop.CARS.find(c)+1,Shop.CARS.size()],13,WHITE,1)
 	# Sağda yükseltmeler.
 	var x=size.x-280.
 	for i in Shop.UPS.size():
@@ -362,7 +376,6 @@ func draw_garage():
 		else:label(Vector2(r.end.x-51.,r.position.y+32.),"TAM",13,TEAL,1)
 	btn(Rect2(70.,size.y-68.,120.,46.),"menu","GERİ",15)
 	if not owned:
-		var c=Shop.car(car)
 		btn(Rect2(size.x-280.,size.y-68.,210.,46.),"buy","SATIN AL  "+cash(c.price),14,true,d.money>=c.price)
 	else:btn(Rect2(size.x-280.,size.y-68.,210.,46.),"use","BUNU SÜR",15,d.car!=car,d.car!=car)
 

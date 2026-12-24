@@ -1,5 +1,6 @@
 extends RefCounted
 # Kayıt: para, garaj, rekorlar, ayarlar. user:// altında JSON.
+const Shop=preload("res://race/shop.gd")
 const PATH:="user://yaris.json"
 const FRESH:={"money":1500,"cars":["coupe"],"car":"coupe","paint":{"coupe":0,"pickup":2,"van":4},
 	"ups":{"coupe":[0,0,0],"pickup":[0,0,0],"van":[0,0,0]},"laps":{},"points":{},"stars":{},"places":{},"pixel":true,"sound":true,"music":true,"track":0,"mode":"race",
@@ -25,7 +26,9 @@ func load_():
 			if want==TYPE_DICTIONARY:
 				for q in got[k]:d[k][q]=got[k][q]
 			else:d[k]=got[k]
-	if not d.car in d.cars:d.car="coupe"
+	d.cars=d.cars.filter(func(c):return Shop.has(c))
+	if d.cars.is_empty():d.cars=["coupe"]
+	if not d.car in d.cars:d.car=d.cars[0]
 	d.track=clampi(d.track,0,3)
 
 func keep():
@@ -36,7 +39,9 @@ func keep():
 	f.close()
 	DirAccess.rename_absolute(path+".new",path)
 
-func ups(car:String)->Array:return d.ups[car].map(func(v):return int(v))
+# -1: fabrika rengi.
+func paint(car:String)->int:return int(d.paint.get(car,-1))
+func ups(car:String)->Array:return d.ups.get(car,[0,0,0]).map(func(v):return int(v))
 func money(add:int):
 	d.money+=add
 	keep()
