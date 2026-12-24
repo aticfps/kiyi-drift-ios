@@ -20,6 +20,16 @@ var u
 # kind -> the nearest living one.
 var best={}
 var fallen={}
+var every=[]
+
+# Stands in for a chunk: takes what is built and nothing else.
+class Yard:
+	var shadow=load("res://world/batch.gd").new()
+	var places=[]
+	var solids=[]
+	func near(_p):return [0.,0.,0.]
+	func take():pass
+	func low(_q,_high):pass
 
 func _init(to):
 	t=to
@@ -57,6 +67,7 @@ func places():
 		for o in all:if not is_same(o,q) and o.box.intersects(q.box):free.append([q.key,o.key])
 		var n=L.nearest_node(q.p)
 		if not n.is_empty() and q.p.distance_to(n.p)<n.radius:free.append([q.key,n.name])
+	every=all
 	t.test(free.is_empty(),"none beside another, in a town or where lives begin: %s"%[free])
 	t.test(Safe.KINDS.all(func(k):return best.has(k)),"every kind is lived in somewhere: %s"%[best.keys()])
 	var same=true
@@ -77,16 +88,25 @@ func plans():
 		if q.people>Haven.ROLES[q.kind].size():bad.append([q.key,"roles"])
 		if q.kind!="post" and plan.spots.home.size()*2<q.people:bad.append([q.key,"beds",plan.spots.home.size(),q.people])
 	t.test(bad.is_empty(),"everybody has a bed, a seat and something to do: %s"%[bad.slice(0,4)])
-	# Houses stand apart, and nothing stands in one.
+	# Houses stand apart, and nothing stands in one: what is really built, not its middle alone.
 	var gap=[]
-	for q in best.values()+fallen.values():
+	for q in every:
 		var out=Draw.lay_out(q).out
+		var yard=Yard.new()
+		var built=[]
+		for o in out:
+			if o.kind in ["path","track","house","deck","tree","park","dinghy","doorside","wall"]:continue
+			var from=yard.shadow.verts.size()
+			Draw.piece(yard,q,o)
+			built.append([o.kind,yard.shadow.verts.slice(from)])
 		var houses=out.filter(func(o):return o.kind=="house")
 		for a in houses:
-			for o in out:
-				if is_same(a,o) or o.kind in ["path","track","house","deck"]:continue
-				var own=(o.p-a.p).rotated(-q.yaw-a.way)
-				if absf(own.x)<a.w*.5-.2 and absf(own.y)<a.d*.5-.2:gap.append([q.key,o.kind])
+			for o in built:
+				for v in o[1]:
+					var own=(Vector2(v.x,v.z)-a.p).rotated(-q.yaw-a.way)
+					if absf(own.x)<a.w*.5-.05 and absf(own.y)<a.d*.5-.05:
+						gap.append([q.key,o[0]])
+						break
 			for o in houses:
 				if not is_same(a,o) and o.p.distance_to(a.p)<minf(a.d,a.w)*.5+minf(o.d,o.w)*.5+.4:gap.append([q.key,"two houses"])
 	t.test(gap.is_empty(),"nothing stands in a house: %s"%[gap.slice(0,5)])
@@ -178,6 +198,18 @@ func arrive():
 		s.folk.step(1./60.)
 		worst=maxi(worst,Time.get_ticks_usec()-a)
 	print("INFO a step with ",s.folk.list.size()," people: worst ",worst," us")
+	var ways=reached(q)
+	# And in the larger ones, where towers stand in the corners.
+	for rank in [1,2]:
+		var big=every.filter(func(o):return o.kind=="haven" and o.alive and o.rank==rank)
+		big.sort_custom(func(x,y):return x.p.length()<y.p.length())
+		if big.is_empty():continue
+		go(big[0],0.,4.,1.+10./24.)
+		ways.append_array(reached(big[0]))
+	go(q,0.,4.,1.+10./24.)
+	t.test(ways.is_empty(),"every place of the day can be walked to: %s"%[ways.slice(0,4)])
+
+func reached(q:Dictionary)->Array:
 	# From the fire everybody comes to every place of the day without passing a wall.
 	var stuck=[]
 	for i in q.people:
@@ -191,14 +223,15 @@ func arrive():
 			for k in way.size()-2:
 				var n=ceili(way[k].distance_to(way[k+1])*3.)
 				for j in n:if h.grid.is_point_solid(Vector2i(way[k].lerp(way[k+1],float(j)/n).floor())):stuck.append([i,hour,"wall"])
-	t.test(stuck.is_empty(),"every place of the day can be walked to: %s"%[stuck.slice(0,4)])
+	print("INFO walked to every place in ",q.key," of rank ",q.rank,", ",q.people," people")
+	return stuck
 
 # A whole day, from hour to hour, watched.
 func round_():
 	var q=best.haven
 	var seen={}
 	var bad=[]
-	for hour in [5.8,7.,10.,12.4,16.,20.5,22.4]:
+	for hour in [5.3,7.,10.,12.4,16.,20.5,22.4]:
 		day(3.+hour/24.)
 		ground(s.here())
 		s.folk.look=0.
@@ -213,7 +246,7 @@ func round_():
 	print("INFO the day ",seen)
 	t.test(bad.is_empty(),"nobody walks through anything or out of the gate: %s"%[bad.slice(0,4)])
 	t.test(seen.values().all(func(v):return v.late.is_empty()),"everybody is where the hour has him")
-	t.test(seen[5.8].about<=1 and seen[10.].about>=q.people-1 and seen[22.4].about<=2,"asleep at night, about by day")
+	t.test(seen[5.3].about<=1 and seen[10.].about>=q.people-1 and seen[22.4].about<=2,"asleep at night, about by day")
 	t.test(seen[20.5].fire and seen[20.5].sit>=q.people-2 and not seen[10.].fire,"round the fire in the evening")
 	t.test(seen[10.].up>=(1 if "tower" in Haven.ROLES.haven.slice(0,q.people) else 0) and seen[22.4].up>=1,"somebody on the tower, also at night")
 

@@ -153,11 +153,14 @@ static func walled(g:Dictionary):
 		g.out.append({"kind":"track","p":p,"at":p,"way":(road-gate).angle()-s.yaw,"seed":rng.randi(),"long":gate.distance_to(road)/bits})
 	# --- Watch ---
 	var towers=[[7.4,hz-5.2,PI]]
-	if s.rank>0:towers.append([-hx+5.4,-hz+5.4,0.])
-	if s.rank>1:towers.append_array([[hx-5.4,-hz+5.4,0.],[-7.4,hz-5.2,PI]])
+	# In the corners behind the last houses, clear of their walls.
+	if s.rank>0:towers.append([-hx+4.4,-hz+4.4,0.])
+	if s.rank>1:towers.append_array([[hx-4.4,-hz+4.4,0.],[-7.4,hz-5.2,PI]])
 	for k in towers.size():
 		var t=towers[k]
-		stand_(g,"perch",t[0],t[1],0.,{"down":not live and rng.randf()<.45,"lamp":k==0})
+		var down=not live and rng.randf()<.45
+		# One that has come down lies along the wall behind the houses, or away from the gate.
+		stand_(g,"perch",t[0],t[1],0. if not down or k==0 else (PI if k==3 else PI*.5),{"down":down,"lamp":k==0})
 		if k<2:spot(g,"watch",t[0],t[1]+.75,t[2],5.72)
 	spot(g,"watch",2.4,hz-4.4,PI)
 	for x in [-5.6,5.6]:stand_(g,"sandbags",x,hz+3.4,rng.randf_range(-.2,.2))
@@ -185,11 +188,12 @@ static func walled(g:Dictionary):
 	# --- Homes: a row at the back, one or two down each side, a second row in a town ---
 	var slots=[]
 	var many=1+floori((hx*2.-20.8)/12.)
-	for k in many:slots.append([lerpf(-hx+10.4,hx-10.4,float(k)/(many-1)),-hz+9.+rng.randf_range(-.8,.8),rng.randf_range(-.06,.06)])
-	var z=-hz+22.5
+	var edge=10.4 if s.rank==0 else 11.9
+	for k in many:slots.append([lerpf(-hx+edge,hx-edge,float(k)/(many-1)),-hz+9.+rng.randf_range(-.8,.8),rng.randf_range(-.06,.06)])
+	var z=-hz+(22.5 if s.rank==0 else 22.)
 	while z<5.:
 		for e in [-1.,1.]:slots.append([e*(hx-8.2),z,e*PI*.5+rng.randf_range(-.05,.05)])
-		z+=12.4
+		z+=11.2
 	if s.rank==2:for x in [-25.5,-12.5,12.5,25.5]:slots.append([x,-hz+25.,rng.randf_range(-.06,.06)])
 	# What is not a home, by the number of its slot.
 	var uses={}
@@ -240,7 +244,7 @@ static func walled(g:Dictionary):
 			var x=x0+3.4+i*7.4
 			var w=9.6+j*4.6
 			if i==cols-1 and j==0 and s.rank>0:
-				stand_(g,"tunnel",x,w,0.,{"live":live})
+				stand_(g,"tunnel",x,w+.6,0.,{"live":live})
 				continue
 			stand_(g,"plot",x,w,0.,{"live":live,"crop":(i*2+j+s.seed)%5})
 			spot(g,"farm",x+rng.randf_range(-1.5,1.5),w+2.15,PI)
