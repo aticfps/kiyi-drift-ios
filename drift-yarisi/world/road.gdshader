@@ -96,6 +96,13 @@ void fragment(){
 		slab*=1.-.2*seam;
 		slab=mix(slab,vec3(.15,.145,.15),smoothstep(.63,.72,broad.b+.16*(fine.r-.5))*.7);
 		slab=mix(slab,vec3(.45,.27,.16),smoothstep(.62,.7,texture(grains,p*.047+.17).g)*.4);
+	}else if(lot>4.5){
+		// Gemi güvertesi: boydan boya ince tahtalar, aralarında zift.
+		float row=floor(p.y*2.4);
+		float end=fract(p.x*.17+hash(vec2(row,3.))*7.);
+		slab=mix(vec3(.60,.45,.30),vec3(.70,.55,.39),hash(vec2(row,floor(p.x*.17+hash(vec2(row,3.))*7.))))+.08*(fine.g-.5)+.07*(broad.r-.5);
+		slab*=1.-.45*step(.82,fract(p.y*2.4));
+		slab*=1.-.35*step(.985,end);
 	}else{
 		slab=vec3(.39,.39,.41)+.07*(fine.r-.5)+.11*(broad.g-.5);
 		slab*=1.-.2*step(.49,abs(fract(p.x/8.1)-.5));

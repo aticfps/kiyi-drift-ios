@@ -14,7 +14,8 @@ const SITES:={"harbour":preload("res://race/sites/harbour.gd"),"mountain":preloa
 	"temple":preload("res://race/sites/temple.gd"),"terraces":preload("res://race/sites/terraces.gd"),"rising":preload("res://race/sites/rising.gd"),"sawmill":preload("res://race/sites/sawmill.gd"),"stadium":preload("res://race/sites/stadium.gd"),"marina":preload("res://race/sites/marina.gd"),
 	"railyard":preload("res://race/sites/railyard.gd"),"airbase":preload("res://race/sites/airbase.gd"),"meet":preload("res://race/sites/meet.gd"),"ghosttown":preload("res://race/sites/ghosttown.gd"),"polar":preload("res://race/sites/polar.gd"),"windfarm":preload("res://race/sites/windfarm.gd"),
 	"castle":preload("res://race/sites/castle.gd"),"beach":preload("res://race/sites/beach.gd"),"neon":preload("res://race/sites/neon.gd"),"jungle":preload("res://race/sites/jungle.gd"),"autodrome":preload("res://race/sites/autodrome.gd"),"tallship":preload("res://race/sites/tallship.gd"),
-	"steelworks":preload("res://race/sites/steelworks.gd"),"balloons":preload("res://race/sites/balloons.gd"),"charge":preload("res://race/sites/charge.gd"),"oasis":preload("res://race/sites/oasis.gd"),"icecity":preload("res://race/sites/icecity.gd"),"volcano":preload("res://race/sites/volcano.gd")}
+	"steelworks":preload("res://race/sites/steelworks.gd"),"balloons":preload("res://race/sites/balloons.gd"),"charge":preload("res://race/sites/charge.gd"),"oasis":preload("res://race/sites/oasis.gd"),"icecity":preload("res://race/sites/icecity.gd"),"volcano":preload("res://race/sites/volcano.gd"),
+	"alpine":preload("res://race/sites/alpine.gd"),"fjord":preload("res://race/sites/fjord.gd"),"lantern":preload("res://race/sites/lantern.gd"),"mushroom":preload("res://race/sites/mushroom.gd"),"toybox":preload("res://race/sites/toybox.gd"),"submarine":preload("res://race/sites/submarine.gd"),"carplant":preload("res://race/sites/carplant.gd"),"airship":preload("res://race/sites/airship.gd"),"liner":preload("res://race/sites/liner.gd"),"fossil":preload("res://race/sites/fossil.gd"),"yule":preload("res://race/sites/yule.gd"),"expressway":preload("res://race/sites/expressway.gd"),"observatory":preload("res://race/sites/observatory.gd"),"canals":preload("res://race/sites/canals.gd")}
 const GRID:=3.
 const MARGIN:=62.
 const CELL:=48.
@@ -1026,4 +1027,4 @@ func _process(dt):
 	for s in spinners:s[0].rotate_object_local(Vector3.BACK,s[1]*dt)
 	for w in waves:
 		w[0].rotation.z=(w[2] if w.size()>2 else .05)*sin(clock*1.1+w[1])
-		w[0].position.y=(-1. if yard else 0.)+.07*sin(clock*1.4+w[1]*2.)
+		w[0].position.y=(w[3] if w.size()>3 else (-1. if yard else 0.))+.07*sin(clock*1.4+w[1]*2.)
