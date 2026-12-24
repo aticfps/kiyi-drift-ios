@@ -1,0 +1,40 @@
+# Looks for dots that shine in a pitch dark town, on Apple's own graphics. Uses no secrets,
+# uploads nothing but its pictures.
+name: Apple night
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["ci/night/**", ".github/workflows/apple-night.yml"]
+permissions:
+  contents: read
+jobs:
+  dark:
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        driver: ["opengl3", "opengl3_angle"]
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsSL --retry 3 -o g.zip 'https://downloads.godotengine.org/?flavor=stable&platform=macos.arm64&slug=macos.arm64.zip&version=4.8'
+          ditto -x -k g.zip "$RUNNER_TEMP/godot"
+          G=$(find "$RUNNER_TEMP/godot" -path '*/Contents/MacOS/Godot' -type f | head -1)
+          mkdir -p "$RUNNER_TEMP/game" "$RUNNER_TEMP/out"
+          git archive HEAD art drive life world tests coast.tscn project.godot export_presets.cfg game.gd | tar x -C "$RUNNER_TEMP/game"
+          cp ci/night/dark.gd "$RUNNER_TEMP/game/"
+          cd "$RUNNER_TEMP/game"
+          "$G" --headless --path . --import >/dev/null 2>&1 || true
+          OUT="$RUNNER_TEMP/out" "$G" --rendering-driver ${{ matrix.driver }} --rendering-method gl_compatibility --audio-driver Dummy --path . --resolution 1600x738 --script res://dark.gd > dark.log 2>&1 & p=$!
+          ( sleep 900; kill -9 $p 2>/dev/null ) & w=$!
+          wait $p || true; kill $w 2>/dev/null || true
+          grep -E 'DARK|ERROR' dark.log | cut -c1-900 | head -60
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: night-${{ matrix.driver }}
+          path: ${{ runner.temp }}/out
+          retention-days: 2
+          if-no-files-found: ignore
