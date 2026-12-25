@@ -62,6 +62,7 @@ var angling=Angling.new()
 var larder=Larder.new()
 var undead=Undead.new()
 var fight=Fight.new()
+var blast=preload("res://life/blast.gd").new()
 var kit=Kit.new()
 var tools=Tools.new()
 # Others who are still alive.
@@ -184,6 +185,8 @@ func setup(to):
 		add_child(part)
 		part.setup(self)
 	fight.setup(self)
+	blast.setup(self)
+	add_child(blast)
 	hush.setup(self)
 	deeds.setup(self)
 	onair.setup(self)
@@ -216,11 +219,11 @@ func warm(aim:Vector3):
 		m.visible_instance_count=1
 	works.warm(aim)
 	builds.warm(aim)
-	for part in [wild,hunt,angling,undead,power,blaze,events]:part.warm(aim)
+	for part in [wild,hunt,angling,undead,power,blaze,events,blast]:part.warm(aim)
 
 func cool():
 	builds.cool()
-	for part in [wild,hunt,angling,undead,power,blaze,events]:part.cool()
+	for part in [wild,hunt,angling,undead,power,blaze,events,blast]:part.cool()
 	if on:
 		wild.show()
 		hunt.show()
@@ -411,6 +414,7 @@ func create():
 	flare=0.
 	works.cuts={}
 	fight.clear()
+	blast.clear()
 	skills.clear()
 	mind.clear()
 	lesson.clear()
@@ -488,6 +492,7 @@ func revive():
 	dressed()
 	var killed=fight.killed
 	fight.clear()
+	blast.clear()
 	fight.killed=killed
 	hunt.arm=""
 	numb=0.
@@ -2756,7 +2761,9 @@ func show_body(dt:float):
 	m.sling=smoothstep(.45,.6,body.arm())
 	game.walker.carry=works.in_hand() if not swimming else ""
 	m.low=1. if low or astride() else 0.
-	m.aim=1. if hunt.aiming else 0.
+	var gun=Fight.GUN.has(hunt.arm)
+	m.aim=1. if hunt.aiming or gun and hunt.poised>5.2 else 0.
+	m.alert=1. if gun and hunt.poised>0. else 0.
 	if hunt.arm!="":m.arm={"revolver":"pistol","rifle":"shotgun","sawn":"shotgun","carbine":"shotgun","smg":"shotgun","grenade":"molotov"}.get(hunt.arm,hunt.arm)
 	m.pull=hunt.pull
 	m.tug_of=minf(1.,undead.holding)
@@ -2828,7 +2835,7 @@ func warm_ones()->Array:
 	return [game.walker.figure.material]+wild.lit()+folk.lit()
 
 func lit()->Array:
-	var out=house.lit()+cars.materials()+wild.lit()+undead.lit()+folk.lit()
+	var out=house.lit()+cars.materials()+wild.lit()+undead.lit()+folk.lit()+blast.lit()
 	for h in heaps.values():
 		if h.has_meta("figure"):out.append(h.get_meta("figure").material)
 	return out

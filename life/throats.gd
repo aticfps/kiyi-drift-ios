@@ -23,6 +23,10 @@ var undead
 var game
 var life
 var live:=false
+var drowned:=false
+# Seconds after a shot in which none is heard, and what waits until then: when, who, sort.
+var hush:=0.
+var late:=[]
 var dice:=RandomNumberGenerator.new()
 # Player, panner, low pass; whose it is, sort, base gain, what blocks it.
 var mouths:=[]
@@ -71,6 +75,8 @@ func clear():
 		m.of=null
 		m.left=0.
 	said.clear()
+	late.clear()
+	hush=0.
 	gap=0.
 
 # --- Whose voice it is ------------------------------------------------------------------
@@ -173,6 +179,16 @@ func recording(z:Dictionary,sort:String)->String:
 # False when it is not to be heard, or when louder ones have every mouth.
 func cry(z:Dictionary,sort:String)->bool:
 	var s=SORT[sort]
+	# After a shot no voice comes into the bang: it waits until the ears are free again, so
+	# that a gun sounds the same whoever stands there.
+	if hush>0.:
+		if s[4]<3:return false
+		for l in late:
+			if is_same(l[1],z):
+				if SORT[l[2]][4]<s[4]:l[2]=sort
+				return true
+		late.append([hush+dice.randf_range(.02,.2),z,sort])
+		return true
 	z.mute=dice.randf_range(s[2],s[3])*(.75 if z.kind==2 else 1.)
 	if life.haste>30.:return false
 	var w=way(z.p,z.floor)
@@ -251,6 +267,17 @@ func far_off(way_:Vector2,strength:float):
 
 func tick(dt:float):
 	gap=maxf(0.,gap-dt)
+	hush=maxf(0.,hush-dt)
+	for k in range(late.size()-1,-1,-1):
+		late[k][0]-=dt
+		if late[k][0]>0.:continue
+		var l=late.pop_at(k)
+		if l[2]=="end" or undead.list.has(l[1]):cry(l[1],l[2])
+	# What was already in the air is drowned by it.
+	if live and (hush>0. or drowned):
+		drowned=hush>0.
+		for m in mouths:
+			if m.left>0.:m.by.volume_db=linear_to_db(maxf(m.gain*(1.-.85*smoothstep(0.,.2,hush)),.0001))
 	for m in mouths:m.left-=dt
 	for m in feet:m.left-=dt
 	next-=dt

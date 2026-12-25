@@ -127,7 +127,8 @@ static func make():
 				var pose=moment(m,name,t) if w<3 else hunter(m,name,t)
 				if w<3:carry(pose[0],name,w,t)
 				f.settle(pose[0],pose[1])
-				for v in f.rows:data.append_array([v.x,v.y,v.z,v.w])
+				# Without the bone of a gun: they carry none.
+				for v in f.rows.slice(0,F.BONES*3):data.append_array([v.x,v.y,v.z,v.w])
 	film=ImageTexture.create_from_image(Image.create_from_data(F.BONES*3,rows*WAYS,false,Image.FORMAT_RGBAF,data.to_byte_array()))
 
 static func body(f,look:Dictionary)->ArrayMesh:
@@ -348,7 +349,7 @@ static func down(m,f,name:String,w:int,n:int,data:PackedFloat32Array):
 		if i%FINE==0:
 			gone.append(at_)
 			f.send()
-			for v in f.rows:data.append_array([v.x,v.y,v.z,v.w])
+			for v in f.rows.slice(0,F.BONES*3):data.append_array([v.x,v.y,v.z,v.w])
 
 # --- Movements --------------------------------------------------------------------------
 

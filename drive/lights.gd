@@ -177,9 +177,9 @@ func near_fires(game,eye:Vector2):
 		var tip=game.life.torch_tip
 		set_glow(from,Vector3(tip.x,L.y(eye)+1.25+game.walker.lift,tip.z),game.life.works.LIGHTS[game.life.wick][0]*(.88+.08*sin(clock*13.1)+.05*sin(clock*19.7)),fires.GLOW,game.life.works.LIGHTS[game.life.wick][1])
 		from+=1
-	if game.life.fight.flash>0. and from<GLOWS:
-		var muzzle=eye+game.walker.hero.aim*.9
-		set_glow(from,Vector3(muzzle.x,L.y(eye)+1.4+game.walker.lift,muzzle.y),5.*game.life.fight.flash,fires.GLOW,14.)
+	var shot=game.life.blast.light
+	if not shot.is_empty() and from<GLOWS:
+		set_glow(from,shot[0],shot[1]*(1. if shot[3]>shot[4]-.034 else .5*pow(shot[3]/(shot[4]-.034),1.6)),Vector3(1.,.64,.30),shot[2])
 		from+=1
 	if not game.life.fight.boom.is_empty() and from<GLOWS:
 		set_glow(from,game.life.fight.boom[0],9.*game.life.fight.boom[1],fires.GLOW,24.)

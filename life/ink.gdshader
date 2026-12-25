@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_front, shadows_disabled;
 // One texel of dark round a person: the same mesh once more, turned inside out, pushed out
 // by a texel of the picture and set back, so that only what stands off gets a line.
-uniform vec4 bones[39];
+uniform vec4 bones[42];
 uniform float thick=1.;
 uniform vec3 daylight=vec3(1.);
 vec3 bend(int b,vec4 v){

@@ -130,6 +130,118 @@ func flinch(side:float,hard:=1.):
 	shock=maxf(shock,hard)
 	shock_side=-1. if side<0. else 1.
 
+# How each gun moves who fires it: the barrel up, the gun back, the shoulder back, the body
+# leaning away, a step back, seconds until it is quiet again.
+const KICK:={"pistol":[.24,.035,.05,.05,0.,.20],"revolver":[.38,.05,.09,.08,.04,.30],"smg":[.05,.022,.05,.04,0.,.13],"carbine":[.055,.035,.09,.07,.05,.19],
+	"rifle":[.13,.075,.22,.17,.16,.40],"shotgun":[.16,.085,.27,.21,.22,.44],"sawn":[.30,.10,.26,.20,.24,.48]}
+var kick_of:=""
+var since:=9.
+var kicked:=0.
+# How far the loading is, 0..1, and in which way it is done (life/blast.gd LOAD).
+var filled:=-1.
+var fill_way:=""
+var fill_w:=0.
+# 1 while he expects more: the gun stays up between two shots and only then comes down.
+var alert:=0.
+# Where the gun is held: [right, up, before him, by the butt (1) or the grip (0), then the
+# barrel up, left and tipped over], measured on the chest at rest.
+const HOLD:={
+	"long":{"aim":[.115,1.475,-.085,1.,0.,0.,0.],"ready":[.135,1.40,-.09,1.,-.52,.34,0.],"carry":[.16,1.10,-.19,0.,-.52,.95,.1],"run":[.17,1.10,-.2,0.,.72,.95,.1],"load":[.13,1.23,-.27,0.,.16,.42,-.25]},
+	"sawn":{"aim":[.14,1.24,-.27,0.,.0,.0,0.],"ready":[.14,1.16,-.24,0.,-.45,.3,0.],"carry":[.15,1.08,-.2,0.,-.5,.85,.1],"run":[.17,1.10,-.2,0.,.7,.9,.1],"load":[.12,1.20,-.29,0.,.1,.4,-.2]},
+	"hand":{"aim":[.03,1.50,-.52,0.,0.,0.,0.],"ready":[.04,1.24,-.38,0.,-.5,.12,0.],"carry":[.05,1.08,-.27,0.,-.85,.3,0.],"run":[.04,1.20,-.27,0.,-.3,.35,0.],"load":[.05,1.30,-.36,0.,.3,.3,-.3]}}
+var held_at:=PackedFloat32Array([.16,1.10,-.19,0.,-.52,.95,.1])
+var held_w:=0.
+func recoil(id:String,share:=1.):
+	# The next one comes on top of what is left of the last.
+	kicked=minf(1.5,share+kicked*jolt())
+	kick_of=id
+	since=0.
+
+func jolt()->float:
+	if kick_of=="":return 0.
+	var quiet=KICK[kick_of][5]
+	return smoothstep(.004,.05,since)*exp(-maxf(0.,since-.05)/quiet*2.6)
+
+# Hands first, then the shoulder, then the back: it travels through him, and comes back a
+# little too far.
+func late_jolt()->float:
+	return smoothstep(.015,.075,since)*exp(-maxf(0.,since-.07)/KICK[kick_of][5]*2.)*kicked
+func back_over()->float:
+	return -.16*exp(-pow((since-KICK[kick_of][5]*1.5)/(KICK[kick_of][5]*.55),2.))*kicked
+
+func bear_recoil(q,dt:float):
+	since+=dt
+	if kick_of=="" or since>1.4:return
+	var k=KICK[kick_of]
+	var late=late_jolt()
+	q[F.TWIST]-=k[2]*late
+	q[F.LOOK]+=k[2]*.8*late
+	q[F.BEND]+=k[3]*(late+.6*back_over())
+	q[F.NOD]-=k[3]*.7*late
+	q[F.SHRUG]+=.02*late
+	q[F.PITCH]+=k[4]*.35*late
+	q[F.STEP_R]-=k[4]*late
+	q[F.KNEE_L]+=k[4]*.8*late
+
+# The hand that loads, at each share of the time: [share, where it is, how far the barrel is
+# tipped up]. The other one keeps holding the gun.
+const FILLING:={
+	"slide":[[0.,"fore",.0],[.11,"mag",.12],[.16,"mag",.16],[.29,"belt",.14],[.40,"belt",.14],[.54,"mag",.16],[.61,"mag",.12],[.73,"slide",.05],[.82,"slide",.05],[.93,"fore",0.],[1.,"fore",0.]],
+	"drum":[[0.,"fore",0.],[.10,"breech",.1],[.17,"breech",.75],[.22,"breech",.75],[.31,"belt",-.1],[.38,"breech",-.35],[.72,"breech",-.35],[.90,"breech",-.05],[.96,"fore",0.],[1.,"fore",0.]],
+	"break":[[0.,"fore",0.],[.12,"fore",-.42],[.20,"fore",-.5],[.33,"belt",-.5],[.46,"breech",-.5],[.50,"breech",-.5],[.56,"belt",-.5],[.63,"breech",-.5],[.67,"breech",-.5],[.77,"fore",-.45],[.88,"fore",.06],[1.,"fore",0.]],
+	"bolt":[[0.,"grip",0.],[.07,"bolt",.05],[.12,"back",.08],[.27,"belt_r",.05],[.40,"breech",.05],[.46,"breech",.02],[.56,"breech",.05],[.74,"back",.05],[.84,"bolt",0.],[.93,"grip",0.],[1.,"grip",0.]]}
+
+# Puts the gun where it belongs just now and tells each hand what to hold.
+func bear_gun(dt:float):
+	var f=figure
+	if f.gun=="":
+		held_w=0.
+		f.gun_w=0.
+		return
+	var one=f.gun in ["pistol","revolver"]
+	var way=HOLD["hand" if one else ("sawn" if f.gun=="sawn" else "long")]
+	var fast=smoothstep(2.6,3.4,speed)*(1.-aim)
+	var up=maxf(aim,1. if last_gesture=="shoot" and left>0. else 0.)
+	var to=way.aim if up>.5 else (way.run if fast>.5 else (way.ready if alert>.5 else way.carry))
+	if filled>=0.:to=way.load
+	var free_=1.-minf(1.,weight.lie+weight.fall+weight.swim+weight.ladder)
+	if last_gesture!="shoot":free_*=1.-weight.act
+	if not over.is_empty():free_=0.
+	var quick=11. if up>.5 else (7. if filled>=0. or fast>.5 else 4.5)
+	if held_w<.02:quick=1000.
+	held_w=move_toward(held_w,free_,dt*6.)
+	for i in 7:held_at[i]=lerpf(held_at[i],to[i],1.-exp(-dt*quick))
+	var now=held_at.duplicate()
+	f.left=["fore","fore",0.]
+	f.right=["grip","grip",0.]
+	f.left_w=1.-sling
+	fill_w=move_toward(fill_w,1. if filled>=0. else 0.,dt*7.)
+	if filled>=0. and fill_way!="":
+		var list=FILLING[fill_way]
+		var i=0
+		while i<list.size()-2 and filled>list[i+1][0]:i+=1
+		var u=smoothstep(0.,1.,inverse_lerp(list[i][0],list[i+1][0],clampf(filled,0.,1.)))
+		var hand=[list[i][1],list[i+1][1],u]
+		if fill_way=="bolt":f.right=hand
+		else:f.left=hand
+		now[4]+=lerpf(list[i][2],list[i+1][2],u)
+	if kick_of!="" and since<1.4:
+		var k=KICK[kick_of]
+		var j=jolt()*kicked
+		now[4]+=k[0]*(j+back_over())
+		now[2]+=k[1]*(j+back_over())
+		now[1]+=k[1]*.25*j
+		# The bolt is worked with the gun left in the shoulder.
+		if f.gun=="rifle" and filled<0. and since>.34 and since<1.2:
+			var t=since
+			if t<.5:f.right=["grip","bolt",smoothstep(.34,.5,t)]
+			elif t<.66:f.right=["bolt","back",smoothstep(.5,.62,t)]
+			elif t<.88:f.right=["back","bolt",smoothstep(.72,.86,t)]
+			else:f.right=["bolt","grip",smoothstep(.9,1.1,t)]
+			now[6]-=.12*smoothstep(.34,.5,t)*(1.-smoothstep(.9,1.15,t))
+	f.pose=now
+	f.gun_w=smoothstep(0.,1.,held_w)
+
 func act(what:String,seconds:float):
 	gesture=what
 	left=seconds
@@ -192,6 +304,9 @@ func tick(dt:float,share:=1.):
 		if weight[k]>.002:blend(q,call(k),weight[k])
 	if weight.ladder>.002:blend(q,ladder(),weight.ladder)
 	hands(q)
+	bear_gun(dt)
+	if figure.gun!="":with_gun(q)
+	bear_recoil(q,dt)
 	# Long handles are held with both hands while they swing.
 	figure.both=weight.act if over.is_empty() and stance!="fall" and last_gesture in BOTH else 0.
 	if not over.is_empty():
@@ -784,9 +899,49 @@ func slash(q,w:float):
 	q[F.SWING_L]=lerpf(q[F.SWING_L],.5,w)
 	q[F.ELBOW_L]=lerpf(q[F.ELBOW_L],1.2,w)
 
+# The body behind a gun: left foot forward, the shoulder into it and the cheek to the wood.
+func with_gun(q):
+	var w=figure.gun_w
+	if w<.002:return
+	var one=figure.gun in ["pistol","revolver"]
+	var up=weight.aim*w
+	var fill_=fill_w*w
+	var s=q.duplicate()
+	s[F.SWING_R]=.6
+	s[F.ELBOW_R]=1.3
+	s[F.OUT_R]=.25
+	s[F.IN_R]=.1
+	s[F.SWING_L]=.9
+	s[F.ELBOW_L]=.9
+	s[F.OUT_L]=.1
+	s[F.IN_L]=.3
+	for k in range(F.SWING_L,F.ELBOW_R+1):q[k]=lerpf(q[k],s[k],w)
+	var calm=1.-maxf(up,fill_)
+	q[F.TWIST]=lerpf(q[F.TWIST],-.16 if not one else 0.,w*calm*.8)
+	if up>.002:
+		q[F.BEND]=lerpf(q[F.BEND],-.10,up)
+		q[F.TWIST]=lerpf(q[F.TWIST],-.12 if one else (-.3 if figure.gun=="sawn" else -.52),up)
+		q[F.LEAN]=lerpf(q[F.LEAN],0.,up)
+		q[F.LOOK]=lerpf(q[F.LOOK],.12 if one else (.3 if figure.gun=="sawn" else .48),up)
+		q[F.TILT]=lerpf(q[F.TILT],0. if one else -.2,up)
+		q[F.NOD]=lerpf(q[F.NOD],-.06 if one else -.2,up)
+		if speed<.05:
+			var feet=up*(1.-weight.kneel)*(1.-weight.sit)*(1.-weight.low)
+			q[F.STEP_L]=lerpf(q[F.STEP_L],.26,feet)
+			q[F.KNEE_L]=lerpf(q[F.KNEE_L],.24,feet)
+			q[F.STEP_R]=lerpf(q[F.STEP_R],-.2,feet)
+			q[F.KNEE_R]=lerpf(q[F.KNEE_R],.1,feet)
+			q[F.WIDE_R]=lerpf(q[F.WIDE_R],.12,feet)
+	if fill_>.002:
+		q[F.BEND]=lerpf(q[F.BEND],-.1,fill_)
+		q[F.TWIST]=lerpf(q[F.TWIST],-.1,fill_)
+		q[F.NOD]=lerpf(q[F.NOD],-.36,fill_)
+		q[F.LOOK]=lerpf(q[F.LOOK],.05,fill_)
+
 # Side on to the mark: the bow arm out towards it and the string to the cheek, or the
 # spear up behind the shoulder.
 func take_aim(q,w:float):
+	if figure.gun!="":return
 	var s=q.duplicate()
 	if arm=="spear":
 		var back=smoothstep(.2,1.,pull)
@@ -798,29 +953,6 @@ func take_aim(q,w:float):
 		s[F.IN_R]=0.
 		s[F.SWING_L]=1.25
 		s[F.ELBOW_L]=.25
-		s[F.IN_L]=.2
-	elif arm=="pistol":
-		s[F.BEND]=-.05
-		s[F.TWIST]=.15
-		s[F.SWING_R]=1.52
-		s[F.ELBOW_R]=.06
-		s[F.OUT_R]=0.
-		s[F.IN_R]=.22
-		s[F.SWING_L]=1.4
-		s[F.ELBOW_L]=.35
-		s[F.OUT_L]=0.
-		s[F.IN_L]=.5
-	elif arm=="shotgun":
-		s[F.BEND]=-.08
-		s[F.TWIST]=-.4
-		s[F.LOOK]=.35
-		s[F.TILT]=-.12
-		s[F.SWING_R]=1.05
-		s[F.OUT_R]=.45
-		s[F.ELBOW_R]=1.35
-		s[F.IN_R]=.1
-		s[F.SWING_L]=1.42
-		s[F.ELBOW_L]=.3
 		s[F.IN_L]=.2
 	else:
 		var turned=.95
@@ -1200,7 +1332,6 @@ func hands(q):
 				q[F.OUT_R]=lerpf(q[F.OUT_R],.5,w)
 			"shoot":
 				take_aim(q,w)
-				q[F.SWING_R]+=.35*smoothstep(.1,.3,left)*w
 			"jab":
 				var out=smoothstep(.45,.28,left)*smoothstep(0.,.12,left)
 				q[F.TWIST]=lerpf(q[F.TWIST],lerpf(-.5,.45,out),w)

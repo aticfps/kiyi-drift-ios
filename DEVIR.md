@@ -4,7 +4,8 @@
 
 - **Oyunun yeni adı: The Silence: The Last Broadcast.** Hikâyenin ana referansı `STORY_BIBLE.md` (oyuncunun kendi belgesi, 24 Aralık 2026). Dokuz aşama sırayla yapılır, `YOL_HARITASI.md` "Hikâye" bölümü. Oyuncunun kararı: kişi ve yer adları Türkçe olmayacak, oyunun dili Türkçe.
 - **Build 25 yorumunun düzeltmeleri main'de** (`335aa42`, 25 Aralık 2026, oyuncunun onayıyla: "Maine al"): karışan simgeler, çevredeki daire, gece noktaları, gereksiz çizim. ARM testleri ve macos-26 işi yeşil. TestFlight'a gönderilmedi; Build 26 için ayrı onay gerekir. Gece noktaları, ısınma ve FPS yalnız telefonda kanıtlanır.
-- **Sıradaki iş:** 25 Aralık belgesinin birinci adımı, silah hissi. Önce eski/yeni önizleme; oyuncu onaylamadan oyuna girmez.
+- **Silah hissi ve tutuşu oyunda** (25 Aralık belgesinin birinci adımı, 25 Aralık 2026, önizlemeden sonra oyuncunun onayıyla: "Maine al"). Aşağıda "Silah hissi" bölümü. TestFlight'a gönderilmedi; Build 26 için ayrı onay gerekir. Titreşim ve kare hızı telefonda denenmedi.
+- **Sıradaki iş:** ikinci adım, yakın dövüş hissi (yumruk, tekme, balta, sopa, bıçak). Önce eski/yeni önizleme; oyuncu onaylamadan oyuna girmez. Sonra bina içi görüş, piksel ayarının kaldırılması.
 - **Build 25 TestFlight'ta aktif** (V3'ün altı adımı ve kaldırım düzeltmesi; kaynak main `60d23c7`, oyuncunun onayıyla: "gönder", düzeltmeden sonra "Evet"). 25 Aralık 2026 saat 10.25'te (Türkiye) `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51741105980). Oyuncu denedi: HUD simgeleri karışıyor, gece kenarlarda noktalar, takılma ve ısınma (aşağıda "Build 25 yorumu"; düzeltmeler çalışma dalında, Build 26 için onay bekler). Eski kayıtlarda yollar değişti, yerleşimler yerinde. İlk gönderim Mac'teki testte durmuştu: dibe vurmuş yayla kaldırıma çarpan araba 6,36 m/s ile yukarı gidiyordu (sınır 6; kavşak 108). Aynı test Linux'ta x86 ve ARM işlemcide 5,69 ile geçer, yalnız macOS'ta kalır. Düzeltme `drive/springs.gd` `TYRE` (darbenin çoğunu lastik alır): Mac'te 5,14.
 - **ARM ve Mac testleri:** `.github/workflows/arm-tests.yml`, çalışma dalına oyun kodu gidince kendiliğinden koşar, ücretsiz: 44 parça 13 ARM makinesinde birkaç dakikada, `world` parçası Mac'te. Mac bulunmazsa yalnız o iş `cancelled` olur, yeniden başlat. Mac'e göndermeden önce ikisinin de yeşil olmasına bak.
 - **Sıradaki iş (oyuncunun 25 Aralık belgesi):** silah ve yakın dövüş hissi, bina içi görünüm, piksel ayarının kaldırılması, Three.js ve fal.ai araştırması, maliyet tablosu. İlk aşama yalnız inceleme ve rapor; uygulama ve ücretli her şey onay ister.
@@ -30,6 +31,16 @@
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 17'nin içinde ayrıca:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
+
+### Silah hissi (25 Aralık 2026)
+
+- **Silahın kendi kemiği var** (`Figure.GUN`, on dördüncü; gölgelendiricide `bones[42]`). Silah gövdeden tutulur, iki el ona gider: `Figure.shoulder()`, `arm()`, `spot()`. Silahın kendi uzayında sağ avuç sıfır, namlu −Z. Yerler `spots` içinde: `butt`, `fore`, `mag`, `bolt`, `breech`, `eject`, `muzzle`. Modeller `forge()`. **Silahı ön kola geri bağlama:** oyuncu "Kollar durmadan aşağı inip çıkıyor" dedi.
+- **Duruşlar** `Motion.HOLD` (nişan, hazır, taşıma, koşu, doldurma), yerine koyan `bear_gun()`, gövde `with_gun()`, doldurma `FILLING`, geri tepme `KICK`. `hunt.poised`: son nişandan sonra silah yaklaşık 3 sn omuzda, sonra yarı aşağıda, sonra taşımada. İki atış arasında el ölçümü: avcı tüfeği 74 → 5 cm, tabanca 55 → 4 cm.
+- **Zombilerin hazır hareketleri 13 kemik kullanır** (`husk.gd`, `F.BONES*3`); `Figure.rows` artık daha uzun, tabloya bütününü koyma.
+- **`life/blast.gd`:** alev, kısa ışık, duman, kovan, yüzeye göre çarpma, titreşim (yalnız telefon), yankı (ev, şehir, orman, açık), doldurma sesleri. Hepsi iki çoklu örnek ağı; menü örtüsü altında ısıtılır.
+- **Bir silahın sesi her atışta aynı:** `throats.hush` süresince zombi sesi patlamaya girmez, sonrasını bekler; çarpma sesi 0,2 sn sonra ve hafif gelir; `shot_*` perdesi neredeyse sabit. Oyuncu revolverde duymuştu, sebep zombinin bağırmasıydı. Atışlar arasındaki fark yedi silahta en çok 1,5 dB.
+- Silahlı başka insanlar aynı tutuşu ve tabanca sesini kullanır; alev ve duman yalnız oyuncuda.
+- Testler: `tests/arsenal.gd` `held()`.
 
 ### V3, 1. adım — Hareketler (24 Aralık 2026, oyuncunun onayıyla: "Evet, hareketleri ekle")
 

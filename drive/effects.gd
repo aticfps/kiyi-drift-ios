@@ -13,6 +13,30 @@ const BANK={
 	"report_b":preload("res://art/report_b.ogg"),
 	"report_c":preload("res://art/report_c.ogg"),
 	"report_soft":preload("res://art/report_soft.ogg"),
+	"breech":preload("res://art/breech.ogg"),
+	"case0":preload("res://art/case0.ogg"),
+	"case1":preload("res://art/case1.ogg"),
+	"case2":preload("res://art/case2.ogg"),
+	"case_hull":preload("res://art/case_hull.ogg"),
+	"drum":preload("res://art/drum.ogg"),
+	"land_metal":preload("res://art/land_metal.ogg"),
+	"land_soft":preload("res://art/land_soft.ogg"),
+	"land_stone":preload("res://art/land_stone.ogg"),
+	"land_wood":preload("res://art/land_wood.ogg"),
+	"mag_in":preload("res://art/mag_in.ogg"),
+	"mag_out":preload("res://art/mag_out.ogg"),
+	"shot_carbine":preload("res://art/shot_carbine.ogg"),
+	"shot_pistol":preload("res://art/shot_pistol.ogg"),
+	"shot_revolver":preload("res://art/shot_revolver.ogg"),
+	"shot_rifle":preload("res://art/shot_rifle.ogg"),
+	"shot_sawn":preload("res://art/shot_sawn.ogg"),
+	"shot_shotgun":preload("res://art/shot_shotgun.ogg"),
+	"shot_smg":preload("res://art/shot_smg.ogg"),
+	"slide":preload("res://art/slide.ogg"),
+	"tail_open":preload("res://art/tail_open.ogg"),
+	"tail_room":preload("res://art/tail_room.ogg"),
+	"tail_town":preload("res://art/tail_town.ogg"),
+	"tail_wood":preload("res://art/tail_wood.ogg"),
 	"bolt":preload("res://art/bolt.ogg"),
 	"click":preload("res://art/click.ogg"),
 	"distant":preload("res://art/distant_shot.ogg"),
@@ -110,7 +134,7 @@ func reset():
 # Set by a shot; the birds near by fall silent.
 var bang:=false
 func play_sound(key:String,gain:float,rate:=1.):
-	if key.begins_with("report") and key!="report_soft" and gain>.2:bang=true
+	if (key.begins_with("report") or key.begins_with("shot_")) and key!="report_soft" and gain>.2:bang=true
 	var sound=BANK.get(key)
 	if sound==null:sound=Tread.bank().get(key)
 	# Heard of in the checks, where nothing is played; on the phone it is only silent.
@@ -124,7 +148,8 @@ func play_sound(key:String,gain:float,rate:=1.):
 		if voice.volume_db<free_voice.volume_db:free_voice=voice
 	free_voice.stream=sound
 	free_voice.volume_db=linear_to_db(gain)
-	free_voice.pitch_scale=rate*randf_range(.966,1.034)
+	# One gun has one voice.
+	free_voice.pitch_scale=rate*(randf_range(.992,1.008) if key.begins_with("shot_") else randf_range(.966,1.034))
 	free_voice.play()
 
 func layer(key:String,gain:float,rate:float,delay:=0.):

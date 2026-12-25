@@ -32,6 +32,21 @@ var ink=ShaderMaterial.new()
 var turn:Array[Basis]=[]
 var at:Array[Vector3]=[]
 var rows=PackedVector4Array()
+# A gun has a bone of its own, after the thirteen: it lies in the shoulder and both hands go
+# to it. In its own space the right palm is zero, the barrel runs along -Z, up is +Y.
+const GUN:=BONES
+var gun:=""
+var gun_at:=Transform3D.IDENTITY
+# How far the arms belong to it, 0..1. Without them it hangs in the right fist.
+var gun_w:=0.
+# Where it is: a point of the chest at rest, whether the butt (1) or the grip (0) lies there,
+# then up, left and over, radians against the way he faces (life/motion.gd).
+var pose:=PackedFloat32Array([.085,1.425,-.1,1.,0.,0.,0.])
+# What each hand holds: from here, to there, how far. Names are of spots.
+var left:=["fore","fore",0.]
+var right:=["grip","grip",0.]
+var left_w:=1.
+var spots:={}
 # How far the left hand has gone to the tool as well, 0..1.
 var both:=0.
 var slid:=1.
@@ -45,7 +60,7 @@ const FIST_R:=Vector3(.222,.775,-.03)
 func _init():
 	turn.resize(BONES)
 	at.resize(BONES)
-	rows.resize(BONES*3)
+	rows.resize(BONES*3+3)
 	material.shader=preload("res://life/figure.gdshader")
 	ink.shader=preload("res://life/ink.gdshader")
 	var none=PackedVector4Array()
@@ -109,6 +124,49 @@ func bend(q:PackedFloat32Array):
 		if b==ARM_L or b==ARM_R:offset.y+=q[SHRUG]
 		at[b]=at[up]+turn[up]*offset
 	if both>.002 and GRIP.has(held):reach(GRIP[held],both)
+	if gun!="":shoulder()
+
+# --- With a gun ---------------------------------------------------------------------------
+
+func shoulder():
+	var fist=place(FORE_R,FIST_R+Vector3(span,0,0))
+	# In the hanging hand the barrel goes on along the forearm.
+	gun_at=Transform3D(turn[FORE_R]*Basis(Vector3.RIGHT,-PI*.5),fist)
+	if gun_w<=.002:return
+	var way=Basis(Vector3.UP,pose[5])*Basis(Vector3.RIGHT,pose[4])*Basis(Vector3.BACK,pose[6])
+	var pin=place(CHEST,Vector3(pose[0],pose[1],pose[2]))-way*(spots.butt*pose[3])
+	gun_at=Transform3D(Basis(gun_at.basis.get_rotation_quaternion().slerp(way.get_rotation_quaternion(),gun_w)),gun_at.origin.lerp(pin,gun_w))
+	arm(1,spot(right[0]).lerp(spot(right[1]),right[2]),Vector3(.62,-.95,.25),gun_w)
+	if left_w>.002:arm(0,spot(left[0]).lerp(spot(left[1]),left[2]),Vector3(-.45,-1.,.1),gun_w*left_w)
+
+# A named spot, in the figure's frame: on the gun, or at his belt.
+func spot(name_:String)->Vector3:
+	if name_=="belt":return place(HIP,Vector3(-.17,.97,-.11))
+	if name_=="belt_r":return place(HIP,Vector3(.18,.97,-.1))
+	return gun_at*spots.get(name_,Vector3.ZERO)
+
+# Brings a palm to a point; pole: where the elbow hangs, from the chest.
+func arm(s:int,goal:Vector3,pole:Vector3,share_:float):
+	var up=ARM_L+s
+	var low=FORE_L+s
+	var from=at[up]
+	var upper=JOINT[low]-JOINT[up]
+	var lower=(FIST_R+Vector3(span,0,0) if s==1 else FIST_L-Vector3(span,0,0))-JOINT[low]
+	var a=upper.length()
+	var b=lower.length()
+	var line=goal-from
+	var far=clampf(line.length(),absf(a-b)+.02,a+b-.003)
+	line=line.normalized()
+	var x=(a*a-b*b+far*far)/(2.*far)
+	pole=turn[HIP]*pole
+	pole=(pole-line*pole.dot(line)).normalized()
+	var elbow=from+line*x+pole*sqrt(maxf(0.,a*a-x*x))
+	var hand=from+line*far
+	var one=shift((turn[up]*upper).normalized(),(elbow-from).normalized(),share_)
+	turn[up]=one*turn[up]
+	turn[low]=one*turn[low]
+	at[low]=from+turn[up]*upper
+	turn[low]=shift((turn[low]*lower).normalized(),(hand-at[low]).normalized(),share_)*turn[low]
 
 func lowest()->float:
 	var low=INF
@@ -117,6 +175,7 @@ func lowest()->float:
 
 func lift(by:float):
 	for b in BONES:at[b].y+=by
+	gun_at.origin.y+=by
 
 func send():
 	for b in BONES:
@@ -125,6 +184,7 @@ func send():
 		rows[b*3]=Vector4(m.x.x,m.y.x,m.z.x,o.x)
 		rows[b*3+1]=Vector4(m.x.y,m.y.y,m.z.y,o.y)
 		rows[b*3+2]=Vector4(m.x.z,m.y.z,m.z.z,o.z)
+	for k in 3:rows[BONES*3+k]=Vector4(gun_at.basis.x[k],gun_at.basis.y[k],gun_at.basis.z[k],gun_at.origin[k])
 	material.set_shader_parameter("bones",rows)
 	ink.set_shader_parameter("bones",rows)
 
@@ -341,9 +401,14 @@ func finish()->ArrayMesh:
 	return mesh
 
 # Put something in the right hand, "" for nothing.
+const GUNS:=["pistol","revolver","shotgun","sawn","rifle","carbine","smg"]
 func hold(what:String):
+	var id=what.split("+")[0].trim_suffix("_up")
+	# How it is held is not in its shape: up and down are the same mesh.
+	if id in GUNS:what=what.replace("_up","")
 	if what==held:return
 	held=what
+	gun=id if id in GUNS else ""
 	tool.visible=what!=""
 	if what=="":return
 	begin()
@@ -352,6 +417,10 @@ func hold(what:String):
 	# What is fixed to a gun follows its name: "rifle_up+scope".
 	var fit=what.split("+")
 	what=fit[0]
+	if gun!="":
+		forge(gun,fit)
+		tool.mesh=finish()
+		return
 	match what:
 		"lamp":
 			box(c,Vector3(.038,.17,.038),Color("23282c"),GEAR,FORE_R)
@@ -367,37 +436,6 @@ func hold(what:String):
 		"grenade","grenade_up":
 			tube([[c+Vector3(0,.05,0),.024,.024,FORE_R,FORE_R,1.],[c+Vector3(0,.01,0),.037,.037,FORE_R,FORE_R,1.],[c+Vector3(0,-.035,0),.034,.034,FORE_R,FORE_R,1.],[c+Vector3(0,-.06,0),.016,.016,FORE_R,FORE_R,1.]],Color("4d5a38"),GEAR,8)
 			box(c+Vector3(.02,-.03,-.02),Vector3(.014,.08,.02),Color("9aa4aa"),GEAR,FORE_R)
-		"carbine","carbine_up","smg","smg_up":
-			var up=what.ends_with("_up")
-			var short=what.begins_with("smg")
-			var a=c+(Vector3(0,.3,-.06) if up else Vector3(0,.18,-.2))
-			var b=c+(Vector3(0,-.74,.04) if up else Vector3(-.02,-.62,.32))
-			var way=(b-a).normalized()
-			# Across the barrel, away from the eye: where magazine and grip hang.
-			var down=(Vector3(0,.05,1.) if up else Vector3(0,-1.,-.55)).normalized()
-			down=(down-way*down.dot(way)).normalized()
-			var on=func(k:float)->Vector3:return a.lerp(b,k)
-			var tip=on.call(.74 if short else 1.02)
-			var black=Color("2f3633")
-			var grey=Color("454e49")
-			tube([[on.call(.02),.02,.05,FORE_R,FORE_R,1.],[on.call(.2 if short else .24),.016,.026,FORE_R,FORE_R,1.]],black,GEAR,6)
-			tube([[on.call(.22),.024,.036,FORE_R,FORE_R,1.],[on.call(.5),.024,.034,FORE_R,FORE_R,1.]],grey,GEAR,6)
-			tube([[on.call(.5),.023,.026,FORE_R,FORE_R,1.],[on.call(.64 if short else .76),.021,.022,FORE_R,FORE_R,1.]],black,GEAR,7)
-			tube([[on.call(.6),.01,.01,FORE_R,FORE_R,1.],[tip,.011,.011,FORE_R,FORE_R,1.]],Color("59636b"),GEAR,6)
-			tube([[on.call(.3)+down*.02,.014,.018,FORE_R,FORE_R,1.],[on.call(.26)+down*.13,.013,.017,FORE_R,FORE_R,1.]],black,GEAR,5)
-			tube([[on.call(.44)+down*.02,.013,.024,FORE_R,FORE_R,1.],[on.call(.5)+down*(.2 if not short else .17),.012,.022,FORE_R,FORE_R,1.]],Color("23282a"),GEAR,5)
-			box(on.call(.72 if not short else .6)-down*.034,Vector3(.01,.03,.03),black,GEAR,FORE_R)
-			var over=-down*.045
-			if fit.has("scope"):
-				tube([[on.call(.28)+over*1.4,.022,.022,FORE_R,FORE_R,1.],[on.call(.5)+over*1.4,.026,.026,FORE_R,FORE_R,1.]],black,GEAR,8)
-				tube([[on.call(.501)+over*1.4,.021,.021,FORE_R,FORE_R,1.],[on.call(.506)+over*1.4,.02,.02,FORE_R,FORE_R,1.]],Color("7fc4d8"),GEAR,8)
-			if fit.has("silencer"):tube([[tip.lerp(a,.03),.021,.021,FORE_R,FORE_R,1.],[tip+way*.17,.021,.021,FORE_R,FORE_R,1.]],Color("23282c"),GEAR,7)
-			if fit.has("gunlamp"):lamp_on(on.call(.6)-over,on.call(.7)-over)
-			if fit.has("strap"):
-				for k in 5:
-					var p=on.call(.1+.13*k)+down*.18*sin(k*PI/5.)
-					var q=on.call(.1+.13*(k+1))+down*.18*sin((k+1)*PI/5.)
-					tube([[p,.004,.014,FORE_R,FORE_R,1.],[q,.004,.014,FORE_R,FORE_R,1.]],Color("5a3a26"),GEAR,4)
 		"molotov","molotov_up":
 			tube([[c+Vector3(0,.07,0),.042,.042,FORE_R,FORE_R,1.],[c+Vector3(0,-.11,0),.045,.045,FORE_R,FORE_R,1.],[c+Vector3(0,-.17,0),.018,.018,FORE_R,FORE_R,1.],[c+Vector3(0,-.22,0),.017,.017,FORE_R,FORE_R,1.]],Color("7fa08a"),GEAR,7)
 			box(c+Vector3(0,-.26,0),Vector3(.045,.08,.045),Color("ffb347"),GEAR,FORE_R)
@@ -495,53 +533,6 @@ func hold(what:String):
 			tube([[c+Vector3(0,-.68,0),.03,.012,FORE_R,FORE_R,1.],[c+Vector3(0,-.76,0),.1,.012,FORE_R,FORE_R,1.],[c+Vector3(0,-.92,0),.095,.008,FORE_R,FORE_R,1.],[c+Vector3(0,-1.02,0),.02,.004,FORE_R,FORE_R,1.]],Color("7d878d"),GEAR,6)
 		"crowbar":
 			tube([[c+Vector3(0,.12,0),.012,.012,FORE_R,FORE_R,1.],[c+Vector3(0,-.6,0),.012,.012,FORE_R,FORE_R,1.],[c+Vector3(-.05,-.66,0),.013,.013,FORE_R,FORE_R,1.],[c+Vector3(-.11,-.62,0),.014,.005,FORE_R,FORE_R,1.]],Color("8c3a32"),GEAR,6)
-		"pistol","pistol_up","revolver","revolver_up":
-			if what.begins_with("pistol"):
-				box(c+Vector3(0,-.02,.0),Vector3(.026,.05,.1),Color("2a2320"),GEAR,FORE_R)
-				box(c+Vector3(0,-.1,-.045),Vector3(.026,.19,.034),Color("3c4247"),GEAR,FORE_R)
-			else:
-				box(c+Vector3(0,-.01,.01),Vector3(.026,.055,.1),Color("5a3a22"),GEAR,FORE_R)
-				tube([[c+Vector3(0,-.055,-.04),.026,.026,FORE_R,FORE_R,1.],[c+Vector3(0,-.115,-.04),.026,.026,FORE_R,FORE_R,1.]],Color("6d767c"),GEAR,7)
-				tube([[c+Vector3(0,-.11,-.052),.012,.012,FORE_R,FORE_R,1.],[c+Vector3(0,-.25,-.052),.011,.011,FORE_R,FORE_R,1.]],Color("7d878d"),GEAR,6)
-			if fit.has("silencer"):tube([[c+Vector3(0,-.19,-.05),.02,.02,FORE_R,FORE_R,1.],[c+Vector3(0,-.36,-.05),.02,.02,FORE_R,FORE_R,1.]],Color("23282c"),GEAR,7)
-			if fit.has("gunlamp"):lamp_on(c+Vector3(0,-.12,-.012),c+Vector3(0,-.2,-.012))
-		"shotgun","shotgun_up","rifle","rifle_up","sawn","sawn_up":
-			var up=what.ends_with("_up")
-			var kind=what.trim_suffix("_up")
-			# Raised: past the fist, along where he looks. Lowered: across the thighs.
-			var a=c+(Vector3(0,.3,-.06) if up else Vector3(0,.18,-.2))
-			var b=c+(Vector3(0,-.74,.04) if up else Vector3(-.02,-.62,.32))
-			var steel=Color("3c4247")
-			var wood=Color("6e4527") if kind!="rifle" else Color("7d5230")
-			var tip=b
-			if kind=="sawn":
-				a=a.lerp(b,.18)
-				tip=a.lerp(b,.62)
-			elif kind=="rifle":tip=a.lerp(b,1.12)
-			var on=func(k:float)->Vector3:return a.lerp(b,k)
-			# Over the barrel, for what is fixed there.
-			var over=Vector3(0,0,-.045) if up else Vector3(0,.03,-.04)
-			if kind=="sawn":tube([[a,.02,.028,FORE_R,FORE_R,1.],[on.call(.2),.022,.03,FORE_R,FORE_R,1.]],wood,GEAR,6)
-			else:tube([[a,.022,.05,FORE_R,FORE_R,1.],[on.call(.28),.02,.03,FORE_R,FORE_R,1.],[on.call(.36),.02,.026,FORE_R,FORE_R,1.]],wood,GEAR,6)
-			var thick=.012 if kind=="rifle" else .02
-			tube([[on.call(.22 if kind=="sawn" else .34),.022,.022,FORE_R,FORE_R,1.],[tip,thick,.015 if kind=="rifle" else .017,FORE_R,FORE_R,1.]],steel,GEAR,6)
-			if kind=="rifle":
-				tube([[on.call(.34),.024,.028,FORE_R,FORE_R,1.],[on.call(.82),.017,.02,FORE_R,FORE_R,1.]],wood,GEAR,6)
-				box(on.call(.4)+Vector3(.035,0,0)+over*.3,Vector3(.05,.016,.016),Color("9aa4aa"),GEAR,FORE_R)
-			elif kind=="shotgun":box(on.call(.6),Vector3(.04,.16,.04),wood,GEAR,FORE_R)
-			if fit.has("scope"):
-				tube([[on.call(.3)+over*1.4,.022,.022,FORE_R,FORE_R,1.],[on.call(.36)+over*1.4,.015,.015,FORE_R,FORE_R,1.],[on.call(.5)+over*1.4,.015,.015,FORE_R,FORE_R,1.],[on.call(.56)+over*1.4,.026,.026,FORE_R,FORE_R,1.]],Color("1d2226"),GEAR,8)
-				tube([[on.call(.561)+over*1.4,.021,.021,FORE_R,FORE_R,1.],[on.call(.566)+over*1.4,.02,.02,FORE_R,FORE_R,1.]],Color("7fc4d8"),GEAR,8)
-			if fit.has("silencer"):tube([[tip.lerp(a,.03),.021,.021,FORE_R,FORE_R,1.],[tip+(tip-a).normalized()*.17,.021,.021,FORE_R,FORE_R,1.]],Color("23282c"),GEAR,7)
-			if fit.has("choke"):tube([[tip.lerp(a,.03),.024,.024,FORE_R,FORE_R,1.],[tip+(tip-a).normalized()*.03,.021,.021,FORE_R,FORE_R,1.]],Color("8d979c"),GEAR,7)
-			if fit.has("gunlamp"):lamp_on(on.call(.62 if kind!="sawn" else .4)-over,on.call(.72 if kind!="sawn" else .5)-over)
-			if fit.has("strap"):
-				var low=-over*4.
-				var from=on.call(.1)
-				for k in 5:
-					var to=on.call(.1+.15*(k+1))+low*sin((k+1)*PI/5.)
-					tube([[from,.004,.014,FORE_R,FORE_R,1.],[to,.004,.014,FORE_R,FORE_R,1.]],Color("5a3a26"),GEAR,4)
-					from=to
 		"stone_knife","knife","iron_knife","bayonet":
 			if what=="bayonet":box(c+Vector3(0,-.06,-.01),Vector3(.014,.016,.085),Color("3a3f3c"),GEAR,FORE_R)
 			if what in ["iron_knife","bayonet"]:what="knife"
@@ -593,9 +584,114 @@ func hold(what:String):
 	tool.mesh=finish()
 
 # A small lamp clamped under a barrel, from the back to the glass.
-func lamp_on(a:Vector3,b:Vector3):
-	tube([[a,.015,.015,FORE_R,FORE_R,1.],[b,.02,.02,FORE_R,FORE_R,1.]],Color("2c3236"),GEAR,7)
-	tube([[b,.017,.017,FORE_R,FORE_R,1.],[b+(b-a).normalized()*.006,.016,.016,FORE_R,FORE_R,1.]],Color("fff3cf"),GEAR,7)
+# One stretch of a gun, from the butt to the barrel: [how far back, how high, half as wide,
+# half as high, to the right].
+func rail(rings:Array,col:Color,n:=6):
+	tube(rings.map(func(r):return [Vector3(r[4] if r.size()>4 else 0.,r[1],r[0]),r[2],r[3],GUN,GUN,1.]),col,GEAR,n,Vector3.RIGHT,Vector3.UP)
+
+func slab(at_:Vector3,size:Vector3,col:Color,tipped:=0.):
+	box(at_,size,col,GEAR,GUN,Basis(Vector3.RIGHT,tipped))
+
+# Each gun in its own space: the right palm is zero, the barrel along -Z.
+func forge(id:String,fit:Array):
+	var steel=Color("3c4247")
+	var dark=Color("2a2f31")
+	var pale=Color("59636b")
+	var wood=Color("6e4527")
+	var tip:=Vector3.ZERO
+	# Height of the top, where glasses sit; how far forward; where a lamp hangs.
+	var top:=.09
+	var mid:=-.06
+	var low:=Vector3(0,.01,-.42)
+	match id:
+		"rifle":
+			wood=Color("7d5230")
+			rail([[.30,-.035,.022,.058],[.27,-.033,.024,.056],[.12,-.012,.02,.034],[.02,.0,.018,.024],[-.05,.022,.022,.032],[-.14,.026,.022,.03],[-.56,.032,.018,.02],[-.58,.034,.014,.016]],wood)
+			rail([[.05,.05,.013,.014],[-.02,.054,.018,.018],[-.16,.054,.018,.018],[-.20,.052,.013,.013],[-.80,.052,.0105,.0105]],steel)
+			slab(Vector3(.034,.05,-.01),Vector3(.045,.015,.015),Color("9aa4aa"))
+			slab(Vector3(.058,.042,-.01),Vector3(.018,.02,.02),Color("9aa4aa"))
+			slab(Vector3(0,-.022,-.07),Vector3(.012,.012,.07),steel)
+			slab(Vector3(0,.074,-.76),Vector3(.007,.024,.012),steel)
+			tip=Vector3(0,.052,-.80)
+			spots={"butt":Vector3(0,-.02,.30),"fore":Vector3(0,.0,-.30),"bolt":Vector3(.06,.05,.0),"back":Vector3(.06,.06,.09),"breech":Vector3(.01,.09,-.09),"eject":Vector3(.03,.07,-.09)}
+		"shotgun","sawn":
+			var cut_=id=="sawn"
+			if cut_:rail([[.10,-.07,.016,.024],[.06,-.03,.019,.026],[.0,.0,.018,.026],[-.05,.02,.021,.03]],wood)
+			else:rail([[.30,-.04,.022,.058],[.27,-.038,.024,.056],[.12,-.014,.02,.034],[.02,.0,.018,.024],[-.05,.02,.021,.03]],wood)
+			rail([[-.02,.03,.014,.018],[-.05,.032,.024,.03],[-.15,.034,.025,.028]],Color("6b7378"))
+			tip=Vector3(0,.045,-.44 if cut_ else -.80)
+			for side in [-.014,.014]:rail([[-.14,.045,.0145,.0145,side],[tip.z,.045,.013,.013,side]],steel)
+			rail([[-.16,.02,.022,.016],[-.24,.017,.026,.02],[-.34 if cut_ else -.42,.022,.02,.013]],wood)
+			slab(Vector3(0,-.02,-.05),Vector3(.012,.012,.06),steel)
+			top=.075
+			mid=-.12
+			low=Vector3(0,.0,-.36 if cut_ else -.5)
+			spots={"butt":Vector3(0,-.02,.13 if cut_ else .30),"fore":Vector3(0,-.012,-.25 if cut_ else -.30),"breech":Vector3(0,.075,-.13),"eject":Vector3(0,.07,-.12)}
+		"carbine","smg":
+			var short=id=="smg"
+			var end=.235 if short else .28
+			rail([[end,.02,.017,.052],[end-.03,.026,.017,.046],[end-.05,.045,.014,.02],[.06,.05,.013,.015]],dark)
+			rail([[.075,.045,.02,.034],[-.19,.045,.02,.034]],Color("454e49"))
+			slab(Vector3(0,-.012,.008),Vector3(.026,.1,.04),dark,-.28)
+			if short:
+				rail([[-.18,.046,.02,.024],[-.27,.046,.019,.021]],dark)
+				rail([[-.26,.05,.011,.011],[-.36,.05,.011,.011]],pale)
+				slab(Vector3(0,-.075,-.115),Vector3(.02,.19,.036),dark,.08)
+			else:
+				rail([[-.18,.046,.023,.028],[-.45,.048,.021,.024]],dark)
+				rail([[-.44,.052,.011,.011],[-.64,.052,.011,.011],[-.65,.052,.016,.016],[-.69,.052,.016,.016]],pale)
+				slab(Vector3(0,-.045,-.115),Vector3(.02,.09,.05),dark,.06)
+				slab(Vector3(0,-.115,-.127),Vector3(.02,.08,.048),dark,.24)
+				slab(Vector3(0,.088,-.42),Vector3(.009,.03,.02),dark)
+			slab(Vector3(0,.09,.03),Vector3(.016,.026,.03),dark)
+			tip=Vector3(0,.052,-.36 if short else -.69)
+			top=.1
+			low=Vector3(0,.012,-.2 if short else -.36)
+			spots={"butt":Vector3(0,.02,end),"fore":Vector3(0,.012,-.215 if short else -.30),"mag":Vector3(0,-.12 if short else -.1,-.115),"slide":Vector3(-.03,.07,-.01),"breech":Vector3(0,.09,-.05),"eject":Vector3(.03,.06,-.06)}
+		"pistol":
+			slab(Vector3(0,-.012,.004),Vector3(.028,.105,.045),Color("2a2320"),-.2)
+			slab(Vector3(0,.052,-.07),Vector3(.029,.036,.2),steel)
+			slab(Vector3(0,.026,-.065),Vector3(.025,.02,.16),dark)
+			slab(Vector3(0,.008,-.055),Vector3(.01,.01,.05),dark)
+			slab(Vector3(0,.075,-.155),Vector3(.007,.012,.01),dark)
+			tip=Vector3(0,.054,-.175)
+			top=.08
+			low=Vector3(0,.012,-.09)
+			spots={"butt":Vector3.ZERO,"fore":Vector3(-.036,-.018,-.012),"mag":Vector3(0,-.075,.02),"slide":Vector3(0,.07,.02),"breech":Vector3(0,.07,-.04),"eject":Vector3(.02,.06,-.05)}
+		"revolver":
+			slab(Vector3(0,-.02,.012),Vector3(.028,.105,.042),Color("5a3a22"),-.3)
+			slab(Vector3(0,.045,-.035),Vector3(.02,.06,.11),steel)
+			rail([[-.02,.046,.026,.026],[-.085,.046,.026,.026]],Color("6d767c"),8)
+			rail([[-.08,.058,.014,.018],[-.25,.06,.0125,.014]],Color("7d878d"))
+			slab(Vector3(0,.004,-.045),Vector3(.01,.01,.05),steel)
+			slab(Vector3(0,.08,-.235),Vector3(.007,.014,.014),dark)
+			slab(Vector3(0,.075,.018),Vector3(.01,.022,.016),dark)
+			tip=Vector3(0,.06,-.25)
+			top=.085
+			low=Vector3(0,.03,-.15)
+			spots={"butt":Vector3.ZERO,"fore":Vector3(-.036,-.018,-.006),"breech":Vector3(-.03,.05,-.05),"eject":Vector3(0,.05,-.02)}
+	if fit.has("scope"):
+		var y=top+.025
+		slab(Vector3(0,top,mid-.06),Vector3(.012,.03,.016),dark)
+		slab(Vector3(0,top,mid+.05),Vector3(.012,.03,.016),dark)
+		rail([[mid+.14,y,.021,.021],[mid+.09,y,.02,.02],[mid+.07,y,.014,.014],[mid-.08,y,.014,.014],[mid-.11,y,.026,.026],[mid-.18,y,.026,.026]],Color("1d2226"),8)
+		rail([[mid-.18,y,.021,.021],[mid-.186,y,.02,.02]],Color("7fc4d8"),8)
+	if fit.has("silencer"):
+		rail([[tip.z+.03,tip.y,.021,.021],[tip.z-.17,tip.y,.021,.021]],Color("23282c"),7)
+		tip.z-=.17
+	if fit.has("choke"):rail([[tip.z+.05,tip.y,.031,.02],[tip.z-.03,tip.y,.029,.018]],Color("8d979c"),7)
+	if fit.has("gunlamp"):
+		rail([[low.z+.05,low.y-.02,.015,.015],[low.z-.05,low.y-.02,.019,.019]],Color("2c3236"),7)
+		rail([[low.z-.05,low.y-.02,.016,.016],[low.z-.056,low.y-.02,.015,.015]],Color("fff3cf"),7)
+	if fit.has("strap"):
+		var from=Vector3(0,-.07,.24)
+		var last=from
+		for k in range(1,7):
+			var to=from.lerp(Vector3(0,.01,-.44),k/6.)+Vector3(0,-.15*sin(k*PI/6.),0)
+			tube([[last,.012,.005,GUN,GUN,1.],[to,.012,.005,GUN,GUN,1.]],Color("5a3a26"),GEAR,4,Vector3.RIGHT,Vector3.UP)
+			last=to
+	spots.grip=Vector3.ZERO
+	spots.muzzle=tip
 
 # Hair that stands off the head or hangs from it.
 func crown(hat):

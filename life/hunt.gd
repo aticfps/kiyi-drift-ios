@@ -24,6 +24,8 @@ var arm:=""
 # While the finger holds the button: how long, and the way it points.
 var aiming:=false
 var pull:=0.
+# Seconds a gun stays up, and then half up, after he last aimed (life/motion.gd).
+var poised:=0.
 var way:=Vector2.UP
 # {"p","v","id","harm","item","age"}
 var flying=[]
@@ -163,7 +165,7 @@ func ammo()->String:
 # For the figure: the bow with its string so far back, the spear carried or raised.
 func look()->String:
 	if Fight.HAND.has(arm) and life.has(arm):return arm
-	if Fight.GUN.has(arm) and life.has(arm):return arm+("_up" if aiming or life.fight.rest>0. else "")+"".join(life.find(arm).get("fit",{}).keys().map(func(k):return "+"+k))
+	if Fight.GUN.has(arm) and life.has(arm):return arm+"".join(life.find(arm).get("fit",{}).keys().map(func(k):return "+"+k))
 	if arm in ["molotov","grenade"] and life.has(arm):return arm+("_up" if aiming and pull>.2 else "")
 	if arm=="sling" and life.has("sling"):return "sling_up" if aiming and pull>.2 else "sling"
 	if arm=="bow":return "bow%d"%(roundi(pull*3.) if aiming and ammo()!="" else 0)
@@ -294,6 +296,8 @@ func dull(id:String,by:int):
 # --- Every physics step -----------------------------------------------------------------
 
 func step(dt:float):
+	poised=maxf(0.,poised-dt)
+	if aiming:poised=8.
 	jab=maxf(0.,jab-dt)
 	if arm!="" and not life.has(arm):arm="" if arm!="spear" or not flying.any(func(f):return f.id=="spear") else arm
 	if aiming:

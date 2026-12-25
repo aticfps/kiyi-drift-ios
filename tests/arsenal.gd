@@ -37,6 +37,7 @@ func run(tree:SceneTree):
 	await dead_field(tree)
 	guns()
 	fittings()
+	held()
 	dirt()
 	shortened()
 	seen()
@@ -368,6 +369,55 @@ func shortened():
 	s.doing.left=0.
 	s.finish()
 	t.test(gun.id=="sawn" and gun.load==1 and gun.fit.keys()==["gunlamp"] and s.has("choke") and s.hunt.arm=="sawn","the barrel is short, what does not fit is in the bag")
+
+# A gun stays where it is between two shots, both hands on it, and no throat comes into the bang.
+func held():
+	var m=g.walker.motion
+	var f=g.walker.figure
+	var restless=[]
+	var loose=[]
+	var mixed=[]
+	for id in Fight.GUN:
+		var gun=ready_gun(id)
+		gun.load=99
+		f.hold(id)
+		var z=dead.put(Vector2(6,0))
+		var low=INF
+		var high=-INF
+		var off=0.
+		for shot in 3:
+			gun.dirt=0.
+			gun.erase("jam")
+			s.fight.rest=0.
+			z.hp=60.
+			s.hunt.hold()
+			s.hunt.point(Vector2.RIGHT)
+			for k in 90:
+				if k==30:
+					s.hunt.pull=1.
+					s.hunt.point(Vector2.RIGHT)
+					u.throats.said.clear()
+					s.hunt.loose()
+					for sort in ["see","pain"]:u.throats.cry(z,sort)
+					if not u.throats.said.is_empty():mixed.append(id)
+				s.hunt.poised=maxf(0.,s.hunt.poised-dt)
+				if s.hunt.aiming:s.hunt.poised=8.
+				s.show_body(dt)
+				m.tick(dt)
+				u.throats.tick(dt)
+				if shot==0 and k<30:continue
+				var hand=f.place(6,f.FIST_R+Vector3(f.span,0,0))
+				low=minf(low,hand.y)
+				high=maxf(high,hand.y)
+				off=maxf(off,f.place(5,f.FIST_L-Vector3(f.span,0,0)).distance_to(f.spot("fore")))
+			if u.throats.said.is_empty():mixed.append(id+" never")
+		if high-low>.14:restless.append("%s %.2f"%[id,high-low])
+		if off>.03:loose.append("%s %.2f"%[id,off])
+	t.test(restless.is_empty(),"between two shots the gun stays up %s"%[restless])
+	t.test(loose.is_empty(),"and both hands stay on it %s"%[loose])
+	t.test(mixed.is_empty(),"the dead cry out behind the bang, not into it %s"%[mixed])
+	s.hunt.poised=0.
+	u.throats.clear()
 
 # --- On the screen ----------------------------------------------------------------------
 

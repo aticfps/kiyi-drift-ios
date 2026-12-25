@@ -658,7 +658,7 @@ func guns():
 	t.touch(h,8,h.life_screen.main_button(),true)
 	play(.8)
 	t.touch(h,8,h.life_screen.main_button(),false)
-	t.test(s.bag[0].load==2 and s.fight.flash>0. and s.wild.din>200.,"aim, let go, and everyone hears it")
+	t.test(s.bag[0].load==2 and s.undead.throats.hush>0. and s.wild.din>200.,"aim, let go, and everyone hears it")
 
 func build(k:Vector3i,kind:String):
 	s.builds.pieces[k]={"kind":kind,"at":k,"n":Builds.steps(kind),"hp":1.,"daub":0,"level":snappedf(s.builds.level_at(k),.01),"open":false,"turn":0,"day":s.time}

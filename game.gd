@@ -1153,6 +1153,7 @@ func record_eye():
 func place_camera(fraction:=-1.):
 	if fraction<0.:fraction=Engine.get_physics_interpolation_fraction()
 	var eye=eye_from.lerp(eye_to,fraction)
+	if life.on:eye+=Vector3(life.blast.push.x,0.,life.blast.push.y)
 	if turn_from!=turn_to:
 		var look=turn_from.lerp(turn_to,fraction)
 		camera.rotation=Vector3(look.x,look.y,0.)

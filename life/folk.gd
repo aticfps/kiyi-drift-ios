@@ -1194,8 +1194,10 @@ func combat(z:Dictionary,dt:float,p:Vector2,it):
 		if z.rest<=0. and d>2. and life.undead.clear_between(z.p,p,-1):
 			z.rest=dice.randf_range(2.,3.2)
 			life.sound(z.p,420.)
-			game.fx.play_sound("report_a",.9,1.05)
-			z.motion.act("shoot",.3)
+			life.undead.throats.hush=maxf(life.undead.throats.hush,.36)
+			game.fx.play_sound("shot_pistol",.8)
+			z.motion.recoil("pistol")
+			z.motion.act("shoot",.7)
 			var odds=.62*(1.-smoothstep(4.,19.,d))*(.55 if game.walker.going>2. else 1.)*(.6 if life.low else 1.)
 			if dice.randf()<odds:strike_him(z,"pistol")
 		settle(z,dt,p if d>9. else (z.p+(z.p-p) if d<4. else Vector2.INF),2.)

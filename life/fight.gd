@@ -61,7 +61,7 @@ var held:=false
 var rest:=0.
 # Seconds until the gun is loaded.
 var filling:=0.
-var flash:=0.
+var whole:=1.
 # Seconds until the bolt is worked after a shot.
 var bolt:=0.
 # Whether what is being fired is the last there is.
@@ -81,7 +81,6 @@ func clear():
 	held=false
 	rest=0.
 	filling=0.
-	flash=0.
 	bolt=0.
 	boom=[]
 	ahead=0.
@@ -265,9 +264,9 @@ func fill(id:String):
 		game.fx.play_sound("click",.4)
 		return
 	filling=GUN[id].fill/life.body.grip()
+	whole=filling
 	life.hunt.aiming=false
 	life.say("Dolduruyorsun",2.)
-	game.fx.play_sound("knap",.25,1.4)
 
 # What the gun in hand can do with what is on it.
 func stats(id:String)->Dictionary:
@@ -340,15 +339,15 @@ func fire(way:Vector2,steady:float):
 			life.say("Susturucu dağıldı",5.)
 	life.hunt.dull(id,many)
 	rest=g.rest
-	flash=1. if not quiet else .3
+	life.blast.fire(id,way,quiet,many)
 	var p=life.here()
 	life.sound(p,g.loud)
 	for k in many:
-		if k>0:game.fx.layer("report_soft" if quiet else g.sound,.8,g.get("pitch",1.)*(1.+.02*k),.085*k)
-		elif quiet:game.fx.play_sound("report_soft",.8,g.get("pitch",1.))
-		else:game.fx.play_sound(g.sound,.95,g.get("pitch",1.))
+		if quiet:game.fx.layer("report_soft",.8,g.get("pitch",1.)*(1.+.02*k),.085*k)
+		else:game.fx.layer("shot_"+id,.95 if k==0 else .85,1.+.02*k,.085*k)
+	if not quiet:game.fx.layer(life.blast.echo(p),(life.blast.GUN[id].light[0]*.055+.07)*(1.7 if life.house.inside else 1.),1.,.02+.085*(many-1))
 	if g.has("bolt"):bolt=.42
-	game.walker.motion.act("shoot",.3)
+	game.walker.motion.act("shoot",.3+life.blast.GUN[id].push*2.)
 	var spread=life.person.k("aim")*(g.spread+.07*(1.-steady)+.05*(1.-life.body.grip())+.05*life.body.shiver+.06*life.mind.panic+(.05 if game.walker.going>.5 else 0.)+(.04 if life.mind.in_the_dark() else 0.))
 	var base=life.dice.randfn(0.,spread*(1. if g.shots==1 else .5))
 	var kinds={}
@@ -385,6 +384,7 @@ func trace(p:Vector2,aim:Vector2,g:Dictionary,told:Dictionary):
 			if how=="dead" and not z[0].has("folk"):
 				fallen(z[0].p)
 				if final and after_him:life.deeds.last_round(z[0],p)
+			life.blast.hit("flesh",to,aim,force)
 			if not g.has("pierce") or through!=null:return
 			through=z[0]
 			force=g.pierce
@@ -398,11 +398,17 @@ func trace(p:Vector2,aim:Vector2,g:Dictionary,told:Dictionary):
 			return
 		var q=Vector2(to.x,to.z)
 		if life.house.inside:
-			if life.house.hits_on(life.house.floor_,q,.02,true):return
+			if life.house.hits_on(life.house.floor_,q,.02,true):
+				life.blast.hit("wood",from,aim,.6 if g.shots>1 else 1.)
+				return
 		else:
-			if to.y<Flyover.y(q,to.y+.4):return
+			if to.y<Flyover.y(q,to.y+.4):
+				life.blast.hit(life.blast.ground(q),to,aim,.6 if g.shots>1 else 1.)
+				return
 			for o in solids:
-				if q.distance_squared_to(Vector2(o.x,o.y))<o.z*o.z and not Flyover.misses(o,game.scene.levels,to.y,0.,deck):return
+				if q.distance_squared_to(Vector2(o.x,o.y))<o.z*o.z and not Flyover.misses(o,game.scene.levels,to.y,0.,deck):
+					life.blast.hit(life.blast.made_of(o),from,aim,.6 if g.shots>1 else 1.)
+					return
 		from=to
 
 # --- What goes on a gun, and its care ---------------------------------------------------
@@ -526,13 +532,14 @@ func on_car(_z:Dictionary):
 
 func step(dt:float):
 	rest=maxf(0.,rest-dt)
-	flash=maxf(0.,flash-dt*9.)
 	if not boom.is_empty():
 		boom[1]-=dt*2.6
 		if boom[1]<=0.:boom=[]
 	if bolt>0.:
 		bolt-=dt
-		if bolt<=0.:game.fx.play_sound("bolt",.42)
+		if bolt<=0.:
+			game.fx.play_sound("bolt",.42)
+			life.blast.rack("rifle")
 	if filling>0.:
 		filling-=dt
 		if life.hunt.arm=="" or not GUN.has(life.hunt.arm):filling=0.
@@ -541,7 +548,12 @@ func step(dt:float):
 			var gun=life.find(id)
 			var n=mini(GUN[id].holds-gun.get("load",0),rounds(id))
 			if n>0 and (life.creative.open_handed() or Items.take(life.bag,GUN[id].ammo,n)):gun.load=gun.get("load",0)+n
-			game.fx.play_sound("knap",.35,1.7)
+	var m=game.walker.motion
+	m.filled=1.-filling/whole if filling>0. else -1.
+	if filling>0.:
+		m.fill_way=life.blast.GUN[life.hunt.arm].gone
+		life.blast.loading(life.hunt.arm,m.filled)
+	else:life.blast.was_loading=0.
 	if not blow.is_empty():
 		blow.t+=dt/blow.secs
 		game.walker.motion.stroke=minf(.999,blow.t)

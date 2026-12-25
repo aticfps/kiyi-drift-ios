@@ -12,7 +12,7 @@ render_mode specular_disabled, ambient_light_disabled;
 #endif
 // A person (life/figure.gd). Each vertex follows one or two of thirteen joints: UV holds
 // their numbers and UV2.x how much of the first. Three rows per joint.
-uniform vec4 bones[39];
+uniform vec4 bones[42];
 // Wet through, and snow lying on hat and shoulders, 0..1.
 uniform float soak=0.;
 uniform float snow_on=0.;
@@ -34,7 +34,7 @@ vec3 bend(int b,vec4 v){
 void vertex(){
 	// The head is drawn a little over life; its face is painted at its own size.
 	rest=abs(UV.x-2.)<.5?(VERTEX-vec3(0.,1.555,.004))/1.12+vec3(0.,1.555,.004):VERTEX;
-	{
+	if(UV.x<12.5){
 		// Where little sky comes: inside of arms and legs, under chin and arm, below a hem.
 		float s=sign(rest.x);
 		float in_=max(0.,-s*NORMAL.x);
