@@ -50,7 +50,7 @@
 
 - **Belirti:** ARM'da `craft` ve `events` parçaları yaklaşık 150 açılışta bir, ilk saniyelerde `signal 11` ile kesiliyordu; hep yolların ilk planlanışında (`ranks.gd` `survey`). Eski bir hata, `fe31d7d` ile de oluyor.
 - **Sebep Godot 4.8'in kendisinde:** türü yazılmamış bir işlem (`a.x+b`) ilk çalıştığında motor, nasıl yapılacağını kodun içine not eder ve "hazır" işaretini adresten önce koyar (`gdscript_vm.cpp`, `OPCODE_OPERATOR`). İki çekirdek aynı satırı ilk kez aynı anda çalıştırırsa biri boş adrese gider. Kanıtı `deney/yaris_kaniti.gd`: 108 denemenin 102'si çöktü; aynı kod önce bir kez tek çekirdekte çalışınca 96'da 0, türler yazılınca 74'te 0.
-- **Önlem:** oturumun ilk işini tek çekirdek yapar. `Ranks.survey` önce her boydan bir yeri, `World.practise` ilk parçayı tek başına hesaplar. Açılış süresi aynı kaldı (Linux'ta 7,5–8,3 sn, sonra 7,5–7,6 sn). ARM'da önlemle 3102 açılışta 0, önlemsiz 2728 açılışta 2 çökme; aradaki fark tek başına kesin kanıt değil.
+- **Önlem:** oturumun ilk işini tek çekirdek yapar. `Ranks.survey` önce her boydan bir yeri, `World.practise` ilk parçayı tek başına hesaplar. Açılış süresi aynı kaldı (Linux'ta 7,5–8,3 sn, sonra 7,5–7,6 sn). ARM'da önlemle 3102 açılışta 0, önlemsiz 2728 açılışta 2 çökme. Son deneme en sık çöken düzende yapıldı (`craft`/`events` açılışı, 16 iş, Actions 51819225545): önlemsiz 1323 açılışta 9 çökme, **önlemle 1504 açılışta 0**. Önlem işe yaramasaydı bu sonucun şansla çıkma olasılığı yirmi binde birden az. Kapandı.
 - **Ders:** yeni bir işi aynı anda birçok çekirdeğe vermeden önce bir kez tek çekirdekte çalıştır; işçilerde koşan sık kodda türleri yaz.
 
 ### Ücretsiz model denemesi (25 Aralık 2026, beşinci adım)
