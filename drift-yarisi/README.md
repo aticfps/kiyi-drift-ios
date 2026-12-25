@@ -14,7 +14,7 @@ Açık dünya oyunu Kıyı Drift'in yarış sürümü. Bu klasör kendi başına
 
 Drift turboyu doldurur. Drift bitince 1,5 saniye içinde yenisine başlarsan zincir sürer. Her tur sonunda zincir kasaya girer. Sert çarpma zinciri koparır, yarısı gider. Yönü değiştirerek driftten drifte geçmek katsayıyı 0,25 artırır.
 
-**Drift nasıl sürülür:** araba normalde yola yapışıktır, tam direksiyonda bile savrulmaz. Kaymayı yalnız el freni başlatır: virajda yöne basarken el frenine dokun. Yön basılıyken araba orta bir açıda (yaklaşık 30°) kayar, bırakınca bir saniyeden kısa sürede yumuşakça toplanır. Ters kırmak daha çabuk toplar; öbür yana geçmek için yeniden el freni gerekir.
+**Drift nasıl sürülür:** araba normalde yola yapışıktır, tam direksiyonda bile savrulmaz. Kaymayı yalnız el freni başlatır: virajda yöne basarken el frenine dokun. Yön basılıyken arka birden kopmaz, bir saniye içinde yavaş yavaş açılır; araba orta bir açıda (yaklaşık 30°) kayar, bırakınca bir saniyeden kısa sürede yumuşakça toplanır. Ters kırmak daha çabuk toplar; öbür yana geçmek için yeniden el freni gerekir.
 
 ## Kumandalar
 

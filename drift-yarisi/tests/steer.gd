@@ -36,6 +36,10 @@ func drive(kind:int,snow:float,start:float,plan:Array)->Array:
 		if i%12==0:row.append([rad_to_deg(s.angle),rad_to_deg(angle_difference(way,s.v.angle())),s.slide>.5])
 		s.step(1./120.,last[3],last[1],last[2])
 	return row
+# Viraja girilmiş, el freni .25 sn çekilmiş: ilk 1.2 saniye.
+func entry(kind:int,snow:float,start:float)->Array:
+	var a=drive(kind,snow,start,[[.3,1.,false,1.],[.25,1.,true,1.]])
+	return a+drive(kind,snow,start,[[.3,1.,false,1.],[.25,1.,true,1.],[.95,1.,false,1.]]).slice(1)
 func until(row:Array)->float:
 	var last=0.
 	for i in row.size():
@@ -58,6 +62,10 @@ func _init():
 			say(until(r)==0. and absf(r[15][0])<2. and absf(r[15][1]-r[6][1])<4.,name+"düz dönüşü bırak",r)
 			r=drive(g[1],g[2],v,into+[[3.,1.,false,1.]])
 			say(r.all(func(k):return k[2] and k[0]>22. and k[0]<40.),name+"tut: orta açı",r)
+			# Giriş yumuşak: açı .1 sn'de 7°'den çok büyümez, duraksamaz, hedefi taşmaz.
+			r=entry(g[1],g[2],v)
+			var steps=range(1,r.size()).map(func(k):return r[k][0]-r[k-1][0])
+			say(steps.max()<7. and steps.slice(0,7).min()>1. and r[10][0]>24. and r.all(func(k):return k[0]<34.),name+"el freniyle giriş",r,1)
 			r=drive(g[1],g[2],v,into+[[3.,0.,false,1.]])
 			# Çeyrek saniye sonra hâlâ yan gider, birden düzelmez; bir saniyede biter, yol bükülmez.
 			say(r[3][0]>.6*r[0][0] and until(r)>.5 and until(r)<1.3 and absf(r[30][1])<14. and r.all(func(k):return k[0]>-4.),name+"bırak",r)

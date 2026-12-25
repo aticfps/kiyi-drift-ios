@@ -150,8 +150,8 @@ var sweep:=0.
 var want:=0.
 # Yolun ne kadar büküldüğü, -1..1: direksiyonu geriden izler.
 var pull:=0.
-# Gazda tam kırık direksiyon ne kadar sürdü, 0..1: arka lastikler sonunda bırakır.
-var strain:=0.
+# Kaymanın açılma hızı, 0..1: arka birden kopmaz, gittikçe açılır.
+var ease:=0.
 # Kaymanın yanı, 1 ya da -1: öbür yana ancak el freniyle geçilir.
 var lean:=0.
 # El freni kaymayı başlattı ama kayma daha oturmadı: parmak çekilse de sürer.
@@ -280,7 +280,7 @@ func reset(start:Vector2,heading:float):
 	slide=0.
 	want=0.
 	pull=0.
-	strain=0.
+	ease=0.
 	lean=0.
 	kick=false
 	angle=0.
@@ -415,7 +415,7 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 	var direction=-1. if u<-.5 else 1.
 	var throttle=0. if stopping or brake else absf(gas)
 	var catching=steer*side>0. and absf(side)>1.
-	var response=9. if brake and slide<.5 else 6.7 if catching else (5.6 if absf(steer)<.08 else 4.2)
+	var response=6.7 if catching else (5.6 if absf(steer)<.08 else 4.2)
 	steering=move_toward(steering,steer,dt*response)
 	# A bent front axle limits how far the wheels turn.
 	var lock=steering*lerpf(.49,.295,fast)*(1.-.22*front_bent)
@@ -426,13 +426,7 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 	var rear_cap=10.1*(1.-.43*sr-.09*dr)*lerpf(1.,on_rear,.6)*tyres*bite_rear
 	var spin_target=throttle*clampf(.7*sr+.23*dr+.45*fast*absf(steering)+absf(rear_scrub)*.046+.35*slide,0.,1.)
 	spin=lerpf(spin,spin_target,1.-exp(-dt*6.))
-	var lock_factor=.12 if brake else 1.-.39*spin-.2*fast*absf(steering)*throttle
-	# Arkayı yalnız el freni koparır.
-	var forcing=brake and absf(steering)>.25 and speed>6.5 and slide<.5
-	strain=move_toward(strain,1. if forcing else 0.,dt*(11. if forcing else 2.4))
-	rear_cap*=1.-.45*strain
-	# Araba gidişini korur, burnu döner: iç duvara dalmaz.
-	front_cap*=1.-.45*strain
+	var lock_factor=.55 if brake else 1.-.39*spin-.2*fast*absf(steering)*throttle
 	front_cap*=gf.x*lerpf(slick,1.,sf)
 	rear_cap*=gr.x*lerpf(slick,1.,sr)
 	# A bent corner scrubs and holds less.
@@ -445,8 +439,6 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 	var rate=steering*lerpf(1.41,1.62,fast)*smoothstep(0.,5.,speed)*direction*c
 	rate*=1.-frost*.28-.075*powder
 	rate*=lerpf(1.,snap,.6)
-	if brake:rate*=1.6
-	rate*=1.+.75*strain
 	# El freni yokken araba yapışıktır: burun, yolun döndüğünden öteye geçmez.
 	var glue=0. if brake else smoothstep(.05,.17,absf(angle))*(1.-slide)*c*float(steering*angle>0. and u>4.)
 	rate=lerpf(rate,sweep-angle*1.5,glue)
@@ -496,7 +488,7 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 	if brake:drive*=.22
 	var drag=(.48+speed*.064+powder*soft*(.44+.079*speed)+ground.y*soft*(1.+speed*.05))*c+AIR*(1.-.35*boost)*speed*speed
 	if coasting:drag+=2.45*packed_grip*c
-	if brake:drag+=5.2*bite*packed_grip*ground.x*c
+	if brake:drag+=4.*bite*packed_grip*ground.x*c
 	# In gear the dead engine holds it back a little.
 	if power<=0. and speed>1.5:drag+=.5*c
 	var slope=springs.fall
@@ -537,7 +529,8 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 
 # Son hız, coupe için, m/s.
 const TOP:=29.
-const DRIFT_IN:=.09
+const EASE:=2.4
+const OPEN:=1.
 const DRIFT_OUT:=.1
 
 # Ne zaman yan gidiyor sayılır ve hangi açı isteniyor. Kaymayı yalnız el freni başlatır; onsuz
@@ -546,22 +539,27 @@ const DRIFT_OUT:=.1
 func drifting(dt:float,gas:float,steer:float,brake:bool,u:float,side:float,speed:float):
 	angle=atan2(-side,u) if speed>1.5 and u>-1. else 0.
 	var on=slide>.5 or slide>0. and kick
-	if on:on=speed>4.2 and absf(angle)<2. and (absf(angle)>DRIFT_OUT or absf(want)>.2)
-	else:on=brake and absf(angle)>DRIFT_IN and speed>6. and steer*angle>=0.
-	kick=on and (kick or slide<.5) and slide<1.
+	if on:on=speed>4.2 and absf(angle)<2. and (absf(angle)>DRIFT_OUT or absf(want)>.2 or kick)
+	else:on=brake and absf(steering)>.3 and speed>6. and steer*angle>-.03
+	kick=on and (kick or slide<.5) and (slide<1. or steer*lean>.25 and angle*lean<.12)
+	ease=move_toward(maxf(ease,.45),1.,dt*EASE) if on else 0.
 	if slide<=0.:
 		want=angle
 		pull=steering
 		lean=signf(angle)
-	if brake and absf(steer)>.25:lean=signf(steer)
+	# Açılırken istenen açı gerçeğinin gerisinde kalmaz: duraksamadan sürer.
+	elif kick and angle*lean>want*lean:want=angle
+	if brake and absf(steer)>.25:
+		kick=kick or on and lean*steer<0.
+		lean=signf(steer)
 	if on or slide>0.:
-		var most=angle_most*(.72 if brake else .62)
+		var most=angle_most*(.66 if brake else .62)
 		if steer*lean<0. and not brake:want=move_toward(want,0.,dt*2.4*absf(steer)*save)
-		elif absf(steer)>.12:want=move_toward(want,most*clampf(steer*1.4,-1.,1.),dt*(2.6 if brake else 1.6)*lerpf(.6,1.,absf(steer))*snap)
+		elif absf(steer)>.12:want=move_toward(want,most*clampf(steer*1.4,-1.,1.),dt*(2.4 if steer*want<0. else OPEN*ease)*lerpf(.6,1.,absf(steer))*snap)
 		# Büyük açı çabuk, küçüğü yavaş kapanır: araba birden düzelmez.
 		else:want=move_toward(want,0.,dt*(.3+1.15*absf(want))*lerpf(1.5,1.,clampf(gas,0.,1.))*save)
 	pull=move_toward(pull,steer,dt*(6. if steer*pull>=0. and absf(steer)>absf(pull) or steer*pull<0. else 3.2))
-	slide=move_toward(slide,1. if on else 0.,dt*(7. if on else 3.*save))
+	slide=move_toward(slide,1. if on else 0.,dt*(3.5 if on else 3.*save))
 
 # Ön tekerlerin görünen yönü, direksiyon cinsinden: yan giderken gidişe, yani ters bakarlar.
 func toe()->float:

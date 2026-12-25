@@ -126,6 +126,8 @@ karlı dağ 8 · otoyol ve viyadük 7.
 Oyuncunun seçtiği tarz: kayma **yalnız el freniyle** başlar, **kısa ve kontrollü** olur. Denenip beğenilmeyen iki uç: açıya kilitlenip
 birden düzelen araba (ilk sürüm) ve gazda durmadan kayan, sağa sola savrulan araba. `drive/handling.gd`:
 - El freni yokken araba yapışıktır (`glue`): tam direksiyonda bile gövde yoldan 14°'den çok sapmaz.
+- Arka birden kopmaz ("bi anda kayıyor"): el freni arkaya tekme atmaz, istenen açı gittikçe hızlanarak büyür (`ease`, `OPEN`) ve
+  30°'ye yaklaşık bir saniyede, hedefi aşmadan varır.
 - Kayarken direksiyon açıyı yönetir (`want`): basılıyken 30° dolayında kalır, bırakılınca bir saniyeden kısa sürede yumuşakça söner.
   Ters kırmak toplar, öbür yana savurmaz; yan değiştirmek yeniden el freni ister (`lean`).
 - Yolun bükülmesi ayrı tutulur (`pull`): direksiyon bırakılınca hemen biter, araba eski dönüş yönüne çekmez.
