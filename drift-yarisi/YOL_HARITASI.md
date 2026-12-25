@@ -1,7 +1,7 @@
 # APEX: Sideways — yol haritası (V3)
 
 Gerekçeler ve önizlemeler `DENETIM_V3.md` dosyasında. Bu dosya oyuncunun V3 belgesine göre yazıldı.
-**Durum: 1. aşama oyuncunun onayını bekliyor. Hiçbir aşama başlamadı.**
+**Durum: 1. aşama onaylandı ve çalışma dalında yazıldı (HUD: C, Piksel Kadran). Telefonda ölçülmedi, `main`'e girmedi. 2–7 onay bekliyor.**
 
 ## Her aşamanın kuralları
 - Başlamadan önce geri dönüş noktası: `main` üzerindeki son onaylı sürüm (şimdi `50241f5`).
@@ -25,7 +25,7 @@ Gerekçeler ve önizlemeler `DENETIM_V3.md` dosyasında. Bu dosya oyuncunun V3 b
 - Takip, yakın ve tepeden kamera; gökyüzü ve uzak silüet; dumanın yakından görünüşü.
 - Seçilen HUD; üç ayrıntı düzeyi; yer, boyut ve saydamlık ayarı.
 - **Bitti sayılması için:** telefonda takip kamerasıyla beş pistte 60 FPS ölçülmesi; olmazsa kamera isteğe bağlı kalır ve uzak görüş kısılır.
-- **Telefon gerekir:** evet, build 4.
+- **Telefon gerekir:** evet, build 4. Ölçüm turu: Brickhaven, Holloway (gece fırtına), Lumengate (gece yağmur), Jadeterrace, Frostholm (tipi); Ayarlar > Ölçüm turu, yaklaşık üç dakika.
 
 ### 2. Garaj, modifiye ve sınıflar (P1)
 - Parça tablosu, yuvalar, kayıt profilleri (drift, yarış, yağmur, kar, Armageddon).
@@ -42,7 +42,7 @@ Gerekçeler ve önizlemeler `DENETIM_V3.md` dosyasında. Bu dosya oyuncunun V3 b
 ### 4. Büyük pist (P1)
 - Parça parça yükleme, 5 km'lik tek deneme pisti, alternatif yol ve kestirme.
 - Telefonda onaylanınca 9–11 büyük pist daha, 2–3 uzun yol.
-- **Bitti sayılması için:** bellek bugünkü sınırı (163 MB) aşmaz, yükleme sırasında kare takılmaz.
+- **Bitti sayılması için:** bellek bugünkü en yüksek değeri (Sugarloft, 229 MB) aşmaz, yükleme sırasında kare takılmaz.
 
 ### 5. Armageddon (P2)
 - Çekirdek: can, bölgesel hasar, driftle dolan enerji, 6 ekipman, 2 arena, Son Araç modu, savaşan rakipler.

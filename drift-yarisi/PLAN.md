@@ -143,8 +143,9 @@ birden düzelen araba (ilk sürüm) ve gazda durmadan kayan, sağa sola savrulan
   pus, kenar karartması, nokta deseni) tersinden geri alır. Filtre değişirse `unfiltered()` de değişmeli, yoksa duman noktalanıp titrer.
 - Piksel ızgarası kameranın gittiği yolla ilerler (`game.gd place_camera`). Konumu her karede kamera boyutuna bölmek, hız
   değişirken bütün görüntüyü titretir.
-- 100 pistin taraması (bilgisayarda): karede en çok 407 bin üçgen ve 221 çizim, bellek en çok 163 MB; 100 pist gezildiğinde
+- 100 pistin taraması (bilgisayarda): karede en çok 407 bin üçgen ve 221 çizim; 100 pist gezildiğinde
   bellek en çok 3 MB oynar, düğüm artmaz.
+- En yüksek durağan bellek Sugarloft'ta 229 MB (1. aşamadan önce 222 MB); çoğu pist 150–190 MB. Daha eski 163 MB ölçümü geçersiz.
 - 60 FPS ancak telefonda doğrulanır. 1. aşamada duraklatma ekranına kare süresi göstergesi eklenir.
 
 ## Oyuncunun kararları
