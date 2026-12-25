@@ -222,8 +222,18 @@ static func survey(m:Vector2i):
 	lock.unlock()
 	if all.size()<12:return
 	L.fetch()
+	# One place of each size first, alone. The engine notes down how to do a sum the first time a
+	# line is run, and two cores doing that in the same instant crash (deney/yaris_kaniti.gd).
+	if untried:
+		untried=false
+		for size in [3,2,1]:
+			for c in all:
+				if L.place(c.x,c.y).size!=size:continue
+				needs(c)
+				break
 	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(k):needs(all[k]),all.size(),-1,true,"roads"))
 static var surveyed:={}
+static var untried:=true
 
 # What a road between places is, by its number.
 static func of(id:Vector3i)->int:

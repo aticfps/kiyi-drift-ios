@@ -89,6 +89,7 @@ func wanted(p:Vector2,radius:float)->Array:
 # (start, restart), the rest go to worker threads.
 func update(p:Vector2,now:=0.):
 	center=p
+	if untried:practise(p,now>0.)
 	look_ahead(p)
 	unload_behind(p,now>0.)
 	if now>0. or scanned.distance_squared_to(p)>9.:
@@ -108,6 +109,19 @@ func update(p:Vector2,now:=0.):
 			pending[k]=true
 			tasks.append(WorkerThreadPool.add_task(work.bind(k),false,"chunk"))
 	if Engine.get_process_frames()!=collected_frame:collect()
+
+# The first chunk since the game was opened is made alone, before any other core has work: the
+# same reason as in ranks.gd, survey().
+static var untried:=true
+func practise(p:Vector2,now:bool):
+	untried=false
+	var k=key_of(p)
+	if chunks.has(k) or pending.has(k) or stock.has(k):return
+	if now:
+		stock[k]=[-1,{"data":generate(k)}]
+		return
+	pending[k]=true
+	work(k)
 
 func look_ahead(p:Vector2):
 	if scout>=0:
@@ -181,7 +195,7 @@ func slices(b,shadow:bool)->Array:
 	return out
 
 # Chunks around places the player can start from, generated while the menu is open.
-# key -> [task, holder]; the holder is filled by the worker.
+# key -> [task, holder]; the holder is filled by the worker, or already full if the task is -1.
 var stock={}
 func prefetch(p:Vector2,radius:float):
 	for k in wanted(p,radius):
@@ -193,12 +207,12 @@ func take(k:Vector2i)->Dictionary:
 	if not stock.has(k):return generate(k)
 	var item=stock[k]
 	stock.erase(k)
-	WorkerThreadPool.wait_for_task_completion(item[0])
+	if item[0]>=0:WorkerThreadPool.wait_for_task_completion(item[0])
 	return item[1].data
 
 # Unused ones finish on their own; collect() reaps the tasks without waiting.
 func drop_stock():
-	for k in stock:tasks.append(stock[k][0])
+	for k in stock:if stock[k][0]>=0:tasks.append(stock[k][0])
 	stock.clear()
 
 func work(k:Vector2i):

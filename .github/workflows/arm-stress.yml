@@ -15,25 +15,29 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # fresh: a new start every time; loop: many countries in one start.
-        kind: ["fresh 0", "fresh 1", "loop 0"]
-        n: [1, 2, 3, 4, 5]
+        # roads: only the plan of the roads; open: the whole start of the game. old: as before.
+        kind: ["roads new", "roads old", "open new"]
+        n: [1, 2, 3, 4, 5, 6, 7]
         exclude:
-          - {kind: "loop 0", n: 5}
+          - {kind: "open new", n: 5}
+          - {kind: "open new", n: 6}
+          - {kind: "open new", n: 7}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
       - run: |
           curl -fsSL --retry 3 -o g.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.arm64.zip
           unzip -q g.zip -d "$RUNNER_TEMP"
           export G="$RUNNER_TEMP/Godot_v4.8-stable_linux.arm64"
           "$G" --headless --path . --import >/dev/null 2>&1 || true
           set -- ${{ matrix.kind }}
-          export EAGER=$2 MANY=1; [ $1 = loop ] && MANY=30
+          [ $2 = old ] && git checkout -q f6a1548 -- world
+          export MANY=1; f=yol_yaris; [ $1 = open ] && f=isin
           end=$((SECONDS+1080)); k=0
           while [ $SECONDS -lt $end ]; do
-            k=$((k+1)); export FROM=0; [ $1 = loop ] && FROM=$((k*40+${{ matrix.n }}*100000))
-            c=0; timeout -s KILL 240 "$G" --headless --path . --script res://deney/yol_yaris.gd >s.log 2>&1 || c=$?
-            if grep -q "^ROADS" s.log && [ $c = 0 ]; then echo "GOOD $k $(grep ^ROADS s.log)"; else echo "BAD $k code $c"; tail -n 40 s.log | cut -c1-200; fi
+            k=$((k+1)); c=0; timeout -s KILL 120 "$G" --headless --path . --script res://deney/$f.gd >s.log 2>&1 || c=$?
+            if grep -Eq "^(ROADS|OPEN)" s.log && [ $c = 0 ]; then echo "GOOD $k $(grep -E '^(ROADS|OPEN)' s.log)"; else echo "BAD $k code $c"; tail -n 40 s.log | cut -c1-200; fi
           done >all.txt 2>&1
           grep ^GOOD all.txt | tail -n 1
           echo "TOTAL ${{ matrix.kind }} good $(grep -c ^GOOD all.txt) bad $(grep -c ^BAD all.txt)"
