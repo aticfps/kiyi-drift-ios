@@ -1,6 +1,8 @@
 // Çöl: rüzgârın dizdiği kum, çatlamış düzlükler, taş; dik yerde kızıl, katmanlı kaya.
 // coast ve road aynı boyayı kullanır: yolun kıyısında dikiş görünmez.
 uniform float sands=0.;
+// Kızıl gezegen: kumun rengi pasa döner.
+uniform float rust=0.;
 vec3 desert(vec3 pos,vec3 norm,vec3 broad,vec3 fine){
 	vec2 p=pos.xz;
 	vec3 clod=texture(grains,p*.047+.17).rgb;
@@ -18,7 +20,8 @@ vec3 desert(vec3 pos,vec3 norm,vec3 broad,vec3 fine){
 	float steep=smoothstep(.93,.74,norm.y+.2*(clod.g-.5)+.1*(fine.g-.5));
 	float bed=texture(grains,vec2(p.x*.013+p.y*.011,pos.y*.17)).g;
 	vec3 rock=mix(vec3(.58,.29,.18),vec3(.83,.52,.33),smoothstep(.36,.62,bed))+.12*(fine.r-.5);
-	return mix(c,rock,steep);
+	c=mix(c,rock,steep);
+	return mix(c,vec3(dot(c,vec3(.34,.5,.16)))*vec3(1.46,.66,.43),rust*.9);
 }
 // Taş ocağı: kırma taş, tekerlek tozu, ince molozun aktığı izler; dik yerde kesilmiş boz kaya.
 uniform float rocky=0.;

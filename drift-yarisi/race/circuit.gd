@@ -17,7 +17,9 @@ const SITES:={"harbour":preload("res://race/sites/harbour.gd"),"mountain":preloa
 	"steelworks":preload("res://race/sites/steelworks.gd"),"balloons":preload("res://race/sites/balloons.gd"),"charge":preload("res://race/sites/charge.gd"),"oasis":preload("res://race/sites/oasis.gd"),"icecity":preload("res://race/sites/icecity.gd"),"volcano":preload("res://race/sites/volcano.gd"),
 	"alpine":preload("res://race/sites/alpine.gd"),"fjord":preload("res://race/sites/fjord.gd"),"lantern":preload("res://race/sites/lantern.gd"),"mushroom":preload("res://race/sites/mushroom.gd"),"toybox":preload("res://race/sites/toybox.gd"),"submarine":preload("res://race/sites/submarine.gd"),"carplant":preload("res://race/sites/carplant.gd"),"airship":preload("res://race/sites/airship.gd"),"liner":preload("res://race/sites/liner.gd"),"fossil":preload("res://race/sites/fossil.gd"),"yule":preload("res://race/sites/yule.gd"),"expressway":preload("res://race/sites/expressway.gd"),"observatory":preload("res://race/sites/observatory.gd"),"canals":preload("res://race/sites/canals.gd"),
 	"crystal":preload("res://race/sites/crystal.gd"),"aquarium":preload("res://race/sites/aquarium.gd"),"brownstone":preload("res://race/sites/brownstone.gd"),"pumpkin":preload("res://race/sites/pumpkin.gd"),"monster":preload("res://race/sites/monster.gd"),"riverboat":preload("res://race/sites/riverboat.gd"),"candy":preload("res://race/sites/candy.gd"),
-	"roadside":preload("res://race/sites/roadside.gd"),"hotspring":preload("res://race/sites/hotspring.gd"),"oilrig":preload("res://race/sites/oilrig.gd"),"tea":preload("res://race/sites/tea.gd"),"surftown":preload("res://race/sites/surftown.gd"),"treehouse":preload("res://race/sites/treehouse.gd"),"pinball":preload("res://race/sites/pinball.gd")}
+	"roadside":preload("res://race/sites/roadside.gd"),"hotspring":preload("res://race/sites/hotspring.gd"),"oilrig":preload("res://race/sites/oilrig.gd"),"tea":preload("res://race/sites/tea.gd"),"surftown":preload("res://race/sites/surftown.gd"),"treehouse":preload("res://race/sites/treehouse.gd"),"pinball":preload("res://race/sites/pinball.gd"),
+	"monastery":preload("res://race/sites/monastery.gd"),"lighthouse":preload("res://race/sites/lighthouse.gd"),"monorail":preload("res://race/sites/monorail.gd"),"garden":preload("res://race/sites/garden.gd"),"skate":preload("res://race/sites/skate.gd"),"floating":preload("res://race/sites/floating.gd"),
+	"clockwork":preload("res://race/sites/clockwork.gd"),"mars":preload("res://race/sites/mars.gd"),"games":preload("res://race/sites/games.gd"),"carnival":preload("res://race/sites/carnival.gd"),"studio":preload("res://race/sites/studio.gd"),"finale":preload("res://race/sites/finale.gd")}
 const GRID:=3.
 const MARGIN:=62.
 const CELL:=48.
@@ -63,6 +65,7 @@ func build(of:Dictionary):
 		m.set_shader_parameter("grains",grains)
 		m.set_shader_parameter("sands",of.get("sands",0.))
 		m.set_shader_parameter("rocky",of.get("rocky",0.))
+		m.set_shader_parameter("rust",of.get("rust",0.))
 		m.set_shader_parameter("basalt",of.get("basalt",0.))
 		m.set_shader_parameter("muddy",1. if of.has("lakes") and not of.get("lagoon",false) else 0.)
 	road.set_shader_parameter("lot",float(of.get("lot",0)))
@@ -978,7 +981,7 @@ func woods():
 				else:kinds[shrubs+rng.randi()%(tufts-shrubs)][1].append(Transform3D(turn*Basis.from_scale(Vector3.ONE*tall),L.xyz(p,-.1)))
 		y+=gap
 	# Otlar bariyerin dibinde ve pistin kıyısında sıklaşır.
-	if data.snow<20.:
+	if data.snow<20. and not data.get("barren",false):
 		var along=track.first
 		while along<track.last:
 			if track.on_deck(along,3.):

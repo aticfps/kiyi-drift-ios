@@ -96,6 +96,65 @@ void fragment(){
 		slab*=1.-.2*seam;
 		slab=mix(slab,vec3(.15,.145,.15),smoothstep(.63,.72,broad.b+.16*(fine.r-.5))*.7);
 		slab=mix(slab,vec3(.45,.27,.16),smoothstep(.62,.7,texture(grains,p*.047+.17).g)*.4);
+	}else if(lot>11.5){
+		// Film platosu: açık sarımsı beton, geniş derzler, yere yapıştırılmış renkli işaret bantları.
+		vec2 cell=floor(p*.11);
+		vec2 in_=abs(fract(p*.11)-.5);
+		slab=vec3(.58,.54,.47)+.05*(fine.g-.5)+.1*(broad.r-.5)+.035*(hash(cell)-.5);
+		slab*=1.-.2*smoothstep(.489,.496,max(in_.x,in_.y));
+		vec2 at=floor(p/9.);
+		vec2 q_=p-(at+.5)*9.-3.*(vec2(hash(at+2.),hash(at+9.))-.5);
+		float cross_=step(min(abs(q_.x-q_.y),abs(q_.x+q_.y)),.2)*step(max(abs(q_.x),abs(q_.y)),.75);
+		float h=hash(at+31.);
+		slab=mix(slab,h<.1?vec3(.82,.22,.2):(h<.2?vec3(.9,.72,.2):vec3(.2,.5,.8)),cross_*step(h,.3)*.85);
+		slab=mix(slab,slab*.72,smoothstep(.62,.7,texture(grains,p*.031+.2).g)*.5);
+	}else if(lot>10.5){
+		// Zafer meydanı: lacivert cilalı plakalar, altın derzler, yer yer dama kuşak.
+		vec2 cell=floor(p*.14);
+		vec2 in_=abs(fract(p*.14)-.5);
+		slab=mix(vec3(.17,.21,.36),vec3(.21,.26,.43),step(.5,fract((cell.x+cell.y)*.5)))+.03*(fine.g-.5)+.05*(broad.r-.5);
+		slab=mix(slab,vec3(.66,.52,.24),step(.486,max(in_.x,in_.y)));
+		float band_=step(.9,fract((p.x+p.y)*.0125));
+		vec2 dice=floor(p*.72);
+		slab=mix(slab,mix(vec3(.15,.16,.22),vec3(.72,.72,.70),step(.25,fract((dice.x+dice.y)*.5))),band_);
+	}else if(lot>9.5){
+		// Karnaval meydanı: kiremit rengi ve krem taşlardan dalgalar, üstünde konfeti.
+		float wave=step(.5,fract(p.y*.13+.18*sin(p.x*.42)));
+		vec2 cell=abs(fract(p*.9)-.5);
+		slab=mix(vec3(.62,.53,.43),vec3(.43,.27,.24),wave)+.08*(fine.g-.5)+.08*(broad.r-.5);
+		slab*=1.-.16*smoothstep(.44,.498,max(cell.x,cell.y));
+		vec2 bit=floor(p*3.4);
+		float h=hash(bit);
+		vec3 ink=h<.25?vec3(.92,.24,.38):(h<.5?vec3(.98,.76,.2):(h<.75?vec3(.2,.7,.75):vec3(.6,.36,.86)));
+		slab=mix(slab,ink,step(.945,hash(bit+5.))*step(.44,broad.b));
+	}else if(lot>8.5){
+		// Kaykay parkı: perdahlı beton, üstünde boyalı geniş yaylar, tekerlek izleri.
+		slab=vec3(.55,.545,.53)+.05*(fine.r-.5)+.1*(broad.g-.5);
+		slab*=1.-.18*smoothstep(.487,.498,max(joint.x,joint.y));
+		// Seyrek boya: kimi hücrede yay, kiminde çapraz şerit, kiminde halka; çoğu boş beton.
+		vec2 cell=floor(p/26.);
+		vec2 in_=p-(cell+.5)*26.-8.*(vec2(hash(cell+2.),hash(cell+9.))-.5);
+		float h=hash(cell);
+		float pick_=hash(cell+17.);
+		vec2 q_=vec2(in_.x*cos(h*6.28)+in_.y*sin(h*6.28),in_.y*cos(h*6.28)-in_.x*sin(h*6.28));
+		float d=length(in_);
+		float arc=step(4.6,d)*step(d,7.6)*step(-1.,q_.x)*step(pick_,.2);
+		float at=floor((d-4.6)/1.);
+		float bars=step(abs(q_.x),6.5-abs(q_.y))*step(fract(q_.x*.42),.5)*step(abs(q_.y),2.4)*step(.2,pick_)*step(pick_,.36);
+		float ring=step(abs(d-3.6),.45)*step(.36,pick_)*step(pick_,.46);
+		vec3 ink=at<.5?vec3(.86,.45,.30):(at<1.5?vec3(.88,.70,.32):vec3(.24,.56,.58));
+		if(pick_>.2)ink=mix(vec3(.24,.56,.58),vec3(.88,.70,.32),step(.5,h));
+		slab=mix(slab,ink,clamp(arc+bars+ring,0.,1.)*(.5+.25*smoothstep(.3,.5,fine.g)));
+		slab*=1.-.09*smoothstep(.62,.7,texture(grains,vec2(p.x*.02+p.y*.05,p.y*.3)).r);
+	}else if(lot>7.5){
+		// Beyaz şehir: iri açık plakalar, aralarında turkuaz derzler, yer yer çim kareler.
+		vec2 cell=floor(p*.18);
+		vec2 in_=abs(fract(p*.18)-.5);
+		float edge_=max(in_.x,in_.y);
+		slab=mix(vec3(.66,.68,.70),vec3(.73,.74,.74),hash(cell))+.04*(fine.g-.5)+.05*(broad.r-.5);
+		slab=mix(slab,green+.1*(fine.r-.5),step(.88,hash(cell+4.))*step(edge_,.43));
+		slab=mix(slab,vec3(.46,.50,.53),step(.484,edge_));
+		slab=mix(slab,vec3(.20,.62,.66),step(.955,hash(vec2(cell.y,7.)))*step(in_.y,.07));
 	}else if(lot>6.5){
 		// Platform güvertesi: gri yeşil boyalı baklavalı sac, kaynak dikişleri, pas akıntıları.
 		vec2 plate=floor(p*vec2(.25,.4));
