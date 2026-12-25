@@ -5,6 +5,7 @@ extends RefCounted
 const L=preload("res://world/land.gd")
 const Flyover=preload("res://world/flyover.gd")
 const Items=preload("res://life/items.gd")
+const Bout=preload("res://life/bout.gd")
 # harm: of one of them, whose life is 1. reach in metres. secs for a blow. push: chance
 # it goes down. wide: who else is caught by the swing. dull: uses taken from the tool.
 const HAND:={
@@ -87,6 +88,9 @@ func clear():
 	glass=0.
 	seat=null
 	killed=0
+	turn_=0
+	chain=""
+	since=9.
 
 static func hand(id:String)->bool:
 	return HAND.has(id)
@@ -120,9 +124,14 @@ func strength()->float:
 
 func strike():
 	if not blow.is_empty() or rest>0.:return
-	var id=life.hunt.arm
-	if not HAND.has(id) or not life.has(id):return
-	var w=HAND[id]
+	var id=life.hunt.arm if life.hunt.arm!="" else "fist"
+	if id=="fist" and not bare() or id!="fist" and (not HAND.has(id) or not life.has(id)):return
+	# One blow leads on to the next while he keeps at it.
+	turn_=turn_+1 if since<1.6 and chain==id else 0
+	chain=id
+	var ways=Bout.WAYS[id].moves
+	var move=ways[turn_%ways.size()]
+	var w=blow_of(id,move)
 	var p=life.here()
 	var way=game.walker.hero.aim
 	var z=before(p,way,w.reach+.5,2.2)
@@ -130,17 +139,34 @@ func strike():
 	else:
 		var a=life.wild.quarry(p,way,w.reach+1.2)
 		if a!=null:way=(a.p-p).normalized()
+	var deep=z!=null and (z.mood=="down" or z.low)
+	# Nothing level reaches the ground.
+	if deep and "hew" in ways:move="hew"
 	game.walker.face(way)
 	life.resting=false
-	blow={"id":id,"t":0.,"secs":w.secs/lerpf(.62,1.,strength()),"way":way,"done":false}
+	blow={"id":id,"move":move,"t":0.,"secs":w.secs/lerpf(.62,1.,strength()),"way":way,"done":false,"stop":0.,"heard":false,"to":z}
 	life.body.breath=maxf(0.,life.body.breath-w.breath*(1.-.4*life.skills.share("fight")))
 	life.body.tired=minf(2.,life.body.tired+.0015)
-	game.walker.motion.stroke=0.
-	game.walker.motion.act(w.move,blow.secs)
-	game.fx.play_sound("rustle",.2,1.7)
+	var m=game.walker.motion
+	m.blow(move,Vector3(randf_range(-.035,.035),randf_range(-.05,.05),0.),1. if deep else 0.)
+	game.fx.play_sound("rustle",.12,1.5)
+
+# With the bare hands, when there is somebody to hit.
+const FIST:={"harm":.13,"reach":1.15,"secs":.5,"breath":.045,"push":.05,"wide":0.,"dull":0,"sound":"thud"}
+const KICK:={"harm":.2,"reach":1.35,"secs":.85,"breath":.085,"push":.4,"wide":0.,"dull":0,"sound":"thud"}
+var turn_:=0
+var chain:=""
+var since:=9.
+
+func blow_of(id:String,move:String)->Dictionary:
+	if id!="fist":return HAND[id]
+	return KICK if move=="kick" else FIST
+
+func bare()->bool:
+	return life.hunt.arm=="" and life.home.is_empty() and life.over=="" and not life.body.asleep and life.doing.is_empty() and life.angling.stage=="" and not life.swimming and not life.depths.below and (close()=="push" or not blow.is_empty())
 
 func land():
-	var w=HAND[blow.id]
+	var w=blow_of(blow.id,blow.get("move",""))
 	var p=life.here()
 	var z=before(p,blow.way,w.reach,1.15)
 	if z==null:
@@ -148,8 +174,12 @@ func land():
 		if other!=null and life.folk.threatened(other):z=other
 		elif other!=null:return
 	if z==null:
-		if life.hunt.stab(blow.way,w.reach+.5,w.harm*strength()):life.hunt.dull(blow.id,w.dull)
+		if life.hunt.stab(blow.way,w.reach+.5,w.harm*strength()):
+			life.hunt.dull(blow.id,w.dull)
+			stop(1.)
+		else:clash(w.reach*.72)
 		return
+	stop(1.)
 	hit(z,w,1.)
 	life.hunt.dull(blow.id,w.dull)
 	if w.wide<=0.:return
@@ -158,6 +188,40 @@ func land():
 		hit(o,w,w.wide)
 		return
 
+# It has met something: for a moment the arm stands still, longer the more is behind it.
+func stop(share:float):
+	var d=Bout.WAYS.get(blow.get("id",""),{})
+	if d.is_empty() or not blow.has("move"):return
+	blow.stop=(d.hold+(.025 if blow.move=="kick" else 0.))*share
+	game.walker.motion.met=true
+
+# A blow that meets no one may meet a wall or a tree.
+func clash(far:float):
+	var p=life.here()
+	var way:Vector2=blow.way
+	var on=""
+	var at=p
+	var solids=life.hunt.in_way(p,way,far) if not life.house.inside else []
+	for k in range(3,11):
+		var q=p+way*far*k/10.
+		if life.house.inside:
+			if life.house.hits_on(life.house.floor_,q,.02,true):on="wood"
+		else:
+			for o in solids:
+				if q.distance_squared_to(Vector2(o.x,o.y))<o.z*o.z and not Flyover.misses(o,game.scene.levels,L.y(p)+game.walker.lift+1.,0.,game.walker.on_deck()):on=life.blast.made_of(o)
+		if on!="":
+			at=q
+			break
+	if on=="":return
+	stop(.8)
+	var kind=Bout.WAYS.get(blow.id,{}).get("kind","wood")
+	life.blast.hit(on,Vector3(at.x,L.y(p)+game.walker.lift+1.15,at.y),way,.55 if kind in ["fist","point"] else .9)
+	game.fx.play_sound({"wood":"land_wood","metal":"land_metal","stone":"land_metal" if kind in ["iron","blade"] else "land_stone"}.get(on,"land_soft"),.42 if kind!="fist" else .2,randf_range(.8,.95))
+	life.blast.swing-=way*.35
+	life.wild.din=maxf(life.wild.din,16.)
+
+static func knock(kind:String)->String:return "blow_"+kind
+
 func hit(z:Dictionary,w:Dictionary,share:float)->String:
 	var harm=w.harm*share*strength()*(1.+.5*life.skills.share("fight"))*life.dice.randf_range(.75,1.25)
 	var quiet=life.low and share>=1. and life.undead.unaware(z,life.here())
@@ -165,11 +229,26 @@ func hit(z:Dictionary,w:Dictionary,share:float)->String:
 	if z.mood in ["down","rise"]:harm*=1.7
 	elif quiet:harm*=(4.6 if w.reach<1.2 else 2.9)+1.5*life.skills.share("sneak")
 	elif z.heat<=0.:harm*=1.8
-	game.fx.play_sound("hack",.7,life.dice.randf_range(.9,1.1))
-	game.fx.play_sound(w.sound,.4,.9)
+	var way:Vector2=(z.p-life.here()).normalized()
+	var d=Bout.WAYS.get(blow.get("id",""),{"force":1.5,"kind":"point","hold":0.})
+	var move=blow.get("move","")
+	var kind="kick" if move=="kick" else d.kind
+	var k=strength()*share
+	# Where it drives him: on, and to the side the tool came round to.
+	var side:Vector2=Bout.MOVES[move].side if move!="" else Vector2(0.,1.)
+	var right=Vector2(-way.y,way.x)
+	var drive=(way*maxf(.55,side.y)+right*side.x*.6).normalized()
+	game.fx.play_sound(knock(kind),(.8 if share>=1. else .5),life.dice.randf_range(.94,1.06))
+	var high=(.25 if z.mood=="down" or z.low else (1.0 if move in ["kick","thrust"] else 1.38))*z.get("size",1.)
+	var at=Vector3(z.p.x-way.x*.16,z.y+high,z.p.y-way.y*.16)
+	life.blast.spatter(at,drive,{"fist":.25,"kick":.12,"wood":.6,"iron":.8,"point":.8,"blade":1.}[kind]*clampf(k,.4,1.2))
+	if share>=1.:
+		life.blast.swing-=way*(.10+.16*d.force)*clampf(k,.5,1.2)
+		life.blast.hum(8.+9.*d.force,.25+.16*d.force)
 	life.wild.din=maxf(life.wild.din,3. if quiet else 14.)
+	life.undead.throats.hush=maxf(life.undead.throats.hush,.09)
 	var was=z.p
-	var how=of(z).wound(z,harm,(z.p-life.here()).normalized(),w.push*share*strength())
+	var how=of(z).wound(z,harm,drive,w.push*k,{"force":(d.force+(1.6 if move=="kick" else 0.))*clampf(k,.35,1.3),"kind":kind,"side":side.x,"seen":way})
 	life.deeds.struck(z,how,"hand",quiet)
 	life.skills.practise("fight",.12)
 	if quiet:
@@ -555,13 +634,31 @@ func step(dt:float):
 		life.blast.loading(life.hunt.arm,m.filled)
 	else:life.blast.was_loading=0.
 	if not blow.is_empty():
-		blow.t+=dt/blow.secs
+		since=0.
+		var lands=Bout.at(blow.move) if blow.has("move") else .6
+		if blow.get("stop",0.)>0.:blow.stop-=dt
+		else:blow.t+=dt/blow.secs
 		game.walker.motion.stroke=minf(.999,blow.t)
-		if not blow.done and blow.t>=.6:
+		if blow.has("move") and not blow.done and blow.t>lands*.62:
+			if not blow.heard and blow.t>lands*.78:
+				blow.heard=true
+				var heavy=Bout.WAYS[blow.id].force+(1. if blow.move=="kick" else 0.)
+				game.fx.play_sound("swing0" if heavy<1.5 else ("swing1" if heavy<2.15 else "swing2"),.34 if blow.id!="fist" else .22,randf_range(.94,1.07))
+			# A step into it, as far as the arm would fall short.
+			var z=blow.to
+			if z!=null and z.floor==(life.house.floor_ if life.house.inside else -1):
+				var off:Vector2=z.p-life.here()
+				var near=(.62 if blow.id=="fist" else .82)+Bout.WAYS[blow.id].far*.72+(.25 if blow.move=="kick" else 0.)
+				if off.length()>near and off.length()<near+.9:game.walker.move(off.normalized()*minf(off.length()-near,dt*2.6))
+				# Too close for a full swing: half a step back.
+				elif Bout.WAYS[blow.id].has("left") and off.length()<near-.12 and off.length()>.05:game.walker.move(-off.normalized()*minf(near-.12-off.length(),dt*1.3))
+				m.room=clampf((off.length()-Bout.WAYS[blow.id].far*.72-.5)/.3,.45,1.)
+		if not blow.done and blow.t>=lands:
 			blow.done=true
 			land()
 		if blow.t>=1. or life.over!="":blow={}
-	elif held and life.hunt.ready():strike()
+	elif held and (life.hunt.ready() or bare()):strike()
+	else:since+=dt
 	if life.undead.holding>0 and (not life.doing.is_empty() or life.resting):life.stop()
 
 # How much of his pace is left: struck, held, dragged.

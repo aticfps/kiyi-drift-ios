@@ -47,6 +47,16 @@ var left:=["fore","fore",0.]
 var right:=["grip","grip",0.]
 var left_w:=1.
 var spots:={}
+# A tool to strike with hangs on the same bone: held as before until a blow takes hold of it.
+# hands: where both fists go when there is nothing in them.
+const Bout=preload("res://life/bout.gd")
+var blade:=""
+# How far the arms are stretched with it: 0 as the pose has them, 1 straight.
+var stretch:=0.
+var blade_to:=Transform3D.IDENTITY
+var hands:=[]
+# The hip forward and down from where it stands.
+var hip:=Vector2.ZERO
 # How far the left hand has gone to the tool as well, 0..1.
 var both:=0.
 var slid:=1.
@@ -117,7 +127,7 @@ func bend(q:PackedFloat32Array):
 	turn[SHIN_R]=turn[THIGH_R]*Basis(Vector3.RIGHT,-q[KNEE_R])
 	turn[FOOT_L]=turn[SHIN_L]*Basis(Vector3.RIGHT,q[ANKLE_L])
 	turn[FOOT_R]=turn[SHIN_R]*Basis(Vector3.RIGHT,q[ANKLE_R])
-	at[HIP]=JOINT[HIP]
+	at[HIP]=JOINT[HIP]-Vector3(0.,hip.y,hip.x)
 	for b in range(1,BONES):
 		var up=PARENT[b]
 		var offset=JOINT[b]-JOINT[up]
@@ -125,6 +135,7 @@ func bend(q:PackedFloat32Array):
 		at[b]=at[up]+turn[up]*offset
 	if both>.002 and GRIP.has(held):reach(GRIP[held],both)
 	if gun!="":shoulder()
+	else:wield()
 
 # --- With a gun ---------------------------------------------------------------------------
 
@@ -138,6 +149,45 @@ func shoulder():
 	gun_at=Transform3D(Basis(gun_at.basis.get_rotation_quaternion().slerp(way.get_rotation_quaternion(),gun_w)),gun_at.origin.lerp(pin,gun_w))
 	arm(1,spot(right[0]).lerp(spot(right[1]),right[2]),Vector3(.62,-.95,.25),gun_w)
 	if left_w>.002:arm(0,spot(left[0]).lerp(spot(left[1]),left[2]),Vector3(-.45,-1.,.1),gun_w*left_w)
+
+# With something to strike with, or with the bare fists.
+func wield():
+	if blade!="":
+		gun_at=Transform3D(turn[FORE_R]*Basis(Vector3.RIGHT,-PI*.5),place(FORE_R,FIST_R+Vector3(span,0,0)))
+		if gun_w<=.002:return
+		var low=Vector3(0.,-hip.y,0.)
+		var two=Bout.WAYS[blade].has("left") and left_w>.5
+		var grip=stretched(blade_to,low,two)
+		gun_at=Transform3D(Basis(gun_at.basis.get_rotation_quaternion().slerp(blade_to.basis.get_rotation_quaternion(),gun_w)),gun_at.origin.lerp(grip+low,gun_w))
+		arm(1,gun_at.origin,Vector3(.9,-.7,.35).lerp(Vector3(1.,.1,.35),stretch),gun_w)
+		# What the arm cannot reach the tool does not either.
+		gun_at.origin=gun_at.origin.lerp(place(FORE_R,FIST_R+Vector3(span,0,0)),gun_w)
+		if Bout.WAYS[blade].has("left") and left_w>.002:arm(0,gun_at*Vector3(0.,0.,Bout.WAYS[blade].left),Vector3(-.8,-.8,.2).lerp(Vector3(-1.,-.15,.1),stretch),gun_w*left_w)
+	elif gun_w>.002 and hands.size()==2:
+		for s in 2:arm(s,hands[1-s]+Vector3(0.,-hip.y,0.),Vector3(-.5+s,-1.,.25),gun_w)
+
+# The same grip as far out from the shoulders as the arms allow, by the share they are stretched.
+func stretched(to:Transform3D,low:Vector3,two:bool)->Vector3:
+	if stretch<=.002:return to.origin
+	var span_=(JOINT[FORE_R]-JOINT[ARM_R]).length()+(FIST_R+Vector3(span,0,0)-JOINT[FORE_R]).length()-.012
+	var from=(at[ARM_L]+at[ARM_R])*.5 if two else at[ARM_R]
+	var second=to.basis*Vector3(0.,0.,Bout.WAYS[blade].get("left",0.))
+	# The hips carry the hands along.
+	var on=to.origin+low-Vector3(0.,0.,hip.x*stretch)
+	var line=on-from
+	var far=line.length()
+	if far<.05:return to.origin
+	line/=far
+	# Out to where the first of the two arms is straight.
+	var most=beyond(at[ARM_R]-from,line,span_)
+	if two:most=minf(most,beyond(at[ARM_L]-from-second,line,span_))
+	return on-low+line*(maxf(0.,most-far)*stretch+minf(0.,most-far))
+
+# How far along a line from nought it is to the edge of a ball.
+static func beyond(c:Vector3,line:Vector3,r:float)->float:
+	var b=line.dot(c)
+	var d=b*b-c.length_squared()+r*r
+	return b+sqrt(d) if d>0. else 0.
 
 # A named spot, in the figure's frame: on the gun, or at his belt.
 func spot(name_:String)->Vector3:
@@ -409,6 +459,7 @@ func hold(what:String):
 	if what==held:return
 	held=what
 	gun=id if id in GUNS else ""
+	blade=id if Bout.WAYS.has(id) else ""
 	tool.visible=what!=""
 	if what=="":return
 	begin()
@@ -581,6 +632,14 @@ func hold(what:String):
 	for i in verts.size():
 		if joints[i].x==FORE_R:verts[i].x+=span
 		elif joints[i].x==FORE_L:verts[i].x-=span
+	if blade!="":
+		# In its own room: the fist is nought and it points to minus z.
+		var to=Basis(Vector3.RIGHT,PI*.5)
+		for i in verts.size():
+			if joints[i].x!=FORE_R:continue
+			verts[i]=to*(verts[i]-FIST_R-Vector3(span,0,0))
+			normals[i]=to*normals[i]
+			joints[i]=Vector2(GUN,GUN)
 	tool.mesh=finish()
 
 # A small lamp clamped under a barrel, from the back to the glass.

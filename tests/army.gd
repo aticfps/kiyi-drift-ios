@@ -143,6 +143,7 @@ func voices():
 	var blast=Blast.new()
 	var names=["tail_room","tail_town","tail_wood","tail_open","case0","case1","case2"]
 	for id in Fight.GUN:names.append(blast.voice(id))
+	for kind in ["blade","wood","iron","point","fist","kick"]:names.append(Fight.knock(kind))
 	for table in [blast.LAND,blast.LOAD]:
 		for row in table.values():
 			for x in row:

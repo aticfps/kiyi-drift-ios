@@ -118,7 +118,7 @@ func arms()->Array:
 	return life.fight.arms()
 # The big button is for the weapon or the rod.
 func at_ready()->bool:
-	return life.angling.stage!="" or life.hunt.aiming or life.hunt.ready()
+	return life.angling.stage!="" or life.hunt.aiming or life.hunt.ready() or life.fight.bare()
 func arm_name()->String:
 	var id=life.hunt.arm
 	for table in [life.fight.HAND,life.fight.GUN]:
@@ -654,9 +654,9 @@ func draw_arms(at:Vector2):
 		return
 	var h=life.hunt
 	var f=life.fight
-	if f.HAND.has(h.arm):
+	if f.HAND.has(h.arm) or h.arm=="":
 		big(at,hud.GOLD,not f.blow.is_empty())
-		hud.label(at+Vector2(0,6),"SESSİZ" if f.mark() else "VUR",14 if f.mark() else 18,hud.INK if not f.blow.is_empty() else hud.GOLD,true)
+		hud.label(at+Vector2(0,6),"SESSİZ" if f.mark() else ("VUR" if h.arm!="" else "YUMRUK"),14 if f.mark() or h.arm=="" else 18,hud.INK if not f.blow.is_empty() else hud.GOLD,true)
 		draw_breath(at)
 		return
 	var full=h.pull>=.999

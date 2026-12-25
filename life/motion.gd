@@ -196,7 +196,7 @@ func bear_gun(dt:float):
 	var f=figure
 	if f.gun=="":
 		held_w=0.
-		f.gun_w=0.
+		if bout_w<=0.:f.gun_w=0.
 		return
 	var one=f.gun in ["pistol","revolver"]
 	var way=HOLD["hand" if one else ("sawn" if f.gun=="sawn" else "long")]
@@ -241,6 +241,146 @@ func bear_gun(dt:float):
 			now[6]-=.12*smoothstep(.34,.5,t)*(1.-smoothstep(.9,1.15,t))
 	f.pose=now
 	f.gun_w=smoothstep(0.,1.,held_w)
+
+# --- A blow -------------------------------------------------------------------------------
+
+const Bout=preload("res://life/bout.gd")
+# The one under way (a name of Bout.MOVES), whether it met something, and what it began from.
+var bout:=""
+var met:=false
+var began:=[]
+# Seconds he still stands ready for the next, how far that has taken over, and where all of it is now.
+var ready_for:=0.
+var bout_w:=0.
+var bout_now:=[]
+var kicks:=[]
+var bent:=Bout.STAND.duplicate()
+# No two blows are quite alike: a little to the side, higher or lower.
+var uneven:=Vector3.ZERO
+
+# low: at one that lies on the ground, 0..1.
+var deep:=0.
+# room: how much of his arms he can use, less when the other is close.
+var room:=1.
+func blow(move:String,off:=Vector3.ZERO,low_:=0.,room_:=1.):
+	room=room_
+	deep=low_
+	bout=move
+	met=false
+	stroke=0.
+	uneven=off
+	ready_for=2.6
+	began=[]
+	# Whatever his hands were at gives way.
+	left=0.
+
+# id: what he strikes with, "fist" for nothing.
+func bear_blow(dt:float,q):
+	var f=figure
+	var id:String=f.blade if f.blade!="" else "fist"
+	if f.gun!="":
+		bout=""
+		ready_for=0.
+		f.hip=Vector2.ZERO
+		f.hands=[]
+		return
+	if bout!="" and (Bout.MOVES[bout].get("hold","")=="")!=(f.blade==""):bout=""
+	ready_for=maxf(0.,ready_for-dt)
+	var free_=1. if bout!="" or ready_for>0. else 0.
+	if not over.is_empty() or stance in ["fall","lie","swim","sit"] or rung>=0. or last_gesture!="" and left>0.:free_=0.
+	if fast_legs()>.5 and bout=="":free_=0.
+	bout_w=move_toward(bout_w,free_,dt*(9. if bout!="" else 3.2))
+	if bout_w<=.001:
+		bout_now=[]
+		kicks=[]
+		f.hands=[]
+		f.hip=Vector2.ZERO
+		if f.blade!="":f.gun_w=0.
+		return
+	var breath=.008*sin(clock*2.3)
+	var home
+	if id=="fist":home=[Bout.FISTS[0]+Vector3(0.,breath,0.),Bout.FISTS[1]+Vector3(0.,breath,0.)]
+	else:
+		home=Bout.row(Bout.GUARD[Bout.stance(id)])
+		home.origin.y+=breath
+	if not bout_now.is_empty() and (bout_now[0] is Array)!=(id=="fist"):
+		bout_now=[]
+		began=[]
+	if bout_now.is_empty():
+		# Out of the hand that was hanging; the fists come from there as well.
+		bout_now=[home,Bout.STAND.duplicate()]
+		if id!="fist":
+			bout_now[0]=f.gun_at
+			bout_w=maxf(bout_w,.6)
+	if bout!="":
+		if began.is_empty():began=[bout_now[0],bout_now[1]]
+		var m=Bout.moment(bout,stroke,began,home,Bout.through(id,bout) if met else 1.)
+		var k=1.
+		if deep>0.:
+			var down=deep*smoothstep(Bout.at(bout)*.5,Bout.at(bout),stroke)*(1.-smoothstep(.7,1.,stroke))
+			if m[0] is Array:for i in 2:m[0][i].y-=.5*down
+			else:m[0]=Transform3D(Basis(Vector3.RIGHT,-.45*down)*m[0].basis,m[0].origin-Vector3(0.,.42*down,0.))
+			m[1]=m[1].duplicate()
+			m[1][1]-=.42*down
+			m[1][4]+=.14*down
+		if m[0] is Array:
+			var side=0 if bout in ["cross","hook"] else 1
+			if bout!="kick":m[0][side]+=uneven*k*smoothstep(0.,.3,stroke)*(1.-smoothstep(.7,1.,stroke))
+		else:m[0].origin+=uneven*smoothstep(0.,.3,stroke)*(1.-smoothstep(.7,1.,stroke))
+		bout_now=[m[0],m[1]]
+		f.stretch=m[3]*lerpf(1.,room,smoothstep(Bout.at(bout)*.62,Bout.at(bout),stroke))
+		kicks=m[2]
+		if stroke>=.995:
+			bout=""
+			kicks=[]
+	else:
+		var k=1.-exp(-dt*9.)
+		f.stretch*=1.-k
+		bout_now=[Bout.mix(bout_now[0],home,k),Bout.body(bout_now[1],Bout.STAND,k)]
+	bent=bout_now[1]
+	var w=smoothstep(0.,1.,bout_w)
+	f.gun_w=w
+	f.left_w=1.-sling
+	if id=="fist":f.hands=bout_now[0]
+	else:
+		f.hands=[]
+		f.blade_to=bout_now[0]
+	# The trunk follows wherever he goes; the feet only where he stands.
+	q[F.TWIST]=lerpf(q[F.TWIST],bent[0],w)
+	q[F.BEND]=lerpf(q[F.BEND],bent[1]-.1*weary,w)
+	q[F.LEAN]=lerpf(q[F.LEAN],bent[2],w)
+	# His eyes stay on the mark.
+	q[F.LOOK]=lerpf(q[F.LOOK],-bent[0]*.72,w)
+	q[F.NOD]=lerpf(q[F.NOD],-bent[1]*.62-.06,w)
+	q[F.TILT]=lerpf(q[F.TILT],-bent[2]*.5,w)
+	if id!="fist" and not Bout.WAYS[id].has("left"):
+		# The free arm keeps the balance.
+		q[F.SWING_L]=lerpf(q[F.SWING_L],.42-.55*bent[0],w)
+		q[F.OUT_L]=lerpf(q[F.OUT_L],.22+.35*absf(bent[0]),w)
+		q[F.ELBOW_L]=lerpf(q[F.ELBOW_L],1.75-.4*absf(bent[0]),w)
+		q[F.IN_L]=lerpf(q[F.IN_L],.35,w)
+	var on=w*(1.-weight.go)*(1.-weight.kneel)*(1.-weight.low*.6)
+	f.hip=Vector2(bent[3],bent[4])*on
+	if on>.002:
+		for s in 2:
+			var a=F.STEP_L+s*4
+			var to=bent[5+s]-bent[3]
+			var high=THIGH+SHANK-.004-bent[4]
+			var far=minf(THIGH+SHANK-.004,sqrt(to*to+high*high))
+			var knee=2.*acos(clampf(far/(THIGH+SHANK),-1.,1.))
+			var up=atan2(to,high)+knee*.5
+			q[a]=lerpf(q[a],up,on)
+			q[a+2]=lerpf(q[a+2],knee,on)
+			q[a+1]=lerpf(q[a+1],.09,on)
+	if not kicks.is_empty():
+		var k=w*kicks[2]
+		q[F.STEP_R]=lerpf(q[F.STEP_R],kicks[0],k)
+		q[F.KNEE_R]=lerpf(q[F.KNEE_R],kicks[1],k)
+		q[F.WIDE_R]=lerpf(q[F.WIDE_R],.02,k)
+	flat(q)
+	if not kicks.is_empty():q[F.ANKLE_R]=lerpf(q[F.ANKLE_R],.12,kicks[2]*w)
+
+func fast_legs()->float:return smoothstep(2.6,3.4,speed)
 
 func act(what:String,seconds:float):
 	gesture=what
@@ -306,6 +446,7 @@ func tick(dt:float,share:=1.):
 	hands(q)
 	bear_gun(dt)
 	if figure.gun!="":with_gun(q)
+	bear_blow(dt,q)
 	bear_recoil(q,dt)
 	# Long handles are held with both hands while they swing.
 	figure.both=weight.act if over.is_empty() and stance!="fall" and last_gesture in BOTH else 0.

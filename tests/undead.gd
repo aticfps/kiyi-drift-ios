@@ -8,6 +8,7 @@ const Husk=preload("res://life/husk.gd")
 const Field=preload("res://life/field.gd")
 const Undead=preload("res://life/undead.gd")
 const Fight=preload("res://life/fight.gd")
+const Bout=preload("res://life/bout.gd")
 const Builds=preload("res://life/builds.gd")
 const Body=preload("res://life/body.gd")
 const Works=preload("res://life/works.gd")
@@ -219,6 +220,7 @@ func played(tree:SceneTree):
 	pushing()
 	down_and_up()
 	blows()
+	bouts()
 	guns()
 	walls()
 	houses()
@@ -564,6 +566,81 @@ func down_and_up():
 	for k in 90:u.draw(1./60.)
 	t.test(b.clip=="back" and b.t>=1. and not b.has("from") and b.p==ends and (ends-from).dot(Vector2.RIGHT)>.6,"a dead one lies where it fell")
 	u.bodies.clear()
+
+# Every move of every tool, played out: hands, reach, the moment of the harm and what it does to him.
+func bouts():
+	var m=g.walker.motion
+	var f=g.walker.figure
+	var loose=[]
+	var short=[]
+	var early=[]
+	var stiff=[]
+	var clips={}
+	for id in Bout.WAYS:
+		var way=Bout.WAYS[id]
+		for turn in way.moves.size():
+			stand(field)
+			if id!="fist":
+				s.bag=[Items.make(id)]
+				s.hunt.take_up(id)
+			g.walker.face(Vector2.RIGHT)
+			s.body.breath=1.
+			var off=Vector2(.95 if id=="fist" else minf(1.4,Fight.HAND[id].reach*.92),0)
+			var z=put(off,0)
+			z.hp=50.
+			s.fight.chain=id
+			s.fight.since=0.
+			s.fight.turn_=turn-1
+			s.fight.strike()
+			if s.fight.blow.is_empty():
+				short.append(id+" did not strike")
+				continue
+			var move=s.fight.blow.move
+			var still=0
+			var n=0
+			while not s.fight.blow.is_empty() and n<240:
+				n+=1
+				z.think=9.
+				if not s.fight.blow.done:
+					z.p=s.here()+off
+					z.yaw=Vector2.UP.angle_to(Vector2.LEFT)
+					z.stay=1.
+				var was=s.fight.blow.done
+				var t0=s.fight.blow.t
+				s.fight.step(dt)
+				s.show_body(dt)
+				f.hold(id if id!="fist" else "")
+				m.tick(dt)
+				if s.fight.blow.is_empty():break
+				if s.fight.blow.t==t0:still+=1
+				if not s.fight.blow.done and z.hp<50.:early.append(id+" "+move)
+				if id!="fist" and n>12:
+					if way.has("left"):
+						var gap=f.place(5,f.FIST_L-Vector3(f.span,0,0)).distance_to(f.gun_at*Vector3(0,0,way.left))
+						if gap>.05:loose.append("%s %s %.2f"%[id,move,gap])
+				if s.fight.blow.done and not was:
+					if z.hp>=50.:short.append("%s %s missed"%[id,move])
+					if not z.clip in ["back","front"]:clips[move]=z.clip
+			if absf(still*dt-way.hold-(.025 if move=="kick" else 0.))>.04:stiff.append("%s %s %.3f"%[id,move,still*dt])
+	t.test(loose.is_empty(),"through every blow both hands stay on the tool %s"%[loose.slice(0,6)])
+	t.test(short.is_empty() and early.is_empty(),"the harm is done when the tool arrives, not before %s %s"%[short.slice(0,6),early.slice(0,4)])
+	t.test(stiff.is_empty(),"and it stops there for as long as the tool is heavy %s"%[stiff.slice(0,6)])
+	t.test(clips.get("sweep","")=="jolt_r" and clips.get("sweep_back","")=="jolt_l" and clips.get("kick","")=="fold" and clips.get("thrust","")=="fold","he goes the way the blow sends him %s"%[clips])
+	# At nothing the arm does not stop.
+	stand(field)
+	s.bag=[Items.make("bat")]
+	s.hunt.take_up("bat")
+	s.fight.strike()
+	var held_=0
+	for k in 90:
+		if s.fight.blow.is_empty():break
+		var t0=s.fight.blow.t
+		s.fight.step(dt)
+		if not s.fight.blow.is_empty() and s.fight.blow.t==t0:held_+=1
+	t.test(held_==0 and not m.met,"a blow at nothing goes through")
+	stand(field)
+	s.fight.strike()
+	t.test(s.fight.blow.is_empty(),"with nobody near the bare hands stay down")
 
 func blows():
 	var need={}

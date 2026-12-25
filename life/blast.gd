@@ -199,6 +199,14 @@ func hit(on:String,at:Vector3,aim:Vector2,force:=1.):
 	var hush:float=life.undead.throats.hush
 	if force>=1. or rng.randf()<.35:game.fx.layer(w[6],w[7]*(.4 if hush>0. else 1.),w[8]*rng.randf_range(.9,1.1),.2 if hush>0. else .012)
 
+# What flies off one that is struck, on the way the blow was going. k: how much, 0..1.
+func spatter(at:Vector3,way:Vector2,k:float):
+	var on=Vector3(way.x,.25,way.y)
+	for i in ceili(7.*k):
+		var s=rng.randf_range(.012,.030)
+		bit(at+loose(.04),on*rng.randf_range(.8,3.2)+loose(.55)+Vector3(0.,rng.randf_range(.1,1.3),0.),Vector3(s,s*.7,s*1.3),Color("5d1614").darkened(rng.randf()*.35))
+	for i in ceili(2.*k):speck(at,on*rng.randf_range(.4,1.1)+loose(.25),rng.randf_range(.18,.38),.09*rng.randf_range(.8,1.3),DUST,Color(.34,.09,.08,.75))
+
 # What the ground there is, for LAND.
 func ground(p:Vector2)->String:
 	if L.dist(p)<-.1:return "water"

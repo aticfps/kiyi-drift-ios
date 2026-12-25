@@ -177,6 +177,10 @@ func ready()->bool:
 	return arm!="" and not life.depths.below and life.has(arm) and life.home.is_empty() and (not life.house.inside or not arm in ["bow","spear","sling","molotov","grenade"]) and life.over=="" and not life.body.asleep and life.doing.is_empty() and life.angling.stage=="" and not life.swimming
 
 func hold():
+	if life.fight.bare():
+		life.fight.held=true
+		life.fight.strike()
+		return
 	if not ready():return
 	if Fight.HAND.has(arm):
 		life.fight.held=true

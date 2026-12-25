@@ -9,7 +9,7 @@ const Shamble=preload("res://life/shamble.gd")
 # Moments of each movement, and whether it goes round.
 const CLIPS:={"idle":[20,true],"drag":[24,true],"limp":[24,true],"reach":[24,true],"claw":[24,true],"run":[20,true],
 	"grab":[18,true],"bang":[18,true],"reel":[12,false],"back":[32,false],"front":[32,false],"rise":[42,false],
-	"rise_back":[42,false],"crawl":[24,true],"feed":[18,true],"over":[20,false]}
+	"rise_back":[42,false],"crawl":[24,true],"feed":[18,true],"over":[20,false],"jolt_l":[12,false],"jolt_r":[12,false],"fold":[12,false]}
 # Metres covered by one round of the walks.
 const STRIDE:={"drag":.98,"limp":.82,"reach":1.3,"claw":1.08,"run":2.3,"crawl":.62}
 # Who they were. Each garment: [cut, colour, weave]; has: what such a one still carries.
@@ -603,6 +603,50 @@ static func moment(m,name:String,t:float)->Array:
 			q[F.OUT_L]=.1+.8*k
 			q[F.OUT_R]=.1+.7*k
 			q[F.SWING_R]=-.5*k
+			M.flat(q)
+		"jolt_l","jolt_r":
+			# The head first, then the shoulders, then a step to where it was sent. l: to its left.
+			var s=1. if name=="jolt_l" else -1.
+			var head=smoothstep(0.,.16,t)*(1.-smoothstep(.3,.95,t))
+			var k=smoothstep(.04,.34,t)*(1.-smoothstep(.5,1.,t))
+			slump(q,.6)
+			q[F.LOOK]=.85*s*head
+			q[F.TILT]=.2+.5*s*head
+			q[F.NOD]+=.2*head
+			q[F.TWIST]=.72*s*k
+			q[F.LEAN]=.34*s*k
+			q[F.ROLL]=.13*s*k
+			q[F.BEND]+=.12*k
+			var to=F.STEP_L if s>0. else F.STEP_R
+			var other_=F.STEP_R if s>0. else F.STEP_L
+			q[to+1]=.06+.42*k
+			q[to]=-.2*k
+			q[to+2]=.12+.3*k
+			q[other_+1]=.05+.10*k
+			q[other_]=.12*k
+			q[other_+2]=.1+.5*k
+			var arm=F.SWING_L if s>0. else F.SWING_R
+			var far=F.SWING_R if s>0. else F.SWING_L
+			q[arm+1]=.1+.75*k
+			q[arm]=-.35*k
+			q[far]=.95*k
+			q[far+1]=.1+.35*k
+			q[far+3]=.3+.5*k
+			M.flat(q)
+		"fold":
+			var k=smoothstep(0.,.2,t)*(1.-smoothstep(.5,1.,t))
+			slump(q,.6)
+			q[F.PITCH]=-.10*k
+			q[F.BEND]-=.72*k
+			q[F.NOD]+=.62*k*smoothstep(.1,.35,t)-.3*k*(1.-smoothstep(.1,.35,t))
+			for i in 2:
+				q[F.SWING_L+i*4]=1.05*k
+				q[F.ELBOW_L+i*4]=.3+.9*k
+				q[F.IN_L+i*4]=.65*k
+			q[F.STEP_L]=.55*k
+			q[F.KNEE_L]=.12+.35*k
+			q[F.STEP_R]=-.2*k
+			q[F.KNEE_R]=.1+.5*k
 			M.flat(q)
 		"back","rise_back":
 			var k=t if name=="back" else 1.-t

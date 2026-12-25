@@ -850,7 +850,7 @@ func threatened(z:Dictionary)->bool:
 	z.aim=Vector2.UP.angle_to(life.here()-z.p)
 	return false
 
-func wound(z:Dictionary,harm:float,push_way:Vector2,_push:float)->String:
+func wound(z:Dictionary,harm:float,push_way:Vector2,_push:float,_with:={})->String:
 	z.hp-=harm
 	var m=memory(z)
 	m.hp=clampf(z.hp/1.4,.1,1.)

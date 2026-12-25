@@ -1389,7 +1389,9 @@ func beat(z:Dictionary,dt:float):
 # --- Struck -----------------------------------------------------------------------------
 
 # way: where the blow comes to. push: chance it goes down. Returns "dead", "down" or "hit".
-func wound(z:Dictionary,harm:float,way:Vector2,push:float)->String:
+# with: how a blow of his came: force (metres a second), kind, side (to his left -1, right 1), seen
+# (from where he stands).
+func wound(z:Dictionary,harm:float,way:Vector2,push:float,with:={})->String:
 	z.hp-=harm
 	z.gore=minf(.98,maxf(z.gore,.35)+harm*.35)
 	z.heat=maxf(z.heat,12.)
@@ -1403,10 +1405,23 @@ func wound(z:Dictionary,harm:float,way:Vector2,push:float)->String:
 	if dice.randf()<push:
 		topple(z,way)
 		return "down"
-	if not z.mood in ["down","rise"]:shove(z,way,1.2)
+	if not z.mood in ["down","rise"]:
+		shove(z,way,with.get("force",1.2),reel(z,with))
+		# It answers at once.
+		if not with.is_empty():z.fade=.4
+		if with.get("kind","")=="fist":z.stay=.5
 	return "hit"
 
-func shove(z:Dictionary,way:Vector2,speed:float):
+# How it takes a blow: the belly folds on what is thrust or kicked into it, the head goes round
+# with what comes from the side, by where that is for one that may have its back to him.
+func reel(z:Dictionary,with:Dictionary)->String:
+	if with.is_empty():return "reel"
+	if with.kind in ["kick","point"] and absf(with.side)<.5:return "fold"
+	if absf(with.side)<.3:return "reel"
+	var facing=Vector2.UP.rotated(z.yaw).dot(with.seen)<0.
+	return "jolt_r" if (with.side>0.)!=facing else "jolt_l"
+
+func shove(z:Dictionary,way:Vector2,speed:float,clip:="reel"):
 	off_sill(z)
 	z.mood="reel"
 	z.stay=.7
@@ -1414,7 +1429,19 @@ func shove(z:Dictionary,way:Vector2,speed:float):
 	z.pace=speed
 	z.climb=[]
 	z.clip=""
-	play(z,"reel")
+	play(z,clip)
+
+# Which way it falls: on its back or its face, turning so far as the blow sends it. What is left of
+# that turn when it begins to fall is worked off on the way down.
+func falls_by(z:Dictionary,way:Vector2)->String:
+	var back=Vector2.UP.rotated(z.yaw).dot(way)<0.
+	var by=clampf(wrapf(Vector2.UP.angle_to(-way if back else way)-z.yaw,-PI,PI),-1.1,1.1)
+	z.yaw+=by
+	z.turned=-by
+	return "back" if back else "front"
+
+static func still_turned(z:Dictionary)->float:
+	return z.get("turned",0.)*(1.-smoothstep(0.,.42,z.t)) if z.get("turned",0.)!=0. and z.clip in ["back","front"] else 0.
 
 func topple(z:Dictionary,way:Vector2):
 	off_sill(z)
@@ -1422,7 +1449,8 @@ func topple(z:Dictionary,way:Vector2):
 	z.mood="down"
 	z.stay=dice.randf_range(2.2,4.2)
 	z.pace=0.
-	play(z,"back" if Vector2.UP.rotated(z.yaw).dot(way)<0. else "front")
+	if z.clip in ["back","front"]:play(z,z.clip)
+	else:play(z,falls_by(z,way))
 	# Some do not get their legs under them again.
 	if z.clip=="front" and z.hp<.35 and dice.randf()<.5:z.low=true
 
@@ -1438,12 +1466,12 @@ func fell(z:Dictionary,way:Vector2):
 		z.clip="back" if z.clip=="rise_back" else "front"
 		z.t=1.
 	elif not lies:
-		z.clip="front" if Vector2.UP.rotated(z.yaw).dot(way)>0. else "back"
+		z.clip=falls_by(z,way)
 		z.t=0.
 	# Where it comes to rest; until then it is drawn on its way there.
 	var t=z.t
 	for k in 8:tumble(z,(1.-t)/8.+.001)
-	bodies.append({"p":z.p.snappedf(.01),"y":snappedf(z.y,.01),"yaw":snappedf(z.yaw,.01),"look":z.look,"who":z.who,"clip":z.clip,"day":snappedf(life.time,.001),"home":z.home if z.floor>=0 else Vector2i.ZERO,"floor":z.floor,"size":z.size,"gore":z.gore,"t":t,"from":from-z.p,"row":row,"fade":0. if t in [0.,1.] else 1.})
+	bodies.append({"p":z.p.snappedf(.01),"y":snappedf(z.y,.01),"yaw":snappedf(z.yaw,.01),"look":z.look,"who":z.who,"clip":z.clip,"day":snappedf(life.time,.001),"home":z.home if z.floor>=0 else Vector2i.ZERO,"floor":z.floor,"size":z.size,"gore":z.gore,"t":t,"from":from-z.p,"turned":z.get("turned",0.) if t<1. else 0.,"row":row,"fade":0. if t in [0.,1.] else 1.})
 	if bodies.size()>BODIES:bodies.pop_front()
 	if z.floor>=0 and housed.has(z.home):housed[z.home][z.floor]=maxi(0,housed[z.home].get(z.floor,1)-1)
 	life.wild.spill(z.p,1.5)
@@ -1604,7 +1632,7 @@ func draw(dt:float):
 		var how=Color(at.x,at.y,at.z,z.who+.98*z.gore)
 		if z.fade<1.:how=Color(z.from,z.row,smoothstep(0.,1.,z.fade),how.a)
 		var p=z.was.lerp(z.p,clampf((now-z.get("beat",now)+f)/z.get("every",1),0.,1.))
-		place(z.look,n[z.look],Vector3(p.x,z.y,p.y),z.yaw,z.size,z.who,how)
+		place(z.look,n[z.look],Vector3(p.x,z.y,p.y),z.yaw+still_turned(z),z.size,z.who,how)
 		n[z.look]+=1
 	for b in bodies:
 		if b.p.distance_squared_to(eye)>3600. or n[b.look]>=SHEET:continue
@@ -1618,9 +1646,9 @@ func draw(dt:float):
 			p+=b.from*clampf(1.-Husk.drift(b.clip,b.t,way).dot(whole)/whole.length_squared(),0.,1.)
 			if b.fade<1.:how=Color(b.row,at.y if at.z>.5 else at.x,smoothstep(0.,1.,b.fade),how.a)
 			b.fade=minf(1.,b.fade+dt*6.)
-			if b.t>=1. and b.fade>=1.:for k in ["from","row","fade"]:b.erase(k)
+			if b.t>=1. and b.fade>=1.:for k in ["from","row","fade","turned"]:b.erase(k)
 		b.t=minf(1.,b.t+dt/Husk.FALLS)
-		place(b.look,n[b.look],Vector3(p.x,b.y,p.y),b.yaw,b.size,b.who,how)
+		place(b.look,n[b.look],Vector3(p.x,b.y,p.y),b.yaw+still_turned(b),b.size,b.who,how)
 		n[b.look]+=1
 	for k in sheets.size():sheets[k].visible_instance_count=n[k]
 
