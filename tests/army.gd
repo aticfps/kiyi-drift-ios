@@ -6,6 +6,7 @@ const Items=preload("res://life/items.gd")
 const Loot=preload("res://life/loot.gd")
 const Fight=preload("res://life/fight.gd")
 const Hunt=preload("res://life/hunt.gd")
+const Blast=preload("res://life/blast.gd")
 const Kit=preload("res://life/kit.gd")
 const Folk=preload("res://life/folk.gd")
 const Plans=preload("res://world/plans.gd")
@@ -138,6 +139,18 @@ func voices():
 					n+=1
 					if not bank.has(w.get_string(2)) and not feet.has(w.get_string(2)):bad.append(f+":"+w.get_string(2))
 	t.test(n>120 and bad.is_empty(),"every sound that is asked for exists (%d): %s"%[n,bad])
+	# The names a gun puts together or keeps in a table.
+	var blast=Blast.new()
+	var names=["tail_room","tail_town","tail_wood","tail_open","case0","case1","case2"]
+	for id in Fight.GUN:names.append(blast.voice(id))
+	for table in [blast.LAND,blast.LOAD]:
+		for row in table.values():
+			for x in row:
+				if x is String:names.append(x)
+				elif x is Array and x[1]!="":names.append(x[1])
+	blast.free()
+	names=names.filter(func(x):return not bank.has(x) and not feet.has(x))
+	t.test(names.is_empty(),"every gun has all of its sounds: %s"%[names])
 
 # How many of a thing so many searched places hold.
 func count(kind:String,n:int)->Dictionary:

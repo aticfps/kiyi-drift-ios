@@ -95,6 +95,8 @@ func cool():
 	veil.visible_instance_count=0
 	lumps.visible_instance_count=0
 
+func voice(id:String)->String:return "shot_"+id
+
 func lit()->Array:return [veil.mesh.material,lumps.mesh.material]
 
 func clear():

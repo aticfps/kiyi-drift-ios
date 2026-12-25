@@ -344,7 +344,7 @@ func fire(way:Vector2,steady:float):
 	life.sound(p,g.loud)
 	for k in many:
 		if quiet:game.fx.layer("report_soft",.8,g.get("pitch",1.)*(1.+.02*k),.085*k)
-		else:game.fx.layer("shot_"+id,.95 if k==0 else .85,1.+.02*k,.085*k)
+		else:game.fx.layer(life.blast.voice(id),.95 if k==0 else .85,1.+.02*k,.085*k)
 	if not quiet:game.fx.layer(life.blast.echo(p),(life.blast.GUN[id].light[0]*.055+.07)*(1.7 if life.house.inside else 1.),1.,.02+.085*(many-1))
 	if g.has("bolt"):bolt=.42
 	game.walker.motion.act("shoot",.3+life.blast.GUN[id].push*2.)
