@@ -689,10 +689,8 @@ func felt(r,dt:float):
 	if sim.scraped>7. and Engine.get_physics_frames()%5==0 and sky.lying<.5 and sky.weather.wetness<.4:
 		cloud.puff(L.xyz(sim.p+(sim.point as Vector2).rotated(sim.yaw),.5),Vector3(sim.v.x,1.,sim.v.y)*.3,.5,.4,.5)
 	cloud.tick(dt,r.car,sim,r.gas,r.puffs,1. if mine else .45)
-	if mine:cloud.exhaust(dt,r.car,sim,maxf(r.gas,0.),sky.climate.air_at(track_data().chill))
-	if sim.boost>.3 and Engine.get_physics_frames()%4==0:
-		var back=Vector2.DOWN.rotated(sim.yaw)
-		cloud.puff(L.xyz(sim.p+back*(sim.body.y+.2),.4),Vector3(back.x,.2,back.y)*4.,.4,.32,.6)
+	if mine:cloud.exhaust(dt,r.car,sim,maxf(r.gas,0.),sky.climate.air_at(track_data().chill),r.puffs)
+	if sim.boost>.2:cloud.rush(dt,sim,r.puffs)
 	r.trail.tick(r.car,sim)
 	if sky.lying>.5:
 		var pack=sim.pack
@@ -810,6 +808,7 @@ func place_camera():
 	var eye=eye_from.lerp(eye_to,Engine.get_physics_interpolation_fraction())
 	camera.size=over
 	var shift=Vector2.ZERO
+	if not pixel.visible:cloud.set_dots(Vector2.ZERO,1.,false)
 	if pixel.visible:
 		var texel=camera.size/pixel.material.get_shader_parameter("grid").y
 		var right=camera.basis.x
@@ -822,7 +821,9 @@ func place_camera():
 		var x=lattice.x
 		var y=lattice.y
 		shift=Vector2(x-roundf(x),y-roundf(y))
-		pixel.material.set_shader_parameter("origin",Vector2(posmod(roundi(x),4),posmod(roundi(y),4)))
+		var origin=Vector2(posmod(roundi(x),4),posmod(roundi(y),4))
+		pixel.material.set_shader_parameter("origin",origin)
+		cloud.set_dots(origin,pixel.material.get_shader_parameter("lift"),true)
 		eye-=(right*shift.x+up*shift.y)*texel
 	pixel.material.set_shader_parameter("shift",shift)
 	camera.position=eye

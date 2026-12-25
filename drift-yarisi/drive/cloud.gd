@@ -13,7 +13,6 @@ const SMOKE=.62
 const VAPOUR=.7
 # Yerdeki su, 0..1: ıslak yolda lastik dumanı çıkmaz, su kalkar.
 var damp:=0.
-var owed:=0.
 var sent_sun:=Vector3.INF
 var ice=MultiMesh.new()
 var flakes=[]
@@ -59,6 +58,7 @@ func _ready():
 	mat.shader=preload("res://drive/dust.gdshader")
 	mat.set_shader_parameter("tex",preload("res://art/plume.png"))
 	mat.set_shader_parameter("earth",1.)
+	mat.set_shader_parameter("palette",preload("res://art/calm_lut.png"))
 	quad.material=mat
 	shade.shader=preload("res://drive/soft.gdshader")
 	shade.render_priority=-1
@@ -127,18 +127,42 @@ func settle(p:Vector2):
 		var at=p+way*rng.randf_range(.7,1.6)
 		born([Flyover.xyz(at,.2),Vector3(way.x,.2,way.y)*rng.randf_range(.7,1.5),elapsed,rng.randf_range(.8,1.4),rng.randf_range(.5,.9),.45,rng.randf(),0.])
 
+# Arkadan çıkan duman kopuk toplar değil, kesintisiz bir şerittir: parçalar arabanın aldığı yola
+# göre eşit aralıkla çıkar, dururken zamana göre. Yoksa her karede başka yerde görünür, titrer.
+# Bu adımda çıkacak parçaların anları (0: adımın başı, 1: sonu).
+func stream(state:Dictionary,key:String,dt:float,sim,gap:float)->Array:
+	var had=state.get(key,[0.,-1.])
+	var gone=maxf(sim.v.length()*dt,dt*2.4)
+	# Yeni başladıysa bir önceki yerin borcu olmaz.
+	var owes=had[0] if elapsed-had[1]<dt*1.5 else 0.
+	var out=[]
+	var at=gap-owes
+	while at<=gone:
+		out.append(clampf(at/gone,0.,1.))
+		at+=gap
+	state[key]=[fmod(owes+gone,gap),elapsed]
+	return out
+
 # From the pipe at the back: steam in the cold, a grey breath of oil when he steps on it.
-func exhaust(dt:float,car,sim,gas:float,degrees:float):
+# Hız artınca havaya karışır, görünmez.
+func exhaust(dt:float,car,sim,gas:float,degrees:float,state:Dictionary):
 	if sim.power<=0. or sim.flying:return
 	var cold=smoothstep(12.,-4.,degrees)
-	var rate=(4.5+3.*gas)*cold+gas*1.6*(1.-cold)+3.*sim.engine*gas
-	owed+=dt*rate
-	if owed<1.:return
-	owed=fmod(owed,1.)
+	var much=((.62+.38*gas)*cold+gas*.7*(1.-cold))*(1.-smoothstep(5.,14.,sim.v.length()))
+	if much<.04:return
 	var back=Vector2.DOWN.rotated(sim.yaw)
-	var at=sim.p+back*(sim.body.y+.05)+back.orthogonal()*-.55
 	var way=back*(1.2+1.8*gas)+sim.v*.35
-	puff(Flyover.xyz(at,.32),Vector3(way.x,0.,way.y),lerpf(.6,1.5,cold),rng.randf_range(.13,.2)*(.7+.6*cold),lerpf(.16,.42,cold)*(1.-.5*smoothstep(4.,16.,sim.v.length())),VAPOUR if cold>.25 else SMOKE)
+	for part in stream(state,"pipe",dt,sim,.17):
+		var at=sim.p-sim.v*dt*(1.-part)+back*(sim.body.y+.05)+back.orthogonal()*-.55
+		puff(Flyover.xyz(at,.32),Vector3(way.x,0.,way.y),lerpf(.6,1.4,cold),rng.randf_range(.15,.18)*(.7+.6*cold),lerpf(.09,.2,cold)*much,VAPOUR if cold>.25 else SMOKE,elapsed-(1.-part)*dt)
+
+# Turbonun arkada bıraktığı.
+func rush(dt:float,sim,state:Dictionary):
+	var back=Vector2.DOWN.rotated(sim.yaw)
+	for part in stream(state,"rush",dt,sim,.27):
+		# Belirmesi sürer; o kadar önde başlar ki tam arabanın ucunda görünsün.
+		var at=sim.p+sim.v*(.06-dt*(1.-part))+back*(sim.body.y+.2)
+		puff(L.xyz(at,.4),Vector3(back.x,.2,back.y)*4.,.4,rng.randf_range(.3,.34),.3*smoothstep(.2,.7,sim.boost),VAPOUR,elapsed-(1.-part)*dt)
 
 func advance(dt:float):
 	elapsed+=dt
@@ -187,7 +211,7 @@ func wheel_puff(i:int,pt:Vector2,when:float,sim,speed:float,paving:float,k:float
 	if i%2==0 or sim.frost>.6:return
 	# Lastik dumanı: yan gidildikçe koyulaşır, patinajda da çıkar.
 	var burn=clampf(sim.slip*1.1+sim.spin*.8-.35+.5*sim.slide,0.,1.4)*paving*(1.-smoothstep(.1,.5,damp))
-	if burn>.08:puff(Flyover.xyz(pt+back*.2,.12),Vector3(back.x+out.x*.4,0.,back.y+out.y*.4)*1.5+Vector3(sim.v.x,0.,sim.v.y)*.12,rng.randf_range(1.,1.8),rng.randf_range(.42,.54)*(.6+burn),.52*minf(burn,1.)*(.6+.4*much),VAPOUR,when)
+	if burn>.08:puff(Flyover.xyz(pt+back*.2,.12),Vector3(back.x+out.x*.4,0.,back.y+out.y*.4)*1.5+Vector3(sim.v.x,0.,sim.v.y)*.12,rng.randf_range(1.2,1.6),rng.randf_range(.45,.51)*(.6+burn),.52*minf(burn,1.)*(.6+.4*much),VAPOUR,when)
 	if damp>.25 and speed>7. and sim.frost<.3:
 		var mist=smoothstep(7.,20.,speed)*damp*(.55+.6*sim.slip)*(.45+.55*minf(paving,1.))
 		puff(Flyover.xyz(pt+back*.5,.25),Vector3(sim.v.x,0.,sim.v.y)*.34+Vector3(back.x+out.x*.7,.5,back.y+out.y*.7)*(1.+1.6*mist),rng.randf_range(.45,.8),rng.randf_range(.3,.5)*(.7+mist),.34*mist*much,VAPOUR,when)
@@ -215,6 +239,13 @@ func draw_puffs(part:=1.):
 		smoke.visible_instance_count=used
 	smoke.mesh.material.set_shader_parameter("now",now-epoch)
 	shade.set_shader_parameter("now",now-epoch)
+
+# Piksel filtresinin nokta deseni (drive/pixel.gdshader) yere bağlıdır; duman arabayla gelirken
+# altından kayar ve titretir. Duman kendi payını geri alır: koyu olduğu yerde desen kalmaz.
+func set_dots(origin:Vector2,lift,on:bool):
+	var m=smoke.mesh.material
+	m.set_shader_parameter("dots",Vector4(origin.x,origin.y,0.,float(on)))
+	m.set_shader_parameter("lift",1. if lift==null else lift)
 
 func set_light(sun:Vector3,lights):
 	if smoke.mesh:
