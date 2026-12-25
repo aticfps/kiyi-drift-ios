@@ -10,13 +10,15 @@ permissions:
   contents: read
 jobs:
   fire:
-    runs-on: macos-26
+    # Machines are scarce at times: one that is found is enough.
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
+        runner: ["macos-26", "macos-latest", "macos-15"]
         # 28c6b0e: Build 26, which stopped at a shot.
-        ref: ["28c6b0e", "HEAD"]
+        ref: ["28c6b0e"]
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
@@ -24,6 +26,10 @@ jobs:
         run: |
           clang -w -fobjc-arc -framework Foundation -framework CoreHaptics ci/fire/haptic.m -o "$RUNNER_TEMP/haptic"
           "$RUNNER_TEMP/haptic" || echo "HAPTIC exit $?"
+      - run: |
+          x=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          xcodebuild -version
       - run: CM_BUILD_DIR="$GITHUB_WORKSPACE" CM_ENV="$GITHUB_ENV" bash ci/install.sh
       - name: Make the app
         run: |
@@ -58,7 +64,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: seen-${{ matrix.ref }}
+          name: seen-${{ matrix.ref }}-${{ matrix.runner }}
           path: ${{ runner.temp }}/seen.png
           retention-days: 2
           if-no-files-found: ignore
