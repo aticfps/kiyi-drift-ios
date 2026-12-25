@@ -8,6 +8,10 @@ render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 // Height of the floor in view, and how far up things are drawn.
 uniform float ground=0.;
 uniform float ceiling=3.;
+// The stairs leading up from here (left, back, right, front in the house's frame) and how much
+// of them is drawn: they lie right over those one goes down by, and before the landing.
+uniform vec4 flight=vec4(0.);
+uniform float flight_high=9.;
 // Seen from outside, over walls sawn off at this height (world/cutaway.gd); 0 for inside.
 uniform float stub=0.;
 // 1 for boards and curtains of a house seen from outside: nothing gives way.
@@ -34,6 +38,12 @@ void fragment(){
 	if(wall)finish-=10.;
 	float up=pos.y-ground;
 	if(up>ceiling || (stub>0. && up>stub))discard;
+	if(flight_high<4.&&!wall){
+		vec2 own=sight_own(pos.xz-sight_house.xy);
+		vec2 deep=min(own-flight.xy,flight.zw-own);
+		// The rail round the opening stays.
+		if(min(deep.x,deep.y)>-.05&&up>max(flight_high,deep.x>.04?.02:1.))discard;
+	}
 	vec3 c=clamp(COLOR.rgb,0.,1.);
 	// What hangs on a wall goes with it.
 	if(wall||tall<1.){

@@ -191,6 +191,18 @@ func rooms():
 		g.walker.hero.p+=Vector2(0.,.05).rotated(s.house.s.yaw)
 		if s.house.to_own(g.walker.hero.p).y>f.a+.4:break
 	t.test(s.house.floor_==1,"the stairs lead on below: storey %d"%s.house.floor_)
+	floor_to(1)
+	d.put(s.house.to_world(Vector2(f.x+.5,f.b-.5)),Vector2.DOWN)
+	var over=[]
+	for k in 200:
+		s.house.step(.05,g.walker.hero.p)
+		s.house.clear_stairs(.05)
+		if k>8 and s.house.floor_==1:over.append(s.house.stairs_high)
+		g.walker.hero.p+=Vector2(0.,.05).rotated(s.house.s.yaw)
+		if s.house.to_own(g.walker.hero.p).y>f.a+.4:break
+	t.test(s.house.floor_==0 and over.size()>5 and over.max()<=0.,"from the middle one too, and the stairs leading up do not cover him")
+	for k in 20:s.house.clear_stairs(.05)
+	t.test(s.house.stairs_high>=4.,"down there they are drawn again")
 
 func people():
 	var who={}

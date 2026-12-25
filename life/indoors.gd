@@ -27,6 +27,8 @@ var inside:=false
 var floor_:=0
 # On the stairs between this floor and the next one up, -1 when not.
 var flight:=-1
+# How much of the stairs up from here is drawn.
+var stairs_high:=4.
 var climb:=0.
 # floor -> {"plan","node","rects","discs"}
 var storeys={}
@@ -899,6 +901,16 @@ func draw(dt:float):
 	mat.set_shader_parameter("ground",level)
 	mat.set_shader_parameter("ceiling",3.3 if flight<0 else 4.)
 	mat.set_shader_parameter("head",Rooms.head(s,floor_))
+	clear_stairs(dt)
+
+# Behind the stairs that lead up, and on those that lead down under them, he would be out of sight.
+func clear_stairs(dt:float):
+	var f=Plans.flight(s)
+	var q=to_own(game.walker.hero.p)
+	var away=inside and not f.is_empty() and (flight>=0 and flight==floor_-1 or flight<0 and q.y<f.b+.05 and absf(q.x-Plans.core(s))<Plans.CORE*.5)
+	stairs_high=move_toward(stairs_high,0. if away else 4.,dt*12.)
+	mat.set_shader_parameter("flight_high",stairs_high)
+	if not f.is_empty():mat.set_shader_parameter("flight",Vector4(f.x,f.b,f.x+Plans.FLIGHT,f.a))
 
 func lit()->Array:
 	return ([mat] if skin==null else [mat,skin])+fittings.lit()
