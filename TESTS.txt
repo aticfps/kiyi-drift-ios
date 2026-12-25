@@ -292,6 +292,7 @@ game   PASS start on a gravel road with the ground around it
 game   PASS chunks load around the car and unload behind
 game   PASS unloading removes exactly its solids and objects
 game   PASS the car collides with streamed solids
+game   PASS ground is ready ahead of the car
 game   PASS the car's local solids match the whole world
 game   PASS a half-built chunk adds no solids
 game   PASS unloading a half-built chunk cancels it
@@ -1990,6 +1991,8 @@ army   PASS none of it lies in homes, cars and shops
 army   PASS an army truck has the plain things only
 army   PASS a base has all of it, the best seldom (1.4% night glasses)
 army   PASS some filters are used up, some plates cracked (49 of 258, 59)
+army   PASS every sound that is asked for exists (260): []
+army   PASS every gun has all of its sounds: []
 army   PASS plates keep teeth from the chest, not from the arms
 army   PASS a bullet loses two thirds in them (0.32)
 army   PASS and every hit cracks them more
@@ -2011,7 +2014,7 @@ army   PASS puts them down again
 army   PASS three leave it at a pull, then what is left
 army   PASS a grenade in hand
 army   PASS thrown
-army   PASS goes off after 3.4 s, 23 m away
+army   PASS goes off after 3.4 s, 11 m away
 army   PASS near him it tears him apart (0.84), at six metres hardly
 army   PASS the army's kit cleans, wraps and eases
 army   PASS he stands in the base
@@ -2374,6 +2377,11 @@ free   PASS strikes
 free   PASS the page of places
 free   PASS every one of them within the panel
 free   PASS the land around goes on the map
+free   PASS 60 kinds of places can be gone to: []
+free   PASS the panel says that it is looking
+free   PASS and goes there when it has found it
+free   PASS closed before that, he stays
+free   PASS no script and nothing in the engine complained: 0 []
 tale   PASS the name under the icon
 tale   PASS the same app as before for the App Store and for the saves
 tale   PASS an icon of 1024 pixels
