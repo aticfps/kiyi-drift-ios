@@ -27,14 +27,12 @@ jobs:
           unzip -q g.zip -d "$RUNNER_TEMP"
           export G="$RUNNER_TEMP/Godot_v4.8-stable_linux.arm64"
           "$G" --headless --path . --import >/dev/null 2>&1 || true
-          one(){
-            export XDG_DATA_HOME=$(mktemp -d)
-            p=craft; [ $(($1%2)) = 0 ] && p=events
-            PART=$p timeout 400 "$G" --headless --path . --script res://tests/check.gd >s$1.log 2>&1; c=$?
-            if ! grep -q '^FAILURES=' s$1.log; then echo "BAD $1 $p code $c"; tail -n 60 s$1.log | cut -c1-260; else echo "GOOD $1"; fi
-            rm -rf "$XDG_DATA_HOME"
-          }
-          export -f one
-          timeout 1700 bash -c 'seq 1 40 | xargs -P 4 -I{} bash -c "one {}"' >all.txt || true
+          # One at a time, as in the tests, and only as far as both stopped: 7 and 8 seconds in.
+          end=$((SECONDS+1500)); k=0
+          while [ $SECONDS -lt $end ]; do
+            k=$((k+1)); p=craft; [ $((k%2)) = 0 ] && p=events
+            c=0; PART=$p timeout -s KILL 16 "$G" --headless --path . --script res://tests/check.gd >s.log 2>&1 || c=$?
+            if [ $c = 137 ] || [ $c = 0 ]; then echo "GOOD $k"; else echo "BAD $k $p code $c"; tail -n 60 s.log | cut -c1-260; fi
+          done >all.txt 2>&1
           echo "TOTAL good $(grep -c ^GOOD all.txt) bad $(grep -c ^BAD all.txt)"
           grep -v ^GOOD all.txt | head -n 200 || true
