@@ -46,7 +46,7 @@
 - **Belirti:** oyuncu, yaratıcı mod: "Her atista cokuyor iki kez girip denedim". Telefonun kaydı çökme değil donma gösterdi (`0x8BADF00D`): ana iş parçacığı `_physics_process` içinde, beş GDScript işlevi derinde.
 - **Sebep:** `undead.add()` bir bölgenin sayısını "Dünyadaki zombi" payından bir kez daha geçiriyordu. Pay 1,7 iken ("Çok" ya da ZOR) her gelen ve gidenle sayı 1,7 katına çıkıyordu; ölçüm: üç kısa yürüyüşte 971 milyon. Atıştan sonra `ask_around()` her biri için zar atıyor. Sayı kayda da yazıldığı için her açılışta yeniden oluyordu. Pay 1 iken görülmez, eski testler yalnız onu deniyordu. Hata Güncelleme 17'den beri var.
 - **Düzeltme:** `shift` artık baş sayısı (`moved()`), pay yalnız doğal kalabalığa uygulanır (`count()`), bir bölgede en çok `FULL` (80). `mend()` bozulmuş kayıtları açılışta onarır. Aynı deneme: en çok 3, atış donmadan bitiyor.
-- **Kanıtın sınırı:** donma Build 26'nın koduyla burada üretildi ve telefon kaydındaki çağrı derinliğine uyuyor; oyuncunun ayarının "Çok" olduğu doğrulanmadı.
+- **Kanıtın sınırı:** donma Build 26'nın koduyla burada üretildi ve telefon kaydındaki çağrı derinliğine uyuyor; oyuncunun ayarının "Çok" olduğu doğrulanmadı. Oyuncu yaratıcı modda olduğunu doğruladı, zombi ayarını söylemedi. Build 26'nın koduyla yaratıcı modda dört deneme (yürü, 9 kez ateş et): "Yok" (varsayılan) ve "Normal"de donma yok, en uzun bekleme 34 ms; "Çok"ta sayı 12,7 milyara çıkıyor ve ilk atışta kilitleniyor. Main'de "Çok" ile en büyük sayı 5, en uzun bekleme 26 ms. Oyuncunun ayarı "Çok" değildiyse başka bir sebep daha aranmalı.
 - Denetim: `tests/undead.gd`, payı 0,5, 1 ve 1,7 ile. **Zorluk çarpanı olan her şeyi yalnız 1 ile deneme.**
 
 ### Yeni sis (25 Aralık belgesi 2, 2. aşama)
