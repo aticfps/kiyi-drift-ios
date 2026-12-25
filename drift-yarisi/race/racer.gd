@@ -42,6 +42,11 @@ var tick_:=0
 var coat=preload("res://drive/coat.gd").new()
 var was:=Vector2.ZERO
 var hail_in:=1.5
+# Çok oyunculu (race/net.gd): kimin arabası, başka telefonda sürülüyorsa race/far.gd, drift puanı.
+var id:=0
+var far=null
+var points:=0
+var jumped:=false
 
 func enter(parent:Node3D,first,mat:Material):
 	if first==null:car.build(mat)
@@ -119,9 +124,19 @@ func pose(dt:float,instant:=false):
 		car.reset_physics_interpolation()
 		for c in car.get_children():c.reset_physics_interpolation()
 
-func move(dt:float,racing:bool):
+# now: ortak saat, yalnız başka telefondaki araba için.
+func move(dt:float,racing:bool,now:=0.):
 	tick_+=1
 	level()
+	if far!=null:
+		far.step(self,dt,now)
+		pose(dt,jumped)
+		jumped=false
+		along=L.track.norm(travel)
+		level()
+		if sim.slide>.5:drifted+=sim.v.length()*dt
+		if racing and not done:clock+=dt
+		return false
 	if brain!=null and tick_%2==0:
 		brain.think(dt*2.,sim)
 		gas=brain.gas

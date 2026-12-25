@@ -4,7 +4,7 @@ const Shop=preload("res://race/shop.gd")
 const Tracks=preload("res://race/tracks.gd")
 const PATH:="user://yaris.json"
 const FRESH:={"money":1500,"cars":["coupe"],"car":"coupe","paint":{"coupe":0,"pickup":2,"van":4},
-	"ups":{"coupe":[0,0,0],"pickup":[0,0,0],"van":[0,0,0]},"laps":{},"points":{},"stars":{},"places":{},"pixel":true,"sound":true,"music":true,"all":false,"track":0,"mode":"race","order":"price",
+	"ups":{"coupe":[0,0,0],"pickup":[0,0,0],"van":[0,0,0]},"laps":{},"points":{},"stars":{},"places":{},"pixel":true,"sound":true,"music":true,"all":false,"track":0,"mode":"race","order":"price","name":"",
 	# Hava seçimi (race/sky.gd plan): how track, random ya da manual.
 	"sky":{"how":"track","sky":"clear","hour":1,"season":0}}
 # Deneme derlemesi mi (ci/export-ios.sh): ayarlarda "Her şey açık" yalnız onda çıkar. Mağaza
@@ -12,6 +12,8 @@ const FRESH:={"money":1500,"cars":["coupe"],"car":"coupe","paint":{"coupe":0,"pi
 var tester:=OS.has_feature("deneme")
 var path:=PATH
 var d:={}
+# Başkasının odasındayken oyuncunun kendi pisti, kipi ve havası burada bekler; dosyaya bunlar yazılır.
+var lent:={}
 
 func _init(where:=PATH):
 	path=where
@@ -43,13 +45,19 @@ func has(car:String)->bool:return everything() or car in d.cars
 # Kilitler geri gelince seçili araba ve pist elindekilerden olur.
 func settle():
 	if not has(d.car):d.car=d.cars[0]
-	if not open(d.track):d.track=0
+	if lent.is_empty() and not open(d.track):d.track=0
+
+func lend():
+	if lent.is_empty():lent={"track":d.track,"mode":d.mode,"sky":d.sky.duplicate()}
+func give_back():
+	d.merge(lent,true)
+	lent={}
 
 func keep():
 	# Önce yanına yazılır ki yarım kalan bir yazma eski kaydı bozmasın.
 	var f=FileAccess.open(path+".new",FileAccess.WRITE)
 	if f==null:return
-	f.store_string(JSON.stringify(d))
+	f.store_string(JSON.stringify(d.merged(lent,true)))
 	f.close()
 	DirAccess.rename_absolute(path+".new",path)
 

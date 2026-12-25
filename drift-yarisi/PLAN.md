@@ -114,12 +114,13 @@ karlı dağ 8 · otoyol ve viyadük 7.
   kullanıcıda hiç yoktur.
 - Galeri resimleri `tests/thumbs.gd` ile oyundaki modelden alınır; her yeni ya da değişen arabadan sonra çalıştırılır.
 
-### 7. Çok oyunculu
-- Öneri: önce aynı Wi-Fi'da 4 kişiye kadar, sunucusuz. Her telefon kendi arabasını hesaplar, diğerlerini yumuşatarak gösterir;
+### 7. Çok oyunculu — bilgisayarda bitti, iki telefonda denenecek
+- Önce aynı Wi-Fi'da 4 kişiye kadar, sunucusuz. Her telefon kendi arabasını hesaplar, diğerlerini yumuşatarak gösterir;
   havayı, rakipleri ve sonucu odayı kuran yönetir.
 - İnternetten oynamak ayrı bir karardır: ya Apple Game Center eklentisi ya da aylık ücretli bir sunucu gerekir.
 - Kipler: birlikte yarış, ortak drift puanı, serbest sürüş.
-- Bu bölüm bilgisayarda birden çok oyunla denenir, ama gerçek sonuç için en az iki telefon şarttır.
+- Bu bölüm bilgisayarda birden çok oyunla denenir (`tests/net.py`), ama gerçek sonuç için en az iki telefon şarttır: yerel ağ izni,
+  gerçek Wi-Fi gecikmesi ve uygulamanın arkaya alınması yalnız orada görülür.
 
 ## Performans sınırları
 - Her grupta karşılaştırılır: kare işi, çizim çağrısı, üçgen, bellek, uygulama boyutu, açılış ve pist yükleme.
@@ -133,4 +134,4 @@ karlı dağ 8 · otoyol ve viyadük 7.
 
 ## Oyuncunun kararları
 1. **Verildi:** arabalar gerçekte olan arabaların tasarımlarından esinlenir, gerçek marka konmaz; marka ve model adlarını biz belirleriz.
-2. Çok oyunculu önce aynı Wi-Fi'da (önerilen) ya da baştan internet üzerinden.
+2. **Verildi:** çok oyunculu şimdilik aynı Wi-Fi'da.

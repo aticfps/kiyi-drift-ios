@@ -42,5 +42,7 @@ GODOT_SCRIPT_ENCRYPTION_KEY="$(openssl rand -hex 32)"
 export GODOT_SCRIPT_ENCRYPTION_KEY
 "$GODOT" --headless --path "$stage" --export-release iOS "$out/ApexSideways.ipa" 2>&1 | tail -n 25
 test -d "$out/ApexSideways.xcodeproj"
+# Bu metin olmazsa iPhone aynı Wi-Fi'daki odaları aratmaz.
+grep -rqF --include='*.plist' NSLocalNetworkUsageDescription "$out"
 python3 ci/offline.py "$out"
 python3 ci/seal.py key "$out"

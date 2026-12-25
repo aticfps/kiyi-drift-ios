@@ -301,12 +301,18 @@ func _draw():
 		"menu":
 			if game.page=="home":draw_home()
 			elif game.page=="sky":draw_sky()
+			elif game.page=="net":draw_net()
+			elif game.page=="room":draw_room()
 			else:draw_menu()
 		"garage":
 			if game.page=="cars":draw_cars()
 			else:draw_garage()
 		"settings":draw_settings()
-		"grid","drive":draw_drive()
+		"grid","drive":
+			draw_drive()
+			if game.leaf:
+				hot.clear()
+				draw_pause()
 		"pause":
 			draw_drive()
 			hot.clear()
@@ -314,6 +320,10 @@ func _draw():
 		"end":draw_end()
 	for k in panes:
 		if not panes[k].used and panes[k].visible:panes[k].visible=false
+	if field!=null and field.visible!=(game.mode=="menu" and game.page=="net"):
+		field.visible=not field.visible
+		if field.visible:field.text=game.net.my_name()
+		else:field.release_focus()
 
 # Yana yatmış yazı ve altında bordür. p: üst satırın tabanı; in_: 0..1 yerine kayar.
 func logo(p:Vector2,in_:float):
@@ -334,11 +344,11 @@ func draw_home():
 	draw_polygon([Vector2.ZERO,Vector2(560.,0.),Vector2(440.,size.y),Vector2(0.,size.y)],[dark,none,none,dark])
 	logo(Vector2(76.,100.),opened*1.6)
 	purse(Vector2(size.x-70.,34.))
-	var rows=[[Rect2(70.,192.,308.,56.),"play_race","YARIŞ",21],[Rect2(70.,258.,149.,46.),"play_drift","DRİFT PUANI",15],[Rect2(229.,258.,149.,46.),"play_free","SERBEST",15],[Rect2(70.,314.,149.,46.),"garage","GARAJ",15],[Rect2(229.,314.,149.,46.),"settings","AYARLAR",15]]
+	var rows=[[Rect2(70.,186.,308.,52.),"play_race","YARIŞ",21],[Rect2(70.,246.,149.,42.),"play_drift","DRİFT PUANI",15],[Rect2(229.,246.,149.,42.),"play_free","SERBEST",15],[Rect2(70.,296.,308.,42.),"net_open","BİRLİKTE OYNA",15],[Rect2(70.,346.,149.,42.),"garage","GARAJ",15],[Rect2(229.,346.,149.,42.),"settings","AYARLAR",15]]
 	for i in rows.size():
 		var r=rows[i]
 		# Satırlar sırayla girer; aynı satırdakiler birlikte, yoksa üst üste binerler.
-		var late=1.-smoothstep(0.,.3,opened-.08-int((i+1)/2.)*.07)
+		var late=1.-smoothstep(0.,.3,opened-.08-[0,1,1,2,3,3][i]*.07)
 		btn(Rect2(r[0].position-Vector2(late*late*420.,0.),r[0].size),r[1],r[2],r[3],i==0)
 	var won=0
 	var stars=0
@@ -358,6 +368,195 @@ func purse(p:Vector2):
 	label(p+Vector2(-13.,20.),t,16,GOLD,2)
 
 const MODES:=[["race","YARIŞ","3 rakip"],["drift","DRİFT","tek başına"],["free","SERBEST","süre yok"]]
+
+# --- Birlikte oynamak (race/net.gd) -----------------------------------------------------------
+# Oyuncunun adı yazılan kutu; telefonun klavyesini kendisi açar.
+var field:LineEdit=null
+func name_field():
+	field=LineEdit.new()
+	field.max_length=12
+	field.position=Vector2(134.,72.)
+	field.size=Vector2(190.,34.)
+	field.add_theme_font_override("font",font)
+	field.add_theme_font_size_override("font_size",15)
+	field.add_theme_color_override("font_color",WHITE)
+	var s=StyleBoxFlat.new()
+	s.bg_color=Color(GLASS,.8)
+	s.border_color=RIM
+	s.set_border_width_all(1)
+	s.set_corner_radius_all(12)
+	s.content_margin_left=12.
+	for k in ["normal","focus"]:field.add_theme_stylebox_override(k,s)
+	field.visible=false
+	add_child(field)
+	move_child(curtain,-1)
+	field.text_changed.connect(func(t):
+		game.store.d.name=game.net.clean(t) if t.strip_edges()!="" else "")
+	field.text_submitted.connect(func(_t):field.release_focus())
+	field.focus_exited.connect(func():
+		field.text=game.net.my_name()
+		game.store.keep())
+
+func draw_net():
+	draw_rect(Rect2(Vector2.ZERO,size),Color(.01,.03,.045,.55))
+	if field==null:name_field()
+	var x=70.
+	word(Vector2(x,56.),"BİRLİKTE OYNA",27,WHITE)
+	label(Vector2(x,94.),"ADIN",12,DIM)
+	var net=game.net
+	var wide=size.x-2.*x
+	var box=Rect2(x,118.,wide,size.y-118.-82.)
+	frame(box,Color(GLASS,.5),RIM,16)
+	var ips=net.rooms.keys()
+	if ips.is_empty():
+		var c=box.get_center()
+		var busy=net.role=="knock"
+		label(c+Vector2(0.,-18.),"Odaya bağlanıyor" if busy else "Aynı Wi-Fi'daki odalar aranıyor"+".".repeat(int(clock*2.)%4),15,WHITE,1)
+		if not busy:
+			label(c+Vector2(0.,6.),"Biri oda kursun, ötekiler burada görüp katılsın. En çok 4 kişi.",12,DIM,1)
+			if net.quiet>8.:label(c+Vector2(0.,28.),"Görünmüyorsa: iki telefon aynı Wi-Fi'da mı? Ayarlar > Gizlilik > Yerel Ağ'da oyun açık mı?",11,GOLD,1)
+	for i in mini(4,ips.size()):
+		var o=net.rooms[ips[i]]
+		var r=Rect2(box.position.x+10.,box.position.y+10.+i*48.,wide-20.,42.)
+		frame(r,GLASS,RIM,12)
+		label(r.position+Vector2(16.,18.),o.name+" odası",14,WHITE)
+		label(r.position+Vector2(16.,34.),"%s · %s"%[Tracks.LIST[o.track].name,mode_name(o.mode)],11,DIM)
+		label(Vector2(r.end.x-150.,r.position.y+27.),"%d/%d kişi"%[o.n,net.SEATS],12,WHITE,2)
+		var why="" if o.same else "SÜRÜM FARKLI"
+		if why=="" and o.busy:why="YARIŞTA"
+		if why=="" and o.n>=net.SEATS:why="DOLU"
+		btn(Rect2(r.end.x-134.,r.position.y+5.,126.,32.),"net_join_"+ips[i],why if why!="" else ("..." if net.role=="knock" else "KATIL"),13,why=="",why=="" and net.role=="seek")
+	btn(Rect2(x,size.y-68.,120.,48.),"net_close","GERİ",15)
+	btn(Rect2(size.x-x-212.,size.y-68.,212.,48.),"net_make","ODA KUR",18,true,net.role!="knock")
+
+static func mode_name(id:String)->String:
+	for m in MODES:
+		if m[0]==id:return m[1]
+	return ""
+
+func draw_room():
+	draw_rect(Rect2(Vector2.ZERO,size),Color(.01,.03,.045,.55))
+	var net=game.net
+	var x=70.
+	var host=net.role=="host"
+	var boss=net.person(0)
+	word(Vector2(x,56.),"ODA" if boss==null else big(boss.name)+" ODASI",25,WHITE)
+	# Solda oyuncular.
+	var wide=(size.x-2.*x-16.)*.56
+	for i in net.SEATS:
+		var r=Rect2(x,74.+i*64.,wide,57.)
+		if i>=net.people.size():
+			frame(r,Color(.02,.05,.065,.45),RIM,13)
+			var bot=net.bots and game.store.d.mode=="race"
+			label(r.get_center()+Vector2(0.,5.),"BOT RAKİP" if bot else "BOŞ",13,DIM,1)
+			continue
+		var p=net.people[i]
+		var mine=p.id==net.my_id
+		frame(r,Color(.05,.13,.17,.92) if mine else GLASS,GOLD if mine else RIM,13)
+		var tex=face(p.car)
+		if tex!=null:draw_texture_rect(tex,Rect2(r.position+Vector2(8.,2.),Vector2(106.,53.)),false)
+		draw_rect(Rect2(r.position+Vector2(120.,14.),Vector2(5.,30.)),Shop.colour(p.car,p.paint))
+		label(r.position+Vector2(134.,25.),p.name,15,GOLD if mine else WHITE)
+		label(r.position+Vector2(134.,43.),Shop.car(p.car).name,11,DIM)
+		var state="YARIŞTA" if p.away else ("KURAN" if p.id==0 else ("HAZIR" if p.ready else "BEKLİYOR"))
+		label(Vector2(r.end.x-14.,r.position.y+34.),state,12,TEAL if p.ready and not p.away else DIM,2)
+	# Sağda odanın seçimi; kuran basınca değiştirir.
+	var rx=x+wide+16.
+	var rw=size.x-x-rx
+	var i=int(game.store.d.track)
+	var t=Tracks.LIST[i]
+	var r=Rect2(rx,74.,rw,121.)
+	frame(r,GLASS,RIM,13)
+	draw_outline(game.shape(i),Rect2(r.position+Vector2(rw-134.,16.),Vector2(118.,72.)),GOLD,2.2)
+	label(r.position+Vector2(14.,20.),"PİST",10,DIM)
+	label(r.position+Vector2(14.,42.),t.name,fit(t.name,16,rw-160.),WHITE)
+	label(r.position+Vector2(14.,62.),mode_name(game.store.d.mode)+("" if game.store.d.mode=="free" else (" · %d tur"%t.laps if not t.get("sprint",false) else " · Tek yön")),12,GOLD)
+	var now=outlook()
+	label(r.position+Vector2(14.,82.),now,fit(now,11,rw-160.),DIM)
+	if host:
+		label(r.position+Vector2(14.,108.),"Değiştirmek için dokun",10,GOLD)
+		hot.append([r,"net_tracks"])
+	elif not game.store.open(i):label(r.position+Vector2(14.,108.),"Sende kilitli, odada sürebilirsin",10,TEAL)
+	r=Rect2(rx,202.,rw,44.)
+	btn(r,"garage","ARABANI SEÇ",14)
+	r=Rect2(rx,253.,rw,44.)
+	if game.store.d.mode=="race":
+		frame(r,GLASS,RIM,13)
+		label(r.position+Vector2(14.,27.),"Boş yerlere bot",13,WHITE)
+		label(Vector2(r.end.x-14.,r.position.y+27.),"AÇIK" if net.bots else "KAPALI",13,TEAL if net.bots else DIM,2)
+		if host:hot.append([r,"net_bots"])
+	label(Vector2(rx,316.),"Odada para kazanılır; yıldız yalnız tek başına.",fit("Odada para kazanılır; yıldız yalnız tek başına.",11,rw),DIM)
+	btn(Rect2(x,size.y-68.,150.,48.),"net_leave","ODADAN ÇIK",14)
+	var go=Rect2(size.x-x-212.,size.y-68.,212.,48.)
+	var me=net.mine()
+	if host:
+		var ready_=net.all_ready()
+		if not ready_:label(Vector2(go.position.x-14.,go.get_center().y+5.),"Herkes hazır olunca başlar",12,DIM,2)
+		btn(go,"net_begin","BAŞLAT",19,ready_,ready_)
+	elif me!=null:btn(go,"net_ready","VAZGEÇ" if me.ready else "HAZIRIM",19,not me.ready)
+
+# Ötekilerin adı arabasının üstünde.
+func draw_tags(me):
+	for o in game.racers:
+		if o==me or o.far==null:continue
+		var p=game.camera.unproject_position(o.car.global_position+Vector3(0.,2.1,0.))
+		if p.x<40. or p.x>size.x-40. or p.y<16. or p.y>size.y-20.:continue
+		word(p,o.name,11,Color(WHITE,.9),1)
+
+# Drift ve serbestte odadakiler; driftte ortak toplam da.
+func draw_table(me):
+	var x=70.
+	var drift=game.play=="drift"
+	var rows=game.order
+	plate(Rect2(x-12.,18.,206.,(62. if drift else 34.)+17.*rows.size()))
+	var y=38.
+	if drift:
+		var all=0
+		for o in rows:all+=o.points
+		word(Vector2(x,y),"ORTAK PUAN",11,DIM)
+		word(Vector2(x+178.,y),leg(me),11,WHITE,2)
+		word(Vector2(x,y+26.),num(all),25,GOLD)
+		y+=50.
+	else:
+		word(Vector2(x,y),"SERBEST",12,DIM)
+		y+=20.
+	for o in rows:
+		draw_rect(Rect2(x,y-9.,4.,11.),o.paint)
+		word(Vector2(x+10.,y),o.name,11,GOLD if o==me else Color(WHITE,.85))
+		word(Vector2(x+178.,y),num(o.points) if drift else "%d km/sa"%int(o.sim.v.length()*3.6),11,Color(WHITE,.85),2)
+		y+=17.
+
+func draw_net_end(e):
+	var net=game.net
+	var r=panel(560.,330.)
+	var p=r.position
+	var race=e.play=="race"
+	var over=net.everyone_done()
+	var place=game.me.place
+	word(p+Vector2(280.,44.),["BİRİNCİ!","İKİNCİ","ÜÇÜNCÜ","DÖRDÜNCÜ"][place-1] if game.order.size()>1 else "TAMAMLANDI",24,GOLD,1)
+	var all=0
+	for i in game.order.size():
+		var o=game.order[i]
+		var y=p.y+74.+i*32.
+		all+=o.points
+		frame(Rect2(p.x+32.,y,330.,27.),Color(GOLD,.2) if o==game.me else Color(1.,1.,1.,.05),RIM,9)
+		label(Vector2(p.x+44.,y+19.),str(i+1),14,GOLD)
+		draw_rect(Rect2(p.x+66.,y+8.,5.,11.),o.paint)
+		label(Vector2(p.x+80.,y+19.),o.name,13,WHITE)
+		var what=(time(o.finish) if o.done else "yolda") if race else num(o.points)+("" if o.done else " …")
+		label(Vector2(p.x+350.,y+19.),what,13,Color(WHITE,.85),2)
+	if not race:
+		label(p+Vector2(32.,224.),"Ortak puan",12,DIM)
+		label(p+Vector2(362.,226.),num(all),20,GOLD,2)
+	var x=p.x+384.
+	var facts=[["Kazanç","+"+cash(e.pay),GOLD],["En iyi tur",time(e.best),TEAL if e.record else WHITE],["Drift","%d m"%int(e.drift),WHITE]]
+	for i in 3:
+		label(Vector2(x,p.y+88.+i*46.),facts[i][0],11,DIM)
+		label(Vector2(x,p.y+108.+i*46.),facts[i][1],17,facts[i][2])
+	if e.record:label(Vector2(x,p.y+222.),"YENİ REKOR",12,TEAL)
+	if not over:label(p+Vector2(32.,290.),"Yolda olanlar var, bekleniyor",12,DIM)
+	var end=net.role=="host" and not over
+	btn(Rect2(p+Vector2(316.,262.),Vector2(212.,46.)),"menu","HERKES İÇİN BİTİR" if end else "ODAYA DÖN",15,not end)
 
 # --- Raflar: pist ve araba galerileri. Üstte süzgeç, altında parmakla kayan kartlar. ---------
 var sifted:={"tracks":"","cars":""}
@@ -467,7 +666,7 @@ func draw_menu():
 		var on=game.store.d.mode==m[0]
 		frame(r,Color(.05,.13,.17,.9) if on else GLASS,GOLD if on else RIM,13,2 if on else 1)
 		label(Vector2(r.get_center().x,r.position.y+18.),m[1],12,GOLD if on else WHITE,1)
-		label(Vector2(r.get_center().x,r.position.y+30.),(("%d tur · "%game.track_data().laps if not game.track_data().get("sprint",false) else "Tek yön · ") if m[0]!="free" else "")+m[2],9,DIM,1)
+		label(Vector2(r.get_center().x,r.position.y+30.),(("%d tur · "%game.track_data().laps if not game.track_data().get("sprint",false) else "Tek yön · ") if m[0]!="free" else "")+(m[2] if not game.net.on() else ["hep birlikte","puan yarışı","süre yok"][i]),9,DIM,1)
 		hot.append([r,"mode_"+m[0]])
 	if not gate().has("chips"):
 		gates.chips=[["","TÜMÜ",Tracks.LIST.size()],["open","AÇIK",gates.open.size()]]
@@ -491,7 +690,7 @@ func draw_menu():
 	label(r.position+Vector2(16.,37.),now,fit(now,11,r.size.x-44.),WHITE)
 	arrow(Vector2(r.end.x-18.,r.get_center().y),0.,DIM,.6)
 	hot.append([r,"skies"])
-	btn(Rect2(size.x-x-212.,size.y-68.,212.,48.),"go","BAŞLA",20,true)
+	btn(Rect2(size.x-x-212.,size.y-68.,212.,48.),"go","ODAYA DÖN" if game.net.on() else "BAŞLA",20,true)
 
 func track_card(r:Rect2,i:int):
 	var t=Tracks.LIST[i]
@@ -565,7 +764,7 @@ func draw_sky():
 	var fixed=Skies.SKIES[Skies.index(of.sky)].has("season")
 	for i in 4:pick(Rect2(x+i*(w+8.)/4.,304.,(w-24.)/4.,30.),"season_%d"%i,Skies.SEASONS[i],12,season==i,mine and not fixed)
 	btn(Rect2(x,size.y-66.,128.,46.),"to_tracks","GERİ",16)
-	btn(Rect2(x+w-200.,size.y-66.,200.,46.),"go","BAŞLA",18,true)
+	btn(Rect2(x+w-200.,size.y-66.,200.,46.),"go","ODAYA DÖN" if game.net.on() else "BAŞLA",18,true)
 
 func fit(t:String,px:int,w:float)->int:
 	while px>8 and wide_of(t,px)>w:px-=1
@@ -746,7 +945,11 @@ func draw_drive():
 		frame(r,GLASS,RIM,14)
 		for s in [-5.,2.]:draw_rect(Rect2(r.get_center()+Vector2(s,-8.),Vector2(4.,16.)),WHITE)
 		hot.append([r.grow(6.),"pause"])
+	if game.net.racing:
+		draw_tags(me)
+		if game.play!="race":draw_table(me)
 	if game.play=="race":draw_race(me)
+	elif game.net.racing:pass
 	elif game.play=="drift":draw_score()
 	else:
 		word(Vector2(70.,40.),"SERBEST" if game.trying=="" else "DENEME: "+big(Shop.car(game.trying).name),12,DIM)
@@ -888,6 +1091,12 @@ func draw_news():
 
 func draw_count():
 	var c=Vector2(size.x*.5,58.)
+	if game.net.racing and game.net.go_at<0.:
+		var late=game.net.runners.size()-game.net.loaded.size()
+		frame(Rect2(c-Vector2(130.,30.),Vector2(260.,60.)),DEEP,RIM,16)
+		word(c+Vector2(0.,5.),"%d oyuncu yükleniyor"%late if game.net.role=="host" and late>0 else "Ötekiler bekleniyor",14,WHITE,1)
+		word(c+Vector2(0.,56.),game.track_data().name,16,WHITE,1)
+		return
 	# Işıklar birer birer yanar.
 	var left=game.count
 	frame(Rect2(c-Vector2(86.,30.),Vector2(172.,60.)),DEEP,RIM,16)
@@ -908,17 +1117,23 @@ func panel(w:float,h:float)->Rect2:
 
 func draw_pause():
 	var r=panel(300.,318.)
-	word(r.position+Vector2(150.,42.),"DURAKLADI",20,WHITE,1)
+	word(r.position+Vector2(150.,42.),"DURAKLADI" if not game.net.racing else "YARIŞ SÜRÜYOR",20,WHITE,1)
 	label(r.position+Vector2(150.,288.),outlook(),11,GOLD,1)
 	# Karelerin süresi: telefonda ne kadar akıcı olduğu buradan okunur.
 	var lines=game.meter.lines()
 	for i in lines.size():label(r.position+Vector2(150.,(304. if lines.size()<2 else 300.)+i*11.),lines[i],fit(lines[i],9,280.),DIM,1)
 	var rows=[["resume","DEVAM",true],["again","YENİDEN BAŞLA",false],["set_pixel","PİKSEL: "+("AÇIK" if game.store.d.pixel else "KAPALI"),false],["menu","MENÜ",false]]
 	if game.trying!="":rows[3]=["garage","GARAJA DÖN",false]
-	for i in 4:btn(Rect2(r.position+Vector2(40.,62.+i*52.),Vector2(220.,44.)),rows[i][0],rows[i][1],15,rows[i][2])
+	if game.net.racing:
+		rows.remove_at(1)
+		rows[2]=["menu","HERKES İÇİN BİTİR" if game.net.role=="host" else "YARIŞTAN ÇIK",false]
+	for i in rows.size():btn(Rect2(r.position+Vector2(40.,62.+i*52.),Vector2(220.,44.)),rows[i][0],rows[i][1],15,rows[i][2])
 
 func draw_end():
 	var e=game.result
+	if e.has("net"):
+		draw_net_end(e)
+		return
 	var r=panel(560.,330.)
 	var p=r.position
 	word(p+Vector2(280.,44.),e.title,24,GOLD,1)

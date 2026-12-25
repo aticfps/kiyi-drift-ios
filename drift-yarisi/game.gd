@@ -14,12 +14,17 @@ const Cloud=preload("res://drive/cloud.gd")
 const Lamps=preload("res://drive/lamps.gd")
 const L=preload("res://world/land.gd")
 const Hud=preload("res://ui/hud.gd")
+const Net=preload("res://race/net.gd")
+const Far=preload("res://race/far.gd")
 const Tones=preload("res://ui/tones.gd")
 const BACK:=53.
 const PITCH:=-.925
 const NAMES:=["Mara Voss","Dex Harlan","Ilse Kovac","Bram Teller","Nora Finch","Cal Rowe","Ivo Lund","Tess Marlow","Jude Sorel"]
 const FACES:=[Color("c8392b"),Color("35617b"),Color("e0a32e"),Color("3f7d5a"),Color("d96f2c"),Color("7fb8c2"),Color("6d4a86")]
 var store=preload("res://store.gd").new()
+var net=Net.new()
+# Odada oyun durmaz: duraklatma menüsü yarışın üstünde açılır.
+var leaf:=false
 var mode:="menu"
 var page:="home"
 # Garajdan dönülecek sayfa.
@@ -119,6 +124,8 @@ func _ready():
 	add_child(engine_audio)
 	add_child(fx)
 	add_child(tones)
+	net.game=self
+	add_child(net)
 	paint_.shader=preload("res://drive/car.gdshader")
 	get_window().size_changed.connect(fit_resolution)
 	settle_options()
@@ -185,7 +192,9 @@ func load_track():
 
 # --- Hava ---------------------------------------------------------------------------------
 # Menüde görünen hava yarışınkidir; menüye her dönüşte yenisi çıkar.
-func roll_sky():sky.begin(track_data(),Skies.plan(track_data(),store.d.sky,randi()&0x7fffffff))
+func roll_sky():
+	if net.role=="guest" and not net.recipe.is_empty():sky.begin(track_data(),net.recipe)
+	else:sky.begin(track_data(),Skies.plan(track_data(),store.d.sky,randi()&0x7fffffff))
 
 # Saniyede otuz kez. Çok oyunculuda herkes aynı adımları atar.
 func step_sky(dt:float):
@@ -301,6 +310,7 @@ func grid_spot(i:int)->Array:return [-3.4-6.5*i-1.6,2.1 if i%2==1 else -2.1]
 
 func to_menu():
 	trying=""
+	leaf=false
 	if page in ["car","cars"]:page=page_was
 	if mode!="menu":roll_sky()
 	mode="menu"
@@ -401,7 +411,44 @@ func to_garage():
 	rivals_on=false
 	fresh()
 
+func remove_racer(id:int):
+	for r in racers.duplicate():
+		if r.id!=id or r.far==null:continue
+		racers.erase(r)
+		# Bitirenin sonucu listede kalır.
+		if not r.done:order.erase(r)
+		r.leave()
+
+# Odadaki yarışın dizilişi: benim arabam, ötekiler ve botlar.
+func line_net():
+	trying=""
+	play=store.d.mode
+	sky.begin(track_data(),net.recipe)
+	clear_racers()
+	rivals_on=true
+	var bots=0
+	for c in net.line:
+		var r
+		if c.bot and net.role=="host":
+			r=rival(bots,[c.name,c.colour,c.car])
+			bots+=1
+		else:
+			r=add_racer(c.name,c.car,c.colour)
+			if c.id==net.my_id:
+				me=r
+				ride_mine(r)
+			else:r.far=Far.new()
+		r.id=c.id
+		var g=grid_spot(c.spot)
+		r.start(g[0],g[1])
+		if sky.weather.snowfall>.1:r.coat.lay(3.5)
+
 func to_grid():
+	if net.racing:
+		mode="grid"
+		line_net()
+		ready_up()
+		return
 	if mode=="garage":roll_sky()
 	mode="grid"
 	play="free" if trying!="" else store.d.mode
@@ -419,6 +466,9 @@ func to_grid():
 		var g=grid_spot(3 if i==0 else i-1) if rivals_on else grid_spot(0)
 		racers[i].start(g[0],g[1])
 		if sky.weather.snowfall>.1:racers[i].coat.lay(3.5)
+	ready_up()
+
+func ready_up():
 	score.clear()
 	score.bonus=me.bonus()
 	count=0.
@@ -452,6 +502,16 @@ func fade(what:Callable):
 func act(id:String):
 	tones.click()
 	if next.is_valid():return
+	if id.begins_with("net_"):
+		net_act(id.substr(4))
+		return
+	if net.racing and id in ["menu","again","garage"]:
+		net.back_to_room()
+		return
+	# Odadayken pist ve hava sayfaları odaya döner.
+	if net.on() and id in ["go","home"]:
+		turn_to("room")
+		return
 	if id.begins_with("sky_") or id.begins_with("how_") or id.begins_with("hour_") or id.begins_with("season_"):
 		var at=id.find("_")
 		var what=id.left(at)
@@ -540,6 +600,7 @@ func act(id:String):
 			"settings":mode="settings"
 			"pause":pause()
 			"resume":
+				leaf=false
 				mode="drive"
 				hud.let_go()
 			"back":
@@ -556,6 +617,32 @@ func act(id:String):
 			"use":
 				store.d.car=show
 				store.keep()
+
+func net_act(id:String):
+	if id.begins_with("join_"):
+		if not net.join(id.substr(5)):hud.say("Bağlanılamadı")
+		return
+	match id:
+		"open":
+			net.seek()
+			turn_to("net")
+		"close":
+			net.leave()
+			turn_to("home")
+		"make":
+			if net.open_room():turn_to("room")
+			else:
+				hud.say("Oda kurulamadı")
+				net.seek()
+		"leave":
+			net.leave()
+			net.home()
+		"tracks":
+			hud.sifted.tracks=""
+			turn_to("tracks")
+		"bots":net.bots=not net.bots
+		"ready":net.set_ready(not net.mine().ready)
+		"begin":net.begin()
 
 func turn_to(what:String):
 	page=what
@@ -577,26 +664,35 @@ func steam(dt:float):
 
 func pause():
 	if mode!="drive":return
+	if net.racing:
+		leaf=true
+		hud.let_go()
+		return
 	mode="pause"
 	engine_audio.silence()
 
-func driving()->bool:return mode=="drive" or mode=="grid"
+func driving()->bool:return (mode=="drive" or mode=="grid") and not leaf
 
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_APPLICATION_FOCUS_OUT:
-		if is_node_ready():pause()
+		if is_node_ready():
+			if net.racing:hud.let_go()
+			else:pause()
 
 func _unhandled_input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_ESCAPE,KEY_P:
-				if mode=="drive":act("pause")
+				if mode=="drive":act("resume" if leaf else "pause")
+				elif mode=="menu" and page=="net":act("net_close")
+				elif mode=="menu" and page=="room":act("net_leave")
 				elif mode=="pause":act("resume")
 				elif mode=="garage" and page=="cars":act("one_car")
 				elif mode in ["garage","settings"]:act("menu")
 				elif mode=="menu" and page!="home":act("home" if page=="tracks" else "to_tracks")
 			KEY_ENTER:
-				if mode=="menu":act("play_race" if page=="home" else "go")
+				if mode=="menu" and page in ["net","room"]:pass
+				elif mode=="menu":act("play_race" if page=="home" else "go")
 				elif mode=="end":act("again")
 			KEY_R:
 				if mode=="drive":act("back")
@@ -612,6 +708,12 @@ func steer_mine():
 	me.turbo=hud.held("turbo") or key.call(KEY_SHIFT,KEY_E)
 	# Turbo gazı da basılı tutar.
 	if me.turbo and me.tank>0.:on=true
+	if leaf:
+		me.steer=0.
+		me.brake=false
+		me.turbo=false
+		on=false
+		off=false
 	me.gas=1. if on else (-1. if off else 0.)
 
 # --- Adım ---------------------------------------------------------------------------------
@@ -627,7 +729,7 @@ func _physics_process(dt):
 			for r in racers:r.pose(dt)
 			return
 		var before=int(count)
-		count+=dt
+		count=count+dt if not net.racing else (clampf(3.-(net.go_at-net.now()),0.,3.) if net.go_at>=0. else 0.)
 		if int(count)>before and count<3.:tones.beep(false)
 		steer_mine()
 		for r in racers:
@@ -647,6 +749,12 @@ func _physics_process(dt):
 	if racing:steer_mine()
 	var data=track_data()
 	if mode in ["menu","settings"]:parade(dt)
+	var now=net.now()
+	# Botlar odadaki insanların ortasına göre bekler.
+	var pace=me.travel
+	if net.racing:
+		var men=racers.filter(func(r):return r.id in net.runners)
+		if not men.is_empty():pace=men.reduce(func(a,r):return a+r.travel,0.)/men.size()
 	for r in racers:
 		if r==me and mode=="end" or r.done and r.brain==null:
 			# Bitince araba kendiliğinden yavaşlar; ucu açık yolda fren de yapar.
@@ -656,14 +764,19 @@ func _physics_process(dt):
 		if r.brain!=null:
 			dodge(r)
 			# Uzaktaki rakip biraz bekler, geride kalan biraz hızlanır.
-			var gap=r.travel-me.travel
+			var gap=r.travel-pace
 			if racing and play=="race":r.sim.engine_up=1.+clampf(-gap*.0018,-.07,.07)+(r.get_meta("level")-.62)*.16
 		r.sim.slick=sky.grip(r.sim.v.length(),r.sim.ground.x)
-		if r.move(dt,racing) and play!="free" and r.lap>=data.laps:
+		var lapped=r.move(dt,racing,now)
+		# Odada süre herkesin ortak saatidir.
+		if net.racing and not r.done and racing:r.clock=maxf(0.,now-net.go_at)
+		if lapped and play!="free" and r.lap>=data.laps:
 			r.done=true
 			r.finish=r.clock
+			if net.racing and r!=me:net.i_finished(r)
 	for i in racers.size():
 		for j in range(i+1,racers.size()):
+			if racers[i].far!=null and racers[j].far!=null:continue
 			var blow=Racer.touch(racers[i],racers[j])
 			if blow>1.2 and (racers[i]==me or racers[j]==me) and racing:
 				if store.d.sound:fx.collide(blow,0.,"car")
@@ -672,7 +785,8 @@ func _physics_process(dt):
 	L.track.deck=false
 	rank()
 	# Serbest sürüşte ucu açık yolun sonu yine başıdır.
-	if play=="free" and racing and circuit.track.open_ and me.along>circuit.track.last-34.:fade(to_grid)
+	if play=="free" and racing and circuit.track.open_ and me.along>circuit.track.last-34. and not next.is_valid():
+		fade(restart if net.racing else to_grid)
 	if racing:watch(dt)
 	L.track.deck=false
 	if store.d.sound and mode in ["drive","end"]:engine_audio.tick(dt,me.sim,me.gas,false,me.brake)
@@ -713,8 +827,16 @@ func dodge(r):
 		want+=way*(3.-absf(side))*(1.-smoothstep(6.,15.,ahead))*1.1
 	r.brain.dodge=lerpf(r.brain.dodge,clampf(want,-3.2,3.2),.06)
 
+# Serbest sürüşte yolun başına.
+func restart():
+	if not net.racing:return
+	var g=grid_spot(0)
+	me.start(g[0],g[1])
+	fresh()
+
 func rank():
 	order.sort_custom(func(a,b):
+		if net.racing and play=="drift":return a.points>b.points
 		if a.done!=b.done:return a.done
 		if a.done:return a.finish<b.finish
 		return a.travel>b.travel)
@@ -736,7 +858,35 @@ func watch(dt:float):
 	wrong=wrong+dt if away<-3. else 0.
 	idle=idle+dt if sim.v.length()<1.4 and absf(me.gas)>.5 else maxf(0.,idle-dt*3.)
 	astray=idle>1.8 or astray and idle>.1
-	if me.done and mode=="drive":finish()
+	me.points=score.total
+	if me.done and mode=="drive":
+		if net.racing:finish_net()
+		else:finish()
+
+# Odadaki yarışın sonu: para ve rekor kalır, yıldız ve yeni pist yalnız tek başına kazanılır.
+func finish_net():
+	var d=track_data()
+	if score.chain>0.:score.bank()
+	me.points=score.total
+	net.i_finished(me)
+	rank()
+	var best=me.laps.min() if not me.laps.is_empty() else 0.
+	var key=Skies.record(d,sky.recipe)
+	var had=float(store.d.laps.get(key,0.))
+	var record=best>0. and (had<=0. or best<had) and store.open(store.d.track)
+	if record:store.d.laps[key]=best
+	result={"net":true,"play":play,"best":best,"record":record,"drift":me.drifted}
+	if play=="race":
+		# Tek başına bitirenin yenecek kimsesi yoktur.
+		result.pay=int(lerpf(d.pay[3],d.pay[me.place-1],clampf((racers.size()-1)/3.,0.,1.)))+int(me.drifted*.4)
+	else:
+		result.pay=int(score.total*.05)
+		for g in d.stars:result.pay+=int(score.total>=g)*int(d.pay[3])
+	store.money(result.pay)
+	leaf=false
+	mode="end"
+	tones.fanfare(me.place==1)
+	hud.let_go()
 
 func finish():
 	var d=track_data()
