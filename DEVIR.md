@@ -5,7 +5,8 @@
 - **Oyunun yeni adı: The Silence: The Last Broadcast.** Hikâyenin ana referansı `STORY_BIBLE.md` (oyuncunun kendi belgesi, 24 Aralık 2026). Dokuz aşama sırayla yapılır, `YOL_HARITASI.md` "Hikâye" bölümü. Oyuncunun kararı: kişi ve yer adları Türkçe olmayacak, oyunun dili Türkçe.
 - **Build 25 yorumunun düzeltmeleri main'de** (`335aa42`, 25 Aralık 2026, oyuncunun onayıyla: "Maine al"): karışan simgeler, çevredeki daire, gece noktaları, gereksiz çizim. ARM testleri ve macos-26 işi yeşil. TestFlight'a gönderilmedi; Build 26 için ayrı onay gerekir. Gece noktaları, ısınma ve FPS yalnız telefonda kanıtlanır.
 - **Silah hissi ve tutuşu main'de** (25 Aralık belgesinin birinci adımı, 25 Aralık 2026, önizlemeden sonra oyuncunun onayıyla: "Maine al"). Aşağıda "Silah hissi" bölümü. TestFlight'a gönderilmedi; Build 26 için ayrı onay gerekir. Titreşim ve kare hızı telefonda denenmedi.
-- **Sıradaki iş:** ikinci adım, yakın dövüş hissi (yumruk, tekme, balta, sopa, bıçak). Önce eski/yeni önizleme; oyuncu onaylamadan oyuna girmez. Sonra bina içi görüş, piksel ayarının kaldırılması.
+- **Yakın dövüş hissi yalnız çalışma dalında** (25 Aralık belgesinin ikinci adımı, 25 Aralık 2026, iki önizlemeden sonra oyuncunun onayıyla: "Şu an daha iyi olmuş beğendim"). Aşağıda "Yakın dövüş hissi" bölümü. Main'e alınmadı, telefonda denenmedi; main ve Build 26 için ayrı onay gerekir.
+- **Sıradaki iş:** üçüncü adım, bina içi görüş (oda ve kat görünürlüğü, görülmeyen oda karanlık, duvar arkasındaki zombi gizli). Önce önizleme; oyuncu onaylamadan oyuna girmez. Sonra piksel ayarının kaldırılması.
 - **Build 25 TestFlight'ta aktif** (V3'ün altı adımı ve kaldırım düzeltmesi; kaynak main `60d23c7`, oyuncunun onayıyla: "gönder", düzeltmeden sonra "Evet"). 25 Aralık 2026 saat 10.25'te (Türkiye) `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51741105980). Oyuncu denedi: HUD simgeleri karışıyor, gece kenarlarda noktalar, takılma ve ısınma (aşağıda "Build 25 yorumu"; düzeltmeler çalışma dalında, Build 26 için onay bekler). Eski kayıtlarda yollar değişti, yerleşimler yerinde. İlk gönderim Mac'teki testte durmuştu: dibe vurmuş yayla kaldırıma çarpan araba 6,36 m/s ile yukarı gidiyordu (sınır 6; kavşak 108). Aynı test Linux'ta x86 ve ARM işlemcide 5,69 ile geçer, yalnız macOS'ta kalır. Düzeltme `drive/springs.gd` `TYRE` (darbenin çoğunu lastik alır): Mac'te 5,14.
 - **ARM ve Mac testleri:** `.github/workflows/arm-tests.yml`, çalışma dalına oyun kodu gidince kendiliğinden koşar, ücretsiz: 44 parça 13 ARM makinesinde birkaç dakikada, `world` parçası Mac'te. Mac bulunmazsa yalnız o iş `cancelled` olur, yeniden başlat. Mac'e göndermeden önce ikisinin de yeşil olmasına bak.
 - **Sıradaki iş (oyuncunun 25 Aralık belgesi):** silah ve yakın dövüş hissi, bina içi görünüm, piksel ayarının kaldırılması, Three.js ve fal.ai araştırması, maliyet tablosu. İlk aşama yalnız inceleme ve rapor; uygulama ve ücretli her şey onay ister.
@@ -41,6 +42,18 @@
 - **Bir silahın sesi her atışta aynı:** `throats.hush` süresince zombi sesi patlamaya girmez, sonrasını bekler; çarpma sesi 0,2 sn sonra ve hafif gelir; `shot_*` perdesi neredeyse sabit. Oyuncu revolverde duymuştu, sebep zombinin bağırmasıydı. Atışlar arasındaki fark yedi silahta en çok 1,5 dB.
 - Silahlı başka insanlar aynı tutuşu ve tabanca sesini kullanır; alev ve duman yalnız oyuncuda.
 - Testler: `tests/arsenal.gd` `held()`.
+
+### Yakın dövüş hissi (25 Aralık 2026)
+
+- **`life/bout.gd` vuruşların tablosu:** `MOVES` on beş hareket (hazırlık, ara, temas, sonrası; elin yeri, aletin ucu ve ağzı, gövde), `WAYS` hangi silah hangi hareketleri sırayla yapar, `hold` temasta ne kadar durur, `force` ne kadar iter. Yeni yakın dövüş silahı: `fight.gd` `HAND`'e ve `WAYS`'e satır.
+- **Kollar açık savrulur, geri kısma:** oyuncu ilk önizlemede "Dirsek sanki vücuda fazla yakın gibi o tam savurma hissi yok" dedi. `Figure.stretched()` eli omuzdan, iki koldan önce düzleşenin izin verdiği yere kadar uzatır; `stretch` payını `moment()` verir. Hedef yakınsa `Motion.room` payı kısar, iki elli silahta yarım adım geri çekilir.
+- **Alet kendi kemiğinde** (`Figure.GUN`, silahlarla aynı), `Figure.wield()`. Sol elin yeri `WAYS.left`. Vuruş yokken alet eskisi gibi elde sarkar; vuruştan sonra 2,6 sn hazır duruş (`GUARD`).
+- **Hasar temas anında:** `Bout.at(hareket)`. Vurunca `blow.stop` kadar durur (0,035–0,12 sn), sonra `Bout.through()` payı kadar ilerler; ıskalayınca durmaz. Testlerin elle kurduğu `move`'suz vuruş eski 0,6 anını kullanır.
+- **Çıplak el:** silah yokken ve zombi yakınken büyük düğme YUMRUK olur: `jab`, `cross`, `hook`, `kick`. Yakında kimse yoksa çalışmaz.
+- **Zombinin tepkisi:** `undead.reel()` yöne göre `jolt_l`, `jolt_r`, `fold`, `reel`; düşerken `falls_by()` ile darbenin yönüne döner. `husk.gd` film tablosu 1720 satır (sınır 2048).
+- **Sesler:** `blow_*` (kesici, ahşap, demir, sivri, yumruk, tekme), `swing0-2`; duvar ve ağaca vurunca `fight.clash()` yüzeyin sesini çalar. Sesi `Fight.knock(tür)` ile iste, `army` testi metin önekini tanımaz.
+- **Kalan:** yakın dövüş silahı taşıyan haydutlar eski `slash` hareketini yapar. Kare hızı ve titreşim telefonda ölçülmedi.
+- Testler: `tests/undead.gd` `bouts()` (her silahın her hareketi: iki el alette, hasar temasta, duruş süresi, tepkinin yönü, boşa vuruş).
 
 ### V3, 1. adım — Hareketler (24 Aralık 2026, oyuncunun onayıyla: "Evet, hareketleri ekle")
 
