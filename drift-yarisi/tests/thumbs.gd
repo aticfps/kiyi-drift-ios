@@ -12,7 +12,7 @@ func go():
 	if ids.is_empty():ids=Shop.CARS.map(func(c):return c.id)
 	var g=load("res://main.tscn").instantiate()
 	g.store=load("res://store.gd").new("user://thumbs%d.json"%OS.get_process_id())
-	g.store.d.pixel=false
+	g.sharp=true
 	g.store.d.track=0
 	root.add_child(g)
 	while g.me==null:await process_frame

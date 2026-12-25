@@ -9,7 +9,7 @@ func go():
 	a=a.slice(2)
 	var g=load("res://main.tscn").instantiate()
 	g.store=load("res://store.gd").new("user://cars%d.json"%OS.get_process_id())
-	g.store.d.pixel="pixel" in a
+	g.sharp=not "pixel" in a
 	var zoom=5.6
 	for x in a:if x.begins_with("zoom="):zoom=float(x.substr(5))
 	var ids=a.filter(func(x):return x!="pixel" and not "=" in x)

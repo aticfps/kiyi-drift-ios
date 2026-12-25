@@ -10,7 +10,9 @@ Açık dünya oyunu Kıyı Drift'in yarış sürümü. Bu klasör kendi başına
 - **Garaj:** 100 araba, sınıfa göre süzülen ve fiyat, hız ya da drifte göre sıralanan galeri, almadan deneme sürüşü; 16 renk; motor, lastik ve turbo deposu için üçer yükseltme
 - **Açılma:** ilk dört pist açık, ötekiler yıldızla; arabalar parayla
 - **Hava:** 16 hava (açık, bulutlu, sis, sıcak dalgası, toz fırtınası, hafif yağmur, yağmur, yarışta başlayan yağmur, kuruyan yol, sağanak, fırtına, dolu, ayaz, buzlu yol, kar, tipi), 5 saat, 4 mevsim. Pist seçimindeki HAVA düğmesinden: piste özel (varsayılan), rastgele ya da elle. Kuru, ıslak, buzlu ve karlı yolun rekorları ayrıdır.
-- **Piksel görünüm:** asıl oyundaki 80 renkli piksel resim. Açık gelir, Ayarlar'dan ya da duraklatma ekranından kapanır.
+- **Piksel görünüm:** asıl oyundaki 80 renkli piksel resim. Hep açıktır.
+- **Kamera:** klasik (yukarıdan, çapraz), yakın, takip (arkadan; gökyüzü ve uzak ufuk görünür) ve tepeden. Sürerken kamera düğmesiyle, Ayarlar'dan ya da duraklatma ekranından değişir.
+- **Sürüş ekranı (Piksel Kadran):** Sade, Standart ve Ayrıntılı. Ayarlar > Ekran düzeni'nde her düğme ve gösterge sürüklenir, büyür, küçülür; sürüş düğmeleri ve duraklat dışındakiler gizlenir; levhaların koyuluğu değişir.
 
 Drift turboyu doldurur. Drift bitince 1,5 saniye içinde yenisine başlarsan zincir sürer. Her tur sonunda zincir kasaya girer. Sert çarpma zinciri koparır, yarısı gider. Yönü değiştirerek driftten drifte geçmek katsayıyı 0,25 artırır.
 
@@ -25,6 +27,7 @@ Drift turboyu doldurur. Drift bitince 1,5 saniye içinde yenisine başlarsan zin
 | Fren, geri | FREN | S / ↓ |
 | El freni | EL FRENİ | Boşluk |
 | Turbo | TURBO (gazı da basar) | Shift / E |
+| Kamera | duraklatın altındaki düğme | |
 | Yola dön | sıkışınca çıkan düğme | R |
 | Duraklat | sağ üst | Esc / P |
 
@@ -51,7 +54,9 @@ Arabaların gövdeleri, süspansiyon, vites, ezilme, far ve stoplar, motor sesle
 - `race/racer.gd`: pistteki bir araba, arabaların birbirine çarpması
 - `race/score.gd`: drift puanı
 - `race/shop.gd`: fiyatlar ve renkler
-- `ui/hud.gd`: menüler ve göstergeler
+- `race/view.gd`: dört kamera ve takip kamerasının ufku; `race/sky.gdshader` gökyüzü, `race/drops.gd` takipte yağış
+- `race/survey.gd`: deneme sürümünün ölçüm turu
+- `ui/hud.gd`: menüler; `ui/dial.gd`: sürüş ekranı; `ui/layout.gd`: ekran düzeni sayfası
 
 ## Sağlama
 
@@ -62,7 +67,7 @@ godot --headless --path . --script tests/race.gd -- 0 race .6
 godot --headless --path . --script tests/weather.gd
 ```
 
-`check.gd` pistleri, puanı, kaydı ve menüden bitişe kadar dokunuşla akışı dener. `race.gd` bir yarışı bir sürücüyle baştan sona koşar. `tests/shot.gd` ekran görüntüsü alır. `weather.gd` havanın iki cihazda aynı olduğunu, pistlerin iklimini ve tutuşu dener; `race.gd` sonuna `sky=storm` gibi bir hava alır. `tracks.gd` yolun üstünde bir şey kalmadığını ve kameranın önünün kapanmadığını, `tour.gd` bir pistin bir turdan karelerini tek görüntüde verir. `still.gd` pist boyunca duran arabanın kaymadığını ve havada kalmadığını, `menu.gd` ana menünün arkasındaki geçişleri, `steer.gd` direksiyon bırakılınca arabanın toparlanmasını ölçer.
+`check.gd` pistleri, puanı, kaydı ve menüden bitişe kadar dokunuşla akışı dener. `race.gd` bir yarışı bir sürücüyle baştan sona koşar. `tests/shot.gd` ekran görüntüsü alır. `weather.gd` havanın iki cihazda aynı olduğunu, pistlerin iklimini ve tutuşu dener; `race.gd` sonuna `sky=storm` gibi bir hava alır. `tracks.gd` yolun üstünde bir şey kalmadığını ve kameranın önünün kapanmadığını, `tour.gd` bir pistin bir turdan karelerini tek görüntüde verir. `still.gd` pist boyunca duran arabanın kaymadığını ve havada kalmadığını, `menu.gd` ana menünün arkasındaki geçişleri, `steer.gd` direksiyon bırakılınca arabanın toparlanmasını ölçer. `eye.gd` takip kamerasının sıçramadığını, arabayı kadrajda tuttuğunu ve yapıların içine girmediğini, `survey.gd` ölçüm turunu dener.
 
 `python3 tests/net.py <godot> <race|drift|free> <konuk> [gecikme ms] [kayıp %]` birkaç oyunu aynı bilgisayarda birbirine bağlar, araya gecikme ve kayıp koyar; dizilişi, başlama anını, havayı, sonucu ve arabaların ötekilerde göründüğü yeri karşılaştırır. Sonuna `kop=14` konuğu, `kur_kop=14` kuranı yarış ortasında çıkarır, `ani=1` bunu haber vermeden yapar.
 

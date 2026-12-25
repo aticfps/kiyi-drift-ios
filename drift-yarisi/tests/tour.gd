@@ -10,7 +10,7 @@ func run():
 	g.store=load("res://store.gd").new("user://tour%d.json"%OS.get_process_id())
 	g.store.d.track=int(a[0])
 	g.store.d.mode="free"
-	g.store.d.pixel=not "nopixel" in a
+	g.sharp="nopixel" in a
 	for x in a:
 		if x.begins_with("at="):
 			spots=x.substr(3).split_floats(",")

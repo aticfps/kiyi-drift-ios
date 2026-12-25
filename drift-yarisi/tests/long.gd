@@ -1,7 +1,7 @@
 extends SceneTree
 # Uzun oturum: tek açılışta pistten piste geçilir, her birinde başka araba ve hava. Bellek ve nesne
 # sayısı baştaki piste dönünce de aynı kalmalı. Ekranda gerçekleşen uzun oturumun bilgisayardaki karşılığı.
-#   godot --headless --path . --script tests/long.gd -- [k/n]
+#   godot --headless --path . --script tests/long.gd -- [k/n] [view=2]
 func _init():run()
 func run():
 	var a=OS.get_cmdline_user_args()
@@ -17,6 +17,7 @@ func run():
 	var trip=range(part,Tracks.LIST.size(),of)
 	for i in trip:g.store.d.places[Tracks.LIST[i].id]=3
 	g.store.d.track=trip[0]
+	for x in a:if x.begins_with("view="):g.store.d.view=int(x.substr(5))
 	root.add_child(g)
 	while g.me==null:await process_frame
 	g.set_physics_process(false)

@@ -11,7 +11,7 @@ func go():
 	g.store=St.new("user://shot%d.json"%OS.get_process_id())
 	g.store.d.track=int(a[0])
 	g.store.d.mode=a[1] if a[1] in ["race","drift","free"] else "race"
-	g.store.d.pixel=not "nopixel" in a
+	g.sharp="nopixel" in a
 	g.store.d.money=5200
 	for x in a:if x.begins_with("car="):
 		g.store.d.car=x.substr(4)

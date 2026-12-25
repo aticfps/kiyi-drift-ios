@@ -2,7 +2,6 @@ extends Control
 # Yağan her şey: yağmur, kar, dolu, savrulan toz. Çizim oyundaki drive/touch.gd'den gelir: piksel
 # görünümün karelerine oturur, kamera kayınca yerinde kalır, gece ancak ışıkta görünür.
 const MAX_FLAKES:=330
-const FLAKE:=preload("res://art/flake.tres")
 # Üç uzaklık: yere göre kayma, boy, saydamlık, düşme hızı.
 const FLAKE_LAYERS:=[[.78,.55,.45,.55],[.9,.85,.68,.8],[1.05,1.35,.9,1.15]]
 const RAIN_PER_LAYER:=104
@@ -21,7 +20,8 @@ func _process(_dt):
 	had=now
 
 func busy()->bool:
-	if game.circuit==null or game.mode=="garage":return false
+	# Takip kamerasında yağan her şey sahnenin içindedir (race/drops.gd).
+	if game.circuit==null or game.mode=="garage" or game.view.deep():return false
 	return rain_count()+flake_count()+stone_count()>0 or dusty()>.05
 
 func rain_count()->int:
@@ -41,7 +41,7 @@ func _draw():
 	draw_dust()
 
 func texel()->float:
-	return size.y/game.pixel.material.get_shader_parameter("lines") if game.pixel.visible else 0.
+	return size.y/game.pixel.material.get_shader_parameter("lines")
 
 # Ekrandan yere: köşe ve piksel başına adım.
 func ground_map()->Array:
@@ -81,16 +81,12 @@ func draw_snow():
 		if dark:
 			var hit=shone(x0,y0)*blind
 			if hit>.02:col=col.lerp(Color(1.,.95,.84,col.a),hit)
-		if step>0.:
-			# Üç boyun her biri tek çağrıda, kısa kalın çizgiler olarak.
-			var big=[1,2,2 if seed_<.6 else 3][i%3]
-			var at=Vector2(floorf(x0/step),floorf(y0/step)+big*.5)*step
-			dots[big-1].append(at)
-			dots[big-1].append(at+Vector2(step*big,0.))
-			tints[big-1].append(col)
-		else:
-			var r=(1.5+1.6*seed_)*of[1]*scale_px
-			draw_texture_rect(FLAKE,Rect2(x0-r*2.,y0-r*2.,r*4.,r*4.),false,col)
+		# Üç boyun her biri tek çağrıda, kısa kalın çizgiler olarak.
+		var big=[1,2,2 if seed_<.6 else 3][i%3]
+		var at=Vector2(floorf(x0/step),floorf(y0/step)+big*.5)*step
+		dots[big-1].append(at)
+		dots[big-1].append(at+Vector2(step*big,0.))
+		tints[big-1].append(col)
 	for k in 3:
 		if not tints[k].is_empty():draw_multiline_colors(dots[k],tints[k],step*(k+1))
 
@@ -109,7 +105,7 @@ func draw_hail():
 	var w=game.sky.weather
 	streaks(ceili(count*.3),Vector2(60.,1500.),Vector2(.12*w.wind.x,.62),Color(.93,.96,1.,.42))
 	var scale_px=size.y/720.
-	var step=texel() if game.pixel.visible else maxf(1.5,2.4*scale_px)
+	var step=texel()
 	var eye=w.travel*size.y
 	var blind=game.day.pitch()
 	var glow=(.6+.4*(1.-game.day.night()))*(1.-.35*blind)
@@ -145,7 +141,7 @@ func draw_dust():
 	var way=signf(w.wind.x) if w.wind.x!=0. else 1.
 	if w.dust>.05:streaks(int(w.dust*RAIN_PER_LAYER*.75),Vector2(330.,46.),Vector2(2.3*way,.16),Color(.86,.74,.54,.26))
 	var scale_px=size.y/720.
-	var step=texel() if game.pixel.visible else maxf(1.5,2.4*scale_px)
+	var step=texel()
 	var eye=w.travel*size.y
 	var light=(.5+.5*(1.-game.day.night()))*(1.-.4*game.day.pitch())
 	var wide=size+Vector2(60.,60.)
@@ -214,7 +210,7 @@ func streaks(count:int,pace:Vector2,lean:Vector2,tint:Color):
 	var w=game.sky.weather
 	var scale_px=size.y/720.
 	var eye=w.travel*size.y
-	var step=texel() if game.pixel.visible else 1.
+	var step=texel()
 	var blind=game.day.pitch()
 	var light=(.54+.46*(1.-game.day.night()))*(1.-.35*blind)
 	if blind>.02:look_for_light()

@@ -17,8 +17,9 @@ const Hud=preload("res://ui/hud.gd")
 const Net=preload("res://race/net.gd")
 const Far=preload("res://race/far.gd")
 const Tones=preload("res://ui/tones.gd")
+const View=preload("res://race/view.gd")
 const BACK:=53.
-const PITCH:=-.925
+const PITCH:=View.TILT[0]
 const NAMES:=["Mara Voss","Dex Harlan","Ilse Kovac","Bram Teller","Nora Finch","Cal Rowe","Ivo Lund","Tess Marlow","Jude Sorel"]
 const FACES:=[Color("c8392b"),Color("35617b"),Color("e0a32e"),Color("3f7d5a"),Color("d96f2c"),Color("7fb8c2"),Color("6d4a86")]
 var store=preload("res://store.gd").new()
@@ -40,6 +41,10 @@ var shapes:={}
 var camera:=Camera3D.new()
 var light:=DirectionalLight3D.new()
 var pixel:=ColorRect.new()
+# Piksel süzgeci hep açıktır; yalnız galeri resimleri çekilirken kapanır (tests/thumbs.gd).
+var sharp:=false
+var view:=View.new()
+var survey:=preload("res://race/survey.gd").new()
 var layer:=CanvasLayer.new()
 var hud=Hud.new()
 var cloud=null
@@ -84,18 +89,13 @@ func _ready():
 	store.load_()
 	light.shadow_enabled=true
 	light.directional_shadow_mode=DirectionalLight3D.SHADOW_ORTHOGONAL
-	light.directional_shadow_max_distance=BACK+28.
 	light.shadow_bias=.035
 	light.shadow_normal_bias=.72
 	light.shadow_blur=.76
 	# Yönü kareler arasında değişir (race/day.gd).
 	light.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(light)
-	camera.projection=Camera3D.PROJECTION_ORTHOGONAL
-	camera.near=20.
-	camera.far=BACK+71.
 	camera.size=30.
-	camera.rotation.x=PITCH
 	camera.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(camera)
 	camera.make_current()
@@ -114,6 +114,8 @@ func _ready():
 	layer.add_child(pixel)
 	add_child(day)
 	day.setup(self)
+	add_child(view)
+	view.setup(self)
 	var top=CanvasLayer.new()
 	top.layer=1
 	add_child(top)
@@ -128,6 +130,7 @@ func _ready():
 	add_child(net)
 	paint_.shader=preload("res://drive/car.gdshader")
 	get_window().size_changed.connect(fit_resolution)
+	view.settle()
 	settle_options()
 	veil=1.
 	# Bir kare "HAZIRLANIYOR" görünsün.
@@ -152,23 +155,24 @@ func shape(i:int)->Array:
 	return shapes[i]
 
 func settle_options():
-	pixel.visible=store.d.pixel
+	pixel.visible=not sharp
 	if not store.d.sound and engine_audio.is_inside_tree():engine_audio.silence()
 	tones.sound=store.d.sound
 	tones.play_music(store.d.music)
 	fit_resolution()
 
 func fit_resolution():
-	var view=get_viewport()
+	var port=get_viewport()
 	var size=Vector2(get_window().size)
 	var lines=pixel.material.get_shader_parameter("lines")
-	if pixel.visible and size.y>0.:
-		view.scaling_3d_scale=clampf((lines+.02)/size.y,.05,1.)
-		view.msaa_3d=Viewport.MSAA_DISABLED
+	if not sharp and size.y>0.:
+		port.scaling_3d_scale=clampf((lines+.02)/size.y,.05,1.)
+		# Dik izdüşümde ızgara yere bağlıdır; perspektifte uzak çizgiler kenar yumuşatmayla durulur.
+		port.msaa_3d=Viewport.MSAA_4X if view.deep() else Viewport.MSAA_DISABLED
 	else:
-		view.scaling_3d_scale=1.
-		view.msaa_3d=Viewport.MSAA_2X
-	pixel.material.set_shader_parameter("grid",(size*view.scaling_3d_scale).floor().max(Vector2.ONE))
+		port.scaling_3d_scale=1.
+		port.msaa_3d=Viewport.MSAA_2X
+	pixel.material.set_shader_parameter("grid",(size*port.scaling_3d_scale).floor().max(Vector2.ONE))
 
 # --- Pist ve arabalar ---------------------------------------------------------------------
 func load_track():
@@ -181,6 +185,7 @@ func load_track():
 	circuit=Circuit.new()
 	circuit.build(track_data())
 	add_child(circuit)
+	circuit.wide(view.deep())
 	cloud=Cloud.new()
 	add_child(cloud)
 	# Isınma düğümleri bulutla birlikte silinsin diye onun içinde durur.
@@ -505,6 +510,14 @@ func act(id:String):
 	if id.begins_with("net_"):
 		net_act(id.substr(4))
 		return
+	# Ölçümden çıkılınca oyuncunun kendi pisti geri gelir.
+	if id=="menu" and (survey.on or result.has("survey")) and mode!="settings":
+		if survey.on:survey.restore()
+		fade(func():
+			result={}
+			load_track()
+			to_menu())
+		return
 	if net.racing and id in ["menu","again","garage"]:
 		net.back_to_room()
 		return
@@ -557,6 +570,11 @@ func act(id:String):
 		if built!=store.d.track:fade(func():
 			load_track()
 			to_menu())
+	elif id=="view":
+		store.d.view=(int(store.d.view)+1)%View.NAMES.size()
+		store.keep()
+		hud.say("Kamera: "+View.NAMES[store.d.view])
+	elif id.begins_with("hud_"):hud.layout.act(id.substr(4))
 	elif id=="next" or id=="last":
 		# Galerideki süzgeçle ve sırayla gezilir.
 		var row=hud.row()
@@ -598,6 +616,7 @@ func act(id:String):
 			"skies":turn_to("sky")
 			"to_tracks":turn_to("tracks")
 			"settings":mode="settings"
+			"survey":survey.begin(self)
 			"pause":pause()
 			"resume":
 				leaf=false
@@ -658,7 +677,7 @@ func steam(dt:float):
 	steam_due=.22
 	for v in circuit.vents:
 		var p:Vector3=v[0]
-		if not in_view(Vector2(p.x,p.z-(p.y-L.y(eye_flat()))*.754),14.):continue
+		if not (view.seen(p,8.) if view.deep() else in_view(Vector2(p.x,p.z-(p.y-L.y(eye_flat()))*.754),14.)):continue
 		var way=Vector3(sky.gale.x*.16+randf_range(-.3,.3),1.1+v[1],sky.gale.y*.16+randf_range(-.3,.3))
 		cloud.puff(p,way,2.2+1.6*v[1],.5+1.1*v[1],.5,Cloud.VAPOUR if v[1]<.9 else Cloud.SMOKE)
 
@@ -746,7 +765,7 @@ func _physics_process(dt):
 	cloud.advance(dt)
 	steam(dt)
 	var racing=mode=="drive"
-	if racing:steer_mine()
+	if racing and me.brain==null:steer_mine()
 	var data=track_data()
 	if mode in ["menu","settings"]:parade(dt)
 	var now=net.now()
@@ -929,10 +948,11 @@ func finish():
 func view_size()->float:
 	if mode=="garage":return 9.6
 	if mode in ["menu","settings"]:return 33.
-	return 27.5+minf(me.sim.v.length(),34.)*.2
+	return view.size_at(me.sim.v.length())
 
 func record_eye(now:=false):
 	if me==null:return
+	if view.settle():now=true
 	var dt=1./120.
 	var sim=me.sim
 	eye_from=eye_to
@@ -943,12 +963,14 @@ func record_eye(now:=false):
 	elif mode=="garage":want+=Vector3(0.,.5,.4)
 	else:
 		# Gidilen yönde ileriye bakar; yukarısı kısa olduğu için orada daha çok.
-		want+=Vector3(sim.v.x*.3,0.,sim.v.y*(.36 if sim.v.y<0. else .3))
+		want+=view.ahead(sim.v)
 	aim=want if now else aim.lerp(want,1.-exp(-dt*5.5))
 	over=view_size() if now else lerpf(over,view_size(),1.-exp(-dt*2.2))
 	shake=maxf(0.,shake-dt*.9)
 	var jolt=Vector3(sin(clock*61.),0.,cos(clock*53.))*shake
+	if view.deep():view.chase(dt,now,(jolt*.3).limit_length(.13))
 	eye_to=aim+jolt+camera.basis.z*BACK
+	if now:eye_from=eye_to
 
 # Kameranın piksel ızgarasındaki yeri.
 var lattice:=Vector2.ZERO
@@ -956,12 +978,19 @@ var eye_was:=Vector3.ZERO
 func eye_flat()->Vector2:return Vector2(aim.x,aim.z)
 
 func place_camera():
-	var eye=eye_from.lerp(eye_to,Engine.get_physics_interpolation_fraction())
+	var part=Engine.get_physics_interpolation_fraction()
+	var m=pixel.material
+	if view.deep():
+		view.place(part)
+		m.set_shader_parameter("origin",Vector2.ZERO)
+		m.set_shader_parameter("shift",Vector2.ZERO)
+		cloud.set_dots(Vector2.ZERO,m.get_shader_parameter("lift"),m.get_shader_parameter("grid"),m.get_shader_parameter("haze"),true,true)
+		return
+	var eye=eye_from.lerp(eye_to,part)
 	camera.size=over
 	var shift=Vector2.ZERO
-	if not pixel.visible:cloud.set_dots(Vector2.ZERO,1.,false)
-	if pixel.visible:
-		var texel=camera.size/pixel.material.get_shader_parameter("grid").y
+	if not sharp:
+		var texel=camera.size/m.get_shader_parameter("grid").y
 		var right=camera.basis.x
 		var up=camera.basis.y
 		# Izgara kameranın gittiği yolla ilerler. Konum her karede boyuta bölünseydi, hızla değişen
@@ -973,16 +1002,18 @@ func place_camera():
 		var y=lattice.y
 		shift=Vector2(x-roundf(x),y-roundf(y))
 		var origin=Vector2(posmod(roundi(x),4),posmod(roundi(y),4))
-		pixel.material.set_shader_parameter("origin",origin)
-		cloud.set_dots(origin,pixel.material.get_shader_parameter("lift"),true,pixel.material.get_shader_parameter("grid"),pixel.material.get_shader_parameter("haze"))
+		m.set_shader_parameter("origin",origin)
+		cloud.set_dots(origin,m.get_shader_parameter("lift"),m.get_shader_parameter("grid"),m.get_shader_parameter("haze"),view.kind==View.TOP,false)
 		eye-=(right*shift.x+up*shift.y)*texel
-	pixel.material.set_shader_parameter("shift",shift)
+	m.set_shader_parameter("shift",shift)
 	camera.position=eye
 
 # --- Işık ---------------------------------------------------------------------------------
 # Güneş, hava ve malzemeler race/day.gd içinde.
 func shine(dt:float):
 	day.paint(dt)
+	view.paint(day.sun)
+	view.drops.paint(day.sun,0. if mode=="pause" else dt)
 	if sky.lying>.3:me.sim.pack.upload([circuit.road,circuit.coast],show_at() if mode in ["menu","settings"] else me.sim.p,dt)
 	me.car.wipe(dt,mode!="garage" and sky.weather.rain+sky.weather.snowfall>.06)
 
@@ -992,6 +1023,7 @@ func _process(dt):
 	clock_all+=dt
 	if mode=="drive":meter.frame()
 	else:meter.pause()
+	survey.frame(dt)
 	if circuit==null or me==null:return
 	# Yük bir kareyi uzatınca karartma sıçramasın.
 	var step=minf(dt,.05)
