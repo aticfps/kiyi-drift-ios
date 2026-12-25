@@ -1625,6 +1625,7 @@ func draw(dt:float):
 	for z in list:
 		if z.p.distance_squared_to(eye)>3600.:continue
 		if z.floor>=0 and not (house.inside and house.floor_==z.floor) and z.climb.is_empty():continue
+		if not house.sight.sees(p_now(z,now,f)):continue
 		if z.kind==RUNNER and z.look<Husk.LOOKS.size():z.look=Husk.running(z.who)
 		if n[z.look]>=SHEET:continue
 		var at=Husk.frame(z.clip,z.t,Husk.way(z.who,z.kind==RUNNER)) if z.clip!="" else Vector3.ZERO
@@ -1648,15 +1649,18 @@ func draw(dt:float):
 			b.fade=minf(1.,b.fade+dt*6.)
 			if b.t>=1. and b.fade>=1.:for k in ["from","row","fade","turned"]:b.erase(k)
 		b.t=minf(1.,b.t+dt/Husk.FALLS)
-		place(b.look,n[b.look],Vector3(p.x,b.y,p.y),b.yaw+still_turned(b),b.size,b.who,how)
+		place(b.look,n[b.look],Vector3(p.x,b.y,p.y),b.yaw+still_turned(b),b.size,b.who,how,true)
 		n[b.look]+=1
 	for k in sheets.size():sheets[k].visible_instance_count=n[k]
 
-func place(k:int,i:int,at:Vector3,yaw:float,size:float,who:int,how:Color):
+func p_now(z:Dictionary,now,f:float)->Vector2:
+	return z.was.lerp(z.p,clampf((now-z.get("beat",now)+f)/z.get("every",1),0.,1.))
+
+func place(k:int,i:int,at:Vector3,yaw:float,size:float,who:int,how:Color,lies:=false):
 	var thin=.94+.12*fposmod(who*.317,1.)
 	var stand=Transform3D(Basis(Vector3.UP,-yaw).scaled_local(Vector3(thin,1.,thin)*size),at)
 	sheets[k].set_instance_transform(i,stand)
 	game.lights.casts.put(sheets[k].get_meta("cast"),stand,how,.95)
 	var a=.8+.3*fposmod(who*.713,1.)
-	sheets[k].set_instance_color(i,Color(a*(.94+.12*fposmod(who*.219,1.)),a,a*(.92+.16*fposmod(who*.541,1.)),1.))
+	sheets[k].set_instance_color(i,Color(a*(.94+.12*fposmod(who*.219,1.)),a,a*(.92+.16*fposmod(who*.541,1.)),-1. if lies else 1.))
 	sheets[k].set_instance_custom_data(i,how)

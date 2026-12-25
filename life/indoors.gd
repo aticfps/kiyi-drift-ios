@@ -58,20 +58,28 @@ var gaps=[]
 # "clear","open","free","boards","wear","hits","curtain"}}}.
 var fits={}
 var fittings=preload("res://life/fittings.gd").new()
+# What he sees of it from inside.
+# He has just gone out, and the rooms still show.
+var leaving:=false
+var sight=preload("res://life/sight.gd").new()
 
 func setup(to):
 	life=to
 	game=life.game
 	mat.shader=preload("res://world/rooms.gdshader")
 	mat.set_shader_parameter("weathering",preload("res://art/grains.png"))
+	mat.set_shader_parameter("recalls",1.)
 	add_child(fittings)
 	fittings.setup(self)
+	sight.setup(self)
+	game.cutaway.memory=sight
 
 func clear():
 	drop()
 	doors={}
 	fits={}
 	fittings.clear()
+	sight.clear()
 
 static func key_of(build:Dictionary)->Vector2i:
 	return Vector2i(roundi(build.p.x*2.),roundi(build.p.y*2.))
@@ -135,6 +143,7 @@ func drop():
 	gaps=[]
 	ready_=false
 	inside=false
+	leaving=false
 	flight=-1
 	floor_=0
 	cut=1e6
@@ -867,17 +876,29 @@ func discs()->Array:
 
 func draw(dt:float):
 	fittings.draw(dt)
-	for f in storeys:storeys[f].node.visible=inside and f==floor_
+	var at=game.walker.hero.body.get_global_transform_interpolated().origin
+	sight.tick(dt,Vector2(at.x,at.z))
+	# Going out he sees the rooms until the walls have closed over them, or until those that are
+	# drawn for a house before him (world/cutaway.gd) take their place.
+	var before_=game.cutaway.down.get(s.p) if not s.is_empty() else null
+	if inside:leaving=true
+	elif leaving:leaving=ready_ and floor_==0 and (cut<s.y+3. if before_==null else before_.node==null)
+	for f in storeys:storeys[f].node.visible=(inside or leaving) and f==floor_
 	if skin==null:return
 	var level=s.y+Plans.level(s,floor_)
 	if inside:
 		var top=s.y+Plans.level(s,s.floors)+maxf(4.,s.get("rise",0.)+1.)
-		if cut>top:cut=top
+		if cut>top:
+			cut=top
+			# It was sawn off already: on from there.
+			if before_!=null:cut=minf(cut,before_.cut)
+			elif game.cutaway.handed.x==s.p.x and game.cutaway.handed.y==s.p.y:cut=minf(cut,game.cutaway.handed.z)
 		cut=maxf(level+.03,cut-dt*maxf(9.,(cut-level)*7.)) if cut>level else level+.03
 	else:cut=1e6 if cut>s.y+Plans.level(s,s.floors)+maxf(4.,s.get("rise",0.)+1.) else cut+dt*26.
 	skin.set_shader_parameter("cut",cut)
 	mat.set_shader_parameter("ground",level)
 	mat.set_shader_parameter("ceiling",3.3 if flight<0 else 4.)
+	mat.set_shader_parameter("head",Rooms.head(s,floor_))
 
 func lit()->Array:
 	return ([mat] if skin==null else [mat,skin])+fittings.lit()

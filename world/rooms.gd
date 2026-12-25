@@ -24,19 +24,61 @@ const FLOORS:={"garden":[5.,"6f6a5c"],"seeds":[5.,"8d8a82"],"mess":[2.,"a9a89c"]
 const WALLS:={"garden":"b9c4ae","seeds":"b4ad98","mess":"c4bda6","berths":"9aa4a8","guard":"8f9b98","medward":"cddbd7","signal":"8a979c","chief":"b59f80","workshop":"a19f95","passage":"a3acad","arcade":"6f6190","ghost":"524a58","reptile":"a3ab86","vet":"cfdbd6","diner":"d8b78c","clubhouse":"b4c0c4","kiosk":"c9ab72","lobby":"c8c2b2","lounge":"a88f72","checkout":"b9a486","restaurant":"bda27e","bigkitchen":"cfd2cb","checkin":"c3c9cb","security":"b5bcbe","gate":"bcc5c9","ticket":"c5b594","post":"c7b48a","admission":"c6d5d3","ward2":"c4d3d2","surgery":"b3ccc5","xray":"bccbcb","lab":"cfcdb9","gym":"c9b48a","weightroom":"9aa3a6","openplan":"b9bfc0","meeting":"b5a890","servers":"aab3b6","strongroom":"9d9a8a","courtroom":"b49a78","auditorium":"6b4a4c","stagehall":"7a4e4c","projection":"8c8a84","foyer":"a97a72","dressing":"c9a99a","exhibit":"c9bb9b","hosebay":"b3897a","living":"cbbd9f","salon":"bfae8f","bed":"b9c0ae","bed2":"c6b59b","study":"b3a78d","kitchen":"d3cbb4","bath":"b7c9c9","wc":"b7c9c9","hall":"c9bfa8","entry":"c9bfa8","core":"bdc4ae",
 	"store":"a9a496","office":"c7c1ae","class":"cfc7a6","reading":"c4b893","garage":"9d9a91","mill":"98a09c","barn":"8c6f4c","depot":"a2a6a4","market":"d2d2ca","cell":"a4a79f","ward":"c9d6d6","exam":"cdd8d6","drugs":"cdd8d6","command":"7f8a80","quarters":"9aa08e","arsenal":"848a7c","medbay":"b9c8c4","decon":"aebdb8","plant":"85867e","tanks":"849291"}
 
+# Which stretch of wall a piece belongs to: what stands between two rooms, or one side of a
+# room that is a side of the house. A stretch is cut low as a whole (life/sight.gd); its number
+# goes with every corner as the alpha of its colour, 255 for what is no wall.
+static func stretch(w:Array)->Vector3i:
+	if w[5]>=0:return Vector3i(mini(w[4],w[5]),maxi(w[4],w[5]),-1)
+	return Vector3i(w[4],-1,(0 if w[1]>0. else 2) if absf(w[2]-w[0])>absf(w[3]-w[1]) else (1 if w[0]>0. else 3))
+
+static func stretches(p:Dictionary)->Dictionary:
+	var out={}
+	for w in p.walls:
+		var k=stretch(w)
+		if not out.has(k):out[k]=mini(out.size(),254)
+	return out
+
+static func mark(b,from:int,number:int):
+	for k in range(from,b.colors.size()):b.colors[k].a=number/255.
+
+# The number of the stretch a door hangs in.
+static func door_in(p:Dictionary,d:Dictionary,rows:Dictionary)->int:
+	var at=Vector2(d.x,d.z)
+	var by=[]
+	for k in p.rooms.size():
+		if p.rooms[k].r.grow(.3).has_point(at):by.append(k)
+	for a in by:
+		if d.out>=0 and rows.has(Vector3i(a,-1,0)):return rows[Vector3i(a,-1,0)]
+		for c in by:if d.out<0 and rows.has(Vector3i(a,c,-1)):return rows[Vector3i(a,c,-1)]
+	return 255
+
 static func paint(kind:String)->Color:
 	return Color(WALLS.get(kind,"c4bca6"))
+
+static func head(s:Dictionary,f:int)->float:
+	return minf(Plans.HEAD,(s.h0 if f==0 else s.fh)-.2) if s.use!="hall" else 3.2
 
 static func build(s:Dictionary,p:Dictionary)->Batch:
 	var b=Batch.new()
 	var f=p.f
 	var y=Plans.level(s,f)
-	var high=minf(Plans.HEAD,(s.h0 if f==0 else s.fh)-.2) if s.use!="hall" else 3.2
+	var high=head(s,f)
 	var shines=panes(s,p)
 	for k in p.rooms.size():ground(b,s,p,k,y,shines)
-	for w in p.walls:wall(b,s,p,w,y,high)
-	for d in p.doors:frame(b,d,y,shines)
-	for q in p.panes:glass(b,s,q,y)
+	var rows=stretches(p)
+	for w in p.walls:
+		var from=b.verts.size()
+		wall(b,s,p,w,y,high)
+		mark(b,from,rows[stretch(w)])
+	for d in p.doors:
+		var from=b.verts.size()
+		frame(b,d,y,shines)
+		lintel(b,s,p,d,y,high)
+		mark(b,from,door_in(p,d,rows))
+	for q in p.panes:
+		var from=b.verts.size()
+		glass(b,s,q,y)
+		mark(b,from,rows.get(Vector3i(q.room,-1,q.side),255))
 	var rng=RandomNumberGenerator.new()
 	rng.seed=hash(Vector3i(s.seed,f,3))
 	for t in p.things:
@@ -55,7 +97,7 @@ static func build(s:Dictionary,p:Dictionary)->Batch:
 		b.place(from,Vector3.ZERO,turn,Vector3(t.p.x,y,t.p.y))
 	stairs(b,s,p,y)
 	if s.kind!="eden":litter(b,p,y,rng,shines)
-	adorn(b,s,p,y,shines)
+	adorn(b,s,p,y,shines,rows)
 	Props.finish_surfaces(b)
 	return b
 
@@ -163,6 +205,31 @@ static func frame(b,d:Dictionary,y:float,shines:Array):
 	b.tag.x=0.
 	b.box(at+Vector3.UP*.008,(u*d.w+n*deep+Vector3.UP*.016).abs(),OAK)
 
+# The wall goes on over the door.
+static func lintel(b,s:Dictionary,p:Dictionary,d:Dictionary,y:float,high:float):
+	if high<2.3:return
+	var u=Vector3(1,0,0) if d.axis==0 else Vector3(0,0,1)
+	var n=Vector3(0,0,1) if d.axis==0 else Vector3(1,0,0)
+	var deep=Plans.OUTER if d.out>=0 else Plans.INNER
+	var at=Vector3(d.x,y,d.z)
+	b.chill=.16 if s.kind!="eden" else .52
+	b.tag.x=10.
+	for side in [-1.,1.]:
+		var look=s.wall if d.out>=0 else Color("c4bca6")
+		var by=Vector2(d.x,d.z)+Vector2(n.x,n.z)*side*(deep*.5+.2)
+		for q in p.rooms:if q.r.has_point(by):look=paint(q.k)
+		var a=at+n*side*deep*.5-u*d.w*.5
+		var c=a+u*d.w
+		if (c-a).dot(Vector3.UP.cross(n*side))<0.:
+			var t=a
+			a=c
+			c=t
+		b.quad(a+Vector3.UP*2.16,c+Vector3.UP*2.16,c+Vector3.UP*high,a+Vector3.UP*high,look)
+	var half=n*deep*.5
+	var k=u*d.w*.5
+	b.quad(at-k-half+Vector3.UP*high,at+k-half+Vector3.UP*high,at+k+half+Vector3.UP*high,at-k+half+Vector3.UP*high,Color("4b463d"))
+	b.tag.x=0.
+
 static func glass(b,s:Dictionary,q:Dictionary,y:float):
 	var n=[Vector3.BACK,Vector3.RIGHT,Vector3.FORWARD,Vector3.LEFT][q.side]
 	var r=[Vector3.RIGHT,Vector3.FORWARD,Vector3.LEFT,Vector3.BACK][q.side]
@@ -210,7 +277,7 @@ static func stairs(b,s:Dictionary,p:Dictionary,y:float):
 	if p.f==s.floors-1:b.box(Vector3(x,y+.6,f.a),Vector3(Plans.FLIGHT,1.,.05),DARK)
 
 # Rugs, and what hangs on the walls where nothing tall stands before it.
-static func adorn(b,s:Dictionary,p:Dictionary,y:float,shines:Array):
+static func adorn(b,s:Dictionary,p:Dictionary,y:float,shines:Array,rows:Dictionary):
 	var rng=RandomNumberGenerator.new()
 	rng.seed=hash(Vector3i(s.seed,p.f,4242))
 	for k in p.rooms.size():
@@ -242,7 +309,9 @@ static func adorn(b,s:Dictionary,p:Dictionary,y:float,shines:Array):
 			b.chill=light_at(on+n2*.2,k,shines)
 			# It goes with the wall when that is cut away.
 			b.tag.x=10.
+			var from=b.verts.size()
 			Decor.hang(b,list[rng.randi_range(0,list.size()-1)],Vector3(on.x,y,on.y),Vector3(n2.x,0.,n2.y),rng)
+			mark(b,from,rows[stretch(w)])
 			b.tag.x=0.
 			n-=1
 

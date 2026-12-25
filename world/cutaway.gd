@@ -21,6 +21,10 @@ var near=[]
 # game.gd keeps the camera clear of them.
 var tall=[]
 var scan:=0.
+# What he remembers of houses (life/sight.gd), null without it.
+var memory=null
+# The house he has just gone into and how high it still stood.
+var handed:=Vector3.ZERO
 # Where a building stands -> {"it": its item, "cut": height left, "wait", "fill", "task",
 # "box", "node"}. Not by the item: that is a dictionary, and it changes when it is unloaded.
 var down={}
@@ -39,7 +43,14 @@ func lower(it):
 	var s=it.build
 	var box={}
 	var v={"it":it,"cut":top_of(s)+maxf(2.5,rise_of(s)),"wait":PATIENCE,"fill":1.,"box":box,"node":null}
-	v.task=WorkerThreadPool.add_task(func():box.arrays=Rooms.build(s,Plans.plan(s,0)).arrays(),false,"rooms")
+	# He comes out of it: it is open already, and its rooms are still drawn.
+	if memory!=null and is_same(memory.house.item,it) and memory.house.cut<v.cut:
+		v.cut=memory.house.cut
+		v.fill=0.
+	v.task=WorkerThreadPool.add_task(func():
+		box.plan=Plans.plan(s,0)
+		box.arrays=Rooms.build(s,box.plan).arrays()
+		,false,"rooms")
 	down[s.p]=v
 
 func raise(key:Vector2):
@@ -57,12 +68,13 @@ func furnish(it,v,root):
 	var node=MeshInstance3D.new()
 	node.mesh=ArrayMesh.new()
 	node.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,v.box.arrays)
-	v.box.clear()
 	var m=ShaderMaterial.new()
 	m.shader=preload("res://world/rooms.gdshader")
 	m.set_shader_parameter("weathering",preload("res://art/grains.png"))
 	m.set_shader_parameter("ground",s.y+Plans.level(s,0))
 	m.set_shader_parameter("stub",STUB-Plans.level(s,0))
+	if memory!=null:memory.recollect(m,s,v.box.plan)
+	v.box.clear()
 	node.material_override=m
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.transform=Transform3D(Basis(Vector3.UP,-s.yaw),Vector3(s.p.x,s.y,s.p.y))
@@ -197,6 +209,7 @@ func tick(dt:float,scene,must_see:Array,spots:Array,toward:Vector3,but=null,size
 		var v=down[key]
 		var it=v.it
 		if it.gone or is_same(it,but):
+			if not it.gone:handed=Vector3(key.x,key.y,v.cut)
 			raise(key)
 			continue
 		furnish(it,v,scene.settlement.root)
@@ -204,12 +217,13 @@ func tick(dt:float,scene,must_see:Array,spots:Array,toward:Vector3,but=null,size
 		var high=top_of(it.build)+maxf(2.5,rise_of(it.build))
 		if v.wait>0.:
 			v.wait-=dt
-			v.cut=maxf(low,v.cut-dt*maxf(5.,(v.cut-low)*11.))
+			v.cut=maxf(low,v.cut-dt*maxf(5.,(v.cut-low)*11.)) if v.cut>=low else minf(low,v.cut+dt*6.)
 		else:
 			v.cut+=dt*maxf(6.,(v.cut-low)*7.)
 			if v.cut>=high:
 				raise(key)
 				continue
+		if v.node==null and memory!=null and is_same(memory.house.item,it) and v.fill==0.:continue
 		v.fill=move_toward(v.fill,0. if v.node!=null and v.wait>0. and v.cut<low+.4 else 1.,dt*(7. if v.wait>0. else 14.))
 		if v.node!=null:v.node.visible=v.fill<1.
 

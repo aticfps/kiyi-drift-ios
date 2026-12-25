@@ -8,6 +8,7 @@ uniform float winter=0.;
 uniform float fall=0.;
 uniform float spring=0.;
 #include "res://world/snow.gdshaderinc"
+#include "res://world/sight.gdshaderinc"
 // Clouds and night take the sun's shadows away.
 uniform float soft=0.;
 // Light on level ground for this height of the sun, and what makes up for a low one.
@@ -25,7 +26,11 @@ void light(){
 	// Warm sun against a cooler sky fill: same total light, more separation in shade.
 	vec3 sh=vec3(.33,.33,.39);
 	vec3 sun=vec3(.875,.79,.665)*max(ndl,0.)*gain*mix(ATTENUATION,.62,soft);
-	DIFFUSE_LIGHT+=min((sh+sun)*lighting,lighting*1.8);
+	vec3 all=min((sh+sun)*lighting,lighting*1.8);
 	// Lamps do not care where the sun's shadow falls.
-	if(dark>.001)DIFFUSE_LIGHT+=beams(pos,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz,0.);
+	if(dark>.001)all+=beams(pos,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz,0.);
+#ifndef ROOM
+	all*=sight_light(pos.xz);
+#endif
+	DIFFUSE_LIGHT+=all;
 }

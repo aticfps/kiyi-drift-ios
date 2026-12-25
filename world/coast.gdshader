@@ -23,6 +23,7 @@ uniform float fall=0.;
 uniform float spring=0.;
 uniform float parched=0.;
 #include "res://world/snow.gdshaderinc"
+#include "res://world/sight.gdshaderinc"
 // Water is frozen where chill is above this.
 uniform float ice_line=999.;
 // See light.gdshaderinc.
@@ -511,6 +512,7 @@ void light(){
 	float br=clamp(.987+(ndl-level)*.77,.46,1.18);
 	vec3 shade=mix(vec3(.252,.258,.336),vec3(.37,.485,.68),snow_cover(pack,0.));
 	vec3 shadow=mix(shade,vec3(1.025,1.,.955),mix(ATTENUATION,.8,soft));
-	DIFFUSE_LIGHT+=br*shadow*lighting;
-	if(dark>.001)DIFFUSE_LIGHT+=beams(pos,norm,1.);
+	vec3 all=br*shadow*lighting;
+	if(dark>.001)all+=beams(pos,norm,1.);
+	DIFFUSE_LIGHT+=all*sight_light(pos.xz);
 }

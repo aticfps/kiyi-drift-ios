@@ -8,7 +8,11 @@ uniform vec3 daylight=vec3(1.);
 vec3 bend(int b,vec4 v,int r){
 	return vec3(dot(texelFetch(film,ivec2(b*3,r),0),v),dot(texelFetch(film,ivec2(b*3+1,r),0),v),dot(texelFetch(film,ivec2(b*3+2,r),0),v));
 }
+#include "res://world/sight.gdshaderinc"
+varying flat float shown;
 void vertex(){
+	shown=1.;
+	if(sight.z>0.)shown=COLOR.a>0.?body_shown(MODEL_MATRIX[3].xz):sight_light(MODEL_MATRIX[3].xz);
 	int ra=int(INSTANCE_CUSTOM.x+.5);
 	int rb=int(INSTANCE_CUSTOM.y+.5);
 	int a=int(UV.x+.5);
@@ -33,5 +37,6 @@ void vertex(){
 	POSITION=IN_SHADOW_PASS?vec4(2.,2.,2.,1.):c;
 }
 void fragment(){
+	if(veiled(shown,FRAGCOORD.xy))discard;
 	ALBEDO=vec3(.075,.06,.07)*daylight;
 }

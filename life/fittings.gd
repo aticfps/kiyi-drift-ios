@@ -22,9 +22,11 @@ func clear():
 	shown.clear()
 
 # One opening as it is kept in the save: [x, z, nx, nz, width, height, sill, window].
-static func build(list:Array)->Batch:
+static func build(list:Array,rows:=[])->Batch:
 	var b=Batch.new()
-	for q in list:
+	for i_ in list.size():
+		var q=list[i_]
+		var from_=b.verts.size()
 		var g=q[0]
 		var o=q[1]
 		var n=Vector3(g[2],0,g[3])
@@ -80,6 +82,8 @@ static func build(list:Array)->Batch:
 			var turn=Basis(x,n.cross(x),n)
 			var y=Vector3.UP*h*[-.24,.05,.32][k%3]
 			for face in [.1,-Plans.OUTER-.11]:b.box(at+y+n*face,Vector3(w+.34,.19,.045),PINE*[1.,.9,.96][k%3],turn)
+		# It goes with the wall it hangs on.
+		if i_<rows.size():preload("res://world/rooms.gd").mark(b,from_,rows[i_])
 	b.tag=Vector2.ZERO
 	return b
 
@@ -104,14 +108,14 @@ func refresh(p:Vector2):
 		for g in house.gaps:
 			if g.window and house.state(g.id).is_empty() and house.hung(g.id)>0:want[key][1].append([house.shape(g),{"curtain":house.hung(g.id)}])
 	for key in shown.keys():
-		if want.has(key) and not want[key][1].is_empty() and shown[key][1]==want[key][1].hash():continue
+		if want.has(key) and not want[key][1].is_empty() and shown[key][1]==print_of(key,want[key][1]):continue
 		shown[key][0].queue_free()
 		shown.erase(key)
 	for key in want:
 		if shown.has(key) or want[key][1].is_empty():continue
 		var at=want[key][0]
 		var node=MeshInstance3D.new()
-		node.mesh=build(want[key][1]).mesh()
+		node.mesh=build(want[key][1],house.sight.rows_of(want[key][1]) if house.ready_ and key==house.key_of(house.s) else []).mesh()
 		var m=ShaderMaterial.new()
 		m.shader=house.mat.shader
 		m.set_shader_parameter("weathering",preload("res://art/grains.png"))
@@ -120,7 +124,11 @@ func refresh(p:Vector2):
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.transform=Transform3D(Basis(Vector3.UP,-at[3]),Vector3(at[0],at[2],at[1]))
 		add_child(node)
-		shown[key]=[node,want[key][1].hash()]
+		shown[key]=[node,print_of(key,want[key][1])]
+
+# Made anew too when he comes to the house: then it belongs to walls that can be cut.
+func print_of(key,list:Array)->int:
+	return hash([list,house.ready_ and key==house.key_of(house.s)])
 
 func draw(dt:float):
 	scan-=dt

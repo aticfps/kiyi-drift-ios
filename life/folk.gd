@@ -1268,7 +1268,7 @@ func draw(dt:float):
 	var eye=life.here()
 	for z in list:
 		var d=z.p.distance_to(eye)
-		z.node.visible=d<60.
+		z.node.visible=d<60. and life.house.sight.sees(z.p)
 		if d>=60.:continue
 		var q=z.was.lerp(z.p,f)
 		z.node.position=Vector3(q.x,lerpf(z.node.position.y,z.y,1.-exp(-dt*14.)),q.y)

@@ -1348,6 +1348,7 @@ func paint():
 		var roof=Flyover.xyz(sim.p+sim.v*.08,1.)
 		seek=Vector4(roof.x,roof.y,roof.z,3.1)
 	# The walls of the room he is in are cut low before him (world/rooms.gdshader).
+	life.house.sight.feed(self,lit())
 	for m in [scene.mat,life.builds.mat,life.house.mat]+life.house.fittings.lit():
 		tell(m,&"seek",seek)
 		tell(m,&"toward",camera.basis.z)

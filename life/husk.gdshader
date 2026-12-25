@@ -20,6 +20,9 @@ varying flat float weave;
 #include "res://life/cloth.gdshaderinc"
 varying flat float who;
 varying flat float gore;
+#ifndef CAST
+varying flat float shown;
+#endif
 
 vec3 bend(int b,vec4 v,int ra,int rb,float k){
 	vec3 a=vec3(dot(texelFetch(film,ivec2(b*3,ra),0),v),dot(texelFetch(film,ivec2(b*3+1,ra),0),v),dot(texelFetch(film,ivec2(b*3+2,ra),0),v));
@@ -67,14 +70,20 @@ void vertex(){
 	cast_at=spot;
 #endif
 	facing=normalize((MODEL_MATRIX*vec4(NORMAL,0.)).xyz);
+#ifndef CAST
+	// Behind a wall nobody shows; who lies there only lies in the dark.
+	shown=1.;
+	if(sight.z>0.&&COLOR.a>0.)shown=body_shown(MODEL_MATRIX[3].xz);
+#endif
 }
 void fragment(){
 #ifdef CAST
 	ALBEDO=cast_show(cast_at);
 #else
+	if(veiled(shown,FRAGCOORD.xy))discard;
 	// Alpha tells what it is: 1 cloth, .8 gear, .6 skin, .4 the head, .2 loose hair.
 	vec3 c=COLOR.rgb;
-	float kind=COLOR.a;
+	float kind=abs(COLOR.a);
 	float r1=fract(who*.617);
 	float r2=fract(who*.371+.2);
 	float r3=fract(who*.139+.6);

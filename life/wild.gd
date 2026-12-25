@@ -1128,7 +1128,7 @@ func draw(_dt:float):
 	var eye=life.here()
 	for l in herds.values().map(func(h):return h.list)+[life.stock.list]:
 		for a in l:
-			if a.p.distance_squared_to(eye)>4900. or a.get("hidden",false):continue
+			if a.p.distance_squared_to(eye)>4900. or a.get("hidden",false) or not life.house.sight.sees(a.p):continue
 			var k=a.kind*2+(1 if a.male and a.kind in SEXED else 0)
 			if counts[k]>=MANY:continue
 			var p=a.was.lerp(a.p,f)
