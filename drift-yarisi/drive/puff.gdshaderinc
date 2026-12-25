@@ -18,6 +18,7 @@ bool puff_at(mat4 m,out vec3 p,out vec3 from,out float size,out float age,out fl
 	float up=sin(age*3.14159265);
 	p.y+=.156*size+.45*age+(what>.99?.21:what*.9)*up;
 	if(what>.66 && what<.75)p.y-=.5*up;
-	power=m[1].z*pow(1.-age,1.18);
+	// Bir anda belirmez; yoksa tekerin dibi titrer.
+	power=m[1].z*pow(1.-age,1.18)*smoothstep(0.,.09,t);
 	return true;
 }

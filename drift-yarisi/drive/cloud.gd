@@ -3,7 +3,8 @@ extends Node3D
 # aynı bulutu paylaşır; yerde kalan izler drive/trail.gd içindedir.
 const L=preload("res://world/land.gd")
 const Flyover=preload("res://world/flyover.gd")
-const MAX_PUFF=460
+# Dört araba toprakta yan giderken bile yaşayan parça silinmesin.
+const MAX_PUFF=720
 const MAX_ICE=160
 const POWDER=1.
 # Dark engine smoke shares the puff draw call; see dust.gdshader.
@@ -27,6 +28,8 @@ var used:=0
 var epoch:=0.
 var fresh:=false
 var elapsed=0.
+# Son ilerlediği fizik adımı: duraklayınca saat kare arasına yumuşatılmaz.
+var stepped:=0
 var smoke_buf=PackedFloat32Array()
 var ice_buf=PackedFloat32Array()
 var ice_next:=0
@@ -114,8 +117,8 @@ func born(c:Array):
 	next_place=(next_place+1)%MAX_PUFF
 	fresh=true
 
-func puff(at:Vector3,way:Vector3,life:float,size:float,power:float,what:=VAPOUR):
-	born([at,way,elapsed,life,size,power,rng.randf(),what])
+func puff(at:Vector3,way:Vector3,life:float,size:float,power:float,what:=VAPOUR,when:=-1.):
+	born([at,way,elapsed if when<0. else when,life,size,power,rng.randf(),what])
 
 # Something heavy comes down.
 func settle(p:Vector2):
@@ -137,7 +140,9 @@ func exhaust(dt:float,car,sim,gas:float,degrees:float):
 	var way=back*(1.2+1.8*gas)+sim.v*.35
 	puff(Flyover.xyz(at,.32),Vector3(way.x,0.,way.y),lerpf(.6,1.5,cold),rng.randf_range(.13,.2)*(.7+.6*cold),lerpf(.16,.42,cold)*(1.-.5*smoothstep(4.,16.,sim.v.length())),VAPOUR if cold>.25 else SMOKE)
 
-func advance(dt:float):elapsed+=dt
+func advance(dt:float):
+	elapsed+=dt
+	stepped=Engine.get_physics_frames()
 
 # state: arabanın kendi defteri {"last","yaw"}; much: rakiplerde daha az duman.
 func tick(dt:float,car,sim,gas:float,state:Dictionary,much:=1.):
@@ -145,40 +150,60 @@ func tick(dt:float,car,sim,gas:float,state:Dictionary,much:=1.):
 		var hood=sim.p+Vector2.UP.rotated(sim.yaw)*1.5
 		born([Flyover.xyz(hood,1.),Vector3(sim.v.x,0.,sim.v.y)*.5,elapsed,rng.randf_range(1.3,2.1),rng.randf_range(.6,.95),.8*sim.engine,rng.randf(),SMOKE])
 	var speed=sim.v.length()
-	if not state.has("last"):
-		state.last=sim.p
-		state.yaw=sim.yaw
-		return
-	var length=state.last.distance_to(sim.p)
-	if length<.3/much and absf(angle_difference(state.yaw,sim.yaw))<.107:return
-	state.last=sim.p
+	var had=state.get("marks",[])
+	var yaw_was=state.get("yaw",sim.yaw)
+	state.marks=car.marks.duplicate()
 	state.yaw=sim.yaw
-	if speed<1.05 or sim.flying:return
+	if had.is_empty():return
+	# Parçalar fizik adımına değil yola göre çıkar: aralıkları eşit, iki yan sırayla.
+	var moved=state.get("last",sim.p).distance_to(sim.p)
+	state.last=sim.p
+	var step=0.
+	for i in 4:step=maxf(step,had[i].distance_to(car.marks[i]))
+	if step>3. or speed<1.05 or sim.flying:
+		state.owed=0.
+		return
+	# Havuz dolmaya yaklaşınca seyrelir; yaşayan parçanın üstüne yazılırsa duman bir anda kesilir.
+	var gap=maxf(.15,speed*.009)/much*(1.+3.*smoothstep(.5,.95,clouds.size()/float(MAX_PUFF)))
+	var owed_=state.get("owed",0.)
+	state.owed=owed_+maxf(moved,absf(angle_difference(yaw_was,sim.yaw))*2.8)
+	if state.owed<gap:return
+	var gone=maxf(state.owed-owed_,.0001)
 	var ground=L.ground_weights(sim.p)
 	var paving=ground[L.PAVING]*(1.-sim.frost)
 	var k=clampf(.24+speed*.023+sim.slip*.71+maxf(gas,0)*.12,.2,1.)
-	for i in 4:
-		var pt=car.marks[i]
-		var out=Vector2.RIGHT.rotated(sim.yaw)*(1 if i>=2 else -1)
-		var back=Vector2.DOWN.rotated(sim.yaw)*signf(sim.forward_speed)
-		if sim.frost>.04:emit_snow(pt,out,back,sim,i%2==0)
-		if i%2==0 or sim.frost>.6:continue
-		# Lastik dumanı: yan gidildikçe koyulaşır, patinajda da çıkar.
-		var burn=clampf(sim.slip*1.1+sim.spin*.8-.35+.5*sim.slide,0.,1.4)*paving*(1.-smoothstep(.1,.5,damp))
-		if burn>.08:puff(Flyover.xyz(pt+back*.2,.12),Vector3(back.x+out.x*.4,0.,back.y+out.y*.4)*1.5+Vector3(sim.v.x,0.,sim.v.y)*.12,rng.randf_range(1.,1.8),rng.randf_range(.34,.6)*(.6+burn),.52*minf(burn,1.)*(.6+.4*much))
-		if damp>.25 and speed>7. and sim.frost<.3:
-			var mist=smoothstep(7.,20.,speed)*damp*(.55+.6*sim.slip)*(.45+.55*minf(paving,1.))
-			puff(Flyover.xyz(pt+back*.5,.25),Vector3(sim.v.x,0.,sim.v.y)*.34+Vector3(back.x+out.x*.7,.5,back.y+out.y*.7)*(1.+1.6*mist),rng.randf_range(.45,.8),rng.randf_range(.3,.5)*(.7+mist),.34*mist*much,VAPOUR)
-		if paving>.97:continue
-		var fly:Vector2=back*rng.randf_range(1.8,4.5)+out*rng.randf_range(.17,1.53)-out*sim.v.dot(out)*.63
-		var start=Flyover.xyz(pt+back*.24,.22)
-		var life=rng.randf_range(1.15,1.85)*(.83+k*.74)
-		var size=rng.randf_range(.76,1.36)*k
-		var a=smoothstep(.6,7.,speed)*(.4+.5*k)*(.45+.55*sim.slip)*much
-		born([start,Vector3(fly.x,0,fly.y),elapsed,life,size,a*(1.-smoothstep(.05,.6,sim.frost))*(1.-paving*.985)*(1.-.92*smoothstep(.05,.4,damp)),rng.randf(),0.])
+	var at=gap-owed_
+	while at<=gone:
+		var part=clampf(at/gone,0.,1.)
+		state.side=2-state.get("side",0)
+		for i in [state.side,state.side+1]:wheel_puff(i,had[i].lerp(car.marks[i],part),elapsed-(1.-part)*dt,sim,speed,paving,k,much)
+		at+=gap
+	state.owed=fmod(state.owed,gap)
 
-func draw_puffs():
-	draw_ice()
+func wheel_puff(i:int,pt:Vector2,when:float,sim,speed:float,paving:float,k:float,much:float):
+	var out=Vector2.RIGHT.rotated(sim.yaw)*(1 if i>=2 else -1)
+	var back=Vector2.DOWN.rotated(sim.yaw)*signf(sim.forward_speed)
+	if sim.frost>.04:emit_snow(pt,out,back,sim,i%2==0,when)
+	if i%2==0 or sim.frost>.6:return
+	# Lastik dumanı: yan gidildikçe koyulaşır, patinajda da çıkar.
+	var burn=clampf(sim.slip*1.1+sim.spin*.8-.35+.5*sim.slide,0.,1.4)*paving*(1.-smoothstep(.1,.5,damp))
+	if burn>.08:puff(Flyover.xyz(pt+back*.2,.12),Vector3(back.x+out.x*.4,0.,back.y+out.y*.4)*1.5+Vector3(sim.v.x,0.,sim.v.y)*.12,rng.randf_range(1.,1.8),rng.randf_range(.42,.54)*(.6+burn),.52*minf(burn,1.)*(.6+.4*much),VAPOUR,when)
+	if damp>.25 and speed>7. and sim.frost<.3:
+		var mist=smoothstep(7.,20.,speed)*damp*(.55+.6*sim.slip)*(.45+.55*minf(paving,1.))
+		puff(Flyover.xyz(pt+back*.5,.25),Vector3(sim.v.x,0.,sim.v.y)*.34+Vector3(back.x+out.x*.7,.5,back.y+out.y*.7)*(1.+1.6*mist),rng.randf_range(.45,.8),rng.randf_range(.3,.5)*(.7+mist),.34*mist*much,VAPOUR,when)
+	if paving>.97:return
+	var fly:Vector2=back*rng.randf_range(1.8,4.5)+out*rng.randf_range(.17,1.53)-out*sim.v.dot(out)*.63
+	var start=Flyover.xyz(pt+back*.24,.22)
+	var life=rng.randf_range(1.15,1.85)*(.83+k*.74)
+	var size=rng.randf_range(.94,1.2)*k
+	var a=smoothstep(.6,7.,speed)*(.4+.5*k)*(.45+.55*sim.slip)*much
+	born([start,Vector3(fly.x,0,fly.y),when,life,size,a*(1.-smoothstep(.05,.6,sim.frost))*(1.-paving*.985)*(1.-.92*smoothstep(.05,.4,damp)),rng.randf(),0.])
+
+# part: fizik adımının ne kadarı ekranda; kamera ve arabalar da böyle yumuşatılır.
+func draw_puffs(part:=1.):
+	var now=elapsed
+	if Engine.get_physics_frames()-stepped<=1:now-=(1.-part)/Engine.physics_ticks_per_second
+	draw_ice(now)
 	while not clouds.is_empty() and elapsed-clouds[0][2]>clouds[0][3]:clouds.pop_front()
 	if clouds.is_empty():
 		if smoke.visible_instance_count>0:smoke.visible_instance_count=0
@@ -188,8 +213,8 @@ func draw_puffs():
 		smoke.custom_aabb=AABB(clouds.back()[0]-Vector3.ONE*90.,Vector3.ONE*180.)
 		smoke.buffer=smoke_buf
 		smoke.visible_instance_count=used
-	smoke.mesh.material.set_shader_parameter("now",elapsed-epoch)
-	shade.set_shader_parameter("now",elapsed-epoch)
+	smoke.mesh.material.set_shader_parameter("now",now-epoch)
+	shade.set_shader_parameter("now",now-epoch)
 
 func set_light(sun:Vector3,lights):
 	if smoke.mesh:
@@ -198,7 +223,7 @@ func set_light(sun:Vector3,lights):
 		sent_sun=sun
 		smoke.mesh.material.set_shader_parameter("daylight",sun)
 
-func emit_snow(pt:Vector2,out:Vector2,back:Vector2,sim,front:bool):
+func emit_snow(pt:Vector2,out:Vector2,back:Vector2,sim,front:bool,when:float):
 	var speed=sim.v.length()
 	var power=clampf(speed*.028+sim.slip*.56+sim.spin*.23,.0,1.)
 	var loose=sim.powder
@@ -209,7 +234,7 @@ func emit_snow(pt:Vector2,out:Vector2,back:Vector2,sim,front:bool):
 	var intensity=force*.71*sim.frost*(.43 if front else .97)*smoothstep(.7,4.,speed)
 	if intensity<.025:return
 	var size=rng.randf_range(.29,.58)*(.51+force)
-	born([origin,Vector3(launch.x,.0,launch.y),elapsed,rng.randf_range(.51,1.12),size,intensity,rng.randf(),POWDER])
+	born([origin,Vector3(launch.x,.0,launch.y),when,rng.randf_range(.51,1.12),size,intensity,rng.randf(),POWDER])
 	if rng.randf()>intensity*2.6:return
 	var velocity=launch*rng.randf_range(.56,1.45)+sim.v*.19
 	var lift=rng.randf_range(.48,1.9)+1.46*force
@@ -251,7 +276,7 @@ func chip(at:Vector3,way:Vector3,radius:float):
 	ice_next=(ice_next+1)%MAX_ICE
 	ice_fresh=true
 
-func draw_ice():
+func draw_ice(now:float):
 	while not flakes.is_empty() and elapsed-flakes[0][2]>AIRTIME:flakes.pop_front()
 	if flakes.is_empty():
 		if ice.visible_instance_count>0:ice.visible_instance_count=0
@@ -261,4 +286,4 @@ func draw_ice():
 		ice.custom_aabb=AABB(flakes.back()[0]-Vector3.ONE*90.,Vector3.ONE*180.)
 		ice.buffer=ice_buf
 		ice.visible_instance_count=ice_used
-	ice.mesh.material.set_shader_parameter("now",elapsed-ice_epoch)
+	ice.mesh.material.set_shader_parameter("now",now-ice_epoch)

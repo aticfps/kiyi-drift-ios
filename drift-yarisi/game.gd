@@ -176,7 +176,8 @@ func load_track():
 	add_child(circuit)
 	cloud=Cloud.new()
 	add_child(cloud)
-	cloud.warm(self)
+	# Isınma düğümleri bulutla birlikte silinsin diye onun içinde durur.
+	cloud.warm(cloud)
 	built=store.d.track
 	tones.place(track_data().air)
 	day.fresh()
@@ -800,6 +801,9 @@ func record_eye(now:=false):
 	var jolt=Vector3(sin(clock*61.),0.,cos(clock*53.))*shake
 	eye_to=aim+jolt+camera.basis.z*BACK
 
+# Kameranın piksel ızgarasındaki yeri.
+var lattice:=Vector2.ZERO
+var eye_was:=Vector3.ZERO
 func eye_flat()->Vector2:return Vector2(aim.x,aim.z)
 
 func place_camera():
@@ -810,8 +814,13 @@ func place_camera():
 		var texel=camera.size/pixel.material.get_shader_parameter("grid").y
 		var right=camera.basis.x
 		var up=camera.basis.y
-		var x=eye.dot(right)/texel
-		var y=eye.dot(up)/texel
+		# Izgara kameranın gittiği yolla ilerler. Konum her karede boyuta bölünseydi, hızla değişen
+		# yakınlık bütün deseni kaydırır, duman ve yer titrerdi.
+		var moved=eye-eye_was
+		eye_was=eye
+		lattice+=Vector2(moved.dot(right),moved.dot(up))/texel
+		var x=lattice.x
+		var y=lattice.y
 		shift=Vector2(x-roundf(x),y-roundf(y))
 		pixel.material.set_shader_parameter("origin",Vector2(posmod(roundi(x),4),posmod(roundi(y),4)))
 		eye-=(right*shift.x+up*shift.y)*texel
@@ -850,7 +859,7 @@ func _process(dt):
 		me.sim.pack.origin=Vector2i(999,999)
 	place_camera()
 	shine(dt)
-	cloud.draw_puffs()
+	cloud.draw_puffs(Engine.get_physics_interpolation_fraction())
 	for r in racers:r.trail.flush()
 	fx.tick(dt)
 	tones.mood(mode in ["drive","grid","end"])

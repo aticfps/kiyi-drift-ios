@@ -124,6 +124,9 @@ karlı dağ 8 · otoyol ve viyadük 7.
 ## Performans sınırları
 - Her grupta karşılaştırılır: kare işi, çizim çağrısı, üçgen, bellek, uygulama boyutu, açılış ve pist yükleme.
 - Bellek pist ve araba sayısıyla büyümemeli: yalnız seçili pist ve sahnedeki arabalar yüklenir.
+- Duman ve toz (`drive/cloud.gd`) yola göre eşit aralıkla çıkar, yumuşak belirir, saati kare arasına yumuşatılır; havuz dolarken seyrelir.
+- Piksel ızgarası kameranın gittiği yolla ilerler (`game.gd place_camera`). Konumu her karede kamera boyutuna bölmek, hız
+  değişirken bütün görüntüyü titretir.
 - 60 FPS ancak telefonda doğrulanır. 1. aşamada duraklatma ekranına kare süresi göstergesi eklenir.
 
 ## Oyuncunun kararları

@@ -120,4 +120,5 @@ Markalar ve adlar uydurmadır; gerçek amblem, ad ve desen kullanılmaz.
 - `tests/thumbs.gd -- [id ...]`: galerideki küçük resimleri (`art/cars/`) yeniden alır; `check.gd` eskiyeni söyler.
 - 14–28 `cars/list_b.gd`, 29–43 `cars/list_c.gd`, 44–58 `cars/list_d.gd`, 59–72 `cars/list_e.gd`, 73–86 `cars/list_f.gd`, 87–100 `cars/list_g.gd` dosyasında. `voice` aynı motor ailesini kullanan iki arabanın egzozunu ayırır; `check.gd` iki arabanın sesinin aynı kalmadığını denetler.
 - Yeni motor ailesi: `cars/motor.py`, `cars/engines.gd` ve `drive/engine_audio.gd` içine eklenir; `python3 cars/motor.py art <aile>` sesini üretir.
+- `tests/long.gd -- [k/n]`: uzun oturum; tek açılışta pistten piste geçer, başa dönünce bellek ve düğüm sayısı aynı kalmalı.
 - `tests/cars.gd -- <png> <açılar> [pixel] [id ...]`: arabaların görüntüleri.
