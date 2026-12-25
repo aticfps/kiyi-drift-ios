@@ -110,9 +110,12 @@ func lie():
 		var c=Vector2i((q/Fog.CELL).floor())
 		var a=f.place(c)
 		if L.dist((Vector2(c)+Vector2(.5,.5))*Fog.CELL)<2.:wet=maxf(wet,a[1])
-	for x in range(-9,10):for y in range(-9,10):
-		var c=Vector2i((p/Fog.CELL).floor())+Vector2i(x,y)
-		if L.urban((Vector2(c)+Vector2(.5,.5))*Fog.CELL)>.7:street=minf(street,f.place(c)[1])
+	# The nearest city; a village has no streets to speak of.
+	for k in 900:
+		var n=L.node(8+k%30-15,-8+k/30-15)
+		if n.is_empty() or L.urban(n.p)<.99:continue
+		var c=Vector2i((n.p/Fog.CELL).floor())
+		if L.urban((Vector2(c)+Vector2(.5,.5))*Fog.CELL)>.9:street=minf(street,f.place(c)[1])
 	t.test(wet>1. and street<.9,"over water it is thick, in streets thin: %.2f, %.2f"%[wet,street])
 	# Another world is not that of before.
 	var home=L.SEED
