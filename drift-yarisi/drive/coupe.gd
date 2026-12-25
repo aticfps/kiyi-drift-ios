@@ -19,6 +19,7 @@ const SEAT=Color("5a4a40")
 const Drift=preload("res://drive/drift.gd")
 const Makes=preload("res://drive/makes.gd")
 const Smith=preload("res://cars/smith.gd")
+const Kit=preload("res://cars/kit.gd")
 var panels=preload("res://drive/panels.gd").new()
 var contact=MeshInstance3D.new()
 var body:Node3D
@@ -94,32 +95,34 @@ func frame():
 # The order of the wheels everywhere: front left, rear left, front right, rear right.
 func finish(what:String):
 	var m=Makes.kind(what)
-	var shape=shapes[what]
+	var shape=shapes[Kit.shape(what)]
 	var plane=PlaneMesh.new()
 	plane.size=Vector2(2.*m.half.x+1.01,2.*m.half.y+1.03)
 	shape.contact=plane
 	shape.axles=[]
 	shape.wheels=[]
 	for s in [-1,1]:
-		var mesh=rim(s,what) if not m.has("spec") else null
+		var mesh=rim(s,Kit.base(what)) if not m.has("spec") and not m.get("wheels",false) else null
+		var wheel=m.spec.wheel if m.has("spec") else (m.proxy.wheel if m.has("proxy") else {})
 		for z in [-m.fore,m.aft]:
 			shape.axles.append(Vector2(s*(m.stance[int(z>0.)] if m.has("stance") else m.track),z))
-			shape.wheels.append(mesh if mesh!=null else Smith.wheel(s,m.spec.wheel,z>0.).mesh())
+			shape.wheels.append(mesh if mesh!=null else Smith.wheel(s,wheel,z>0.).mesh())
 	shape.r=m.get("r",.415)
 
 # Makes the meshes of a kind ahead of time.
 func ready_shape(what:String):
-	recent.erase(what)
-	recent.append(what)
-	if shapes.has(what):return
+	var key=Kit.shape(what)
+	recent.erase(key)
+	recent.append(key)
+	if shapes.has(key):return
 	while recent.size()>16:shapes.erase(recent.pop_front())
 	var raw=body_of(what)
-	shapes[what]={"skin":panels.fine(raw),"raw":raw.verts}
+	shapes[key]={"skin":panels.fine(raw),"raw":raw.verts}
 	finish(what)
 
 # Üstündeki kar. Kar örtüsü ancak gerekince kurulur.
 func snowy():
-	var shape=shapes[kind]
+	var shape=shapes[Kit.shape(kind)]
 	if not shape.has("cover"):shape.cover=Drift.over(shape.raw)
 	panels.cover.mesh=shape.cover
 func snow(coat):
@@ -131,13 +134,16 @@ static func inner(m:Dictionary)->float:
 	return minf(m.stance[0]-m.spec.wheel.w[0]*.5,m.stance[1]-m.spec.wheel.w[1]*.5)-.02 if m.has("spec") else INNER
 
 var high_wheel:=.415
+# Süspansiyon: gövde ne kadar alçakta (cars/kit.gd), ön tekerler ne kadar yatık.
+var drop:=0.
+var camber:=0.
 func become(what:String):
 	if kind==what:return
 	ready_shape(what)
 	kind=what
 	var m=Makes.kind(what)
 	springs.fit(m)
-	var shape=shapes[what]
+	var shape=shapes[Kit.shape(what)]
 	panels.wear(shape.skin)
 	panels.cover.mesh=shape.get("cover")
 	var z=m.seams
@@ -146,9 +152,12 @@ func become(what:String):
 	panels.material.set_shader_parameter("door",Vector4(d[0],d[1],d[2],d[3]))
 	panels.material.set_shader_parameter("pillar",d[4])
 	panels.material.set_shader_parameter("arch",Vector4(m.fore,m.aft,inner(m)+.03,0. if m.has("spec") and m.spec.get("bare",false) else (m.r+.05 if m.has("r") else ARCH)))
-	panels.material.set_shader_parameter("axle",m.r+.02 if m.has("r") else .47)
+	panels.material.set_shader_parameter("axle",(m.r+.02 if m.has("r") else .47)+m.get("drop",0.))
 	panels.material.set_shader_parameter("brow",m.get("brow",9.))
-	var two=Color(m.spec.second) if m.has("spec") else BLACK
+	var two=m.get("second",Color(m.spec.second) if m.has("spec") else (Color(m.proxy.second) if m.has("proxy") else BLACK))
+	panels.material.set_shader_parameter("finish",m.get("finish",0))
+	drop=m.get("drop",0.)
+	camber=m.get("camber",0.)
 	panels.material.set_shader_parameter("coat2",Vector3(two.r,two.g,two.b))
 	high_wheel=shape.r
 	contact.mesh=shape.contact
@@ -162,7 +171,7 @@ func carry(things:Array):
 	var logs=0
 	var tyres=0
 	var rest=0
-	if kind=="pickup":
+	if Kit.base(kind)=="pickup":
 		for i in things:
 			if i.id=="log":logs+=i.n
 			elif i.id=="tyre":tyres+=i.n
@@ -266,10 +275,12 @@ func body_of(what:String):
 		Smith.new().build(b,m.spec)
 		belly(b,m)
 		return b
-	match what:
-		"pickup":pickup(b)
-		"van":van(b)
-		_:coupe(b)
+	var car=Kit.base(what)
+	match car:
+		"pickup":pickup(b,Kit.read(what))
+		"van":van(b,Kit.read(what))
+		_:coupe(b,Kit.read(what))
+	if m.has("proxy"):Smith.new().add(b,m.proxy,ARCH,.47)
 	cabin(b,m.door,m.half.x)
 	belly(b,m)
 	return b
@@ -318,7 +329,7 @@ func cabin(b,door:Array,half:float):
 		b.box(Vector3(s*.4,.92,back+.02),Vector3(.48,.66,.13),SEAT,Basis(Vector3.RIGHT,.16))
 	b.rod(Vector3(-.4,1.1,door[0]+.28),Vector3(-.4,1.12,door[0]+.31),.17,BLACK,10)
 
-func coupe(b):
+func coupe(b,build:={}):
 	loft(b,[ring(.35,.87,2.23,2.22,.19),ring(.56,.982,2.36,2.31,.12),ring(.89,.99,2.32,2.29,.1),ring(1.02,.91,2.18,2.19,.12)],PAINT)
 	loft(b,[ring(1.019,.902,1.13,1.52,.06),ring(1.535,.742,.54,1.03,.089)],GLASS)
 	loft(b,[ring(1.515,.774,.57,1.07,.094),ring(1.59,.708,.506,1.004,.13)],PAINT)
@@ -333,14 +344,14 @@ func coupe(b):
 		b.box(Vector3(s*.643,.785,2.323),Vector3(.502,.196,.056),Color("dc3623"))
 		b.box(Vector3(s*.612,1.026,-1.68),Vector3(.057,.01,.95),Color("56382a"))
 		for j in 4:b.box(Vector3(s*.291,1.038,-1.49-.088*j),Vector3(.35,.025,.055),BLACK)
-		b.rod(Vector3(s*1.02,.79,-.21),Vector3(s*1.035,.79,-.21),.226,Color("cb421e"),18)
+		if not build.has("number"):b.rod(Vector3(s*1.02,.79,-.21),Vector3(s*1.035,.79,-.21),.226,Color("cb421e"),18)
 	b.box(Vector3(0,.743,-2.357),Vector3(.785,.248,.059),BLACK)
 	b.box(Vector3(0,.539,-2.361),Vector3(1.94,.138,.106),BLACK)
 	for s in [-1,1]:lamp(b,Vector3(s*.42,.47,-2.42))
 	signals(b,[Vector3(.92,.772,-2.29),Vector3(.17,.2,.2)],[Vector3(.93,.785,2.255),Vector3(.15,.2,.19)],Vector3(.998,.77,-1.98))
 	b.box(Vector3(0,.557,2.34),Vector3(1.931,.139,.11),BLACK)
-	b.box(Vector3(0,.785,2.329),Vector3(.475,.16,.027),Color("edad45"))
-	b.box(Vector3(0,1.074,2.132),Vector3(1.818,.093,.168),BLACK)
+	if not build.has("text"):b.box(Vector3(0,.785,2.329),Vector3(.475,.16,.027),Color("edad45"))
+	if not build.has("wing"):b.box(Vector3(0,1.074,2.132),Vector3(1.818,.093,.168),BLACK)
 	b.box(Vector3(0,1.035,-1.634),Vector3(.14,.02,1.057),Color("bf3b20"))
 	b.box(Vector3(0,1.602,.685),Vector3(.46,.055,.219),PAINT)
 	b.box(Vector3(0,1.609,.57),Vector3(.358,.042,.045),BLACK)
@@ -360,7 +371,7 @@ func lamp(b,at:Vector3):
 	b.rod(at,at-Vector3(0,0,.015),.078,Color("f2d27a"),10)
 
 # A single cab with an open bed. FRONT is towards -Z.
-func pickup(b):
+func pickup(b,build:={}):
 	var m_aft:float=Makes.KINDS.pickup.aft
 	loft(b,[ring(.42,.9,2.44,.52,.15),ring(.62,1.,2.54,.52,.1),ring(1.02,1.005,2.52,.52,.08),ring(1.16,.94,2.4,.52,.12)],PAINT)
 	loft(b,[ring(1.155,.93,1.24,.44,.06),ring(1.72,.78,.72,.34,.08)],GLASS)
@@ -394,11 +405,11 @@ func pickup(b):
 	for s in [-1,1]:lamp(b,Vector3(s*.5,.63,-2.63))
 	signals(b,[Vector3(.95,.95,-2.47),Vector3(.13,.23,.17)],[Vector3(.92,.93,2.52),Vector3(.15,.26,.1)],Vector3(1.01,.93,-2.2))
 	b.box(Vector3(0,.56,2.56),Vector3(1.8,.14,.12),TRIM.darkened(.3))
-	b.box(Vector3(0,.74,2.55),Vector3(.44,.13,.02),Color("edad45"))
+	if not build.has("text"):b.box(Vector3(0,.74,2.55),Vector3(.44,.13,.02),Color("edad45"))
 	b.box(Vector3(0,1.185,-1.86),Vector3(1.1,.05,.8),PAINT)
 
 # A small bus: high, with a short nose and windows all round.
-func van(b):
+func van(b,build:={}):
 	loft(b,[ring(.36,.92,2.6,2.64,.17),ring(.58,1.03,2.7,2.7,.12),ring(1.1,1.03,2.66,2.7,.12),ring(1.24,1.,2.42,2.68,.12)],PAINT)
 	loft(b,[ring(1.235,.985,2.3,2.64,.1),ring(1.86,.92,1.72,2.56,.1)],GLASS)
 	loft(b,[ring(1.85,.94,1.76,2.6,.12),ring(2.12,.88,1.5,2.54,.16),ring(2.2,.76,1.34,2.4,.2)],PAINT)
@@ -420,7 +431,7 @@ func van(b):
 	b.box(Vector3(0,.86,-2.69),Vector3(.98,.2,.05),BLACK)
 	b.box(Vector3(0,.55,-2.7),Vector3(2.,.2,.12),BLACK)
 	b.box(Vector3(0,.55,2.7),Vector3(1.98,.18,.12),BLACK)
-	b.box(Vector3(0,.8,2.71),Vector3(.44,.13,.02),Color("edad45"))
+	if not build.has("text"):b.box(Vector3(0,.8,2.71),Vector3(.44,.13,.02),Color("edad45"))
 	b.box(Vector3(0,1.5,2.63),Vector3(.05,.62,.03),PAINT)
 	signals(b,[Vector3(.975,.86,-2.61),Vector3(.13,.25,.17)],[Vector3(.86,1.32,2.69),Vector3(.2,.16,.06)],Vector3(1.035,1.,-2.3))
 
@@ -467,6 +478,7 @@ func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:flo
 		roll=s.spill.roll
 		stand=Flyover.y(p,s.spill.high+.6)
 		body.position=Vector3(sin(roll)*s.spill.tall,s.spill.high-cos(roll)*s.spill.tall-stand,0.)
+	if drop!=0. and not spilt:body.position.y-=drop
 	position=Vector3(p.x,stand,p.y)
 	rotation.y=-yaw
 	body.rotation=Vector3(tilt,0,roll)
@@ -479,8 +491,8 @@ func pose(p:Vector2,yaw:float,steer:float,v:float,acc:float,lateral:float,dt:flo
 	if not locked:rear_spin=fmod(rear_spin-(v+signf(v)*wheelspin*4.)*dt/.415,TAU)
 	for i in 4:
 		# A wheel moves in its arch and nowhere else.
-		wheels[i][0].position=body.position+body.basis*Vector3(axles[i].x,(-s.DOWN*.8 if spilt else s.travel[i])+high_wheel+.002,axles[i].y)
+		wheels[i][0].position=body.position+body.basis*Vector3(axles[i].x,(-s.DOWN*.8 if spilt else s.travel[i])+high_wheel+.002+(0. if spilt else drop),axles[i].y)
 		wheels[i][0].rotation.y=-steer*lerpf(.49,.295,smoothstep(3.,15.,absf(v))) if i%2==0 else 0.
 		wheels[i][0].rotation.y+=panels.toe[i]
-		wheels[i][0].rotation.z=roll+panels.toe[i]*.75
+		wheels[i][0].rotation.z=roll+panels.toe[i]*.75+(camber*(1. if i%2==0 else .6)*(-1. if i<2 else 1.) if camber!=0. else 0.)
 		wheels[i][1].rotation.x=spin if i%2==0 else rear_spin

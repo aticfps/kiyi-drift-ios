@@ -68,6 +68,7 @@ var result:={}
 var show:="coupe"
 # Satın almadan denenen araba; boşsa oyuncunun kendi arabası sürülür.
 var trying:=""
+var trying_paint=null
 var spin:=0.
 var astray:=false
 var idle:=0.
@@ -271,15 +272,15 @@ func add_racer(name_:String,kind:String,col:Color)->Object:
 	order.append(r)
 	return r
 
-func mine()->String:return trying if trying!="" else store.d.car
+# Sürülen arabanın kodu. trying denenen arabadır; o da kurulum taşıyabilir.
+func mine()->String:return trying if trying!="" else store.full(store.d.car)
 
-func ride_mine(r):
-	var ups=store.ups(mine())
-	r.sim.engine_up=1.+Shop.UPS[0][2]*ups[0]
-	r.sim.grip_up=1.+Shop.UPS[1][2]*ups[1]
-	r.tank_size=1.+Shop.UPS[2][2]*ups[2]
+# Motor, lastik ve parçalar arabanın kodundan gelir (cars/kit.gd); deposu yarışçınındır.
+func ride_mine(r):r.tank_size=Shop.Makes.kind(mine()).get("tank",1.)
 
-func my_paint(car:String)->Color:return Shop.colour(car,store.paint(car))
+func my_paint(car:String)->Color:
+	car=Shop.Kit.base(car)
+	return trying_paint if trying!="" and trying_paint!=null else Shop.colour(car,store.paint(car))
 
 func rival(i:int,pick:Array):
 	var dice=RandomNumberGenerator.new()

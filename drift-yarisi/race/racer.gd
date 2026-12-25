@@ -64,13 +64,22 @@ func dress(what:String,col:Color):
 	car.become(what)
 	car.dress(col,.0,[0.,0.,0.,0.])
 	sim.make(what)
-	var t=TRIM[what] if TRIM.has(what) else [sim.vigour,sim.top,1.,1.]
+	var t=trim(what)
 	sim.vigour=t[0]
 	sim.top=t[1]
 	sim.hold_on=t[2]
 
+# Çekiş, son hız, tutuş; ilk üç arabada yarış ayarı ve üstüne takılan parçalar.
+static func trim(what:String)->Array:
+	var car=what.get_slice("#",0)
+	var m=Handling.Makes.kind(what)
+	if not TRIM.has(car):return [m.pull,m.top,1.]
+	var from=Handling.Makes.KINDS[car]
+	var t=TRIM[car]
+	return [t[0]*m.pull/from.pull,t[1]*m.top/from.top,t[2]]
+
 # Güçsüz arabayla kazanılan drift puanı biraz daha çoktur.
-func bonus()->float:return TRIM[kind][3] if TRIM.has(kind) else snappedf(clampf(1.+(1.15-sim.Makes.kind(kind).pull)*.6,.9,1.2),.05)
+func bonus()->float:return TRIM[kind.get_slice("#",0)][3] if TRIM.has(kind.get_slice("#",0)) else snappedf(clampf(1.+(1.15-sim.Makes.kind(kind.get_slice("#",0)).pull)*.6,.9,1.2),.05)
 
 func put(at:float,off:float):
 	var d=L.track.heading(at)
