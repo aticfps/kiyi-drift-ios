@@ -51,7 +51,7 @@ func draw():
 	D.card(x,y,w,300.)
 	D.text(x+16.,y+9.,"HAVA VE LASTİK",30,D.BONE)
 	D.text(x+w-16.,y+8.,g.track_data().name,20,D.AMBER,2)
-	D.text(x+w-16.,y+27.,hud.outlook(),16,D.FADE.lightened(.25),2)
+	D.text(x+w-16.,y+27.,hud.outlook(false),16,D.FADE.lightened(.25),2)
 	# Yarış boyunca hava.
 	var n=tips.slots.size()
 	var room=(w-32.)/n

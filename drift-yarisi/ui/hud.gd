@@ -772,7 +772,9 @@ func track_card(r:Rect2,i:int):
 const HOWS:=[["track","PİSTE ÖZEL","Pistin kendi iklimi"],["random","RASTGELE","Her yarış başka"],["manual","ELLE","Ben seçerim"]]
 
 # "Yağmur · 14° · Islak yol"
-func outlook()->String:return "%s · %d° · %s"%[game.sky.name() if game.mode in ["drive","pause","end"] else game.sky.title(),game.sky.degrees(),Skies.ROADS[game.sky.recipe["class"]]]
+func outlook(road:=true)->String:
+	var now="%s · %d°"%[game.sky.name() if game.mode in ["drive","pause","end"] else game.sky.title(),game.sky.degrees()]
+	return now+" · "+Skies.ROADS[game.sky.recipe["class"]] if road else now
 
 func pick(r:Rect2,id:String,text:String,px:int,on:bool,bright:=true):
 	frame(r,Color(.05,.13,.17,.9) if on else GLASS,GOLD if on else RIM,mini(12,int(r.size.y*.4)),2 if on else 1)
