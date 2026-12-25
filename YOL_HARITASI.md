@@ -236,12 +236,14 @@ Yeni tasarımlarda önce önizleme, sonra onay. Main ve TestFlight için ayrı a
 | Adım | İş | Durum |
 |---|---|---|
 | 1 | Silah hissi ve tutuşu | main'de |
-| 2 | Yakın dövüş hissi | onaylandı, çalışma dalında |
-| 3 | Bina içi görüş | onaylandı, çalışma dalında |
-| 4 | Piksel görünüm kalıcı, ayarı yok | çalışma dalında |
+| 2 | Yakın dövüş hissi | main'de |
+| 3 | Bina içi görüş | main'de |
+| 4 | Piksel görünüm kalıcı, ayarı yok | main'de |
 | 5 | Ücretsiz model denemesi | bitti: oyuncu bugünkü modelleri seçti |
 | 6 | Gerekirse fal.ai denemesi (ücretli) | şimdilik önerilmiyor, ayrı onay ister |
 | 7 | İki oyunun ortak klasörü | sonra |
+
+Sırada bekleyen: hasar alma hareketleri (bizim karakter, hayvanlar, kurşun yiyen zombiler). Oyuncu ayrıntısını kendi yazacak ("yapariz sonra ben sana aticam prompt"); o yazmadan başlama.
 
 ## İstek nereye gitti
 
