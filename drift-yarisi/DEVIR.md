@@ -7,11 +7,11 @@ Bu dosya yalnız `drift-yarisi/` içindeki oyun içindir. Kökteki `DEVIR.md` Th
 - İnceleme bitti: `DENETIM_V3.md`. Plan: `YOL_HARITASI.md`. Önizlemeler: `deney/v3/` (oyuna girmez, `.gdignore`).
 - Oyuncu 1. aşamayı HUD C ile onayladı, videoyu görünce "Evet güzel maine al" dedi: **1. aşama `main`'de.** Telefonda denenmedi.
 - **Build 4 TestFlight'ta** (`2c90d89`, "APEX Dahili", 25 Aralık). Yalnız 1. aşamayı içerir. Telefondaki ölçüm turunun sonucu bekleniyor: Ayarlar > Ölçüm turu > BAŞLAT, üç dakika, sonuç ekranının görüntüsü.
-- Oyuncu 2. aşamayı **parça ekranı A** ile onayladı, videoyu görünce "Maine al gönder" dedi: **2. aşama `main`'de**, build 5 için `gonder 5 deneme` itildi. Sonucu doğrulanmadan "telefonda" sayılmaz.
+- Oyuncu 2. aşamayı **parça ekranı A** ile onayladı, videoyu görünce "Maine al gönder" dedi: **2. aşama `main`'de**, **build 5 TestFlight'ta** (`ea2b49c`, "APEX Dahili", doğrulandı, geçici sertifika silindi). Telefon sonucu henüz yok.
 - 2. aşamanın parçaları: `cars/kit.gd` (yuvalar, kurulum kodu, ayarlar), `cars/smith.gd` (parça çizimi), `race/garage.gd` ve `race/room.gd` (garaj), `ui/workshop.gd` (ekranları), `store.gd` (profiller, sahip olunan parçalar), `race/shop.gd` (üç puan, D–X). İlk taslaklar `deney/v3_garaj/` içinde.
-- Sırada: build 5'in sonucu → telefonda ölçüm turu ve garaj denemesi → 60 FPS sonucu; 3. aşama (zemin ve hava) ayrı onay ister.
+- Sırada: build 5 ile telefonda ölçüm turu ve garaj denemesi → 60 FPS sonucu; 3. aşama (zemin ve hava) ayrı onay ister.
 - Geri dönüş noktaları: 2. aşamadan önceki `main` `685faec`, 1. aşamadan önceki `50241f5`.
-- Yeni drift ve duman düzeltmesi build 4 ile ilk kez telefona gidiyor; sonucu henüz bilinmiyor.
+- Yeni drift ve duman düzeltmesi build 4 ve 5 ile ilk kez telefona gidiyor; sonucu henüz bilinmiyor.
 
 ## Kurallar
 - Açık dünya oyununun (depo kökü) hiçbir dosyası değişmez. İzinli yerler: `drift-yarisi/` ve `.github/workflows/drift-yarisi-ios.yml`.
