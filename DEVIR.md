@@ -6,8 +6,10 @@
 - **Build 25 yorumunun düzeltmeleri main'de** (`335aa42`, 25 Aralık 2026, oyuncunun onayıyla: "Maine al"): karışan simgeler, çevredeki daire, gece noktaları, gereksiz çizim. ARM testleri ve macos-26 işi yeşil. TestFlight'a gönderilmedi; Build 26 için ayrı onay gerekir. Gece noktaları, ısınma ve FPS yalnız telefonda kanıtlanır.
 - **Silah hissi ve tutuşu main'de** (25 Aralık belgesinin birinci adımı, 25 Aralık 2026, önizlemeden sonra oyuncunun onayıyla: "Maine al"). Aşağıda "Silah hissi" bölümü. TestFlight'a gönderilmedi; Build 26 için ayrı onay gerekir. Titreşim ve kare hızı telefonda denenmedi.
 - **Build 26 TestFlight'ta aktif.** 25 Aralık 2026 saat 21.06'da (Türkiye) `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı (kaynak main `28c6b0e`, `KIYI_SEALED 1112 files`), [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51820009378). Telefonda henüz denenmedi: gece noktaları, FPS, ısınma, silah tutuşu, yakın dövüş ve bina içi görüş sorulacak.
+- **Build 26'da her atışta donma: sebebi bulundu, düzeltme yalnız çalışma dalında** (25 Aralık 2026). Aşağıda "Ateş edince donma" bölümü. Main ve Build 27 için ayrı ayrı onay gerekir; telefonda denenmedi.
+- **Yeni sis oyunda, yalnız çalışma dalında** (25 Aralık belgesi 2, 2. aşama; oyuncunun onayıyla: "Evet, yeni sisi hafifletip oyuna ekle"). Aşağıda "Yeni sis" bölümü. Telefonda denenmedi.
 - **Main'e alındı ve Build 26 gönderimi başlatıldı** (25 Aralık 2026, oyuncunun onayıyla: "Evet gönderelim"): yakın dövüş hissi, bina içi görüş, kalıcı piksel görünüm, açılıştaki nadir çökmenin önlemi; ayrıca daha önce main'e giren silah hissi ve Build 25 düzeltmeleri. Hiçbiri telefonda denenmedi. Aşağıdaki üç maddede geçen "yalnız çalışma dalında" bununla geçersiz.
-- **Yeni belge (animasyon, fizik, salgın, atmosfer; 16 madde) onaylandı** (25 Aralık 2026: "Evet, düzeltmelere ve yeni sisin önizlemesine başla"). Sıra `YOL_HARITASI.md` sonunda. 1. aşama yalnız çalışma dalında ("Hızlı düzeltmeler" bölümü), Build 26'nın içinde **değil**; main ve sonraki build için ayrı onay gerekir. 2. aşama (yeni sis) önizlemede; oyuncu görüp onaylamadan oyuna girmez.
+- **Yeni belge (animasyon, fizik, salgın, atmosfer; 16 madde) onaylandı** (25 Aralık 2026: "Evet, düzeltmelere ve yeni sisin önizlemesine başla"). Sıra `YOL_HARITASI.md` sonunda. 1. aşama yalnız çalışma dalında ("Hızlı düzeltmeler" bölümü), Build 26'nın içinde **değil**; main ve sonraki build için ayrı onay gerekir. 2. aşama (yeni sis) onaylandı ve çalışma dalında. Sıradaki 3. aşama.
 - **Yakın dövüş hissi yalnız çalışma dalında** (25 Aralık belgesinin ikinci adımı, 25 Aralık 2026, iki önizlemeden sonra oyuncunun onayıyla: "Şu an daha iyi olmuş beğendim"). Aşağıda "Yakın dövüş hissi" bölümü. Main'e alınmadı, telefonda denenmedi; main ve Build 26 için ayrı onay gerekir.
 - **Bina içi görüş yalnız çalışma dalında** (25 Aralık belgesinin üçüncü adımı, 25 Aralık 2026, önizlemelerden sonra oyuncunun onayıyla: "Beğendim ben bunu"). Aşağıda "Bina içi görüş" bölümü. Main'e alınmadı, telefonda denenmedi, kare hızına etkisi ölçülmedi; main ve Build 26 için ayrı onay gerekir. 
 - **Piksel görünüm kalıcı, yalnız çalışma dalında** (25 Aralık belgesinin dördüncü adımı, 25 Aralık 2026). Aşağıda "Piksel görünüm kalıcı" bölümü. Main'e alınmadı, telefonda denenmedi.
@@ -25,7 +27,7 @@
 - **Yeni hedef: hayatta kalma oyunu.** Ne yapılacağı ve sırası `YOL_HARITASI.md` içinde. Aşağıdaki eski bölümlerde geçen "zombi, silah, açlık, envanter yok" kuralı kalktı; her biri kendi güncellemesinde gelir.
 - **Build 18.** 22 Aralık 2026 saat 14.50’de (Türkiye) Apple `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı. [Actions #17](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51046365749), `macos-26`; kaynak `main` dalındaki `800f13b`. İçinde Güncelleme 1–11 var. Önceki: Build 17, `1c5d461`.
 - Sonraki main birleştirmesi ve TestFlight gönderimi için ayrı ayrı oyuncunun onayını al.
-- **Godot 4.8** ile 2971 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=ranks`, `PART=feats`, `PART=world`, `PART=places`, `PART=doors`, `PART=over`, `PART=worlds`, `PART=shelf`, `PART=flyover`, `PART=streets`, `PART=army`, `PART=tools`, `PART=stead`, `PART=haven`, `PART=skies`, `PART=bodies`, `PART=homes`, `PART=sight`, `PART=free`, `PART=tale`, `PART=title`, `PART=arrival`, `PART=radio`, `PART=papers`, `PART=people`, `PART=eden`, `PART=ends`, `PART=journey` (80 sn), `PART=soak`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
+- **Godot 4.8** ile 2971 kontrol geçti (Build 18'de 752), `FAILURES=0`. Hızlı koşmak için parçaları aynı anda çalıştır: `PART=fog`, `PART=ranks`, `PART=feats`, `PART=world`, `PART=places`, `PART=doors`, `PART=over`, `PART=worlds`, `PART=shelf`, `PART=flyover`, `PART=streets`, `PART=army`, `PART=tools`, `PART=stead`, `PART=haven`, `PART=skies`, `PART=bodies`, `PART=homes`, `PART=sight`, `PART=free`, `PART=tale`, `PART=title`, `PART=arrival`, `PART=radio`, `PART=papers`, `PART=people`, `PART=eden`, `PART=ends`, `PART=journey` (80 sn), `PART=soak`, `PART=game`, `PART=sky`, `PART=life`, `PART=wild`, `PART=undead`, `PART=farm`, `PART=craft`, `PART=map`, `PART=person`, `PART=folk`, `PART=events`, `PART=garage`, `PART=arsenal`, `PART=living`, `PART=creative`, `PART=breakage` (hepsi ~70 sn; dört çekirdekte `wild` ile `sky`, `game` ile `undead` art arda gitsin, dörtten çoğu birden koşunca "ground is ready ahead of the car" yükten düşebiliyor). `PART` verilmezse hepsi art arda koşar (~70 sn).
 - **8. aşama telefonda doğrulandı (Build 16, oyuncunun ekran görüntüsü, yaklaşık 7 dakika sürüş).** İlk dakika: 60 FPS, p95 23,2, p99 24,8, en uzun 231 ms. 7. dakika: 60 FPS, p95 22,8, p99 24,8, en uzun 27 ms. Isınma kaynaklı yavaşlama görülmedi, gölgelere dokunmaya gerek yok. Süreler işlemci tarafında iki kare başlangıcı arasıdır; p95'in 16,7'den büyük olması kare aralığı oynaması, ortalama 60. Telefon modeli ekran görüntüsünde yazmıyor, bellek ölçülmedi.
 - **Main'de (22 Aralık 2026, oyuncunun onayıyla), Build 17'nin içinde:** zifiri gece ve yeni far sistemi, Güncelleme 1 (zaman, mevsim, hava), Güncelleme 2 (karakter, beden, hayatta kalma modu), Güncelleme 3 (ilk gün), Güncelleme 4 (inşaat), Güncelleme 5 (gerçekçi dünya), Güncelleme 6 (araba), Güncelleme 7 (av ve balık), Güncelleme 8 (zombiler), Güncelleme 9 (derinlik), `YOL_HARITASI.md`. Hepsi aşağıda.
 - **Main'de ve Build 18'in içinde ayrıca:** Güncelleme 10 (çalışma masası, yeni yapım ve çanta ekranı, gövde arkasında görünme) ve Güncelleme 11 (oyuncunun Build 17 notları). Oyuncu Build 17 için "Oyun gayet akıcı, başlangıç için iyiyiz" dedi. Kare süreleri sayıyla henüz gelmedi.
@@ -37,6 +39,21 @@
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 17'nin içinde ayrıca:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
+
+### Ateş edince donma (Build 26, IMG_6375)
+
+- **Belirti:** oyuncu, yaratıcı mod: "Her atista cokuyor iki kez girip denedim". Telefonun kaydı çökme değil donma gösterdi (`0x8BADF00D`): ana iş parçacığı `_physics_process` içinde, beş GDScript işlevi derinde.
+- **Sebep:** `undead.add()` bir bölgenin sayısını "Dünyadaki zombi" payından bir kez daha geçiriyordu. Pay 1,7 iken ("Çok" ya da ZOR) her gelen ve gidenle sayı 1,7 katına çıkıyordu; ölçüm: üç kısa yürüyüşte 971 milyon. Atıştan sonra `ask_around()` her biri için zar atıyor. Sayı kayda da yazıldığı için her açılışta yeniden oluyordu. Pay 1 iken görülmez, eski testler yalnız onu deniyordu. Hata Güncelleme 17'den beri var.
+- **Düzeltme:** `shift` artık baş sayısı (`moved()`), pay yalnız doğal kalabalığa uygulanır (`count()`), bir bölgede en çok `FULL` (80). `mend()` bozulmuş kayıtları açılışta onarır. Aynı deneme: en çok 3, atış donmadan bitiyor.
+- **Kanıtın sınırı:** donma Build 26'nın koduyla burada üretildi ve telefon kaydındaki çağrı derinliğine uyuyor; oyuncunun ayarının "Çok" olduğu doğrulanmadı.
+- Denetim: `tests/undead.gd`, payı 0,5, 1 ve 1,7 ile. **Zorluk çarpanı olan her şeyi yalnız 1 ile deneme.**
+
+### Yeni sis (25 Aralık belgesi 2, 2. aşama)
+
+- `world/fog.gd` ve `world/fog.gdshader`, eski `mist.gdshader` örtüsünün yerine. Sis arazide durur: çevrenin 32×32'lik küçük haritası (yükseklik, nem, orman) karede en çok 10 hücre doldurulur. Çukur ve su üstünde koyu, sokakta ince; uzakta artar, rüzgârla akar, far ve fenerle aydınlanır, bina ve ağaçlar içinde erir.
+- Yoğunluk ve gecelik pay `world/weather.gd` içinde; bina içinde `indoors.closed_in()` ile kesilir.
+- Yazılımla çizimde süre: eski örtü 11,7 ms, onaylanan ağır örnek 27,7–35,9 ms, oyuna giren hafif sürüm 11,6–11,9 ms. Telefonda ölçülmedi.
+- Denetim: `PART=fog`.
 
 ### Hızlı düzeltmeler (25 Aralık belgesi 2, 1. aşama)
 
@@ -287,7 +304,7 @@ Oyuncu: "Resimdeki buglar da oluşuyor", "Fps droplar takılmalar stutterlar mev
   - Far gölgeleri (`lights.casts`) onun çocuğudur, böylece ondan önce çizilir.
 - **Gece bina kenarındaki noktalar (IMG_6362–6364):** telefondaki noktalar tek tek kaba piksel, bir sütun hâlinde; renkleri gece ışığının yaklaşık 18 katı. Burada üretilemiyor, **sebep kanıtlanmadı**. İki savunma: ışığın kendisi sınırlı (`light.gdshaderinc`, `coast.gdshader`) ve zifiri karanlıkta dört yanı karanlık olan yalnız nokta son resimden silinir (`pixel.gdshader` `speck()`; sarı/amber göz ve lambalar hariç). Yapay noktalarla: eskide hepsi görünüyor, yenide hiçbiri.
 - **Çürüyen açıklamalar:** ışığın üst üste iki kez eklenmesi (tek geçiş), bir malzemede eski gün ışığı kalması, "hep 141 bin üçgen" (yalnız sayaç; boş gruplar çizilmez), oyun kodunun Build 24'ten ağır olması (iki sürümde de karede yaklaşık 1,5 ms).
-- **Bakılmayı bekleyen:** uzağa ışınlanınca bir kez 150–180 ms (`feel()`), hızlı sürüşte yeni araziye girerken tek kare 24 ms'ye varabiliyor, tam çözünürlükte çalışan sis örtüsü (`mist.gdshader`), yolların işçi iş parçacığındaki hesabı.
+- **Bakılmayı bekleyen:** uzağa ışınlanınca bir kez 150–180 ms (`feel()`), hızlı sürüşte yeni araziye girerken tek kare 24 ms'ye varabiliyor, yolların işçi iş parçacığındaki hesabı.
 
 ### Araştırma raporu (25 Aralık belgesinin ilk aşaması)
 
@@ -807,7 +824,7 @@ Oyuncunun Build 19 yorumundan: "Takılmalar çok az oluyor, hafif kasma hissi az
 - **Yol pürüzü (`world/surface.gd`, yeni):** zemine göre ince pürüz, stabilizede oluklar, yolda çukurlar, kaldırım kenarı. Çukurlar `coast.gdshader` içinde **aynı hesapla** çizilir (`toss`, `pit_at`); biri değişirse öteki de değişmeli.
 - **Lastik patlaması:** hızla kaldırıma ya da çukura girmek ve tekerleğe yakın sert çarpma lastiği yorar (`strain`), 1 olunca patlar (`burst`). Serbest sürüşte de olur; göstergenin yanında dört tekerlek çıkar. "Aracı toparla" düzeltir; hayatta kalmada lastik değişir.
 - **Rüzgâr:** itme, aracın yan yüzü (`flank`), ağırlığı (`kg`) ve havanın araca göre hızından hesaplanır. 50 km/s hızla en sert fırtınada iki saniyede araba 0,9 m, minibüs 1 m kayar; duran araç kıpırdamaz.
-- **Sis farları:** araba ve kamyonette, üstteki düğme ya da G. Kısa, geniş ve alçak; siste önünü açar. Uzun far siste geri yansır (`mist.gdshader`).
+- **Sis farları:** araba ve kamyonette, üstteki düğme ya da G. Kısa, geniş ve alçak; siste önünü açar. Uzun far siste geri yansır (`world/fog.gdshader`).
 - **Bölgesel ezilme** önceden vardı; ön sol, ön sağ, orta ve üç araçta görüntüyle denetlendi, değiştirmeye gerek olmadı.
 - **Denenmedi:** telefonda his ve kare hızı.
 
@@ -1234,7 +1251,7 @@ Menüde **HAYATTA KAL** (kayıt varsa **DEVAM** ve yanında **YENİ**, ikinci do
 ### 7. aşama — Hava ve atmosfer
 
 - (Bu bölümün hava yönetimi Güncelleme 1 ile değişti, yukarı bak.) `world/weather.gd` mevcut fırtınayı yerel sıcaklığa göre yağmur ve kara ayırır. Gün doğumunda nem ve kıyıya yakınlık sisi artırır. Rüzgâr kar ve yağmuru sürükler, bitkiler sallanır. Islak zemin yağıştan sonra nem oranına göre kurur. `world/coast.gdshader` su birikintilerini, damla halkalarını ve far yansımalarını gösterir. Islaklık görseldir. Lastik tutuşu, kar birikmesi, sıkışma ve erime korunur.
-- `world/mist.gdshader` araç çevresini daha açık bırakır. `drive/touch.gd` yaya ve araç modlarında en çok 312 yağmur çizgisini üç katmanda çizer. `game.gd` fırtına ışığını ve gecikmeli gök gürültüsünü yönetir. `art/field_rain.ogg` ve `art/field_thunder.ogg` kvgarlic saha kaydından çevrimdışı kesitlerdir. Lisans ve kaynak README.md içinde.
+- `drive/touch.gd` yaya ve araç modlarında en çok 312 yağmur çizgisini üç katmanda çizer. `game.gd` fırtına ışığını ve gecikmeli gök gürültüsünü yönetir. `art/field_rain.ogg` ve `art/field_thunder.ogg` kvgarlic saha kaydından çevrimdışı kesitlerdir. Lisans ve kaynak README.md içinde.
 - Karşılaştırmada arayüz gizlendi, konum ve fırtına gücü sabit tutuldu. Gölpınar (6326,-3004), kıyı (92,-163), dağ yolu (-4025,-1642). Piksel filtresi dört sahnede açık, birinde kapalıydı. `tests/check.gd` içinde atmosphere_tests 13 yeni kontrol içeriyor.
 
 ### 6. aşama — Araç çeşitliliği

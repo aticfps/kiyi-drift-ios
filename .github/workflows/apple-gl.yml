@@ -15,7 +15,8 @@ jobs:
     timeout-minutes: 20
     strategy:
       matrix:
-        ref: ["10ced3f", "19800d6", "HEAD"]
+        # 28c6b0e: Build 26, which draws as it should on the phone.
+        ref: ["28c6b0e", "HEAD"]
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}

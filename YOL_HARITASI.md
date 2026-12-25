@@ -273,7 +273,7 @@ Sırada bekleyen: hasar alma hareketleri (bizim karakter, hayvanlar, kurşun yiy
 Oyuncunun 16 maddelik belgesi. Kural: "Öncelikle değerlendirme ve aşamalı geliştirme planını benimle paylaş. Onayımdan sonra uygulamaya geç." Değerlendirme sayfası oyuncuya verildi: https://claude.ai/artifact/59YVhdUfxkytpaZRZarah7. Onay, 25 Aralık 2026: "Evet, düzeltmelere ve yeni sisin önizlemesine başla". Her aşama: geri dönüş noktası, eski ve yeni yan yana video, onay, oyuna ekleme, bütün testler.
 
 1. **Yapıldı (çalışma dalında).** Hızlı düzeltmeler: hayvan ve arabada ağırlık (`wild.run_over()` v≥4'te hep öldürüyor), kapının zombinin içinden kapanması (`indoors.hits_leaf()` yalnız oyuncuya bakıyor), başarım sayfasının arkasında süren arazi çizimi (`coarse.show_land`).
-2. **Önizlemede.** Yeni sis: `mist.gdshader` örtüsü yerine yükseklik ve uzaklığa göre, küçük bir sis haritasından gelen dünya içi sis.
+2. **Yapıldı (çalışma dalında, önizlemeden sonra onayla).** Yeni sis: eski örtü yerine yükseklik ve uzaklığa göre, küçük bir sis haritasından gelen dünya içi sis.
 3. Hareket temeli (ortak seçici, 13 yerine 17 eklem) ve bütün canlıların hasar alma tepkileri.
 4. Kapılar ve araca binme.
 5. Zombiye çarpma (en yakın 6 bedende hafif fizik), kan, araç kiri.
