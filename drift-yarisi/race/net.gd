@@ -474,6 +474,7 @@ func finished(id:int,d):
 			r.done=true
 			r.finish=clean_.finish
 			r.points=clean_.points
+	if racing:game.rank()
 
 func i_finished(r):
 	var d={"finish":r.finish,"points":r.points}
