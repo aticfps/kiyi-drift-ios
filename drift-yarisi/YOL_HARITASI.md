@@ -1,10 +1,10 @@
 # APEX: Sideways — yol haritası (V3)
 
 Gerekçeler ve önizlemeler `DENETIM_V3.md` dosyasında. Bu dosya oyuncunun V3 belgesine göre yazıldı.
-**Durum: 1. aşama onaylandı ve çalışma dalında yazıldı (HUD: C, Piksel Kadran). Telefonda ölçülmedi, `main`'e girmedi. 2–7 onay bekliyor.**
+**Durum: 1. aşama bitti ve `main`'de (HUD: C, Piksel Kadran). Telefonda 60 FPS ölçümü kaldı. 2–7 onay bekliyor.**
 
 ## Her aşamanın kuralları
-- Başlamadan önce geri dönüş noktası: `main` üzerindeki son onaylı sürüm (şimdi `50241f5`).
+- Başlamadan önce geri dönüş noktası: `main` üzerindeki son onaylı sürüm (1. aşamadan önceki `50241f5`).
 - Görünen her büyük değişiklik önce görüntü ya da video olarak gösterilir, onaydan sonra oyuna girer.
 - Bitince rapor: ne yapıldı, testler, kalan sorunlar. `DEVIR.md` güncellenir.
 - `main` ve TestFlight için her seferinde ayrı onay. Oyuncu "gönder" demeden derleme gitmez.

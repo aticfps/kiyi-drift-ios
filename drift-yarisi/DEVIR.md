@@ -5,10 +5,9 @@ Bu dosya yalnız `drift-yarisi/` içindeki oyun içindir. Kökteki `DEVIR.md` Th
 ## Şu an
 - Oyuncu "MASTER DEVELOPMENT PROMPT V3" belgesini verdi. İstediği sıra: inceleme, karşılaştırma, yol haritası, önizleme, **onay**, sonra aşamalı uygulama.
 - İnceleme bitti: `DENETIM_V3.md`. Plan: `YOL_HARITASI.md`. Önizlemeler: `deney/v3/` (oyuna girmez, `.gdignore`).
-- Oyuncu 1. aşamayı HUD C ile onayladı ("Evet c olsun"). **Kodu bitti, çalışma dalında**; `main`'de yok, telefonda denenmedi.
-- Oyuncuya verilen söz: kamera ve HUD `main`'e girmeden önce videoyla gösterilir. Video `deney/v3/` dışında, sohbette verildi.
-- Sırada: oyuncunun video yorumu → düzeltme → `main` onayı → "gönder" derse build 4 → telefonda ölçüm turu.
-- Son onaylı oyun ve geri dönüş noktası: `main` `50241f5` (yeni drift hissi).
+- Oyuncu 1. aşamayı HUD C ile onayladı, videoyu görünce "Evet güzel maine al" dedi: **1. aşama `main`'de.** Telefonda denenmedi.
+- Sırada: oyuncu "gönder" derse build 4 → telefonda ölçüm turu → 60 FPS sonucu. 2. aşama ayrı onay bekler.
+- Geri dönüş noktası: 1. aşamadan önceki `main` `50241f5`.
 - Telefondaki derleme: build 3. Yeni drift ve duman düzeltmesi telefonda **denenmedi**.
 
 ## Kurallar
