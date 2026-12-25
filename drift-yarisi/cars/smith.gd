@@ -673,15 +673,16 @@ func shield(p:Array):
 	var y1=maxf(deck(z0+.12),y0+.32)
 	var w=wide(z0+.12)*.82
 	var rows=[y0,(y0+y1)*.5,y1]
+	# Hafif bombeli ve arkaya yatık: düz bir ızgarayla aynı düzleme gelip titremez.
 	for y in rows:
 		var last=Vector3.ZERO
 		for i in 7:
 			var x=lerpf(-w,w,i/6.)
-			var q=Vector3(x,y,minf(face_at(x,minf(y,deck(z0)-.02),true),z0+.04)-.116)
+			var q=Vector3(x,y,minf(face_at(x,minf(y,deck(z0)-.02),true),z0+.04)-.106-.04*(w-absf(x))-.03*(y1-y))
 			if i>0:b.rod(last,q,.027,ink("grey"),6)
 			last=q
 	for x in [-w*.62,-w*.2,w*.2,w*.62]:
-		var f=func(y:float)->Vector3:return Vector3(x,y,minf(face_at(x,minf(y,deck(z0)-.02),true),z0+.04)-.116)
+		var f=func(y:float)->Vector3:return Vector3(x,y,minf(face_at(x,minf(y,deck(z0)-.02),true),z0+.04)-.106-.04*(w-absf(x))-.03*(y1-y))
 		b.rod(f.call(y0),f.call(rows[1]),.022,ink("grey"),5)
 		b.rod(f.call(rows[1]),f.call(y1),.022,ink("grey"),5)
 		b.rod(f.call(rows[1]),f.call(rows[1])+Vector3(0.,0.,.2),.024,ink("grey"),5)

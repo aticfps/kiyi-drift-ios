@@ -291,13 +291,23 @@ func split(x:float):
 	if other!=null:
 		for m in other.get_meta("mats"):m.set_shader_parameter("split",Vector2(x,-1. if x>0. else 0.))
 
-# Duran bir araba: gövde ve dört teker. Oyundaki çizimin aynısı, fiziği yok.
-static func model(id:String,col:Color)->Node3D:
-	var m=Shop.Makes.kind(id)
+# Duran bir arabanın ağları: gövde ve dört teker [sol ön, sol arka, sağ ön, sağ arka]. Ağır iş
+# budur; küçük resimlerde başka iş parçacığında yapılır.
+static func cast(id:String,m:Dictionary)->Array:
 	var maker=Coupe.new()
-	var body=maker.body_of(id).mesh()
+	var out=[maker.body_of(id,m).mesh()]
 	var spec=m.spec.wheel if m.has("spec") else m.get("proxy",{}).get("wheel",{})
 	var own=not m.has("spec") and not m.get("wheels",false)
+	for s in [-1,1]:
+		var rim=maker.rim(s,Kit.base(id)) if own else null
+		for rear in [false,true]:out.append(rim if rim!=null else Smith.wheel(s,spec,rear).mesh())
+	maker.free()
+	return out
+
+# Duran bir araba. Oyundaki çizimin aynısı, fiziği yok.
+static func model(id:String,col:Color,made:=[])->Node3D:
+	var m=Shop.Makes.kind(id)
+	if made.is_empty():made=cast(id,m)
 	var node=Node3D.new()
 	var paint=ShaderMaterial.new()
 	paint.shader=preload("res://drive/car.gdshader")
@@ -309,20 +319,19 @@ static func model(id:String,col:Color)->Node3D:
 	var plain=ShaderMaterial.new()
 	plain.shader=paint.shader
 	var skin=MeshInstance3D.new()
-	skin.mesh=body
+	skin.mesh=made[0]
 	skin.material_override=paint
 	skin.position.y=-m.get("drop",0.)
 	node.add_child(skin)
-	for s in [-1,1]:
-		var rim=maker.rim(s,Kit.base(id)) if own else null
-		for z in [-m.fore,m.aft]:
-			var w=MeshInstance3D.new()
-			w.mesh=rim if rim!=null else Smith.wheel(s,spec,z>0.).mesh()
-			w.material_override=plain
-			w.position=Vector3(s*(m.stance[int(z>0.)] if m.has("stance") else m.track),m.get("r",.415)+.002,z)
-			w.rotation.z=m.get("camber",0.)*(1. if z<0. else .6)*(-1. if s<0 else 1.)
-			node.add_child(w)
-	maker.free()
+	for i in 4:
+		var side=-1. if i<2 else 1.
+		var rear=i%2
+		var w=MeshInstance3D.new()
+		w.mesh=made[1+i]
+		w.material_override=plain
+		w.position=Vector3(side*(m.stance[rear] if m.has("stance") else m.track),m.get("r",.415)+.002,m.aft if rear==1 else -m.fore)
+		w.rotation.z=m.get("camber",0.)*(1. if rear==0 else .6)*side
+		node.add_child(w)
 	node.set_meta("mats",[paint,plain])
 	return node
 
@@ -337,6 +346,12 @@ var busy:=0
 var rest:=0.
 var posing:Node3D=null
 var busy_key:=""
+var task:=-1
+var turn_:=[]
+var ready_:=[]
+func _exit_tree():
+	if task>=0:WorkerThreadPool.wait_for_task_completion(task)
+	task=-1
 func picture(id:String,view:String,col:Color)->Texture2D:
 	var key="%s|%s|%s"%[id,view,col.to_html(false)]
 	if album.has(key):return album[key]
@@ -359,7 +374,7 @@ func bake(dt:float):
 			posing=null
 			rest=.05
 		return
-	if queue.is_empty() or rest>0.:return
+	if queue.is_empty() and task<0 or rest>0.:return
 	if stage==null:
 		stage=SubViewport.new()
 		stage.size=SHOT
@@ -376,9 +391,21 @@ func bake(dt:float):
 		var sun=DirectionalLight3D.new()
 		stage.add_child(sun)
 		sun.look_at_from_position(Vector3.ZERO,-Vector3(-.42,1.,.6),Vector3.UP)
-	var q=queue.pop_front()
-	busy_key=q[0]
-	posing=model(q[1],q[3])
+	# Ağlar arkada örülür, hazır olunca sahneye konur.
+	if task<0:
+		turn_=queue.pop_front()
+		busy_key=turn_[0]
+		var m=Shop.Makes.kind(turn_[1])
+		var id=turn_[1]
+		ready_=[]
+		task=WorkerThreadPool.add_task(func():ready_=cast(id,m))
+		return
+	if not WorkerThreadPool.is_task_completed(task):return
+	WorkerThreadPool.wait_for_task_completion(task)
+	task=-1
+	var q=turn_
+	posing=model(q[1],q[3],ready_)
+	ready_=[]
 	stage.add_child(posing)
 	for m in posing.get_meta("mats"):
 		m.set_shader_parameter("daylight",Vector3(1.05,1.03,1.08))
@@ -443,6 +470,8 @@ func act(id:String):
 	var at=id.find("_")
 	var what=id if at<0 else id.left(at)
 	var value="" if at<0 else id.substr(at+1)
+	# Bırakılan sayfanın bekleyen resimleri çekilmez; görünenler çizilirken yeniden istenir.
+	queue.clear()
 	match what:
 		"back":
 			if page=="main":game.act("menu")

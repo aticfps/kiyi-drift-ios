@@ -6,11 +6,12 @@ Bu dosya yalnız `drift-yarisi/` içindeki oyun içindir. Kökteki `DEVIR.md` Th
 - Oyuncu "MASTER DEVELOPMENT PROMPT V3" belgesini verdi. İstediği sıra: inceleme, karşılaştırma, yol haritası, önizleme, **onay**, sonra aşamalı uygulama.
 - İnceleme bitti: `DENETIM_V3.md`. Plan: `YOL_HARITASI.md`. Önizlemeler: `deney/v3/` (oyuna girmez, `.gdignore`).
 - Oyuncu 1. aşamayı HUD C ile onayladı, videoyu görünce "Evet güzel maine al" dedi: **1. aşama `main`'de.** Telefonda denenmedi.
-- Oyuncu build 4 için "Gönder" dedi; `gonder 4 deneme` itildi, Actions çalışması 51799354737. Sonucu doğrulanmadan "telefonda" sayılmaz.
-- 2. aşamanın önizlemeleri `deney/v3_garaj/` içinde (ekranlar, parça seçimi A/B, 12 gövdede parçalar, plaka ve sınıf). **Oyuna hiçbiri girmedi, oyuncunun onayı bekleniyor.** Deneme kodu da orada: `kit.gd` (yuvalar), `smith.patch` (yeni parça çizimleri), `oda.gd` (garaj odası), `gar.gd` (görüntü aracı). Ekranlardaki puan ve fiyatlar örnek sayılar.
-- Sırada: build 4 → telefonda ölçüm turu → 60 FPS sonucu; 2. aşama için görünüş onayı ve parça ekranında A/B seçimi.
-- Geri dönüş noktası: 1. aşamadan önceki `main` `50241f5`.
-- Telefondaki derleme: build 3. Yeni drift ve duman düzeltmesi telefonda **denenmedi**.
+- **Build 4 TestFlight'ta** (`2c90d89`, "APEX Dahili", 25 Aralık). Yalnız 1. aşamayı içerir. Telefondaki ölçüm turunun sonucu bekleniyor: Ayarlar > Ölçüm turu > BAŞLAT, üç dakika, sonuç ekranının görüntüsü.
+- Oyuncu 2. aşamayı **parça ekranı A** ile onayladı. Kodu çalışma dalında bitti (`claude/hopeful-babbage-nf4pjy`), **`main`'de değil**; önizleme videosu gösterilip `main` ve build 5 ayrı ayrı sorulacak.
+- 2. aşamanın parçaları: `cars/kit.gd` (yuvalar, kurulum kodu, ayarlar), `cars/smith.gd` (parça çizimi), `race/garage.gd` ve `race/room.gd` (garaj), `ui/workshop.gd` (ekranları), `store.gd` (profiller, sahip olunan parçalar), `race/shop.gd` (üç puan, D–X). İlk taslaklar `deney/v3_garaj/` içinde.
+- Sırada: önizleme → `main` onayı → build 5 onayı; build 4 ölçümünün 60 FPS sonucu; 3. aşama (zemin ve hava) ayrı onay ister.
+- Geri dönüş noktaları: 2. aşamadan önceki `main` `685faec`, 1. aşamadan önceki `50241f5`.
+- Yeni drift ve duman düzeltmesi build 4 ile ilk kez telefona gidiyor; sonucu henüz bilinmiyor.
 
 ## Kurallar
 - Açık dünya oyununun (depo kökü) hiçbir dosyası değişmez. İzinli yerler: `drift-yarisi/` ve `.github/workflows/drift-yarisi-ios.yml`.
@@ -21,14 +22,16 @@ Bu dosya yalnız `drift-yarisi/` içindeki oyun içindir. Kökteki `DEVIR.md` Th
 - Görünen her büyük değişiklik önce önizlemeyle gösterilir. Seçilen HUD: C (Piksel Kadran).
 
 ## Onaylanmış kararlar
+- Garaj ve parça ekranı: A düzeni (alttan resimli kartlar). Fabrika çıkışı araba 2. aşamadan önceki gibi sürülür, his yalnız parçayla değişir.
 - Drift yalnız el freniyle başlar, kısa ve kontrollüdür (`PLAN.md` "Sürüş hissi"). Bu his kilitli.
 - Çok oyunculu şimdilik aynı Wi-Fi'da.
 - Piksel ayarı yok, görünüm kalıcı. Eski kayıttaki `pixel` anahtarı yok sayılır.
 - Klasik kamera varsayılan kalır; takip kamerası ancak telefonda 60 FPS tutarsa öne çıkarılır.
 
 ## Testler
-- `tests/check.gd` (kayıt, fiyat, liste; bir buçuk dakika), `steer.gd` (sürüş hissi), `roster.gd` (100 araba), `tracks.gd`, `shapes.gd`, `race.gd`, `weather.gd`, `menu.gd`, `still.gd` (titreme), `net.py` (çok oyunculu), `long.gd` (bellek), `eye.gd` (takip kamerası), `survey.gd` (ölçüm turu).
+- `tests/check.gd` (kayıt, fiyat, liste; bir buçuk dakika), `steer.gd` (sürüş hissi), `roster.gd` (100 araba), `tracks.gd`, `shapes.gd`, `race.gd`, `weather.gd`, `menu.gd`, `still.gd` (titreme), `net.py` (çok oyunculu), `long.gd` (bellek), `eye.gd` (takip kamerası), `survey.gd` (ölçüm turu), `parts.gd -- k/12` (parça çakışması, dilim dilim), `tune.gd -- <araba>` (mekanik parçaların ölçülen farkı), `garage.gd -- k/8 [genişlik]` (garaj ekranları).
 - 25 Aralık'ta 1. aşama koduyla: 19 parçanın 19'u, 100 araba, `net.py race 1`, `survey.gd` ve 100 pistte `eye.gd` temiz (Highmoor'da bir gerçek çarpma 17,7 m/s'lik kamera değişimi verdi, sınır 20'ye alındı).
+- 25 Aralık'ta 2. aşama koduyla: 19 eski test satırı, `parts.gd` 12/12 dilim (bütün arabalar × 6 tarif), `garage.gd` 8/8 dilim (100 araba, 9 bin takma), `tune.gd` (coupe, sturm), parçalı arabalarla `net.py race 1`: 0 hata. Fabrika arabalarının sabit girdiyle izi önceki sürümle birebir aynı. Telefonda denenmedi.
 - Takip kamerasında 100 pistin ilk düzlüğü: en çok 474 bin üçgen (Jadeterrace), 327 çizim (Holloway). Yazılım çizici kare hızını söylemez.
 - Ekran görüntüsü: `tests/shot.gd`.
 

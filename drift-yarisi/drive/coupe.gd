@@ -262,9 +262,10 @@ func rim(s:int,what:String)->ArrayMesh:
 	b.rod(Vector3(s*(w+.012),0,0),Vector3(s*(w+.03),0,0),.08,TRIM,8)
 	return b.mesh()
 
-func body_of(what:String):
+# made: ölçüler önceden hazırsa; başka iş parçacığında ortak sözlüğe dokunulmaz.
+func body_of(what:String,made=null):
 	var b=Batch.new()
-	var m=Makes.kind(what)
+	var m=Makes.kind(what) if made==null else made
 	var up=m.r+.02 if m.has("r") else .47
 	var round_=m.r+.05 if m.has("r") else ARCH
 	var deep=inner(m)
