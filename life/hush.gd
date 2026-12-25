@@ -2,7 +2,7 @@ extends RefCounted
 # How far he is heard, and what swallows it. Rain, gusts, a stream, an engine and a helicopter
 # drown his noise all the time they are there; thunder does for a few seconds, and those are
 # the moment to run. On a night without wind the least step carries. Shown as a voice that
-# grows and shrinks beside the map, and as a ring on the ground when it is small enough.
+# grows and shrinks beside the map.
 const L=preload("res://world/land.gd")
 # Seconds a clap covers him, after it was heard.
 const ROLLS:=4.2
@@ -81,36 +81,29 @@ func tick(dt:float):
 func colour()->Color:
 	return EMBER if near<shown else (AMBER if near<shown*1.6 else PALE)
 
+const PLACE:=Rect2(150.,98.,126.,40.)
+# Counts how often the gauge was drawn (drive/touch.gd).
+var asked:=0
 func draw(hud):
 	if alpha<=.01 or hud.looks.set_.ear==0:return
-	hud.tied=true
+	asked+=1
 	var col=colour()
-	ring(hud,col)
-	var r=Rect2(150.,98.,126.,40.)
+	var r=PLACE
 	hud.frame(r,Color(.018,.038,.048,.62*alpha),Color(1.,1.,1.,.1*alpha),8)
-	var mid=r.position.y+15.
-	var amp=lerpf(1.,11.,sqrt(clampf(shown/50.,0.,1.)))
-	var pts=PackedVector2Array()
-	for k in 37:
-		var u=k/36.
-		var v=sin(k*2.3+clock*9.)*sin(k*.71-clock*5.3)*sin(u*PI)
-		pts.append(Vector2(r.position.x+9.+u*70.,mid+v*amp))
-	for k in 36:hud.draw_line(pts[k],pts[k+1],Color(col,alpha),1.5)
-	hud.label(Vector2(r.end.x-40.,mid+4.5),"%d m"%maxi(1,roundi(shown)),12,Color(col,alpha))
+	hud.label(Vector2(r.end.x-40.,r.position.y+19.5),"%d m"%maxi(1,roundi(shown)),12,Color(col,alpha))
 	var w=word()
 	hud.draw_string(hud.title.thin,Vector2(r.position.x+9.,r.end.y-6.),NAMES.get(w,"duyulma"),HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color(Color("8fc4ff") if w=="thunder" else Color("a9b0ac"),alpha))
 	if clap>0.:hud.draw_rect(Rect2(r.position.x+6.,r.end.y-2.5,(r.size.x-12.)*clap/ROLLS,1.5),Color(Color("8fc4ff"),alpha))
 
-# Short strokes on the ground, trembling with what he does.
-func ring(hud,col:Color):
-	if shown>16. or shown<1.2:return
-	var p=game.walker.hero.p
-	var a=alpha*.62*(1.-smoothstep(11.,16.,shown))
-	var n=clampi(int(shown*5.),14,56)
-	for k in n:
-		var b=TAU*k/n
-		var d=TAU/n*.27
-		var r=shown*(1.+.018*sin(k*2.9+clock*8.))
-		var q=p+Vector2.from_angle(b-d)*r
-		var s=p+Vector2.from_angle(b+d)*r
-		hud.draw_line(hud.spot(L.xyz(q,.06)),hud.spot(L.xyz(s,.06)),Color(col,a),2.)
+# The voice itself, one line in one piece.
+func wave(on:Control):
+	var amp=lerpf(1.,11.,sqrt(clampf(shown/50.,0.,1.)))
+	var pts=PackedVector2Array()
+	var last:=Vector2.ZERO
+	for k in 37:
+		var u=k/36.
+		var v=sin(k*2.3+clock*9.)*sin(k*.71-clock*5.3)*sin(u*PI)
+		var q=PLACE.position+Vector2(9.+u*70.,15.+v*amp)
+		if k>0:pts.append_array([last,q])
+		last=q
+	on.draw_multiline(pts,Color(colour(),alpha),1.5)

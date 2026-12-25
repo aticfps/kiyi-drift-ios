@@ -73,17 +73,24 @@ func restart():
 	high=0
 	full=false
 	restarts+=1
-	open()
+	open(true)
 	RenderingServer.canvas_item_add_rect(wiper,Rect2(0,0,SIDE,SIDE),Color.WHITE)
 
-# The sheet keeps what is on it: each time only the new shapes are drawn.
-func open():
-	var frame=Engine.get_process_frames()
-	if frame==cutting:return
-	cutting=frame
+# The sheet keeps what is on it: each time only the new shapes are drawn. A frame can pass
+# without being drawn (the app goes to the back, something else covers it), so what waits for
+# the sheet is let go only once a picture has really been made since.
+func open(anew:=false):
+	render_target_update_mode=SubViewport.UPDATE_ONCE
+	var shown=Engine.get_frames_drawn()
+	if shown==cutting and not anew:return
+	cutting=shown
 	RenderingServer.canvas_item_clear(wiper)
 	RenderingServer.canvas_item_clear(board)
-	render_target_update_mode=SubViewport.UPDATE_ONCE
+
+# Whatever the graphics chip was given while the app went to the back may be lost.
+func renew():
+	full=true
+	hud.queue_redraw()
 
 # In place of draw_set_transform.
 func move(at:=Vector2.ZERO,turn:=0.,size_:=Vector2.ONE):
@@ -186,6 +193,8 @@ func cut(key:Array,box:Rect2):
 		full=true
 		return false
 	open()
+	# Its own place is emptied first, whatever may be left there.
+	RenderingServer.canvas_item_add_rect(wiper,Rect2(Vector2(spot),wide).grow(GAP),Color.WHITE)
 	RenderingServer.canvas_item_add_set_transform(board,Transform2D(0.,Vector2(spot)-from)*way)
 	trace(key)
 	var e=[way.affine_inverse()*Rect2(from,wide),Rect2(Vector2(spot),wide)]

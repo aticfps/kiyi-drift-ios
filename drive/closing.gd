@@ -26,7 +26,7 @@ func _process(dt:float):
 	clock+=minf(dt,.1)
 	var heard=score.where() if score.piece==tale else -1.
 	if heard>0. and absf(heard-clock)>.08:clock=lerpf(clock,heard,.2) if absf(heard-clock)<1. else heard
-	get_viewport().disable_3d=clock>.5 and clock<WHOLE-.6
+	land.call(not (clock>.5 and clock<WHOLE-.6))
 	if clock>=WHOLE:
 		end()
 		return

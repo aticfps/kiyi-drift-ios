@@ -12,7 +12,7 @@ var RS=RenderingServer
 func _initialize():run.call_deferred()
 
 func info(kind:int,what:int)->int:
-	return RS.viewport_get_render_info(root.get_viewport_rid(),kind,what)
+	return RS.viewport_get_render_info((g.coarse if g.coarse.on else root).get_viewport_rid(),kind,what)
 
 func spin(n:int)->float:
 	if quick:n=1
@@ -146,7 +146,9 @@ func forest(fine:float):
 	print("== forest, dots x",fine)
 	g.hud.visible=false
 	g.fit_resolution()
-	root.scaling_3d_scale*=fine
+	g.coarse.size=Vector2i(Vector2(g.coarse.size)*fine)
+	g.pixel.material.set_shader_parameter("grid",Vector2(g.coarse.size))
+	g.coarse.sheet.material.set_shader_parameter("grid",Vector2(g.coarse.size))
 	for i in 2:
 		await measure("all")
 		g.light.shadow_enabled=false

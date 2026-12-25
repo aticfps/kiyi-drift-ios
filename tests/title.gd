@@ -144,7 +144,7 @@ func film():
 		if not now.is_empty():
 			seen[now[0][0]]=true
 			right=right and o.sheet.material.get_shader_parameter("scene")==o.pictures[now[0][0]][0]
-	t.test(g.get_viewport().disable_3d,"and the land behind is not drawn for nothing")
+	t.test(not g.coarse.wanted and g.get_viewport().disable_3d and g.coarse.render_target_update_mode==SubViewport.UPDATE_DISABLED,"and the land behind is not drawn for nothing")
 	t.test(right and seen.size()==6 and o.struck,"every view comes in its turn")
 	for i in 40:o._process(.1)
 	t.test(not o.running and not o.visible and g.score.piece=="menu" and h.mode=="home" and h.title.shown==0.,"then the menu comes out of the dark")
@@ -154,7 +154,7 @@ func film():
 	t.test(o.running and h.mode=="home","a first touch passes nothing over and reaches nothing behind it")
 	o._process(.1)
 	t.touch(h,3,Vector2(20,20),true)
-	t.test(not o.running and not g.get_viewport().disable_3d,"a second one does")
+	t.test(not o.running and g.coarse.wanted,"a second one does")
 	h.reset_input()
 	h.title.go("")
 

@@ -112,7 +112,7 @@ func film():
 	c.touch()
 	t.test(c.running,"one touch does not end it")
 	c.touch()
-	t.test(not c.running and not c.visible and not g.get_viewport().disable_3d,"two do")
+	t.test(not c.running and not c.visible and g.coarse.wanted,"two do")
 	g._physics_process(.02)
 	t.test(s.time>was and s.over=="" and d.below,"and life goes on where it was")
 	for e in Fate.ENDS:

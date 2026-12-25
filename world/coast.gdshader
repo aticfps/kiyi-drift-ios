@@ -507,7 +507,7 @@ void fragment(){
 void light(){
 	vec3 lighting=daylight;
 	if(flash.w>0.)lighting+=vec3(1.45,.69,.22)*flash.w*(1.-smoothstep(.28,3.1,distance(pos,flash.xyz)));
-	float ndl=dot(NORMAL,LIGHT);
+	float ndl=clamp(dot(NORMAL,LIGHT),-1.,1.);
 	float br=clamp(.987+(ndl-level)*.77,.46,1.18);
 	vec3 shade=mix(vec3(.252,.258,.336),vec3(.37,.485,.68),snow_cover(pack,0.));
 	vec3 shadow=mix(shade,vec3(1.025,1.,.955),mix(ATTENUATION,.8,soft));

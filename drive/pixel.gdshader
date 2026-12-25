@@ -14,17 +14,38 @@ uniform sampler2D palette:filter_nearest,repeat_disable;
 // Camera position in whole texels, so the dither pattern stays on the ground.
 uniform vec2 origin=vec2(0.);
 const float BAYER[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
-// Sub-texel part of the camera position, removed from the render and restored here.
-uniform vec2 shift=vec2(0.);
 // Size of the 3D buffer; one texel per render pixel.
 uniform vec2 grid=vec2(640.,307.);
+// How pitch dark it is, 0..1: then no dot may shine on its own.
+uniform float still=0.;
+const float NIGHT_TOP=.15;
+bool unlit(vec2 at){return dot(texture(frame,at).rgb,vec3(.24,.66,.1))<NIGHT_TOP;}
+// On an iPhone the slivers of walls seen from their edge shine at night, as bright as at dusk,
+// one or two dots at a time (Build 24 and 25). Whatever makes them: a dot that is lit while
+// it is dark within two dots of it on all four sides belongs to nothing. Eyes and lamps are
+// yellow or amber and stay.
+bool speck(vec2 uv,vec2 d,vec3 c){
+	float top=max(max(c.r,c.g),c.b);
+	if(dot(c,vec3(.24,.66,.1))<NIGHT_TOP+.04 && top<.3)return false;
+	if(min(c.r,c.g)>.5*top && c.b<.72*top)return false;
+	vec2 x=vec2(d.x,0.);
+	vec2 y=vec2(0.,d.y);
+	return (unlit(uv+x)||unlit(uv+2.*x))&&(unlit(uv-x)||unlit(uv-2.*x))&&(unlit(uv+y)||unlit(uv+2.*y))&&(unlit(uv-y)||unlit(uv-2.*y));
+}
 void fragment(){
 	vec2 step_uv=1./grid;
-	vec2 rendered=SCREEN_UV+vec2(shift.x,-shift.y)*step_uv;
+	// It is drawn dot by dot (drive/coarse.gd); what the camera is off its grid comes later.
+	vec2 rendered=SCREEN_UV;
 	vec2 uv=(floor(rendered/step_uv)+.5)*step_uv;
 	vec2 p=uv*2.-1.;
-	float edge=smoothstep(.45,1.06,abs(p.y));
+	// In the dark the far and near edge stay sharp: blurred, one dot would become five.
+	float edge=smoothstep(.45,1.06,abs(p.y))*(1.-still);
 	vec3 col=texture(frame,uv).rgb;
+	if(still>.5 && speck(uv,step_uv,col)){
+		vec3 a=texture(frame,uv+vec2(step_uv.x*2.,0.)).rgb;
+		vec3 b=texture(frame,uv-vec2(step_uv.x*2.,0.)).rgb;
+		col=min(a,b);
+	}
 	if(edge>.01){
 		vec2 d=step_uv*edge*1.85;
 		vec3 soft=texture(frame,uv+d).rgb+texture(frame,uv-d).rgb+texture(frame,uv+vec2(-d.x,d.y)).rgb+texture(frame,uv+vec2(d.x,-d.y)).rgb;

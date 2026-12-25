@@ -61,6 +61,7 @@ var score=preload("res://drive/score.gd").new()
 var opening=preload("res://drive/opening.gd").new()
 var closing=preload("res://drive/closing.gd").new()
 var pixel=ColorRect.new()
+var coarse=preload("res://drive/coarse.gd").new()
 var pixel_style=true
 var total_slide=0.
 var skysound
@@ -119,7 +120,6 @@ func _ready():
 	car.build(scene.mat)
 	add_child(birds)
 	birds.build(scene.mat)
-	add_child(lights.casts)
 	add_child(dust)
 	add_child(fx)
 	add_child(walker)
@@ -132,7 +132,11 @@ func _ready():
 	var grade=CanvasLayer.new()
 	grade.layer=0
 	add_child(grade)
-	grade.add_child(pixel)
+	coarse.setup(self)
+	# Their shadows have to be there before the land is drawn.
+	coarse.add_child(lights.casts)
+	grade.add_child(coarse.sheet)
+	coarse.add_child(pixel)
 	pixel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	pixel.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	pixel.material=ShaderMaterial.new()
@@ -179,6 +183,8 @@ func _ready():
 		add_child(front)
 		front.add_child(opening)
 		front.add_child(closing)
+		opening.land=coarse.show_land
+		closing.land=coarse.show_land
 		opening.over.connect(seen)
 		hud.music=sound
 		pixel_style=config.get_value("driver","pixel",true)
@@ -1160,7 +1166,7 @@ func place_camera(fraction:=-1.):
 		shift=Vector2(x-roundf(x),y-roundf(y))
 		pixel.material.set_shader_parameter("origin",Vector2(posmod(roundi(x),4),posmod(roundi(y),4)))
 		eye-=(right*shift.x+up*shift.y)*texel
-	pixel.material.set_shader_parameter("shift",shift)
+	coarse.sheet.material.set_shader_parameter("shift",shift)
 	camera.position=eye
 	eye_shown=eye
 
@@ -1306,6 +1312,8 @@ func paint():
 	car.panels.snow(coat)
 	dust.set_light(sun,lights)
 	tell(pixel.material,&"lift",fine(1.-.8*black))
+	# Also not while it lightens: then all of it is lit.
+	tell(pixel.material,&"still",fine(0. if home else smoothstep(.12,.05,maxf(sun.x,sun.y))))
 	tell(pixel.material,&"haze",Vector3(.78,.83,.92)*sun)
 	tell(scene.coast,&"parched",fine(climate.parched))
 	tell(scene.coast,&"ice_line",fine(climate.ice))
@@ -1643,22 +1651,20 @@ func fit_resolution():
 	var view=get_viewport()
 	var size=Vector2(get_window().size)
 	var lines=pixel.material.get_shader_parameter("lines")
-	if pixel.visible and size.y>0.:
-		# A hair over, so the renderer's truncation lands on exactly `lines` rows.
-		view.scaling_3d_scale=clampf((lines+.02)/size.y,.05,1.)
-		view.msaa_3d=Viewport.MSAA_DISABLED
-	else:
-		view.scaling_3d_scale=1.
-		view.msaa_3d=Viewport.MSAA_2X
-	# Same rounding as the renderer uses for the 3D buffer.
-	pixel.material.set_shader_parameter("grid",(size*view.scaling_3d_scale).floor().max(Vector2.ONE))
-	scene.coast.set_shader_parameter("sparkle",.1*(1.-view.scaling_3d_scale))
+	view.msaa_3d=Viewport.MSAA_2X
+	var grid=size.max(Vector2.ONE)
+	if pixel.visible and size.y>0.:grid=Vector2(maxf(1.,floorf(size.x*minf(1.,lines/size.y))),minf(lines,size.y))
+	pixel.material.set_shader_parameter("grid",grid)
+	coarse.use(pixel.visible,grid)
+	scene.coast.set_shader_parameter("sparkle",.1*(1.-minf(1.,grid.y/maxf(1.,size.y))))
 
 func _notification(what):
 	if what==NOTIFICATION_WM_CLOSE_REQUEST:
 		shutdown()
 	if what==NOTIFICATION_APPLICATION_PAUSED or what==NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if is_instance_valid(hud) and is_node_ready() and not paused:on_action("pause")
+	if what==NOTIFICATION_APPLICATION_RESUMED or what==NOTIFICATION_APPLICATION_FOCUS_IN:
+		if is_instance_valid(hud) and is_node_ready():hud.pen.renew()
 
 func shutdown():
 	if not snow_search.is_empty():spawn("snow")

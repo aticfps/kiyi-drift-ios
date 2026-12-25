@@ -10,6 +10,8 @@ const VIEWS:=[["road",7.6,11.7,.1,.75],["buses",11.7,15.6,.85,.35],["airport",15
 const WORDS:=[[9.4,14.6,0],[17.1,22.3,1],[24.9,30.3,2]]
 const BLACK:=.55
 const PALE:=Color("d8d3c6")
+# Whether the world behind it is drawn: drive/coarse.gd show_land.
+var land:=func(_on):pass
 var clock:=0.
 var running:=false
 var touched:=-9.
@@ -68,7 +70,7 @@ func begin(music):
 func end():
 	if not running:return
 	running=false
-	get_viewport().disable_3d=false
+	land.call(true)
 	for p in [hiss,rain,wind,thunder]:p.stop()
 	sheet.hide()
 	hide()
@@ -93,7 +95,7 @@ func _process(dt:float):
 	var heard=score.where() if score.piece=="opening" else -1.
 	if heard>0. and absf(heard-clock)>.08:clock=lerpf(clock,heard,.2) if absf(heard-clock)<1. else heard
 	# The world behind it is not drawn meanwhile, once it has warmed up (game.warm_up).
-	get_viewport().disable_3d=clock>1.5
+	land.call(not (clock>1.5))
 	if clock>=LONG:
 		end()
 		return

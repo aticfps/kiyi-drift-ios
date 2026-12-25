@@ -66,6 +66,11 @@ func _ready():
 	air.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	air.draw.connect(draw_air)
 	add_child(air)
+	ear.mouse_filter=MOUSE_FILTER_IGNORE
+	ear.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	ear.draw.connect(func():game.life.hush.wave(ear))
+	ear.hide()
+	add_child(ear)
 
 # Rain and snow move with the ground under them, so they are drawn anew every frame. The
 # buttons and words take longer to draw and hardly change: every fourth frame is enough, and
@@ -74,15 +79,26 @@ func _ready():
 const REST:=4
 var air:=Control.new()
 var tied:=false
+var due:=false
 var drawn_in:=-9
+# How far he is heard moves all the time; it has a sheet of its own, so that nothing else has
+# to be drawn anew for it (life/hush.gd).
+var ear:=Control.new()
 func refresh():
 	looks.tick(get_process_delta_time())
 	plaque.tick(get_process_delta_time())
-	if plaque.id!="":queue_redraw()
 	lay_out()
 	air.visible=rain_count()+snow_flakes()+hail_count()>0 or (mode in ["drive","foot"] and game.climate.severe>.05 and game.climate.kind==game.climate.GALE)
+	due=true
+
+# Physics runs twice in a frame, and what it asks to have drawn is drawn both times. So it
+# only leaves word, and the drawing is ordered once, after the camera has its place.
+func _process(_dt):
+	if ear.visible and Engine.get_process_frames()%2==0:ear.queue_redraw()
+	if not due:return
+	due=false
 	if air.visible:air.queue_redraw()
-	if tied or Engine.get_process_frames()>=drawn_in+REST:queue_redraw()
+	if tied or plaque.id!="" or Engine.get_process_frames()>=drawn_in+REST:queue_redraw()
 	elif chart.visible:chart.glide()
 
 # Drives or walks, with no page over the view.
@@ -880,8 +896,13 @@ func _draw():
 	drawn_in=Engine.get_process_frames()
 	pen.begin()
 	if rain_count()+snow_flakes()==0:air.hide()
+	var heard=game.life.hush.asked
 	face()
 	plaque.draw()
+	# Whoever draws the gauge asks for its voice as well.
+	var voice=game.life.hush.asked!=heard
+	if ear.visible!=voice:ear.visible=voice
+	ear.modulate.a=self_modulate.a
 	if chart.visible!=chart.wanted:chart.visible=chart.wanted
 
 # Dark behind the words on the left, clear on the right. Strips share their edges and blend

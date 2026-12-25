@@ -184,6 +184,12 @@ func light_load(g):
 	var before=pen.restarts
 	pen.begin()
 	test(pen.restarts==before+1 and pen.known.is_empty() and not pen.full,"a full sheet is begun anew")
+	# Come back from the background, what was on the sheet is not trusted.
+	for k in 3:pen.find(key.call(0),box)
+	before=pen.restarts
+	g.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	pen.begin()
+	test(pen.restarts==before+1 and pen.known.is_empty(),"back in the game its shapes are laid out anew")
 	# Materials hear what is new, and all of it.
 	var had=g.climate.time
 	g.set_date(4.5)
@@ -2606,9 +2612,9 @@ func view_tests(g,h):
 	g.fit_resolution()
 	var grid=g.pixel.material.get_shader_parameter("grid")
 	var lines=g.pixel.material.get_shader_parameter("lines")
-	var scaled=absf(root.scaling_3d_scale-lines/1242.)<.01 and grid.y==lines and root.msaa_3d==Viewport.MSAA_DISABLED
+	var scaled=g.coarse.size==Vector2i(grid) and grid.y==lines and absf(grid.x/grid.y-2688./1242.)<.01 and root.disable_3d and g.coarse.render_target_update_mode==SubViewport.UPDATE_ALWAYS and g.coarse.sheet.visible
 	g.on_action("pixel")
-	test(scaled and root.scaling_3d_scale==1. and root.msaa_3d==Viewport.MSAA_2X,"pixel view renders 3D at filter resolution")
+	test(scaled and root.scaling_3d_scale==1. and root.msaa_3d==Viewport.MSAA_2X and not root.disable_3d and g.coarse.render_target_update_mode==SubViewport.UPDATE_DISABLED and not g.coarse.sheet.visible,"pixel view renders 3D at filter resolution, and only there")
 	root.size=Vector2i(896,414)
 	g.on_action("pixel")
 	g.on_action("home")

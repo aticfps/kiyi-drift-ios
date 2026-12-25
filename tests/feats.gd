@@ -44,6 +44,7 @@ func run(tree:SceneTree):
 	rest()
 	sold_out()
 	hush()
+	await gauge(tree)
 	houses()
 	await indoors(tree)
 	older()
@@ -381,6 +382,28 @@ func hush():
 	g.weather.gust=0.
 	t.test(s.wild.loudness()>loud*1.5,"what runs through the rain is heard from half as far")
 	g.walker.going=0.
+
+# How far he is heard moves in every frame; nothing else is drawn anew for it.
+func gauge(tree:SceneTree):
+	var h=g.hud
+	var drawn=[0,0]
+	var whole=func():drawn[0]+=1
+	var voice=func():drawn[1]+=1
+	h.draw.connect(whole)
+	h.ear.draw.connect(voice)
+	var tied=0
+	var asked=s.hush.asked
+	for k in 48:
+		s.hush.stir=2.5
+		s.hush.alpha=1.
+		# Physics may run more than once in a frame.
+		for i in 3:h.refresh()
+		if h.tied or h.plaque.id!="":tied+=1
+		await tree.process_frame
+	h.draw.disconnect(whole)
+	h.ear.draw.disconnect(voice)
+	t.test(s.hush.asked>asked and h.ear.visible and tied==0,"the gauge is there and holds nothing up (%d)"%tied)
+	t.test(drawn[0]<=48/h.REST+2 and drawn[1]>drawn[0] and drawn[1]<=26,"48 frames: all of the HUD %d times, the voice %d times"%drawn)
 
 # --- The last day of a house ------------------------------------------------------------
 

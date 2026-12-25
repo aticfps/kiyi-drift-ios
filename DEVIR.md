@@ -1,9 +1,9 @@
-# The Silence (eski adı Kıyı Drift) · Claude için oturum devri · 24 Aralık 2026
+# The Silence (eski adı Kıyı Drift) · Claude için oturum devri · 25 Aralık 2026
 
 ## ŞU ANKİ DURUM (en güncel; önce bunu oku)
 
 - **Oyunun yeni adı: The Silence: The Last Broadcast.** Hikâyenin ana referansı `STORY_BIBLE.md` (oyuncunun kendi belgesi, 24 Aralık 2026). Dokuz aşama sırayla yapılır, `YOL_HARITASI.md` "Hikâye" bölümü. Oyuncunun kararı: kişi ve yer adları Türkçe olmayacak, oyunun dili Türkçe.
-- **Build 25 TestFlight'ta aktif** (V3'ün altı adımı ve kaldırım düzeltmesi; kaynak main `60d23c7`, oyuncunun onayıyla: "gönder", düzeltmeden sonra "Evet"). 25 Aralık 2026 saat 10.25'te (Türkiye) `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51741105980). Telefonda henüz denenmedi. Eski kayıtlarda yollar değişti, yerleşimler yerinde. İlk gönderim Mac'teki testte durmuştu: dibe vurmuş yayla kaldırıma çarpan araba 6,36 m/s ile yukarı gidiyordu (sınır 6; kavşak 108). Aynı test Linux'ta x86 ve ARM işlemcide 5,69 ile geçer, yalnız macOS'ta kalır. Düzeltme `drive/springs.gd` `TYRE` (darbenin çoğunu lastik alır): Mac'te 5,14.
+- **Build 25 TestFlight'ta aktif** (V3'ün altı adımı ve kaldırım düzeltmesi; kaynak main `60d23c7`, oyuncunun onayıyla: "gönder", düzeltmeden sonra "Evet"). 25 Aralık 2026 saat 10.25'te (Türkiye) `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51741105980). Oyuncu denedi: HUD simgeleri karışıyor, gece kenarlarda noktalar, takılma ve ısınma (aşağıda "Build 25 yorumu"; düzeltmeler çalışma dalında, Build 26 için onay bekler). Eski kayıtlarda yollar değişti, yerleşimler yerinde. İlk gönderim Mac'teki testte durmuştu: dibe vurmuş yayla kaldırıma çarpan araba 6,36 m/s ile yukarı gidiyordu (sınır 6; kavşak 108). Aynı test Linux'ta x86 ve ARM işlemcide 5,69 ile geçer, yalnız macOS'ta kalır. Düzeltme `drive/springs.gd` `TYRE` (darbenin çoğunu lastik alır): Mac'te 5,14.
 - **ARM ve Mac testleri:** `.github/workflows/arm-tests.yml`, çalışma dalına oyun kodu gidince kendiliğinden koşar, ücretsiz: 44 parça 13 ARM makinesinde birkaç dakikada, `world` parçası Mac'te. Mac bulunmazsa yalnız o iş `cancelled` olur, yeniden başlat. Mac'e göndermeden önce ikisinin de yeşil olmasına bak.
 - **Sıradaki iş (oyuncunun 25 Aralık belgesi):** silah ve yakın dövüş hissi, bina içi görünüm, piksel ayarının kaldırılması, Three.js ve fal.ai araştırması, maliyet tablosu. İlk aşama yalnız inceleme ve rapor; uygulama ve ücretli her şey onay ister.
 - **Build 24** (önceki) (hikâyenin dokuz aşaması, kaynak main `f4a68a9`, oyuncunun onayıyla: "Al"). 24 Aralık 2026 saat 11.27'de (Türkiye) `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51538829370). Telefonda henüz denenmedi: radyo sesleri, film müzikleri ve kare süreleri sorulacak. Sonraki main ve Build 25 için ayrı onay al. Build almadan önce bütün testleri temiz bir kopyada **tek süreçte** bir kez koş (2706 denetim, ~35 dk).
@@ -205,6 +205,23 @@ Oyuncunun Build 20 videosuyla gelen "Ek Geliştirme Talepleri ve Tespit Edilen H
 - `Genesis.VERSION` 68: levhalar yeni katı cisimler getirdi. Yollar, evler ve EDEN'in yeri değişmedi.
 - Yaratıcı ve serbest modlarda kâğıt ve levha okuma kapalı.
 - **Testler:** `tests/papers.gd` (`PART=papers`). **Denenmedi:** telefon.
+
+### Build 25 yorumu (25 Aralık 2026) — HUD simgeleri, gece noktaları, ısınma
+
+Oyuncu: "Resimdeki buglar da oluşuyor", "Fps droplar takılmalar stutterlar mevcut", "Telefonda ısınma ve ciddi performans problemleri de mevcut". **Hiçbiri telefonda doğrulanmadı.**
+- **Karışan HUD simgeleri (IMG_6359–6361):** ortak şekil sayfası (`drive/pen.gd`) silme emrini, resim gerçekten çizilmeden unutuyordu. `open()` artık `Engine.get_frames_drawn()` ile bakıyor; uygulamaya dönünce sayfa baştan kurulur (`renew()`). Çizilmeyen karelerden sonra yanlış nokta 2663 → 10. Deneme: `deney/v4/tabla.gd`.
+- **Duyulma çemberi kalktı** (oyuncunun isteği), gösterge duruyor.
+- **HUD iki kat çiziliyordu:** duyulma göstergesi görünürken bütün HUD karede iki kez yenileniyordu (900 karede 1799). Şimdi 225. `refresh()` fizikten çağrılır ve yalnız işaret bırakır (`due`), çizimi `_process` karede bir kez ister; ses çizgisinin kendi sayfası var (`ear`). Yağmur/kar katmanı da karede bir kez çizilir. Test: `tests/feats.gd` `gauge()`.
+- **Arazi artık kaba resmin kendi boyunda işleniyor** (`drive/coarse.gd`, `drive/dots.gdshader`): 3B dünya yaklaşık 664×307 noktalık ayrı bir görüntüye çizilir, piksel süzgeci orada çalışır, ekrana kare kare büyütülür. Eskiden küçük resim önce bütün ekrana yayılıyor, kopyalanıyor ve süzgeç 2,7 milyon noktanın her biri için çalışıyordu. Görüntü aynı: sekiz sahnede (gündüz, gece, far, yaya, hareket) 24 tondan büyük fark noktaların %0–0,8'i, ince kenarlarda. Piksel görünümü kapalıyken eski yol aynen çalışır. Yazılımla çizimde 2436×1125 kare 180 → 136 ms; **telefon değil, yalnız oran.**
+  - `get_viewport()` piksel görünümünde 3B çizmez. Dünyayı gizlemek için `game.coarse.show_land(false)`; 3B ölçümü için `game.coarse`.
+  - Far gölgeleri (`lights.casts`) onun çocuğudur, böylece ondan önce çizilir.
+- **Gece bina kenarındaki noktalar (IMG_6362–6364):** telefondaki noktalar tek tek kaba piksel, bir sütun hâlinde; renkleri gece ışığının yaklaşık 18 katı. Burada üretilemiyor, **sebep kanıtlanmadı**. İki savunma: ışığın kendisi sınırlı (`light.gdshaderinc`, `coast.gdshader`) ve zifiri karanlıkta dört yanı karanlık olan yalnız nokta son resimden silinir (`pixel.gdshader` `speck()`; sarı/amber göz ve lambalar hariç). Yapay noktalarla: eskide hepsi görünüyor, yenide hiçbiri.
+- **Çürüyen açıklamalar:** ışığın üst üste iki kez eklenmesi (tek geçiş), bir malzemede eski gün ışığı kalması, "hep 141 bin üçgen" (yalnız sayaç; boş gruplar çizilmez), oyun kodunun Build 24'ten ağır olması (iki sürümde de karede yaklaşık 1,5 ms).
+- **Bakılmayı bekleyen:** uzağa ışınlanınca bir kez 150–180 ms (`feel()`), hızlı sürüşte yeni araziye girerken tek kare 24 ms'ye varabiliyor, tam çözünürlükte çalışan sis örtüsü (`mist.gdshader`), yolların işçi iş parçacığındaki hesabı.
+
+### Araştırma raporu (25 Aralık belgesinin ilk aşaması)
+
+Oyuna hiçbir şey eklenmedi. Sonuç: Three.js gerekmiyor; fal.ai ancak ayrı onayla küçük bir deneme (yaklaşık 3 $); karakter 34 piksel boyunda olduğu için çokgen değil hareket, ışık ve görüş önemli. Önerilen sıra: 1 silah hissi, 2 yakın dövüş, 3 oda görünürlüğü, 4 pikselin kalıcı olması, 5 ücretsiz model denemesi, 6 gerekirse fal.ai, 7 iki oyunun ortak klasörü. **Her adım önizleme ve onay ister.**
 
 ### Build 24 yorumu (24 Aralık 2026)
 

@@ -16,7 +16,8 @@ uniform float gain=1.;
 void light(){
 	vec3 lighting=daylight;
 	if(flash.w>0.)lighting+=vec3(1.45,.69,.22)*flash.w*(1.-smoothstep(.28,3.1,distance(pos,flash.xyz)));
-	float ndl=dot(NORMAL,LIGHT);
+	// No more than all of it, whatever a driver makes of a wall that is no dot wide.
+	float ndl=clamp(dot(NORMAL,LIGHT),-1.,1.);
 #ifdef PLANES
 	// Light in three steps: planes instead of a slope that the palette breaks into grain.
 	ndl=mix(ndl,floor(clamp(ndl,0.,1.)*3.+.5)/3.,.75);
@@ -24,7 +25,7 @@ void light(){
 	// Warm sun against a cooler sky fill: same total light, more separation in shade.
 	vec3 sh=vec3(.33,.33,.39);
 	vec3 sun=vec3(.875,.79,.665)*max(ndl,0.)*gain*mix(ATTENUATION,.62,soft);
-	DIFFUSE_LIGHT+=(sh+sun)*lighting;
+	DIFFUSE_LIGHT+=min((sh+sun)*lighting,lighting*1.8);
 	// Lamps do not care where the sun's shadow falls.
 	if(dark>.001)DIFFUSE_LIGHT+=beams(pos,(INV_VIEW_MATRIX*vec4(NORMAL,0.)).xyz,0.);
 }
