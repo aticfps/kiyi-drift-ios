@@ -45,6 +45,9 @@ FAM = {
  # Motosiklet gibi dokuz bin devir: kısa borular, ince ve keskin. Hava soğutmalı V8: kanat gürültüsü, supap tıkırtısı, eşit ateşleme.
  "i4r":    dict(fire=even(4), pipes=[1.9], edge=1.6, tail=38, drive=3.0, tone=[(620, 220, 1.0), (1850, 420, 1.9), (3700, 900, 1.5)], air=.18, rough=.06, lope=.14, cut=9200, rpm=(1100, 3300, 7400), mech=.12),
  "v8a":    dict(fire=[(90. * i, i % 2) for i in range(8)], pipes=[5.2, 6.6], edge=.9, tail=62, drive=2.0, tone=[(200, 80, 1.4), (610, 150, 2.0), (1650, 380, 1.3), (3000, 700, .6)], air=.42, rough=.12, lope=.18, cut=4800, rpm=(780, 2100, 4300), mech=.38),
+ # İki sekizli yan yana: bas gürleme ve bol hava. Yatık on iki: boksör gibi iki yana ayrı borular, kuru ve madeni uğultu.
+ "w16":    dict(fire=[(45. * i, i % 2) for i in range(16)], pipes=[4.2, 6.0], edge=.7, tail=52, drive=2.9, tone=[(95, 50, 1.9), (310, 110, 1.8), (880, 240, 1.2), (2200, 600, .6)], air=.46, rough=.09, lope=.1, cut=4200, rpm=(740, 2300, 5200), mech=.05),
+ "f12":    dict(fire=[(60. * i, i % 2) for i in range(12)], pipes=[2.9, 4.6], edge=1.3, tail=40, drive=2.7, tone=[(270, 100, 1.3), (760, 180, 1.9), (1900, 420, 1.2), (3600, 900, .9)], air=.18, rough=.08, lope=.1, cut=6600, rpm=(930, 2800, 6100), mech=.2),
  "ev":     dict(hum=[(4, .5), (8, .9), (12, .35), (24, .4), (48, .16), (17, .22)], rpm=(700, 4500, 10500)),
 }
 

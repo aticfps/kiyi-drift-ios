@@ -11,7 +11,7 @@ extends RefCounted
 # "own": fabrika rengi. Gövde alanları cars/smith.gd'de anlatılır.
 const CLASSES:={"jp":"Japon spor","classic":"Klasik","sedan":"Sedan","modern":"Modern spor","pro":"Profesyonel drift","rally":"Hatchback ve ralli","muscle":"Amerikan güçlü","work":"İş aracı"}
 # 13'e kadar olanlar burada, sonrası list_*.gd dosyalarında.
-static var CARS:Array=FIRST+preload("res://cars/list_b.gd").CARS+preload("res://cars/list_c.gd").CARS+preload("res://cars/list_d.gd").CARS+preload("res://cars/list_e.gd").CARS+preload("res://cars/list_f.gd").CARS
+static var CARS:Array=FIRST+preload("res://cars/list_b.gd").CARS+preload("res://cars/list_c.gd").CARS+preload("res://cars/list_d.gd").CARS+preload("res://cars/list_e.gd").CARS+preload("res://cars/list_f.gd").CARS+preload("res://cars/list_g.gd").CARS
 const FIRST:=[
 {"id":"kite","brand":"Hoshiro","name":"Kite GT","class":"jp","note":"Tüy gibi hafif, kaydırması kolay","price":2500,"own":"f1ece0","second":"25242a",
 	"kg":930.,"front":.53,"drive":"fr","power":.97,"top":.97,"grip":[1.01,.95],"angle":.8,"snap":1.12,"save":1.12,"gears":5,"engine":"i4",

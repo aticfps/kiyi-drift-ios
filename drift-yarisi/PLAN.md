@@ -53,9 +53,7 @@ seferinde oyuncunun ayrı onayı gerekir; oyuncu "gönder" demeden derleme gönd
 
 ### 2 ve 5. Arabalar (toplam 100, bugünkü 3 dahil)
 
-Durum: 86 araba hazır; 1–72 **onaylı**, 73–86 oyuncunun görmesini bekliyor (gruplar arası geçiş için toptan onay verildi).
-Dağılım: Japon spor 15/18, klasik 13/14, sedan 13/14, modern 13/16, profesyonel drift 12/14, hatchback ve ralli 7/8,
-Amerikan güçlü 6/8, iş aracı 7/8.
+Durum: **100 araba hazır**; 1–72 oyuncuca onaylı, 73–100 oyuncunun görmesini bekliyor (gruplar arası geçiş için toptan onay verildi).
 Japon tarzı spor 18 · klasik 14 · sedan 14 · modern spor 16 · profesyonel drift 14 · hatchback ve ralli 8 ·
 Amerikan tarzı güçlü 8 · kamyonet, minibüs ve iş araçları 8.
 - Her birinin kendi gövdesi, farı, stopu, jantı ve ayrıntısı olur. Hazır parçalar yalnız görünmeyen yerlerde ortaktır.

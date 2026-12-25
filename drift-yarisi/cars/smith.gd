@@ -6,6 +6,7 @@ extends RefCounted
 # "deck": gövde üst kenarının yandan çizgisi [z,y]; "wide": üstten yarı genişlik [z,x];
 # "sill": alt kenar [z,y]; "waist": en geniş yerin yüksekliği 0..1; "tuck": üst kenar ne
 # kadar içeride; "crown": kaputun ortası ne kadar yüksek; "rake": burnun ve kuyruğun yatıklığı;
+# "shoulder": tekerlek üstündeki kabarıklığın içeri payı (.7; alçak burunda daha az);
 # "hips": tekerlek üstü şişkinlik [ön,arka]; "smooth": kırık çizgi yerine eğri.
 # "cab": camlı bölüm (bkz. cabin()). "parts": üstüne konanlar, [ad, ...] (bkz. fit()).
 const PAINT=Color("fff8e9")
@@ -87,7 +88,7 @@ func section(z:float)->PackedVector2Array:
 	var t=s.tuck+h*.8
 	t=lerpf(t,minf(t,.06),g)
 	return PackedVector2Array([Vector2(w-s.under,u),Vector2(w-s.under*.3,lerpf(u,y,.3)),Vector2(w,y),Vector2(w-t*.3,lerpf(y,d,.68)),Vector2(w-t,d),
-		Vector2((w-t)*lerpf(.55,.7,g),mid+s.crown*.8),Vector2(0.,mid+s.crown)])
+		Vector2((w-t)*lerpf(.55,s.get("shoulder",.7),g),mid+s.crown*.8),Vector2(0.,mid+s.crown)])
 
 # Burun ve kuyruk yüksekliğe göre ne kadar öne ya da arkaya yatar.
 func shear(z:float,y:float)->float:
