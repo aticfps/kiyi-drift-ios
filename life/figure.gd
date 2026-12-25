@@ -1,15 +1,19 @@
 extends RefCounted
-# A person 1.78 m tall and seven and a half heads high: one mesh, bent at thirteen joints by
+# A person 1.78 m tall and seven and a half heads high: one mesh, bent at seventeen joints by
 # the vertex shader. A movement is a list of joint angles; settle() turns the list into the
 # joints, and puts whatever is lowest (soles, seat, back) on the ground.
 # The figure faces -Z. Angles in radians, positive forward for limbs.
-const BONES:=13
-enum {HIP,CHEST,HEAD,ARM_L,ARM_R,FORE_L,FORE_R,THIGH_L,THIGH_R,SHIN_L,SHIN_R,FOOT_L,FOOT_R}
-const PARENT:=[-1,0,1,1,1,3,4,0,0,7,8,9,10]
-const JOINT:=[Vector3(0,.96,0),Vector3(0,1.08,.01),Vector3(0,1.5,.012),
+const BONES:=17
+enum {HIP,CHEST,HEAD,ARM_L,ARM_R,FORE_L,FORE_R,THIGH_L,THIGH_R,SHIN_L,SHIN_R,FOOT_L,FOOT_R,WAIST,NECK,HAND_L,HAND_R}
+const PARENT:=[-1,13,14,1,1,3,4,0,0,7,8,9,10,0,1,5,6]
+# Every joint after the one it hangs on.
+const ORDER:=[13,1,14,2,3,4,5,6,15,16,7,8,9,10,11,12]
+# Meshes are built with the first thirteen; finish() shares out waist, neck and hands.
+const FIRST:=13
+const JOINT:=[Vector3(0,.96,0),Vector3(0,1.17,.006),Vector3(0,1.55,.008),
 	Vector3(-.18,1.425,.012),Vector3(.18,1.425,.012),Vector3(-.208,1.15,.02),Vector3(.208,1.15,.02),
 	Vector3(-.09,.92,0),Vector3(.09,.92,0),Vector3(-.096,.5,-.004),Vector3(.096,.5,-.004),
-	Vector3(-.1,.085,.02),Vector3(.1,.085,.02)]
+	Vector3(-.1,.085,.02),Vector3(.1,.085,.02),Vector3(0,1.,.01),Vector3(0,1.455,.012),Vector3(-.228,.87,-.01),Vector3(.228,.87,-.01)]
 # What can touch the ground: joint, point at rest.
 const TOUCH:=[[FOOT_L,Vector3(-.1,0,.07)],[FOOT_L,Vector3(-.1,0,-.13)],[FOOT_R,Vector3(.1,0,.07)],[FOOT_R,Vector3(.1,0,-.13)],
 	[SHIN_L,Vector3(-.096,.47,-.06)],[SHIN_R,Vector3(.096,.47,-.06)],[HIP,Vector3(-.09,.85,.07)],[HIP,Vector3(.09,.85,.07)],
@@ -20,7 +24,9 @@ const TOUCH:=[[FOOT_L,Vector3(-.1,0,.07)],[FOOT_L,Vector3(-.1,0,-.13)],[FOOT_R,V
 # The joint angles, in this order.
 enum {PITCH,YAW,ROLL,BEND,TWIST,LEAN,NOD,LOOK,TILT,SHRUG,LIFT,
 	SWING_L,OUT_L,IN_L,ELBOW_L,SWING_R,OUT_R,IN_R,ELBOW_R,
-	STEP_L,WIDE_L,KNEE_L,ANKLE_L,STEP_R,WIDE_R,KNEE_R,ANKLE_R,COUNT}
+	STEP_L,WIDE_L,KNEE_L,ANKLE_L,STEP_R,WIDE_R,KNEE_R,ANKLE_R,
+	# The belly folded in, the neck pushed forward, each hand hanging at the wrist.
+	CURL,CRANE,HANG_L,HANG_R,COUNT}
 
 var node:MeshInstance3D
 # What the right hand holds; bent by the same shader.
@@ -32,7 +38,7 @@ var ink=ShaderMaterial.new()
 var turn:Array[Basis]=[]
 var at:Array[Vector3]=[]
 var rows=PackedVector4Array()
-# A gun has a bone of its own, after the thirteen: it lies in the shoulder and both hands go
+# A gun has a bone of its own, after the others: it lies in the shoulder and both hands go
 # to it. In its own space the right palm is zero, the barrel runs along -Z, up is +Y.
 const GUN:=BONES
 var gun:=""
@@ -114,8 +120,13 @@ func settle(q:PackedFloat32Array,floor_lift:=-1.):
 
 func bend(q:PackedFloat32Array):
 	turn[HIP]=Basis.from_euler(Vector3(q[PITCH],q[YAW],q[ROLL]))
-	turn[CHEST]=turn[HIP]*Basis.from_euler(Vector3(q[BEND]-stoop,q[TWIST],q[LEAN]))
-	turn[HEAD]=turn[CHEST]*Basis.from_euler(Vector3(q[NOD]+stoop*.7+.1,q[LOOK],q[TILT]))
+	# Back and neck bend in two places each, half in the lower one.
+	var bow=Basis.from_euler(Vector3(q[BEND]-stoop,q[TWIST],q[LEAN]))
+	turn[WAIST]=turn[HIP]*halfway(bow)*Basis(Vector3.RIGHT,-q[CURL])
+	turn[CHEST]=turn[HIP]*bow
+	var nod=Basis.from_euler(Vector3(q[NOD]+stoop*.7+.1,q[LOOK],q[TILT]))
+	turn[NECK]=turn[CHEST]*halfway(nod)*Basis(Vector3.RIGHT,-q[CRANE])
+	turn[HEAD]=turn[CHEST]*nod
 	turn[ARM_L]=turn[CHEST]*Basis(Vector3.BACK,-q[OUT_L])*Basis(Vector3.RIGHT,q[SWING_L])*Basis(Vector3.UP,-q[IN_L])
 	# With both hands on it the tool comes before the middle of the body.
 	turn[ARM_R]=turn[CHEST]*Basis(Vector3.UP,.42*both if GRIP.has(held) else 0.)*Basis(Vector3.BACK,q[OUT_R])*Basis(Vector3.RIGHT,q[SWING_R])*Basis(Vector3.UP,q[IN_R])
@@ -128,7 +139,7 @@ func bend(q:PackedFloat32Array):
 	turn[FOOT_L]=turn[SHIN_L]*Basis(Vector3.RIGHT,q[ANKLE_L])
 	turn[FOOT_R]=turn[SHIN_R]*Basis(Vector3.RIGHT,q[ANKLE_R])
 	at[HIP]=JOINT[HIP]-Vector3(0.,hip.y,hip.x)
-	for b in range(1,BONES):
+	for b in ORDER:
 		var up=PARENT[b]
 		var offset=JOINT[b]-JOINT[up]
 		if b==ARM_L or b==ARM_R:offset.y+=q[SHRUG]
@@ -136,6 +147,13 @@ func bend(q:PackedFloat32Array):
 	if both>.002 and GRIP.has(held):reach(GRIP[held],both)
 	if gun!="":shoulder()
 	else:wield()
+	# Last, for the arms may have been sent elsewhere; a hand that holds something stays firm.
+	for s in 2:
+		var hang=q[HANG_L+s] if s==0 or held=="" else 0.
+		turn[HAND_L+s]=turn[FORE_L+s]*Basis(Vector3.RIGHT,-hang)
+		at[HAND_L+s]=place(FORE_L+s,JOINT[HAND_L+s])
+
+static func halfway(b:Basis)->Basis:return Basis(Quaternion.IDENTITY.slerp(b.get_rotation_quaternion(),.5))
 
 # --- With a gun ---------------------------------------------------------------------------
 
@@ -434,7 +452,26 @@ func dress(outfit:Dictionary):
 		held=""
 		hold(what)
 
-func finish()->ArrayMesh:
+# What was made for hip and chest, chest and head, or forearm goes to the joints between as well.
+func apart():
+	for i in joints.size():
+		var a=int(joints[i].x)
+		var b=int(joints[i].y)
+		var w=share[i].x
+		for q in [[HIP,CHEST,WAIST],[CHEST,HEAD,NECK]]:
+			if a==b or not (a==q[0] and b==q[1] or a==q[1] and b==q[0]):continue
+			var up=1.-w if a==q[0] else w
+			joints[i]=Vector2(q[0] if up<.5 else q[1],q[2])
+			share[i].x=1.-2.*up if up<.5 else 2.*up-1.
+			break
+		if (a==FORE_L or a==FORE_R) and (a==b or w>.999):
+			var hand=1.-smoothstep(.845,.892,verts[i].y)
+			if hand>0.:
+				joints[i]=Vector2(a,a-FORE_L+HAND_L)
+				share[i].x=1.-hand
+
+func finish(body:=true)->ArrayMesh:
+	if body:apart()
 	for i in normals.size():normals[i]=normals[i].normalized()
 	var a=[]
 	a.resize(Mesh.ARRAY_MAX)
@@ -470,7 +507,7 @@ func hold(what:String):
 	what=fit[0]
 	if gun!="":
 		forge(gun,fit)
-		tool.mesh=finish()
+		tool.mesh=finish(false)
 		return
 	match what:
 		"lamp":
@@ -640,7 +677,7 @@ func hold(what:String):
 			verts[i]=to*(verts[i]-FIST_R-Vector3(span,0,0))
 			normals[i]=to*normals[i]
 			joints[i]=Vector2(GUN,GUN)
-	tool.mesh=finish()
+	tool.mesh=finish(false)
 
 # A small lamp clamped under a barrel, from the back to the glass.
 # One stretch of a gun, from the butt to the barrel: [how far back, how high, half as wide,

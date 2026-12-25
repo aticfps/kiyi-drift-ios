@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode unshaded, cull_front, shadows_disabled;
 // One texel of dark round each animal: life/husk_ink.gdshader says how.
 uniform sampler2D film:filter_linear,repeat_disable;
-uniform float rows=462.;
+uniform float rows=602.;
 uniform float thick=1.;
 uniform float warm=0.;
 // How far a part must stand off to get a line of its own, and how much of the coat is in the

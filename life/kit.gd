@@ -240,7 +240,7 @@ func blast(at:Vector2,high:float):
 		var d=z.p.distance_to(at)
 		if d>=BLAST or absf(z.y-high)>3.5:continue
 		var k=hit.call(d)*(1. if z.floor<0 else .25)
-		var how=life.undead.wound(z,k,(z.p-at).normalized(),k)
+		var how=life.undead.wound(z,k,(z.p-at).normalized(),k,{"kind":"blast","force":3.2*k,"side":0.,"seen":(z.p-at).normalized()})
 		life.deeds.struck(z,how,"blast")
 		if how=="dead":life.fight.fallen(z.p)
 	for z in life.folk.list.duplicate():
@@ -248,7 +248,7 @@ func blast(at:Vector2,high:float):
 		if d<BLAST and absf(z.y-high)<3.5:life.folk.wound(z,hit.call(d),(z.p-at).normalized(),.8)
 	for h in life.wild.herds.values():
 		for a in h.list.duplicate():
-			if a.p.distance_to(at)<BLAST:life.wild.wound(h,a,hit.call(a.p.distance_to(at)),.2)
+			if a.p.distance_to(at)<BLAST:life.wild.wound(h,a,hit.call(a.p.distance_to(at)),.2,a.p-at)
 	# Fences, bins and glass around it.
 	var broken=0
 	for o in game.scene.solids_near(at,BLAST*.62):

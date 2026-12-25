@@ -248,7 +248,7 @@ func hit(z:Dictionary,w:Dictionary,share:float)->String:
 	life.wild.din=maxf(life.wild.din,3. if quiet else 14.)
 	life.undead.throats.hush=maxf(life.undead.throats.hush,.09)
 	var was=z.p
-	var how=of(z).wound(z,harm,drive,w.push*k,{"force":(d.force+(1.6 if move=="kick" else 0.))*clampf(k,.35,1.3),"kind":kind,"side":side.x,"seen":way})
+	var how=of(z).wound(z,harm,drive,w.push*k,{"force":(d.force+(1.6 if move=="kick" else 0.))*clampf(k,.35,1.3),"kind":kind,"side":side.x,"seen":way,"over":move in ["hew","hew_back","heave"]})
 	life.deeds.struck(z,how,"hand",quiet)
 	life.skills.practise("fight",.12)
 	if quiet:
@@ -458,7 +458,7 @@ func trace(p:Vector2,aim:Vector2,g:Dictionary,told:Dictionary):
 		if not z.is_empty() and z[0].floor==(life.house.floor_ if life.house.inside else -1):
 			var harm=g.harm*force*life.dice.randf_range(.8,1.3)*(2.2 if z[2] else 1.)*(1.-.4*k/g.far)
 			var after_him=z[0].heat>0.
-			var how=of(z[0]).wound(z[0],harm,aim,.35)
+			var how=of(z[0]).wound(z[0],harm,aim,.35,{"kind":"shot","at":"head" if z[2] else "","force":1.+1.6*minf(1.,g.harm*force),"side":0.,"seen":aim})
 			life.deeds.struck(z[0],how,"gun")
 			if how=="dead" and not z[0].has("folk"):
 				fallen(z[0].p)
@@ -582,7 +582,9 @@ func bitten(z:Dictionary):
 	var kind="scratch" if r<.45 else ("cut" if r<.75 else "bite")
 	life.tear_at(place,.14)
 	body.hurt(place,kind,.9 if kind=="bite" else .55)
-	game.walker.motion.struck(z.p)
+	# Those that run throw their whole weight at him.
+	var part=place.split("_")
+	game.walker.motion.struck(z.p,({"scratch":.28,"cut":.42,"bite":.6}[kind]+(.25 if z.kind==life.undead.RUNNER else 0.)),"claw" if kind!="bite" else "bite",part[0],0. if part.size()<2 else (1. if part[1]=="l" else -1.))
 	body.health-=(.015 if kind=="scratch" else .035)*many
 	life.wild.spill(life.here(),.7)
 	game.fx.play_sound("bite",.5,.7)

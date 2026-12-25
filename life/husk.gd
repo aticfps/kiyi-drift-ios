@@ -1,15 +1,26 @@
 extends RefCounted
-# The dead that walk: the same thirteen joints as a person (life/figure.gd), but drawn many
+# The dead that walk: the same joints as a person (life/figure.gd), but drawn many
 # at once. Every movement is worked out beforehand, a row of joints for each moment, and
 # kept in one picture that life/husk.gdshader bends the bodies by.
 const F=preload("res://life/figure.gd")
 const Corpse=preload("res://life/corpse.gd")
 const M=preload("res://life/motion.gd")
 const Shamble=preload("res://life/shamble.gd")
+const Hurts=preload("res://life/hurts.gd")
+# Which of Hurts.ALL a clip is, and to which side: ["", 0] for all others.
+static func hurt(clip_:String)->Array:
+	var name=clip_.trim_suffix("_l").trim_suffix("_r")
+	if not Hurts.ALL.has(name):return ["",0.]
+	return [name,-1. if clip_.ends_with("_r") else 1.]
+static func hurt_clip(name:String,side:float)->String:
+	return name+("_l" if side>0. else "_r") if name in Hurts.SIDED else name
 # Moments of each movement, and whether it goes round.
 const CLIPS:={"idle":[20,true],"drag":[24,true],"limp":[24,true],"reach":[24,true],"claw":[24,true],"run":[20,true],
-	"grab":[18,true],"bang":[18,true],"reel":[12,false],"back":[32,false],"front":[32,false],"rise":[42,false],
-	"rise_back":[42,false],"crawl":[24,true],"feed":[18,true],"over":[20,false],"jolt_l":[12,false],"jolt_r":[12,false],"fold":[12,false]}
+	"grab":[18,true],"bang":[18,true],"reel":[16,false],"back":[32,false],"front":[32,false],"rise":[42,false],
+	"rise_back":[42,false],"crawl":[24,true],"feed":[18,true],"over":[20,false],
+	# How it takes a blow (life/hurts.gd); _l and _r: sent to its left, to its right.
+	"twitch_l":[11,false],"twitch_r":[11,false],"nod":[14,false],"bow":[16,false],"jolt_l":[14,false],"jolt_r":[14,false],"spin_l":[15,false],"spin_r":[15,false],
+	"stagger":[24,false],"fold":[16,false],"arch":[14,false],"lurch":[20,false],"knee_l":[19,false],"knee_r":[19,false],"trip":[20,false]}
 # Metres covered by one round of the walks.
 const STRIDE:={"drag":.98,"limp":.82,"reach":1.3,"claw":1.08,"run":2.3,"crawl":.62}
 # Who they were. Each garment: [cut, colour, weave]; has: what such a one still carries.
@@ -66,6 +77,9 @@ static var starts={}
 # Rows of one way of holding oneself. Three for the slow, the last for those that run.
 static var long_:=0
 const WAYS:=4
+# An instance tells its rows in half floats, whole only as far as 2048 from nought: they are
+# counted from this one, both ways (HALF in the shaders).
+const HALF:=1536
 static func way(who:int,runs:bool)->int:
 	return 3 if runs else posmod(hash(who*13+5),3)
 # Seconds a fall takes, and getting up again: the slow ones, those that run.
@@ -124,8 +138,13 @@ static func make():
 			for i in n:
 				gone.append(Vector2.ZERO)
 				var t=i/float(n) if CLIPS[name][1] else i/float(n-1)
-				var pose=moment(m,name,t) if w<3 else hunter(m,name,t)
-				if w<3:carry(pose[0],name,w,t)
+				var of=hurt(name)
+				# A blow finds it as it stands there.
+				var base=name if of[0]=="" else "idle"
+				var x=t if of[0]=="" else 0.
+				var pose=moment(m,base,x) if w<3 else hunter(m,base,x)
+				if w<3:carry(pose[0],base,w,x)
+				if of[0]!="":Hurts.put(pose[0],of[0],of[1],t*Hurts.ALL[of[0]][0])
 				f.settle(pose[0],pose[1])
 				# Without the bone of a gun: they carry none.
 				for v in f.rows.slice(0,F.BONES*3):data.append_array([v.x,v.y,v.z,v.w])
@@ -157,9 +176,11 @@ static func taken_at(name:String,t:float)->Array:
 	return [mix(turned(kept[0],i),turned(kept[0],i+1),x-i),hips[i].lerp(hips[i+1],x-i)]
 static func turned(all:PackedFloat32Array,i:int)->Array:
 	var row=[]
-	for b in F.BONES:
-		var k=(i*F.BONES+b)*4
+	for b in F.FIRST:
+		var k=(i*F.FIRST+b)*4
 		row.append(Quaternion(all[k],all[k+1],all[k+2],all[k+3]).normalized())
+	# They were taken with thirteen joints: waist and neck lie halfway, the hands go on as the arm.
+	row.append_array([row[F.HIP].slerp(row[F.CHEST],.5),row[F.CHEST].slerp(row[F.HEAD],.5),row[F.FORE_L],row[F.FORE_R]])
 	return row
 # Joints from turns, with the hip over the middle; hands never go through the ground.
 static func put(f,row:Array,high:=-1.):
@@ -183,9 +204,10 @@ static func put(f,row:Array,high:=-1.):
 			var by=Basis(Quaternion(arm.normalized(),to))
 			f.turn[F.ARM_L+s]=by*f.turn[F.ARM_L+s]
 			f.turn[F.FORE_L+s]=by*f.turn[F.FORE_L+s]
+			f.turn[F.HAND_L+s]=by*f.turn[F.HAND_L+s]
 			chain(f)
 static func chain(f):
-	for b in range(1,F.BONES):
+	for b in F.ORDER:
 		var up=F.PARENT[b]
 		f.at[b]=f.at[up]+f.turn[up]*(F.JOINT[b]-F.JOINT[up])
 static func turns(f,q)->Array:
@@ -588,65 +610,6 @@ static func moment(m,name:String,t:float)->Array:
 			q[F.NOD]=.12
 			q[F.TWIST]=.14*sin(w)
 			q[F.TILT]=.2
-			M.flat(q)
-		"reel":
-			var k=smoothstep(0.,.25,t)*(1.-smoothstep(.45,1.,t))
-			slump(q,.6)
-			q[F.PITCH]=.16*k
-			q[F.BEND]+=.42*k
-			q[F.NOD]+=.55*k
-			q[F.TWIST]=.55*k
-			q[F.STEP_R]=-.62*k
-			q[F.KNEE_R]=.35*k+.1
-			q[F.STEP_L]=.35*k
-			q[F.SWING_L]=.9*k
-			q[F.OUT_L]=.1+.8*k
-			q[F.OUT_R]=.1+.7*k
-			q[F.SWING_R]=-.5*k
-			M.flat(q)
-		"jolt_l","jolt_r":
-			# The head first, then the shoulders, then a step to where it was sent. l: to its left.
-			var s=1. if name=="jolt_l" else -1.
-			var head=smoothstep(0.,.16,t)*(1.-smoothstep(.3,.95,t))
-			var k=smoothstep(.04,.34,t)*(1.-smoothstep(.5,1.,t))
-			slump(q,.6)
-			q[F.LOOK]=.85*s*head
-			q[F.TILT]=.2+.5*s*head
-			q[F.NOD]+=.2*head
-			q[F.TWIST]=.72*s*k
-			q[F.LEAN]=.34*s*k
-			q[F.ROLL]=.13*s*k
-			q[F.BEND]+=.12*k
-			var to=F.STEP_L if s>0. else F.STEP_R
-			var other_=F.STEP_R if s>0. else F.STEP_L
-			q[to+1]=.06+.42*k
-			q[to]=-.2*k
-			q[to+2]=.12+.3*k
-			q[other_+1]=.05+.10*k
-			q[other_]=.12*k
-			q[other_+2]=.1+.5*k
-			var arm=F.SWING_L if s>0. else F.SWING_R
-			var far=F.SWING_R if s>0. else F.SWING_L
-			q[arm+1]=.1+.75*k
-			q[arm]=-.35*k
-			q[far]=.95*k
-			q[far+1]=.1+.35*k
-			q[far+3]=.3+.5*k
-			M.flat(q)
-		"fold":
-			var k=smoothstep(0.,.2,t)*(1.-smoothstep(.5,1.,t))
-			slump(q,.6)
-			q[F.PITCH]=-.10*k
-			q[F.BEND]-=.72*k
-			q[F.NOD]+=.62*k*smoothstep(.1,.35,t)-.3*k*(1.-smoothstep(.1,.35,t))
-			for i in 2:
-				q[F.SWING_L+i*4]=1.05*k
-				q[F.ELBOW_L+i*4]=.3+.9*k
-				q[F.IN_L+i*4]=.65*k
-			q[F.STEP_L]=.55*k
-			q[F.KNEE_L]=.12+.35*k
-			q[F.STEP_R]=-.2*k
-			q[F.KNEE_R]=.1+.5*k
 			M.flat(q)
 		"back","rise_back":
 			var k=t if name=="back" else 1.-t

@@ -1,6 +1,7 @@
 extends RefCounted
 # PART=bodies: the bodies of people, the dead and animals, what they wear and how they move.
 const L=preload("res://world/land.gd")
+const Hurts=preload("res://life/hurts.gd")
 const F=preload("res://life/figure.gd")
 const Motion=preload("res://life/motion.gd")
 const Husk=preload("res://life/husk.gd")
@@ -20,6 +21,7 @@ func _init(to):
 func run(tree:SceneTree):
 	steps(tree)
 	manners(tree)
+	hurts(tree)
 	builds(tree)
 	sewn(tree)
 	ways(tree)
@@ -264,6 +266,103 @@ func slopes(b):
 	m.ground=Callable()
 	b[2].position=Vector3.ZERO
 
+# How they take blows (life/hurts.gd): not twice the same way, on feet that stay where they are,
+# and never so that he cannot get out of it.
+func hurts(tree):
+	var b=body(tree)
+	var f=b[0]
+	var m=b[1]
+	var dt=1./60.
+	var slides=[]
+	var jumps=[]
+	var ends=[]
+	for name in Hurts.ALL:
+		for s in [1.,-1.]:
+			var p=Vector2.ZERO
+			var was=[]
+			var last=[]
+			var slid=0.
+			var quick=0.
+			var time=0.
+			while time<=Hurts.ALL[name][0]+.05:
+				var q=F.stand()
+				Hurts.put(q,name,s,time)
+				f.settle(q)
+				var now=[]
+				for side in 2:
+					for z in [.07,-.13]:
+						var a=f.place(F.FOOT_L+side,Vector3(-.1+.2*side,0.,z))
+						now.append(Vector3(a.x+p.x,a.y,a.z+p.y))
+				if was.size():
+					var best=9.
+					for k in 4:
+						if now[k].y<.012 and was[k].y<.012:best=minf(best,Vector2(now[k].x-was[k].x,now[k].z-was[k].z).length())
+					if best<9.:slid+=best
+				# A foot swings forward at up to this speed; the first and the last moment are slow.
+				var most=8.5 if time<.02 or time>Hurts.ALL[name][0] else 16.
+				for k in F.BONES:if last.size():quick=maxf(quick,(f.at[k]-last[k]).length()/dt/most)
+				last=f.at.duplicate()
+				was=now
+				p+=Hurts.travel(name,s,time)*dt
+				time+=dt
+			if slid>.09+.05*p.length():slides.append("%s %.2f"%[name,slid])
+			if quick>1.:jumps.append("%s %.1f"%[name,quick])
+			f.settle(F.stand())
+			var off=0.
+			for k in F.BONES:off=maxf(off,(f.at[k]-last[k]).length())
+			if off>.02:ends.append("%s %.3f"%[name,off])
+	t.test(slides.is_empty(),"thrown about, the feet on the ground stay where they are %s"%[slides])
+	t.test(jumps.is_empty() and ends.is_empty(),"no joint jumps, and all come back to where they were %s %s"%[jumps,ends])
+	# Which one it is.
+	var dice=RandomNumberGenerator.new()
+	dice.seed=5
+	var tell=func(hit:Dictionary,state:Dictionary)->Dictionary:
+		var out={"twice":0}
+		var known=[]
+		var before=""
+		for i in 400:
+			var how=Hurts.choose(hit,state,known,dice)
+			if how[0]==before:out.twice+=1
+			before=how[0]
+			out[how[0]]=out.get(how[0],0)+1
+		return out
+	var poor=[]
+	var same=0
+	for way in [0.,PI,PI*.5,-PI*.5]:
+		for hard in [.25,.9]:
+			for kind in ["fist","wood","blade","point","shot"]:
+				var got=tell.call({"way":way,"hard":hard,"kind":kind},{})
+				same=maxi(same,got.twice)
+				if got.keys().filter(func(k):return k!="twice" and got[k]>=8).size()<3:poor.append([kind,way,hard,got])
+	t.test(poor.is_empty(),"at least three ways to take every kind of blow from every side %s"%[poor.slice(0,2)])
+	t.test(same<80,"seldom the same one twice running (%d of 400 at worst)"%same)
+	var light=tell.call({"way":PI,"hard":.15,"kind":"fist"},{})
+	var heavy=tell.call({"way":PI,"hard":1.,"kind":"wood"},{})
+	var falls=func(d):return d.get("stagger",0)+d.get("reel",0)+d.get("knee",0)+d.get("lurch",0)
+	t.test(falls.call(heavy)>falls.call(light)*2+20,"a heavy blow staggers him where a light one only makes him flinch %s %s"%[light,heavy])
+	# A pack at him for ten seconds.
+	m.speed=0.
+	m.snap()
+	m.tick(dt)
+	var many=0
+	var far=0.
+	for i in 600:
+		if i%22==0:m.struck(Vector2.from_angle(i*2.4)*2.,.6)
+		m.tick(dt)
+		many=maxi(many,m.blows.size())
+		far=maxf(far,m.carried().length())
+	for i in 90:m.tick(dt)
+	t.test(many<=3 and m.blows.is_empty(),"blow upon blow does not pile up, and it is over soon after the last")
+	m.speed=4.
+	for i in 60:m.tick(dt)
+	m.struck(Vector2(2.,0.),1.)
+	var held=0.
+	for i in 40:
+		m.tick(dt)
+		held=maxf(held,m.carried().length())
+	t.test(held<.15,"whoever runs from it keeps his own steps (%.2f m/s)"%held)
+	b[2].queue_free()
+
 func manners(tree):
 	var b=body(tree)
 	var m=b[1]
@@ -272,11 +371,19 @@ func manners(tree):
 	m.tick(0.)
 	var up=head.call()
 	m.struck(Vector2(2.,0.),1.)
-	var most=0.
-	for i in 60:
-		m.tick(1./60.)
-		most=maxf(most,head.call().distance_to(up))
-	t.test(most>.04 and m.shock==0. and head.call().distance_to(up)<.03,"a blow throws him and he is upright again")
+	t.test(m.blows.size()==1,"a blow sets off one reaction")
+	# Every one of them, not only the one the dice gave.
+	var weak=[]
+	var bent=[]
+	for name in Hurts.ALL:
+		m.blows=[[name,1.,1.,0.]]
+		var most=0.
+		for i in int(Hurts.ALL[name][0]*60.)+6:
+			m.tick(1./60.)
+			most=maxf(most,head.call().distance_to(up))
+		if most<.04:weak.append([name,most])
+		if not m.blows.is_empty() or head.call().distance_to(up)>.03:bent.append([name,head.call().distance_to(up)])
+	t.test(weak.is_empty() and bent.is_empty(),"each of %d blows throws him and he is upright again: %s %s"%[Hurts.ALL.size(),weak,bent])
 	# Into the wind, back, and inward.
 	m.speed=0.
 	m.snap()
@@ -459,13 +566,13 @@ func maker():
 	t.test(c.size()>0 and hidden==0,"nothing hides him on the page of his looks (%d thickets)"%mini(12,c.size()))
 
 func blows():
-	g.walker.motion.shock=0.
+	g.walker.motion.blows.clear()
 	s.body.health=1.
 	var z=s.undead.rise(s.here()+Vector2(.8,0.),0,3)
 	for i in 30:
 		s.fight.bitten(z)
-		if g.walker.motion.shock>0.:break
-	t.test(g.walker.motion.shock>0.,"teeth make him flinch")
+		if not g.walker.motion.blows.is_empty():break
+	t.test(not g.walker.motion.blows.is_empty(),"teeth make him flinch")
 	s.undead.list.clear()
 
 func flock():

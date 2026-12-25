@@ -417,7 +417,7 @@ func fly(f:Dictionary,dt:float):
 		if not foe.is_empty():
 			flying.erase(f)
 			game.fx.play_sound("hack",.6)
-			var how=life.fight.of(foe[0]).wound(foe[0],f.harm*{"arrow":.8,"stone":1.}.get(f.id,.75)*(1.7 if foe[2] else 1.)*life.dice.randf_range(.85,1.2),Vector2(f.v.x,f.v.z).normalized(),.2)
+			var how=life.fight.of(foe[0]).wound(foe[0],f.harm*{"arrow":.8,"stone":1.}.get(f.id,.75)*(1.7 if foe[2] else 1.)*life.dice.randf_range(.85,1.2),Vector2(f.v.x,f.v.z).normalized(),.2,{"kind":"fist" if f.id=="stone" else "arrow","at":"head" if foe[2] else "","force":1.2,"side":0.,"seen":Vector2(f.v.x,f.v.z).normalized()})
 			if not f.has("by"):life.deeds.struck(foe[0],how,"shot")
 			if how=="dead" and not foe[0].has("folk") and not f.has("by"):life.fight.fallen(foe[0].p)
 			if life.dice.randf()<(.5 if f.id=="arrow" else .9):land(f,foe[0].p+Vector2(.3,.2))

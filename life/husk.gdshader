@@ -12,6 +12,8 @@ render_mode specular_disabled, ambient_light_disabled;
 #endif
 // Many of the dead at once (life/husk.gd). film holds the joints of every moment, one row
 // each; an instance says which two rows it is between, how far, and who it is.
+// Rows are counted from here: life/husk.gd.
+const float HALF=1536.;
 uniform sampler2D film:filter_nearest,repeat_disable;
 uniform float snow_on=0.;
 varying vec3 rest;
@@ -46,8 +48,8 @@ void vertex(){
 		COLOR.rgb*=ao;
 	}
 	weave=UV2.y;
-	int ra=int(INSTANCE_CUSTOM.x+.5);
-	int rb=int(INSTANCE_CUSTOM.y+.5);
+	int ra=int(INSTANCE_CUSTOM.x+HALF+.5);
+	int rb=int(INSTANCE_CUSTOM.y+HALF+.5);
 	float k=INSTANCE_CUSTOM.z;
 	who=floor(INSTANCE_CUSTOM.w);
 	gore=fract(INSTANCE_CUSTOM.w);

@@ -7,6 +7,7 @@ const Flyover=preload("res://world/flyover.gd")
 const Ties=preload("res://life/ties.gd")
 const Beasts=preload("res://life/beasts.gd")
 const Batch=preload("res://world/batch.gd")
+const Hurts=preload("res://life/hurts.gd")
 const Limbs=preload("res://life/limbs.gd")
 const Errand=preload("res://life/errand.gd")
 var errand:=Errand.new()
@@ -597,9 +598,10 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 	var to=a.goal-a.p
 	if a.has("act"):
 		a.act[1]+=dt/a.act[2]
-		if a.act[1]>=1. or a.mood in ["flee","claw"]:a.erase("act")
+		if a.act[1]>=1. or a.mood in ["flee","claw"] and not a.act[0] in Limbs.HURTS:a.erase("act")
 	var sits=false
-	match a.mood if not a.has("act") else "busy":
+	# At a run it stumbles on.
+	match a.mood if not a.has("act") or a.act[0] in ["stumble","swerve_l","swerve_r"] else "busy":
 		"busy":
 			# What it was about to do waits as long.
 			a.wait+=dt
@@ -727,7 +729,7 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 					if a.bite<=0.:
 						a.bite=.9
 						blow(a)
-						ties.mauled(q,.34,"kurt kaptı")
+						ties.mauled(q,.34,"kurt kaptı",a.p)
 		"eat":
 			a.lie=0.
 			if to.length()>.5:
@@ -837,7 +839,9 @@ func strike(h:Dictionary,a:Dictionary):
 	blow(a)
 	if life.over!="":return
 	var body=life.body
-	game.walker.motion.struck(a.p)
+	# A boar runs his legs from under him, a bear strikes from above, dogs and wolves pull at him low down.
+	var ram={Beasts.BOAR:[.85,"ram","leg"],Beasts.BEAR:[1.,"paw","chest"]}.get(a.kind,[.45,"low","leg"])
+	game.walker.motion.struck(a.p,ram[0],ram[1],ram[2])
 	if a.kind==Beasts.BOAR:
 		body.hurt("leg_l" if dice.randf()<.5 else "leg_r","deep" if dice.randf()<.45 else "bruise",.55)
 		body.health-=.07
@@ -908,7 +912,18 @@ func lay(kind:int,male:bool,p:Vector2,yaw:float,size:float)->Dictionary:
 var falling={}
 
 # An arrow or a spear. power: 0..1.5, off: how far beside the middle, 0..1. Returns how it went.
-func wound(h:Dictionary,a:Dictionary,power:float,off:float)->String:
+# way: where it is sent, away from him unless said.
+var luck:=RandomNumberGenerator.new()
+func flinch(a:Dictionary,hard:float,way:=Vector2.ZERO):
+	if a.get("lie",0.)>.5 or a.has("thrown") or a.get("air",0.)>.05 or not a.get("leap",[]).is_empty():return
+	if way==Vector2.ZERO:way=a.p-life.here()
+	if not a.has("hurts"):a.hurts=[]
+	var big=Beasts.WHAT[a.kind].body.y*a.size
+	var clip=Hurts.beast(Vector2.UP.rotated(a.yaw).angle_to(way),clampf(hard,0.,1.),a.speed>Beasts.PACE[a.kind].trot*.9,a.hurts,luck)
+	# The bigger, the slower.
+	deed(a,clip,Limbs.CLIPS[clip][2]*clampf(.72+.45*big,.75,1.25))
+
+func wound(h:Dictionary,a:Dictionary,power:float,off:float,way:=Vector2.ZERO)->String:
 	var w=Beasts.WHAT[a.kind]
 	# Heart and lungs lie in the middle.
 	var harm=power*lerpf(1.35,.4,off)*dice.randf_range(.85,1.15)
@@ -921,6 +936,7 @@ func wound(h:Dictionary,a:Dictionary,power:float,off:float)->String:
 			# Hit well, it still runs a little.
 			a.bleed=maxf(a.bleed,.3)
 			alarm(h,a,life.here())
+			flinch(a,1.,way)
 			return "deadly"
 		fell(h,a)
 		alarm_rest(h)
@@ -932,6 +948,7 @@ func wound(h:Dictionary,a:Dictionary,power:float,off:float)->String:
 		a.mood="charge"
 		a.wait=4.
 	else:alarm(h,a,life.here())
+	flinch(a,harm/w.hp*1.3,way)
 	return "hit"
 
 func alarm_rest(h:Dictionary):
@@ -1006,6 +1023,9 @@ func thrown(a:Dictionary,dt:float):
 	if L.drive_dist(next)<.4 or game.scene.solids_near(next,r+2.5).any(func(o):return next.distance_to(Vector2(o.x,o.y))<o.z+r):a.thrown=Vector2.ZERO
 	else:a.p=next
 	a.thrown*=exp(-dt*5.)
+	if a.has("act"):
+		a.act[1]+=dt/a.act[2]
+		if a.act[1]>=1.:a.erase("act")
 	a.speed=0.
 	if a.thrown.length()<.6:a.erase("thrown")
 	if a.p.distance_squared_to(a.y_at)>.1:
@@ -1033,6 +1053,7 @@ func run_over():
 				alarm_rest(h)
 			else:
 				var side=signf(to.dot(way.orthogonal())+.001)
+				flinch(a,share,way)
 				a.thrown=sim.v*.95+way.orthogonal()*side*(1.2+.12*v)
 				a.bumped=clock+.8
 				if share>.5:
@@ -1218,8 +1239,9 @@ static func stance(a:Dictionary,now:float)->Color:
 	var idle=func(clip):return row(clip,own/Limbs.CLIPS[clip][2])
 	if a.has("act"):
 		var c=Limbs.CLIPS[a.act[0]]
-		var on=smoothstep(0.,.14,(a.act[1]-a.act[3])*a.act[2])*smoothstep(0.,.14,(1.-a.act[1])*a.act[2])
-		return Color(c[0]+clampf(a.act[1],0.,1.)*(c[1]-1),idle.call("stand"),1.-on,who)
+		var struck=a.act[0] in Limbs.HURTS
+		var on=smoothstep(0.,.05 if struck else .14,(a.act[1]-a.act[3])*a.act[2])*smoothstep(0.,.14,(1.-a.act[1])*a.act[2])
+		return Color(c[0]+clampf(a.act[1],0.,1.)*(c[1]-1),row("run",a.phase) if a.act[0] in ["stumble","swerve_l","swerve_r"] else idle.call("stand"),1.-on,who)
 	if a.get("sit",0.)>.001:
 		# Down on its haunches: the first part of what a dog and a cat do.
 		var c=Limbs.CLIPS.act

@@ -486,7 +486,7 @@ func splash(p:Vector2):
 		if z.p.distance_to(p)<2.7:life.folk.wound(z,.8,(z.p-p).normalized(),.5)
 	for h in life.wild.herds.values():
 		for a in h.list.duplicate():
-			if a.p.distance_to(p)<2.7:life.wild.wound(h,a,.9,.2)
+			if a.p.distance_to(p)<2.7:life.wild.wound(h,a,.9,.2,a.p-p)
 
 # --- Shown ------------------------------------------------------------------------------
 

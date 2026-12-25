@@ -6,6 +6,7 @@ extends Node3D
 const L=preload("res://world/land.gd")
 const Flyover=preload("res://world/flyover.gd")
 const Husk=preload("res://life/husk.gd")
+const Hurts=preload("res://life/hurts.gd")
 const Field=preload("res://life/field.gd")
 const Plans=preload("res://world/plans.gd")
 const Loot=preload("res://life/loot.gd")
@@ -747,6 +748,8 @@ func step(dt:float):
 	var frame=beat_now()
 	var crowd_={}
 	for i in list.size():
+		# One of them may fall within this very step, on stakes or in a fire.
+		if i>=list.size():break
 		var z=list[i]
 		var d=z.p.distance_squared_to(p)
 		var by=dt
@@ -851,7 +854,11 @@ func go(z:Dictionary,dt:float,p:Vector2):
 		return
 	match z.mood:
 		"reel":
-			z.t=minf(1.,z.t+dt/.7)
+			# As far as its feet carry it, and what the blow itself pushes it on.
+			var of=Husk.hurt(z.clip)
+			if of[0]!="":
+				slide(z,Hurts.travel(of[0],of[1],z.t*Hurts.ALL[of[0]][0]).rotated(z.yaw+z.get("off",0.))*z.size*dt)
+				z.t=minf(1.,z.t+dt/Hurts.ALL[of[0]][0])
 			if z.stay<=0.:z.mood="idle"
 			else:
 				slide(z,Vector2.from_angle(z.turn)*z.pace*dt)
@@ -966,7 +973,7 @@ func maul(z:Dictionary,dt:float)->bool:
 		z.t=fposmod(z.t+dt/1.25,1.)
 		if z.stay<=0.:
 			z.stay=1.25
-			if v.has("neck"):life.wild.ties.mauled(v,dice.randf_range(.16,.32),"zombiler parçaladı")
+			if v.has("neck"):life.wild.ties.mauled(v,dice.randf_range(.16,.32),"zombiler parçaladı",z.p)
 			else:life.folk.bitten(v)
 		return true
 	z.pace=move_toward(z.pace,k.fast*quick(z) if not z.low else .32,dt*3.)
@@ -1423,27 +1430,38 @@ func wound(z:Dictionary,harm:float,way:Vector2,push:float,with:={})->String:
 		topple(z,way)
 		return "down"
 	if not z.mood in ["down","rise"]:
-		shove(z,way,with.get("force",1.2),reel(z,with))
+		shove(z,way,with.get("force",1.2),reel(z,harm,way,with))
 		# It answers at once.
-		if not with.is_empty():z.fade=.4
-		if with.get("kind","")=="fist":z.stay=.5
+		z.fade=.4
 	return "hit"
 
-# How it takes a blow: the belly folds on what is thrust or kicked into it, the head goes round
-# with what comes from the side, by where that is for one that may have its back to him.
-func reel(z:Dictionary,with:Dictionary)->String:
-	if with.is_empty():return "reel"
-	if with.kind in ["kick","point"] and absf(with.side)<.5:return "fold"
-	if absf(with.side)<.3:return "reel"
-	var facing=Vector2.UP.rotated(z.yaw).dot(with.seen)<0.
-	return "jolt_r" if (with.side>0.)!=facing else "jolt_l"
+# How it takes a blow: life/hurts.gd says, from where it lands, whence it comes, how hard it is and
+# what it was doing.
+var luck:=RandomNumberGenerator.new()
+func reel(z:Dictionary,harm:float,way:Vector2,with:Dictionary)->String:
+	var runs=z.kind==RUNNER
+	var to=Vector2.UP.rotated(z.yaw).angle_to(way)
+	var hard=clampf(maxf(with.get("force",0.)/3.6,harm/.9),.05,1.)
+	var going={"run":1.,"reach":.4,"claw":.3}.get(z.clip,0.)
+	if not z.has("hurts"):z.hurts=[]
+	var how=Hurts.choose({"way":to,"hard":hard,"kind":with.get("kind",""),"at":with.get("at",""),"over":with.get("over",false),
+		"blocked":absf(to)>1.9 and z.p.distance_to(life.here())<3.2},
+		{"pace":going,"hurt":clampf(1.-z.hp,0.,1.),"heavy":(.85 if runs else 1.)*z.get("size",1.)},z.hurts,luck)
+	# How far the blow goes beside the way its feet take it.
+	var ahead=Hurts.ALL[how[0]][2]
+	z.off=0.
+	if ahead!=0. and Hurts.ALL[how[0]][3]==0.:z.off=clampf(wrapf(to-(PI if ahead<0. else 0.),-PI,PI),-.6,.6)
+	return Husk.hurt_clip(how[0],how[1])
 
-func shove(z:Dictionary,way:Vector2,speed:float,clip:="reel"):
+func shove(z:Dictionary,way:Vector2,speed:float,clip:=""):
 	off_sill(z)
+	if clip=="":clip=reel(z,0.,way,{"force":speed,"at":"chest"})
+	var of=Husk.hurt(clip)
 	z.mood="reel"
-	z.stay=.7
+	z.stay=maxf(.45,Hurts.ALL[of[0]][0]*.94)
 	z.turn=way.angle()
-	z.pace=speed
+	# Its steps take it most of the way.
+	z.pace=speed*(.45 if Hurts.ALL[of[0]][1]>0 else 1.)
 	z.climb=[]
 	z.clip=""
 	play(z,clip)
@@ -1674,6 +1692,8 @@ func p_now(z:Dictionary,now,f:float)->Vector2:
 	return z.was.lerp(z.p,clampf((now-z.get("beat",now)+f)/z.get("every",1),0.,1.))
 
 func place(k:int,i:int,at:Vector3,yaw:float,size:float,who:int,how:Color,lies:=false):
+	how.r-=Husk.HALF
+	how.g-=Husk.HALF
 	var thin=.94+.12*fposmod(who*.317,1.)
 	var stand=Transform3D(Basis(Vector3.UP,-yaw).scaled_local(Vector3(thin,1.,thin)*size),at)
 	sheets[k].set_instance_transform(i,stand)

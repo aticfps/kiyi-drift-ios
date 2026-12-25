@@ -210,6 +210,7 @@ func played(tree:SceneTree):
 	films()
 	falls()
 	deeds()
+	struck()
 	at_the_bank()
 	day_out()
 	engines()
@@ -514,6 +515,45 @@ func deeds():
 	s.wild.clear()
 
 # At the water they turn off along the shore and stay dry.
+# How they take a blow: each its own way, and none is held up by it for long.
+func struck():
+	var w=s.wild
+	var field=bare_field()
+	stand(field)
+	w.luck.seed=4
+	var seen={}
+	var twice=0
+	var long=0.
+	var turned=[]
+	for kind in [Beasts.DEER,Beasts.WOLF,Beasts.BOAR,Beasts.BEAR,Beasts.DOG]:
+		var h=herd(kind,field+Vector2(4.,0.))
+		var a=h.list[0]
+		var before=""
+		for i in 60:
+			a.erase("act")
+			a.speed=0. if i<40 else Beasts.WHAT[kind].run
+			a.lie=0.
+			var side=[0.,PI,PI*.5,-PI*.5][i%4]
+			w.flinch(a,.2+.8*(i%3)/2.,Vector2.UP.rotated(a.yaw+side))
+			var clip=a.act[0]
+			long=maxf(long,a.act[2])
+			if clip==before:twice+=1
+			before=clip
+			seen[clip]=seen.get(clip,0)+1
+			if side==PI*.5 and clip.ends_with("_l") or side==-PI*.5 and clip.ends_with("_r"):turned.append([kind,clip,side])
+		a.speed=0.
+		# On the run it goes on while it still feels it.
+		w.flinch(a,.3)
+		a.mood="flee"
+		a.erase("rest")
+		a.rest=0.
+		w.go(h,a,.05)
+		if not a.has("act"):turned.append([kind,"cut off"])
+	w.herds.clear()
+	t.test(seen.size()==Limbs.HURTS.size() and twice<30,"an animal has %d ways to take a blow and seldom the same twice (%d of 300)"%[seen.size(),twice])
+	t.test(turned.is_empty(),"it goes the way it is sent %s"%[turned.slice(0,4)])
+	t.test(long<1.25,"and is on its way again within %.2f s"%long)
+
 func at_the_bank():
 	var w=s.wild
 	var wet=0

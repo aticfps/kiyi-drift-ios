@@ -2,6 +2,8 @@ shader_type spatial;
 render_mode unshaded, cull_front, shadows_disabled;
 // One texel of dark round each of the dead: the same mesh once more, turned inside out, pushed out
 // by a texel of the picture and set back, so that only what stands off gets a line.
+// Rows are counted from here: life/husk.gd.
+const float HALF=1536.;
 uniform sampler2D film:filter_nearest,repeat_disable;
 uniform float thick=1.;
 uniform vec3 daylight=vec3(1.);
@@ -13,8 +15,8 @@ varying flat float shown;
 void vertex(){
 	shown=1.;
 	if(sight.z>0.)shown=COLOR.a>0.?body_shown(MODEL_MATRIX[3].xz):sight_light(MODEL_MATRIX[3].xz);
-	int ra=int(INSTANCE_CUSTOM.x+.5);
-	int rb=int(INSTANCE_CUSTOM.y+.5);
+	int ra=int(INSTANCE_CUSTOM.x+HALF+.5);
+	int rb=int(INSTANCE_CUSTOM.y+HALF+.5);
 	int a=int(UV.x+.5);
 	int b=int(UV.y+.5);
 	vec4 p=vec4(VERTEX,1.);

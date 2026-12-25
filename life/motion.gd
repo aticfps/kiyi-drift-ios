@@ -3,6 +3,7 @@ extends RefCounted
 # He walks by a recorded stride and runs by measured joint angles; walking, a foot that carries
 # him stays where it was put down. On a slope each foot goes to the ground that is under it.
 const F=preload("res://life/figure.gd")
+const Hurts=preload("res://life/hurts.gd")
 const Scramble=preload("res://drive/scramble.gd")
 
 # What the body is doing, set by whoever moves it.
@@ -72,8 +73,12 @@ var who_:=0
 var push:=0.
 var bank:=0.
 var spin:=0.
-var shock:=0.
-var shock_side:=1.
+# Blows he has taken and not yet got over: [which of life/hurts.gd, side, how much, seconds since].
+var blows:=[]
+var struck_by:=[]
+# Being struck again and again throws him less each time.
+var sore:=0.
+var luck:=RandomNumberGenerator.new()
 var was_speed:=0.
 var was_yaw:=NAN
 var shuffled:=0.
@@ -119,16 +124,41 @@ func manner(of:int,old:=false,woman:=false):
 	stoop_of=(lerpf(.6,1.,k.call(3)) if old else maxf(0.,k.call(3)-.7))
 	shuffle=lerpf(.35,.65,k.call(4)) if old else 0.
 
-# Struck from a place, 0..1 how hard.
-func struck(from:Vector2,hard:=1.):
+# Struck from a place, 0..1 how hard; with what and where: see Hurts.LANDS. half: 1 his left arm or
+# leg, -1 the right.
+func struck(from:Vector2,hard:=.6,kind:="",where:="",half:=0.):
 	if figure.node==null or not figure.node.is_inside_tree():return
 	var at=figure.node.global_position
-	var x=figure.node.global_transform.basis.x
-	flinch((from-Vector2(at.x,at.z)).dot(Vector2(x.x,x.z)),hard)
+	var b=figure.node.global_transform.basis
+	var to=Vector2(at.x,at.z)-from
+	flinch(atan2(to.dot(Vector2(b.x.x,b.x.z)),-to.dot(Vector2(b.z.x,b.z.z))),hard,kind,where,half)
 
-func flinch(side:float,hard:=1.):
-	shock=maxf(shock,hard)
-	shock_side=-1. if side<0. else 1.
+# way: which way it drives him: 0 ahead, PI back, minus to his left.
+func flinch(way:float,hard:=.6,kind:="",where:="",half:=0.):
+	hard/=1.+1.3*sore
+	sore=minf(2.,sore+.45)
+	var hit={"way":way,"hard":hard,"kind":kind,"at":where,"blocked":absf(way)>1.9}
+	if half!=0.:hit.half=half
+	# One that comes on top of another shakes him, but does not start him off anew.
+	if not blows.is_empty() and blows.back()[3]<.38:
+		if blows.size()<3:blows.append(["twitch",1. if way<0. else -1.,.75,0.])
+		return
+	var how=Hurts.choose(hit,{"pace":smoothstep(2.6,4.6,speed)},struck_by,luck)
+	blows.append([how[0],how[1],how[2],0.])
+	if blows.size()>3:blows.pop_front()
+
+# Where his feet take him while he staggers, metres a second in the world. Not while he walks: then
+# he keeps his own steps.
+func carried()->Vector2:
+	var sum=Vector2.ZERO
+	if blows.is_empty() or figure.node==null or not figure.node.is_inside_tree():return sum
+	var on=on_feet()
+	for h in blows:sum+=Hurts.travel(h[0],h[1],h[3],h[2]*on)
+	var b=figure.node.global_transform.basis
+	return Vector2(b.x.x,b.x.z)*sum.x+Vector2(b.z.x,b.z.z)*sum.y
+
+func on_feet()->float:
+	return (1.-weight.go)*(1.-weight.low)*(1.-minf(1.,weight.kneel+weight.sit+weight.lie+weight.fall+weight.swim+weight.ladder))
 
 # How each gun moves who fires it: the barrel up, the gun back, the shoulder back, the body
 # leaning away, a step back, seconds until it is quiet again.
@@ -696,7 +726,9 @@ func plant(dt:float,rise:float):
 
 # How speed and direction change, seen from the body itself.
 func sway(dt:float):
-	shock=maxf(0.,shock-dt/.42)
+	sore=maxf(0.,sore-dt*.3)
+	for h in blows:h[3]+=dt
+	blows=blows.filter(func(h):return h[3]<Hurts.ALL[h[0]][0])
 	if dt<=0.:return
 	var k=1.-exp(-dt*7.)
 	push=lerpf(push,clampf((speed-was_speed)/dt/9.,-1.,1.),k)
@@ -730,21 +762,9 @@ func lean(q):
 			q[k]+=.3*up
 			q[k+2]+=.55*up
 			q[k+3]+=.22*up
-	if shock>.01:
-		var w=sin(PI*pow(1.-shock,.55))*(.4+.6*shock)
-		q[F.BEND]-=.24*w
-		q[F.TWIST]-=.42*w*shock_side
-		q[F.LEAN]-=.14*w*shock_side
-		q[F.NOD]-=.22*w
-		q[F.LOOK]-=.3*w*shock_side
-		q[F.SHRUG]+=.02*w
-		for side in 2:
-			var a=F.SWING_L+side*4
-			q[a]+=.45*w
-			q[a+1]+=.22*w
-			q[a+3]+=.7*w
-			q[F.KNEE_L+side*4]+=.16*w
-			q[F.STEP_L+side*4]+=.08*w
+	if blows.is_empty():return
+	var up=1.-.7*minf(1.,weight.lie+weight.fall+weight.swim+weight.ladder)
+	for h in blows:Hurts.put(q,h[0],h[1],h[3],h[2]*up,on_feet())
 
 func idle(q):
 	var breath=sin(clock*1.55)
@@ -797,7 +817,7 @@ const STAY:=14.
 const BETWEEN:=2.5
 
 func free_()->bool:
-	return speed<=.05 and stance=="" and rung<0. and over.is_empty() and left<=0. and shock<=.01 and absf(spin)<.5 \
+	return speed<=.05 and stance=="" and rung<0. and over.is_empty() and left<=0. and blows.is_empty() and absf(spin)<.5 \
 		and holding<.05 and load<.05 and aim<.05 and fishing<.05 and low<.05 and cold<.25 and winded<.25 and shiver<.4 and tug_of<.05 and sling<.05
 
 func resting()->bool:

@@ -260,6 +260,9 @@ func step(dt,game,stick:Vector2,quick:=true,able:=1.):
 				return
 	else:ram=minf(ram+dt,0.) if ram<0. else 0.
 	going=lerpf(going,hero.p.distance_to(before)/maxf(dt,.0001),1.-exp(-dt*14.))
+	# A blow makes him take a step or two.
+	var off=motion.carried()
+	if off!=Vector2.ZERO:move(off*dt)
 	var turn=-Vector2.UP.angle_to(hero.aim)
 	heading=lerp_angle(heading,turn,1.-exp(-dt*(13. if walking else 5.)))
 	var was=motion.stride

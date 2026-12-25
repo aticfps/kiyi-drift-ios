@@ -6,6 +6,7 @@ extends RefCounted
 # The feet lead: each is put down in the order of the gait, stays where it is while the body
 # passes over it, rolls off over the toe and is brought forward again. The leg is bent so
 # that it reaches the foot. Heights are metres above the ground, "ahead" is towards the head.
+const Hurts=preload("res://life/hurts.gd")
 const LOIN:=0
 const PELVIS:=1
 const CHEST:=2
@@ -22,8 +23,11 @@ const FROM:=[-1,0,0,2,3,4,5,5,1,8,9,2,11,12,13,2,15,16,17,1,19,20,21,1,23,24,25]
 
 # The movements: [first row, how many moments, seconds for one round; 0 goes by the steps].
 # A round has one row more, which is its first again.
-const CLIPS:={"walk":[0,24,0.0],"step":[25,24,0.0],"trot":[50,20,0.0],"run":[71,20,0.0],"lay":[92,16,1.0],"fall":[108,40,2.2],"tumble":[148,40,2.2],"act":[188,30,1.5],"stand":[218,48,9.0],"graze":[267,32,7.0],"alert":[300,24,5.0],"rest":[325,32,8.0],"fall_":[358,40,2.2],"tumble_":[398,40,2.2],"strike":[438,24,.9]}
-const ROWS:=462
+const CLIPS:={"walk":[0,24,0.0],"step":[25,24,0.0],"trot":[50,20,0.0],"run":[71,20,0.0],"lay":[92,16,1.0],"fall":[108,40,2.2],"tumble":[148,40,2.2],"act":[188,30,1.5],"stand":[218,48,9.0],"graze":[267,32,7.0],"alert":[300,24,5.0],"rest":[325,32,8.0],"fall_":[358,40,2.2],"tumble_":[398,40,2.2],"strike":[438,24,.9],
+	# Struck: sent to its left, to its right, from ahead, from behind; a fore leg that gives way; at a run.
+	"hurt_l":[462,14,.62],"hurt_r":[476,14,.62],"hurt_f":[490,14,.66],"hurt_b":[504,14,.62],"buckle_l":[518,18,.95],"buckle_r":[536,18,.95],"stumble":[554,20,.8],"swerve_l":[574,14,.6],"swerve_r":[588,14,.6]}
+const ROWS:=602
+const HURTS:=["hurt_l","hurt_r","hurt_f","hurt_b","buckle_l","buckle_r","stumble","swerve_l","swerve_r"]
 const ROUND:=["walk","step","trot","run","stand","graze","alert","rest"]
 
 class Pose:
@@ -440,7 +444,98 @@ static func acting(form:Dictionary,t:float,what:String)->Pose:
 			for j in [0,1]:tread(form,q,trunk,j,0.,-.12*form.hip*s,0.,0.)
 	return q
 
+# How it takes a blow. The feet stay where they are and the trunk is thrown about over them.
+static func struck(form:Dictionary,name:String,t:float)->Pose:
+	var secs=CLIPS[name][2]
+	var x=t*secs
+	var end=1.-smoothstep(.7,1.,t)
+	var a=Hurts.ring(x,12.,6.)*end
+	var b=Hurts.ring(x-.03,9.,5.)*end
+	var c=Hurts.ring(x-.07,8.,4.5)*end
+	var s=1. if name.ends_with("_l") else -1.
+	var hip=form.hip
+	var what=name.trim_suffix("_l").trim_suffix("_r") if name!="hurt_f" and name!="hurt_b" else name
+	if what in ["stumble","swerve"]:
+		var q=going(form,"run",fposmod(t*(2. if what=="stumble" else 1.5),1.))
+		if what=="stumble":
+			# The fore end drops, the nose nearly in the ground, then it catches itself.
+			var off=smoothstep(.02,.28,t)*(1.-smoothstep(.42,.9,t))
+			q.tilt-=.30*off
+			q.at.y-=.13*hip*off
+			q.lean+=.12*sin(t*9.)*off
+			q.pitch[NECK]+=-.28*off+.35*sin(PI*clampf((t-.4)/.5,0.,1.))
+			q.pitch[HEAD]+=.3*off
+		else:
+			q.lean+=.22*s*b
+			q.at.x-=.08*hip*s*b
+			q.yaw[CHEST]+=.2*s*b
+			q.yaw[NECK]-=.45*s*a
+			q.yaw[HEAD]-=.3*s*a
+			q.pitch[NECK]+=.25*absf(a)
+		for i in 2:q.pitch[EAR+i]=-.5*end
+		rise_out(form,q)
+		return q
+	var q=standing(form,0.)
+	match what:
+		"hurt":
+			# It bends round the place that hurts and looks there.
+			q.at.x-=.11*hip*s*b
+			q.at.y-=.08*hip*absf(b)
+			q.lean+=.15*s*b
+			q.yaw[PELVIS]+=.16*s*c
+			q.yaw[CHEST]-=.16*s*b
+			carry(form,q,.02+.3*absf(a),.15*a)
+			q.yaw[NECK]-=.55*s*a
+			q.yaw[NAPE]-=.3*s*a
+			q.yaw[HEAD]-=.35*s*b
+			for i in 3:q.yaw[TAIL+i]+=.5*s*Hurts.ring(x-.05*i,9.,4.)*end
+		"hurt_f":
+			# Head flung up, back on its haunches.
+			carry(form,q,.02+.62*a,.55*b)
+			q.at.z+=.13*hip*b
+			q.at.y-=.08*hip*maxf(0.,b)
+			q.tilt+=.12*b
+			q.yaw[HEAD]+=.25*sin(t*22.)*end*smoothstep(0.,.2,t)
+			for i in 3:q.pitch[TAIL+i]-=.2*b
+		"hurt_b":
+			# The rump goes down and forward from it, the tail between the legs.
+			q.tilt+=.13*b
+			q.at.y-=.13*hip*maxf(0.,b)
+			q.at.z-=.13*hip*b
+			carry(form,q,.02+.35*a-.2*maxf(0.,c),.3*a)
+			for i in 3:q.pitch[TAIL+i]-=.42*over(t)
+		"buckle":
+			var sink=smoothstep(.02,.26,t)*(1.-smoothstep(.5,.95,t))
+			q.tilt-=.20*sink
+			q.at.y-=.15*hip*sink
+			q.lean+=.16*s*sink
+			q.at.z-=.05*hip*sink
+			carry(form,q,.02-.18*sink+.4*a+.35*smoothstep(.45,.6,t)*(1.-smoothstep(.7,1.,t)),.1*sink)
+			q.yaw[NECK]-=.2*s*sink
+	for i in 2:q.pitch[EAR+i]-=.55*over(t)
+	if form.bird:birdlike(form,q,"stand",0.)
+	still(form,q)
+	if what=="buckle" and not form.bird:
+		# That leg folds under it instead of bearing it.
+		var sink=smoothstep(.02,.26,t)*(1.-smoothstep(.5,.95,t))
+		var k=0 if s>0. else 1
+		var low=Pose.new()
+		angles(form,low,k,form.lying[0],0.)
+		for i in 4:q.pitch[LEG[k]+i]=lerpf(q.pitch[LEG[k]+i],low.pitch[LEG[k]+i],.75*sink)
+		rise_out(form,q)
+	return q
+
+static func over(t:float)->float:return smoothstep(0.,.15,t)*(1.-smoothstep(.6,1.,t))
+
+# Nothing of it in the ground.
+static func rise_out(form:Dictionary,q:Pose):
+	var all=place(form,q)
+	var low=0.
+	for t in form.touch:low=minf(low,(all[t[0]]*(t[1]-form.joints[t[0]])).y-t[2])
+	q.at.y-=low
+
 static func moment(form:Dictionary,name:String,t:float)->Pose:
+	if name in HURTS:return struck(form,name,t)
 	match name:
 		"walk","trot","run":return going(form,name,t)
 		"step":return going(form,"walk",t,1.)

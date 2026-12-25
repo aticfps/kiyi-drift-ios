@@ -15,7 +15,7 @@ render_mode specular_disabled, ambient_light_disabled;
 // UV: the two joints a corner hangs on, UV2.x the share of the first, UV2.y what it is:
 // 1 fur, .8 wool, .6 skin, .4 horn, .2 feathers. COLOR.a: wounds.
 uniform sampler2D film:filter_linear,repeat_disable;
-uniform float rows=462.;
+uniform float rows=602.;
 uniform int pattern=0;
 // Height, distance ahead, distance from the middle and size of the eyes.
 uniform vec4 eye=vec4(1.6,.9,.06,.02);

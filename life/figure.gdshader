@@ -10,9 +10,9 @@ render_mode specular_disabled, ambient_light_disabled;
 #define PLANES
 #include "res://world/light.gdshaderinc"
 #endif
-// A person (life/figure.gd). Each vertex follows one or two of thirteen joints: UV holds
+// A person (life/figure.gd). Each vertex follows one or two of seventeen joints: UV holds
 // their numbers and UV2.x how much of the first. Three rows per joint.
-uniform vec4 bones[42];
+uniform vec4 bones[54];
 // Wet through, and snow lying on hat and shoulders, 0..1.
 uniform float soak=0.;
 uniform float snow_on=0.;

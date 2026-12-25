@@ -850,7 +850,7 @@ func threatened(z:Dictionary)->bool:
 	z.aim=Vector2.UP.angle_to(life.here()-z.p)
 	return false
 
-func wound(z:Dictionary,harm:float,push_way:Vector2,_push:float,_with:={})->String:
+func wound(z:Dictionary,harm:float,push_way:Vector2,_push:float,with:={})->String:
 	z.hp-=harm
 	var m=memory(z)
 	m.hp=clampf(z.hp/1.4,.1,1.)
@@ -874,7 +874,7 @@ func wound(z:Dictionary,harm:float,push_way:Vector2,_push:float,_with:={})->Stri
 	if z.hp<=0.:
 		fall(z)
 		return "dead"
-	z.motion.struck(z.p-push_way,1.)
+	z.motion.struck(z.p-push_way,clampf(maxf(with.get("force",0.)/3.6,harm/.8),.1,1.),with.get("kind",""),with.get("at",""))
 	if z.hp<.5:
 		z.mood="flee"
 		z.stay=30.
@@ -921,7 +921,7 @@ func bitten(z:Dictionary):
 	z.hp-=dice.randf_range(.12,.3)
 	memory(z).hp=clampf(z.hp/1.4,.1,1.)
 	life.wild.spill(z.p,.6)
-	z.motion.struck(z.p+Vector2.RIGHT.rotated(dice.randf()*TAU),.8)
+	z.motion.struck(z.p+Vector2.RIGHT.rotated(dice.randf()*TAU),.5,"bite")
 	game.fx.play_sound("bite",.35*(1.-smoothstep(6.,40.,z.p.distance_to(life.here()))),.8)
 	if z.hp<=0.:fall(z,false)
 
@@ -956,7 +956,8 @@ func strike_him(z:Dictionary,id:String,k:=1.):
 	if soft<.72 and kind=="cut" and life.dice.randf()<.5:kind="bruise"
 	life.tear_at(place,.08)
 	life.body.hurt(place,kind,.3)
-	game.walker.motion.struck(z.p)
+	var part=place.split("_")
+	game.walker.motion.struck(z.p,clampf(a[0]*k*5.5,.25,1.),{"bat":"wood","crowbar":"iron","club":"wood","knife":"blade","axe":"blade","pistol":"shot","arrow":"arrow"}.get(id,"fist"),part[0],0. if part.size()<2 else (1. if part[1]=="l" else -1.))
 	# Steel and ceramic stop what cloth does not.
 	if not ARM.has(id):soft*=life.kit.stopped(place)
 	life.body.health-=a[0]*k*soft*life.dice.randf_range(.7,1.2)
@@ -996,6 +997,7 @@ func step(dt:float):
 			z.think+=.3
 			mind(z,p)
 		if not z.gone:act(z,dt,p)
+		if not z.motion.blows.is_empty():slide(z,z.motion.carried()*dt)
 
 func sees_him(z:Dictionary,p:Vector2,d:float)->bool:
 	if life.hidden() or life.swimming or life.over!="" or life.creative.unseen():return false

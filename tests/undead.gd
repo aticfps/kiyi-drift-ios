@@ -49,7 +49,8 @@ func tables():
 	t.test(bad.is_empty(),"every weapon is a known thing that wears out: %s"%[bad])
 	Husk.make()
 	var img=Husk.film.get_image()
-	var sound=img.get_width()==39
+	var wide=preload("res://life/figure.gd").BONES*3
+	var sound=img.get_width()==wide
 	for name in Husk.CLIPS:
 		for k in 5:
 			for way in Husk.WAYS:
@@ -58,9 +59,9 @@ func tables():
 				var first=c[0]+way*Husk.long_
 				sound=sound and f.x>=first and f.y<first+c[1] and f.z>=0. and f.z<=1.
 	# The instances name their rows in half floats, and those are whole only so far.
-	sound=sound and img.get_height()==Husk.WAYS*Husk.long_ and img.get_height()<2048 and Husk.gone.size()==img.get_height()
+	sound=sound and img.get_height()==Husk.WAYS*Husk.long_ and img.get_height()<=Husk.HALF+2048 and Husk.gone.size()==img.get_height()
 	for y in img.get_height():
-		for x in 39:
+		for x in wide:
 			var c=img.get_pixel(x,y)
 			if is_nan(c.r+c.g+c.b+c.a) or absf(c.a)>4.:sound=false
 	for m in Husk.meshes:
@@ -665,7 +666,7 @@ func bouts():
 	t.test(loose.is_empty(),"through every blow both hands stay on the tool %s"%[loose.slice(0,6)])
 	t.test(short.is_empty() and early.is_empty(),"the harm is done when the tool arrives, not before %s %s"%[short.slice(0,6),early.slice(0,4)])
 	t.test(stiff.is_empty(),"and it stops there for as long as the tool is heavy %s"%[stiff.slice(0,6)])
-	t.test(clips.get("sweep","")=="jolt_r" and clips.get("sweep_back","")=="jolt_l" and clips.get("kick","fold")=="fold" and clips.get("thrust","")=="fold","he goes the way the blow sends him %s"%[clips])
+	t.test(clips.has("sweep") and not clips.sweep.ends_with("_l") and clips.has("sweep_back") and not clips.sweep_back.ends_with("_r") and not clips.values().any(func(c):return c in ["arch","lurch","trip"]),"he goes the way the blow sends him %s"%[clips])
 	# At nothing the arm does not stop.
 	stand(field)
 	s.bag=[Items.make("bat")]

@@ -274,7 +274,7 @@ Oyuncunun 16 maddelik belgesi. Kural: "Öncelikle değerlendirme ve aşamalı ge
 
 1. **Yapıldı (main'de).** Hızlı düzeltmeler: hayvan ve arabada ağırlık (`wild.run_over()` v≥4'te hep öldürüyor), kapının zombinin içinden kapanması (`indoors.hits_leaf()` yalnız oyuncuya bakıyor), başarım sayfasının arkasında süren arazi çizimi (`coarse.show_land`).
 2. **Yapıldı (main'de, önizlemeden sonra onayla).** Yeni sis: eski örtü yerine yükseklik ve uzaklığa göre, küçük bir sis haritasından gelen dünya içi sis.
-3. Hareket temeli (ortak seçici, 13 yerine 17 eklem) ve bütün canlıların hasar alma tepkileri. **Önizleme oyuncuda, onay bekliyor (25 Aralık 2026).** Kod oyunda değil: `deney/b5_hasar/asama3.patch` (`git apply`, sonra `deney/v3_hayvan/yaz.gd` ile `life/gaits.res` yeniden yazılır).
+3. **Yapıldı (çalışma dalında, önizlemeden sonra onayla).** Hareket temeli (ortak seçici, 13 yerine 17 eklem) ve bütün canlıların hasar alma tepkileri.
 4. Kapılar ve araca binme.
 5. Zombiye çarpma (en yakın 6 bedende hafif fizik), kan, araç kiri.
 6. Bölgesel hasar ve nişan; uzuv kopması yalnız zombilerde.

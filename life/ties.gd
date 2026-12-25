@@ -123,7 +123,7 @@ func herd_of(a:Dictionary):
 	return null
 
 # Bitten by one of the dead or by a wolf. Small ones die of it at once.
-func mauled(a:Dictionary,harm:float,by:String):
+func mauled(a:Dictionary,harm:float,by:String,from:=Vector2.INF):
 	if a.get("gone",false):return
 	var w=Beasts.WHAT[a.kind]
 	a.hp-=harm
@@ -138,6 +138,7 @@ func mauled(a:Dictionary,harm:float,by:String):
 	elif a.kind==Beasts.HEN:game.fx.play_sound("cluck",.45*near,1.3)
 	if a.hp>0. and w.kg>6.:
 		if not a.has("tame"):a.bleed=maxf(a.bleed,.02)
+		wild.flinch(a,harm*1.2,a.p-from if from!=Vector2.INF else Vector2.from_angle(wild.luck.randf()*TAU))
 		return
 	a.gone=true
 	if a.has("tame"):
