@@ -106,6 +106,8 @@ void fragment(){
 	bool blossoms=kind>6.5 && kind<7.5;
 	if(blossoms)kind=1.;
 	vec3 shine=vec3(0.);
+	// Sıcak suyun üstünde kar durmaz.
+	bool warm=kind>8.2 && kind<8.5;
 	if(kind>7.5){
 		c=kind<8.5?sign_(c,UV.y,shine):front(c,floor(COLOR.a*255.+.5),UV2.y,UV.y,shine);
 		kind=0.;
@@ -215,7 +217,7 @@ void fragment(){
 		if(kind>3.5 && kind<4.5)cover=line*.85;
 		c=mix(c,vec3(.94,.99,1.05)*(.9+.1*up_normal.y),cover);
 	}
-	else if(pack>.5 && UV2.x>1.){
+	else if(pack>.5 && UV2.x>1. && !warm){
 		// Tops of walls, fences, benches and the like.
 		float line=snow_cover(pack,.12*sin(pos.x*2.1+pos.z*3.3));
 		c=mix(c,vec3(.94,.99,1.05),line*smoothstep(.5,.8,up_normal.y));

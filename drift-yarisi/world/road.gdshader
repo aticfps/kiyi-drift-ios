@@ -96,6 +96,35 @@ void fragment(){
 		slab*=1.-.2*seam;
 		slab=mix(slab,vec3(.15,.145,.15),smoothstep(.63,.72,broad.b+.16*(fine.r-.5))*.7);
 		slab=mix(slab,vec3(.45,.27,.16),smoothstep(.62,.7,texture(grains,p*.047+.17).g)*.4);
+	}else if(lot>6.5){
+		// Platform güvertesi: gri yeşil boyalı baklavalı sac, kaynak dikişleri, pas akıntıları.
+		vec2 plate=floor(p*vec2(.25,.4));
+		vec2 in_=abs(fract(p*vec2(.25,.4))-.5);
+		slab=mix(vec3(.27,.345,.335),vec3(.33,.40,.38),hash(plate))+.05*(fine.g-.5)+.07*(broad.r-.5);
+		vec2 d=p*2.6;
+		float side=mod(floor(d.x)+floor(d.y),2.);
+		vec2 q=fract(d)-.5;
+		slab*=1.+.13*step(abs(side>.5?q.x+q.y:q.x-q.y),.16)*step(length(q),.4);
+		slab*=1.-.34*step(.485,max(in_.x,in_.y));
+		slab=mix(slab,vec3(.42,.25,.15),smoothstep(.64,.74,broad.b+.2*(fine.r-.5))*.45);
+		slab=mix(slab,vec3(.78,.60,.16),step(.93,hash(plate+19.))*step(.42,max(in_.x,in_.y))*.6);
+	}else if(lot>5.5){
+		// Atari salonu halısı: koyu mor zemin, ışıldayan halkalar, çizgiler, yıldız tozu.
+		slab=vec3(.115,.09,.20)+.05*(fine.r-.5)+.03*(broad.g-.5);
+		vec2 cell=floor(p/5.);
+		vec2 in_=fract(p/5.)-.5;
+		float h=hash(cell);
+		vec2 at=in_-(vec2(hash(cell+7.),hash(cell+13.))-.5)*.4;
+		float turn=h*6.28;
+		at=mat2(vec2(cos(turn),sin(turn)),vec2(-sin(turn),cos(turn)))*at;
+		float ring=step(abs(length(at)-.19),.022);
+		float bar=step(abs(at.y-.07*sign(sin(at.x*36.))),.02)*step(abs(at.x),.27);
+		float tri=step(abs(max(abs(at.x)*.87+at.y*.5,-at.y)-.13),.018);
+		float mark=h<.34?ring:(h<.68?bar:tri);
+		float tint=hash(cell+3.);
+		vec3 ink=tint<.25?vec3(.85,.16,.46):(tint<.5?vec3(.12,.62,.76):(tint<.75?vec3(.80,.66,.14):vec3(.42,.24,.85)));
+		slab=mix(slab,ink,mark*.8);
+		slab=mix(slab,ink.gbr,step(.985,hash(floor(p*2.5)))*.7);
 	}else if(lot>4.5){
 		// Gemi güvertesi: boydan boya ince tahtalar, aralarında zift.
 		float row=floor(p.y*2.4);

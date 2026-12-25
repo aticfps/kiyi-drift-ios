@@ -74,7 +74,7 @@ karlı dağ 8 · otoyol ve viyadük 7.
 - Çekirdek: üst üste geçen yol, değişen genişlik, yokuş ve inişin piste özel çizilmesi, yatık viraj, başlangıcı ve bitişi
   ayrı yol (dağ inişi).
 - 12 çevrenin her birinin kendi yapıları, zemini, bitkisi ve ışığı olur. Aynı çevredeki pistler de farklı yer olarak kurulur.
-- Durum: 74 pist hazır (13–24 **onaylandı**): Kingsway Kavşağı (şehir, üst geçit), Fernholt Korusu (orman, kütük köprü),
+- Durum: 88 pist hazır (13–24 **onaylandı**): Kingsway Kavşağı (şehir, üst geçit), Fernholt Korusu (orman, kütük köprü),
   Hollowfell İnişi (dağ, tek yön), Saltmere Feneri (sahil), Twin Hollow Sekizi (drift pisti, sekiz çizer), Greysand Tersanesi
   (liman), Redwater Kanyonu (çöl, tek yön, taş kemer), Coldharbour Rafinerisi (endüstri), Frostholm Kayak Merkezi (kar, tek yön),
   Skyline Çatısı (otopark, çift kat), Hawkmoor Uçak Mezarlığı (havalimanı), Highmoor Düğümü (otoyol, üç köprü).
@@ -88,6 +88,10 @@ karlı dağ 8 · otoyol ve viyadük 7.
   Glowmere (mantar ormanı), Playworth (dev oyuncaklar), Deepwatch (denizaltı üssü), Gearford (otomobil fabrikası), Zephyrhall (zeplin alanı),
   Oceancrest (yolcu gemisi güvertesi), Bonewind (fosil çölü), Hollywick (yılbaşı köyü), Halcyon (gece otoyolu), Starpeak (gözlemevi),
   Amberwater (kanal şehri).
+- 75–88 hazır (`race/tracks_g.gd`), hepsi yeni bir yer: Gemhollow (kristal madeni), Coralspire (akvaryum), Brickhaven (yüksek tren mahallesi),
+  Hexwood (balkabağı çiftliği), Mudhammer (canavar kamyon arenası), Willowbend (çarklı vapur iskelesi), Sugarloft (şeker fabrikası),
+  Sunstrip (neon yol lokantaları), Steamholt (kar kaplıcası), Stormrig (petrol platformu), Jadeterrace (çay terasları),
+  Wavecrest (sörf kasabası), Elderwood (ağaç evleri), Highscore (atari salonu). Yeni zeminler: salon halısı, çelik güverte.
 - 25–36 hazır, **onaylandı** (`race/tracks_c.gd`), 12 çevrenin her birinden yeni bir yer: Oldgate Çarşısı (surlu eski kent),
   Mirewood Bataklığı, Merrydown Lunaparkı, Gullwick Balıkçı Limanı, Brackwater Barajı, Moonrise Sineması (arabalı sinema),
   Coralhaven Adası, Blackthorn Taş Ocağı, Amberdune Harabeleri, Wintermere Köyü, Starfall Fırlatma Üssü, Longspan Köprüsü.
