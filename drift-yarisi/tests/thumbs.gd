@@ -17,6 +17,9 @@ func go():
 	root.add_child(g)
 	while g.me==null:await process_frame
 	g.to_garage()
+	# Odada değil, açık havada ve yukarıdan çekilir.
+	g.garage.leave()
+	g.me.start(-24.,0.)
 	g.veil=0.
 	g.set_physics_process(false)
 	g.set_process(false)

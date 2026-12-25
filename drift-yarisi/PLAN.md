@@ -109,7 +109,7 @@ karlı dağ 8 · otoyol ve viyadük 7.
   İlk dört pist baştan açık; sürülmüş pist hiç kapanmaz. Yeni pistin `need` değeri, ondan önce açılanların her birinden
   iki yıldızla karşılanabilmeli (`tests/check.gd` denetler).
 - **Arabalar parayla alınır:** belirgin biçimde hızlı olan daha ucuz olamaz (`tests/check.gd`). Almadan denenebilir. Parça
-  fiyatı arabanın fiyatıyla artar. Yeni yıldız bir kerelik para verir.
+  fiyatı arabanın fiyatıyla artar; alınan parça o arabada kalır, sökülüp takılır. Yeni yıldız bir kerelik para verir.
 - Oyuncunun telefon denemesi için ayarlarda "Her şey açık" düğmesi: yalnız `gonder N deneme` derlemesinde bulunur, normal
   kullanıcıda hiç yoktur.
 - Galeri resimleri `tests/thumbs.gd` ile oyundaki modelden alınır; her yeni ya da değişen arabadan sonra çalıştırılır.

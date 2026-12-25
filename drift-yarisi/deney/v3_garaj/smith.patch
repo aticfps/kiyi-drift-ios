@@ -1,0 +1,211 @@
+--- /home/user/kiyi-drift-ios/drift-yarisi/cars/smith.gd	2026-12-25 07:11:40.072202737 +0000
++++ /tmp/claude-0/s/634793573549/scratchpad/g2/cars/smith.gd	2026-12-25 14:29:41.323185770 +0000
+@@ -409,6 +409,17 @@
+ 		"bumper":bumper(p)
+ 		"arms":arms(p)
+ 		"guard":guard(p)
++		"skirt":skirt(p)
++		"canards":canards(p)
++		"aero":aero(p)
++		"diffuser":diffuser(p)
++		"hood":hood(p)
++		"blast":blast(p)
++		"hook":hook()
++		"roofkit":roofkit(p)
++		"digits":digits(p)
++		"tag":tag(p)
++		"bars":bars()
+ 
+ # Yuvarlak lamba: [round, "front"/"rear", x, y, yarıçap, renk, çerçeve, (çıkıntı)]
+ func round_lamp(p:Array):
+@@ -462,6 +473,190 @@
+ 					quad(before[1],now[1],now[2],before[2],col,Vector3(e*.6,dir.y,dir.x))
+ 				before=now
+ 
++# Marşpiyel: iki tekerleğin arasında eşiği izler. [skirt, çıkıntı, boy, renk]
++func skirt(p:Array):
++	var a=-s.fore+arch+.09
++	var c=s.aft-arch-.09
++	var n=6
++	for e in [-1.,1.]:
++		var rows=[]
++		for i in n+1:
++			var z=lerpf(a,c,float(i)/n)
++			var y=sill(z)
++			var taper=smoothstep(0.,.12,float(i)/n)*smoothstep(1.,.9,float(i)/n)
++			var x=girth(z,y+p[2])
++			rows.append([Vector3(e*(x-.01),y+p[2],z),Vector3(e*(x+p[1]*lerpf(.4,1.,taper)),y+p[2]*.45,z),Vector3(e*(x+p[1]*lerpf(.4,1.,taper)),y-.03,z),Vector3(e*(x-.12),y-.03,z)])
++		for i in n:for k in 3:quad(rows[i][k],rows[i+1][k],rows[i+1][k+1],rows[i][k+1],ink(p[3]),[Vector3(e,1.,0.),Vector3(e,0.,0.),Vector3.DOWN][k])
++		for r in [rows[0],rows[n]]:quad(r[0],r[1],r[2],r[3],ink(p[3]),Vector3(0.,0.,-1. if r==rows[0] else 1.))
++
++# Ön köşelerdeki küçük kanatlar.
++func canards(p:Array):
++	for e in [-1.,1.]:
++		for k in 2:
++			var z=z0+.36+k*.03
++			var y=lerpf(sill(z0),deck(z0),.42+.26*k)
++			var x=girth(z,y)
++			b.box(Vector3(e*(x+.04),y,z),Vector3(.15,.014,.26),ink(p[1]),Basis(Vector3.RIGHT,.3))
++
++# Arka kanatlar: "gt" direkli, "kugu" üstten askılı, "cift" iki katlı, "ordek" kuyruk.
++# Kısa kuyruklu (hatchback, station) arabada ayaklar tavana basar.
++func aero(p:Array):
++	var hatch=s.has("cab") and z1-s.cab.back<.75
++	var high=0.
++	for q in s.cab.roof:high=maxf(high,q[1])
++	var foot_z=s.cab.back-.06 if hatch else z1-.3
++	var foot_y=on(s.cab.roof,s.cab.back,s.smooth)+.02 if hatch else roof_of(.4,z1-.3)
++	if p[1]=="ordek":
++		if hatch:
++			b.box(Vector3(0.,foot_y+.03,s.cab.back+.1),Vector3(s.cab.x*1.5,.045,.34),ink(p[2]),Basis(Vector3.RIGHT,-.18))
++			return
++		lip(["lip",z1-.04,wide(z1-.3)*.93,.13,.36,p[2]])
++		return
++	var half=minf(s.half[0]*.94,wide(z1-.4)*.97)
++	var y=foot_y+.17 if hatch else maxf(foot_y+.24,lerpf(foot_y,high,.72))
++	var z=foot_z+.24 if hatch else z1-.12
++	var deep=.3
++	var tilt_=Basis(Vector3.RIGHT,.16)
++	b.box(Vector3(0.,y,z),Vector3(half*2.,.032,deep),ink(p[3]),tilt_)
++	b.box(Vector3(0.,y+.05,z+deep*.5),Vector3(half*2.,.045,.03),ink(p[2]))
++	if p[1]=="cift":b.box(Vector3(0.,y+.13,z+.1),Vector3(half*2.,.024,deep*.55),ink(p[3]),Basis(Vector3.RIGHT,.3))
++	for e in [-1.,1.]:
++		b.box(Vector3(e*half,y-.02,z+.02),Vector3(.024,.24 if p[1]!="cift" else .32,deep*1.3),ink(p[2]))
++		var x=half*.5 if not hatch else s.cab.x*.5
++		if p[1]=="kugu":
++			b.rod(Vector3(e*x,foot_y-.03,foot_z-.02),Vector3(e*x,y+.12,z-.24),.02,BLACK,6)
++			b.rod(Vector3(e*x,y+.12,z-.24),Vector3(e*x,y+.02,z-.02),.02,BLACK,6)
++		else:
++			quad(Vector3(e*x,foot_y-.03,foot_z-.1),Vector3(e*x,foot_y-.03,foot_z+.12),Vector3(e*x,y-.01,z+.08),Vector3(e*x,y-.01,z-.08),BLACK,Vector3(e,0,0))
++			quad(Vector3(e*(x-.025),foot_y-.03,foot_z-.1),Vector3(e*(x-.025),foot_y-.03,foot_z+.12),Vector3(e*(x-.025),y-.01,z+.08),Vector3(e*(x-.025),y-.01,z-.08),BLACK,Vector3(-e,0,0))
++
++func diffuser(p:Array):
++	var y=sill(z1)
++	var w=wide(z1-.3)*.62
++	var z=z1+shear(z1,y)
++	quad(Vector3(-w,y-.09,z-.5),Vector3(w,y-.09,z-.5),Vector3(w,y+.03,z+.05),Vector3(-w,y+.03,z+.05),ink(p[1]),Vector3(0,-.4,1))
++	quad(Vector3(-w,y-.08,z-.5),Vector3(w,y-.08,z-.5),Vector3(w,y+.045,z+.05),Vector3(-w,y+.045,z+.05),ink(p[1]),Vector3(0,1,0))
++	for i in 5:b.box(Vector3(lerpf(-w,w,i/4.),y-.035,z-.14),Vector3(.018,.12,.42),BLACK)
++
++# Kaput: "hava" iki yarık, "kepce" yükseltilmiş ağız, "karbon" tümü karbon.
++func hood(p:Array):
++	var a=z0+.34
++	var c=s.cab.cowl-.09
++	var w=minf(wide(z0+.4),s.cab.x)*.7
++	if "karbon" in p[1]:patch("top",[[-w,a],[w,a],[w*1.04,c],[-w*1.04,c]],"carbon",2,2,.034)
++	if "hava" in p[1]:
++		for e in [-1.,1.]:
++			var m=lerpf(a,c,.5)
++			for k in 3:patch("top",[[e*w*.28,m-.17+k*.12],[e*w*.74,m-.21+k*.12],[e*w*.74,m-.145+k*.12],[e*w*.28,m-.105+k*.12]],"hole",1,1,.044)
++	if "kepce" in p[1]:
++		var z=lerpf(a,c,.62)
++		var y=roof_of(0.,z)
++		b.box(Vector3(0.,y+.045,z),Vector3(.5,.12,.56),ink("paint" if not "karbon" in p[1] else "carbon"),Basis(Vector3.RIGHT,-.05))
++		b.box(Vector3(0.,y+.055,z-.281),Vector3(.42,.075,.01),HOLE)
++
++# Egzoz: "top" tek büyük, "cift" iki yanda, "dort" dörtlü, "yan" eşikten.
++func blast(p:Array):
++	var y=sill(z1)+.05
++	match p[1]:
++		"top":pipes(["pipes",[wide(z1-.2)*.55],y+.02,.085,"steel"])
++		"cift":pipes(["pipes",[-wide(z1-.2)*.6,wide(z1-.2)*.6],y,.062,"chrome"])
++		"dort":pipes(["pipes",[-.52,-.38,.38,.52],y,.055,"bronze"])
++		"yan":
++			for e in [-1.,1.]:
++				var z=s.aft-arch-.12
++				var x=girth(z,sill(z)+.04)
++				b.rod(Vector3(e*(x-.2),sill(z)-.02,z-.35),Vector3(e*(x+.07),sill(z)-.01,z),.05,ink("steel"),9)
++
++func hook():
++	var y=lerpf(sill(z0),deck(z0),.36)
++	var x=wide(z0+.1)*.55
++	var z=face_at(x,y,true)
++	b.rod(Vector3(x,y,z+.05),Vector3(x,y,z-.1),.018,ink("red"),6)
++	for k in 6:
++		var a0=TAU*k/6.
++		var a1=TAU*(k+1)/6.
++		b.rod(Vector3(x,y+sin(a0)*.05,z-.14+cos(a0)*.05),Vector3(x,y+sin(a1)*.05,z-.14+cos(a1)*.05),.016,ink("red"),5)
++
++# Tavan: "bagaj" ızgara, "lamba" ışık çubuğu, "kepce" hava ağzı.
++func roofkit(p:Array):
++	var z=lerpf(s.cab.front,s.cab.back,.5)
++	var y=on(s.cab.roof,z,s.smooth)+s.cab.get("crown",.035)
++	var x=s.cab.x-s.cab.lean*(y-deck(z))-.05
++	if "bagaj" in p[1]:
++		var a=s.cab.front+.12
++		var c=s.cab.back-.05
++		for e in [-1.,1.]:b.rod(Vector3(e*x,y+.09,a),Vector3(e*x,y+.09,c),.017,BLACK,5)
++		for i in 5:
++			var q=lerpf(a,c,i/4.)
++			b.rod(Vector3(-x,y+.085,q),Vector3(x,y+.085,q),.013,BLACK,5)
++			if i%2==0:for e in [-1.,1.]:b.rod(Vector3(e*x,on(s.cab.roof,q,s.smooth)-.01,q),Vector3(e*x,y+.09,q),.013,BLACK,5)
++	if "lamba" in p[1]:
++		var q=s.cab.front+.05
++		var h=on(s.cab.roof,q,s.smooth)+.08
++		b.box(Vector3(0.,h,q),Vector3(x*1.8,.05,.06),BLACK)
++		for i in 4:b.rod(Vector3(lerpf(-x*.72,x*.72,i/3.),h+.02,q-.02),Vector3(lerpf(-x*.72,x*.72,i/3.),h+.02,q-.07),.062,ink("lamp"),10)
++	if "kepce" in p[1]:
++		b.box(Vector3(0.,y+.03,s.cab.front+.22),Vector3(.34,.09,.4),PAINT,Basis(Vector3.RIGHT,-.08))
++		b.box(Vector3(0.,y+.036,s.cab.front+.018),Vector3(.28,.055,.01),HOLE)
++
++# İçerideki güvenlik kafesi camdan görünür.
++func bars():
++	var y=deck(0.)
++	for e in [-1.,1.]:
++		b.rod(Vector3(e*(s.cab.x-.12),y-.1,s.cab.back-.12),Vector3(e*(s.cab.x-.3),on(s.cab.roof,s.cab.back)-.06,s.cab.back-.12),.022,ink("red"),6)
++
++const GLYPH:={"0":[7,5,5,5,7],"1":[2,6,2,2,7],"2":[7,1,7,4,7],"3":[7,1,7,1,7],"4":[5,5,7,1,1],"5":[7,4,7,1,7],"6":[7,4,7,5,7],"7":[7,1,1,2,2],"8":[7,5,7,5,7],"9":[7,5,7,1,7]}
++const LETTER:={"A":[2,5,7,5,5],"P":[6,5,6,4,4],"X":[5,5,2,5,5],"E":[7,4,6,4,7],"R":[6,5,6,5,5],"T":[7,2,2,2,2],"N":[6,5,5,5,5],"V":[5,5,5,5,2],"K":[5,5,6,5,5],"S":[7,4,7,1,7],"I":[7,2,2,2,7],"D":[6,5,5,5,6],"F":[7,4,6,4,4]," ":[0,0,0,0,0],"-":[0,0,7,0,0]}
++# Plaka: [tag, yer, orta y, yarı genişlik, yarı boy, düzen, yazı, çıkıntı]
++func tag(p:Array):
++	var y:float=p[2]
++	var w:float=p[3]
++	var h:float=p[4]
++	var look={"tr":["white","black"],"ada":["fog","black"],"kuzey":["white","navy"],"cokme":["black","fog"]}[p[5]]
++	var way=1. if p[1]=="rear" else -1.
++	var out:float=p[7]
++	patch(p[1],rect(-w-.014,w+.014,y-h-.014,y+h+.014),"black",1,1,out)
++	patch(p[1],rect(-w,w,y-h,y+h),look[0],1,1,out+.008)
++	var from=-w+.012
++	if p[5] in ["tr","kuzey"]:
++		patch(p[1],rect(minf(-w*way,(-w+.036)*way),maxf(-w*way,(-w+.036)*way),y-h,y+h),"navy",1,1,out+.014)
++		from=-w+.046
++	var t:String=p[6]
++	var full=t.length()*4-1
++	var px=minf((w-.012-from)/full,h*2.*.72/5.)
++	var start=(from+w-.012-full*px)*.5
++	for i in t.length():
++		for r in 5:
++			var bits=(GLYPH[t[i]] if GLYPH.has(t[i]) else LETTER[t[i]])[r]
++			for c in 3:
++				if bits>>(2-c)&1==0:continue
++				var u=start+(i*4+c)*px
++				var v=y+(2.5-r)*px*1.15
++				patch(p[1],rect(minf(u*way,(u+px)*way),maxf(u*way,(u+px)*way),v-px*1.15,v),look[1],1,1,out+.016)
++
++# Kapıdaki yarış numarası: beyaz levha, siyah rakamlar.
++func digits(p:Array):
++	var t=str(int(p[1]))
++	var lo=sill(0.)+.06
++	var hi=deck(0.)-.05
++	var h=minf(.46,hi-lo)
++	var z=.02
++	if s.has("cab"):z=lerpf(s.cab.front,s.cab.back,.42)
++	var y=(lo+hi)*.5
++	for side in ["left","right"]:
++		var way=1. if side=="left" else -1.
++		patch(side,[[z-h*.62,y-h*.5],[z+h*.62,y-h*.5],[z+h*.62,y+h*.5],[z-h*.62,y+h*.5]],"white",3,3,.026)
++		var px=h*.15
++		var full=t.length()*4-1
++		for i in t.length():
++			for r in 5:
++				var bits=GLYPH[t[i]][r]
++				for c in 3:
++					if bits>>(2-c)&1==0:continue
++					var u=((i*4+c)-full*.5)*px*way
++					var v=y+(2.5-r)*px
++					patch(side,[[minf(u,u+px*way)+z,v-px],[maxf(u,u+px*way)+z,v-px],[maxf(u,u+px*way)+z,v],[minf(u,u+px*way)+z,v]],"black",1,1,.034)
++
+ # Açıkta duran tekerleğin salıncakları: [arms, ön uzaklık, arka uzaklık, renk]. Uzaklık stance() içinde de sayılır.
+ func arms(p:Array):
+ 	for w in [[-s.fore,p[1],s.wheel.w[0]],[s.aft,p[2],s.wheel.w[1]]]:

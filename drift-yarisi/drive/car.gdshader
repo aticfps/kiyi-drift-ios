@@ -30,6 +30,11 @@ uniform float axle=.47;
 // Yuva bundan yukarısını kesmez: kaput ve çamurluk üstü bütün kalır.
 uniform float brow=9.;
 uniform float dust=0.;
+// Boyanın yüzeyi (cars/kit.gd FINISH): 0 parlak, 1 mat, 2 metalik, 3 sedef, 4 krom, 5 karbon.
+uniform int finish=0;
+// Garajda önce/sonra çizgisi: x ekranın payı, y hangi yanın çizildiği.
+uniform vec2 split=vec2(0.);
+varying float coated;
 varying vec3 paint;
 varying float facing;
 varying vec3 rest;
@@ -86,6 +91,7 @@ void vertex(){
 	if(distance(paint,vec3(.949,.824,.478))<.03)glass=5.;
 	if(distance(paint,vec3(.925,.51,.11))<.03)glass=(VERTEX.x<0.?6.:7.)+(VERTEX.z>0.?2.:0.);
 	body=distance(paint,vec3(1.,.973,.914))<.03?1.:0.;
+	coated=body;
 	if(body>.5)paint=coat;
 	else if(distance(paint,vec3(.1,.9,.5))<.03)paint=coat2;
 	vec3 own=paint;
@@ -126,6 +132,7 @@ void vertex(){
 }
 void fragment(){
 	if(!IN_SHADOW_PASS && abs(NORMAL.z)<.004)discard;
+	if(split.y!=0. && !IN_SHADOW_PASS && (SCREEN_UV.x-split.x)*split.y<0.)discard;
 	bool open=ajar.x+ajar.y>.001;
 	if(open){
 		bool cut=in_door(plain);
@@ -142,6 +149,30 @@ void fragment(){
 		if(lies<.5+1.6*bit)discard;
 		ALBEDO=vec3(.98,1.02,1.08)*(.95+.05*bit);
 	}else{
+	if(finish>0 && coated>.5){
+		vec3 n=normalize(outward);
+		vec3 see=normalize(INV_VIEW_MATRIX[2].xyz);
+		if(dot(n,see)<0.)n=-n;
+		float rim=1.-clamp(dot(n,see),0.,1.);
+		vec3 back=reflect(-see,n);
+		vec3 bit=floor(plain*34.);
+		float speck=fract(sin(dot(bit,vec3(12.99,78.23,37.71)))*43758.55);
+		float grey=dot(c,vec3(.3,.55,.15));
+		if(finish==1)c=mix(c,vec3(grey),.3)*.66+vec3(.075);
+		else if(finish==2)c=c*(.7+.42*smoothstep(-.2,.9,back.y)+.4*step(.82,speck))+vec3(.3)*pow(max(back.y,0.),4.);
+		else if(finish==3)c=mix(c,c.brg*.7+vec3(.36),.1+.5*smoothstep(.2,.85,rim))+vec3(.12)*step(.86,speck);
+		else if(finish==4){
+			// Yansıyan oda: koyu ufuk, parlak tavan.
+			float h=back.y+.16*sin(back.x*6.+plain.z*2.1+plain.y*3.);
+			vec3 room=h<0.?mix(vec3(.12,.12,.14),vec3(.62,.58,.55),smoothstep(-.7,-.02,h)):mix(vec3(.08,.09,.13),vec3(1.22,1.24,1.27),smoothstep(.02,.4,h)*(1.-.55*smoothstep(.62,.95,h)));
+			c=room*mix(vec3(1.),c/max(max(c.r,c.g),max(c.b,.12)),.38);
+		}else{
+			vec2 w=abs(outward.y)>.6?plain.xz:(abs(outward.x)>.6?plain.zy:plain.xy);
+			ivec2 k=ivec2(floor(w*20.));
+			float weave=((k.x+k.y)&1)==0?1.:.62;
+			c=mix(vec3(.13,.135,.155),c,.2)*weave+vec3(.12)*pow(max(back.y,0.),4.);
+		}
+	}
 	if(dust>.001 && glass<.5){
 		vec3 patch=floor(rest*7.);
 		float grain=fract(sin(dot(patch,vec3(12.99,78.23,37.71)))*43758.55);

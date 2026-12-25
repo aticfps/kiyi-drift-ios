@@ -2,13 +2,14 @@ extends Node3D
 # Dört bakış. Klasik, yakın ve tepeden dik izdüşümdür, kuzey hep yukarıdadır (game.gd yerleştirir).
 # Takip arabanın arkasında gider; ufuk, gök, uzak silüet ve havada asılı yağış yalnız onda vardır.
 const L=preload("res://world/land.gd")
-enum {CLASSIC,NEAR,CHASE,TOP}
+# ROOM: garaj; kamerasını race/garage.gd yürütür.
+enum {CLASSIC,NEAR,CHASE,TOP,ROOM}
 const NAMES:=["Klasik","Yakın","Takip","Tepeden"]
 # Bu kadar uzağı görünür; ötesini pus örter. Yapıların görüşü zaten kestiği yerlerde daha kısa.
 const REACH:=250.
 const CLOSE:={"city":175.,"works":190.,"harbour":205.,"arena":205.,"deck":205.}
 func reach()->float:return CLOSE.get(game.track_data().place,REACH)
-const TILT:=[-.925,-.925,0.,-PI*.5]
+const TILT:=[-.925,-.925,0.,-PI*.5,0.]
 # Uzaktaki silüetin biçimi (race/sky.gdshader).
 const EDGE:={"mountain":1,"snow":1,"forest":3,"city":2,"motorway":5,"deck":2,"harbour":6,"works":6,"desert":4,"coast":0,"airfield":5,"arena":5}
 var game
@@ -59,6 +60,7 @@ func deep()->bool:return kind==CHASE
 # Ölçüm turu kendi bakışını ister; -1 oyuncununki.
 var forced:=-1
 func wanted()->int:
+	if game.garage.here:return ROOM
 	if forced>=0 and game.mode in ["grid","drive","pause"]:return forced
 	return clampi(int(game.store.d.view),0,3) if game.mode in ["grid","drive","pause","end"] else CLASSIC
 
@@ -67,17 +69,19 @@ func settle()->bool:
 	if kind==wanted():return false
 	kind=wanted()
 	var c=game.camera
-	c.projection=Camera3D.PROJECTION_PERSPECTIVE if deep() else Camera3D.PROJECTION_ORTHOGONAL
-	c.near=.35 if deep() else 20.
-	c.far=reach() if deep() else game.BACK+71.
+	c.projection=Camera3D.PROJECTION_PERSPECTIVE if deep() or kind==ROOM else Camera3D.PROJECTION_ORTHOGONAL
+	c.near=.35 if deep() else (.1 if kind==ROOM else 20.)
+	c.far=reach() if deep() else (60. if kind==ROOM else game.BACK+71.)
+	c.h_offset=0.
+	c.v_offset=0.
 	c.environment=air if deep() else null
 	c.rotation=Vector3(TILT[kind],0.,0.)
-	game.light.directional_shadow_max_distance=62. if deep() else game.BACK+28.
+	game.light.directional_shadow_max_distance=62. if deep() else (30. if kind==ROOM else game.BACK+28.)
 	visible=deep()
 	if game.circuit!=null:game.circuit.wide(deep())
 	# Uzaktaki ince çizgiler kıpırdamasın.
 	game.fit_resolution()
-	game.pixel.material.set_shader_parameter("deep",float(kind in [CHASE,TOP]))
+	game.pixel.material.set_shader_parameter("deep",float(kind in [CHASE,TOP,ROOM]))
 	return true
 
 # --- Dik izdüşümlü bakışlar: görünen boy ve gidilen yönde ne kadar ileriye bakıldığı ------------

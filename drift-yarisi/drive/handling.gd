@@ -131,6 +131,13 @@ var lag:=0.
 var spool_time:=.4
 var spool:=0.
 var family:=""
+# Parçalardan (cars/kit.gd): fren gücü, el freninin sertliği, zırh; lastiğin ıslakta, karda ve toprakta geri kazandığı.
+var stop:=1.
+var hand:=1.
+var armour:=0.
+var rain:=0.
+var winter:=0.
+var loose:=0.
 # Garajdaki yükseltmeler: motor, lastik.
 var engine_up:=1.
 var grip_up:=1.
@@ -195,6 +202,15 @@ func make(what:String):
 	curve=e.get("curve",[])
 	lag=e.get("lag",0.)
 	spool_time=e.get("spool",.4)
+	if m.has("fx"):
+		lag+=m.lag
+		spool_time=maxf(spool_time,.4)*m.spool
+	stop=m.get("stop",1.)
+	hand=m.get("hand",1.)
+	armour=m.get("armour",0.)
+	rain=m.get("rain",0.)
+	winter=m.get("winter",0.)
+	loose=m.get("loose",0.)
 	spool=0.
 	lens=[Vector2(-m.side,.02-m.nose),Vector2(m.side,.02-m.nose),Vector2(-m.side-.02,m.rear-.04),Vector2(m.side+.02,m.rear-.04)]
 
@@ -397,6 +413,11 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 		depth=snow[0]
 		sf=L.covered(depth)
 		sr=sf
+	# Kar lastiği karın aldığının bir kısmını geri verir, yağmur lastiği suyun.
+	if winter!=0.:
+		sf*=1.-winter
+		sr*=1.-winter
+	var film=slick+(1.-slick)*rain
 	frost=(sf+sr)*.5
 	var df=loose_depth(front,sf,road_front,depth)
 	var dr=loose_depth(rear,sr,road_rear,depth)
@@ -404,6 +425,9 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 	# Surface grip fades out under snow so winter handling is unchanged.
 	var gf=L.ground(front,road_front).lerp(Vector3(1.,0.,1.),sf)
 	var gr=L.ground(rear,road_rear).lerp(Vector3(1.,0.,1.),sr)
+	if loose!=0.:
+		gf.x*=1.+loose*(1.-smoothstep(1.06,1.25,gf.x))
+		gr.x*=1.+loose*(1.-smoothstep(1.06,1.25,gr.x))
 	ground=(gf+gr)*.5
 	ground_kind=L.ground_kind(p)
 	var packed_grip=lerpf(1.,.62,frost)
@@ -426,9 +450,9 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 	var rear_cap=10.1*(1.-.43*sr-.09*dr)*lerpf(1.,on_rear,.6)*tyres*bite_rear
 	var spin_target=throttle*clampf(.7*sr+.23*dr+.45*fast*absf(steering)+absf(rear_scrub)*.046+.35*slide,0.,1.)
 	spin=lerpf(spin,spin_target,1.-exp(-dt*6.))
-	var lock_factor=.55 if brake else 1.-.39*spin-.2*fast*absf(steering)*throttle
-	front_cap*=gf.x*lerpf(slick,1.,sf)
-	rear_cap*=gr.x*lerpf(slick,1.,sr)
+	var lock_factor=.55/hand if brake else 1.-.39*spin-.2*fast*absf(steering)*throttle
+	front_cap*=gf.x*lerpf(film,1.,sf)
+	rear_cap*=gr.x*lerpf(film,1.,sr)
 	# A bent corner scrubs and holds less.
 	front_cap*=1.-.24*front_bent
 	rear_cap*=1.-.36*rear_bent
@@ -451,13 +475,13 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 	drifting(dt,gas,steer,brake,u,side,speed)
 	var bend=0.
 	if slide>0.:
-		var held=sweep+clampf((want-angle)*4.8*snap,-3.4*snap,3.4*snap)
+		var held=sweep+clampf((want-angle)*4.8*snap,-3.4*snap,3.4*snap)*(hand if brake else 1.)
 		var assist=slide*c
 		rate=lerpf(rate,held,assist)
 		moment*=1.-assist
 		# Yavaş cevap ağırlıktır: burun istenen açıyı biraz geçer, sonra oturur.
 		response_yaw=lerpf(response_yaw,6.2,assist)
-		var grip=(gf.x*lerpf(slick,1.,sf)+gr.x*lerpf(slick,1.,sr))*.5*tyres*(bite_front+bite_rear)*.5*(1.-.4*frost-.09*powder)*(1.-.15*rear_bent)
+		var grip=(gf.x*lerpf(film,1.,sf)+gr.x*lerpf(film,1.,sr))*.5*tyres*(bite_front+bite_rear)*.5*(1.-.4*frost-.09*powder)*(1.-.15*rear_bent)
 		# Yol ancak burnun baktığı yana bükülür; direksiyon boşsa araba kaydığı yöne gider.
 		bend=(pull*11.6*smoothstep(-.1,.42,angle*signf(pull))+signf(angle)*.7*smoothstep(0.,.3,absf(angle)))*grip
 		scrub=(1.2+7.*absf(sin(angle)))*grip*lerpf(1.3,.62,clampf(gas,0.,1.))
@@ -482,13 +506,13 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 	drive*=lerpf(ground.z,maxf(ground.z,1.),claw)*c
 	if lag>0.:spool=move_toward(spool,smoothstep(.25,.62,drive_rpm/REDLINE)*clampf(gas,0.,1.) if gas>.1 else spool*.6,dt/spool_time)
 	# Islakta ve buzda fren de o kadar tutar.
-	var bite=lerpf(slick,1.,frost)*(bite_front+bite_rear)*.5
-	if stopping:drive=gas*15.*bite*packed_grip*lerpf(1.,ground.x,.8)*c
+	var bite=lerpf(film,1.,frost)*(bite_front+bite_rear)*.5
+	if stopping:drive=gas*15.*stop*bite*packed_grip*lerpf(1.,ground.x,.8)*c
 	if u< -6.4 and gas<0:drive=0.
 	if brake:drive*=.22
 	var drag=(.48+speed*.064+powder*soft*(.44+.079*speed)+ground.y*soft*(1.+speed*.05))*c+AIR*(1.-.35*boost)*speed*speed
 	if coasting:drag+=2.45*packed_grip*c
-	if brake:drag+=4.*bite*packed_grip*ground.x*c
+	if brake:drag+=4.*hand*bite*packed_grip*ground.x*c
 	# In gear the dead engine holds it back a little.
 	if power<=0. and speed>1.5:drag+=.5*c
 	var slope=springs.fall
@@ -542,7 +566,7 @@ func drifting(dt:float,gas:float,steer:float,brake:bool,u:float,side:float,speed
 	if on:on=speed>4.2 and absf(angle)<2. and (absf(angle)>DRIFT_OUT or absf(want)>.2 or kick)
 	else:on=brake and absf(steering)>.3 and speed>6. and steer*angle>-.03
 	kick=on and (kick or slide<.5) and (slide<1. or steer*lean>.25 and angle*lean<.12)
-	ease=move_toward(maxf(ease,.45),1.,dt*EASE) if on else 0.
+	ease=move_toward(maxf(ease,.45*hand),1.,dt*EASE*hand) if on else 0.
 	if slide<=0.:
 		want=angle
 		pull=steering
@@ -553,13 +577,13 @@ func drifting(dt:float,gas:float,steer:float,brake:bool,u:float,side:float,speed
 		kick=kick or on and lean*steer<0.
 		lean=signf(steer)
 	if on or slide>0.:
-		var most=angle_most*(.66 if brake else .62)
+		var most=angle_most*(.62+.04*hand if brake else .62)
 		if steer*lean<0. and not brake:want=move_toward(want,0.,dt*2.4*absf(steer)*save)
-		elif absf(steer)>.12:want=move_toward(want,most*clampf(steer*1.4,-1.,1.),dt*(2.4 if steer*want<0. else OPEN*ease)*lerpf(.6,1.,absf(steer))*snap)
+		elif absf(steer)>.12:want=move_toward(want,most*clampf(steer*1.4,-1.,1.),dt*(2.4 if steer*want<0. else OPEN*ease*(hand if brake else 1.))*lerpf(.6,1.,absf(steer))*snap)
 		# Büyük açı çabuk, küçüğü yavaş kapanır: araba birden düzelmez.
 		else:want=move_toward(want,0.,dt*(.3+1.15*absf(want))*lerpf(1.5,1.,clampf(gas,0.,1.))*save)
 	pull=move_toward(pull,steer,dt*(6. if steer*pull>=0. and absf(steer)>absf(pull) or steer*pull<0. else 3.2))
-	slide=move_toward(slide,1. if on else 0.,dt*(3.5 if on else 3.*save))
+	slide=move_toward(slide,1. if on else 0.,dt*(3.5*hand if on else 3.*save))
 
 # Ön tekerlerin görünen yönü, direksiyon cinsinden: yan giderken gidişe, yani ters bakarlar.
 func toe()->float:
@@ -643,7 +667,7 @@ func wounded():
 	# Oyundaki gibi direksiyonu bir yana çekmez: yarışta rahatsız eder.
 	if hit<=3.:return
 	energy=clampf((hit*hit-9.)/338.,0.,1.)
-	var harm=energy*TENDER
+	var harm=energy*TENDER*(1.-armour)
 	damage=minf(1.,damage+harm)
 	engine=minf(.4,engine+harm*smoothstep(.8,2.,-point.y))
 	var corner=(0 if point.y<0. else 2)+(1 if point.x>0. else 0)

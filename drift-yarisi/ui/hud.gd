@@ -32,6 +32,10 @@ var toast:=["",0.]
 # Sürüş ekranı ve onun düzenlendiği sayfa.
 var dial=preload("res://ui/dial.gd").new()
 var layout=preload("res://ui/layout.gd").new()
+var workshop=preload("res://ui/workshop.gd").new()
+# Sürgüler: [yer, ad]; basınca ve sürükleyince değeri değişir.
+var tracks_:=[]
+func track(id:String,r:Rect2):tracks_.append([r,id])
 func arranging()->bool:return layout.on
 
 # Parmakla kayan, kenarında kesilen bölme. İçini hud'un bir işlevi ekran ölçüleriyle çizer.
@@ -81,6 +85,7 @@ func _ready():
 	font.variation_embolden=.6
 	dial.setup(self)
 	layout.hud=self
+	workshop.setup(self)
 	curtain.hud=self
 	curtain.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(curtain)
@@ -254,12 +259,23 @@ func press(i:int,p:Vector2,down:bool):
 			pressed=id
 			fingers[i]="#"+id
 			return
+		if game.garage.here and game.page!="cars" and not game.next.is_valid():
+			for t in tracks_:
+				if t[0].grow(3.).has_point(p):
+					fingers[i]="="+t[1]
+					game.garage.dial(t[1].substr(7),(p.x-t[0].position.x)/t[0].size.x)
+					return
+			if over==null:game.garage.grab(i,p)
 		if layout.on:layout.grab(i,p)
 		fingers[i]=which(p) if game.driving() else ""
 	else:
 		var had=fingers.get(i,"")
 		fingers.erase(i)
 		if layout.on:layout.drop(i)
+		game.garage.release(i)
+		if had.begins_with("="):
+			game.garage.save()
+			return
 		if drags.has(i):
 			var d=drags[i]
 			drags.erase(i)
@@ -291,6 +307,11 @@ func slide(i:int,p:Vector2):
 		return
 	var had=fingers.get(i,"")
 	if had.begins_with("#"):return
+	if had.begins_with("="):
+		for t in tracks_:
+			if t[1]==had.substr(1):game.garage.dial(t[1].substr(7),(p.x-t[0].position.x)/t[0].size.x)
+		return
+	if game.garage.here:game.garage.pull(i,p)
 	if layout.on:layout.drag(i,p)
 	# Parmak düğmeden düğmeye kayabilir.
 	if game.driving():fingers[i]=which(p)
@@ -304,6 +325,7 @@ func let_go():
 # --- Çizim --------------------------------------------------------------------------------
 func _draw():
 	hot.clear()
+	tracks_.clear()
 	pen=self
 	for k in panes:panes[k].used=false
 	if game==null or game.circuit==null:
@@ -320,7 +342,7 @@ func _draw():
 			else:draw_menu()
 		"garage":
 			if game.page=="cars":draw_cars()
-			else:draw_garage()
+			else:workshop.draw()
 		"settings":
 			if layout.on:layout.draw()
 			else:draw_settings()
@@ -469,7 +491,7 @@ func draw_room():
 		var p=net.people[i]
 		var mine=p.id==net.my_id
 		frame(r,Color(.05,.13,.17,.92) if mine else GLASS,GOLD if mine else RIM,13)
-		var tex=face(p.car)
+		var tex=face(Shop.Kit.base(p.car))
 		if tex!=null:draw_texture_rect(tex,Rect2(r.position+Vector2(8.,2.),Vector2(106.,53.)),false)
 		draw_rect(Rect2(r.position+Vector2(120.,14.),Vector2(5.,30.)),Shop.colour(p.car,p.paint))
 		label(r.position+Vector2(134.,25.),p.name,15,GOLD if mine else WHITE)
@@ -800,67 +822,15 @@ func draw_outline(shape:Array,r:Rect2,col:Color,wide:float):
 		pen.draw_circle(line[-1],wide*1.2,Color(RED,col.a))
 	else:pen.draw_circle(line[0],wide*1.2,RED)
 
-func draw_garage():
-	var d=game.store.d
-	var car=game.show
-	word(Vector2(70.,52.),"GARAJ",28,WHITE)
-	purse(Vector2(size.x-70.,28.))
-	var owned=game.store.has(car)
-	var c=Shop.car(car)
-	# Solda arabanın kendisi.
-	var box=Rect2(70.,74.,250.,178.)
-	frame(box,GLASS,RIM,13)
-	label(box.position+Vector2(14.,21.),c.brand.to_upper(),10,GOLD)
-	label(box.position+Vector2(14.,43.),c.name,19,WHITE)
-	label(Vector2(box.end.x-13.,box.position.y+21.),("SENİN" if car in d.cars else "DENEME") if owned else cash(c.price),12,TEAL if owned else GOLD,2)
-	grade_mark(Vector2(box.end.x-23.,box.position.y+40.),car,12)
-	label(box.position+Vector2(14.,60.),c.note,10,DIM)
-	var m=Shop.Makes.kind(car)
-	var traits=Shop.traits(car)
-	for i in traits.size():
-		var y=box.position.y+76.+i*17.
-		label(Vector2(box.position.x+14.,y+8.),traits[i][0],10,DIM)
-		draw_rect(Rect2(box.position.x+62.,y+1.,box.size.x-76.,6.),Color(1.,1.,1.,.13))
-		draw_rect(Rect2(box.position.x+62.,y+1.,(box.size.x-76.)*traits[i][1],6.),GOLD)
-	var engine=m.get("motor","1.8 dört silindir")
-	label(Vector2(box.position.x+14.,box.end.y-27.),engine,10,WHITE)
-	label(Vector2(box.position.x+14.,box.end.y-12.),"%s · %d kg"%[{"fr":"Arkadan itiş","rr":"Motoru arkada, arkadan itiş","mr":"Motoru ortada, arkadan itiş","ff":"Önden çekiş","awd":"Dört çeker"}[m.get("drive","fr")],m.kg],10,DIM)
-	# Renkler; ilki fabrikanınki.
-	label(Vector2(70.,273.),"RENK",11,DIM)
-	var paints=range(0 if c.own=="" else -1,Shop.PAINTS.size())
-	for k in paints.size():
-		var at=Vector2(81.+(k%9)*25.,291.+int(k/9.)*25.)
-		draw_circle(at,9.,Shop.colour(car,paints[k]),true,-1.,true)
-		if game.store.paint(car)==paints[k]:draw_arc(at,11.5,0.,TAU,28,GOLD,2.,true)
-		hot.append([Rect2(at-Vector2(11.,11.),Vector2(22.,22.)),"paint%d"%paints[k]])
-	# Altta öncekine ve sonrakine geçiş.
-	var mid=(320.+size.x-280.)*.5
-	var row_=row()
-	btn(Rect2(mid-34.,size.y-68.,52.,46.),"last","‹",22)
-	btn(Rect2(mid+82.,size.y-68.,52.,46.),"next","›",22)
-	label(Vector2(mid+50.,size.y-45.),"%d / %d"%[spot(row_)+1,row_.size()],13,WHITE,1)
-	label(Vector2(mid+50.,size.y-31.),"" if sifted.cars=="" else ("SENİN" if sifted.cars=="own" else Shop.Cars.CLASSES[sifted.cars]),fit(Shop.Cars.CLASSES.get(sifted.cars,"SENİN"),9,60.),DIM,1)
-	btn(Rect2(200.,size.y-68.,164.,46.),"all_cars","TÜM ARABALAR",14)
-	# Sağda yükseltmeler.
-	var x=size.x-280.
-	for i in Shop.UPS.size():
-		var u=Shop.UPS[i]
-		var level=game.store.ups(car)[i]
-		var r=Rect2(x,74.+i*62.,210.,54.)
-		frame(r,GLASS,RIM,13)
-		label(r.position+Vector2(14.,22.),u[0],14,WHITE)
-		for k in 3:draw_rect(Rect2(r.position+Vector2(14.+k*22.,33.),Vector2(18.,6.)),GOLD if k<level else Color(1.,1.,1.,.16))
-		if level<3:btn(Rect2(r.end.x-92.,r.position.y+11.,82.,32.),"up%d"%i,cash(Shop.cost(i,level,car)),12,false,owned and d.money>=Shop.cost(i,level,car))
-		else:label(Vector2(r.end.x-51.,r.position.y+32.),"TAM",13,TEAL,1)
-	btn(Rect2(70.,size.y-68.,120.,46.),"menu","GERİ",15)
-	if owned:btn(Rect2(size.x-280.,size.y-68.,210.,46.),"use","BUNU SÜR" if d.car!=car else "SÜRDÜĞÜN ARABA",15,d.car!=car,d.car!=car)
-	else:
-		btn(Rect2(size.x-280.,size.y-68.,76.,46.),"try","DENE",14)
-		var short=c.price-d.money
-		btn(Rect2(size.x-196.,size.y-68.,126.,46.),"buy","SATIN AL" if short<=0 else cash(short)+" eksik",14 if short<=0 else 12,short<=0,short<=0)
-
+# Bir kurulumun üç puanı; her karede yeniden hesaplanmaz.
+var marked:={}
+func marks(id:String)->Dictionary:
+	if not marked.has(id):
+		if marked.size()>240:marked.clear()
+		marked[id]=Shop.points(id)
+	return marked[id]
 func grade_mark(p:Vector2,id:String,px:int):
-	var g=Shop.GRADES[Shop.grade(id)]
+	var g=Shop.GRADES[Shop.grade(marks(id)["drift" if game.store.d.order=="drift" else "race"])]
 	var r=Rect2(p-Vector2(px*.72,px*.72),Vector2(px,px)*1.44)
 	frame(r,Color(.02,.05,.065,.85),Color(g[1],.9),int(px*.45),1)
 	label(p+Vector2(0.,px*.36),g[0],px,g[1],1)
@@ -870,9 +840,10 @@ var kept:={}
 func row()->Array:
 	var key=[sifted.cars,game.store.d.order,game.store.d.cars.size()]
 	if kept.get("key")!=key:
-		var list=Shop.shelf(sifted.cars,game.store.d.order,game.store.d.cars)
+		var list=Shop.shelf(sifted.cars,game.store.d.order,game.store.d.cars,game.store.d.fav)
 		kept={"key":key,"list":list}
 	return kept.list if not kept.list.is_empty() else Shop.CARS
+func sift_name(by:String)->String:return {"own":"Senin","fav":"Favoriler"}.get(by,Shop.Cars.CLASSES.get(by,""))
 func spot(list:Array)->int:
 	for i in list.size():
 		if list[i].id==game.show:return i
@@ -906,6 +877,7 @@ func draw_cars():
 	var list=row()
 	if not kept.has("chips"):
 		kept.chips=[["","TÜMÜ",Shop.CARS.size()],["own","SENİN",mine.size()]]
+		if not game.store.d.fav.is_empty():kept.chips.append(["fav","FAVORİ",game.store.d.fav.size()])
 		for k in Shop.Cars.CLASSES:
 			var n=Shop.CARS.filter(func(c):return c["class"]==k).size()
 			if n>0:kept.chips.append([k,big(Shop.Cars.CLASSES[k]),n])
@@ -925,7 +897,7 @@ func car_card(r:Rect2,c:Dictionary):
 	frame(r,Color(.05,.13,.17,.92) if on else GLASS,GOLD if on else RIM,14,2 if on else 1)
 	var tex=face(c.id)
 	if tex!=null:pen.draw_texture_rect(tex,Rect2(r.position.x+(r.size.x-128.)*.5,r.position.y+1.,128.,64.),false)
-	grade_mark(Vector2(r.end.x-18.,r.position.y+18.),c.id,11)
+	grade_mark(Vector2(r.end.x-18.,r.position.y+18.),game.store.full(c.id),11)
 	var x=r.position.x+12.
 	label(Vector2(x,r.position.y+76.),c.brand.to_upper(),9,GOLD)
 	var tail="SÜRDÜĞÜN" if c.id==game.store.d.car else ("SENİN" if c.id in game.store.d.cars else cash(c.price))
@@ -941,7 +913,8 @@ func draw_settings():
 	var rows=[["view","Kamera","Sürerken ekrandaki kamera düğmesiyle de değişir",game.View.NAMES[d.view]],
 		["hud_level","Ekran ayrıntısı","Sürerken ne kadar bilgi görünsün",dial.LEVELS[clampi(int(d.hud.level),0,2)]],
 		["hud_open","Ekran düzeni","Düğmelerin ve göstergelerin yeri, boyu, saydamlığı","DÜZENLE"],
-		["set_sound","Ses","Motor, lastik, çarpma",d.sound],["set_music","Müzik","Menüde ve yarışta",d.music]]
+		["set_sound","Ses","Motor, lastik, çarpma",d.sound],["set_music","Müzik","Menüde ve yarışta",d.music],
+		["set_plates","Plaka yazıları","Odada başkalarının yazdığı plakalar görünsün",d.plates]]
 	if game.store.tester:
 		rows.append(["set_all","Her şey açık","Deneme sürümü: bütün pistler ve arabalar",d.all])
 		rows.append(["survey","Ölçüm turu","Deneme sürümü: beş ağır pistte akıcılık","BAŞLAT"])

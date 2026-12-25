@@ -34,6 +34,14 @@ func run():
 		g.store.d.mode="free"
 		g.store.d.car="van"
 		g.store.d.cars=["coupe","van"]
+		# Konuğun arabası parçalı ve plakalı; kuranın plaka yazısını görmek istemiyor.
+		g.store.d.plates=false
+	var mod={"rim":3,"wing":3,"motor":2,"height":-1,"plate":1,"text":"34 APR 27","number":"7"}
+	if not host:mod.erase("wing")
+	for s in mod:if s in ["rim","wing","motor"]:g.store.own(g.store.d.car,s,mod[s])
+	g.store.set_build(g.store.d.car,mod)
+	var sent=g.store.full(g.store.d.car)
+	print("%s KURULUM %s"%[who,sent])
 	root.add_child(g)
 	while g.me==null:await process_frame
 	g.net.port=int(opt("port","47811"))
@@ -70,6 +78,12 @@ func run():
 		g.act("net_ready")
 	check(await until(func():return g.mode=="grid",40.),"dizildi")
 	print("%s DIZI %s %s %s"%[who,g.built,g.play,str(g.net.line.map(func(c):return [c.id,c.name,c.car,c.bot]))])
+	for r in g.racers:
+		var c=g.net.line.filter(func(x):return x.id==r.id)
+		if c.is_empty() or c[0].bot:continue
+		var parts=g.Shop.Kit.read(r.kind)
+		check(parts.get("rim",0)==3 and parts.get("motor",0)==2 and parts.get("height",0)==-1 and parts.get("number","")=="7",r.name+" parçalarıyla geldi: "+r.kind)
+		check((parts.get("text","")=="34 APR 27")==(host or r==g.me),r.name+" plaka yazısı "+("görünür" if parts.has("text") else "gizli"))
 	check(await until(func():return g.mode=="drive",40.),"başladı")
 	print("%s BASLA %.3f %.3f"%[who,net.now(),net.go_at])
 	var money=g.store.d.money

@@ -30,13 +30,21 @@ static func of(c:Dictionary)->Dictionary:
 # cars/list.gd'deki arabaların ölçüleri de aynı biçime çevrilir.
 const Cars=preload("res://cars/list.gd")
 const Smith=preload("res://cars/smith.gd")
+const Kit=preload("res://cars/kit.gd")
 const Engines=preload("res://cars/engines.gd")
 static var made:={}
 static func kind(id:String)->Dictionary:
 	if KINDS.has(id):return KINDS[id]
 	if made.has(id):return made[id]
-	var c=Cars.of(id)
+	var car=Kit.base(id)
+	var build=Kit.read(id)
+	if KINDS.has(car):
+		var by=KINDS[car].duplicate(true)
+		by.proxy=Kit.apply(Kit.spec(car),build)
+		return fitted(id,by,build)
+	var c=Cars.of(car)
 	if c.is_empty():return KINDS.coupe
+	if not build.is_empty():c=Kit.apply(c,build)
 	var cab=c.cab
 	var deck=Smith.on(c.deck,cab.cowl,c.smooth)
 	var roof=Smith.on(cab.roof,cab.front,c.smooth)
@@ -68,6 +76,27 @@ static func kind(id:String)->Dictionary:
 		pulls.append(lerpf([1.28,1.1,1.05,1.03,.97][k],[1.28,1.1,1.05,1.03,.97][k+1],at-k))
 	m.tops=tops
 	m.pulls=pulls
+	if not build.is_empty():return fitted(id,m,build)
+	made[id]=m
+	return m
+
+# Parçaları takılmış arabanın ölçüleri. Garajda sürgü oynadıkça çoğalır; eskileri bırakılır.
+static var fitted_:=[]
+static func fitted(id:String,m:Dictionary,build:Dictionary)->Dictionary:
+	Kit.tune(m,build)
+	if m.has("tops"):
+		var had=Cars.of(Kit.base(id)).top
+		m.tops=m.tops.map(func(v):return v*m.top/had)
+	if m.has("proxy"):
+		# Elle çizilmiş arabanın tekerleği yalnız jantı, lastiği ya da çamurluğu değişince yenilenir.
+		m.wheels=["rim","rimcol","inch","width","arches"].any(func(k):return build.get(k,0)>0)
+		var w=m.proxy.wheel.w
+		var add=[0.,0.]
+		for p in m.proxy.parts:if p[0]=="arches":add=[p[1],p[2]]
+		var old=Kit.BY_HAND[Kit.base(id)].wheel.w
+		m.stance=range(2).map(func(i):return m.track+old[i]*.5+add[i]-w[i]*.5)
+	fitted_.append(id)
+	if fitted_.size()>48:made.erase(fitted_.pop_front())
 	made[id]=m
 	return m
 

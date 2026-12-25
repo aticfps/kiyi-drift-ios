@@ -134,6 +134,7 @@ func become(what:String):
 	if what==kind:return
 	kind=what
 	var m=preload("res://drive/makes.gd").kind(what)
+	what=what.get_slice("#",0)
 	voice=VOICES[what] if VOICES.has(what) else FAMILIES.get(m.get("engine",""),VOICES.coupe)
 	throat=m.get("voice",PLAIN)
 	for i in 4:tone.set_band_gain_db(i+1,throat.eq[i])
@@ -162,8 +163,8 @@ func relay(closing:bool):
 	if not live:return
 	clicker.stream=RELAY[int(closing)]
 	# It is always the same relay, but no two strokes are quite alike.
-	clicker.volume_db=linear_to_db(.3*randf_range(.92,1.05)*(.85 if kind=="van" else 1.))
-	clicker.pitch_scale={"coupe":1.,"pickup":.9,"van":.84}.get(kind,1.)*randf_range(.99,1.01)
+	clicker.volume_db=linear_to_db(.3*randf_range(.92,1.05)*(.85 if kind.begins_with("van") else 1.))
+	clicker.pitch_scale={"coupe":1.,"pickup":.9,"van":.84}.get(kind.get_slice("#",0),1.)*randf_range(.99,1.01)
 	clicker.play()
 
 func silence():

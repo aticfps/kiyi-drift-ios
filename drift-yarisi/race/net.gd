@@ -7,7 +7,7 @@ const Shop=preload("res://race/shop.gd")
 const Tracks=preload("res://race/tracks.gd")
 const Skies=preload("res://race/sky.gd")
 const SEATS:=4
-const VERSION:=1
+const VERSION:=2
 const ASK:=0x41504558
 const REPLY:=0x41504559
 const MODES:=["race","drift","free"]
@@ -80,7 +80,7 @@ static func clean(t)->String:
 func my_name()->String:
 	if game.store.d.name=="":game.store.d.name="Oyuncu %d"%randi_range(10,99)
 	return clean(game.store.d.name)
-func my_card()->Dictionary:return {"name":my_name(),"car":game.store.d.car,"paint":game.store.paint(game.store.d.car)}
+func my_card()->Dictionary:return {"name":my_name(),"car":game.store.full(game.store.d.car),"paint":game.store.paint(game.store.d.car)}
 func mine():
 	for p in people:
 		if p.id==my_id:return p
@@ -316,8 +316,9 @@ func set_ready(yes:bool):
 
 func card(d)->Dictionary:
 	if typeof(d)!=TYPE_DICTIONARY:d={}
-	var car=d.get("car")
-	return {"name":clean(d.get("name")),"car":car if typeof(car)==TYPE_STRING and Shop.has(car) else "coupe","paint":whole(d.get("paint"),-1,Shop.PAINTS.size()-1)}
+	# Kurulum kodu da denetlenir: sınırı aşan parça ve uygunsuz plaka düşer.
+	var car=Shop.Kit.clean(d.get("car"))
+	return {"name":clean(d.get("name")),"car":car if car!="" and Shop.has(car) else "coupe","paint":game.store.colour_of(d.get("paint"))}
 
 # Havanın tarifi: yarış/hava düzeninin beklediği aralıklarda.
 func weather(d)->Dictionary:

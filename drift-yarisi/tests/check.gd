@@ -3,6 +3,7 @@ extends SceneTree
 #   godot --headless --path . --script tests/check.gd
 var g
 var bad:=0
+const Kit=preload("res://cars/kit.gd")
 func ok(what:String,good:bool,more:=""):
 	if not good:bad+=1
 	print(("  tamam  " if good else "  HATA   ")+what+("  "+more if more!="" else ""))
@@ -89,7 +90,7 @@ func run():
 		for b in Shop.CARS:
 			if a.price>0 and b.price>0 and Shop.pace(a.id)>Shop.pace(b.id)+.06 and a.price<=b.price:odd.append([a.id,b.id])
 	ok("fiyatlar hızla uyumlu",odd.is_empty(),str(odd))
-	ok("parça fiyatı arabayla artar",Shop.cost(0,0,"coupe")==700 and Shop.cost(0,0,"sturm")>2000)
+	ok("parça fiyatı arabayla artar",Shop.cost("motor",1,"coupe")==700 and Shop.cost("motor",1,"sturm")>2000)
 	print("Puan")
 	var score=load("res://race/score.gd").new()
 	var sim=load("res://drive/handling.gd").new()
@@ -121,7 +122,7 @@ func run():
 	s.money(250)
 	var r=Store.new(path)
 	r.load_()
-	ok("geri okunur",r.d.money==1750 and "van" in r.d.cars and r.d.laps.ashford==41.5 and r.ups("coupe")==[1,2,0])
+	ok("geri okunur",r.d.money==1750 and "van" in r.d.cars and r.d.laps.ashford==41.5 and r.d.ups.is_empty() and Kit.read(r.full("coupe"))=={"motor":1,"grip":2} and r.owns("coupe","grip",1) and not r.owns("coupe","grip",3))
 	var f=FileAccess.open(path,FileAccess.WRITE)
 	f.store_string("{yarım")
 	f.close()
@@ -180,8 +181,18 @@ func run():
 	ok("arkada yarış döner",await until(func():return g.me!=null and g.me.sim.v.length()>4.,6.))
 	await button("garage")
 	ok("garaj",await until(func():return g.mode=="garage",3.))
-	await button("up0")
-	ok("motor yükseltilir",g.store.ups("coupe")[0]==1 and g.store.d.money==4300,str(g.store.d.money))
+	await button("g_page_parts")
+	await button("g_tab_motor")
+	await button("g_opt_1")
+	ok("alınmadan denenir",g.garage.trial=={"motor":1} and Kit.read(g.me.kind)=={"motor":1} and g.store.full("coupe")=="coupe" and g.store.d.money==5000)
+	await button("g_undo")
+	ok("eskisine döner",g.garage.trial.is_empty() and g.me.kind=="coupe")
+	await button("g_opt_1")
+	await button("g_buy")
+	ok("motor yükseltilir",Kit.read(g.store.full("coupe"))=={"motor":1} and g.store.d.money==4300,str(g.store.d.money))
+	await button("g_opt_2")
+	await button("g_back")
+	ok("alınmayan parça sayfadan çıkınca sökülür",g.garage.page=="main" and Kit.read(g.me.kind)=={"motor":1})
 	# Oklarla bütün katalog dolaşılır; her birinin gövdesi, rengi ve motor sesi takılır.
 	var all=preload("res://race/shop.gd").CARS
 	var seen={}
@@ -190,7 +201,7 @@ func run():
 		seen[g.show]=1
 		g.engine_audio.become(g.show)
 		g.engine_audio.tick(.02,g.me.sim,1.,false)
-		if g.me.car.kind!=g.show or g.me.sim.kind!=g.show:break
+		if Kit.base(g.me.car.kind)!=g.show or Kit.base(g.me.sim.kind)!=g.show:break
 	ok("oklar bütün arabaları gezer",seen.size()==all.size() and g.show=="coupe",str(seen.size()))
 	# Aynı aileden iki motor aynı sesi çıkarmaz.
 	var same=[]
@@ -212,7 +223,7 @@ func run():
 	for k in all.size():
 		if g.show=="pickup":break
 		await button("last")
-	await button("try")
+	await button("g_try")
 	ok("almadan denenir",await until(func():return g.mode=="grid" and g.veil<=0.,4.) and g.me.kind=="pickup" and g.play=="free" and g.store.d.car=="coupe" and g.racers.size()==1)
 	await until(func():return g.mode=="drive",6.)
 	await button("pause")
@@ -248,10 +259,12 @@ func run():
 	await button("car_pickup")
 	await button("buy")
 	ok("kamyonet alınır","pickup" in g.store.d.cars and g.store.d.car=="pickup" and g.store.d.money==300)
-	await button("paint3")
+	await button("g_page_paint")
+	await button("g_colour_3")
 	ok("boyanır",int(g.store.d.paint.pickup)==3)
 	await until(func():return g.veil<=0.,2.)
-	await button("menu")
+	await button("g_back")
+	await button("g_back")
 	await until(func():return g.mode=="menu" and g.veil<=0.,3.)
 	await button("play_drift")
 	ok("ana menüden pist seçimine",g.page=="tracks" and g.mode=="menu" and g.store.d.mode=="drift")
