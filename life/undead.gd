@@ -16,6 +16,8 @@ const WAKE:=92.
 const UNSEEN:=34.
 const LEAVE:=125.
 const MOST:=50
+# And that many at the very most in one cell of the land.
+const FULL:=80
 const SHEET:=36
 const BODIES:=70
 const REACH:=.92
@@ -152,6 +154,7 @@ func unpack(from:Dictionary):
 	bodies=from.get("bodies",[])
 	shift=from.get("shift",{})
 	coming=from.get("coming",[])
+	mend()
 	housed=from.get("housed",{})
 	siege_day=from.get("siege",-1.)
 	for q in from.get("up",[]):
@@ -191,19 +194,33 @@ static func crowd(c:Vector2i)->int:
 	e*=.35+1.3*L.hash2(c.x,c.y,901)
 	return floori(e+L.hash2(c.x,c.y,902))
 
-func count(c:Vector2i)->int:
-	var n=crowd(c)
-	var s=shift.get(c)
-	if s!=null:
-		# The place goes back to what it was, one in three days.
-		var back=int((life.time-s[1])/3.)
-		n+=maxi(0,s[0]-back) if s[0]>0 else mini(0,s[0]+back)
-	return maxi(0,roundi(n*many*life.person.k("dead")))
+# How many of them this world has, for every one there would be.
+func thick()->float:
+	return maxf(0.,many*life.person.k("dead"))
 
+# How many more or fewer than that by now. The place goes back to what it was, one in three days.
+func moved(c:Vector2i)->int:
+	var s=shift.get(c)
+	if s==null:return 0
+	var back=int((life.time-s[1])/3.)
+	return maxi(0,s[0]-back) if s[0]>0 else mini(0,s[0]+back)
+
+func count(c:Vector2i)->int:
+	var by=thick()
+	return clampi(roundi(crowd(c)*by)+moved(c),0,FULL) if by>0. else 0
+
+# Counted in heads: it must not go through the share of this world again, or a place grows by
+# that much every time one of them comes or goes, until counting it takes for ever.
 func add(c:Vector2i,n:int):
-	var now=count(c)-crowd(c)+n
+	var now=clampi(moved(c)+n,-FULL,FULL)
 	if now==0:shift.erase(c)
 	else:shift[c]=[now,snappedf(life.time,.01)]
+
+# What an older version let grow out of hand.
+func mend():
+	for c in shift.keys():
+		if shift[c][0]>FULL or shift[c][0]<-FULL:shift.erase(c)
+	coming=coming.filter(func(q):return q.n>0 and q.n<=FULL)
 
 # What kind of people were about here.
 func surroundings(p:Vector2)->String:

@@ -273,6 +273,45 @@ func senses():
 	for q in u.coming:
 		if Undead.cell_of(q.from)==c:on_way+=q.n
 	t.test(on_way>=1 and u.count(c)==Undead.crowd(c)+8-on_way and on_way<8,"a shot brings %d of 8 from 200 m off"%on_way)
+	# A world with many of them: a place must not grow by itself each time one comes or goes.
+	var ordinary=s.person.sums.duplicate()
+	var luck=[u.dice.state,s.dice.state]
+	var before_=u.shift.duplicate(true)
+	var sent=u.coming.duplicate(true)
+	for thick in [.5,1.,1.7]:
+		s.person.sums.dead=thick
+		var worst=0
+		for step_ in 6:
+			var there=c+Vector2i(step_,3)
+			var first=u.count(there)
+			for i in 60:
+				u.add(there,1)
+				u.add(there,-1)
+			worst=maxi(worst,absi(u.count(there)-first))
+			u.add(there,5)
+			u.add(there,-2)
+			worst=maxi(worst,absi(u.count(there)-first-3))
+		t.test(worst==0,"with a share of %.1f a place holds what came to it: off by %d"%[thick,worst])
+	# What an older version let grow is mended on loading, and a shot is over at once.
+	var spoilt=str_to_var(var_to_str(u.pack()))
+	spoilt.shift={c:[7886604506634312704,s.time],c+Vector2i(0,1):[-7886604506634312704,s.time],c+Vector2i(1,0):[971821364,s.time],c+Vector2i(1,1):[4,s.time]}
+	spoilt.coming=[{"n":534501750,"from":field,"to":field,"when":s.time},{"n":3,"from":field,"to":field,"when":s.time+1.}]
+	var held=u.list
+	u.list=[]
+	u.unpack(spoilt)
+	t.test(u.shift.size()==1 and u.coming.size()==1 and u.count(c)<=Undead.FULL,"numbers that ran away are mended on loading")
+	u.called=0.
+	var since=Time.get_ticks_msec()
+	s.sound(field,420.)
+	for i in 80:u.ask_around()
+	t.test(Time.get_ticks_msec()-since<1500,"a shot in a crowded world is over in %d ms"%(Time.get_ticks_msec()-since))
+	for z in u.list.duplicate():u.list.erase(z)
+	u.list=held
+	u.shift=before_
+	u.coming=sent
+	s.person.sums=ordinary
+	u.dice.state=luck[0]
+	s.dice.state=luck[1]
 	if not u.coming.is_empty():
 		u.many=0.
 		on_way=0
@@ -620,12 +659,13 @@ func bouts():
 						if gap>.05:loose.append("%s %s %.2f"%[id,move,gap])
 				if s.fight.blow.done and not was:
 					if z.hp>=50.:short.append("%s %s missed"%[id,move])
+					# Now and then a kick lays him flat at once.
 					if not z.clip in ["back","front"]:clips[move]=z.clip
 			if absf(still*dt-way.hold-(.025 if move=="kick" else 0.))>.04:stiff.append("%s %s %.3f"%[id,move,still*dt])
 	t.test(loose.is_empty(),"through every blow both hands stay on the tool %s"%[loose.slice(0,6)])
 	t.test(short.is_empty() and early.is_empty(),"the harm is done when the tool arrives, not before %s %s"%[short.slice(0,6),early.slice(0,4)])
 	t.test(stiff.is_empty(),"and it stops there for as long as the tool is heavy %s"%[stiff.slice(0,6)])
-	t.test(clips.get("sweep","")=="jolt_r" and clips.get("sweep_back","")=="jolt_l" and clips.get("kick","")=="fold" and clips.get("thrust","")=="fold","he goes the way the blow sends him %s"%[clips])
+	t.test(clips.get("sweep","")=="jolt_r" and clips.get("sweep_back","")=="jolt_l" and clips.get("kick","fold")=="fold" and clips.get("thrust","")=="fold","he goes the way the blow sends him %s"%[clips])
 	# At nothing the arm does not stop.
 	stand(field)
 	s.bag=[Items.make("bat")]
