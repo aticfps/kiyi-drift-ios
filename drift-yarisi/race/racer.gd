@@ -38,6 +38,8 @@ var puffs:={}
 var prints:=[]
 var drifted:=0.
 var tick_:=0
+# Altındaki suyun boyu: birikintiye giriş buradan anlaşılır.
+var pool:=0.
 # Arabanın üstündeki kar.
 var coat=preload("res://drive/coat.gd").new()
 var was:=Vector2.ZERO

@@ -7,7 +7,7 @@ const Shop=preload("res://race/shop.gd")
 const Tracks=preload("res://race/tracks.gd")
 const Skies=preload("res://race/sky.gd")
 const SEATS:=4
-const VERSION:=2
+const VERSION:=3
 const ASK:=0x41504558
 const REPLY:=0x41504559
 const MODES:=["race","drift","free"]
@@ -15,6 +15,8 @@ const MODES:=["race","drift","free"]
 const RATE:=30.
 # Bir paketteki araba başına bayt.
 const ROW:=52
+# Yolun aşınması kaç saniyede bir dilim gider (race/skin.gd slice): bütün pist birkaç saniyede.
+const WORN_EVERY:=.12
 var port:=47811
 # Denemede: yalnız bu adresler yoklanır.
 var only:=PackedStringArray()
@@ -55,6 +57,8 @@ var trips:=[]
 var ping_in:=0.
 var send_in:=0.
 var sky_in:=0.
+var worn_in:=0.
+var worn_at:=0
 var ask_in:=0.
 var to_ask:=PackedStringArray()
 var patience:=0.
@@ -171,7 +175,7 @@ func answer():
 func open_room()->bool:
 	leave()
 	link=ENetConnection.new()
-	if link.create_host_bound("*",port,8,3)!=OK:
+	if link.create_host_bound("*",port,8,4)!=OK:
 		link=null
 		return false
 	ears=PacketPeerUDP.new()
@@ -197,11 +201,11 @@ func join(ip:String)->bool:
 	if role=="seek" and ears!=null:ears.close()
 	ears=null
 	link=ENetConnection.new()
-	if link.create_host(1,3)!=OK:
+	if link.create_host(1,4)!=OK:
 		link=null
 		role=""
 		return false
-	host_peer=link.connect_to_host(ip,port,3)
+	host_peer=link.connect_to_host(ip,port,4)
 	if host_peer==null:
 		link.destroy()
 		link=null
@@ -324,7 +328,7 @@ func card(d)->Dictionary:
 func weather(d)->Dictionary:
 	if typeof(d)!=TYPE_DICTIONARY:return {}
 	var ids=Skies.SKIES.map(func(s):return s.id)
-	return {"seed":whole(d.get("seed"),0,0x7fffffff),"sky":pick(d.get("sky"),ids),"season":whole(d.get("season"),0,3),"time":real(d.get("time"),0.,10000.),"air":real(d.get("air"),-40.,50.),"snow":real(d.get("snow"),0.,60.),"class":pick(d.get("class"),["dry","wet","ice","snow"])}
+	return {"seed":whole(d.get("seed"),0,0x7fffffff),"sky":pick(d.get("sky"),ids),"season":whole(d.get("season"),0,3),"time":real(d.get("time"),0.,10000.),"air":real(d.get("air"),-40.,50.),"snow":real(d.get("snow"),0.,60.),"class":pick(d.get("class"),["dry","wet","ice","snow"]),"turn":pick(d.get("turn"),[""]+ids),"at":real(d.get("at"),0.,600.)}
 
 func hear_host(kind:String,d,peer:ENetPacketPeer):
 	var id=seats.get(peer,-1)
@@ -420,7 +424,7 @@ func begin():
 	for p in people:row.append({"id":p.id,"name":p.name,"car":p.car,"paint":p.paint,"bot":false})
 	row.shuffle()
 	if bots and game.store.d.mode=="race":
-		var cast=game.cast()
+		var cast=game.cast(true)
 		var extra=[]
 		for i in SEATS-people.size():extra.append({"id":10+i,"name":cast[i][0],"car":cast[i][2],"paint":-1,"colour":cast[i][1],"bot":true})
 		# Botlar önde başlar.
@@ -546,6 +550,15 @@ func send_states():
 		for p in seats:
 			if p.get_state()==ENetPacketPeer.STATE_CONNECTED:p.send(1,bytes,0)
 
+func send_worn():
+	worn_at%=game.skin.rows
+	var b=PackedByteArray([0,0])
+	b.encode_u16(0,worn_at)
+	b.append_array(game.skin.slice(worn_at))
+	worn_at+=game.skin.SLICE
+	for p in seats:
+		if p.get_state()==ENetPacketPeer.STATE_CONNECTED:p.send(3,b,0)
+
 # from: gönderenin kimliği. Konuk yalnız kendi arabasını, kuran kendini ve botları anlatabilir.
 func hear_states(bytes:PackedByteArray,from:int)->bool:
 	if bytes.size()<9 or bytes.size()>9+ROW*SEATS or not racing:return false
@@ -652,6 +665,10 @@ func _process(dt):
 		if sky_in<=0.:
 			sky_in=3.
 			tell_all("sky",game.sky.state())
+		worn_in-=dt
+		if worn_in<=0. and not game.skin.calm:
+			worn_in=WORN_EVERY
+			send_worn()
 
 func listen():
 	for i in 256:
@@ -695,6 +712,7 @@ func listen():
 							for p in seats:
 								if p!=peer and p.get_state()==ENetPacketPeer.STATE_CONNECTED:p.send(1,bytes,0)
 					2:hear_clock(bytes,peer)
+					3:if role=="guest" and racing and bytes.size()>2:game.skin.patch(bytes.decode_u16(0),bytes.slice(2))
 
 func _notification(what):
 	if what==NOTIFICATION_APPLICATION_RESUMED:trips=[]

@@ -32,6 +32,7 @@ var toast:=["",0.]
 # Sürüş ekranı ve onun düzenlendiği sayfa.
 var dial=preload("res://ui/dial.gd").new()
 var layout=preload("res://ui/layout.gd").new()
+var prep=preload("res://ui/prep.gd").new()
 var workshop=preload("res://ui/workshop.gd").new()
 # Sürgüler: [yer, ad]; basınca ve sürükleyince değeri değişir.
 var tracks_:=[]
@@ -85,6 +86,7 @@ func _ready():
 	font.variation_embolden=.6
 	dial.setup(self)
 	layout.hud=self
+	prep.hud=self
 	workshop.setup(self)
 	curtain.hud=self
 	curtain.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -337,6 +339,7 @@ func _draw():
 		"menu":
 			if game.page=="home":draw_home()
 			elif game.page=="sky":draw_sky()
+			elif game.page=="prep":prep.draw()
 			elif game.page=="net":draw_net()
 			elif game.page=="room":draw_room()
 			else:draw_menu()
@@ -516,7 +519,8 @@ func draw_room():
 		hot.append([r,"net_tracks"])
 	elif not game.store.open(i):label(r.position+Vector2(14.,108.),"Sende kilitli, odada sürebilirsin",10,TEAL)
 	r=Rect2(rx,202.,rw,44.)
-	btn(r,"garage","ARABANI SEÇ",14)
+	btn(Rect2(rx,202.,rw*.62-4.,44.),"garage","ARABANI SEÇ",14)
+	btn(Rect2(rx+rw*.62+4.,202.,rw*.38-4.,44.),"prep","LASTİK",14)
 	r=Rect2(rx,253.,rw,44.)
 	if game.store.d.mode=="race":
 		frame(r,GLASS,RIM,13)
@@ -768,7 +772,7 @@ func track_card(r:Rect2,i:int):
 const HOWS:=[["track","PİSTE ÖZEL","Pistin kendi iklimi"],["random","RASTGELE","Her yarış başka"],["manual","ELLE","Ben seçerim"]]
 
 # "Yağmur · 14° · Islak yol"
-func outlook()->String:return "%s · %d° · %s"%[game.sky.name(),game.sky.degrees(),Skies.ROADS[game.sky.recipe["class"]]]
+func outlook()->String:return "%s · %d° · %s"%[game.sky.name() if game.mode in ["drive","pause","end"] else game.sky.title(),game.sky.degrees(),Skies.ROADS[game.sky.recipe["class"]]]
 
 func pick(r:Rect2,id:String,text:String,px:int,on:bool,bright:=true):
 	frame(r,Color(.05,.13,.17,.9) if on else GLASS,GOLD if on else RIM,mini(12,int(r.size.y*.4)),2 if on else 1)

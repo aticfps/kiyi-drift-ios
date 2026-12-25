@@ -17,35 +17,41 @@ class Local extends "res://world/climate.gd":
 
 # "force": düşen, bulut, şiddet, yaklaşan. "days": sıcak, ayaz, sis. "air": pistteki sıcaklık en
 # az, en çok. "wet": yol başta ne kadar ıslak. "snow": yerde en az, en çok kar, cm. "season": yalnız
-# bu mevsimde. "pace": yarış içinde nasıl değişir. "class": rekorun yazıldığı yol.
+# bu mevsimde. "pace": yarış içinde nasıl değişir. "class": rekorun yazıldığı yol. "turns": yarışın
+# ortasında neye dönebilir. "worn": başta yolun ortası ne kadar çiğnenmiş (race/skin.gd).
 const SKIES:=[
 	{"id":"clear","name":"Açık","force":[0.,.04,0.,0.],"air":[-30.,40.],"class":"dry"},
-	{"id":"cloudy","name":"Bulutlu","force":[0.,.78,0.,0.],"air":[-30.,40.],"class":"dry"},
-	{"id":"fog","name":"Sis","force":[0.,.55,0.,0.],"days":[0.,0.,1.],"air":[-3.,14.],"class":"dry"},
+	{"id":"cloudy","name":"Bulutlu","force":[0.,.78,0.,0.],"air":[-30.,40.],"class":"dry","turns":["drizzle","rain","snow"]},
+	{"id":"fog","name":"Sis","force":[0.,.55,0.,0.],"days":[0.,0.,1.],"air":[-3.,14.],"class":"dry","turns":["cloudy"]},
 	{"id":"heat","name":"Sıcak dalgası","force":[0.,.03,0.,0.],"days":[1.,0.,0.],"air":[34.,41.],"season":0,"class":"dry"},
 	{"id":"gale","name":"Toz fırtınası","force":[.05,.5,1.,0.],"kind":2,"air":[9.,38.],"class":"dry"},
-	{"id":"drizzle","name":"Hafif yağmur","force":[.34,.7,0.,0.],"air":[5.,24.],"wet":.55,"class":"wet"},
-	{"id":"rain","name":"Yağmur","force":[.74,.95,0.,0.],"air":[5.,24.],"wet":.9,"class":"wet"},
+	{"id":"drizzle","name":"Hafif yağmur","force":[.34,.7,0.,0.],"air":[5.,24.],"wet":.55,"class":"wet","turns":["rain","after"],"worn":.35},
+	{"id":"rain","name":"Yağmur","force":[.74,.95,0.,0.],"air":[5.,24.],"wet":.9,"class":"wet","turns":["after","flood"]},
 	{"id":"coming","name":"Yağmur geliyor","force":[.85,1.,.35,1.],"air":[10.,26.],"pace":"coming","class":"wet"},
-	{"id":"after","name":"Yağmur dindi","force":[0.,.45,0.,0.],"air":[9.,24.],"wet":1.,"class":"wet"},
-	{"id":"flood","name":"Sağanak","force":[1.,1.,1.,0.],"kind":3,"air":[9.,25.],"wet":1.,"class":"wet"},
-	{"id":"storm","name":"Fırtına","force":[1.,1.,1.,0.],"kind":0,"air":[11.,26.],"wet":1.,"class":"wet"},
-	{"id":"hail","name":"Dolu","force":[.75,1.,1.,0.],"kind":1,"air":[9.,22.],"wet":.8,"class":"wet"},
+	{"id":"after","name":"Yağmur dindi","force":[0.,.45,0.,0.],"air":[9.,24.],"wet":1.,"class":"wet","turns":["rain"],"worn":.95},
+	{"id":"flood","name":"Sağanak","force":[1.,1.,1.,0.],"kind":3,"air":[9.,25.],"wet":1.,"class":"wet","turns":["drizzle"]},
+	{"id":"storm","name":"Fırtına","force":[1.,1.,1.,0.],"kind":0,"air":[11.,26.],"wet":1.,"class":"wet","turns":["rain"]},
+	{"id":"hail","name":"Dolu","force":[.75,1.,1.,0.],"kind":1,"air":[9.,22.],"wet":.8,"class":"wet","turns":["after"]},
 	{"id":"frost","name":"Ayaz","force":[0.,.05,0.,0.],"days":[0.,1.,0.],"air":[-16.,-7.],"season":2,"snow":[0.,1.],"rime":1.,"class":"dry"},
-	{"id":"ice","name":"Buzlu yol","force":[0.,.6,0.,0.],"air":[-7.,-3.],"season":2,"wet":.85,"rime":.7,"class":"ice"},
-	{"id":"snow","name":"Kar yağışı","force":[.62,.9,0.,0.],"air":[-9.,-3.],"season":2,"snow":[7.,14.],"class":"snow"},
-	{"id":"blizzard","name":"Tipi","force":[1.,1.,1.,0.],"kind":0,"air":[-13.,-6.],"season":2,"snow":[12.,20.],"class":"snow"}]
+	{"id":"ice","name":"Buzlu yol","force":[0.,.6,0.,0.],"air":[-7.,-3.],"season":2,"wet":.85,"rime":.7,"class":"ice","turns":["snow"],"worn":.2},
+	{"id":"snow","name":"Kar yağışı","force":[.62,.9,0.,0.],"air":[-9.,-3.],"season":2,"snow":[7.,14.],"class":"snow","turns":["cloudy","blizzard"],"worn":.75},
+	{"id":"blizzard","name":"Tipi","force":[1.,1.,1.,0.],"kind":0,"air":[-13.,-6.],"season":2,"snow":[12.,20.],"class":"snow","turns":["snow"],"worn":.3}]
 const SEASONS:=["Yaz","Sonbahar","Kış","İlkbahar"]
 const HOURS:=[["Şafak",5.6],["Sabah",8.5],["Öğle",12.5],["Akşam",19.4],["Gece",23.]]
 const ROADS:={"dry":"Kuru yol","wet":"Islak yol","ice":"Buzlu yol","snow":"Karlı yol"}
 # Rüzgârın harita üstündeki hızı, m/s.
 const GALE:=27.
+# Hava yarış içinde bu sıklıkta değişir; elle seçilen hava değişmez. Dönüş bu kadar saniye sürer.
+const TURN:=.4
+const OVER:=20.
 
 var climate:=Local.new()
 var weather:=Weather.new()
 var data:={}
 var recipe:={}
 var look:={}
+# Yarışın ortasında döneceği hava; boşsa değişmez.
+var turned:={}
 # Yarışın kaçıncı saniyesinde, ve pistte yatan kar.
 var gone:=0.
 var lying:=0.
@@ -111,8 +117,20 @@ static func plan(track:Dictionary,choice:Dictionary,seed_:int)->Dictionary:
 	if season==2 and s.air[0]<0.:deep=maxf(deep,track.snow)
 	if deep>0.:air=minf(air,-1.5)
 	var class_=s.class
+	# Yarışın ortasında başka bir havaya dönebilir: aynı mevsim ve sıcaklıkta olabilen birine.
+	var turn=""
+	var when_=0.
+	if choice.how!="manual" and dice.randf()<TURN:
+		var fit=s.get("turns",[]).filter(func(k):
+			var q=SKIES[index(k)]
+			if k in track.get("never",[]) or air<q.air[0] or air>q.air[1] or q.has("season") and q.season!=season:return false
+			return choice.how=="random" or k in home.skies or k in ["cloudy","after"])
+		if not fit.is_empty():
+			turn=fit[dice.randi()%fit.size()]
+			when_=dice.randf_range(28.,70.)
+			if class_=="dry":class_=SKIES[index(turn)]["class"]
 	if deep>2.:class_="snow"
-	return {"seed":seed_,"sky":id,"season":season,"time":floorf(time)+hour/24.,"air":air,"snow":deep,"class":class_}
+	return {"seed":seed_,"sky":id,"season":season,"time":floorf(time)+hour/24.,"air":air,"snow":deep,"class":class_,"turn":turn,"at":when_}
 
 # Bu piste özgü, her zamanki hali mi: rekoru eski yerine yazılır.
 static func usual(track:Dictionary)->String:return "snow" if track.snow>2. else "dry"
@@ -126,7 +144,10 @@ func begin(track:Dictionary,of:Dictionary):
 	recipe.seed=int(of.seed)
 	recipe.season=int(of.season)
 	of=recipe
+	recipe.turn=str(of.get("turn",""))
+	recipe.at=float(of.get("at",0.))
 	look=SKIES[index(of.sky)]
+	turned=SKIES[index(recipe.turn)] if recipe.turn!="" else {}
 	gone=0.
 	L.SEED=of.seed
 	climate.known.clear()
@@ -164,7 +185,18 @@ func force(t:float):
 		f=[f[0]*on,lerpf(.62,f[1],on),f[2]*smoothstep(from+30.,from+60.,t),(1.-smoothstep(from,from+14.,t))*smoothstep(-20.,20.,t)]
 	elif f[0]>.1:f[0]*=.86+.14*sin(t*.043+phase)
 	var days=look.get("days",[0.,0.,0.])
-	climate.forced=f+[look.get("kind",0)]+days
+	var kind=look.get("kind",0)
+	if not turned.is_empty():
+		var on=smoothstep(recipe.at,recipe.at+OVER,t)
+		var to=turned.force
+		var worse=maxf(0.,to[0]-f[0])*(1.-smoothstep(recipe.at,recipe.at+12.,t))*smoothstep(recipe.at-40.,recipe.at,t)
+		if to[2]>0. and (f[2]<=0. or on>.5):kind=turned.get("kind",0)
+		f=range(4).map(func(i):return lerpf(f[i],to[i],on))
+		# Yaklaşan yağış uzaktan belli olur.
+		f[3]=maxf(f[3],worse)
+		var other=turned.get("days",[0.,0.,0.])
+		days=range(3).map(func(i):return lerpf(days[i],other[i],on))
+	climate.forced=f+[kind]+days
 
 # racing: yarış saati işliyor. Menüde ve geri sayımda hava sürer ama saat ilerlemez.
 func tick(dt:float,racing:bool):
@@ -194,7 +226,20 @@ func sight()->float:return 1.-clampf(maxf(.75*weather.mist,maxf(weather.blind,.4
 
 func degrees()->int:return roundi(climate.air_at(data.chill))
 
-func name()->String:return look.name
+# Şu anki havanın adı; title() bütün yarışınki.
+func name()->String:return turned.name if not turned.is_empty() and gone>recipe.at+OVER*.5 else look.name
+func title()->String:return look.name if turned.is_empty() else look.name+", sonra "+turned.name.left(1).to_lower()+turned.name.substr(1)
+
+# Yarışın ileriki anlarında hava nasıl olacak: aynı tarif baştan oynatılır.
+func ahead(times:Array)->Array:
+	var s=get_script().new()
+	s.begin(data,recipe)
+	var out=[]
+	for t in times:
+		while s.gone<t:s.tick(.5,true)
+		var w=s.weather
+		out.append({"t":t,"wet":w.wetness,"rain":w.rain,"fall":w.snowfall,"hail":w.hail,"glaze":w.glaze,"mist":w.mist,"blind":w.blind,"lying":s.lying,"air":s.climate.air_at(data.chill),"cloud":s.climate.cloud})
+	return out
 
 # Çok oyunculu için: birikmiş olan her şey.
 func state()->Dictionary:

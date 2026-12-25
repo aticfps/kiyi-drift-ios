@@ -12,6 +12,10 @@ var skill:=.5
 # Yanındakinden kaçmak için şimdilik kaydığı yer.
 var dodge:=0.
 var yank:=0.
+# Sudan, buzdan, yağdan kaçmak için kaydığı yer ve buna kaç adım sonra yine bakacağı.
+var shy:=0.
+var shy_to:=0.
+var look_in:=0
 # Her virajı yan geçmeye çalışır: menüdeki gösteri ve ölçümler için.
 var wild:=false
 # Hava ne kadar uzağı gösteriyor, 0..1 (race/sky.gd).
@@ -41,19 +45,40 @@ func think(dt:float,sim):
 	var bend=0.
 	for k in 4:bend+=t.bend_at(along+far*(.3+.35*k))*.25
 	# İçeriden keser.
-	var line=clampf(lane+dodge+clampf(bend*46.,-2.4,2.4),-road[10]+1.5,road[10]-1.5)
+	var skin=sim.skin
+	if skin!=null and skin.calm:skin=null
+	var room=road[10]-1.5
+	var line=clampf(lane+dodge+clampf(bend*46.,-2.4,2.4),-room,room)
+	if skin!=null:
+		look_in-=1
+		if look_in<=0:
+			look_in=8
+			shy_to=0.
+			var best=-9.
+			for o in [0.,-1.7,1.7,-3.2,3.2]:
+				var to_=clampf(line+o,-room,room)
+				var got=under(sim,skin,t,along+far,to_,speed)+under(sim,skin,t,along+far*1.5,to_,speed)-.05*absf(to_-line)
+				if got>best:
+					best=got
+					shy_to=to_-line
+	else:shy_to=0.
+	shy=lerpf(shy,shy_to,.06)
+	line=clampf(line+shy,-room,room)
 	var aim=t.place(along+far,line)
 	var to=aim-sim.p
 	var f=Vector2.UP.rotated(sim.yaw)
 	var travel=sim.v.normalized() if speed>3. else f
 	# Önündeki yolun izin verdiği hız.
 	var allowed=99.
+	var there=1.
+	var here=under(sim,skin,t,along+1.,clampf(road[7],-room,room),speed) if skin!=null else 1.
 	for k in 7:
 		var d=k*6.
 		var b=absf(t.bend_at(along+d))
+		if skin!=null and k%2==0:there=under(sim,skin,t,along+d,line,speed)
 		if b<.008:continue
-		var corner=sqrt((10.8+3.4*skill)*hold/b)
-		allowed=minf(allowed,sqrt(corner*corner+2.*(7.5*hold)*maxf(0.,d-3.)))
+		var corner=sqrt((10.8+3.4*skill)*hold*there/b)
+		allowed=minf(allowed,sqrt(corner*corner+2.*(7.5*hold*minf(there,here))*maxf(0.,d-3.)))
 	allowed*=lerpf(.86,1.,sight)
 	# Ucu açık yolda bitişten sonra durur; herkes başka yerde.
 	if t.open_:allowed=minf(allowed,sqrt(9.*maxf(0.,t.last-20.-halt-along)))
@@ -98,3 +123,9 @@ func think(dt:float,sim):
 		gas=-1.
 		steer=-clampf(f.angle_to(to)*2.,-1.,1.)
 		brake=false
+
+# Yolun bir yerinde kuru yoldan kalan tutuş; kar kendi payını hold'da almıştır.
+func under(sim,skin,t,along:float,off:float,speed:float)->float:
+	along=t.norm(along)
+	var c=skin.read(along,off/t.half_at(along))
+	return lerpf(skin.touch(c,speed,sim.rain,sim.winter,sim.loose)[0],1.,sim.frost*.4)

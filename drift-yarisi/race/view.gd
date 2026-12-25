@@ -206,6 +206,9 @@ func paint(sun:Vector3):
 	paint_.set_shader_parameter("haze",haze)
 	paint_.set_shader_parameter("zenith",top)
 	paint_.set_shader_parameter("light",sun)
+	# Birikintide yansıyan gök.
+	game.circuit.road.set_shader_parameter("above",top.lerp(haze,.35))
+	game.circuit.road.set_shader_parameter("horizon",haze)
 	paint_.set_shader_parameter("cloud",shut)
 	paint_.set_shader_parameter("night",game.day.night())
 	paint_.set_shader_parameter("shut",clampf(thick*1.4,0.,1.))

@@ -35,6 +35,9 @@ var struck:=Vector3.ZERO
 var snow:=PackedFloat32Array()
 # What rain, ice and hail leave of the grip of a dry road (world/exposure.gd).
 var slick:=1.
+# Yolun derisi (race/skin.gd); boşsa yol her yerde aynıdır. felt: ön ve arka dingilin altı.
+var skin=null
+var felt:=[[1.,0.,0.,0.,0],[1.,0.,0.,0.,0]]
 # Rüzgârın haritadaki hızı, m/s; arabaya etkisi boyuna ve ağırlığına bağlıdır.
 var gale:=Vector2.ZERO
 var pack=preload("res://drive/snowpack.gd").new()
@@ -418,6 +421,20 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 		sf*=1.-winter
 		sr*=1.-winter
 	var film=slick+(1.-slick)*rain
+	var film_f=film
+	var film_r=film
+	var hf=sf
+	var hr=sr
+	if skin!=null:
+		felt=[skin.feel(road_front,speed,rain,winter,loose),skin.feel(road_rear,speed,rain,winter,loose)]
+		film_f=slick*felt[0][0]
+		film_r=slick*felt[1][0]
+		film=(film_f+film_r)*.5
+		# Ezilmiş kar daha iyi tutar; altındaki buz karın altından da duyulur.
+		sf*=1.-.38*felt[0][1]
+		sr*=1.-.38*felt[1][1]
+		hf=sf*.4
+		hr=sr*.4
 	frost=(sf+sr)*.5
 	var df=loose_depth(front,sf,road_front,depth)
 	var dr=loose_depth(rear,sr,road_rear,depth)
@@ -451,8 +468,8 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 	var spin_target=throttle*clampf(.7*sr+.23*dr+.45*fast*absf(steering)+absf(rear_scrub)*.046+.35*slide,0.,1.)
 	spin=lerpf(spin,spin_target,1.-exp(-dt*6.))
 	var lock_factor=.55/hand if brake else 1.-.39*spin-.2*fast*absf(steering)*throttle
-	front_cap*=gf.x*lerpf(film,1.,sf)
-	rear_cap*=gr.x*lerpf(film,1.,sr)
+	front_cap*=gf.x*lerpf(film_f,1.,hf)
+	rear_cap*=gr.x*lerpf(film_r,1.,hr)
 	# A bent corner scrubs and holds less.
 	front_cap*=1.-.24*front_bent
 	rear_cap*=1.-.36*rear_bent
@@ -481,7 +498,7 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 		moment*=1.-assist
 		# Yavaş cevap ağırlıktır: burun istenen açıyı biraz geçer, sonra oturur.
 		response_yaw=lerpf(response_yaw,6.2,assist)
-		var grip=(gf.x*lerpf(film,1.,sf)+gr.x*lerpf(film,1.,sr))*.5*tyres*(bite_front+bite_rear)*.5*(1.-.4*frost-.09*powder)*(1.-.15*rear_bent)
+		var grip=(gf.x*lerpf(film_f,1.,hf)+gr.x*lerpf(film_r,1.,hr))*.5*tyres*(bite_front+bite_rear)*.5*(1.-.4*frost-.09*powder)*(1.-.15*rear_bent)
 		# Yol ancak burnun baktığı yana bükülür; direksiyon boşsa araba kaydığı yöne gider.
 		bend=(pull*11.6*smoothstep(-.1,.42,angle*signf(pull))+signf(angle)*.7*smoothstep(0.,.3,absf(angle)))*grip
 		scrub=(1.2+7.*absf(sin(angle)))*grip*lerpf(1.3,.62,clampf(gas,0.,1.))
@@ -507,10 +524,13 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 	if lag>0.:spool=move_toward(spool,smoothstep(.25,.62,drive_rpm/REDLINE)*clampf(gas,0.,1.) if gas>.1 else spool*.6,dt/spool_time)
 	# Islakta ve buzda fren de o kadar tutar.
 	var bite=lerpf(film,1.,frost)*(bite_front+bite_rear)*.5
+	# Fren tutuştan daha çabuk biter.
+	if skin!=null:bite*=pow(clampf((felt[0][0]+felt[1][0])*.5,.2,1.),.9)
 	if stopping:drive=gas*15.*stop*bite*packed_grip*lerpf(1.,ground.x,.8)*c
 	if u< -6.4 and gas<0:drive=0.
 	if brake:drive*=.22
 	var drag=(.48+speed*.064+powder*soft*(.44+.079*speed)+ground.y*soft*(1.+speed*.05))*c+AIR*(1.-.35*boost)*speed*speed
+	if skin!=null:drag+=(felt[0][3]+felt[1][3])*.5*c
 	if coasting:drag+=2.45*packed_grip*c
 	if brake:drag+=4.*hand*bite*packed_grip*ground.x*c
 	# In gear the dead engine holds it back a little.

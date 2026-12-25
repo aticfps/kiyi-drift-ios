@@ -26,8 +26,12 @@ const PARTS:={
 	"angle":["Drift göstergesi",Vector2(.5,0.),Vector2(-76.,18.),Vector2(152.,62.),true],
 	"map":["Harita",Vector2(1.,0.),Vector2(-160.,18.),Vector2(106.,76.),true],
 	"dial":["Kadran",Vector2(.5,1.),Vector2(-74.,-64.),Vector2(148.,54.),true],
+	"road":["Zemin",Vector2(.5,1.),Vector2(-164.,-64.),Vector2(86.,54.),true],
 	"pause":["Duraklat",Vector2(1.,0.),Vector2(-46.,18.),Vector2(34.,30.),false],
 	"view":["Kamera",Vector2(1.,0.),Vector2(-46.,56.),Vector2(34.,30.),true]}
+# Zemin göstergesi: race/skin.gd NAMES sırasıyla renkler; WATER'dan sonrası tehlikedir.
+const Crust=preload("res://race/skin.gd")
+const TINT:=[Color("4b4a52"),Color("5b86a8"),Color("efe9dc"),Color("a9b7c4"),Color("3f7fd6"),Color("bff0ff"),Color("a566d8"),Color("dcb263"),Color("8f5a30")]
 const PADS:=["left","right","reverse","gas","brake","turbo"]
 var hud
 var game
@@ -64,7 +68,9 @@ func level()->int:return clampi(int(game.store.d.hud.level),0,2)
 func hidden(id:String)->bool:return PARTS[id][4] and int(mine(id)[3])==1
 func shown(id:String)->bool:
 	if hidden(id):return false
-	return level()>0 or not id in ["map","list"]
+	# Kuru ve temiz yolda zemini söylemeye gerek yok.
+	if id=="road" and not hud.arranging() and (game.skin.calm or game.mode in ["pause","end"]):return false
+	return level()>0 or not id in ["map","list","road"]
 
 func size_of(id:String)->Vector2:
 	var s=PARTS[id][3]
@@ -94,6 +100,8 @@ func loose(id:String)->Rect2:
 	var at=Vector2(lerpf(side,full.x-side,p[1].x),full.y*p[1].y)+p[2]
 	# Ayrıntılı kart uzayınca altındaki liste aşağı kayar.
 	if id=="list":at.y=rect("card").end.y+4.-float(mine("card")[1])
+	# Dar ekranda sağ düğmenin üstüne gelirse kadranın üstüne çıkar.
+	if id=="road" and lerpf(side,full.x-side,.5)-164.<rect("right").end.x+2.:at=Vector2(full.x*.5-74.,full.y-(142. if level()==2 else 122.))
 	# Ölçek köşesine doğru büyür.
 	var base=PARTS[id][3]
 	at+=Vector2(base.x*(1.-q)*p[1].x,base.y*(1.-q)*p[1].y)+Vector2(m[0],m[1])
@@ -159,6 +167,7 @@ func draw():
 	var drift=game.play=="drift"
 	var net=game.net.racing
 	if shown("dial"):draw_dial(me)
+	if shown("road"):draw_road(me)
 	if shown("map"):draw_map()
 	if game.mode in ["drive","pause"] or hud.arranging():
 		draw_pause()
@@ -248,6 +257,41 @@ func draw_dial(me):
 		text(8.,-18.,"KAPORTA",15,RED if sim.damage>.7 else FADE)
 		cells(62.,-15.,13,1.-sim.damage,4.,8.,plain(RED if sim.damage>.7 else MINT))
 	done()
+
+# Önündeki yol: on iki kare yetmiş metre; altında ilk tehlike ve uzaklığı, yoksa buranın zemini.
+var road_row:=[]
+var road_in:=0
+func draw_road(me):
+	road_in-=1
+	if road_in<=0 or road_row.is_empty():
+		road_in=4
+		road_row=look_ahead(me)
+	begin("road")
+	card(0.,0.,86.,54.)
+	var first=0
+	for i in 12:
+		block(7.+i*6.,8.,5.,10.,TINT[road_row[i+1]])
+		if first==0 and road_row[i+1]>=Crust.WATER:first=i+1
+	var here=road_row[0]
+	if here>=Crust.WATER:text(7.,25.,Crust.NAMES[here],22,TINT[here].lightened(.25))
+	elif first>0:
+		text(7.,21.,Crust.NAMES[road_row[first]],20,TINT[road_row[first]].lightened(.25))
+		text(7.,36.,"%d m"%(first*6),16,BONE)
+	else:text(7.,25.,Crust.NAMES[here],18,FADE.lightened(.2))
+	done()
+
+# İlki arabanın altı, sonrakiler altışar metre ileride, arabanın çizgisinden yolun ortasına doğru.
+func look_ahead(me)->Array:
+	var out=[]
+	var t=game.circuit.track
+	var road=game.L.road_at(me.sim.p)
+	var o=clampf(road[7]/road[10],-1.,1.) if road[9]<90. else 0.
+	var back=me.sim.v.dot(t.heading(me.along))< -2.
+	for i in 13:
+		var at=t.norm(me.along+(-6. if back else 6.)*i)
+		var to=clampf(t.bend_at(at)*9.,-.4,.4)
+		out.append(game.skin.touch(game.skin.read(at,lerpf(o,to,i/12.)),22.,me.sim.rain,me.sim.winter,me.sim.loose)[4])
+	return out
 
 # Pistin çizgisi iki piksellik karelerden; pist değişince bir kez dizilir.
 var line:=PackedVector2Array()

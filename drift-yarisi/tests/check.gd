@@ -340,8 +340,20 @@ func run():
 	await button("to_tracks")
 	await button("mode_race")
 	await button("go")
+	var tips=g.ask_tyres()
+	ok("hava ve lastik ekranı",g.page=="prep" and g.mode=="menu" and tips.slots.size()==g.track_data().laps+1 and tips.tyres.size()==6,str(tips.slots.map(func(s):return s[1]+"/"+s[2]))+" öneri "+g.hud.prep.NAMES[tips.best])
+	ok("yağmurda yağmur lastiği önerilir",tips.best==3)
+	g.store.d.money=6000
+	await button("tyre_3")
+	ok("alınmamış lastik takılmaz",g.hud.prep.picked==3 and g.hud.prep.fitted()==0)
+	await button("tyre_buy")
+	ok("lastik alınır ve takılır",g.hud.prep.fitted()==3 and g.store.owns(g.store.d.car,"tyre",3) and g.store.d.money<6000,"%d kaldı"%g.store.d.money)
+	await button("tyre_0")
+	await button("tyre_3")
+	ok("sahip olunan lastik hemen değişir",g.hud.prep.fitted()==3 and g.hud.prep.picked<0)
+	await button("start")
 	ok("yarış aynı havada",await until(func():return g.mode=="grid",3.) and g.sky.recipe.sky=="rain")
-	ok("başlangıç",await until(func():return g.mode=="grid",3.) and g.racers.size()==4 and g.me.kind=="pickup")
+	ok("başlangıç",await until(func():return g.mode=="grid",3.) and g.racers.size()==4 and g.Shop.Kit.base(g.me.kind)=="pickup" and g.Shop.Kit.read(g.me.kind).tyre==3 and g.me.sim.rain>.5)
 	ok("yeşil ışık",await until(func():return g.mode=="drive",6.))
 	# İki parmak: gaz ve direksiyon.
 	var pos=g.hud.positions()
@@ -352,6 +364,7 @@ func run():
 		e.pressed=true
 		g.hud._input(e)
 	ok("gaz ve direksiyon birlikte",await until(func():return g.me.sim.v.length()>3. and g.me.sim.steering>.5,4.))
+	ok("ıslak yolda zemin göstergesi",g.hud.dial.shown("road") and g.hud.dial.road_row.size()==13 and g.hud.dial.road_row.any(func(k):return k!=0),str(g.hud.dial.road_row))
 	await button("pause")
 	ok("durur",g.mode=="pause")
 	var still=g.me.sim.p

@@ -101,6 +101,13 @@ if len(set(lines.values())) != 1:
 if len(set(results.values())) > 1:
     wrong += 1
     print("HATA sonuçlar farklı", results)
+skins = [re.search(r"DERI (-?\d+) (\S+)", t) for t in texts]
+skins = [(m[1], [float(v) for v in m[2].split(",")]) for m in skins if m]
+if skins:
+    gap = max(abs(a - b) for one in skins for a, b in zip(one[1], skins[0][1]))
+    same = len({k for k, _ in skins}) == 1 and gap < .02
+    wrong += not same
+    print("%s yolun haritası %d telefonda aynı, aşınma en çok %.3f farklı (en aşınmış yer %.2f)" % ("tamam" if same else "HATA", len(skins), gap, max(skins[0][1])))
 print("sonuç", next(iter(results.values()), "-"), "| hava", sky)
 print("%d hata" % wrong)
 sys.exit(wrong > 0)

@@ -37,6 +37,13 @@ uniform float parched=0.;
 uniform float rain=0.;
 uniform float wetness=0.;
 uniform float glaze=0.;
+// Yolun derisi (race/skin.gd): r çukur, g aşınma, b leke, a buza yatkınlık.
+uniform sampler2D skin : repeat_enable, filter_linear, hint_default_black;
+uniform float skin_from=0.;
+uniform float skin_long=1000.;
+uniform float stain=0.;
+uniform vec3 above=vec3(.5,.58,.66);
+uniform vec3 horizon=vec3(.7,.76,.8);
 varying vec3 pos;
 varying vec3 norm;
 void vertex(){
@@ -326,6 +333,67 @@ void fragment(){
 	// Su: yol koyulaşır, çukurlarda ve tekerlek yollarında birikir; damlalar halka açar, farlar
 	// yansır. Oyundaki world/coast.gdshader ile aynı sayılar.
 	float hard=max(yard,1.-smoothstep(half_+.6,half_+1.6,off));
+	vec4 cell=vec4(0.);
+	float mirror=0.;
+	vec3 look_=normalize((INV_VIEW_MATRIX*vec4(VIEW,0.)).xyz);
+	float flat_=pow(1.-clamp(look_.y,0.,1.),3.);
+	if(off<half_*1.12+.2){
+		// Izgaranın gözleri belli olmasın: okunan yer taneyle oynar.
+		vec2 jit=vec2(.5*(fine.r-.5)+.5*(broad.b-.5),1.7*(fine.g-.5)+1.4*(broad.r-.5));
+		cell=texture(skin,vec2(clamp((UV.x+jit.x)/half_/1.12,-1.,1.)*.46875+.5,(s+jit.y-skin_from)/skin_long));
+		float grain=.5*fine.b+.3*broad.g+.2*texture(grains,p*.31).r-.5;
+		// Leke: yağ gökkuşağı gibi parlar, kum yolu örter.
+		float blot=smoothstep(.3,.5,cell.b+.35*grain)*(1.-frost);
+		if(stain<.5){}
+		else if(stain<1.5){
+			float film=broad.r*5.+fine.g*1.5+look_.x*2.+look_.z*1.4;
+			vec3 rainbow=.5+.5*cos(6.28*(film+vec3(0.,.33,.67)));
+			land=mix(land,mix(vec3(.075,.07,.085),rainbow*vec3(.5,.42,.6),.12+.42*flat_*smoothstep(.4,.62,broad.g+.2*fine.r)),blot*.86);
+			mirror=max(mirror,blot*.35);
+		}else if(stain<2.5)land=mix(land,sand*(.94+.1*fine.r),blot*.92);
+		// Su: önce koyulaşır, sonra parlar, çukurda gök yansır. Kuruyan çizgi açık renk kalır.
+		float water=max(0.,wetness*(.36+1.58*cell.r*cell.r)-.8*cell.g*(1.-.75*rain)*(1.-.4*wetness))*(1.-frost);
+		water+=.22*grain*smoothstep(.03,.3,water);
+		float damp=smoothstep(.06,.3,water);
+		float pool=smoothstep(.62,.74,water)*smoothstep(.95,.99,norm.y);
+		if(kind>2.5){
+			land*=mix(1.+.16*smoothstep(.1,.5,wetness),.46,damp);
+			mirror=max(mirror,damp*.4);
+			mirror=max(mirror,pool);
+			land=mix(land,vec3(.1,.115,.135),pool*.6);
+			// Kıyısında ince parlak bir çizgi.
+			land+=.13*smoothstep(.56,.62,water)*(1.-smoothstep(.62,.7,water));
+		}else{
+			float mud=smoothstep(.26,.46,water);
+			land=mix(land*(1.-.25*damp),vec3(.2,.135,.085)+.09*(fine.g-.5)+.05*(broad.r-.5),mud*.85);
+			mirror=max(mirror,max(mud*.18,smoothstep(.7,.82,water)*.85));
+			// Tekerleklerin açtığı oluklar.
+			land*=1.-.3*mud*smoothstep(.55,.62,fract(UV.x*.9+.25*(broad.r-.5)))*(1.-smoothstep(.8,.9,fract(UV.x*.9+.25*(broad.r-.5))));
+		}
+		vec3 sky_=mix(above,horizon,flat_);
+		float bright=mirror*mix(.16+.84*flat_,.62+.38*flat_,smoothstep(.55,.7,mirror));
+		if(rain>.1 && pool>.2){
+			vec2 at_=p*1.62;
+			float age=fract(TIME*1.93+hash(floor(at_)));
+			float ring=abs(length(fract(at_)-.5)-age*.45);
+			sky_+=vec3(.3)*(1.-smoothstep(.018,.054,ring))*(1.-age)*rain;
+		}
+		land=mix(land,sky_/max(daylight,vec3(.2)),clamp(bright*.8,0.,.85));
+		for(int i=0;i<2;i++){
+			vec2 delta=p-beam_at[i].xz;
+			float along=dot(delta,beam_to[i].xy);
+			float lateral=abs(dot(delta,vec2(-beam_to[i].y,beam_to[i].x)));
+			float streak=(1.-smoothstep(.1,.8,lateral))*smoothstep(.2,1.4,along)*(1.-smoothstep(3.,12.,along));
+			land+=vec3(1.,.81,.51)*streak*min(beam_at[i].w,1.)*.5*dark*mirror;
+		}
+		// Buz: gizli olan asfalttan az koyu, camsı ve soğuk; yakından ve ışıkta seçilir.
+		float ice=smoothstep(0.,.1,cell.a+.16*grain-(.84-.62*glaze))*min(1.,glaze*6.)*(1.-.8*frost);
+		vec3 rink=mix(vec3(.30,.37,.44),vec3(.62,.72,.79),smoothstep(.5,.72,fine.r+.35*(broad.b-.5)));
+		float vein=1.-smoothstep(.0,.03,abs(texture(grains,p*.21).g-.5));
+		rink=mix(rink,vec3(.8,.88,.94),vein*.5);
+		land=mix(land,rink,ice*mix(.42,.72,smoothstep(.2,.7,glaze)));
+		land=mix(land,sky_/max(daylight,vec3(.2))*vec3(.95,1.03,1.1),ice*flat_*.5);
+	}else{
 	if(wetness>.005){
 		float damp=wetness*(1.-frost);
 		land*=1.-damp*mix(.14,.36,hard);
@@ -357,6 +425,7 @@ void fragment(){
 		vec3 rink=mix(vec3(.47,.57,.66),vec3(.74,.83,.89),smoothstep(.45,.7,fine.r+.3*(broad.b-.5)));
 		land=mix(land,rink,.62*ice);
 	}
+	}
 	vec3 col=land;
 	if(frost>.001){
 		vec3 grit=texture(grains,p*.37).rgb;
@@ -365,6 +434,9 @@ void fragment(){
 		vec3 white=vec3(.885,.93,.985)+.09*(broad.b-.5)+.05*(fine.g-.5)+.035*(grit.b-.5);
 		white-=vec3(.13,.105,.06)*on_road;
 		white-=vec3(.05,.045,.03)*on_road*smoothstep(.4,.7,texture(grains,vec2(UV.x*.31,s*.021)).g);
+		float trod=smoothstep(.12,.7,cell.g+.3*(fine.g-.5));
+		white=mix(white,vec3(.70,.755,.83)+.07*(fine.r-.5)+.05*(broad.g-.5),trod*.85);
+		white=mix(white,land*.5+vec3(.30,.33,.38),trod*smoothstep(.62,.95,cell.g+.35*(broad.r-.5))*(1.-smoothstep(9.,18.,pack))*.8);
 		col=mix(land,white,smoothstep(.24,.6,frost+.5*(grit.g-.5)));
 		vec2 uv=(p-track_corner+.126*(grit.rb-.5))/96.;
 		if(min(uv.x,uv.y)>0. && max(uv.x,uv.y)<1.){
