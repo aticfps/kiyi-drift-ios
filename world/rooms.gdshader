@@ -84,6 +84,8 @@ void fragment(){
 	float seen=1.;
 	if(recalls>.5)seen=max(.035,recalled(here));
 	if(sight.z>0.)seen=mix(seen,max(.035,mix(max(recalled(here),0.)*RECALLED,1.,in_sight(here))),sight.z);
+	// Furniture he knows nothing of does not stand out black before a room he sees.
+	if(!wall&&stub<=0.&&up>.3&&sight.z>.5&&seen<.06)discard;
 	// The street side of a house is no secret.
 	bool street=wall&&!rim&&sight.z>0.&&recalled(here)<0.;
 	if(street)seen=mix(1.,.5,sight.z);
