@@ -1,0 +1,171 @@
+extends RefCounted
+# Arabaların katalogu. Markalar ve adlar bu oyuna aittir; çizimler bir dönemin ve sınıfın
+# havasını taşır, gerçek bir arabanın amblemi, adı ya da deseni kullanılmaz.
+#
+# Sürüş: "kg", "front" (ağırlığın öndeki payı), "drive" fr/ff/rr/mr/awd, "power" (coupé 1),
+# "top" son hız, "grip" [ön,arka], "angle" rahat tuttuğu drift açısı, "snap" ne çabuk
+# döner, "save" ne çabuk toparlar, "gears" vites sayısı, "engine" motor ailesi
+# (cars/engines.gd), "motor"
+# garajda yazan adı. "voice": aynı aileden motorların sesini ayırır; "tune" perde, "eq" egzozun
+# 100, 320, 1000 ve 3200 Hz'deki payı (dB), "pop" gaz kesince patlaması.
+# "own": fabrika rengi. Gövde alanları cars/smith.gd'de anlatılır.
+const CLASSES:={"jp":"Japon spor","classic":"Klasik","sedan":"Sedan","modern":"Modern spor","pro":"Profesyonel drift","rally":"Hatchback ve ralli","muscle":"Amerikan güçlü","work":"İş aracı"}
+# 13'e kadar olanlar burada, sonrası list_*.gd dosyalarında.
+static var CARS:Array=FIRST+preload("res://cars/list_b.gd").CARS+preload("res://cars/list_c.gd").CARS+preload("res://cars/list_d.gd").CARS+preload("res://cars/list_e.gd").CARS+preload("res://cars/list_f.gd").CARS+preload("res://cars/list_g.gd").CARS
+const FIRST:=[
+{"id":"kite","brand":"Hoshiro","name":"Kite GT","class":"jp","note":"Tüy gibi hafif, kaydırması kolay","price":2500,"own":"f1ece0","second":"25242a",
+	"kg":930.,"front":.53,"drive":"fr","power":.97,"top":.97,"grip":[1.01,.95],"angle":.8,"snap":1.12,"save":1.12,"gears":5,"engine":"i4",
+	"half":[.89,2.24],"fore":1.32,"aft":1.28,"cg":.5,"wheel":{"r":.365,"w":[.2,.2],"rim":"dish","col":"black","lip":"chrome","size":.7},
+	"deck":[[-2.24,.62],[-2.16,.7],[-1.02,.89],[-.9,.9],[1.3,.92],[2.12,.9],[2.24,.84]],"wide":[[-2.24,.7],[-2.12,.81],[-1.7,.855],[1.7,.865],[2.1,.82],[2.24,.74]],
+	"sill":[[-2.24,.27],[-1.9,.2],[1.8,.2],[2.24,.3]],"waist":.52,"tuck":.055,"crown":.025,"rake":[.12,-.05],
+	"cab":{"x":.79,"lean":.36,"taper":.05,"cowl":-.98,"front":-.34,"back":.62,"tail":1.72,"roof":[[-.34,1.33],[.1,1.36],[.62,1.33]],
+		"posts":[[.42,.36,.07],[1.02,.6,.12]],"fill":["glass","glass","paint"],"rear":[.12,.09,.05,.09],"rail":"black","sail":2.4},
+	"parts":[["patch","side",[-2.05,2.05,.2,.52],"second",.01],["patch","side",[-2.1,2.1,.52,.545],"red",.014],
+		["grille",[-.42,.42,.56,.68],"black","grey",3],["pair","front",[.45,.72,.555,.685],"lamp",.02],["pair","front",[.73,.8,.555,.68],"signal",.014],
+		["bumper","front",.36,.52,.05,"second",.78],["pair","front",[.3,.55,.4,.46],"signal",.075],["splitter",.05,.27,.05,"black",.74],
+		["bumper","rear",.38,.54,.05,"second",.8],["pair","rear",[.42,.76,.63,.78],"tail",.02],["pair","rear",[.3,.41,.63,.78],"signal",.02],["patch","rear",[-.28,.28,.63,.78],"black",.014],["patch","rear",[-.2,.2,.41,.5],"plate",.07],
+		["seam","top",[[-.72,-2.05],[-.72,-1.06]]],["seam","top",[[.72,-2.05],[.72,-1.06]]],["pair","top",[.34,.52,-1.5,-1.32],"black",.014],
+		["seam","side",[[-.9,.88],[-.86,.24],[.42,.24],[.5,.88]]],["patch","side",[.22,.36,.74,.77],"black",.016],["mirrors",-.86,1.0,.09,[.2,.12,.1],"second"],
+		["lip",2.2,.7,.09,.2,"second"],["pipes",[.5],.27,.045,"chrome"]]},
+
+{"id":"vesper","brand":"Renzaki","name":"Vesper RS","class":"jp","note":"Döner pistonlu, sivri ve hırçın","price":9500,"own":"b3222c","second":"222126",
+	"kg":1220.,"front":.5,"drive":"fr","power":1.16,"top":1.08,"grip":[1.05,.98],"angle":.86,"snap":1.14,"save":.98,"gears":5,"engine":"rotary",
+	"half":[.97,2.3],"fore":1.33,"aft":1.31,"cg":.45,"wheel":{"r":.385,"w":[.24,.27],"rim":"twin","col":"silver","size":.74},"smooth":true,
+	"deck":[[-2.3,.5],[-2.2,.6],[-1.75,.74],[-1.35,.83],[-.9,.86],[.4,.88],[1.3,.95],[1.9,.95],[2.2,.89],[2.3,.8]],"wide":[[-2.3,.55],[-2.18,.74],[-1.8,.88],[-1.3,.92],[-.2,.86],[.6,.89],[1.3,.95],[1.9,.9],[2.2,.76],[2.3,.6]],
+	"sill":[[-2.3,.24],[-1.95,.17],[1.9,.18],[2.3,.32]],"waist":.5,"tuck":.13,"crown":.04,"rake":[.35,-.15],"hips":[.02,.03],"skirt":"paint",
+	"cab":{"x":.72,"lean":.42,"taper":.1,"cowl":-.86,"front":-.1,"back":.52,"tail":1.62,"roof":[[-.1,1.24],[.18,1.27],[.52,1.24]],"bow":.14,"crown":.05,
+		"posts":[[.62,.4,.1]],"fill":["glass","paint"],"rear":[.06,.05,.05,.05],"sail":2.,"rail":"paint","pillar":.036},
+	"parts":[["boxes",[.5,.79,-1.78],[.3,.17,.07],"lamp"],["boxes",[.5,.8,-1.69],[.34,.2,.14],"paint"],["patch","front",[-.34,.34,.28,.42],"hole",.014],["pair","front",[.42,.6,.31,.4],"signal",.014],
+		["pair","front",[.36,.52,.47,.52],"fog",.014],["splitter",.05,.22,.04,"black",.62],["patch","rear",[-.72,.72,.6,.78],"black",.012],
+		["round","rear",.56,.69,.075,"tail","black",.0],["round","rear",.37,.69,.06,"tail","black",.0],["pair","rear",[.64,.7,.62,.76],"signal",.03],
+		["patch","rear",[-.22,.22,.42,.53],"plate",.016],["patch","rear",[-.6,.6,.28,.36],"black",.014],["pipes",[-.42,.42],.29,.065,"chrome"],
+		["wing",2.12,1.13,.78,.24,.56,"paint","paint",.12],["seam","top",[[-.6,-1.52],[-.52,-1.02],[.52,-1.02],[.6,-1.52]]],["pair","top",[.2,.42,-1.3,-1.14],"black",.014],
+		["seam","side",[[-.82,.84],[-.74,.24],[.5,.24],[.62,.86]]],["patch","side",[-.98,-.86,.46,.66],"black",.012],["patch","side",[.36,.5,.72,.75],"black",.014],["mirrors",-.72,.98,.13,[.2,.12,.12],"paint"]]},
+
+{"id":"regent","brand":"Hoshiro","name":"Regent V","class":"sedan","note":"Uzun, dengeli, açısını bırakmaz","price":7000,"own":"dcd9d2","second":"8d8f96",
+	"kg":1480.,"front":.54,"drive":"fr","power":1.1,"top":1.05,"grip":[1.02,.96],"angle":.9,"snap":.94,"save":1.08,"gears":5,"engine":"i6t",
+	"half":[.97,2.56],"fore":1.52,"aft":1.45,"cg":.52,"wheel":{"r":.4,"w":[.23,.25],"rim":"mesh","col":"silver","lip":"chrome","size":.76},
+	"deck":[[-2.56,.7],[-2.48,.77],[-1.2,.93],[-1.05,.94],[1.4,.98],[2.42,.98],[2.56,.93]],"wide":[[-2.56,.76],[-2.42,.88],[-2.,.93],[2.,.94],[2.42,.9],[2.56,.82]],
+	"sill":[[-2.56,.24],[-2.2,.17],[2.15,.17],[2.56,.26]],"waist":.56,"tuck":.06,"crown":.03,"rake":[-.1,-.08],"hips":[.01,.02],"skirt":"paint","smooth":false,
+	"cab":{"x":.84,"lean":.38,"taper":.03,"cowl":-1.08,"front":-.42,"back":.86,"tail":1.5,"roof":[[-.42,1.4],[.2,1.44],[.86,1.41]],
+		"posts":[[.3,.27,.09],[1.12,.82,.06]],"fill":["glass","glass","glass"],"rail":"paint","sail":2.4},
+	"parts":[["patch","side",[-2.2,2.2,.44,.48],"second",.016],["patch","front",[-.74,.74,.58,.72],"black",.012],["pair","front",[.36,.74,.595,.705],"lamp",.024],["pair","front",[.76,.87,.595,.7],"signal",.02],
+		["grille",[-.3,.3,.58,.73],"black","chrome",5],["patch","front",[-.5,.5,.27,.42],"hole",.014],["pair","front",[.58,.76,.29,.38],"fog",.014],["splitter",.06,.23,.05,"paint",.84],
+		["pair","rear",[.36,.8,.7,.85],"tail",.02],["pair","rear",[.22,.35,.7,.85],"signal",.02],["patch","rear",[-.2,.2,.7,.82],"plate",.016],["patch","rear",[-.7,.7,.28,.36],"black",.014],["pipes",[.52,.66],.27,.055,"chrome"],
+		["seam","top",[[-.76,-2.4],[-.76,-1.14],[.76,-1.14],[.76,-2.4]]],["seam","top",[[-.76,1.56],[.76,1.56]]],
+		["seam","side",[[-1.02,.92],[-1.02,.24],[.3,.24],[.3,.95]]],["seam","side",[[.3,.24],[.96,.24],[1.2,.62],[1.2,.96]]],["patch","side",[.1,.24,.8,.83],"black",.016],["patch","side",[.98,1.12,.81,.84],"black",.016],
+		["mirrors",-.9,1.04,.11,[.22,.14,.11],"paint"],["lip",2.52,.8,.07,.18,"paint"]]},
+
+{"id":"heron","brand":"Falkner","name":"Heron 2.7","class":"classic","note":"Motoru arkada; affetmez, ödüllendirir","price":12000,"own":"4d7a56","second":"ece4d2",
+	"kg":1010.,"front":.42,"drive":"rr","power":1.04,"top":1.04,"grip":[.97,1.05],"angle":.72,"snap":1.2,"save":.86,"gears":5,"engine":"flat6",
+	"half":[.9,2.2],"fore":1.21,"aft":1.2,"cg":.48,"wheel":{"r":.38,"w":[.2,.25],"rim":"star","col":"black","lip":"chrome","size":.7},"smooth":true,
+	"deck":[[-2.2,.56],[-2.1,.68],[-1.7,.82],[-1.2,.88],[-.85,.9],[.6,.93],[1.35,.94],[1.8,.84],[2.08,.7],[2.2,.58]],"wide":[[-2.2,.56],[-2.05,.74],[-1.6,.85],[-1.,.86],[0.,.84],[.7,.87],[1.3,.93],[1.75,.88],[2.05,.76],[2.2,.6]],
+	"sill":[[-2.2,.32],[-1.8,.23],[1.7,.23],[2.2,.34]],"waist":.42,"tuck":.17,"crown":.0,"rake":[.25,-.2],"hips":[.03,.05],"skirt":"black",
+	"cab":{"x":.68,"lean":.3,"taper":.12,"cowl":-.84,"front":-.34,"back":.42,"tail":1.42,"roof":[[-.34,1.36],[0.,1.39],[.42,1.34]],"bow":.1,"crown":.05,
+		"posts":[[.3,.26,.05],[.92,.5,.08]],"fill":["glass","glass","paint"],"rail":"paint","rear":[.2,.05,.06,.05],"sail":1.6,"pillar":.028},
+	"parts":[["round","front",.62,.71,.115,"lamp","paint",.05],["bumper","front",.4,.52,.05,"paint",.72],["pair","front",[.42,.62,.43,.49],"signal",.07],["patch","front",[-.3,.3,.42,.5],"black",.07],
+		["bumper","rear",.42,.54,.05,"paint",.74],["pair","rear",[.42,.72,.57,.66],"tail",.02],["pair","rear",[.32,.41,.57,.66],"signal",.02],["patch","rear",[-.28,.28,.57,.65],"black",.016],["patch","rear",[-.2,.2,.43,.52],"plate",.066],
+		["patch","side",[-.72,.72,.24,.36],"second",.012],["seam","top",[[-.44,-2.0],[-.56,-1.0],[.56,-1.0],[.44,-2.0]]],["seam","side",[[-.78,.86],[-.74,.3],[.34,.3],[.42,.9]]],["patch","side",[.18,.32,.74,.77],"chrome",.018],
+		["louvre","top",[-.36,.36,1.5,1.72],4,"black"],["lip",2.0,.66,.17,.42,"paint"],["pipes",[.46],.29,.045,"chrome"],["mirrors",-.7,.99,.12,[.15,.11,.1],"chrome"]]},
+
+{"id":"kestrel","brand":"Falkner","name":"Kestrel 2000","class":"classic","note":"Köşeli, küçük, neşeli","price":4500,"own":"d98a2b","second":"26262b",
+	"kg":990.,"front":.54,"drive":"fr","power":1.,"top":.98,"grip":[1.,.95],"angle":.78,"snap":1.08,"save":1.06,"gears":4,"engine":"i4s",
+	"half":[.87,2.3],"fore":1.36,"aft":1.3,"cg":.54,"wheel":{"r":.37,"w":[.19,.19],"rim":"steel","col":"silver","lip":"chrome","size":.66},
+	"deck":[[-2.3,.86],[-2.24,.89],[-1.05,.95],[1.35,.95],[2.24,.91],[2.3,.89]],"wide":[[-2.3,.8],[-2.2,.835],[-1.,.85],[1.4,.85],[2.2,.82],[2.3,.78]],
+	"sill":[[-2.3,.38],[-1.9,.26],[1.8,.26],[2.3,.38]],"waist":.8,"tuck":.035,"crown":.03,"rake":[-.28,.12],"skirt":"black","under":.12,
+	"cab":{"x":.8,"lean":.2,"taper":.02,"cowl":-1.0,"front":-.5,"back":.86,"tail":1.38,"roof":[[-.5,1.46],[.2,1.49],[.86,1.46]],"crown":.03,
+		"posts":[[.3,.26,.05]],"fill":["glass","glass"],"rail":"paint","gutter":"chrome","sail":1.5,"pillar":.028,"belt":.05},
+	"parts":[["patch","front",[-.77,.77,.63,.82],"black",.012],["round","front",.62,.725,.085,"lamp","chrome",.02],["round","front",.42,.725,.07,"lamp","chrome",.02],["grille",[-.3,.3,.64,.81],"black","chrome",4],["patch","front",[-.05,.05,.62,.83],"paint",.03],
+		["bumper","front",.46,.56,.09,"chrome",.8],["pair","front",[.6,.76,.58,.62],"signal",.02],["bumper","rear",.46,.56,.09,"chrome",.8],["round","rear",.62,.71,.09,"tail","chrome",.015],["pair","rear",[.36,.48,.66,.76],"signal",.02],
+		["patch","rear",[-.24,.24,.62,.74],"plate",.016],["patch","side",[-2.22,2.2,.865,.89],"chrome",.012],["patch","side",[-2.1,2.1,.42,.47],"second",.012],
+		["seam","top",[[-.74,-2.2],[-.74,-1.06],[.74,-1.06],[.74,-2.2]]],["patch","top",[-.3,.3,-2.18,-1.06],"second",.012],["seam","side",[[-.92,.92],[-.92,.34],[.3,.34],[.3,.92]]],["patch","side",[.12,.25,.78,.81],"chrome",.018],
+		["seam","top",[[-.74,1.45],[.74,1.45]]],["mirrors",-.82,1.03,.07,[.13,.11,.08],"chrome"],["pipes",[-.5],.32,.04,"chrome"]]},
+
+{"id":"outlaw","brand":"Redmoor","name":"Outlaw 428","class":"muscle","note":"Torku yolu eğer; ağır başlı döner","price":10500,"own":"23406e","second":"efe9dc",
+	"kg":1560.,"front":.56,"drive":"fr","power":1.2,"top":1.07,"grip":[.95,.89],"angle":.88,"snap":.88,"save":.92,"gears":4,"engine":"v8",
+	"half":[1.02,2.58],"fore":1.5,"aft":1.44,"cg":.55,"wheel":{"r":.415,"w":[.24,.3],"rim":"five","col":"chrome","lip":"chrome","size":.68},
+	"deck":[[-2.58,.84],[-2.5,.9],[-1.15,.97],[.3,.98],[.85,1.04],[1.6,1.05],[2.45,1.03],[2.58,.97]],"wide":[[-2.58,.9],[-2.4,.96],[-1.2,.97],[.2,.95],[.95,1.],[1.9,.99],[2.45,.94],[2.58,.9]],
+	"sill":[[-2.58,.36],[-2.1,.24],[2.05,.24],[2.58,.36]],"waist":.62,"tuck":.08,"crown":.045,"rake":[-.42,-.22],"hips":[.01,.03],"skirt":"black",
+	"cab":{"x":.84,"lean":.4,"taper":.02,"cowl":-.9,"front":-.26,"back":.62,"tail":2.02,"roof":[[-.26,1.4],[.1,1.43],[.62,1.39]],"crown":.045,
+		"posts":[[.42,.36,.05],[.86,.6,.08]],"fill":["glass","glass","paint"],"rail":"paint","rear":[.18,.06,.06,.06],"sail":2.6,"pillar":.036},
+	"parts":[["patch","front",[-.84,.84,.56,.82],"hole",.012],["round","front",.68,.69,.1,"lamp","chrome",.03],["grille",[-.52,.52,.58,.8],"hole","grey",5],["bumper","front",.42,.54,.09,"chrome",.92],["pair","front",[.4,.62,.36,.41],"signal",.02],
+		["bumper","rear",.5,.62,.08,"chrome",.92],["pair","rear",[.62,.72,.68,.9],"tail",.02],["pair","rear",[.47,.57,.68,.9],"tail",.02],["pair","rear",[.34,.42,.68,.9],"signal",.02],["patch","rear",[-.28,.28,.68,.88],"black",.012],["patch","rear",[-.2,.2,.36,.47],"plate",.02],
+		["pair","top",[.1,.36,-2.5,-.98],"second",.01],["pair","roof",[.1,.34,-.3,.7],"second",.008],["box",[0.,1.05,-1.55],[.5,.09,.62],"black"],["patch","top",[-.36,-.1,2.06,2.5],"second",.01],["patch","top",[.1,.36,2.06,2.5],"second",.01],
+		["seam","side",[[-.88,.93],[-.88,.32],[.44,.32],[.44,.95]]],["patch","side",[.24,.4,.8,.83],"chrome",.018],["louvre","side",[.62,.86,.7,.92],3,"black"],["patch","side",[-2.3,2.3,.33,.37],"second",.012],
+		["lip",2.54,.86,.1,.24,"paint"],["pipes",[-.62,-.5,.5,.62],.3,.045,"chrome"],["mirrors",-.7,1.08,.12,[.16,.11,.12],"chrome"]]},
+
+{"id":"fjell","brand":"Norrvik","name":"Fjell R4","class":"rally","note":"Dört çeker; çamuru ve karı sever","price":8500,"own":"f0ebdf","second":"2f5f9e",
+	"kg":1190.,"front":.55,"drive":"awd","power":1.08,"top":.99,"grip":[1.05,1.07],"angle":.68,"snap":1.06,"save":1.22,"gears":5,"engine":"i5t",
+	"half":[.95,2.12],"fore":1.32,"aft":1.24,"cg":.56,"wheel":{"r":.39,"w":[.24,.24],"rim":"split","col":"white","size":.72},
+	"deck":[[-2.12,.76],[-2.05,.82],[-1.05,.95],[1.6,.98],[2.05,.97],[2.12,.94]],"wide":[[-2.12,.8],[-2.,.86],[-1.,.87],[1.6,.87],[2.02,.85],[2.12,.82]],
+	"sill":[[-2.12,.32],[-1.85,.26],[1.7,.26],[2.12,.34]],"waist":.62,"tuck":.045,"crown":.02,"rake":[-.12,-.05],"skirt":"black",
+	"cab":{"x":.82,"lean":.24,"taper":.03,"cowl":-1.02,"front":-.42,"back":1.42,"tail":2.02,"roof":[[-.42,1.48],[.4,1.52],[1.42,1.49]],"crown":.03,
+		"posts":[[.36,.33,.08],[1.18,1.08,.26]],"fill":["glass","glass","glass"],"rail":"paint","rear":[.14,.07,.08,.07],"sail":2.2},
+	"parts":[["arches",.09,.1,.12,"paint",true],["patch","side",[-2.02,2.05,.5,.62],"second",.01],["patch","side",[-2.02,2.05,.64,.68],"red",.01],["patch","top",[-.4,.4,-2.08,-1.08],"second",.01],["patch","top",[-.46,-.42,-2.08,-1.08],"red",.01],["patch","top",[.42,.46,-2.08,-1.08],"red",.01],
+		["patch","front",[-.78,.78,.62,.77],"black",.012],["round","front",.64,.695,.07,"lamp","black",.02],["round","front",.47,.695,.07,"lamp","black",.02],["grille",[-.34,.34,.63,.76],"black","grey",3],["pair","front",[.76,.82,.63,.76],"signal",.02],
+		["boxes",[.21,.7,-2.24],[.15,.15,.05],"black"],["round","front",.21,.7,.085,"fog","black",.12],["bumper","front",.4,.58,.07,"second",.86],["patch","front",[-.4,.4,.42,.54],"hole",.085],["splitter",.07,.33,.05,"black",.84],
+		["bumper","rear",.42,.58,.07,"second",.84],["pair","rear",[.5,.8,.66,.8],"tail",.02],["pair","rear",[.38,.49,.66,.8],"signal",.02],["patch","rear",[-.22,.22,.66,.78],"plate",.016],
+		["wing",1.72,1.6,.72,.34,.0,"second","second",.0],["boxes",[.6,1.53,1.6],[.04,.12,.24],"second"],["box",[0.,1.57,-.1],[.36,.09,.3],"black"],["boxes",[.24,1.02,-1.45],[.24,.05,.26],"black"],
+		["seam","side",[[-.94,.92],[-.94,.34],[.36,.34],[.36,.95]]],["patch","side",[.18,.32,.8,.83],"black",.016],["mirrors",-.86,1.05,.1,[.18,.13,.1],"black"],["pipes",[-.56],.32,.06,"chrome"],
+		["boxes",[.92,.28,-.86],[.02,.24,.16],"red"],["boxes",[.92,.28,1.76],[.02,.24,.16],"red"]]},
+
+{"id":"tempesta","brand":"Serravelo","name":"Tempesta V10","class":"modern","note":"Motoru ortada; hızlı ve keskin","price":32000,"own":"e2b01f","second":"242329",
+	"kg":1390.,"front":.43,"drive":"mr","power":1.42,"top":1.22,"grip":[1.14,1.18],"angle":.74,"snap":1.2,"save":.9,"gears":7,"engine":"v10",
+	"half":[1.04,2.38],"fore":1.4,"aft":1.4,"cg":.42,"wheel":{"r":.41,"w":[.26,.34],"rim":"ten","col":"black","lip":"grey","size":.8},
+	"deck":[[-2.38,.42],[-2.3,.5],[-1.75,.72],[-1.3,.8],[-1.,.82],[.6,.88],[1.1,.98],[1.9,.98],[2.28,.92],[2.38,.86]],"wide":[[-2.38,.7],[-2.28,.86],[-1.9,.97],[-1.,.98],[-.2,.93],[.7,.99],[1.4,1.02],[2.2,.98],[2.38,.92]],
+	"sill":[[-2.38,.2],[-2.,.14],[2.,.15],[2.38,.34]],"waist":.5,"tuck":.16,"crown":.02,"rake":[.5,-.45],"hips":[.0,.02],"skirt":"black",
+	"cab":{"x":.76,"lean":.55,"taper":.16,"cowl":-1.32,"front":-.24,"back":.36,"tail":1.5,"roof":[[-.24,1.2],[.05,1.22],[.36,1.2]],"bow":.16,"crown":.03,
+		"posts":[[.5,.3,.08]],"fill":["glass","second"],"rail":"second","rear":[.5,.16,.06,.16,"second"],"sail":2.,"pillar":.034,"top":"paint"},
+	"parts":[["pair","front",[[.46,.44],[.84,.55],[.86,.62],[.5,.5]],"lamp",.02],["pair","front",[[.5,.4],[.86,.5],[.86,.53],[.5,.43]],"signal",.02],["pair","front",[[.3,.2],[.84,.2],[.82,.4],[.42,.34]],"hole",.014],["patch","front",[-.24,.24,.2,.27],"hole",.014],
+		["splitter",.07,.18,.04,"carbon",.9],["patch","rear",[-.9,.9,.6,.8],"hole",.012],["pair","rear",[[.44,.7],[.86,.74],[.86,.78],[.44,.74]],"tail",.03],["pair","rear",[[.44,.65],[.6,.66],[.6,.695],[.44,.69]],"signal",.03],["patch","rear",[-.2,.2,.62,.72],"plate",.02],
+		["patch","rear",[-.7,.7,.36,.54],"carbon",.02],["louvre","rear",[-.6,.6,.34,.42],1,"hole"],["pipes",[-.14,.14],.52,.075,"chrome"],["wing",2.24,1.2,.94,.3,.62,"carbon","carbon",.2],
+		["louvre","top",[-.4,.4,1.0,1.9],5,"hole"],["patch","side",[[.42,.4],[.94,.34],[.98,.84],[.74,.8]],"hole",.012],["patch","side",[-.94,.4,.17,.27],"carbon",.02],["pair","top",[[.28,-2.1],[.5,-2.],[.46,-1.45],[.34,-1.45]],"hole",.012],
+		["seam","side",[[-.94,.78],[-.86,.28],[.34,.28],[.5,.84]]],["mirrors",-.92,.96,.24,[.22,.11,.12],"second"]]},
+
+{"id":"kairo","brand":"Renzaki","name":"Kairo GT4","class":"modern","note":"Çift turbo, dört çeker, her havada sağlam","price":24000,"own":"7fb8c2","second":"1f1e23",
+	"kg":1660.,"front":.54,"drive":"awd","power":1.34,"top":1.17,"grip":[1.12,1.13],"angle":.76,"snap":1.,"save":1.18,"gears":6,"engine":"v6tt",
+	"half":[1.03,2.5],"fore":1.47,"aft":1.45,"cg":.48,"wheel":{"r":.425,"w":[.28,.3],"rim":"twin","col":"carbon","lip":"grey","size":.8},
+	"deck":[[-2.5,.68],[-2.42,.77],[-1.2,.98],[-1.,1.],[1.4,1.05],[2.36,1.04],[2.5,.98]],"wide":[[-2.5,.78],[-2.36,.92],[-1.9,.98],[-.9,.96],[.4,.95],[1.4,1.],[2.1,.99],[2.38,.95],[2.5,.88]],
+	"sill":[[-2.5,.2],[-2.1,.16],[2.1,.17],[2.5,.3]],"waist":.58,"tuck":.09,"crown":.045,"rake":[-.08,-.16],"hips":[.03,.04],"skirt":"second",
+	"cab":{"x":.84,"lean":.5,"taper":.06,"cowl":-1.0,"front":-.2,"back":.6,"tail":1.86,"roof":[[-.2,1.42],[.14,1.45],[.6,1.42]],"bow":.12,"crown":.04,
+		"posts":[[.56,.44,.05],[1.06,.62,.05]],"fill":["glass","glass","paint"],"rail":"paint","rear":[.06,.06,.06,.06],"sail":2.6,"top":"second"},
+	"parts":[["pair","front",[[.46,.6],[.9,.66],[.88,.76],[.5,.7]],"lamp",.02],["pair","front",[[.62,.545],[.9,.6],[.9,.635],[.6,.575]],"signal",.02],["patch","front",[[-.36,.3],[.36,.3],[.42,.64],[-.42,.64]],"hole",.014],["patch","front",[-.44,.44,.62,.655],"second",.026],
+		["pair","front",[[.56,.28],[.86,.28],[.84,.46],[.62,.42]],"hole",.014],["splitter",.07,.2,.05,"carbon",.92],["round","rear",.68,.82,.085,"tail","second",.012],["round","rear",.44,.82,.085,"tail","second",.012],["pair","rear",[.8,.88,.76,.88],"signal",.02],
+		["patch","rear",[-.24,.24,.64,.76],"plate",.016],["patch","rear",[-.78,.78,.3,.46],"carbon",.014],["pipes",[-.66,-.5,.5,.66],.36,.065,"chrome"],["wing",2.3,1.26,.84,.26,.66,"paint","second",.0],
+		["pair","top",[[.26,-1.9],[.5,-1.86],[.46,-1.5],[.3,-1.5]],"hole",.014],["seam","top",[[-.78,-2.3],[-.7,-1.12]]],["seam","top",[[.78,-2.3],[.7,-1.12]]],["patch","side",[[-1.0,.5],[-.86,.46],[-.8,.78],[-.94,.82]],"hole",.014],
+		["seam","side",[[-.84,.96],[-.8,.3],[.52,.3],[.6,.99]]],["patch","side",[.34,.52,.82,.845],"second",.016],["patch","side",[-.92,.92,.18,.27],"carbon",.03],["mirrors",-.74,1.12,.15,[.24,.14,.13],"second"]]},
+
+{"id":"sturm","brand":"Falkner","name":"Sturm GT","class":"pro","note":"Pistin efsanesi. Geniş gövde, büyük kanat","price":45000,"own":"c3c8cf","second":"1f57a8",
+	"kg":1180.,"front":.51,"drive":"fr","power":1.4,"top":1.2,"grip":[1.17,1.09],"angle":.96,"snap":1.16,"save":1.14,"gears":6,"engine":"v8r",
+	"half":[1.07,2.44],"fore":1.5,"aft":1.45,"cg":.44,"wheel":{"r":.42,"w":[.3,.34],"rim":"split","col":"silver","lip":"silver","size":.8,"cap":"grey","hub":.075},"smooth":true,
+	"deck":[[-2.44,.66],[-2.34,.74],[-2.,.83],[-1.2,.93],[-.9,.95],[.6,.99],[1.6,1.02],[2.2,1.02],[2.4,.98],[2.44,.95]],"wide":[[-2.44,.66],[-2.34,.8],[-2.1,.9],[-1.7,.93],[-.9,.92],[1.,.93],[1.9,.94],[2.25,.88],[2.4,.8],[2.44,.74]],
+	"sill":[[-2.44,.22],[-2.05,.14],[2.05,.15],[2.44,.28]],"waist":.6,"tuck":.085,"crown":.045,"rake":[.5,-.22],"skirt":"paint",
+	"cab":{"x":.82,"lean":.46,"taper":.05,"cowl":-.92,"front":-.12,"back":.74,"tail":1.66,"roof":[[-.12,1.33],[.12,1.385],[.4,1.4],[.74,1.35]],"bow":.13,"crown":.05,
+		"posts":[[.42,.36,.09],[1.1,.84,.07]],"fill":["glass","glass","paint"],"rail":"paint","rear":[.08,.07,.06,.07],"sail":2.2,"top":"second","pillar":.036},
+	"parts":[["patch","top",[[-.36,-2.42],[.36,-2.42],[.64,-1.9],[.74,-.9],[-.74,-.9],[-.64,-1.9]],"white",.008],["patch","top",[[-.34,-2.42],[.34,-2.42],[.615,-1.9],[.715,-.9],[-.715,-.9],[-.615,-1.9]],"second",.012],
+		["patch","top",[[-.29,-1.98],[.29,-1.98],[.37,-1.86],[.47,-.9],[-.47,-.9],[-.37,-1.86]],"white",.016],["patch","top",[[-.275,-1.955],[.275,-1.955],[.345,-1.85],[.445,-.9],[-.445,-.9],[-.345,-1.85]],"paint",.02],
+		["pair","top",[[.36,-1.72],[.6,-1.6],[.63,-1.28],[.41,-1.38]],"hole",.024],["pair","top",[[.375,-1.63],[.61,-1.51],[.614,-1.485],[.38,-1.605]],"grey",.03],["pair","top",[[.39,-1.53],[.62,-1.41],[.624,-1.385],[.395,-1.505]],"grey",.03],
+		["patch","top",[-.26,.26,-1.13,-1.05],"hole",.024],
+		["patch","side",[[-1.06,.26],[-.98,.26],[.3,.97],[-1.06,.97]],"second",.01],["patch","side",[[-.6,.14],[-.1,.14],[1.0,1.],[.66,1.]],"second",.01],["patch","side",[[.26,.14],[.4,.14],[1.36,1.02],[1.22,1.02]],"second",.01],
+		["patch","side",[[-.98,.26],[-.94,.26],[.34,.97],[.3,.97]],"white",.012],["patch","side",[[-.64,.14],[-.6,.14],[.66,1.],[.62,1.]],"white",.012],["patch","side",[[-.1,.14],[-.06,.14],[1.04,1.],[1.,1.]],"white",.012],
+		["patch","side",[[1.92,.44],[2.46,.44],[2.46,1.],[2.06,1.]],"second",.01],["patch","side",[[1.88,.44],[1.92,.44],[2.06,1.],[2.02,1.]],"white",.012],["patch","top",[-.84,.84,2.1,2.46],"second",.01],["patch","rear",[-.84,.84,.56,.96],"second",.01],
+		["arches",.14,.15,.15,"second"],
+		["pair","front",[[.33,.565],[.8,.6],[.84,.72],[.35,.695]],"black",.014],["round","front",.44,.63,.056,"lamp","chrome",.012],["round","front",.59,.643,.056,"lamp","chrome",.012],["pair","front",[[.69,.6],[.82,.61],[.84,.715],[.7,.705]],"signal",.02],
+		["pair","front",[[.035,.535],[.22,.55],[.29,.675],[.035,.675]],"hole",.018],["pair","front",[[.035,.57],[.235,.58],[.245,.598],[.035,.588]],"silver",.024],["pair","front",[[.035,.62],[.262,.625],[.27,.643],[.035,.638]],"silver",.024],
+		["bumper","front",.4,.5,.07,"paint",.86],["patch","front",[[-.4,.25],[.4,.25],[.35,.39],[-.35,.39]],"hole",.014],["pair","front",[[.5,.28],[.76,.28],[.74,.38],[.52,.38]],"hole",.014],
+		["splitter",.15,.2,.09,"paint",.98],["box",[.3,.45,-2.55],[.12,.025,.06],"red"],
+		["pair","rear",[[.44,.72],[.78,.72],[.78,.87],[.44,.85]],"tail",.022],["pair","rear",[.33,.43,.72,.85],"signal",.022],["patch","rear",[-.2,.2,.62,.72],"plate",.02],
+		["patch","rear",[-.72,.72,.28,.42],"carbon",.016],["pipes",[-.4,-.28,.28,.4],.34,.055,"chrome"],
+		["wing",2.34,1.46,.98,.34,.44,"carbon","carbon",.24],["lip",2.4,.72,.05,.14,"second"],
+		["seam","side",[[-.8,.9],[-.78,.22],[.42,.22],[.46,.96]]],["patch","side",[.24,.38,.82,.85],"chrome",.018],["louvre","side",[-1.02,-.84,.66,.76],3,"silver"],
+		["mirrors",-.68,1.07,.13,[.19,.12,.13],"paint"],["boxes",[.955,.225,-.02],[.13,.16,1.86],"paint"]]},
+]
+
+# Boş bırakılan gövde alanları.
+const PLAIN:={"smooth":false,"skirt":"black","band":"","under":.08,"tuck":.07,"crown":.03,"rake":[0.,0.],"hips":[0.,0.],"waist":.55}
+static var index:={}
+
+static func of(id:String)->Dictionary:
+	if index.is_empty():
+		for c in CARS:index[c.id]=c.merged(PLAIN)
+	return index.get(id,{})

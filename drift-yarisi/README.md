@@ -4,12 +4,17 @@ Açık dünya oyunu Kıyı Drift'in yarış sürümü. Bu klasör kendi başına
 
 ## Ne var
 
-- **4 pist:** Ashford Kıyısı (asfalt, öğle), Holloway Ormanı (toprak, gün batımı), Blackmoor Limanı (asfalt, gece), Ravenhill Geçidi (kar)
-- **3 kip:** Yarış (3 tur, 3 rakip), Drift Puanı (3 tur, zincir ve katsayı, 3 yıldız), Serbest
-- **Garaj:** coupé, kamyonet, minibüs; 16 renk; motor, lastik ve turbo deposu için üçer yükseltme
+- **100 pist:** Ashford Kıyısı, Holloway Ormanı (toprak), Blackmoor Limanı, Ravenhill Geçidi (kar), Thornwick Dağı, Westbridge Merkezi (şehir), Crosswind Drift Parkı, Irongate Fabrikası, Larkmoor Havaalanı, Northgate Otoparkı (çatı katı), Dustwater Çölü, Midland Otoyolu, Kingsway Kavşağı, Fernholt Korusu, Hollowfell İnişi, Saltmere Feneri, Twin Hollow Sekizi, Greysand Tersanesi, Redwater Kanyonu, Coldharbour Rafinerisi, Frostholm Kayak Merkezi, Skyline Çatısı, Hawkmoor Uçak Mezarlığı, Highmoor Düğümü. Altısında yol kendi üstünden köprüyle geçer; üçü tek yönlü, başı ve sonu ayrı, Oldgate Çarşısı (surlu eski kent, Arnavut kaldırımı), Mirewood Bataklığı, Merrydown Lunaparkı, Gullwick Balıkçı Limanı, Brackwater Barajı, Moonrise Sineması (arabalı sinema), Coralhaven Adası (tropik), Blackthorn Taş Ocağı, Amberdune Harabeleri, Wintermere Köyü (kar), Starfall Fırlatma Üssü, Longspan Köprüsü (asma köprü, tek yön), Kagemori Tapınağı (kırmızı kapılar, kirazlar), Solvara (beyaz evli ada), Highcrane Şantiyesi, Timberfall Bıçkıhanesi (toprak), Ironbowl Stadyumu (gece), Pearlgate Marinası, Sparrowfield Garı (karlı), Falconridge Hava Üssü, Redline Buluşması (gece), Goldhollow Kasabası (toprak), Icefall Kutup İstasyonu (kar), Windermoor Ovası (lale tarlaları), Drakenfell Kalesi, Palmera Plajı, Lumengate Neon Semti (gece), Verdania Cangılı (toprak), Briarcrest Otodromu, Kingsquay Eski Rıhtımı (yelkenliler), Emberforge Çelik Fabrikası (üst geçit), Cloudmere Balon Şenliği (toprak), Volterra Şarj Parkı, Zahara Vahası, Frostlight Buz Şehri (kar), Cinderpeak Otoyolu (yanardağ, tek yön), Edelmoor Yaylası (alp köyü), Ravnsund Fiyordu, Lanternfall Fener Şenliği (gece), Glowmere Mantar Ormanı (toprak, gece), Playworth Oyuncak Parkı, Deepwatch Denizaltı Üssü, Gearford Otomobil Fabrikası, Zephyrhall Zeplin Limanı, Oceancrest Gemisi (yolcu gemisinin güvertesi), Bonewind Fosil Vadisi (toprak), Hollywick Kış Pazarı (kar), Halcyon Gece Otoyolu (tek yön), Starpeak Gözlemevi (kar), Amberwater Kanalları, Gemhollow Kristal Madeni (toprak), Coralspire Okyanus Parkı, Brickhaven Yüksek Tren, Hexwood Balkabağı Çiftliği (toprak), Mudhammer Canavar Arenası (toprak, gece), Willowbend Nehir İskelesi, Sugarloft Şeker Fabrikası, Sunstrip Yol Lokantası, Steamholt Kaplıcaları (kar, gece), Stormrig Petrol Platformu (açık deniz), Jadeterrace Çay Terasları, Wavecrest Sörf Kasabası, Elderwood Ağaç Evleri (toprak), Highscore Atari Salonu (gece), Skyrest Kaya Manastırları, Beaconhead Fenerleri, Whitespire Havaray Şehri, Bloomwood Dev Bahçesi (toprak), Grindhaven Kaykay Parkı, Redsail Yüzen Pazarı, Brassgear Saat Fabrikası, Aresfield Kızıl Üs (toprak), Snowcrest Kış Oyunları (kar), Masquerade Karnavalı (gece), Silverlot Film Stüdyosu, Grandfinale Zafer Yolu (gece, tek yön)
+- **3 kip:** Yarış (piste göre 2-3 tur, 3 rakip), Drift Puanı (aynı tur, zincir ve katsayı, 3 yıldız), Serbest
+- **Birlikte oyna:** aynı Wi-Fi'da 4 kişiye kadar, sunucusuz. Biri oda kurar, ötekiler listeden katılır. Yarış, ortak drift puanı ve serbest; boş yerlere isteğe bağlı bot gelir. Odada para ve tur rekoru kazanılır, yıldız kazanılmaz; açılmamış pist odada sürülür ama rekoru yazılmaz.
+- **Garaj:** 100 araba, sınıfa göre süzülen ve fiyat, hız ya da drifte göre sıralanan galeri, almadan deneme sürüşü; 16 renk; motor, lastik ve turbo deposu için üçer yükseltme
+- **Açılma:** ilk dört pist açık, ötekiler yıldızla; arabalar parayla
+- **Hava:** 16 hava (açık, bulutlu, sis, sıcak dalgası, toz fırtınası, hafif yağmur, yağmur, yarışta başlayan yağmur, kuruyan yol, sağanak, fırtına, dolu, ayaz, buzlu yol, kar, tipi), 5 saat, 4 mevsim. Pist seçimindeki HAVA düğmesinden: piste özel (varsayılan), rastgele ya da elle. Kuru, ıslak, buzlu ve karlı yolun rekorları ayrıdır.
 - **Piksel görünüm:** asıl oyundaki 80 renkli piksel resim. Açık gelir, Ayarlar'dan ya da duraklatma ekranından kapanır.
 
-Drift turboyu doldurur. Drift bitince 1,5 saniye içinde yenisine başlarsan zincir sürer. Sert çarpma zinciri siler. Yönü değiştirerek driftten drifte geçmek katsayıyı 0,5 artırır.
+Drift turboyu doldurur. Drift bitince 1,5 saniye içinde yenisine başlarsan zincir sürer. Her tur sonunda zincir kasaya girer. Sert çarpma zinciri koparır, yarısı gider. Yönü değiştirerek driftten drifte geçmek katsayıyı 0,25 artırır.
+
+**Drift nasıl sürülür:** araba normalde yola yapışıktır, tam direksiyonda bile savrulmaz. Kaymayı yalnız el freni başlatır: virajda yöne basarken el frenine dokun. Yön basılıyken arka birden kopmaz, bir saniye içinde yavaş yavaş açılır; araba orta bir açıda (yaklaşık 30°) kayar, bırakınca bir saniyeden kısa sürede yumuşakça toplanır. Ters kırmak daha çabuk toplar; öbür yana geçmek için yeniden el freni gerekir.
 
 ## Kumandalar
 
@@ -34,9 +39,14 @@ Arabaların gövdeleri, süspansiyon, vites, ezilme, far ve stoplar, motor sesle
 ## Nerede ne var
 
 - `game.gd`: kipler, kamera, ışık, akış
-- `race/tracks.gd`: pistlerin köşeleri, ödülleri, yıldız sınırları, rakip düzeyi
+- `race/net.gd`: aynı Wi-Fi'da oda. ENet kapı 47811, oda arama UDP 47812 (kendi /24 ağını tek tek sorar; yayın paketi iPhone'da ayrı izin ister). Her telefon kendi arabasını hesaplar ve saniyede 30 kez yerini yollar; kuran pisti, havayı, botları, ortak saati ve sonucu yönetir. Gelen her veri denetlenir. Pist ya da araba listesi farklı olan sürümler birbirine giremez.
+- `race/far.gd`: başka telefondaki arabanın aradaki karelerde yumuşatılmış yeri.
+- `race/sky.gd`: pistin havası. `plan()` aynı tohumdan her cihazda aynı tarifi, `begin()` aynı tariften aynı havayı verir; `state()` ve `take()` çok oyunculuda eşitlemek içindir. Altındaki `world/climate.gd`, `weather.gd`, `lightning.gd`, `bolt.gd` ve `skysound.gd` asıl oyundandır.
+- `race/day.gd`: güneş, gölge, sis perdesi, yıldırım, malzemelere giden mevsim, su ve kar
+- `ui/fall.gd`: yağmur, kar, dolu, toz çizimi
+- `race/tracks.gd` (1–12), `race/tracks_b.gd` (13–24), `race/tracks_c.gd` (25–36), `race/tracks_d.gd` (37–48), `race/tracks_e.gd` (49–60), `race/tracks_f.gd` (61–74), `race/tracks_g.gd` (75–88), `race/tracks_h.gd` (89–100): pistlerin köşeleri, ödülleri, yıldız sınırları, rakip düzeyi
 - `race/track.gd`: pistin geometrisi
-- `race/circuit.gd`: pistin görünen hali
+- `race/circuit.gd`: pistin görünen hali; `race/sites/` her çevrenin kendi yapıları, `world/kit.gd` ortak parçalar
 - `race/brain.gd`: rakip sürücü
 - `race/racer.gd`: pistteki bir araba, arabaların birbirine çarpması
 - `race/score.gd`: drift puanı
@@ -49,9 +59,12 @@ Arabaların gövdeleri, süspansiyon, vites, ezilme, far ve stoplar, motor sesle
 godot --headless --path . --import
 godot --headless --path . --script tests/check.gd
 godot --headless --path . --script tests/race.gd -- 0 race .6
+godot --headless --path . --script tests/weather.gd
 ```
 
-`check.gd` pistleri, puanı, kaydı ve menüden bitişe kadar dokunuşla akışı dener. `race.gd` bir yarışı bir sürücüyle baştan sona koşar. `tests/shot.gd` ekran görüntüsü alır.
+`check.gd` pistleri, puanı, kaydı ve menüden bitişe kadar dokunuşla akışı dener. `race.gd` bir yarışı bir sürücüyle baştan sona koşar. `tests/shot.gd` ekran görüntüsü alır. `weather.gd` havanın iki cihazda aynı olduğunu, pistlerin iklimini ve tutuşu dener; `race.gd` sonuna `sky=storm` gibi bir hava alır. `tracks.gd` yolun üstünde bir şey kalmadığını ve kameranın önünün kapanmadığını, `tour.gd` bir pistin bir turdan karelerini tek görüntüde verir. `still.gd` pist boyunca duran arabanın kaymadığını ve havada kalmadığını, `menu.gd` ana menünün arkasındaki geçişleri, `steer.gd` direksiyon bırakılınca arabanın toparlanmasını ölçer.
+
+`python3 tests/net.py <godot> <race|drift|free> <konuk> [gecikme ms] [kayıp %]` birkaç oyunu aynı bilgisayarda birbirine bağlar, araya gecikme ve kayıp koyar; dizilişi, başlama anını, havayı, sonucu ve arabaların ötekilerde göründüğü yeri karşılaştırır. Sonuna `kop=14` konuğu, `kur_kop=14` kuranı yarış ortasında çıkarır, `ani=1` bunu haber vermeden yapar.
 
 ## iOS
 
@@ -60,6 +73,7 @@ Uygulama kimliği `com.aticfps.apexsideways`, açık dünya oyununkinden ayrıd�
 - `dene` derler ve denetler, hiçbir yere göndermez.
 - `kimlik` uygulama kimliğini Apple hesabına kaydeder.
 - `ekle 1` yüklenmiş derlemeyi iç test grubuna bağlar.
+- `gonder 2 deneme` aynı işi yapar, ama ayarlara "Her şey açık" düğmesini koyar. **Bu derleme App Store'a verilmez;** mağaza için sonunda `deneme` olmayan bir derleme gönderilir.
 - `gonder 2` 2 numaralı derlemeyi TestFlight'a gönderir. Her gönderim için oyuncunun ayrı onayı gerekir; numara her seferinde artar.
 
 App Store Connect'teki uygulama kaydını yalnız oyuncu açabilir. İç test grubunun adı `APEX Dahili`; yoksa ilk gönderimde kurulur. İmza ve yükleme ortak `ci/` betikleriyle yapılır.
@@ -98,3 +112,20 @@ Müzik asıl oyunun müziğidir. Kayıtlar Freesound'dan, [CC0 1.0](https://crea
 Geri sayım, tık ve kazanç sesleri kodda hesaplanır (`ui/tones.gd`).
 
 Tüm hakları saklıdır; ayrıntı üst klasördeki `LICENSE` dosyasında.
+
+Yapılacaklar ve aşamalar: `PLAN.md`.
+
+## Arabalar
+
+`cars/list.gd` katalogdur: her arabanın gövde ölçüleri, parçaları, ağırlığı, gücü, vitesleri ve huyu
+orada yazar. `cars/smith.gd` gövdeyi bu ölçülerden kurar, `cars/engines.gd` motor ailelerini tutar,
+`cars/motor.py` motor seslerini hesaplayıp `art/motor_*.ogg` olarak yazar (kayıt kullanılmaz).
+Markalar ve adlar uydurmadır; gerçek amblem, ad ve desen kullanılmaz.
+
+- `tests/shapes.gd`: üçgen bütçesi, lambalar, tekerleklerin yeri, siluetlerin birbirinden farkı.
+- `tests/roster.gd -- 0/3`: hızlanma, drift açısı, toplama ve dört pistte tur süresi (üçe bölünmüş).
+- `tests/thumbs.gd -- [id ...]`: galerideki küçük resimleri (`art/cars/`) yeniden alır; `check.gd` eskiyeni söyler.
+- 14–28 `cars/list_b.gd`, 29–43 `cars/list_c.gd`, 44–58 `cars/list_d.gd`, 59–72 `cars/list_e.gd`, 73–86 `cars/list_f.gd`, 87–100 `cars/list_g.gd` dosyasında. `voice` aynı motor ailesini kullanan iki arabanın egzozunu ayırır; `check.gd` iki arabanın sesinin aynı kalmadığını denetler.
+- Yeni motor ailesi: `cars/motor.py`, `cars/engines.gd` ve `drive/engine_audio.gd` içine eklenir; `python3 cars/motor.py art <aile>` sesini üretir.
+- `tests/long.gd -- [k/n]`: uzun oturum; tek açılışta pistten piste geçer, başa dönünce bellek ve düğüm sayısı aynı kalmalı.
+- `tests/cars.gd -- <png> <açılar> [pixel] [id ...]`: arabaların görüntüleri.

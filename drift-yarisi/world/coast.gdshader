@@ -13,6 +13,7 @@ render_mode cull_disabled, specular_disabled, ambient_light_disabled;
 uniform sampler2D grains : repeat_enable, filter_linear_mipmap;
 uniform sampler2D tracks : filter_linear, repeat_disable;
 uniform vec2 track_corner=vec2(9999.);
+#include "res://world/desert.gdshaderinc"
 varying vec3 pos;
 varying vec3 norm;
 uniform vec3 daylight=vec3(1.);
@@ -22,6 +23,7 @@ uniform float winter=0.;
 uniform float fall=0.;
 uniform float spring=0.;
 uniform float parched=0.;
+uniform float craggy=0.;
 #include "res://world/snow.gdshaderinc"
 // Water is frozen where chill is above this.
 uniform float ice_line=999.;
@@ -194,7 +196,7 @@ void fragment(){
 	pasture=mix(pasture,scree,smoothstep(365.,455.,chill+150.*(broad.r-.5)+30.*(fine.g-.5)));
 	// Steep ground: rain keeps it bare. Earth and soft stone in beds that follow the height,
 	// washed out in runnels, with grass holding on where it can; grey rock in the cold.
-	float steep=smoothstep(.9,.7,norm.y+.3*(clod.g-.5)+.16*(fine.g-.5)+.12*(broad.b-.5));
+	float steep=smoothstep(.9+craggy*.07,.7+craggy*.13,norm.y+.3*(clod.g-.5)+.16*(fine.g-.5)+.12*(broad.b-.5));
 	if(steep>.01){
 		float beds=texture(grains,p*.037+pos.y*vec2(.031,.079)).g;
 		vec3 bare=mix(vec3(.45,.37,.265),vec3(.54,.46,.345),smoothstep(.34,.66,beds+.25*(rubble.r-.5)));
@@ -202,6 +204,10 @@ void fragment(){
 		bare+=.16*(rubble.g-.5)+.1*(fine.b-.5);
 		pasture=mix(pasture,bare,steep);
 	}
+	// Kayalık yamaçta basamakların gölgeli çizgileri.
+	if(craggy>.5)pasture*=1.-.3*steep*step(.55,fract(pos.y*.62+.5*(clod.g-.5)));
+	if(sands>.01)pasture=mix(pasture,desert(pos,norm,broad,fine),sands);
+	if(rocky>.01)pasture=mix(pasture,quarry(pos,norm,broad,fine),rocky);
 	// Swamp pools have muddy banks, not beaches.
 	sand=mix(sand,mud*.85,smoothstep(.15,.5,swamp));
 	vec3 land=mix(sand,pasture,smoothstep(mix(14.,1.6,sweet),mix(26.,4.6,sweet),d+mix(4.,3.2,sweet)*(broad.r-.5)+sweet*1.6*(fine.g-.5))*(1.-wet*(1.-swamp)));
