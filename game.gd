@@ -786,6 +786,8 @@ func scatter_parts(from:Vector3,count:int):
 
 func _process(dt):
 	if hud!=null and hud.mode=="wand":hud.palette.tick()
+	# The page of the achievements covers all of it, and in it nothing behind the page moves.
+	coarse.hide_land(hud!=null and hud.mode=="feats")
 	if paused:meter.pause()
 	else:meter.frame()
 	place_camera()
@@ -1487,7 +1489,7 @@ func on_action(what:String):
 		return
 	if what=="map" and (paused or not hud.mode in ["drive","foot"] or life.on and (life.over!="" or life.body.asleep)):return
 	hud.reset_input()
-	if not what in ["home","worlds","maker","maker_new","sound","music","film"]:
+	if not what in ["home","worlds","maker","maker_new","sound","music","film","feats","feats_back"]:
 		stage.close()
 		score.play("")
 	if what=="restart" and walker.active and not life.on:what="board"

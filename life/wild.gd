@@ -591,6 +591,9 @@ func go(h:Dictionary,a:Dictionary,dt:float):
 	if not a.get("leap",[]).is_empty():
 		ties.leaping(a,dt)
 		return
+	if a.has("thrown"):
+		thrown(a,dt)
+		return
 	var to=a.goal-a.p
 	if a.has("act"):
 		a.act[1]+=dt/a.act[2]
@@ -992,6 +995,24 @@ func night(h:float):
 			game.fx.play_sound("howl",.6)
 			return
 
+# How fast a car has to be to kill one outright, m/s: anything at all for a hen, some 35 km/h
+# for a deer, near 60 for a cow.
+static func deadly(kg:float)->float:return minf(4.+.6*sqrt(maxf(0.,kg-10.)),17.)
+
+# Pushed off by the car and still on its legs: it slides a step or two and then runs.
+func thrown(a:Dictionary,dt:float):
+	var next=a.p+a.thrown*dt
+	var r=Beasts.WHAT[a.kind].body.y*a.size+.05
+	if L.drive_dist(next)<.4 or game.scene.solids_near(next,r+2.5).any(func(o):return next.distance_to(Vector2(o.x,o.y))<o.z+r):a.thrown=Vector2.ZERO
+	else:a.p=next
+	a.thrown*=exp(-dt*5.)
+	a.speed=0.
+	if a.thrown.length()<.6:a.erase("thrown")
+	if a.p.distance_squared_to(a.y_at)>.1:
+		a.y=L.y(a.p)
+		a.y_at=a.p
+		a.lay=L.slope(a.p)
+
 # One in front of the car.
 func run_over():
 	var sim=game.sim
@@ -1001,11 +1022,24 @@ func run_over():
 	for h in herds.values():
 		for a in h.list.duplicate():
 			var to=a.p-sim.p
-			if a.air>1.2 or absf(a.y-sim.stand())>2.6 and Flyover.covered(a.p,0.) or absf(to.dot(way.orthogonal()))>sim.body.x+.05+Beasts.WHAT[a.kind].body.y or absf(to.dot(way))>sim.body.y+.1:continue
+			if clock<a.get("bumped",-9.) or a.air>1.2 or absf(a.y-sim.stand())>2.6 and Flyover.covered(a.p,0.) or absf(to.dot(way.orthogonal()))>sim.body.x+.05+Beasts.WHAT[a.kind].body.y or absf(to.dot(way))>sim.body.y+.1:continue
 			var kg=Beasts.WHAT[a.kind].kg*a.size
 			game.fx.play_sound("dent" if kg>20. else "thud",.6)
-			fell(h,a)
-			alarm_rest(h)
+			# Heavy ones get away hurt from what a small one does not survive.
+			var share=v/deadly(kg)
+			a.hp-=Beasts.WHAT[a.kind].hp*share*share
+			if share>=1. or a.hp<=0.:
+				fell(h,a)
+				alarm_rest(h)
+			else:
+				var side=signf(to.dot(way.orthogonal())+.001)
+				a.thrown=sim.v*.95+way.orthogonal()*side*(1.2+.12*v)
+				a.bumped=clock+.8
+				if share>.5:
+					a.gore=maxf(a.gore,.3*share)
+					a.bleed=maxf(a.bleed,.02*share)
+					spill(a.p,.8)
+				alarm(h,a,sim.p)
 			sim.v*=1.-.55*kg/(kg+400.)
 			if kg>20.:
 				life.jolted(clampf(v/45.,0.,.5))

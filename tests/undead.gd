@@ -942,6 +942,18 @@ func openings():
 	s.start("unboard",id,"")
 	while not s.doing.is_empty():play(.05)
 	t.test(house.state(id).boards==2 and Items.count(s.bag,"plank")==2,"a board taken down is kept")
+	# A leaf does not swing through somebody who stands in the doorway.
+	u.list=[]
+	var gap=house.ways[0]
+	be(Vector2(gap.x,gap.z-2.))
+	house.set_door(0,true)
+	u.rise(house.to_world(Vector2(gap.x+.1,gap.z+.1)),0,41)
+	house.use_door(0)
+	var jammed=house.is_open(0)
+	u.list[0].p=house.to_world(Vector2(gap.x,gap.z+.8))
+	house.use_door(0)
+	t.test(jammed and not house.is_open(0),"with one of them in the doorway it does not close, with it a step outside it does")
+	u.list=[]
 	# The door too.
 	var way=house.ways[0]
 	be(Vector2(way.x,way.z-.7))

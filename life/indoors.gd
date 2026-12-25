@@ -798,6 +798,10 @@ func use_door(k:int):
 	if not open and hits_leaf(k):
 		life.say("Kapının önünden çekil")
 		return
+	if not open and held_open(k):
+		life.say("Kapı kapanmıyor, arada biri var")
+		game.fx.play_sound("knap",.4,.7)
+		return
 	set_door(k,open)
 	game.fx.play_sound("wood",.24,1.2 if open else 1.)
 	life.sense=0.
@@ -805,6 +809,14 @@ func use_door(k:int):
 func hits_leaf(k:int)->bool:
 	var q=to_own(game.walker.hero.p)
 	return absf(q.x-ways[k].x)<ways[k].w*.5+.3 and absf(q.y-ways[k].z+.1)<.48
+
+# Somebody else stands or lies right in it: no leaf goes through a body.
+func held_open(k:int)->bool:
+	for q in life.undead.list+life.folk.list:
+		if q.get("floor",-1)>0:continue
+		var at=to_own(q.p)
+		if absf(at.x-ways[k].x)<ways[k].w*.5+.05 and absf(at.y-ways[k].z)<.3:return true
+	return false
 
 # Search one piece of furniture.
 func rummage(k:int):

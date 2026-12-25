@@ -39,4 +39,11 @@ func use(dots:Vector2):
 
 func show_land(yes:bool):
 	wanted=yes
-	render_target_update_mode=SubViewport.UPDATE_ALWAYS if yes else SubViewport.UPDATE_DISABLED
+	render_target_update_mode=SubViewport.UPDATE_ALWAYS if wanted and not hidden else SubViewport.UPDATE_DISABLED
+
+# A page that lies over all of it: the last picture is kept, so it comes back without a gap.
+var hidden:=false
+func hide_land(yes:bool):
+	if yes==hidden:return
+	hidden=yes
+	show_land(wanted)

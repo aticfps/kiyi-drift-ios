@@ -796,6 +796,22 @@ func wolves():
 	var whole=g.sim.damage
 	s.wild.run_over()
 	t.test(s.wild.dead.size()==1 and g.sim.v.length()<13.5 and g.sim.damage>whole,"a deer hit by the car is dead, and the car dented")
+	# What it weighs decides what a slow car does to it.
+	for q in [[Beasts.COW,5.,false],[Beasts.COW,18.,true],[Beasts.DEER,5.,false],[Beasts.BEAR,6.,false],[Beasts.HEN,5.,true]]:
+		stand(field,3.4)
+		var hit=herd(q[0],field+Vector2(.3,-2.),1)
+		var one=hit.list[0]
+		var at=one.p
+		g.sim.p=field
+		g.sim.yaw=0.
+		g.sim.v=Vector2(0,-q[1])
+		for k in 3:s.wild.run_over()
+		var gone=hit.list.is_empty()
+		t.test(gone==q[2],"%s at %.0f km/h: %s"%[Beasts.WHAT[q[0]].name,q[1]*3.6,"killed" if gone else "gets away hurt"])
+		if not gone:
+			g.sim.p=field+Vector2(0,60.)
+			for k in 60:s.wild.go(hit,one,1./60.)
+			t.test(one.p.distance_to(at)>.6 and one.p.distance_to(at)<9. and not one.has("thrown") and one.mood=="flee","pushed aside %.1f m, then it runs"%one.p.distance_to(at))
 	g.sim.v=Vector2.ZERO
 	g.sim.damage=whole
 

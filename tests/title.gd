@@ -63,6 +63,20 @@ func menu():
 	touch(t.line_of(h,"modes"))
 	t.test(m.page=="modes" and m.lines().map(func(o):return o[0])==["free","snow","creative","worlds"],"all the free modes and the worlds are still there")
 	touch(m.back_box().get_center())
+	# Under the page of the achievements nothing is drawn; behind it all waits where it was.
+	var kept=g.coarse.wanted
+	g.coarse.show_land(true)
+	var seen=[g.coarse.render_target_update_mode]
+	var hour=[g.climate.time,g.stage.clock]
+	for what in ["feats","feats_back"]:
+		g.on_action(what)
+		g._physics_process(1./60.)
+		g._process(1./60.)
+		seen.append(g.coarse.render_target_update_mode)
+		if what=="feats":t.test(h.mode=="feats" and hour==[g.climate.time,g.stage.clock],"the evening behind the achievements stands still")
+	t.test(g.stage.on and g.score.piece=="menu","the scene and the song of the menu are not ended by them")
+	t.test(h.mode=="home" and seen==[SubViewport.UPDATE_ALWAYS,SubViewport.UPDATE_DISABLED,SubViewport.UPDATE_ALWAYS],"no land is drawn under them, and it is there again at once")
+	g.coarse.show_land(kept)
 	var fits=true
 	for page in ["","modes","tune"]:
 		m.go(page)
