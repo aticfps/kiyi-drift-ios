@@ -18,6 +18,15 @@ var dust:=0.
 var glaze:=0.
 # Air shimmering over hot ground, 0..1.
 var swelter:=0.
+# Fog that lies on the ground, 0..1: clear calm nights over damp land, gone soon after sunrise.
+var low:=0.
+# Of that, what rises from wet ground after rain.
+var steam:=0.
+# No two nights are alike: how much of it this one brings, and which night that is.
+var share_:=1.
+var night:=-1
+# How far the air has moved, metres.
+var flow:=Vector2.ZERO
 # How damp the air is, 0..1, and how fast it moves, km/h: for the eye that reads it.
 var moist:=.5
 var speed:=0.
@@ -39,6 +48,8 @@ func reset(climate=null):
 	snowfall=0.
 	wetness=0.
 	mist=0.
+	low=0.
+	steam=0.
 	gust=0.
 	blind=0.
 	shove=Vector2.ZERO
@@ -87,6 +98,16 @@ func tick(dt:float,climate,chill:float,humidity:float,open:=.5):
 	fog=maxf(fog,climate.fog*lerpf(.62,.92,humidity)*lerpf(1.,.72,smoothstep(.1,.6,climate.sun)))*(1.-.85*climate.heat)
 	if kind==climate.FLOOD:fog+=.16*severe
 	mist=move_toward(mist,clampf(fog,0.,.96),dt*.05)
+	var calm=1.-smoothstep(9.,30.,speed)
+	var after=smoothstep(.3,.75,wetness)*(1.-smoothstep(.02,.12,storm))*smoothstep(2.,10.,degrees)*smoothstep(-.05,.1,climate.sun)
+	steam=move_toward(steam,after*smoothstep(.2,.6,humidity),dt*.02)
+	# From noon to noon it is one night.
+	if floori(climate.time-.5)!=night:
+		night=floori(climate.time-.5)
+		share_=lerpf(.3,1.,climate.chance(61,night))
+	var settled=share_*smoothstep(.2,.7,humidity+.15*wetness)*calm*(1.-smoothstep(.1,.42,climate.sun))*(1.-storm)*(1.-.6*climate.cloud)
+	low=move_toward(low,maxf(settled*.85,steam*.7)*(1.-climate.heat),dt*.02)
+	flow+=dt*Vector2(wind.x,.12)*(.45+3.2*gust)
 	blind=move_toward(blind,severe*(.62+.38*pulse)*(.72+.28*share)*[1.,.8,.5,.75][kind],dt*.22)
 	# A shower darkens the ground quickly. Clear dry air takes longer to dry it, frost longest.
 	var drying=lerpf(.013,.005,humidity)*lerpf(.35,1.,smoothstep(0.,14.,degrees))*lerpf(.35,1.,smoothstep(-3.,0.,degrees))

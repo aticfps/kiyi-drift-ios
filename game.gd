@@ -65,7 +65,7 @@ var coarse=preload("res://drive/coarse.gd").new()
 var total_slide=0.
 var skysound
 var bolt
-var veil=ColorRect.new()
+var fog=preload("res://world/fog.gd").new()
 var crackle
 var fx=preload("res://drive/effects.gd").new()
 var shake=0.
@@ -141,13 +141,7 @@ func _ready():
 	pixel.material=ShaderMaterial.new()
 	pixel.material.shader=preload("res://drive/pixel.gdshader")
 	pixel.material.set_shader_parameter("palette",preload("res://art/palette_lut.png"))
-	grade.add_child(veil)
-	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	veil.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	veil.material=ShaderMaterial.new()
-	veil.material.shader=preload("res://world/mist.gdshader")
-	veil.material.set_shader_parameter("grains",preload("res://art/grains.png"))
-	veil.hide()
+	add_child(fog)
 	engine_audio=preload("res://drive/engine_audio.gd").new()
 	add_child(engine_audio)
 	skysound=preload("res://world/skysound.gd").new()
@@ -343,7 +337,7 @@ func warm_up():
 	var cover=CanvasLayer.new()
 	cover.layer=10
 	add_child(cover)
-	for m in hud.chart.materials()+[veil.material]:
+	for m in hud.chart.materials():
 		var dot=ColorRect.new()
 		dot.material=m
 		dot.size=Vector2.ONE
@@ -352,7 +346,7 @@ func warm_up():
 	sheet.color=ProjectSettings.get_setting("application/boot_splash/bg_color")
 	sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cover.add_child(sheet)
-	veil.show()
+	fog.show()
 	fit_resolution()
 	lights.casts.warm(walker.figure)
 	for i in 3:await get_tree().process_frame
@@ -361,7 +355,7 @@ func warm_up():
 	walker.hero.body.scale=Vector3.ONE
 	if not walker.active:walker.hide()
 	life.cool()
-	if hud.mode=="maker":veil.hide()
+	if hud.mode=="maker":fog.hide()
 
 func place_car(spot:Array):
 	sim.reset(spot[0],Vector2.UP.angle_to(spot[1]))
@@ -1269,31 +1263,8 @@ func paint():
 	if lights.blinkers.heard!="" and not walker.active and not paused:
 		hud.queue_redraw()
 		if sound:engine_audio.relay(lights.blinkers.heard=="tick")
-	veil.visible=not plain and not deep and sight!=2 and maxf(maxf(weather.mist,weather.blind),maxf(weather.dust,weather.swelter))>.018
-	if veil.visible:
-		veil.material.set_shader_parameter("anchor",Vector2(aim.x,aim.z))
-		var screen=get_viewport().get_visible_rect().size
-		veil.material.set_shader_parameter("span",Vector2(screen.x/maxf(1.,screen.y),1.25)*camera.size)
-		# Fog and a severe storm together still leave the road ahead visible.
-		veil.material.set_shader_parameter("density",maxf(weather.mist*(1.-.5*weather.blind),maxf(.5*weather.dust,.2*weather.swelter)))
-		veil.material.set_shader_parameter("blind",weather.blind)
-		veil.material.set_shader_parameter("drift",weather.drift)
-		var shining=not walker.active
-		veil.material.set_shader_parameter("low_lamp",lights.fog_power if shining else 0.)
-		veil.material.set_shader_parameter("glare",clampf(maxf(lights.at[0].w,lights.at[1].w),0.,1.)*lights.dark*(1. if lights.state==lights.HIGH_BEAM else .3) if shining else 0.)
-		if shining:
-			var tip=sim.p+Vector2.UP.rotated(sim.yaw)*2.4
-			var from=camera.unproject_position(Flyover.xyz(tip,.4))/screen
-			var further=camera.unproject_position(Flyover.xyz(tip+Vector2.UP.rotated(sim.yaw),.4))/screen
-			var reach=Vector2(screen.x/maxf(1.,screen.y),1.25)*camera.size
-			veil.material.set_shader_parameter("nose",from)
-			veil.material.set_shader_parameter("way",((further-from)*reach).normalized())
-		# Mist is grey rather than sky blue; driven snow makes it white.
-		var grey=Vector3.ONE*(sun.x*.3+sun.y*.5+sun.z*.2)
-		var pale=sun.lerp(grey,.45)*Vector3(.8,.86,.91)*(1.+.42*climate.severe*minf(1.,weather.snowfall))
-		pale=pale.lerp(sun*Vector3(.86,.71,.47),smoothstep(0.,.5,weather.dust))
-		pale=pale.lerp(sun*Vector3(1.02,.95,.8),smoothstep(0.,.6,weather.swelter)*(1.-weather.mist))
-		veil.material.set_shader_parameter("tint",pale+Vector3(.035,.047,.055)*(1.-.85*black))
+	fog.visible=not plain and not deep and sight!=2 and maxf(maxf(maxf(weather.mist,weather.low),weather.blind),maxf(weather.dust,weather.swelter))>.018
+	if fog.visible:fog.tick(self,sun,black,life.house.closed_in() if life.on else [[],[]])
 	var breeze=Vector2(weather.clock,weather.wind.x*(.18+weather.gust))
 	for m in [scene.mat,scene.sward,scene.shade]:m.set_shader_parameter("breeze",breeze)
 	tell(scene.shade,&"winter",fine(climate.bare))

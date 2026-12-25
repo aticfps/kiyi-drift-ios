@@ -235,6 +235,20 @@ func rects(p:Dictionary)->Array:
 		if p.f==s.floors-1:out.append(Rect2(f.x,f.a-.05,Plans.FLIGHT,.1))
 	return out
 
+# Where no fog gets in: the storey he stands on, for world/fog.gdshader.
+# Also the houses beside him whose upper part is taken away (world/cutaway.gd).
+func closed_in()->Array:
+	var out=[PackedVector4Array(),PackedVector3Array()]
+	if inside:room_of(s,s.y+Plans.level(s,floor_),out)
+	for v in game.cutaway.down.values():
+		if out[0].size()>=4:break
+		if v.it!=null:room_of(v.it.build,v.it.build.y,out)
+	return out
+
+func room_of(b:Dictionary,foot:float,out:Array):
+	out[0].append(Vector4(b.p.x,b.p.y,b.w*.5,b.d*.5))
+	out[1].append(Vector3(b.yaw,foot,foot+3.4))
+
 # --- Doors ------------------------------------------------------------------------------
 
 func bits()->Array:

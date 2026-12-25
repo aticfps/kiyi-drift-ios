@@ -119,7 +119,7 @@ func run():
 	if part=="" or "places" in parts:landmark_tests()
 	if part=="" or "game" in parts:await game_part(true,false)
 	if part=="" or "sky" in parts:await game_part(false,true)
-	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf","flyover","streets","army","tools","stead","haven","skies","bodies","homes","sight","free","tale","title","arrival","radio","papers","people","eden","ends","journey","soak","ranks","feats"]:
+	for name in ["life","wild","undead","farm","craft","map","person","folk","events","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf","flyover","streets","army","tools","stead","haven","skies","fog","bodies","homes","sight","free","tale","title","arrival","radio","papers","people","eden","ends","journey","soak","ranks","feats"]:
 		if part!="" and not name in parts:continue
 		# A script that does not load would leave the run hanging.
 		var set=load("res://tests/%s.gd"%name)
@@ -3157,7 +3157,7 @@ func atmosphere_tests(g):
 	g.weather.reset(g.climate)
 	for i in 60:g.advance(.1)
 	g.paint()
-	test(g.hud.rain_count()>0 and g.hud.rain_count()<=g.hud.RAIN_PER_LAYER*1.7 and g.veil.visible and g.scene.coast.get_shader_parameter("wetness")>.4,"rain rendering and wet road follow local weather")
+	test(g.hud.rain_count()>0 and g.hud.rain_count()<=g.hud.RAIN_PER_LAYER*1.7 and g.fog.visible and g.scene.coast.get_shader_parameter("wetness")>.4,"rain rendering and wet road follow local weather")
 	g.hud.mode="foot"
 	test(g.hud.rain_count()>0,"rain on foot")
 	g.on_action("home")
@@ -3194,7 +3194,7 @@ func storm_tests(g,h):
 		g.advance(.1)
 		hardest=maxf(hardest,w.shove.length())
 	g.paint()
-	test(hardest>.8 and hardest<=1.15 and w.blind>.35 and g.veil.visible and g.sim.gale.dot(c.gale)>.5,"a severe storm blows hard and shuts the view")
+	test(hardest>.8 and hardest<=1.15 and w.blind>.35 and g.fog.visible and g.sim.gale.dot(c.gale)>.5,"a severe storm blows hard and shuts the view")
 	# Two cars roll over the same field, one of them in the storm; a third is parked in it.
 	var field=kind_spot(L.GRASS)
 	var side=[]
