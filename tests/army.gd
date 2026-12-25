@@ -229,15 +229,12 @@ func goggles():
 	var was=s.body.worn.face.charge
 	for k in 60:s.kit.step(1.)
 	t.test(s.body.worn.face.charge<was,"they use their charge")
-	g.pixel_style=false
 	g.paint()
-	t.test(g.pixel.visible and g.sight==Kit.NIGHT,"their picture shows whatever style he chose")
+	t.test(g.sight==Kit.NIGHT,"and the picture is theirs")
 	s.body.worn.face.charge=.0001
 	for k in 60:s.kit.step(1.)
 	g.paint()
-	t.test(s.kit.sight()==Kit.PLAIN and not s.kit.lit and not g.pixel.visible,"empty: dark again")
-	g.pixel_style=true
-	g.show_pixels()
+	t.test(s.kit.sight()==Kit.PLAIN and not s.kit.lit and g.sight==Kit.PLAIN,"empty: dark again")
 	s.bag=[Items.make("batteries"),{"id":"nvg","n":1,"charge":0.}]
 	t.test(s.kit.uses(s.bag[1]).size()==1,"new batteries go in")
 	s.kit.act(s.bag[1])

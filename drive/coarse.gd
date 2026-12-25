@@ -7,7 +7,6 @@ var game
 var sheet:=TextureRect.new()
 # Not while something else covers the whole view.
 var wanted:=true
-var on:=false
 
 func setup(to):
 	game=to
@@ -19,6 +18,8 @@ func setup(to):
 	render_target_clear_mode=SubViewport.CLEAR_MODE_ALWAYS
 	render_target_update_mode=SubViewport.UPDATE_DISABLED
 	game.add_child(self)
+	# The screen itself draws none of it.
+	game.get_viewport().disable_3d=true
 	# The same eye for both: nothing has to be told twice.
 	RenderingServer.viewport_attach_camera(get_viewport_rid(),game.camera.get_camera_rid())
 	sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -30,16 +31,12 @@ func setup(to):
 	sheet.material.shader=preload("res://drive/dots.gdshader")
 	sheet.hide()
 
-# Which of the two draws the land: this one, or the screen itself in all its points.
-func use(yes:bool,dots:Vector2):
-	on=yes
-	if yes:
-		if size!=Vector2i(dots):size=Vector2i(dots)
-		sheet.material.set_shader_parameter("grid",dots)
-	sheet.visible=yes
+func use(dots:Vector2):
+	if size!=Vector2i(dots):size=Vector2i(dots)
+	sheet.material.set_shader_parameter("grid",dots)
+	sheet.show()
 	show_land(wanted)
 
 func show_land(yes:bool):
 	wanted=yes
-	game.get_viewport().disable_3d=on or not yes
-	render_target_update_mode=SubViewport.UPDATE_ALWAYS if on and yes else SubViewport.UPDATE_DISABLED
+	render_target_update_mode=SubViewport.UPDATE_ALWAYS if yes else SubViewport.UPDATE_DISABLED

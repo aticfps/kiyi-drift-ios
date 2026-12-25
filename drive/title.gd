@@ -45,7 +45,7 @@ func lines()->Array:
 	var g=hud.game
 	match page:
 		"modes":return [["free",Tale.say("menu.free")],["snow",Tale.say("menu.snow")],["creative",Tale.say("menu.creative")],["worlds",Tale.say("menu.worlds")]]
-		"tune":return [["sound",Tale.say("menu.sound")],["music",Tale.say("menu.music")],["pixel",Tale.say("menu.pixel")],["film",Tale.say("menu.film")]]
+		"tune":return [["sound",Tale.say("menu.sound")],["music",Tale.say("menu.music")],["film",Tale.say("menu.film")]]
 		"names":return []
 	var out=[]
 	if hud.waiting!="":out.append(["life",Tale.say("menu.go_on")])
@@ -53,10 +53,10 @@ func lines()->Array:
 
 func is_on(what:String)->bool:
 	var g=hud.game
-	return {"sound":g.sound,"music":g.score.wanted,"pixel":g.pixel_style}.get(what,false)
+	return {"sound":g.sound,"music":g.score.wanted}.get(what,false)
 
 func first()->float:
-	return hud.size.y-26.-STEP*(5. if page!="" else float(lines().size()))
+	return hud.size.y-26.-STEP*(lines().size()+(1. if page!="" else 0.))
 
 func rect(i:int)->Rect2:
 	return Rect2(LEFT-14.,first()+i*STEP,WIDE,HIGH)
@@ -115,7 +115,7 @@ func draw():
 			quiet(Vector2(x+width(all[i][1],17)+16.,y-1.),hud.waiting,12,Color(FAINT,k*t))
 		elif what=="feats":
 			quiet(Vector2(x+width(all[i][1],17)+16.,y-1.),"%d / %d"%[hud.feats.count(),hud.feats.ALL.size()],12,Color(FAINT,k*t))
-		elif what in ["sound","music","pixel"]:
+		elif what in ["sound","music"]:
 			var yes=is_on(what)
 			quiet(Vector2(LEFT+224.,y-1.),Tale.say("menu.on" if yes else "menu.off"),13,Color(PALE if yes else FAINT,k*t))
 			hud.draw_rect(Rect2(LEFT+208.,y-9.,7.,7.),Color(EMBER if yes else FAINT,(1. if yes else .4)*k*t))

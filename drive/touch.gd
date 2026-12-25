@@ -239,7 +239,6 @@ func at(p):
 			if abs(d.x)<45 and abs(d.y)<(55 if k=="gas" else 39):return k
 	elif mode=="home":return title.at(p)
 	else:
-		if Rect2(size.x-298,16,130,50).has_point(p):return "pixel"
 		if Rect2(size.x-164,16,112,50).has_point(p):return "sound"
 		if mode=="pause" and seed_rect().has_point(p):
 			DisplayServer.clipboard_set(str(game.L.SEED))
@@ -425,7 +424,7 @@ const MAX_FLAKES:=330
 # A round flake with a faint edge, twice as wide as the flake itself.
 const FLAKE:=preload("res://art/flake.tres")
 # Three depths of flakes: parallax against the ground, size, opacity, fall speed.
-const FLAKE_LAYERS:=[[.78,.55,.45,.55],[.9,.85,.68,.8],[1.05,1.35,.9,1.15]]
+const FLAKE_LAYERS:=[[.78,.45,.55],[.9,.68,.8],[1.05,.9,1.15]]
 
 func snow_flakes()->int:
 	if mode!="drive" and mode!="foot":return 0
@@ -451,8 +450,7 @@ func draw_snow():
 	var t=game.weather.clock
 	var scale_px=view().y/720.
 	var eye=game.weather.travel*view().y
-	var texel=0.
-	if game.pixel.visible:texel=view().y/game.pixel.material.get_shader_parameter("lines")
+	var texel=float(view().y/game.pixel.material.get_shader_parameter("lines"))
 	var night_blind=game.pitch()
 	var glow=(.55+.45*(1.-game.night()))*(1.-.8*night_blind)
 	# None falls under one's own roof.
@@ -464,27 +462,23 @@ func draw_snow():
 	for i in count:
 		var layer=FLAKE_LAYERS[i%3]
 		var seed=fposmod(i*.6180339,1.)
-		var fall=(34.+30.*seed)*layer[3]*scale_px
+		var fall=(34.+30.*seed)*layer[2]*scale_px
 		var sway=(9.+8.*seed)*scale_px*sin(t*(.7+.6*seed)+i*1.7)
-		var x0=fposmod(i*149.81+drift*layer[3]+sway-eye.x*layer[0],view().x+24.)-12.
+		var x0=fposmod(i*149.81+drift*layer[2]+sway-eye.x*layer[0],view().x+24.)-12.
 		var y0=fposmod(i*57.17+t*fall-eye.y*layer[0],view().y+24.)-12.
-		var col=Color(1.,1.,1.,layer[2]*(.75+.25*seed))*Color(glow,glow,glow*1.04,1.)
+		var col=Color(1.,1.,1.,layer[1]*(.75+.25*seed))*Color(glow,glow,glow*1.04,1.)
 		if not ground.is_empty():
 			var q=ground[0]+ground[1]*x0+ground[2]*y0
 			if roofed and game.life.keeps_off(q):continue
 			var hit=game.lights.lit(q.x,q.y)*night_blind if night_blind>.02 else 0.
 			if hit>.02:col=col.lerp(Color(1.,.95,.84,col.a),hit)
-		if texel>0.:
-			# Squares, as short thick lines: one call for each of the three sizes.
-			var big=[1,2,2 if seed<.6 else 3][i%3]
-			var side=texel*big
-			var at=Vector2(floorf(x0/texel),floorf(y0/texel)+big*.5)*texel
-			dots[big-1].append(at)
-			dots[big-1].append(at+Vector2(side,0.))
-			tints[big-1].append(col)
-		else:
-			var r=(1.5+1.6*seed)*layer[1]*scale_px
-			air.draw_texture_rect(FLAKE,Rect2(x0-r*2.,y0-r*2.,r*4.,r*4.),false,col)
+		# Squares, as short thick lines: one call for each of the three sizes.
+		var big=[1,2,2 if seed<.6 else 3][i%3]
+		var side=texel*big
+		var at=Vector2(floorf(x0/texel),floorf(y0/texel)+big*.5)*texel
+		dots[big-1].append(at)
+		dots[big-1].append(at+Vector2(side,0.))
+		tints[big-1].append(col)
 	for k in 3:
 		if not tints[k].is_empty():air.draw_multiline_colors(dots[k],tints[k],texel*(k+1))
 
@@ -517,7 +511,7 @@ func draw_hail():
 	var w=game.weather
 	streaks(ceili(count*.3),Vector2(60.,1500.),Vector2(.12*w.wind.x,.62),Color(.93,.96,1.,.42))
 	var scale_px=view().y/720.
-	var texel=view().y/game.pixel.material.get_shader_parameter("lines") if game.pixel.visible else maxf(1.5,2.4*scale_px)
+	var texel=view().y/game.pixel.material.get_shader_parameter("lines")
 	var eye=w.travel*view().y
 	var night_blind=game.pitch()
 	var glow=(.6+.4*(1.-game.night()))*(1.-.85*night_blind)
@@ -560,7 +554,7 @@ func draw_dust():
 	var way=signf(w.wind.x) if w.wind.x!=0. else 1.
 	if w.dust>.05:streaks(int(w.dust*RAIN_PER_LAYER*.75),Vector2(330.,46.),Vector2(2.3*way,.16),Color(.86,.74,.54,.26))
 	var scale_px=view().y/720.
-	var texel=view().y/game.pixel.material.get_shader_parameter("lines") if game.pixel.visible else maxf(1.5,2.4*scale_px)
+	var texel=view().y/game.pixel.material.get_shader_parameter("lines")
 	var eye=w.travel*view().y
 	var light=(.5+.5*(1.-game.night()))*(1.-.9*game.pitch())
 	var wide=view()+Vector2(60.,60.)
@@ -621,7 +615,7 @@ func streaks(count:int,pace:Vector2,lean:Vector2,tint:Color):
 	var w=game.weather
 	var scale_px=view().y/720.
 	var eye=w.travel*view().y
-	var texel=view().y/game.pixel.material.get_shader_parameter("lines") if game.pixel.visible else 1.
+	var texel=view().y/game.pixel.material.get_shader_parameter("lines")
 	var night_blind=game.pitch()
 	var light=(.54+.46*(1.-game.night()))*(1.-.86*night_blind)
 	var roofed=mode=="foot" and game.life.on and game.life.dry>.5
@@ -957,13 +951,12 @@ func face():
 	var h=size.y*.5
 	if mode!="drive":
 		backdrop(168.)
-		for q in [[Rect2(size.x-294,22,125,38),"PİKSEL",game.pixel_style],[Rect2(size.x-161,22,112,38),"SES",music]]:
-			var r:Rect2=q[0]
-			glass(r,19)
-			label(r.position+Vector2(17,24),q[1],12,WHITE if q[2] else DIM)
-			var knob=Rect2(r.end.x-48,r.position.y+10,34,18)
-			frame(knob,Color(TEAL,.85) if q[2] else Color(1.,1.,1.,.12),Color(1.,1.,1.,.2),9)
-			pen.circle(knob.position+Vector2(25 if q[2] else 9,9),6.4,INK if q[2] else DIM,true,-1,true)
+		var sound=Rect2(size.x-161,22,112,38)
+		glass(sound,19)
+		label(sound.position+Vector2(17,24),"SES",12,WHITE if music else DIM)
+		var knob=Rect2(sound.end.x-48,sound.position.y+10,34,18)
+		frame(knob,Color(TEAL,.85) if music else Color(1.,1.,1.,.12),Color(1.,1.,1.,.2),9)
+		pen.circle(knob.position+Vector2(25 if music else 9,9),6.4,INK if music else DIM,true,-1,true)
 		if mode=="pause":
 			label(Vector2(65,h-76),"MOLA",36)
 			label(Vector2(68,h-39),game.L.region(game.here()),16,GOLD)

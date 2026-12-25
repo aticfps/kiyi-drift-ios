@@ -49,12 +49,13 @@ func menu():
 	m.go("")
 	touch(t.line_of(h,"tune"))
 	t.test(m.page=="tune" and h.mode=="home","settings are a page of the menu")
-	var was=[g.sound,g.score.wanted,g.pixel_style]
-	for k in ["sound","music","pixel"]:touch(t.line_of(h,k))
-	t.test([g.sound,g.score.wanted,g.pixel_style]==was.map(func(x):return not x) and m.page=="tune" and g.pixel.visible==g.pixel_style,"sound, music and pixels are switched there")
-	for k in ["sound","music","pixel"]:touch(t.line_of(h,k))
+	var was=[g.sound,g.score.wanted]
+	for k in ["sound","music"]:touch(t.line_of(h,k))
+	t.test([g.sound,g.score.wanted]==was.map(func(x):return not x) and m.page=="tune","sound and music are switched there")
+	t.test(m.lines().map(func(l):return l[0])==["sound","music","film"],"the picture of the game is no matter of choice")
+	for k in ["sound","music"]:touch(t.line_of(h,k))
 	touch(m.back_box().get_center())
-	t.test(m.page=="" and [g.sound,g.score.wanted,g.pixel_style]==was,"and back again")
+	t.test(m.page=="" and [g.sound,g.score.wanted]==was,"and back again")
 	touch(t.line_of(h,"names"))
 	var rows=Tale.get_("credits").map(func(r):return r[1])
 	t.test(m.page=="names" and rows.any(func(x):return "Godot" in x) and rows.any(func(x):return "MIT" in x) and "Muhammed Göçer" in rows,"who made it, and with what")
@@ -104,7 +105,7 @@ func scene():
 	g.on_action("home")
 	t.test(s.on and s.tower.visible,"until he comes back")
 	touch(t.line_of(h,"new"))
-	t.test(h.mode=="maker" and g.pixel.visible==g.pixel_style and g.walker.visible and not g.veil.visible,"who he is, is chosen in plain light and in the picture of the game")
+	t.test(h.mode=="maker" and g.coarse.sheet.visible and g.walker.visible and not g.veil.visible,"who he is, is chosen in plain light and in the picture of the game")
 	h.action.emit("home")
 	t.test(h.mode=="home" and s.on and not g.walker.visible,"and back")
 

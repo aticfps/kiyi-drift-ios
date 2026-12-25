@@ -2586,13 +2586,10 @@ func view_tests(g,h):
 	g.set_date(4.5)
 	g.sky(0.)
 	g.on_action("pause")
-	g.pixel_style=true
 	touch(h,11,Vector2(h.size.x-230,42),true)
-	test(not g.pixel.visible and g.paused,"disable pixel style")
-	touch(h,11,Vector2(h.size.x-230,42),true)
-	test(g.pixel.visible,"restore pixel style")
-	var shown=g.pixel.visible
-	g.pixel.visible=false
+	test(g.pixel.is_visible_in_tree() and g.coarse.sheet.visible and root.disable_3d and g.paused,"nothing in the pause takes the picture of the game away")
+	# The eye stands on whole dots: half of one off at most.
+	var dot=g.camera.size/g.pixel.material.get_shader_parameter("grid").y
 	var base=g.camera.position
 	g.jump_camera()
 	# One slow frame runs three physics steps; the view must sit between the last two.
@@ -2604,21 +2601,19 @@ func view_tests(g,h):
 	g.camera.position=base+Vector3(4,0,0)
 	g.record_eye()
 	g.place_camera(.25)
-	test(is_equal_approx(blended,2.5) and is_equal_approx(g.camera.position.x-base.x,3.25),"camera blends the last two physics steps after a slow frame")
+	test(absf(blended-2.5)<dot and absf(g.camera.position.x-base.x-3.25)<dot and dot<.2,"camera blends the last two physics steps after a slow frame")
 	g.camera.position=base
 	g.jump_camera()
-	g.pixel.visible=shown
 	root.size=Vector2i(2688,1242)
 	g.fit_resolution()
 	var grid=g.pixel.material.get_shader_parameter("grid")
 	var lines=g.pixel.material.get_shader_parameter("lines")
 	var scaled=g.coarse.size==Vector2i(grid) and grid.y==lines and absf(grid.x/grid.y-2688./1242.)<.01 and root.disable_3d and g.coarse.render_target_update_mode==SubViewport.UPDATE_ALWAYS and g.coarse.sheet.visible
-	g.on_action("pixel")
-	test(scaled and root.scaling_3d_scale==1. and root.msaa_3d==Viewport.MSAA_2X and not root.disable_3d and g.coarse.render_target_update_mode==SubViewport.UPDATE_DISABLED and not g.coarse.sheet.visible,"pixel view renders 3D at filter resolution, and only there")
+	test(scaled and root.scaling_3d_scale==1.,"3D is drawn at the resolution of the picture, and only there")
 	root.size=Vector2i(896,414)
-	g.on_action("pixel")
+	g.fit_resolution()
 	g.on_action("home")
-	test(not g.walker.active and not g.walker.visible and g.pixel.visible==g.pixel_style and h.mode=="home","clean return home")
+	test(not g.walker.active and not g.walker.visible and g.coarse.sheet.visible and h.mode=="home","clean return home")
 	test(g.stage.on and g.stage.at.distance_to(g.sim.p)<30. and absf(L.road_at(g.sim.p)[0])<4.,"the menu stands by a road below the mast")
 	var Sounds=preload("res://world/ambience.gd")
 	test(Sounds.BEDS.values().all(func(s):return s.loop and s.get_length()>8.) and g.ambience.beds.size()==Sounds.BEDS.size(),"every bed of the ambience is a long loop")

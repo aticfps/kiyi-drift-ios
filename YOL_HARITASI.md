@@ -229,6 +229,20 @@ Ana referans `STORY_BIBLE.md` (metnini değiştirme). Aşamalar sırayla, her bi
 
 Her adımda önce önizleme, sonra onay. Sıra: 1. hareketler (**bitti**), 2. insan modelleri (**bitti**), 3. zombiler, Runner ve gece gözleri (**bitti**), 4. hayvanlar (**bitti**), 5. yollar (**bitti**), 6. başarımlar ve üç yeni mekanik: Sessizlik, Evlerin son günü, Kendi yayının (**bitti**). Altısı da main'de; TestFlight (Build 25) ayrı onay ister. Sonraki adaylar (onay ve önizleme ister): Büyük kış, iz sürme, bölge onarma.
 
+## 25 Aralık belgesi (oyuncu, 25 Aralık 2026)
+
+Yeni tasarımlarda önce önizleme, sonra onay. Main ve TestFlight için ayrı ayrı onay.
+
+| Adım | İş | Durum |
+|---|---|---|
+| 1 | Silah hissi ve tutuşu | main'de |
+| 2 | Yakın dövüş hissi | onaylandı, çalışma dalında |
+| 3 | Bina içi görüş | onaylandı, çalışma dalında |
+| 4 | Piksel görünüm kalıcı, ayarı yok | çalışma dalında |
+| 5 | Ücretsiz model denemesi | sırada |
+| 6 | Gerekirse fal.ai denemesi | ayrı onay ister |
+| 7 | İki oyunun ortak klasörü | sonra |
+
 ## İstek nereye gitti
 
 | İstek | Güncelleme |

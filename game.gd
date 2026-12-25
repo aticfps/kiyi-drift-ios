@@ -62,7 +62,6 @@ var opening=preload("res://drive/opening.gd").new()
 var closing=preload("res://drive/closing.gd").new()
 var pixel=ColorRect.new()
 var coarse=preload("res://drive/coarse.gd").new()
-var pixel_style=true
 var total_slide=0.
 var skysound
 var bolt
@@ -142,7 +141,6 @@ func _ready():
 	pixel.material=ShaderMaterial.new()
 	pixel.material.shader=preload("res://drive/pixel.gdshader")
 	pixel.material.set_shader_parameter("palette",preload("res://art/palette_lut.png"))
-	pixel.hide()
 	grade.add_child(veil)
 	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	veil.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -187,7 +185,6 @@ func _ready():
 		closing.land=coarse.show_land
 		opening.over.connect(seen)
 		hud.music=sound
-		pixel_style=config.get_value("driver","pixel",true)
 		close_view=config.get_value("driver","close",true)
 		score.wanted=config.get_value("driver","music",true)
 		hud.looks.read(config)
@@ -342,8 +339,7 @@ func warm_up():
 	walker.show()
 	walker.hero.body.position=aim
 	walker.hero.body.scale=Vector3.ONE*.001
-	# Graphics drivers prepare each material per kind of target, and driving in pixel view
-	# draws without antialiasing at another size. Show that for a few covered frames.
+	# Graphics drivers prepare each material when it is first drawn: a few covered frames.
 	var cover=CanvasLayer.new()
 	cover.layer=10
 	add_child(cover)
@@ -356,7 +352,6 @@ func warm_up():
 	sheet.color=ProjectSettings.get_setting("application/boot_splash/bg_color")
 	sheet.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	cover.add_child(sheet)
-	pixel.visible=true
 	veil.show()
 	fit_resolution()
 	lights.casts.warm(walker.figure)
@@ -367,7 +362,6 @@ func warm_up():
 	if not walker.active:walker.hide()
 	life.cool()
 	if hud.mode=="maker":veil.hide()
-	show_pixels()
 
 func place_car(spot:Array):
 	sim.reset(spot[0],Vector2.UP.angle_to(spot[1]))
@@ -828,7 +822,8 @@ func save_prefs():
 	if DisplayServer.get_name()=="headless":return
 	config.set_value("driver","best",best)
 	config.set_value("driver","sound",sound)
-	config.set_value("driver","pixel",pixel_style)
+	# Up to Build 25 the coarse picture could be switched off.
+	if config.has_section_key("driver","pixel"):config.erase_section_key("driver","pixel")
 	config.set_value("driver","close",close_view)
 	config.set_value("driver","music",score.wanted)
 	if hud:hud.looks.write(config)
@@ -1148,7 +1143,7 @@ func record_eye():
 	if eye_from.distance_to(eye_to)>4.:eye_from=eye_to
 
 # Physics writes camera.position at 120 Hz. Each frame it is blended between the last two
-# steps, then in pixel view snapped to whole texels so still scenery does not shimmer.
+# steps, then snapped to whole texels so still scenery does not shimmer.
 # The leftover fraction slides the filtered image instead, keeping motion smooth.
 func place_camera(fraction:=-1.):
 	if fraction<0.:fraction=Engine.get_physics_interpolation_fraction()
@@ -1157,16 +1152,14 @@ func place_camera(fraction:=-1.):
 	if turn_from!=turn_to:
 		var look=turn_from.lerp(turn_to,fraction)
 		camera.rotation=Vector3(look.x,look.y,0.)
-	var shift=Vector2.ZERO
-	if pixel.visible:
-		var texel=camera.size/pixel.material.get_shader_parameter("grid").y
-		var right=camera.basis.x
-		var up=camera.basis.y
-		var x=eye.dot(right)/texel
-		var y=eye.dot(up)/texel
-		shift=Vector2(x-roundf(x),y-roundf(y))
-		pixel.material.set_shader_parameter("origin",Vector2(posmod(roundi(x),4),posmod(roundi(y),4)))
-		eye-=(right*shift.x+up*shift.y)*texel
+	var texel=camera.size/pixel.material.get_shader_parameter("grid").y
+	var right=camera.basis.x
+	var up=camera.basis.y
+	var x=eye.dot(right)/texel
+	var y=eye.dot(up)/texel
+	var shift=Vector2(x-roundf(x),y-roundf(y))
+	pixel.material.set_shader_parameter("origin",Vector2(posmod(roundi(x),4),posmod(roundi(y),4)))
+	eye-=(right*shift.x+up*shift.y)*texel
 	coarse.sheet.material.set_shader_parameter("shift",shift)
 	camera.position=eye
 	eye_shown=eye
@@ -1260,10 +1253,7 @@ func paint():
 	# them out for every dot of the picture has to stop.
 	lights.dark=clampf((1.-maxf(sun.x,sun.y)-FAINT)/(1.-FAINT),0.,1.)
 	lights.tick(0. if paused and not staged() else get_process_delta_time(),self)
-	var seen=0 if home or not walker.active else life.kit.sight()
-	if seen!=sight:
-		sight=seen
-		show_pixels()
+	sight=0 if home or not walker.active else life.kit.sight()
 	tell(pixel.material,&"sight",sight)
 	if sight>0:
 		tell(pixel.material,&"clock",fposmod(weather.clock,60.))
@@ -1497,15 +1487,12 @@ func on_action(what:String):
 		return
 	if what=="map" and (paused or not hud.mode in ["drive","foot"] or life.on and (life.over!="" or life.body.asleep)):return
 	hud.reset_input()
-	if not what in ["home","worlds","maker","maker_new","sound","music","pixel","film"]:
+	if not what in ["home","worlds","maker","maker_new","sound","music","film"]:
 		stage.close()
 		score.play("")
 	if what=="restart" and walker.active and not life.on:what="board"
 	match what:
 		"later","season","storm":skip(what)
-		"pixel":
-			pixel_style=not pixel_style
-			save_prefs()
 		"leave":
 			if can_walk():change_seat(false)
 		"board":
@@ -1634,30 +1621,23 @@ func on_action(what:String):
 			hud.music=sound
 			save_prefs()
 	pixel.material.set_shader_parameter("lines",300. if walker.active else 307.)
-	show_pixels()
+	fit_resolution()
 	pixel.material.set_shader_parameter("hurt",0.)
 	sky(0.)
 	AudioServer.set_bus_mute(0,not sound or hud.mode=="pause")
 	hud.queue_redraw()
 
-# The pixel filter keeps about 300 rows. 3D is drawn at exactly that size, one render
-# pixel per texel, instead of the full panel height (1242 rows on iPhone XS Max). With the
-# camera snapped to that grid, still scenery rasterises identically from frame to frame.
-# Menus and the plain view stay sharp.
-# The coarse picture: by choice, and always through goggles, whose colours it makes.
-func show_pixels():
-	pixel.visible=pixel_style or sight>0
-	fit_resolution()
-
+# The picture of the game keeps about 300 rows, always. 3D is drawn at exactly that size, one
+# render pixel per texel, instead of the full panel height (1242 rows on iPhone XS Max). With
+# the camera snapped to that grid, still scenery rasterises identically from frame to frame.
+# What is written over it stays sharp.
 func fit_resolution():
-	var view=get_viewport()
 	var size=Vector2(get_window().size)
 	var lines=pixel.material.get_shader_parameter("lines")
-	view.msaa_3d=Viewport.MSAA_2X
 	var grid=size.max(Vector2.ONE)
-	if pixel.visible and size.y>0.:grid=Vector2(maxf(1.,floorf(size.x*minf(1.,lines/size.y))),minf(lines,size.y))
+	if size.y>0.:grid=Vector2(maxf(1.,floorf(size.x*minf(1.,lines/size.y))),minf(lines,size.y))
 	pixel.material.set_shader_parameter("grid",grid)
-	coarse.use(pixel.visible,grid)
+	coarse.use(grid)
 	scene.coast.set_shader_parameter("sparkle",.1*(1.-minf(1.,grid.y/maxf(1.,size.y))))
 
 func _notification(what):

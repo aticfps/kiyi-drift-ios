@@ -147,7 +147,6 @@ const WORDS:={
 "menu.worlds":"DÜNYALAR",
 "menu.sound":"SES",
 "menu.music":"MÜZİK",
-"menu.pixel":"PİKSEL GÖRÜNÜM",
 "menu.film":"AÇILIŞI İZLE",
 "menu.on":"Açık",
 "menu.off":"Kapalı",

@@ -12,7 +12,7 @@ var RS=RenderingServer
 func _initialize():run.call_deferred()
 
 func info(kind:int,what:int)->int:
-	return RS.viewport_get_render_info((g.coarse if g.coarse.on else root).get_viewport_rid(),kind,what)
+	return RS.viewport_get_render_info(g.coarse.get_viewport_rid(),kind,what)
 
 func spin(n:int)->float:
 	if quick:n=1
