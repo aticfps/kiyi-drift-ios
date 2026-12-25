@@ -48,6 +48,8 @@ jobs:
             PART=$part timeout 2400 "$G" --headless --path . --script res://tests/check.gd >part.log 2>&1 || true
             grep -E "^FAIL |SCRIPT ERROR|Parse Error|^ERROR:|^FAILURES=|^Through junctions" part.log | cut -c1-300 | head -n 60 || true
             grep -Fxq FAILURES=0 part.log || bad=1
+            # It did not get to the end: where it was, and what the engine says of it.
+            grep -q '^FAILURES=' part.log || tail -n 45 part.log | cut -c1-300
             if grep -Eq "SCRIPT ERROR|Parse Error|^ERROR:" part.log; then bad=1; fi
           done
           exit $bad
