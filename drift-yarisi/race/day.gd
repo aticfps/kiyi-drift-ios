@@ -159,7 +159,8 @@ static func steps(of:PackedFloat32Array)->PackedFloat32Array:
 func drape():
 	var w=game.sky.weather
 	var c=game.sky.climate
-	veil.visible=game.mode!="garage" and maxf(maxf(w.mist,w.blind),maxf(w.dust,w.swelter))>.018
+	# Takip kamerasında sisi derinliğe göre race/view.gd verir.
+	veil.visible=game.mode!="garage" and not game.view.deep() and maxf(maxf(w.mist,w.blind),maxf(w.dust,w.swelter))>.018
 	if not veil.visible:return
 	var m=veil.material
 	var lamps=game.lamps
@@ -212,8 +213,12 @@ func somewhere(seed_:int)->Vector2:
 	var dice=RandomNumberGenerator.new()
 	dice.seed=seed_
 	var p=game.eye_flat()
+	var deep=game.view.deep()
+	var out=Vector2.UP.rotated(game.view.yaw)
 	for i in 24:
-		p=game.eye_flat()+Vector2(dice.randf_range(-.8,.8),dice.randf_range(-.4,.25)/.8)*game.camera.size
+		# Takip kamerasında ufka, bakılan yana düşer.
+		if deep:p=game.eye_flat()+out.rotated(dice.randf_range(-.6,.6))*dice.randf_range(70.,190.)
+		else:p=game.eye_flat()+Vector2(dice.randf_range(-.8,.8),dice.randf_range(-.4,.25)/.8)*game.camera.size
 		var road=L.road_at(p)
 		if road[9]>road[11]+3.:break
 	return p

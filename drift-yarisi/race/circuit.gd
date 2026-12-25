@@ -148,6 +148,7 @@ func terrain():
 			uv2[k]=Vector2(data.chill,0.)
 			extra[k*4]=99.
 			extra[k*4+3]=1. if bank>shore or bank<shore else 0.
+	if not data.has("deck"):apron(nx,ny,v,quay)
 	var land=PackedInt32Array()
 	var sea=PackedInt32Array()
 	for j in ny-1:
@@ -173,6 +174,141 @@ func terrain():
 		a[Mesh.ARRAY_CUSTOM0]=extra
 		a[Mesh.ARRAY_INDEX]=land
 		add_child(surface(a,road,CUSTOM))
+# Takip kamerasında pistin çevresindeki kareler bitince ufka kadar süren yer: kenar noktaları dışarı
+# taşınarak halka halka büyür. Klasik bakışta hiç görünmez, çizilmez de.
+const RINGS:=[0.,14.,44.,110.,330.]
+var beyond_:=[]
+func apron(nx:int,ny:int,inner:PackedVector3Array,quay:bool):
+	var ring=[]
+	for i in nx-1:ring.append(i)
+	for j in ny-1:ring.append(j*nx+nx-1)
+	for i in nx-1:ring.append((ny-1)*nx+nx-1-i)
+	for j in ny-1:ring.append((ny-1-j)*nx)
+	var m=ring.size()
+	var a=[]
+	a.resize(Mesh.ARRAY_MAX)
+	var v=PackedVector3Array()
+	var nor=PackedVector3Array()
+	var col=PackedColorArray()
+	var uv=PackedVector2Array()
+	var uv2=PackedVector2Array()
+	var extra=PackedFloat32Array()
+	var centre=floor_.get_center()
+	for r in RINGS.size():
+		var by=(floor_.size+Vector2.ONE*2.*RINGS[r])/floor_.size
+		for k in ring:
+			var q=Vector2(inner[k].x,inner[k].z)
+			var p=centre+(q-centre)*by
+			var shore=track.shore(p)
+			var h=inner[k].y if r==0 else track.height(p)-(1. if quay and shore<-.1 else 0.)
+			v.append(Vector3(p.x,h,p.y))
+			nor.append(Vector3(h-track.height(p+Vector2(.5,0.)),.5,h-track.height(p+Vector2(0.,.5))).normalized() if r>0 else Vector3.UP)
+			var bank=track.bank(p)
+			col.append(Color(wood(p,bank),0.,0.,data.dry))
+			uv.append(Vector2(shore,99.))
+			uv2.append(Vector2(data.chill,0.))
+			extra.append_array([99.,0.,0.,1. if bank!=shore else 0.])
+	var tris=PackedInt32Array()
+	for r in RINGS.size()-1:
+		for i in m:
+			var k=r*m+i
+			var n=r*m+(i+1)%m
+			tris.append_array([k,k+m,n,n,k+m,n+m])
+	a[Mesh.ARRAY_VERTEX]=v
+	a[Mesh.ARRAY_NORMAL]=nor
+	a[Mesh.ARRAY_COLOR]=col
+	a[Mesh.ARRAY_TEX_UV]=uv
+	a[Mesh.ARRAY_TEX_UV2]=uv2
+	a[Mesh.ARRAY_CUSTOM0]=extra
+	a[Mesh.ARRAY_INDEX]=tris
+	var node=surface(a,coast,CUSTOM)
+	node.hide()
+	add_child(node)
+	beyond_.append(node)
+
+# Yalnız takip kamerasında görünenler.
+func wide(on:bool):
+	for node in beyond_:node.visible=on
+	if on:thin_out()
+	else:sift(Vector2.INF)
+
+# --- Uzaktaki ağaçlar -----------------------------------------------------------------------
+# Takip kamerası yüzlerce metre ötedeki ağacı da görür. Bir parçanın bütün ağaçları uzaktan tek ağ
+# olarak, yapraklarının sekizde biriyle çizilir; otlar ve çalılar hiç çizilmez. Klasik bakış o kadar
+# uzağı görmediği için orada bir şey değişmez.
+const THIN:=8
+const FAR_TREES:=112.
+const FAR_BUSH:=92.
+# Parça: yakındaki, küçük ve uzaktaki düğümleri; state 0 hepsi, 1 otsuz, 2 uzak.
+var groves:={}
+
+# Bir ağacın seyreği: yapraktan her sekizincisi, büyütülmüş; gövdenin yalnız kalın parçaları.
+static func sparse(mesh:ArrayMesh)->Array:
+	var a=mesh.surface_get_arrays(0)
+	var v:PackedVector3Array=a[Mesh.ARRAY_VERTEX]
+	var n:PackedVector3Array=a[Mesh.ARRAY_NORMAL]
+	var col:PackedColorArray=a[Mesh.ARRAY_COLOR]
+	var uv:PackedVector2Array=a[Mesh.ARRAY_TEX_UV]
+	var uv2:PackedVector2Array=a[Mesh.ARRAY_TEX_UV2]
+	var out=[PackedVector3Array(),PackedVector3Array(),PackedColorArray(),PackedVector2Array(),PackedVector2Array()]
+	if a[Mesh.ARRAY_INDEX]!=null:return out
+	var woody=[]
+	var leaves=0
+	for t in v.size()/3:
+		var i=t*3
+		var leaf=uv[i].x==1. or uv[i].x==2. or uv[i].x==7.
+		if not leaf:
+			woody.append([(v[i+1]-v[i]).cross(v[i+2]-v[i]).length_squared(),i])
+			continue
+		leaves+=1
+		if leaves%THIN!=0:continue
+		var mid=(v[i]+v[i+1]+v[i+2])/3.
+		for j in 3:
+			out[0].append(mid+(v[i+j]-mid)*2.35)
+			out[1].append(n[i+j])
+			out[2].append(col[i+j])
+			out[3].append(uv[i+j])
+			out[4].append(Vector2(0.,uv2[i+j].y))
+	woody.sort_custom(func(p,q):return p[0]>q[0])
+	for w in woody.slice(0,maxi(24,woody.size()/THIN)):
+		for j in 3:
+			out[0].append(v[w[1]+j])
+			out[1].append(n[w[1]+j])
+			out[2].append(col[w[1]+j])
+			out[3].append(uv[w[1]+j])
+			out[4].append(Vector2(0.,uv2[w[1]+j].y))
+	return out
+
+# Uzak ağlar takip kamerası ilk açıldığında kurulur.
+func thin_out():
+	for c in groves:
+		var g=groves[c]
+		if g.thin.is_empty():continue
+		var b=batch()
+		for t in g.thin:
+			for at in t[1]:b.press(t[0],at,at.basis.orthonormalized())
+		g.thin=[]
+		if b.verts.is_empty():continue
+		g.far=b.put(self,objects,false)
+		g.far.hide()
+
+# eye: kameranın yeri; INF iken her şey klasik bakıştaki gibi durur.
+func sift(eye:Vector2):
+	for c in groves:
+		var g=groves[c]
+		var to=0
+		if eye!=Vector2.INF:
+			var far=(eye-(Vector2(c)+Vector2(.5,.5))*CELL).length()
+			# Sınırda gidip gelmesin.
+			to=2 if far>FAR_TREES-(6. if g.state==2 else 0.) else (1 if far>FAR_BUSH-(6. if g.state>0 else 0.) else 0)
+		if to==g.state:continue
+		if (to==0)!=(g.state==0):
+			for node in g.small:node.visible=to==0
+		if (to==2)!=(g.state==2):
+			for node in g.near:node.visible=to<2 or g.far==null
+			if g.far!=null:g.far.visible=to==2
+		g.state=to
+
 var floor_:=Rect2()
 const CUSTOM:=Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
 
@@ -909,6 +1045,8 @@ func plant(kinds:Array):
 	# kinds: [ağ, [Transform3D...], gölge düşürür mü]
 	for k in kinds:
 		var cells={}
+		var box:AABB=k[0].get_aabb() if not k[1].is_empty() else AABB()
+		var lean=[]
 		for t in k[1]:
 			var c=Vector2i(floori(t.origin.x/CELL),floori(t.origin.z/CELL))
 			if not cells.has(c):cells[c]=[]
@@ -930,6 +1068,13 @@ func plant(kinds:Array):
 			node.material_override=objects
 			node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(node)
+			if not groves.has(c):groves[c]={"near":[],"small":[],"far":null,"state":0,"thin":[]}
+			var g=groves[c]
+			if box.size.y*cells[c][0].basis.y.length()<2.4:g.small.append(node)
+			else:
+				g.near.append(node)
+				if lean.is_empty():lean=sparse(k[0])
+				g.thin.append([lean,cells[c]])
 			if k[2]:
 				var dim=MultiMeshInstance3D.new()
 				dim.multimesh=m

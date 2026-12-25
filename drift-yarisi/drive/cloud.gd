@@ -246,9 +246,9 @@ func draw_puffs(part:=1.):
 
 # Piksel filtresinin nokta deseni (drive/pixel.gdshader) yere bağlıdır; duman arabayla gelirken
 # altından kayar ve titretir. Duman kendi payını geri alır: koyu olduğu yerde desen kalmaz.
-func set_dots(origin:Vector2,lift,on:bool,grid:=Vector2.ONE,haze=null):
+func set_dots(origin:Vector2,lift,grid:Vector2,haze,plain:bool,deep:bool):
 	var m=smoke.mesh.material
-	m.set_shader_parameter("dots",Vector4(origin.x,origin.y,0.,float(on)))
+	m.set_shader_parameter("dots",Vector4(origin.x,origin.y,float(plain),float(deep)))
 	m.set_shader_parameter("lift",1. if lift==null else lift)
 	m.set_shader_parameter("grid",grid)
 	if haze!=null:m.set_shader_parameter("haze",haze)

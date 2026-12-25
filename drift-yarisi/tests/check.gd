@@ -128,6 +128,12 @@ func run():
 	r=Store.new(path)
 	r.load_()
 	ok("bozuk kayıt oyunu durdurmaz",r.d.money==1500)
+	f=FileAccess.open(path,FileAccess.WRITE)
+	f.store_string('{"money":900,"pixel":false,"sound":false,"view":"x","hud":{"level":2}}')
+	f.close()
+	r=Store.new(path)
+	r.load_()
+	ok("eski kayıt açılır",r.d.money==900 and not r.d.sound and r.d.view==0 and r.d.hud.level==2 and r.d.hud.scale==1. and not r.d.has("pixel"))
 	# Yıldızlar ve kilitler.
 	var T=load("res://race/tracks.gd")
 	s=Store.new(path)
@@ -253,7 +259,49 @@ func run():
 	ok("geri, ana menü",g.page=="home" and g.mode=="menu")
 	await button("settings")
 	for k in 3:await process_frame
-	ok("düğme mağaza sürümünde görünmez",not g.hud.hot.any(func(h):return h[1]=="set_all"))
+	ok("düğme mağaza sürümünde görünmez",not g.hud.hot.any(func(h):return h[1] in ["set_all","survey"]))
+	print("Ekran düzeni")
+	await button("hud_open")
+	await process_frame
+	var touch=func(p:Vector2,down:bool):
+		var e=InputEventScreenTouch.new()
+		e.index=0
+		e.position=p
+		e.pressed=down
+		g.hud._input(e)
+	var from=g.hud.dial.rect("brake").get_center()
+	touch.call(from,true)
+	var drag=InputEventScreenDrag.new()
+	drag.index=0
+	drag.position=from+Vector2(-60.,-40.)
+	g.hud._input(drag)
+	touch.call(drag.position,false)
+	ok("parça sürüklenir",g.hud.dial.rect("brake").get_center().distance_to(from+Vector2(-60.,-40.))<3. and g.hud.layout.chosen=="brake")
+	await button("hud_large")
+	ok("büyür",is_equal_approx(g.hud.dial.rect("brake").size.x,77.))
+	await button("hud_next")
+	ok("başlık sıradakini seçer",g.hud.layout.chosen!="brake")
+	g.hud.layout.chosen="brake"
+	await button("hud_hide")
+	ok("sürüş düğmesi gizlenmez",g.hud.dial.shown("brake"))
+	g.hud.layout.chosen="map"
+	await button("hud_hide")
+	ok("harita gizlenir",not g.hud.dial.shown("map"))
+	touch.call(Vector2(448.,30.),true)
+	drag.position=Vector2(448.,-900.)
+	g.hud._input(drag)
+	touch.call(drag.position,false)
+	ok("ekrandan çıkmaz",Rect2(Vector2.ZERO,g.hud.size).encloses(g.hud.dial.rect("angle")))
+	var again=load("res://store.gd").new(g.store.path)
+	again.load_()
+	ok("düzen kalıcı",int(again.d.hud.move.map[3])==1 and is_equal_approx(again.d.hud.move.brake[2],1.1),str(again.d.hud.move))
+	await button("hud_reset")
+	await button("hud_level")
+	ok("sıfırlanır, ayrıntı değişir",g.store.d.hud.move.is_empty() and g.hud.dial.level()==2)
+	await button("hud_level")
+	await button("hud_level")
+	await button("hud_close")
+	ok("ayarlara döner",not g.hud.layout.on and g.mode=="settings" and g.score.total==0 and g.hud.dial.level()==1)
 	await button("menu")
 	ok("ayarlardan ana menüye",g.page=="home" and g.mode=="menu")
 	await button("play_race")
@@ -298,6 +346,11 @@ func run():
 	ok("dururken kıpırdamaz",g.me.sim.p==still)
 	await button("resume")
 	ok("sürer",g.mode=="drive")
+	for k in [1,2,3,0]:
+		await button("view")
+		await until(func():return g.view.kind==k,1.)
+		var flat=g.camera.projection==Camera3D.PROJECTION_ORTHOGONAL
+		ok("kamera: "+g.View.NAMES[k],g.view.kind==k and flat==(k!=2) and g.mode=="drive" and g.store.d.view==k)
 	g.me.travel=g.L.track.length*3.+1.
 	g.me.lap=2
 	g.me.laps=[50.,49.]

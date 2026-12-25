@@ -4,7 +4,7 @@ const Shop=preload("res://race/shop.gd")
 const Tracks=preload("res://race/tracks.gd")
 const PATH:="user://yaris.json"
 const FRESH:={"money":1500,"cars":["coupe"],"car":"coupe","paint":{"coupe":0,"pickup":2,"van":4},
-	"ups":{"coupe":[0,0,0],"pickup":[0,0,0],"van":[0,0,0]},"laps":{},"points":{},"stars":{},"places":{},"pixel":true,"sound":true,"music":true,"all":false,"track":0,"mode":"race","order":"price","name":"",
+	"ups":{"coupe":[0,0,0],"pickup":[0,0,0],"van":[0,0,0]},"laps":{},"points":{},"stars":{},"places":{},"view":0,"hud":{"level":1,"scale":1.0,"alpha":1.0,"move":{}},"sound":true,"music":true,"all":false,"track":0,"mode":"race","order":"price","name":"",
 	# Hava seçimi (race/sky.gd plan): how track, random ya da manual.
 	"sky":{"how":"track","sky":"clear","hour":1,"season":0}}
 # Deneme derlemesi mi (ci/export-ios.sh): ayarlarda "Her şey açık" yalnız onda çıkar. Mağaza
