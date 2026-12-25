@@ -1,0 +1,48 @@
+# Fires every gun of the game on an ARM processor, drawn and with its sounds, and says in which
+# line it stands still if it does. Uses no secrets, uploads nothing.
+name: ARM fire
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["ci/fire/**", ".github/workflows/arm-fire.yml"]
+permissions:
+  contents: read
+jobs:
+  fire:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        # 28c6b0e: Build 26, which stood still at a shot.
+        ref: ["28c6b0e", "HEAD"]
+        how: ["drawn", "headless"]
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - run: |
+          curl -fsSL --retry 3 -o g.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.arm64.zip
+          unzip -q g.zip -d "$RUNNER_TEMP"
+          G="$RUNNER_TEMP/Godot_v4.8-stable_linux.arm64"
+          D="$RUNNER_TEMP/play"; mkdir -p "$D"
+          git archive ${{ matrix.ref }} | tar x -C "$D"
+          mkdir -p "$D/ci/fire"; cp ci/fire/fire.gd ci/fire/fire.tscn "$D/ci/fire/"
+          "$G" --headless --path "$D" --import >/dev/null 2>&1 || true
+          if [ ${{ matrix.how }} = drawn ]; then
+            sudo apt-get update -qq; sudo apt-get install -y -qq xvfb libgl1-mesa-dri libgl1 libglx-mesa0 libxcursor1 libxinerama1 libxrandr2 libxi6 >/dev/null
+            Xvfb :7 -screen 0 1280x720x24 >/dev/null 2>&1 &
+            sleep 2; export DISPLAY=:7
+            "$G" --path "$D" --rendering-driver opengl3 --audio-driver Dummy --resolution 896x414 res://ci/fire/fire.tscn >out.log 2>&1 &
+          else
+            "$G" --headless --path "$D" res://ci/fire/fire.tscn >out.log 2>&1 &
+          fi
+          P=$!; was=-1; still=0
+          for k in $(seq 1 110); do
+            sleep 10; kill -0 $P 2>/dev/null || break
+            now=$(wc -l <out.log); if [ "$now" = "$was" ]; then still=$((still+1)); else still=0; fi; was=$now
+            # Nothing new for a minute after it began to fire: ask where it is.
+            if [ $still -ge 6 ] && grep -q "FIRE there" out.log; then echo "== stands still"; top -b -n1 -p $P | tail -1; kill -SEGV $P; sleep 8; break; fi
+          done
+          grep -v "^$" out.log | cut -c1-260 | awk '!seen[$0]++' | tail -n 150
+          grep -q "FIRE DONE" out.log
