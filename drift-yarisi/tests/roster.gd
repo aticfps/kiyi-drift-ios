@@ -1,5 +1,5 @@
 extends SceneTree
-# Her arabanın sürüşü sayıyla: hızlanma, son hız, frenleme, drift açısı, bırakınca toplanması
+# Her arabanın sürüşü sayıyla: hızlanma, son hız, frenleme, drift açısı, bırakınca sürmesi, ters kırınca toplanması
 # ve sürücünün pistlerdeki tur süresi. Sonda "N hata".
 #   godot --headless --path . --script tests/roster.gd -- [kaçıncı/kaça] [id ...] [from=<ilk pist>] [to=<son pist, hariç>]
 const L=preload("res://world/land.gd")
@@ -100,10 +100,20 @@ func _init():
 		for i in 360:
 			s.step(1./120.,1.,0.,false)
 			if s.slide>.5:clear=i/120.
-			if i==120:way=s.v.angle()
+			if i==60:way=s.v.angle()
 		pull=absf(rad_to_deg(angle_difference(way,s.v.angle())))
-		var good=held>12. and clear<1.2 and pull<8. and t20>0.
-		var line="%-9s 0-72: %.1f sn  son %3d km/sa  %d vites  fren(20) %.0f m  drift %2.0f°  toplama %.2f sn  çekme %.0f°  |"%[id,t20,top*3.6,shifts+1,stop,held,clear,pull]
+		# Gazda bırakılınca kayma sürer ama yol eski yana bükülmez; ters bir dokunuş toplar.
+		s=fresh(id)
+		s.v=Vector2.UP*17.
+		for i in 40:s.step(1./120.,1.,1.,true)
+		for i in 120:s.step(1./120.,1.,1.,false)
+		for i in 34:s.step(1./120.,1.,-1.,false)
+		var out=0.
+		for i in 240:
+			s.step(1./120.,1.,0.,false)
+			if s.slide>.5:out=i/120.
+		var good=held>24. and clear>.9 and clear<3. and out<1.3 and pull<9. and t20>0.
+		var line="%-9s 0-72: %.1f sn  son %3d km/sa  %d vites  fren(20) %.0f m  drift %2.0f°  sürer %.2f sn  ters %.2f sn  çekme %.0f°  |"%[id,t20,top*3.6,shifts+1,stop,held,clear,out,pull]
 		for k in tracks.size():
 			var r=lap(id,tracks[k])
 			good=good and r[0]<200. and r[1]<3. and r[2]<.5

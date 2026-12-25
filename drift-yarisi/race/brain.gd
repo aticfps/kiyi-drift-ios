@@ -63,18 +63,20 @@ func think(dt:float,sim):
 	var sharp=absf(bend)
 	if sim.slide>.5:
 		var way=signf(sim.angle)
-		var off=travel.angle_to(to)*way
-		# Dışa savruluyorsa içe kırar, viraj bitiyorsa toplar.
-		var out=-road[7]*signf(way)
-		steer=clampf(-.15+off*4.6+.12*maxf(0.,out-1.5),-1.,1.)*way
+		# Yolun ileriki noktaya varmak için ne kadar bükülmesi gerektiği: o kadar içe kırar.
+		var need=2.*speed*speed*sin(travel.angle_to(to))/maxf(to.length(),4.)*way/(14.*hold)
+		# Dışa savruluyorsa biraz daha.
+		var out=-road[7]*way
+		steer=clampf(need*1.1+.08*maxf(0.,out-1.5),-1.,1.)*way
 		if gas<0.:gas=0.
-		gas=maxf(gas,.55)
-		if sharp<.012 and off<.12:steer=-way
+		gas=maxf(gas,.35)
+		# Viraj bitiyorsa ters kırıp toplar.
+		if sharp<.014 and need<.25 or not wild and need<.05:steer=-way if absf(sim.angle)>.2 else 0.
 	else:
 		steer=clampf(f.angle_to(to)*2.4,-1.,1.)
-		if sharp>(.02 if wild else .026) and speed>9.5 and rest<=0. and t.bend_at(along+4.)*bend>0. and speed<allowed+1.5:
+		if sharp>(.02 if wild else .026) and speed>9.5 and rest<=0. and absf(t.bend_at(along+2.))>.012 and t.bend_at(along+2.)*bend>0. and speed<allowed+1.5:
 			# Virajların bir bölümünü yan geçer, gerisini tutunarak.
-			if wild or rng.randf()<.8:yank=.34
+			if wild or rng.randf()<.8:yank=.3
 			rest=.7 if wild else 1.6
 	if sim.slide>.35:yank=0.
 	brake=yank>0.

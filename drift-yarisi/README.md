@@ -12,7 +12,9 @@ Açık dünya oyunu Kıyı Drift'in yarış sürümü. Bu klasör kendi başına
 - **Hava:** 16 hava (açık, bulutlu, sis, sıcak dalgası, toz fırtınası, hafif yağmur, yağmur, yarışta başlayan yağmur, kuruyan yol, sağanak, fırtına, dolu, ayaz, buzlu yol, kar, tipi), 5 saat, 4 mevsim. Pist seçimindeki HAVA düğmesinden: piste özel (varsayılan), rastgele ya da elle. Kuru, ıslak, buzlu ve karlı yolun rekorları ayrıdır.
 - **Piksel görünüm:** asıl oyundaki 80 renkli piksel resim. Açık gelir, Ayarlar'dan ya da duraklatma ekranından kapanır.
 
-Drift turboyu doldurur. Drift bitince 1,5 saniye içinde yenisine başlarsan zincir sürer. Sert çarpma zinciri siler. Yönü değiştirerek driftten drifte geçmek katsayıyı 0,5 artırır.
+Drift turboyu doldurur. Drift bitince 1,5 saniye içinde yenisine başlarsan zincir sürer. Sert çarpma zinciri siler. Yönü değiştirerek driftten drifte geçmek katsayıyı 0,25 artırır.
+
+**Drift nasıl sürülür:** el freniyle ya da gazda direksiyonu basılı tutarak arka kopar. Direksiyon açıyı yönetir: içe basınca açılır, bırakınca araba yan gitmeyi sürdürür ve açı yaklaşık 2,5 saniyede söner. Küçük dokunuşlarla açı korunur. Ters dokunuş ya da gazı kesmek toplar, tersi basılı tutmak arabayı öbür yana savurur. Kısa direksiyon dokunuşu drift açmaz.
 
 ## Kumandalar
 

@@ -44,18 +44,18 @@ func tick(dt:float,sim,close:float)->int:
 	if on:
 		since=0.
 		length+=dt
-		chain+=dt*speed*rad_to_deg(minf(absf(sim.angle),1.1))*.42*bonus
-		times=minf(6.,times+dt*.34)
+		chain+=dt*speed*rad_to_deg(minf(absf(sim.angle),1.1))*.14*bonus
+		times=minf(5.,times+dt*.13)
 		var turn=signf(sim.angle)
 		if was and turn!=way or not was and chain>60. and turn!=way:
-			times=minf(6.,times+.5)
-			say("AKTARMA  +0.5x",1)
+			times=minf(5.,times+.25)
+			say("AKTARMA  +0.25x",1)
 		way=turn
 		wall=maxf(0.,wall-dt)
 		if close<.75 and close>0. and speed>9. and wall<=0.:
 			wall=1.6
-			chain+=180.*bonus
-			say("DUVAR DİBİ  +180",1)
+			chain+=120.*bonus
+			say("DUVAR DİBİ  +120",1)
 	elif chain>0.:
 		since+=dt
 		if since>LINK:return bank()

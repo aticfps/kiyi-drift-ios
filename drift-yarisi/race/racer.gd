@@ -119,7 +119,7 @@ func back():
 	sim.engine=hurt[1]*.5
 
 func pose(dt:float,instant:=false):
-	car.pose(sim.p,sim.yaw,sim.steering,sim.forward_speed,sim.longitudinal,sim.side_acc,dt,false,sim.powder,sim.spin,brake,sim.springs)
+	car.pose(sim.p,sim.yaw,sim.toe(),sim.forward_speed,sim.longitudinal,sim.side_acc,dt,false,sim.powder,sim.spin,brake,sim.springs)
 	if instant:
 		car.reset_physics_interpolation()
 		for c in car.get_children():c.reset_physics_interpolation()
@@ -148,7 +148,7 @@ func move(dt:float,racing:bool,now:=0.):
 	if sim.boost>.1 and turbo:tank=maxf(0.,tank-dt/(BURN*tank_size))
 	if sim.slide>.5:
 		var speed=sim.v.length()
-		tank=minf(1.,tank+dt*.021*speed*minf(absf(sim.angle),1.)/tank_size)
+		tank=minf(1.,tank+dt*.012*speed*minf(absf(sim.angle),1.)/tank_size)
 		drifted+=speed*dt
 	pose(dt)
 	var road=L.road_at(sim.p)

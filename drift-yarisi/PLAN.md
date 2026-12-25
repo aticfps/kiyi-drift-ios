@@ -122,6 +122,15 @@ karlı dağ 8 · otoyol ve viyadük 7.
 - Bu bölüm bilgisayarda birden çok oyunla denenir (`tests/net.py`), ama gerçek sonuç için en az iki telefon şarttır: yerel ağ izni,
   gerçek Wi-Fi gecikmesi ve uygulamanın arkaya alınması yalnız orada görülür.
 
+## Sürüş hissi
+Oyuncunun isteği: "oyunda bir drift hissiyatı yok, araba dönüyor kendini toparlıyor". Kayma `drive/handling.gd` içinde baştan kuruldu:
+- Direksiyon açının kendisini değil, açılıp kapanmasını yönetir (`want`). Gazda bırakılan kayma yaklaşık 2,5 saniyede söner; gazı
+  kesmek ya da ters dokunmak yarım saniyede toplar; tersi basılı tutmak öbür yana savurur.
+- Yolun bükülmesi ayrı tutulur (`pull`): direksiyon bırakılınca hemen biter, araba eski dönüş yönüne çekmez.
+- Arka, el freniyle ya da gazda tam direksiyonla kopar (`strain`); kısa dokunuş drift açmaz. Ön tekerler kayarken ters bakar (`toe()`).
+- Kayma uzadığı için puan ve turbo dolumu kısıldı; yıldız sınırları aynı kaldı.
+- `tests/steer.gd` bu kuralları asfalt, toprak ve karda denetler; `tests/roster.gd` her arabada.
+
 ## Performans sınırları
 - Her grupta karşılaştırılır: kare işi, çizim çağrısı, üçgen, bellek, uygulama boyutu, açılış ve pist yükleme.
 - Bellek pist ve araba sayısıyla büyümemeli: yalnız seçili pist ve sahnedeki arabalar yüklenir.

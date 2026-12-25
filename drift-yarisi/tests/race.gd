@@ -47,7 +47,9 @@ func run():
 			# Düğmeye kısa kısa basar: direksiyon istediği yere gelince bırakır.
 			var need=brain.steer-g.me.sim.steering
 			if absf(brain.steer)<.1:need=0.
-			for k in [["gas",brain.gas>0.],["reverse",brain.gas<0.],["left",need<-.12 or brain.steer<-.9],["right",need>.12 or brain.steer>.9],["brake",brain.brake],["turbo",brain.turbo and g.me.tank>.3]]:
+			# Kayarken direksiyon açıyı açıp kapatır: ne kadar isteniyorsa o kadar süre basılı kalır.
+			if g.me.sim.slide>.5:need=signf(brain.steer) if absf(brain.steer)>fmod(i/24.,1.) else 0.
+			for k in [["gas",brain.gas>(fmod(i/24.,1.) if g.me.sim.slide>.5 else 0.)],["reverse",brain.gas<0.],["left",need<-.12 or brain.steer<-.9 and g.me.sim.slide<.5],["right",need>.12 or brain.steer>.9 and g.me.sim.slide<.5],["brake",brain.brake],["turbo",brain.turbo and g.me.tank>.3]]:
 				if k[1]:g.hud.fingers[k[0]]=k[0]
 		var one=Time.get_ticks_usec()
 		g._physics_process(1./120.)

@@ -97,11 +97,11 @@ func run():
 	sim.slide=1.
 	sim.angle=.6
 	for i in 240:score.tick(1./120.,sim,3.)
-	ok("yan giderken birikir",absf(score.chain-2.*15.*rad_to_deg(.6)*.42)<6. and score.times>1.6 and score.total==0,"%d x%.1f"%[score.chain,score.times])
+	ok("yan giderken birikir",absf(score.chain-2.*15.*rad_to_deg(.6)*.14)<3. and score.times>1.2 and score.total==0,"%d x%.1f"%[score.chain,score.times])
 	sim.slide=0.
 	for i in 200:score.tick(1./120.,sim,3.)
 	var had=score.total
-	ok("zincir kasaya girer",had==730 and score.chain==0.,str(had))
+	ok("zincir kasaya girer",had==180 and score.chain==0.,str(had))
 	sim.slide=1.
 	for i in 120:score.tick(1./120.,sim,3.)
 	sim.hit=8.
