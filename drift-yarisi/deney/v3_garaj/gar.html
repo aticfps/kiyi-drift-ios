@@ -1,0 +1,55 @@
+<!doctype html><meta charset=utf-8><link rel=stylesheet href=font.css><style>
+*{box-sizing:border-box;margin:0}body{width:896px;height:414px;overflow:hidden;background:#000;font-family:'Jersey 10'}
+#k{position:relative;width:896px;height:414px;overflow:hidden;background-size:896px 414px;image-rendering:pixelated}
+.p{position:absolute;background:rgba(21,23,31,.93);border:2px solid #4a4d5c;clip-path:polygon(2px 0,calc(100% - 2px) 0,calc(100% - 2px) 2px,100% 2px,100% calc(100% - 2px),calc(100% - 2px) calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,2px calc(100% - 2px),0 calc(100% - 2px),0 2px,2px 2px)}
+.on{background:#e8a33a;border-color:#fff0c8}.hi{border-color:#e8a33a}
+.a{position:absolute;white-space:nowrap;line-height:1}
+.i{position:absolute;image-rendering:pixelated;background-size:cover;background-position:center}
+</style><div id=k></div><script>
+const q=new URLSearchParams(location.search).get('s'),K=document.getElementById('k');
+const W='#f3e6cb',F='#9a958c',A='#e8a33a',M='#6fb59a',R='#e0584a',I='#15171f';
+let h='';const bg=n=>K.style.backgroundImage=`url(${n}.png)`;
+const P=(x,y,w,H,c='')=>h+=`<div class="p ${c}" style="left:${x}px;top:${y}px;width:${w}px;height:${H}px"></div>`;
+const T=(x,y,t,px,c=W,al=0)=>h+=`<div class=a style="left:${x}px;top:${y}px;font-size:${px}px;color:${c};transform:translateX(${al==1?'-50%':al==2?'-100%':'0'})">${t}</div>`;
+const B=(x,y,w,H,c)=>h+=`<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${H}px;background:${c}"></div>`;
+const btn=(x,y,w,H,t,on,px=20)=>{P(x,y,w,H,on?'on':'');T(x+w/2,y+H/2-px*.52,t,px,on?I:W,1)};
+const bar=(x,y,w,v,was,c=W)=>{const n=Math.floor(w/7);for(let i=0;i<n;i++){const f=(i+.5)/n;B(x+i*7,y,5,7,f<Math.min(v,was)?c:f<v?M:f<was?R:'#363845')}};
+const coins=(t='18.450')=>{P(770,18,70,26);T(805,21,t,20,A,1)};
+const back=()=>btn(56,370,74,32,'GERİ');
+const cls=(x,y,n,g,p,d,c)=>{T(x,y,n,15,F);P(x,y+15,24,24);T(x+12,y+18,g,20,c,1);T(x+30,y+18,p,20,W);if(d)T(x+30+p.length*8.5,y+21,d,15,M)};
+const rows=(x,y,w,list)=>list.forEach((r,i)=>{T(x,y+i*20,r[0],17,F);bar(x+w-91,y+5+i*20,91-0,r[1],r[2]);});
+const tabs=['PARÇA','AYAR','BOYA','PLAKA','PROFİL'];
+const foot=k=>{back();tabs.forEach((t,i)=>btn(142+i*88,370,82,32,t,i==k));btn(706,370,134,32,'SÜR',k<0)};
+if(q=='ana'){bg('u1');P(56,18,190,196);T(68,26,'HOSHIRO',15,A);T(68,40,'Kite GT',30);T(68,68,'Tüy gibi hafif, kaydırması kolay',14,F);B(68,88,166,2,'#363845');
+ rows(68,94,166,[['Güç',.62,.42],['Hız',.55,.5],['Tutuş',.7,.48],['Drift',.86,.66],['Fren',.6,.45]]);T(68,196,'yeşil: parçaların kattığı',14,M);
+ P(650,54,190,74);cls(662,60,'YARIŞ','B','612','',M);cls(724,60,'DRİFT','A','748','',A);cls(786,60,'ARENA','C','431','',W);T(662,106,'Seçili kip: Drift Puanı',15,F);
+ coins();btn(650,134,60,30,'FAR',0,18);btn(715,134,60,30,'MOTOR',0,18);btn(780,134,60,30,'★ FAVORİ',0,15);
+ btn(56,222,34,34,'‹',0,26);btn(96,222,34,34,'›',0,26);T(140,232,'12 / 31 arabam',16,F);T(448,344,'parmakla döndür, iki parmakla yaklaş',15,F,1);foot(-1)}
+const slots=['Çamurluk','Ön dudak','Marşpiyel','Kanat','Kaput','Difüzör','Egzoz','Jant','Tavan','Cam filmi'];
+const wing=[['w0','Yok','0'],['w1','Ördek kuyruk','900'],['w2','GT kanat','1.800'],['w3','Kuğu boynu','2.600'],['w4','Çift katlı','3.200']];
+const diff=(x,y)=>{P(x,y,190,132);T(x+12,y+7,'KUĞU BOYNU KANAT',18,A);rows(x+12,y+28,166,[['Tutuş',.7,.6],['Hız',.52,.55],['Drift',.86,.84]]);B(x+12,y+92,166,2,'#363845');T(x+12,y+99,'DRİFT',15,F);T(x+50,y+95,'A 731',20,F);T(x+92,y+95,'›',20,F);T(x+104,y+95,'A 748',20,W);T(x+146,y+97,'+17',18,M);T(x+12,y+115,'YARIŞ B 598 › 612   hız −1',14,F)};
+if(q=='parcaA'){bg('u2a');T(56,20,'PARÇA',30);coins();
+ let x=56;P(56,52,150,2);['GÖVDE','TEKERLEK','MOTOR','SÜRÜŞ','İÇ'].forEach((t,i)=>{btn(150+i*84,18,78,28,t,i==0,18)});
+ diff(650,54);
+ slots.slice(0,8).forEach((t,i)=>{const w=88,X=56+i*(w+4)+0;btn(56+i*74,246,70,26,t,i==3,16)});
+ wing.forEach((w,i)=>{const X=56+i*118;P(X,278,112,84,i==3?'hi':'');h+=`<div class=i style="left:${X+4}px;top:${282}px;width:104px;height:54px;background-image:url(${w[0]}.png);background-size:150px auto;background-position:62% 45%"></div>`;T(X+6,341,w[1],16,i==3?A:W);if(i==3)T(X+106,341,'TAKILI',14,M,2);else T(X+106,341,w[2],15,F,2)});
+ P(650,278,190,84);T(662,286,'Satın alınan parça senin kalır,',15,F);T(662,302,'istediğin an çıkar tak.',15,F);btn(662,324,80,30,'ESKİSİ',0,18);btn(748,324,80,30,'DENE',1,18);foot(0)}
+if(q=='parcaB'){bg('u2b');coins();T(56,20,'PARÇA',30);
+ P(56,54,130,308);slots.forEach((t,i)=>{if(i==3)B(58,60+i*30-2,126,28,A);T(68,64+i*30,t,19,i==3?I:W);T(178,66+i*30,['Geniş','Uzun','Geniş','Kuğu','Karbon','Var','Tek','Altı kol','','Açık'][i],15,i==3?I:F,2)});
+ P(196,54,150,190);wing.forEach((w,i)=>{if(i==3)B(198,60+i*36-2,146,34,'#3a3324');T(206,64+i*36,w[1],18,i==3?A:W);T(338,66+i*36,i==3?'TAKILI':w[2],15,i==3?M:F,2)});
+ diff(650,54);btn(650,194,92,30,'ESKİSİ',0,18);btn(748,194,92,30,'DENE',1,18);foot(0)}
+if(q=='ayar'){bg('u3');T(56,20,'AYAR',30);coins();P(580,54,260,308);T(592,62,'SÜSPANSİYON VE TEKERLEK',17,A);
+ [['Yükseklik','−9 cm',.18,'yere yakın, tutuş artar'],['Ön kamber','−6°',.7,'virajda ön daha iyi tutar'],['Direksiyon açısı','52°',.86,'daha geniş drift açısı'],['Diferansiyel','Kilitli',1,'arka birlikte kayar'],['El freni','Uzun',.75,'kayma daha geç toplanır'],['Fren dengesi','Ön %62',.56,'']].forEach((r,i)=>{const y=86+i*36;T(592,y,r[0],18);T(828,y,r[1],18,A,2);for(let k=0;k<33;k++)B(592+k*7.2,y+20,5,5,k/33<r[2]?W:'#363845');B(590+r[2]*230,y+16,6,13,A)});
+ btn(592,310,74,40,'SIFIRLA',0,18);btn(672,310,156,40,'PİSTTE DENE',1,20);P(56,54,210,68);T(68,60,'DRİFT  A 748',22);T(68,84,'Toparlanma 0,9 sn › 1,1 sn',16,F);T(68,100,'En geniş açı 34° › 41°',16,M);foot(1)}
+if(q=='boya'){bg('u5');T(56,20,'BOYA',30);coins();['GÖVDE','İKİNCİ','JANT','ÇIKARTMA','NUMARA'].forEach((t,i)=>btn(150+i*84,18,78,28,t,i==0,18));
+ P(56,246,430,116);T(68,253,'RENK',17,A);'#fff8e9,#c8392b,#35617b,#e0a32e,#3f7d5a,#2a2d33,#d96f2c,#6d4a86,#7fb8c2,#9b9ea0,#8a1f2d,#1f4f8f,#b7c04a,#d06ab0,#5a4434,#e8e2cf'.split(',').forEach((c,i)=>{const X=68+i*25.6;B(X,274,21,21,i==11?A:'#363845');B(X+2,276,17,17,c)});
+ T(68,304,'Ton',16,F);for(let i=0;i<50;i++)B(100+i*7.4,307,7.4,9,`hsl(${i*7.2} 62% 48%)`);B(100+215,303,5,17,W);T(68,328,'Işık',16,F);for(let i=0;i<50;i++)B(100+i*7.4,331,7.4,9,`hsl(213 62% ${10+i*1.6}%)`);B(100+104,327,5,17,W);
+ P(494,246,164,116);T(506,253,'YÜZEY',17,A);['PARLAK','MAT','METALİK','SEDEF','KROM','KARBON'].forEach((t,i)=>btn(504+(i%2)*74,272+Math.floor(i/2)*29,70,26,t,i==2,16));
+ P(666,246,174,116);T(678,253,'KAPLAMA',17,A);['Yok','Çift şerit','Kama','Alt bant'].forEach((t,i)=>{if(i==1)B(668,273+i*21,170,20,A);T(678,275+i*21,t,17,i==1?I:W)});foot(2)}
+if(q=='plaka'){bg('u4');T(56,20,'PLAKA',30);coins();P(56,54,250,308);T(68,62,'DÜZEN',17,A);['Türkiye','Norrvik','Albion','Yarış','Plakasız'].forEach((t,i)=>btn(68+(i%3)*78,82+Math.floor(i/3)*32,72,28,t,i==0,17));
+ T(68,152,'YAZI',17,A);B(68,172,226,44,'#0d0e13');B(72,176,218,36,'#ece7da');B(72,176,18,36,'#2b4c86');T(81,197,'TR',12,'#fff',1);T(192,177,'34 APX 27',36,I,1);
+ T(68,222,'34: il kodu 01–81. Boş plakaysa alınır.',14,F);['Q','W','E','R','T','Y','U','I','O','P','A','S','D','F','G','H','J','K','L','Z','X','C','V','B','N','M','⌫'].forEach((t,i)=>{const r=i<10?0:i<19?1:2,c=r==0?i:r==1?i-10:i-19;const X=68+c*22.8+(r?r==1?11:22:0);P(X,242+r*28,21,25);T(X+10.5,246+r*28,t,17,W,1)});
+ T(68,332,'ÇERÇEVE',15,F);['#0d0e13','#c9c4bb','#b8322a','#c9973f'].forEach((c,i)=>{B(126+i*26,330,20,20,i==0?A:'#363845');B(128+i*26,332,16,16,c)});T(236,332,'Ön ve arka',15,F);foot(3)}
+if(q=='fark'){bg('u1');h+=`<div style="position:absolute;left:0;top:0;width:448px;height:414px;background:url(u2s.png);background-size:896px 414px;image-rendering:pixelated"></div>`;B(447,0,3,414,A);btn(431,196,34,34,'‹›',1,20);P(56,18,150,44);T(68,22,'ÖNCE',20,F);T(68,40,'Drift C 512',18);P(690,18,150,44);T(702,22,'SONRA',20,A);T(702,40,'Drift A 748',18);T(448,380,'Çizgiyi sürükle',16,F,1)}
+if(q=='profil'){K.style.background='#1b1c26';[['pr0','DRİFT','A 748','Yarım kaygan arka lastik, 52° açı'],['pr2','YAĞMUR','B 604','Yağmur lastiği, yumuşak süspansiyon'],['pr1','ARMAGEDDON','B 655','Zırh, çelik jant, yüksek gövde']].forEach((r,i)=>{const X=56+i*264;P(X,54,256,300,i==0?'hi':'');h+=`<div class=i style="left:${X+4}px;top:58px;width:248px;height:186px;background-image:url(${r[0]}.png);background-size:420px auto;background-position:46% 60%"></div>`;T(X+14,252,r[1],26,i==0?A:W);T(X+242,254,r[2],22,W,2);T(X+14,280,r[3],15,F);btn(X+14,306,110,36,i==0?'SEÇİLİ':'SEÇ',i==0,20);btn(X+132,306,110,36,'KOPYALA',0,20)});T(56,20,'PROFİL',30);T(150,29,'Kite GT  ·  aynı arabanın kayıtlı kurulumları',16,F);coins();foot(4)}
+K.innerHTML=h;</script>

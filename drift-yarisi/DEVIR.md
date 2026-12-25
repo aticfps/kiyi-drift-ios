@@ -6,13 +6,15 @@ Bu dosya yalnız `drift-yarisi/` içindeki oyun içindir. Kökteki `DEVIR.md` Th
 - Oyuncu "MASTER DEVELOPMENT PROMPT V3" belgesini verdi. İstediği sıra: inceleme, karşılaştırma, yol haritası, önizleme, **onay**, sonra aşamalı uygulama.
 - İnceleme bitti: `DENETIM_V3.md`. Plan: `YOL_HARITASI.md`. Önizlemeler: `deney/v3/` (oyuna girmez, `.gdignore`).
 - Oyuncu 1. aşamayı HUD C ile onayladı, videoyu görünce "Evet güzel maine al" dedi: **1. aşama `main`'de.** Telefonda denenmedi.
-- Sırada: oyuncu "gönder" derse build 4 → telefonda ölçüm turu → 60 FPS sonucu. 2. aşama ayrı onay bekler.
+- Oyuncu build 4 için "Gönder" dedi; `gonder 4 deneme` itildi, Actions çalışması 51799354737. Sonucu doğrulanmadan "telefonda" sayılmaz.
+- 2. aşamanın önizlemeleri `deney/v3_garaj/` içinde (ekranlar, parça seçimi A/B, 12 gövdede parçalar, plaka ve sınıf). **Oyuna hiçbiri girmedi, oyuncunun onayı bekleniyor.** Deneme kodu da orada: `kit.gd` (yuvalar), `smith.patch` (yeni parça çizimleri), `oda.gd` (garaj odası), `gar.gd` (görüntü aracı). Ekranlardaki puan ve fiyatlar örnek sayılar.
+- Sırada: build 4 → telefonda ölçüm turu → 60 FPS sonucu; 2. aşama için görünüş onayı ve parça ekranında A/B seçimi.
 - Geri dönüş noktası: 1. aşamadan önceki `main` `50241f5`.
 - Telefondaki derleme: build 3. Yeni drift ve duman düzeltmesi telefonda **denenmedi**.
 
 ## Kurallar
 - Açık dünya oyununun (depo kökü) hiçbir dosyası değişmez. İzinli yerler: `drift-yarisi/` ve `.github/workflows/drift-yarisi-ios.yml`.
-- `main` birleştirmesi ve TestFlight için her seferinde ayrı onay. Oyuncu "gönder" demeden `ci/gonder.txt` değişmez; çalışma dalına itilen değişikliği derlemeyi başlatır. Sıradaki satır `gonder 4 deneme`. `deneme` derlemesi mağazaya gitmez.
+- `main` birleştirmesi ve TestFlight için her seferinde ayrı onay. Oyuncu "gönder" demeden `ci/gonder.txt` değişmez; çalışma dalına itilen değişikliği derlemeyi başlatır. Sıradaki satır `gonder 5 deneme`. `deneme` derlemesi mağazaya gitmez.
 - `revoke_certificate_expiring` boş kalır.
 - Ücretli servis ve harcama ayrı onay ister. Oyuna API anahtarı ve oyuncu cihazından yapay zekâ isteği konmaz.
 - Oyunun dili Türkçe; kişi, yer ve marka adları Türkçe değil. Gerçek marka yok.
