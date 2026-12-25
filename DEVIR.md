@@ -49,7 +49,8 @@
 - **Duvarlar eğri kesilmez.** Yalnız içinde durduğu odanın önündeki duvar baştan sona alçalır (`SAWN`), bir de gördüğü bir zombiyi kapatan duvar; diğerleri tavana kadar tam boy, kapıların üstü de duvar (`Rooms.lintel`). Çerçeve, kapı kanadı, resim ve perde borusu duvarıyla birlikte iner. Oyuncunun geri çevirdikleri: iç duvarların yarım kalması ("iç duvarlar tavana kadar değil bazıları yarıya kadar") ve tam boy ama noktalı saydam duvar ("Bu olmadı bence").
 - **Kod:** `life/sight.gd` gözün çevresindeki duvarları tek satırlık bir haritaya yazar (yalnız 3 cm yer değiştirince ya da kapı açılıp kapanınca), bilinen odaları tutar, hangi duvar parçasının ineceğine karar verir (`hides`). `world/sight.gdshaderinc` bunu gölgelendiricilere verir; `coast`, `light` (nesneler), `husk`, `husk_ink` ve `rooms` kullanır. `world/cutaway.gd` dışarıdan bakınca yalnız bilinen odaları gösterir, girip çıkarken çatı kesimi ikisi arasında devredilir (`handed`, `leaving`).
 - **Fener üst katta alt katın dış duvarını aydınlatmaz** (`under_floor`, `world/beams.gdshaderinc`).
-- **Bakılan yerler:** ev, apartman, belediye, fabrika, EDEN'in iki katı (yer altı). Bakılmayan: dükkân, sığınak, çiftlik binaları.
+- **Orta kattan inerken** (üç katlı binalar ve EDEN) yukarı çıkan merdiven karakteri kapatıyordu; inerken ve merdivenin arkasındaki sahanlıkta artık çizilmez (`clear_stairs`, gölgelendiricide `flight_high`). EDEN'de kimse artık kendi odasının dışında, duvarın öbür yanında durmaz (`depths.spot`).
+- **Bakılan yerler:** ev, apartman, belediye, fabrika, EDEN'in üç katı (yer altı). Bakılmayan: dükkân, sığınak, çiftlik binaları.
 - **Testler:** `PART=sight` (18 kontrol): 714 odada 14.777 bakış düz çizgi hesabıyla aynı, bir bakış bu makinede en çok ~1 ms.
 - **Bilinen:** merdivende kat değişirken görüntü bir anda değişir (eskiden de öyleydi). Yüksek mobilya onu yine kapatabilir. İç kapılar kapanmaz.
 

@@ -215,7 +215,9 @@ func people():
 			for z in s.folk.list:
 				who[[z.cast,h]]=f
 				if not d.walkable(s.house.to_own(z.p)):lost.append([z.cast,h])
-	t.test(lost.is_empty(),"nobody stands in a wall or a cupboard: %s"%[lost])
+				var room=d.place_of(z.cast,h)[1]
+				if not s.house.storeys[f].plan.rooms.any(func(r):return r.k==room and r.r.has_point(s.house.to_own(z.p))):lost.append([z.cast,h,room])
+	t.test(lost.is_empty(),"nobody stands in a wall, a cupboard or the room next door: %s"%[lost])
 	t.test(Depths.CAST.keys().all(func(id):return who.has([id,11.])),"all eleven are at work by day")
 	t.test(["edith","wren","harold"].all(func(id):return who.get([id,12.8],-1)==1) and not who.has(["agnes",23.5]) and who.has(["mara",23.5]),"some eat at noon, by night most sleep, and somebody keeps the radio")
 	hour(11.)

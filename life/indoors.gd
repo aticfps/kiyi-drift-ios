@@ -879,7 +879,9 @@ func discs()->Array:
 func draw(dt:float):
 	fittings.draw(dt)
 	var at=game.walker.hero.body.get_global_transform_interpolated().origin
-	sight.tick(dt,Vector2(at.x,at.z))
+	# Set down somewhere else, the picture of him is still on its way: it must not look into rooms.
+	var stood:Vector2=game.walker.hero.p
+	sight.tick(dt,Vector2(at.x,at.z) if stood.distance_to(Vector2(at.x,at.z))<1.5 else stood)
 	# Going out he sees the rooms until the walls have closed over them, or until those that are
 	# drawn for a house before him (world/cutaway.gd) take their place.
 	var before_=game.cutaway.down.get(s.p) if not s.is_empty() else null

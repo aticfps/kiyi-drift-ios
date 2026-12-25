@@ -442,12 +442,11 @@ func spot(room:String,what:String,nth:int)->Dictionary:
 	if k>=0:
 		var t=plan.things[k]
 		var c:Vector2=t.r.get_center()
-		var best={}
 		for side in 4:
 			var n=[Vector2(0,1),Vector2(-1,0),Vector2(0,-1),Vector2(1,0)][(t.t+side)%4]
 			var q=c+n*(absf(n.x)*t.r.size.x*.5+absf(n.y)*t.r.size.y*.5+.5)
-			if walkable(q):return {"p":q,"aim":-n}
-		return best
+			# Not on the other side of the wall.
+			if walkable(q) and plan.rooms[t.room].r.has_point(q):return {"p":q,"aim":-n}
 	for q in plan.rooms:
 		if q.k==room:
 			var c=q.r.get_center()+Vector2((nth%3-1)*1.7,0.)
