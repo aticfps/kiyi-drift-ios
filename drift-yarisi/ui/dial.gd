@@ -277,7 +277,7 @@ func draw_road(me):
 	elif first>0:
 		text(7.,21.,Crust.NAMES[road_row[first]],20,TINT[road_row[first]].lightened(.25))
 		text(7.,36.,"%d m"%(first*6),16,BONE)
-	else:text(7.,25.,Crust.NAMES[here],18,FADE.lightened(.2))
+	else:text(7.,25.,Crust.NAMES[road_row[1]],18,FADE.lightened(.2))
 	done()
 
 # İlki arabanın altı, sonrakiler altışar metre ileride, arabanın çizgisinden yolun ortasına doğru.
