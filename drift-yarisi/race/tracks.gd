@@ -44,7 +44,7 @@ const FIRST:=[
 	{"id":"ravenhill","place":"snow","need":0,"home":{"season":2,"day":4.,"hour":9.6,"skies":{"clear":5.,"cloudy":2.,"snow":4.,"blizzard":1.5,"fog":1.}},"never":["heat"],"damp":.35,"open":.9,"show":415.,"name":"RAVENHILL GEÇİDİ","about":"Kar · Kış sabahı · Dağ yolu","kind":GRAVEL,"laps":3,"half":5.8,"wall":9.,
 		"path":[[-50.,80.,24.],[74.,80.,28.],[120.,34.,24.],[56.,6.,18.],[104.,-40.,20.],[62.,-92.,26.],[4.,-62.,22.],[14.,-4.,20.],[-34.,16.,20.],[-44.,-78.,26.],[-112.,-70.,26.],[-100.,-4.,22.],[-132.,40.,22.],[-104.,80.,20.]],
 		"rail":"slats","trees":[[Flora.PINE,Flora.FIR],[Flora.PINE,Flora.USUAL],[Flora.PINE,Flora.FIR],[Flora.BROAD,Flora.BIRCH],[Flora.DEAD,Flora.USUAL]],"bushes":[Flora.LOW_JUNIPER,Flora.HEATHER,Flora.LOW_JUNIPER],"air":"storm",
-		"hills":4.2,"sea":-9999.,"seed":43,"forest":.55,"dry":0.,"chill":420.,"snow":16.,"pay":[2400,1500,900,500],"stars":[15000,30000,50000],"skill":1.},
+		"hills":4.2,"sea":-9999.,"seed":43,"forest":.55,"dry":0.,"chill":420.,"snow":16.,"pay":[2400,1500,900,500],"stars":[9000,20000,36000],"skill":1.},
 	{"id":"thornwick","place":"mountain","need":8,"home":{"season":1,"day":4.,"hour":9.2,"skies":{"clear":5.,"cloudy":3.,"fog":3.,"drizzle":2.,"rain":2.,"after":2.,"storm":1.,"hail":1.}},"never":["heat"],"damp":.6,"open":.7,"show":300.,"name":"THORNWICK DAĞI","about":"Asfalt · Sonbahar · Tırmanış ve iniş","kind":PAVING,"laps":2,"half":5.4,"wall":8.2,
 		"path":[[-70.,92.,24.,0.0],[70.,92.,26.,1.4],[118.,70.,22.,4.1],[112.,34.,17.,7.4],[30.,38.,17.,11.5],[22.,2.,17.,14.9],[112.,0.,18.,18.9],[118.,-38.,18.,22.3],[40.,-40.,18.,26.3],[-10.,-78.,24.,29.0],[-70.,-74.,24.,27.7],[-78.,-32.,18.,23.0],[-26.,-8.,18.,18.2],[-34.,38.,20.,12.2],[-84.,28.,18.,7.4],[-126.,52.,22.,2.7],[-122.,92.,18.,0.0]],
 		"ledge":4.6,"rim":[42.,-8.],"crag":4.2,"bank":.07,"rail":"stone","marks":6,"site":"mountain","stand":0,"fans":6,"trees":[[Flora.PINE,Flora.FIR],[Flora.BROAD,Flora.MAPLE],[Flora.PINE,Flora.USUAL],[Flora.BROAD,Flora.BIRCH],[Flora.BROAD,Flora.BEECH]],"bushes":[Flora.HEATHER,Flora.HAZEL,Flora.LOW_JUNIPER],"air":"trees",
@@ -76,7 +76,7 @@ const FIRST:=[
 	{"id":"midland","place":"motorway","need":18,"home":{"season":0,"day":6.,"hour":18.4,"skies":{"clear":6.,"cloudy":3.,"coming":2.,"rain":2.,"after":2.,"gale":1.5,"fog":1.}},"damp":.45,"open":.9,"show":560.,"name":"MIDLAND OTOYOLU","about":"Üç şerit · Akşamüstü · Uzun, hızlı virajlar","kind":PAVING,"laps":2,"half":8.2,"wall":10.8,
 		"path":[[-150.,74.,40.],[128.,74.,44.],[206.,56.,34.],[206.,-56.,30.],[126.,-74.,34.],[62.,-14.,27.],[-34.,-16.,28.],[-92.,-78.,27.],[-200.,-80.,32.],[-222.,20.,34.]],
 		"bank":.08,"rail":"armco","post":3.,"marks":2,"site":"motorway","over":.05,"stand":1,"fans":0,"trees":[[Flora.BROAD,Flora.OAK],[Flora.BROAD,Flora.USUAL],[Flora.PINE,Flora.CYPRESS]],"bushes":[Flora.HAZEL,Flora.BROOM,Flora.BRAMBLE],"scrub":.18,"air":"open",
-		"hills":0.,"sea":-9999.,"seed":139,"forest":.14,"dry":.3,"chill":180.,"snow":0.,"pay":[2300,1400,800,450],"stars":[4000,9000,16000],"skill":.7}]
+		"hills":0.,"sea":-9999.,"seed":139,"forest":.14,"dry":.3,"chill":180.,"snow":0.,"pay":[2300,1400,800,450],"stars":[2000,4500,8000],"skill":.7}]
 static var LIST:=FIRST+preload("res://race/tracks_b.gd").LIST+preload("res://race/tracks_c.gd").LIST+preload("res://race/tracks_d.gd").LIST+preload("res://race/tracks_e.gd").LIST+preload("res://race/tracks_f.gd").LIST+preload("res://race/tracks_g.gd").LIST+preload("res://race/tracks_h.gd").LIST
 
 static func index(id:String)->int:

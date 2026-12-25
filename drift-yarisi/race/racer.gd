@@ -148,7 +148,7 @@ func move(dt:float,racing:bool,now:=0.):
 	if sim.boost>.1 and turbo:tank=maxf(0.,tank-dt/(BURN*tank_size))
 	if sim.slide>.5:
 		var speed=sim.v.length()
-		tank=minf(1.,tank+dt*.012*speed*minf(absf(sim.angle),1.)/tank_size)
+		tank=minf(1.,tank+dt*.018*speed*minf(absf(sim.angle),1.)/tank_size)
 		drifted+=speed*dt
 	pose(dt)
 	var road=L.road_at(sim.p)

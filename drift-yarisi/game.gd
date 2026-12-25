@@ -852,6 +852,7 @@ func watch(dt:float):
 	var close=road[11]-road[9]-lerpf(sim.body.x,sim.body.y,turned)
 	var links=score.chain
 	var got=score.tick(dt,sim,close)
+	if got==0:got=score.passed(me.lap)
 	if got>0 and play!="race":tones.coin()
 	elif links>120. and score.chain<=0. and got==0:tones.lost()
 	var away=sim.v.dot(Vector2(road[4],road[5]))

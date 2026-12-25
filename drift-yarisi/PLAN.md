@@ -123,12 +123,14 @@ karlı dağ 8 · otoyol ve viyadük 7.
   gerçek Wi-Fi gecikmesi ve uygulamanın arkaya alınması yalnız orada görülür.
 
 ## Sürüş hissi
-Oyuncunun isteği: "oyunda bir drift hissiyatı yok, araba dönüyor kendini toparlıyor". Kayma `drive/handling.gd` içinde baştan kuruldu:
-- Direksiyon açının kendisini değil, açılıp kapanmasını yönetir (`want`). Gazda bırakılan kayma yaklaşık 2,5 saniyede söner; gazı
-  kesmek ya da ters dokunmak yarım saniyede toplar; tersi basılı tutmak öbür yana savurur.
+Oyuncunun seçtiği tarz: kayma **yalnız el freniyle** başlar, **kısa ve kontrollü** olur. Denenip beğenilmeyen iki uç: açıya kilitlenip
+birden düzelen araba (ilk sürüm) ve gazda durmadan kayan, sağa sola savrulan araba. `drive/handling.gd`:
+- El freni yokken araba yapışıktır (`glue`): tam direksiyonda bile gövde yoldan 14°'den çok sapmaz.
+- Kayarken direksiyon açıyı yönetir (`want`): basılıyken 30° dolayında kalır, bırakılınca bir saniyeden kısa sürede yumuşakça söner.
+  Ters kırmak toplar, öbür yana savurmaz; yan değiştirmek yeniden el freni ister (`lean`).
 - Yolun bükülmesi ayrı tutulur (`pull`): direksiyon bırakılınca hemen biter, araba eski dönüş yönüne çekmez.
-- Arka, el freniyle ya da gazda tam direksiyonla kopar (`strain`); kısa dokunuş drift açmaz. Ön tekerler kayarken ters bakar (`toe()`).
-- Kayma uzadığı için puan ve turbo dolumu kısıldı; yıldız sınırları aynı kaldı.
+- Puan zinciri her tur sonunda kasaya girer; sert çarpma yarısını götürür. Yıldız sınırları, düğmeye basan bir sürücünün
+  her pistte aldığı puana göre ayarlandı.
 - `tests/steer.gd` bu kuralları asfalt, toprak ve karda denetler; `tests/roster.gd` her arabada.
 
 ## Performans sınırları

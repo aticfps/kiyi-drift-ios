@@ -112,7 +112,7 @@ func _init():
 		for i in 240:
 			s.step(1./120.,1.,0.,false)
 			if s.slide>.5:out=i/120.
-		var good=held>24. and clear>.9 and clear<3. and out<1.3 and pull<9. and t20>0.
+		var good=held>18. and held<42. and clear>.4 and clear<1.4 and out<1. and pull<6. and t20>0.
 		var line="%-9s 0-72: %.1f sn  son %3d km/sa  %d vites  fren(20) %.0f m  drift %2.0f°  sürer %.2f sn  ters %.2f sn  çekme %.0f°  |"%[id,t20,top*3.6,shifts+1,stop,held,clear,out,pull]
 		for k in tracks.size():
 			var r=lap(id,tracks[k])

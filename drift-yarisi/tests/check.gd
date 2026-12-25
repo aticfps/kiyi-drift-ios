@@ -97,16 +97,20 @@ func run():
 	sim.slide=1.
 	sim.angle=.6
 	for i in 240:score.tick(1./120.,sim,3.)
-	ok("yan giderken birikir",absf(score.chain-2.*15.*rad_to_deg(.6)*.14)<3. and score.times>1.2 and score.total==0,"%d x%.1f"%[score.chain,score.times])
+	ok("yan giderken birikir",absf(score.chain-2.*15.*rad_to_deg(.6)*.2)<3. and score.times>1.2 and score.total==0,"%d x%.1f"%[score.chain,score.times])
 	sim.slide=0.
 	for i in 200:score.tick(1./120.,sim,3.)
 	var had=score.total
-	ok("zincir kasaya girer",had==180 and score.chain==0.,str(had))
+	ok("zincir kasaya girer",had==290 and score.chain==0.,str(had))
 	sim.slide=1.
 	for i in 120:score.tick(1./120.,sim,3.)
 	sim.hit=8.
 	score.tick(1./120.,sim,3.)
-	ok("sert çarpma zinciri siler",score.chain==0. and score.total==had)
+	ok("sert çarpma zincirin yarısını siler",score.chain==0. and score.total==had+60,str(score.total))
+	sim.hit=0.
+	for i in 240:score.tick(1./120.,sim,3.)
+	had=score.total
+	ok("tur bitince kasaya girer",score.passed(1)==290 and score.total==had+290 and score.passed(1)==0)
 	print("Kayıt")
 	var Store=load("res://store.gd")
 	var path="user://check%d.json"%OS.get_process_id()

@@ -152,6 +152,10 @@ var want:=0.
 var pull:=0.
 # Gazda tam kırık direksiyon ne kadar sürdü, 0..1: arka lastikler sonunda bırakır.
 var strain:=0.
+# Kaymanın yanı, 1 ya da -1: öbür yana ancak el freniyle geçilir.
+var lean:=0.
+# El freni kaymayı başlattı ama kayma daha oturmadı: parmak çekilse de sürer.
+var kick:=false
 # Duvara sürtünme hızı, bu adımda, m/s.
 var scraped:=0.
 
@@ -277,6 +281,8 @@ func reset(start:Vector2,heading:float):
 	want=0.
 	pull=0.
 	strain=0.
+	lean=0.
+	kick=false
 	angle=0.
 	sweep=0.
 	boost=0.
@@ -421,12 +427,12 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 	var spin_target=throttle*clampf(.7*sr+.23*dr+.45*fast*absf(steering)+absf(rear_scrub)*.046+.35*slide,0.,1.)
 	spin=lerpf(spin,spin_target,1.-exp(-dt*6.))
 	var lock_factor=.12 if brake else 1.-.39*spin-.2*fast*absf(steering)*throttle
-	# Gazda sonuna dek kırık direksiyon ya da el freni arkayı koparır.
-	var forcing=absf(steering)>(.25 if brake else .7) and (gas>.5 or brake) and speed>(6.5 if brake else 8.5) and slide<.5
-	strain=move_toward(strain,1. if forcing else 0.,dt*((11. if brake else (1.7 if driven=="awd" else 2.6)) if forcing else 2.4))
+	# Arkayı yalnız el freni koparır.
+	var forcing=brake and absf(steering)>.25 and speed>6.5 and slide<.5
+	strain=move_toward(strain,1. if forcing else 0.,dt*(11. if forcing else 2.4))
 	rear_cap*=1.-.45*strain
 	# Araba gidişini korur, burnu döner: iç duvara dalmaz.
-	front_cap*=1.-(.45 if brake else .15)*strain
+	front_cap*=1.-.45*strain
 	front_cap*=gf.x*lerpf(slick,1.,sf)
 	rear_cap*=gr.x*lerpf(slick,1.,sr)
 	# A bent corner scrubs and holds less.
@@ -441,7 +447,10 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 	rate*=lerpf(1.,snap,.6)
 	if brake:rate*=1.6
 	rate*=1.+.75*strain
-	var moment=(front_force*arm_front-rear_force*arm_rear)*.145
+	# El freni yokken araba yapışıktır: burun, yolun döndüğünden öteye geçmez.
+	var glue=0. if brake else smoothstep(.05,.17,absf(angle))*(1.-slide)*c*float(steering*angle>0. and u>4.)
+	rate=lerpf(rate,sweep-angle*1.5,glue)
+	var moment=(1.-glue)*(front_force*arm_front-rear_force*arm_rear)*.145
 	# Direksiyon ortadayken burun gidilen yöne döner, karda da.
 	if u>2.:rate-=clampf(atan2(-side,u),-.4,.4)*2.4*(1.-smoothstep(.1,.35,absf(steering)))*c
 	var response_yaw=(5.75-1.95*frost)*(1.32*save if catching else 1.)
@@ -459,7 +468,7 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 		var grip=(gf.x*lerpf(slick,1.,sf)+gr.x*lerpf(slick,1.,sr))*.5*tyres*(bite_front+bite_rear)*.5*(1.-.4*frost-.09*powder)*(1.-.15*rear_bent)
 		# Yol ancak burnun baktığı yana bükülür; direksiyon boşsa araba kaydığı yöne gider.
 		bend=(pull*11.6*smoothstep(-.1,.42,angle*signf(pull))+signf(angle)*.7*smoothstep(0.,.3,absf(angle)))*grip
-		scrub=(1.2+5.*absf(sin(angle)))*grip*lerpf(1.3,.62,clampf(gas,0.,1.))
+		scrub=(1.2+7.*absf(sin(angle)))*grip*lerpf(1.3,.62,clampf(gas,0.,1.))
 	# In the air the body keeps the spin it left the ground with.
 	turn=lerpf(turn,rate+moment/response_yaw,1.-exp(-dt*response_yaw*c))
 	yaw=wrapf(yaw+turn*dt,-PI,PI)
@@ -528,30 +537,29 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 
 # Son hız, coupe için, m/s.
 const TOP:=29.
-const DRIFT_IN:=.17
-const DRIFT_OUT:=.14
+const DRIFT_IN:=.09
+const DRIFT_OUT:=.1
 
-# Ne zaman yan gidiyor sayılır ve hangi açı isteniyor. El freni ya da gazda tam kırık direksiyon
-# arkayı koparır. Ters kırılınca araba düzlükten geçip öbür yana savrulur; lastikler ancak burun
-# gidişle aynı yöne bakar ve dönme durursa yeniden tutar.
+# Ne zaman yan gidiyor sayılır ve hangi açı isteniyor. Kaymayı yalnız el freni başlatır; onsuz
+# araba yola yapışıktır. Direksiyon içe basılı kaldıkça orta bir açıda kayar, bırakılınca açı
+# yumuşakça söner, ters kırmak hemen toplar. Öbür yana ancak yeniden el freniyle geçilir.
 func drifting(dt:float,gas:float,steer:float,brake:bool,u:float,side:float,speed:float):
 	angle=atan2(-side,u) if speed>1.5 and u>-1. else 0.
-	var on=slide>.5
-	var turning=absf(turn-sweep)
-	if on:on=speed>4.2 and absf(angle)<2. and (absf(angle)>DRIFT_OUT or turning>.8 or absf(want)>.34) and (gas>.05 or brake or absf(angle)>.2)
-	else:on=absf(angle)>DRIFT_IN*(1.2 if driven=="awd" else 1.) and speed>6. and (brake or gas>.3) and steer*angle>-.02 and (strain>.25 or absf(angle)>.3) or brake and absf(angle)>.09 and speed>6. and steer*angle>=0.
+	var on=slide>.5 or slide>0. and kick
+	if on:on=speed>4.2 and absf(angle)<2. and (absf(angle)>DRIFT_OUT or absf(want)>.2)
+	else:on=brake and absf(angle)>DRIFT_IN and speed>6. and steer*angle>=0.
+	kick=on and (kick or slide<.5) and slide<1.
 	if slide<=0.:
 		want=angle
 		pull=steering
+		lean=signf(angle)
+	if brake and absf(steer)>.25:lean=signf(steer)
 	if on or slide>0.:
-		var most=angle_most*(1.22 if brake else 1.)
-		if absf(steer)>.12:
-			# Kısa dokunuş açıyı biraz oynatır, uzun basış sonuna götürür.
-			var quick=3.4 if steer*want<0. else 1.9
-			if brake:quick*=1.5
-			want=move_toward(want,most*clampf(steer*1.4,-1.,1.),dt*quick*lerpf(.6,1.,absf(steer))*snap)
-		else:want=move_toward(want,0.,dt*lerpf(1.5,lerpf(.8,.24,smoothstep(.2,.5,absf(want))),clampf(gas,0.,1.))*save)
-		if gas<.05 and not brake:want=move_toward(want,0.,dt*.9*save)
+		var most=angle_most*(.72 if brake else .62)
+		if steer*lean<0. and not brake:want=move_toward(want,0.,dt*2.4*absf(steer)*save)
+		elif absf(steer)>.12:want=move_toward(want,most*clampf(steer*1.4,-1.,1.),dt*(2.6 if brake else 1.6)*lerpf(.6,1.,absf(steer))*snap)
+		# Büyük açı çabuk, küçüğü yavaş kapanır: araba birden düzelmez.
+		else:want=move_toward(want,0.,dt*(.3+1.15*absf(want))*lerpf(1.5,1.,clampf(gas,0.,1.))*save)
 	pull=move_toward(pull,steer,dt*(6. if steer*pull>=0. and absf(steer)>absf(pull) or steer*pull<0. else 3.2))
 	slide=move_toward(slide,1. if on else 0.,dt*(7. if on else 3.*save))
 

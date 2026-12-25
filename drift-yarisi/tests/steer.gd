@@ -1,7 +1,7 @@
 extends SceneTree
-# Drift hissi, uçsuz bucaksız düz zeminde: gazda bırakılan kayma ağır ağır söner ve araba eski
-# yöne çekmez; gazı kesmek ya da ters dokunmak toplar; ters basılı tutmak öbür yana savurur;
-# kısa direksiyon dokunuşu düz yolda drift açmaz, el freni açar. Sonda "N hata" yazar.
+# Drift hissi, uçsuz bucaksız düz zeminde: araba el freni olmadan yapışıktır, tam direksiyonda bile
+# savrulmaz; el freni kaydırır, direksiyon basılıyken orta açıda kalır, bırakılınca bir saniye
+# içinde yumuşakça toplanır ve eski yöne çekmez; ters kırmak toplar ama öbür yana savurmaz. Sonda "N hata" yazar.
 #   godot --headless --path . --script tests/steer.gd
 class Plain extends RefCounted:
 	var data={"kind":3,"hills":0.,"sea":-9999.}
@@ -52,25 +52,20 @@ func _init():
 		for v in [14.,22.]:
 			var name="%s %d m/s "%[g[0],v]
 			var into=[[.3,1.,true,1.],[.9,1.,false,1.]]
-			var r=drive(g[1],g[2],v,into+[[4.,0.,false,1.]])
-			# Yarım saniye sonra hâlâ yan gider, sonra kendiliğinden biter; yol artık bükülmez.
-			say(absf(r[5][0])>.6*absf(r[0][0]) and absf(r[0][0])>30. and until(r)>1. and until(r)<3.2 and absf(r[40][1]-r[4][1])<9. and absf(r[40][1])<26.,name+"gazda bırak",r)
-			r=drive(g[1],g[2],v,into+[[2.,0.,false,0.]])
-			say(until(r)<1.1,name+"gazı da bırak",r)
-			r=drive(g[1],g[2],v,into+[[.28,-1.,false,1.],[2.,0.,false,1.]])
-			say(until(r)<1.2 and r.all(func(k):return k[0]>-20.),name+"ters dokun",r)
-			r=drive(g[1],g[2],v,into+[[1.3,-1.,false,1.]])
-			say(r[13][0]<-30. and r.all(func(k):return k[2]),name+"ters tut: öbür yana",r)
-			r=drive(g[1],g[2],v,into+[[4.,1.,false,1.]])
-			say(r.all(func(k):return k[2] and k[0]>30. and k[0]<70.) and r[40][1]!=0.,name+"tut",r,6)
-			r=drive(g[1],g[2],v,[[.2,1.,false,1.],[1.5,0.,false,1.]])
-			say(until(r)==0. and not r[0][2] and absf(r[15][1])<20.,name+"kısa dokunuş",r)
-			r=drive(g[1],g[2],v,[[.25,1.,true,1.],[.3,1.,false,1.],[.8,0.,false,1.]])
-			say(r[0][2] and r[4][2],name+"kısa el freni",r)
-			# Parmak basıp çekerek açı korunur: .15 basılı, .25 boş.
-			var plan=[[.3,1.,true,1.],[.4,1.,false,1.]]
-			for i in 6:plan.append_array([[.25,0.,false,1.],[.15,1.,false,1.]])
-			r=drive(g[1],g[2],v,plan+[[.1,0.,false,1.]])
-			say(r[0][2] and r[0][0]>25.,name+"dokunarak",r)
+			var r=drive(g[1],g[2],v,[[3.,1.,false,1.]])
+			say(r.all(func(k):return absf(k[0])<14. and not k[2]) and absf(r[20][1])>30.,name+"tam direksiyon: yapışık",r)
+			r=drive(g[1],g[2],v,[[1.,1.,false,1.],[1.5,0.,false,1.]])
+			say(until(r)==0. and absf(r[15][0])<2. and absf(r[15][1]-r[6][1])<4.,name+"düz dönüşü bırak",r)
+			r=drive(g[1],g[2],v,into+[[3.,1.,false,1.]])
+			say(r.all(func(k):return k[2] and k[0]>22. and k[0]<40.),name+"tut: orta açı",r)
+			r=drive(g[1],g[2],v,into+[[3.,0.,false,1.]])
+			# Çeyrek saniye sonra hâlâ yan gider, birden düzelmez; bir saniyede biter, yol bükülmez.
+			say(r[3][0]>.6*r[0][0] and until(r)>.5 and until(r)<1.3 and absf(r[30][1])<14. and r.all(func(k):return k[0]>-4.),name+"bırak",r)
+			r=drive(g[1],g[2],v,into+[[1.5,-1.,false,1.]])
+			say(until(r)<1. and r.all(func(k):return k[0]>-14.),name+"ters kır: toplar",r)
+			r=drive(g[1],g[2],v,into+[[.35,-1.,true,1.],[1.,-1.,false,1.]])
+			say(r[10][0]<-20. and r[10][2],name+"ters + el freni: öbür yan",r)
+			r=drive(g[1],g[2],v,[[.25,1.,true,1.],[2.,0.,false,1.]])
+			say(r.any(func(k):return k[2]) and until(r)<1.2 and absf(r[20][0])<3.,name+"kısa el freni",r)
 	print("%d hata"%bad)
 	quit(bad)

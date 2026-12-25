@@ -74,10 +74,10 @@ func think(dt:float,sim):
 		if sharp<.014 and need<.25 or not wild and need<.05:steer=-way if absf(sim.angle)>.2 else 0.
 	else:
 		steer=clampf(f.angle_to(to)*2.4,-1.,1.)
-		if sharp>(.02 if wild else .026) and speed>9.5 and rest<=0. and absf(t.bend_at(along+2.))>.012 and t.bend_at(along+2.)*bend>0. and speed<allowed+1.5:
+		if sharp>(.024 if wild else .03) and speed>9.5 and rest<=0. and absf(t.bend_at(along+2.))>.012 and t.bend_at(along+2.)*bend>0. and speed<allowed+1.5:
 			# Virajların bir bölümünü yan geçer, gerisini tutunarak.
-			if wild or rng.randf()<.8:yank=.3
-			rest=.7 if wild else 1.6
+			if wild or rng.randf()<.45:yank=.3
+			rest=1. if wild else 2.6
 	if sim.slide>.35:yank=0.
 	brake=yank>0.
 	if brake:
