@@ -25,6 +25,8 @@ var tank_size:=1.
 # Pistte alınan yol, metre; başlangıç çizgisinde 0.
 var travel:=0.
 var along:=0.
+# Üst üste geçen yolda köprünün üstünde mi.
+var up:=false
 var lap:=0
 var laps:=[]
 var lap_time:=0.
@@ -36,6 +38,15 @@ var puffs:={}
 var prints:=[]
 var drifted:=0.
 var tick_:=0
+# Arabanın üstündeki kar.
+var coat=preload("res://drive/coat.gd").new()
+var was:=Vector2.ZERO
+var hail_in:=1.5
+# Çok oyunculu (race/net.gd): kimin arabası, başka telefonda sürülüyorsa race/far.gd, drift puanı.
+var id:=0
+var far=null
+var points:=0
+var jumped:=false
 
 func enter(parent:Node3D,first,mat:Material):
 	if first==null:car.build(mat)
@@ -53,15 +64,27 @@ func dress(what:String,col:Color):
 	car.become(what)
 	car.dress(col,.0,[0.,0.,0.,0.])
 	sim.make(what)
-	var t=TRIM[what]
+	var t=trim(what)
 	sim.vigour=t[0]
 	sim.top=t[1]
 	sim.hold_on=t[2]
 
-func bonus()->float:return TRIM[kind][3]
+# Çekiş, son hız, tutuş; ilk üç arabada yarış ayarı ve üstüne takılan parçalar.
+static func trim(what:String)->Array:
+	var car=what.get_slice("#",0)
+	var m=Handling.Makes.kind(what)
+	if not TRIM.has(car):return [m.pull,m.top,1.]
+	var from=Handling.Makes.KINDS[car]
+	var t=TRIM[car]
+	return [t[0]*m.pull/from.pull,t[1]*m.top/from.top,t[2]]
+
+# Güçsüz arabayla kazanılan drift puanı biraz daha çoktur.
+func bonus()->float:return TRIM[kind.get_slice("#",0)][3] if TRIM.has(kind.get_slice("#",0)) else snappedf(clampf(1.+(1.15-sim.Makes.kind(kind.get_slice("#",0)).pull)*.6,.9,1.2),.05)
 
 func put(at:float,off:float):
 	var d=L.track.heading(at)
+	along=L.track.norm(at)
+	level()
 	sim.reset(L.track.place(at,off),Vector2.UP.angle_to(d))
 	car.panels.repair()
 	car.springs.spill.clear()
@@ -69,8 +92,12 @@ func put(at:float,off:float):
 	puffs.clear()
 	prints=[]
 	travel=at
-	along=fposmod(at,L.track.length)
 	pose(.01,true)
+
+# Yer hangi kattan sorulsun: arabanın adımından, izinden, dumanından önce çağrılır.
+func level():
+	up=not L.track.bridges.is_empty() and L.track.on_deck(along,L.track.EARLY)
+	L.track.deck=up
 
 func start(at:float,off:float):
 	put(at,off)
@@ -87,6 +114,9 @@ func start(at:float,off:float):
 	steer=0.
 	brake=false
 	turbo=false
+	coat.clear()
+	was=sim.v
+	hail_in=randf_range(1.,3.)
 
 # Yola geri: hız gider, tur sürer.
 func back():
@@ -98,13 +128,24 @@ func back():
 	sim.engine=hurt[1]*.5
 
 func pose(dt:float,instant:=false):
-	car.pose(sim.p,sim.yaw,sim.steering,sim.forward_speed,sim.longitudinal,sim.side_acc,dt,false,sim.powder,sim.spin,brake,sim.springs)
+	car.pose(sim.p,sim.yaw,sim.toe(),sim.forward_speed,sim.longitudinal,sim.side_acc,dt,false,sim.powder,sim.spin,brake,sim.springs)
 	if instant:
 		car.reset_physics_interpolation()
 		for c in car.get_children():c.reset_physics_interpolation()
 
-func move(dt:float,racing:bool):
+# now: ortak saat, yalnız başka telefondaki araba için.
+func move(dt:float,racing:bool,now:=0.):
 	tick_+=1
+	level()
+	if far!=null:
+		far.step(self,dt,now)
+		pose(dt,jumped)
+		jumped=false
+		along=L.track.norm(travel)
+		level()
+		if sim.slide>.5:drifted+=sim.v.length()*dt
+		if racing and not done:clock+=dt
+		return false
 	if brain!=null and tick_%2==0:
 		brain.think(dt*2.,sim)
 		gas=brain.gas
@@ -116,17 +157,18 @@ func move(dt:float,racing:bool):
 	if sim.boost>.1 and turbo:tank=maxf(0.,tank-dt/(BURN*tank_size))
 	if sim.slide>.5:
 		var speed=sim.v.length()
-		tank=minf(1.,tank+dt*.021*speed*minf(absf(sim.angle),1.)/tank_size)
+		tank=minf(1.,tank+dt*.018*speed*minf(absf(sim.angle),1.)/tank_size)
 		drifted+=speed*dt
 	pose(dt)
 	var road=L.road_at(sim.p)
 	if road[9]<90.:
 		travel+=wrapf(road[3]-along,-L.track.length*.5,L.track.length*.5)
 		along=road[3]
+		level()
 	if racing and not done:
 		clock+=dt
 		lap_time+=dt
-		if travel>=(lap+1)*L.track.length:
+		if travel>=(lap+1)*L.track.lap:
 			lap+=1
 			laps.append(lap_time)
 			lap_time=0.
@@ -146,7 +188,7 @@ func lens(on:float,stopping:bool):
 static func touch(a,b)->float:
 	var s=a.sim
 	var o=b.sim
-	if s.p.distance_squared_to(o.p)>34.:return 0.
+	if s.p.distance_squared_to(o.p)>34. or absf(s.springs.y-o.springs.y)>2.4:return 0.
 	var deep=0.
 	var n=Vector2.ZERO
 	var at=Vector2.ZERO

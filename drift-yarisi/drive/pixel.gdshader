@@ -18,12 +18,14 @@ const float BAYER[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,1
 uniform vec2 shift=vec2(0.);
 // Size of the 3D buffer; one texel per render pixel.
 uniform vec2 grid=vec2(640.,307.);
+// 1 takip kamerasında ve tepeden bakışta: üst kenar uzak değildir, bulanıklık ve pus yoktur.
+uniform float deep=0.;
 void fragment(){
 	vec2 step_uv=1./grid;
 	vec2 rendered=SCREEN_UV+vec2(shift.x,-shift.y)*step_uv;
 	vec2 uv=(floor(rendered/step_uv)+.5)*step_uv;
 	vec2 p=uv*2.-1.;
-	float edge=smoothstep(.45,1.06,abs(p.y));
+	float edge=smoothstep(.45,1.06,abs(p.y))*(1.-deep);
 	vec3 col=texture(frame,uv).rgb;
 	if(edge>.01){
 		vec2 d=step_uv*edge*1.85;
@@ -57,7 +59,7 @@ void fragment(){
 	col=mix(vec3(l),col,1.09);
 	col=col*vec3(1.05,1.,.96)+vec3(.024,.034,.081)*lift*(1.-smoothstep(.04,.53,l));
 	// Far edge of the view fades into a thin haze for depth.
-	col=mix(col,haze,.16*smoothstep(-.15,-1.,p.y));
+	col=mix(col,haze,.16*(1.-deep)*smoothstep(-.15,-1.,p.y));
 	col*=1.-.162*dot(p,p);
 	col+=vec3(.48,.025,.018)*hurt*dot(p,p);
 	col+=grid4/24.;

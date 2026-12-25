@@ -4,6 +4,7 @@
 #   kimlik     uygulama kimliğini Apple hesabına kaydeder
 #   ekle N     yüklenmiş N numarasını iç test grubuna bağlar, test edenleri davet eder
 #   gonder N   derler ve N numarasıyla TestFlight'a gönderir (her gönderim için oyuncunun onayı gerekir)
+#   gonder N deneme   aynısı, ayarlarda "her şey açık" düğmesiyle; bu derleme mağazaya verilmez
 name: APEX Sideways iOS
 on:
   push:
@@ -22,6 +23,7 @@ jobs:
     outputs:
       is: ${{ steps.oku.outputs.is }}
       no: ${{ steps.oku.outputs.no }}
+      deneme: ${{ steps.oku.outputs.deneme }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,14 +33,20 @@ jobs:
           set -eu
           # Dal yeniden kurulursa eski bir istek yeniden çalışmasın.
           git diff --name-only HEAD~1 HEAD | grep -Fxq drift-yarisi/ci/gonder.txt || { echo "Son kayıtta istek yok"; exit 1; }
-          read -r is no < drift-yarisi/ci/gonder.txt || true
+          read -r is no ek < drift-yarisi/ci/gonder.txt || true
           case "$is" in
             dene) no=1 ;;
             kimlik) no=0 ;;
             gonder|ekle) [[ "$no" =~ ^[1-9][0-9]*$ ]] || { echo "Derleme numarası gerek"; exit 1; } ;;
             *) echo "Bilinmeyen istek"; exit 1 ;;
           esac
+          case "${ek:-}" in
+            "") deneme=0 ;;
+            deneme) deneme=1 ;;
+            *) echo "Bilinmeyen ek"; exit 1 ;;
+          esac
           echo "is=$is" >> "$GITHUB_OUTPUT"
+          echo "deneme=$deneme" >> "$GITHUB_OUTPUT"
           echo "no=$no" >> "$GITHUB_OUTPUT"
   hesap:
     needs: oku
@@ -89,6 +97,8 @@ jobs:
       - name: Godot ve iOS şablonu
         run: CM_BUILD_DIR="$GITHUB_WORKSPACE" CM_ENV="$GITHUB_ENV" bash ci/install.sh
       - name: Denetle ve Xcode projesini çıkar
+        env:
+          TEST_BUILD: ${{ needs.oku.outputs.deneme }}
         run: bash drift-yarisi/ci/export-ios.sh
       - name: İmzasız arşivle
         run: |

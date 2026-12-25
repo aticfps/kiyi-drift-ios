@@ -10,19 +10,25 @@ const MUD:=5
 # Tutuş, fazladan yuvarlanma direnci, çekiş; oyundaki sayılar.
 const GROUND=[Vector3(1.,0.,1.),Vector3(1.06,-.15,1.04),Vector3(.94,.08,.97),Vector3(1.25,-.3,1.1),Vector3(.86,.38,.88),Vector3(.74,.62,.72)]
 static var track=null
+# Hava bundan kurulur (race/sky.gd).
+static var SEED:=1
 static var n_wiggle:=FastNoiseLite.new()
 static var asked:={}
+# Köprünün üstündekilerin yanıtları ayrı durur: aynı yerin altında da yol vardır.
+static var asked_up:={}
 
 static func use(what):
 	track=what
 	asked.clear()
+	asked_up.clear()
 
 static func road_at(p:Vector2)->PackedFloat32Array:
-	var had=asked.get(p)
+	var known=asked_up if track.deck else asked
+	var had=known.get(p)
 	if had!=null:return had
-	if asked.size()>=600:asked.clear()
+	if known.size()>=600:known.clear()
 	had=track.seek(p)
-	asked[p]=had
+	known[p]=had
 	return had
 
 static func y(p:Vector2,_road=null)->float:return track.height(p)
@@ -32,7 +38,7 @@ static func shore_distance(p:Vector2)->float:return track.shore(p)
 # Yolun payı: 1 asfaltta, bordürün dışında 0'a iner.
 static func lane(road:PackedFloat32Array)->float:return 1.-smoothstep(3.95,4.5,absf(road[0]))
 
-static func off_road()->int:return PAVING if track.data.get("yard",false) else GRASS
+static func off_road()->int:return int(track.data.get("off",PAVING if track.data.get("yard",false) else GRASS))
 
 static func ground_weights(p:Vector2,road:=PackedFloat32Array())->PackedFloat32Array:
 	var w=PackedFloat32Array([0.,0.,0.,0.,0.,0.])
@@ -49,6 +55,13 @@ static func ground(p:Vector2,road:=PackedFloat32Array())->Vector3:
 static func ground_kind(p:Vector2)->int:
 	var road=road_at(p)
 	return int(road[1]) if lane(road)>=.5 else off_road()
+
+# Bir soğukluktaki kar, world/climate.gd'nin on üç kuşağından.
+static func banded(bands:PackedFloat32Array,chill:float)->float:
+	if bands.is_empty():return 0.
+	var x=clampf((chill-75.)/50.,0.,bands.size()-1.)
+	var i=mini(int(x),bands.size()-2)
+	return lerpf(bands[i],bands[i+1],x-i)
 
 static func snow_depth(_p:Vector2,bands:PackedFloat32Array,_road=null)->float:
 	return 0. if bands.is_empty() else bands[0]

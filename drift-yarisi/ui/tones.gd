@@ -2,8 +2,8 @@ extends Node
 # Müzik ve küçük sesler: geri sayım, tık, kazanç. Küçük sesler burada hesaplanır.
 const MENU:=preload("res://art/music_menu.ogg")
 const ROAD:=[preload("res://art/music_road.ogg"),preload("res://art/music_truth.ogg")]
-# Yerin kendi sesi, pistlerin sırasıyla.
-const PLACE:=[preload("res://art/amb_lap.ogg"),preload("res://art/wind_trees.ogg"),preload("res://art/wind_town.ogg"),preload("res://art/wind_storm.ogg")]
+# Yerin kendi sesi; pistin "air"i seçer.
+const PLACE:={"shore":preload("res://art/amb_lap.ogg"),"trees":preload("res://art/wind_trees.ogg"),"town":preload("res://art/wind_town.ogg"),"storm":preload("res://art/wind_storm.ogg"),"open":preload("res://art/wind_open.ogg")}
 const RIVAL:=preload("res://art/engine_drive.ogg")
 var sound:=true
 var air:=AudioStreamPlayer.new()
@@ -79,8 +79,8 @@ func mood(racing:bool):
 	driving=racing
 	if on:start()
 
-func place(i:int):
-	air.stream=PLACE[i]
+func place(what:String):
+	air.stream=PLACE[what]
 	air.volume_db=-20.
 	if sound and DisplayServer.get_name()!="headless":air.play()
 

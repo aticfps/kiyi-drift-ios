@@ -1,0 +1,2 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await (await b.newContext({viewport:{width:1200,height:300},deviceScaleFactor:1.5})).newPage();p.on('requestfailed',r=>console.log('YOK',r.url()));
+for(const s of ['parca','plaka','sinif']){await p.goto('file://'+__dirname+`/sayfa.html?s=${s}`);await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(200);await p.screenshot({path:__dirname+`/s_${s}.png`,fullPage:true})}await b.close()})()
