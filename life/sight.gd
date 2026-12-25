@@ -353,7 +353,8 @@ func feed(game,list:Array):
 	var h=frame_[0]
 	var e=h+eye.rotated(frame_[1]) if eye!=Vector2.INF else h
 	var values={&"sight":Vector4(e.x,e.y,smoothstep(0.,1.,power) if eye!=Vector2.INF else 0.,frame_[1]),
-		&"sight_house":Vector4(h.x,h.y,frame_[2].x,frame_[2].y),&"sight_reach":reach,&"sight_walls":rim,&"sight_rooms":map,&"sight_high":highs}
+		&"sight_house":Vector4(h.x,h.y,frame_[2].x,frame_[2].y),&"sight_reach":reach,&"sight_walls":rim,&"sight_rooms":map,&"sight_high":highs,
+		&"floor_box":Vector4(h.x,h.y,frame_[2].x,frame_[2].y),&"floor_at":Vector2(house.s.y+Plans.level(house.s,house.floor_)-.05 if house.inside and house.floor_>0 else -1e5,frame_[1])}
 	for m in list:
 		if m.get_meta("recalls",false):continue
 		for k in values:game.tell(m,k,values[k])

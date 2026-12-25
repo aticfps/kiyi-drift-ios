@@ -28,6 +28,17 @@ uniform vec4 glow_to[GLOWS];
 // between which directions there are any at all; z is 0 where there are none.
 uniform sampler2D cast_map : filter_nearest, repeat_disable;
 uniform vec4 cast_box[BEAMS+GLOWS-FIRES];
+// The house he is upstairs in: middle and half its size, then the floor under him and the turn.
+// His torch does not reach the storeys below through that floor.
+uniform vec4 floor_box=vec4(0.);
+uniform vec2 floor_at=vec2(-1e5,0.);
+bool under_floor(vec3 p){
+	if(p.y>floor_at.x)return false;
+	vec2 d=p.xz-floor_box.xy;
+	float c=cos(floor_at.y);
+	float s=sin(floor_at.y);
+	return all(lessThan(abs(vec2(d.x*c+d.y*s,d.y*c-d.x*s)),floor_box.zw+.45));
+}
 
 // One direction: whether the light passes over what stands there.
 float stop_clear(ivec2 at,float ahead,float rise,float soft){
@@ -84,6 +95,7 @@ vec3 beams(vec3 p,vec3 n,float flat_ground){
 		float ahead=dot(rel,dir);
 		float reach=beam_to[i].z;
 		if(ahead<.02||ahead>reach)continue;
+		if(i==2&&under_floor(p))continue;
 		float t=dot(rel,vec2(-dir.y,dir.x))/(ahead*beam_to[i].w+.12);
 		if(abs(t)>=1.)continue;
 		// A bright core inside a softer cone.
