@@ -6,6 +6,7 @@
 - **Build 25 yorumunun düzeltmeleri main'de** (`335aa42`, 25 Aralık 2026, oyuncunun onayıyla: "Maine al"): karışan simgeler, çevredeki daire, gece noktaları, gereksiz çizim. ARM testleri ve macos-26 işi yeşil. TestFlight'a gönderilmedi; Build 26 için ayrı onay gerekir. Gece noktaları, ısınma ve FPS yalnız telefonda kanıtlanır.
 - **Silah hissi ve tutuşu main'de** (25 Aralık belgesinin birinci adımı, 25 Aralık 2026, önizlemeden sonra oyuncunun onayıyla: "Maine al"). Aşağıda "Silah hissi" bölümü. TestFlight'a gönderilmedi; Build 26 için ayrı onay gerekir. Titreşim ve kare hızı telefonda denenmedi.
 - **Main'e alındı ve Build 26 gönderimi başlatıldı** (25 Aralık 2026, oyuncunun onayıyla: "Evet gönderelim"): yakın dövüş hissi, bina içi görüş, kalıcı piksel görünüm, açılıştaki nadir çökmenin önlemi; ayrıca daha önce main'e giren silah hissi ve Build 25 düzeltmeleri. Hiçbiri telefonda denenmedi. Aşağıdaki üç maddede geçen "yalnız çalışma dalında" bununla geçersiz.
+- **Yeni belge (animasyon, fizik, salgın, atmosfer; 16 madde) onaylandı** (25 Aralık 2026: "Evet, düzeltmelere ve yeni sisin önizlemesine başla"). Sıra `YOL_HARITASI.md` sonunda. 1. aşama yalnız çalışma dalında ("Hızlı düzeltmeler" bölümü), Build 26'nın içinde **değil**; main ve sonraki build için ayrı onay gerekir. 2. aşama (yeni sis) önizlemede; oyuncu görüp onaylamadan oyuna girmez.
 - **Yakın dövüş hissi yalnız çalışma dalında** (25 Aralık belgesinin ikinci adımı, 25 Aralık 2026, iki önizlemeden sonra oyuncunun onayıyla: "Şu an daha iyi olmuş beğendim"). Aşağıda "Yakın dövüş hissi" bölümü. Main'e alınmadı, telefonda denenmedi; main ve Build 26 için ayrı onay gerekir.
 - **Bina içi görüş yalnız çalışma dalında** (25 Aralık belgesinin üçüncü adımı, 25 Aralık 2026, önizlemelerden sonra oyuncunun onayıyla: "Beğendim ben bunu"). Aşağıda "Bina içi görüş" bölümü. Main'e alınmadı, telefonda denenmedi, kare hızına etkisi ölçülmedi; main ve Build 26 için ayrı onay gerekir. 
 - **Piksel görünüm kalıcı, yalnız çalışma dalında** (25 Aralık belgesinin dördüncü adımı, 25 Aralık 2026). Aşağıda "Piksel görünüm kalıcı" bölümü. Main'e alınmadı, telefonda denenmedi.
@@ -35,6 +36,14 @@
 - **Oyuncunun 22 Aralık gecesi verdiği talimat:** yol haritasındaki güncellemeleri sırayla, teker teker bitir; hata düzeltmeleri için sorma. Main ve TestFlight bu talimatın içinde değil, onlar için yine onay al.
 - **Build 17'nin içinde ayrıca:** sürüşe başlarken donma düzeltmesi, menüdeki dikey çizgiler ve küçük kusurlar (aşağıda).
 - Derleme iOS 26.5 SDK ile yapıldı. Çalıştırmanın uyarısına göre Nisan 2027'den itibaren iOS 27 SDK gerekiyor.
+
+### Hızlı düzeltmeler (25 Aralık belgesi 2, 1. aşama)
+
+- **Hayvana çarpma ağırlığa göre:** `wild.deadly(kg)` = 4 + 0,6·√(kg−10) m/s (en çok 17). Zarar, hızın buna oranının karesi. Ölmeyen hayvan savrulur (`a.thrown`), kanar ve kaçar; 0,8 saniye yeniden çarpılmaz.
+- **Kapı kimsenin içinden kapanmaz:** `indoors.held_open(k)`; eşikte zombi ya da insan varsa "Kapı kapanmıyor, arada biri var".
+- **Başarım sayfasının arkasındaki arazi çizilmez:** `coarse.hide_land(yes)`.
+- **Gerçek hata, Build 25 ve 26'da var:** ana menüden başarımlar açılınca menü sahnesi ve müziği tamamen kapanıyor, geri dönünce de gelmiyordu. `on_action` içinde "feats" ve "feats_back" artık sahneyi kapatmıyor.
+- Denetimler `tests/wild.gd`, `tests/undead.gd` ve `tests/title.gd` içinde.
 
 ### Silah hissi (25 Aralık 2026)
 

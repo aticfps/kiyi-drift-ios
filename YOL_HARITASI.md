@@ -268,12 +268,12 @@ Sırada bekleyen: hasar alma hareketleri (bizim karakter, hayvanlar, kurşun yiy
 - ~~Ölünce ne olur.~~ Karar (oyuncu, 22 Aralık 2026): karakter ve becerileri gitmez, ertesi sabah uyanır; çantası düştüğü yerde kalır.
 - ~~"Gerçekçi" görünüm.~~ Karar: piksel tarz kalır; oranlar, ayrıntı ve hareket gerçekçi olur.
 
-## Animasyon, fizik, salgın ve atmosfer belgesi (25 Aralık 2026) — PLAN, ONAY BEKLİYOR
+## Animasyon, fizik, salgın ve atmosfer belgesi (25 Aralık 2026) — PLAN ONAYLANDI
 
-Oyuncunun 16 maddelik belgesi. Kural: "Öncelikle değerlendirme ve aşamalı geliştirme planını benimle paylaş. Onayımdan sonra uygulamaya geç." Değerlendirme sayfası oyuncuya verildi: https://claude.ai/artifact/59YVhdUfxkytpaZRZarah7. **Kodda bu belge için hiçbir şey değişmedi.** Her aşama: geri dönüş noktası, eski ve yeni yan yana video, onay, oyuna ekleme, bütün testler.
+Oyuncunun 16 maddelik belgesi. Kural: "Öncelikle değerlendirme ve aşamalı geliştirme planını benimle paylaş. Onayımdan sonra uygulamaya geç." Değerlendirme sayfası oyuncuya verildi: https://claude.ai/artifact/59YVhdUfxkytpaZRZarah7. Onay, 25 Aralık 2026: "Evet, düzeltmelere ve yeni sisin önizlemesine başla". Her aşama: geri dönüş noktası, eski ve yeni yan yana video, onay, oyuna ekleme, bütün testler.
 
-1. Hızlı düzeltmeler: hayvan ve arabada ağırlık (`wild.run_over()` v≥4'te hep öldürüyor), kapının zombinin içinden kapanması (`indoors.hits_leaf()` yalnız oyuncuya bakıyor), başarım sayfasının arkasında süren arazi çizimi (`coarse.show_land`).
-2. Yeni sis: `mist.gdshader` örtüsü yerine yükseklik ve uzaklığa göre, küçük bir sis haritasından gelen dünya içi sis.
+1. **Yapıldı (çalışma dalında).** Hızlı düzeltmeler: hayvan ve arabada ağırlık (`wild.run_over()` v≥4'te hep öldürüyor), kapının zombinin içinden kapanması (`indoors.hits_leaf()` yalnız oyuncuya bakıyor), başarım sayfasının arkasında süren arazi çizimi (`coarse.show_land`).
+2. **Önizlemede.** Yeni sis: `mist.gdshader` örtüsü yerine yükseklik ve uzaklığa göre, küçük bir sis haritasından gelen dünya içi sis.
 3. Hareket temeli (ortak seçici, 13 yerine 17 eklem) ve bütün canlıların hasar alma tepkileri.
 4. Kapılar ve araca binme.
 5. Zombiye çarpma (en yakın 6 bedende hafif fizik), kan, araç kiri.
@@ -281,4 +281,4 @@ Oyuncunun 16 maddelik belgesi. Kural: "Öncelikle değerlendirme ve aşamalı ge
 7. Elektriğin kısa süre geri gelmesi ve kement.
 8. Salgının ilk günü: ana menüden ayrı, isteğe bağlı mod, tek mahalle.
 
-Oyuncunun kararını bekleyenler: AnimationTree yerine kendi seçicimiz; uzuv kopmasının sınırı; salgının ayrı mod olması; önce Build 26'nın telefonda denenmesi.
+Kabul edilen öneriler: AnimationTree yerine kendi seçicimiz; uzuv kopması yalnız zombilerde; salgının ayrı mod olması. Build 26 telefonda denenecek.
