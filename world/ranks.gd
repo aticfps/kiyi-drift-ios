@@ -221,6 +221,7 @@ static func survey(m:Vector2i):
 	all=all.filter(func(c):return not routes.has(c))
 	lock.unlock()
 	if all.size()<12:return
+	L.fetch()
 	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(func(k):needs(all[k]),all.size(),-1,true,"roads"))
 static var surveyed:={}
 

@@ -56,6 +56,7 @@ var gen_usec:=0
 
 func build(parent:Node3D):
 	root=parent
+	L.fetch()
 	coast.shader=preload("res://world/coast.gdshader")
 	coast.set_shader_parameter("grains",preload("res://art/grains.png"))
 	mat.shader=preload("res://world/objects.gdshader")

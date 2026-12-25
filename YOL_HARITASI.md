@@ -239,8 +239,8 @@ Yeni tasarımlarda önce önizleme, sonra onay. Main ve TestFlight için ayrı a
 | 2 | Yakın dövüş hissi | onaylandı, çalışma dalında |
 | 3 | Bina içi görüş | onaylandı, çalışma dalında |
 | 4 | Piksel görünüm kalıcı, ayarı yok | çalışma dalında |
-| 5 | Ücretsiz model denemesi | sırada |
-| 6 | Gerekirse fal.ai denemesi | ayrı onay ister |
+| 5 | Ücretsiz model denemesi | bitti: oyuncu bugünkü modelleri seçti |
+| 6 | Gerekirse fal.ai denemesi (ücretli) | şimdilik önerilmiyor, ayrı onay ister |
 | 7 | İki oyunun ortak klasörü | sonra |
 
 ## İstek nereye gitti

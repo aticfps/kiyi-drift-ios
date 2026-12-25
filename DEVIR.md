@@ -7,7 +7,8 @@
 - **Silah hissi ve tutuşu main'de** (25 Aralık belgesinin birinci adımı, 25 Aralık 2026, önizlemeden sonra oyuncunun onayıyla: "Maine al"). Aşağıda "Silah hissi" bölümü. TestFlight'a gönderilmedi; Build 26 için ayrı onay gerekir. Titreşim ve kare hızı telefonda denenmedi.
 - **Yakın dövüş hissi yalnız çalışma dalında** (25 Aralık belgesinin ikinci adımı, 25 Aralık 2026, iki önizlemeden sonra oyuncunun onayıyla: "Şu an daha iyi olmuş beğendim"). Aşağıda "Yakın dövüş hissi" bölümü. Main'e alınmadı, telefonda denenmedi; main ve Build 26 için ayrı onay gerekir.
 - **Bina içi görüş yalnız çalışma dalında** (25 Aralık belgesinin üçüncü adımı, 25 Aralık 2026, önizlemelerden sonra oyuncunun onayıyla: "Beğendim ben bunu"). Aşağıda "Bina içi görüş" bölümü. Main'e alınmadı, telefonda denenmedi, kare hızına etkisi ölçülmedi; main ve Build 26 için ayrı onay gerekir. 
-- **Piksel görünüm kalıcı, yalnız çalışma dalında** (25 Aralık belgesinin dördüncü adımı, 25 Aralık 2026). Aşağıda "Piksel görünüm kalıcı" bölümü. Main'e alınmadı. Sıradaki: ücretsiz model denemesi.
+- **Piksel görünüm kalıcı, yalnız çalışma dalında** (25 Aralık belgesinin dördüncü adımı, 25 Aralık 2026). Aşağıda "Piksel görünüm kalıcı" bölümü. Main'e alınmadı, telefonda denenmedi.
+- **Ücretsiz model denemesi kapandı** (beşinci adım, 25 Aralık 2026). Oyuncu eski ve yeni mobilyayı yan yana gördü: "Biz şu ankini kullanalim". Oyuna hiçbir dış model eklenmedi. Aşağıda "Ücretsiz model denemesi" bölümü.
 - **Build 25 TestFlight'ta aktif** (V3'ün altı adımı ve kaldırım düzeltmesi; kaynak main `60d23c7`, oyuncunun onayıyla: "gönder", düzeltmeden sonra "Evet"). 25 Aralık 2026 saat 10.25'te (Türkiye) `VALID` ve Kıyı Drift Dahili grubu için `IN_BETA_TESTING` doğrulandı, [Actions](https://github.com/aticfps/kiyi-drift-ios/actions/runs/51741105980). Oyuncu denedi: HUD simgeleri karışıyor, gece kenarlarda noktalar, takılma ve ısınma (aşağıda "Build 25 yorumu"; düzeltmeler çalışma dalında, Build 26 için onay bekler). Eski kayıtlarda yollar değişti, yerleşimler yerinde. İlk gönderim Mac'teki testte durmuştu: dibe vurmuş yayla kaldırıma çarpan araba 6,36 m/s ile yukarı gidiyordu (sınır 6; kavşak 108). Aynı test Linux'ta x86 ve ARM işlemcide 5,69 ile geçer, yalnız macOS'ta kalır. Düzeltme `drive/springs.gd` `TYRE` (darbenin çoğunu lastik alır): Mac'te 5,14.
 - **ARM ve Mac testleri:** `.github/workflows/arm-tests.yml`, çalışma dalına oyun kodu gidince kendiliğinden koşar, ücretsiz: 45 parça 13 ARM makinesinde birkaç dakikada, `world` parçası Mac'te. Mac bulunmazsa yalnız o iş `cancelled` olur, yeniden başlat. Mac'e göndermeden önce ikisinin de yeşil olmasına bak.
 - **Sıradaki iş (oyuncunun 25 Aralık belgesi):** silah ve yakın dövüş hissi, bina içi görünüm, piksel ayarının kaldırılması, Three.js ve fal.ai araştırması, maliyet tablosu. İlk aşama yalnız inceleme ve rapor; uygulama ve ücretli her şey onay ister.
@@ -43,6 +44,13 @@
 - **Bir silahın sesi her atışta aynı:** `throats.hush` süresince zombi sesi patlamaya girmez, sonrasını bekler; çarpma sesi 0,2 sn sonra ve hafif gelir; `shot_*` perdesi neredeyse sabit. Oyuncu revolverde duymuştu, sebep zombinin bağırmasıydı. Atışlar arasındaki fark yedi silahta en çok 1,5 dB.
 - Silahlı başka insanlar aynı tutuşu ve tabanca sesini kullanır; alev ve duman yalnız oyuncuda.
 - Testler: `tests/arsenal.gd` `held()`.
+
+### Ücretsiz model denemesi (25 Aralık 2026, beşinci adım)
+
+- **Karar: bugünkü modeller kalıyor.** Poly Haven'ın CC0 kanepe, koltuk, masa, sandalye ve bitkisi 330–690 üçgene indirildi, oyunun renklerine boyandı ve aynı odada, aynı ışıkta gündüz ve gece çekildi. Bu piksel boyunda yuvarlak hatlar lekeye dönüyor; düz kutulardan kurulan mobilya daha okunaklı ve daha hafif (kanepe yaklaşık 72 üçgen).
+- **Ders:** bu görüntüde ayrıntı değil, belli köşeler ve birbirinden ayrı renk yüzeyleri iş görür. Eşya güzelleştirilecekse `Rooms.thing` içindeki kutularla yapılmalı.
+- **İnsan, zombi ve hayvan** için oyunda deneme yapılmadı: bulunan ücretsiz seçenekler oyuncunun onayladıklarından açıkça iyi görünmedi. Bir hareket eksik kalırsa lisansı CC0 ya da MIT olan kaynaklara bakılabilir.
+- **Lisans uyarısı:** Quaternius'un yeni paketleri artık CC0 olmayabilir, yeniden dağıtımı yasaklayan kendi lisansı var (arama özetinden, sayfada doğrulanmadı). Depo herkese açık: dosyası paylaşılamayan hiçbir model buraya konmaz.
 
 ### Piksel görünüm kalıcı (25 Aralık 2026, 25 Aralık belgesinin dördüncü adımı)
 

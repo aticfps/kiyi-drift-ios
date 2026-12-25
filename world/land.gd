@@ -658,10 +658,22 @@ static func trunks_of(i:int,j:int)->Array:
 	lock.unlock()
 	return out
 
-# The motorways between cities: a script of its own, which asks this one about the ground.
+# The four scripts that ask this one about the ground, so it cannot name them itself. All are
+# fetched at once and once only, by the main thread before the first task is given out
+# (world.gd build, ranks.gd survey): several cores fetching one at the same time is no good.
+static var fetching:=Mutex.new()
+static func fetch():
+	fetching.lock()
+	if motorways==null:motorways=load("res://world/motorway.gd")
+	if junctions==null:junctions=load("res://world/flyover.gd")
+	if railways==null:railways=load("res://world/railway.gd")
+	if over_mountains==null:over_mountains=load("res://world/passes.gd")
+	fetching.unlock()
+
+# The motorways between cities.
 static var motorways:GDScript
 static func ways()->GDScript:
-	if motorways==null:motorways=load("res://world/motorway.gd")
+	if motorways==null:fetch()
 	return motorways
 
 # Is this the number of a motorway.
@@ -682,7 +694,7 @@ const RAMP:=1000000
 const FEED:=3000000
 static var junctions:GDScript
 static func flyovers()->GDScript:
-	if junctions==null:junctions=load("res://world/flyover.gd")
+	if junctions==null:fetch()
 	return junctions
 
 # Ribbons of road that shape the ground around them: cell -> pieces (world/flyover.gd).
@@ -690,7 +702,7 @@ static var banks:={}
 
 static var railways:GDScript
 static func tracks()->GDScript:
-	if railways==null:railways=load("res://world/railway.gd")
+	if railways==null:fetch()
 	return railways
 
 # A road between places by its number, motorways included; empty if there is none.
@@ -788,7 +800,7 @@ static func trunks_in(i:int,j:int,area:Rect2)->Array:
 
 static var over_mountains:GDScript
 static func passes()->GDScript:
-	if over_mountains==null:over_mountains=load("res://world/passes.gd")
+	if over_mountains==null:fetch()
 	return over_mountains
 
 # [the roads of a node, what the land was too steep for: {"id","from","to","ha","hb","out_a",
