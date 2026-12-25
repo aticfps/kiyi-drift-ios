@@ -34,10 +34,10 @@ seferinde oyuncunun ayrı onayı gerekir; oyuncu "gönder" demeden derleme gönd
 | 2 | Araç altyapısı ve ilk 10 yeni araba (**onaylandı**) | oyuncunun kalite onayı |
 | 3 | Pist altyapısı ve ilk 8 yeni pist (**onaylandı**) | oyuncunun kalite onayı |
 | 4 | Garaj, pist seçimi, açılma ve fiyat düzeni (**onaylandı**) | 100 içerikle rahat gezinme |
-| 5 | Arabalar 14-100, 15'erlik gruplar | her grup kendi denetiminden geçer |
-| 6 | Pistler 13-100, 10-12'lik gruplar | her grup kendi denetiminden geçer |
+| 5 | Arabalar 14-100, 15'erlik gruplar (**100 araba hazır**) | her grup kendi denetiminden geçer |
+| 6 | Pistler 13-100, 10-12'lik gruplar (**100 pist hazır**) | her grup kendi denetiminden geçer |
 | 7 | Çok oyunculu | iki ve daha çok gerçek telefonda deneme |
-| 8 | Genel denge, performans, son denetim | bütün testler, telefonda uzun oturum |
+| 8 | Genel denge, performans, son denetim (bilgisayardaki bölümü yapıldı, telefon bekliyor) | bütün testler, telefonda uzun oturum |
 
 5 ve 6 dönüşümlü gider: her derlemede hem yeni araba hem yeni pist olur. Çok oyunculu en sonda ama
 1-3 ona göre yazılır: durum tek yerde tutulur, hava tohumla başlar, araç ve pist sabit kimlikle anılır.
@@ -127,6 +127,8 @@ karlı dağ 8 · otoyol ve viyadük 7.
 - Duman ve toz (`drive/cloud.gd`) yola göre eşit aralıkla çıkar, yumuşak belirir, saati kare arasına yumuşatılır; havuz dolarken seyrelir.
 - Piksel ızgarası kameranın gittiği yolla ilerler (`game.gd place_camera`). Konumu her karede kamera boyutuna bölmek, hız
   değişirken bütün görüntüyü titretir.
+- 100 pistin taraması (bilgisayarda): karede en çok 407 bin üçgen ve 221 çizim, bellek en çok 163 MB; 100 pist gezildiğinde
+  bellek en çok 3 MB oynar, düğüm artmaz.
 - 60 FPS ancak telefonda doğrulanır. 1. aşamada duraklatma ekranına kare süresi göstergesi eklenir.
 
 ## Oyuncunun kararları
