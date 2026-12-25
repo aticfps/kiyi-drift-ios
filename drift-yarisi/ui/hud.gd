@@ -122,8 +122,14 @@ func draw_curtain(on:Control):
 		pen=on
 		var w=wide_of(toast[0],14)+44.
 		var a=minf(1.,toast[1]*3.)
-		frame(Rect2((size.x-w)*.5,size.y*.5-22.,w,44.),Color(.03,.085,.11,.95*a),Color(GOLD,.8*a),16)
-		label(Vector2(size.x*.5,size.y*.5+5.),toast[0],14,Color(WHITE,a),1)
+		# Sürerken ortası arabanın yeri: yazı üstteki göstergelerin altında durur.
+		var small=game.mode in ["grid","drive"]
+		if small:
+			w=dial.wide(toast[0],20)+28.
+			dial.card((size.x-w)*.5,74.,w,28.,Color(dial.PLATE,a),Color(dial.EDGE,a))
+			dial.text(size.x*.5,78.,toast[0],20,Color(dial.BONE,a),1)
+		else:frame(Rect2((size.x-w)*.5,size.y*.5-22.,w,44.),Color(.03,.085,.11,.95*a),Color(GOLD,.8*a),16)
+		if not small:label(Vector2(size.x*.5,size.y*.5+5.),toast[0],14,Color(WHITE,a),1)
 		pen=self
 	if game.veil>0.:on.draw_rect(Rect2(Vector2.ZERO,size),Color(.02,.03,.035,game.veil))
 
