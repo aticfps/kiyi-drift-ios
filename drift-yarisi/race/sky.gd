@@ -120,7 +120,8 @@ static func plan(track:Dictionary,choice:Dictionary,seed_:int)->Dictionary:
 	# Yarışın ortasında başka bir havaya dönebilir: aynı mevsim ve sıcaklıkta olabilen birine.
 	var turn=""
 	var when_=0.
-	if choice.how!="manual" and dice.randf()<TURN:
+	# Pistin kendi ikliminde kuru başlayan kuru biter: yağmurun gelişi orada zaten ayrı bir havadır.
+	if choice.how!="manual" and dice.randf()<TURN and (choice.how=="random" or class_!="dry"):
 		var fit=s.get("turns",[]).filter(func(k):
 			var q=SKIES[index(k)]
 			if k in track.get("never",[]) or air<q.air[0] or air>q.air[1] or q.has("season") and q.season!=season:return false

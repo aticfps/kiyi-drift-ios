@@ -1,7 +1,7 @@
 # APEX: Sideways — yol haritası (V3)
 
 Gerekçeler ve önizlemeler `DENETIM_V3.md` dosyasında. Bu dosya oyuncunun V3 belgesine göre yazıldı.
-**Durum: 1. aşama bitti ve `main`'de (HUD: C, Piksel Kadran); telefonda 60 FPS ölçümü build 5 ile bekleniyor. 2. aşama onaylandı (parça ekranı A) ve `main`'de. 3–7 onay bekliyor.**
+**Durum: 1. aşama bitti ve `main`'de (HUD: C, Piksel Kadran); telefonda 60 FPS ölçümü build 5 ile bekleniyor. 2. aşama onaylandı (parça ekranı A) ve `main`'de. 3. aşama onaylandı (A göstergesi, Hava ve Lastik ekranı), çalışma dalında bitti, `main` onayı bekliyor. 4–7 onay bekliyor.**
 
 ## Her aşamanın kuralları
 - Başlamadan önce geri dönüş noktası: `main` üzerindeki son onaylı sürüm (1. aşamadan önceki `50241f5`).
