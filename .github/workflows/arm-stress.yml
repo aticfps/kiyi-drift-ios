@@ -1,4 +1,4 @@
-# Opens and closes the game many times on ARM, now and as it was before the view indoors, to
+# Runs two parts of the tests many times on ARM, now and as it was before the view indoors, to
 # find what makes a part of the tests stop once in a hundred runs. Uses no secrets.
 name: ARM stress
 on:
@@ -11,12 +11,12 @@ permissions:
 jobs:
   open:
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 30
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
         rev: ["fe31d7dd7fc6c56b7ac8d96fa267be33667d26d5", "HEAD"]
-        n: [1, 2, 3, 4, 5, 6]
+        n: [1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,29 +26,15 @@ jobs:
           curl -fsSL --retry 3 -o g.zip https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.arm64.zip
           unzip -q g.zip -d "$RUNNER_TEMP"
           export G="$RUNNER_TEMP/Godot_v4.8-stable_linux.arm64"
-          cat > stress.gd <<'X'
-          extends SceneTree
-          func _init():go()
-          func go():
-          	var g=load("res://coast.tscn").instantiate()
-          	root.add_child(g)
-          	for k in 40:await process_frame
-          	g.opening.end()
-          	g.life.file=""
-          	g.on_action("life_new")
-          	for k in 80:await process_frame
-          	g.free()
-          	print("END")
-          	quit()
-          X
           "$G" --headless --path . --import >/dev/null 2>&1 || true
           one(){
             export XDG_DATA_HOME=$(mktemp -d)
-            timeout 120 "$G" --headless --path . --script res://stress.gd >s$1.log 2>&1; c=$?
-            if [ $c != 0 ] || ! grep -q '^END' s$1.log || grep -Eq "SCRIPT ERROR|^ERROR:" s$1.log; then echo "BAD $1 code $c"; tail -n 40 s$1.log | cut -c1-260; else echo "GOOD $1"; fi
+            p=craft; [ $(($1%2)) = 0 ] && p=events
+            PART=$p timeout 400 "$G" --headless --path . --script res://tests/check.gd >s$1.log 2>&1; c=$?
+            if ! grep -q '^FAILURES=' s$1.log; then echo "BAD $1 $p code $c"; tail -n 60 s$1.log | cut -c1-260; else echo "GOOD $1"; fi
             rm -rf "$XDG_DATA_HOME"
           }
           export -f one
-          timeout 1200 bash -c 'seq 1 100 | xargs -P 4 -I{} bash -c "one {}"' >all.txt || true
+          timeout 1700 bash -c 'seq 1 40 | xargs -P 4 -I{} bash -c "one {}"' >all.txt || true
           echo "TOTAL good $(grep -c ^GOOD all.txt) bad $(grep -c ^BAD all.txt)"
           grep -v ^GOOD all.txt | head -n 200 || true
