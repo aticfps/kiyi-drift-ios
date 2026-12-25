@@ -23,7 +23,7 @@ const SLOTS:={
 "split":{"page":"body","name":"Ön dudak","opts":[["Fabrika",0],["Kısa",500,{"gf":.004}],["Orta",900,{"gf":.009,"top":.998}],["Uzun",1500,{"gf":.015,"top":.995}]]},
 "canard":{"page":"body","name":"Yan kanatçık","opts":[["Yok",0],["Takılı",700,{"gf":.006,"top":.998}]]},
 "skirt":{"page":"body","name":"Marşpiyel","opts":[["Yok",0],["İnce",600,{"top":1.002}],["Geniş",1100,{"gf":.003,"gr":.004}]]},
-"wing":{"page":"body","name":"Kanat","opts":[["Fabrika",0],["Sökük",150,{"gr":-.006,"top":1.004,"kg":.997}],["Ördek kuyruk",900,{"gr":.006}],["GT kanat",1800,{"gr":.018,"top":.992,"save":1.02}],["Kuğu boynu",2600,{"gr":.023,"top":.993,"save":1.03}],["Çift katlı",3200,{"gr":.03,"top":.985,"save":1.05}]]},
+"wing":{"page":"body","name":"Kanat","opts":[["Fabrika",0],["Sökük",150,{"gr":-.006,"top":1.004,"kg":.997}],["Ördek kuyruk",900,{"gr":.006}],["GT kanat",1800,{"gr":.018,"top":.985,"save":1.02}],["Kuğu boynu",2600,{"gr":.023,"top":.987,"save":1.03}],["Çift katlı",3200,{"gr":.03,"top":.97,"save":1.05}]]},
 "hood":{"page":"body","name":"Kaput","opts":[["Fabrika",0],["Hava yarıklı",700,{"pull":1.006}],["Kepçeli",950,{"pull":1.01}],["Karbon",1400,{"kg":.988}],["Karbon yarıklı",1900,{"kg":.988,"pull":1.006}],["Karbon kepçeli",2100,{"kg":.988,"pull":1.01}]]},
 "diff":{"page":"body","name":"Difüzör","opts":[["Yok",0],["Karbon",1300,{"gr":.009,"top":1.002}]]},
 "hook":{"page":"body","name":"Çeki kancası","opts":[["Yok",0],["Kırmızı",150]]},
@@ -383,11 +383,11 @@ static func sum(b:Dictionary)->Dictionary:
 	out.gf-=.005*d
 	out.gr+=.003*d
 	var e=int(b.get("hand",0))
-	out.hand=1.+.09*e
+	out.hand=1.+.12*e
 	var f=int(b.get("bias",0))
 	out.stop*=1.-.004*f*f
 	out.snap*=1.-.018*f
-	out.save*=1.+.015*f
+	out.save*=1.+.025*f
 	return out
 
 # drive/makes.gd ölçüleri bu kurulumla.

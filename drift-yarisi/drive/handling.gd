@@ -450,7 +450,7 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 	var rear_cap=10.1*(1.-.43*sr-.09*dr)*lerpf(1.,on_rear,.6)*tyres*bite_rear
 	var spin_target=throttle*clampf(.7*sr+.23*dr+.45*fast*absf(steering)+absf(rear_scrub)*.046+.35*slide,0.,1.)
 	spin=lerpf(spin,spin_target,1.-exp(-dt*6.))
-	var lock_factor=.55 if brake else 1.-.39*spin-.2*fast*absf(steering)*throttle
+	var lock_factor=.55/hand if brake else 1.-.39*spin-.2*fast*absf(steering)*throttle
 	front_cap*=gf.x*lerpf(film,1.,sf)
 	rear_cap*=gr.x*lerpf(film,1.,sr)
 	# A bent corner scrubs and holds less.
@@ -475,7 +475,7 @@ func step(dt:float,gas:float,steer:float,brake:bool,turbo:=false):
 	drifting(dt,gas,steer,brake,u,side,speed)
 	var bend=0.
 	if slide>0.:
-		var held=sweep+clampf((want-angle)*4.8*snap,-3.4*snap,3.4*snap)
+		var held=sweep+clampf((want-angle)*4.8*snap,-3.4*snap,3.4*snap)*(hand if brake else 1.)
 		var assist=slide*c
 		rate=lerpf(rate,held,assist)
 		moment*=1.-assist
@@ -566,7 +566,7 @@ func drifting(dt:float,gas:float,steer:float,brake:bool,u:float,side:float,speed
 	if on:on=speed>4.2 and absf(angle)<2. and (absf(angle)>DRIFT_OUT or absf(want)>.2 or kick)
 	else:on=brake and absf(steering)>.3 and speed>6. and steer*angle>-.03
 	kick=on and (kick or slide<.5) and (slide<1. or steer*lean>.25 and angle*lean<.12)
-	ease=move_toward(maxf(ease,.45),1.,dt*EASE*hand) if on else 0.
+	ease=move_toward(maxf(ease,.45*hand),1.,dt*EASE*hand) if on else 0.
 	if slide<=0.:
 		want=angle
 		pull=steering
@@ -579,11 +579,11 @@ func drifting(dt:float,gas:float,steer:float,brake:bool,u:float,side:float,speed
 	if on or slide>0.:
 		var most=angle_most*(.62+.04*hand if brake else .62)
 		if steer*lean<0. and not brake:want=move_toward(want,0.,dt*2.4*absf(steer)*save)
-		elif absf(steer)>.12:want=move_toward(want,most*clampf(steer*1.4,-1.,1.),dt*(2.4 if steer*want<0. else OPEN*ease)*lerpf(.6,1.,absf(steer))*snap)
+		elif absf(steer)>.12:want=move_toward(want,most*clampf(steer*1.4,-1.,1.),dt*(2.4 if steer*want<0. else OPEN*ease*(hand if brake else 1.))*lerpf(.6,1.,absf(steer))*snap)
 		# Büyük açı çabuk, küçüğü yavaş kapanır: araba birden düzelmez.
 		else:want=move_toward(want,0.,dt*(.3+1.15*absf(want))*lerpf(1.5,1.,clampf(gas,0.,1.))*save)
 	pull=move_toward(pull,steer,dt*(6. if steer*pull>=0. and absf(steer)>absf(pull) or steer*pull<0. else 3.2))
-	slide=move_toward(slide,1. if on else 0.,dt*(3.5 if on else 3.*save))
+	slide=move_toward(slide,1. if on else 0.,dt*(3.5*hand if on else 3.*save))
 
 # Ön tekerlerin görünen yönü, direksiyon cinsinden: yan giderken gidişe, yani ters bakarlar.
 func toe()->float:
