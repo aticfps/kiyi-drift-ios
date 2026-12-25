@@ -127,6 +127,16 @@ func has(car:String)->bool:return everything() or car in d.cars
 # Kilitler geri gelince seçili araba ve pist elindekilerden olur.
 func settle():
 	if not has(d.car):d.car=d.cars[0]
+	# Alınmamış parçalar kurulumlardan düşer.
+	if not everything():
+		for car in d.builds:
+			for r in d.builds[car].rows:
+				if r.is_empty():continue
+				var b=Kit.read(car+"#"+r.b)
+				var no=missing(car,b)
+				if no.is_empty():continue
+				for q in no:b.erase(q[0])
+				r.b=Kit.code(Kit.write(car,b))
 	if lent.is_empty() and not open(d.track):d.track=0
 
 func lend():

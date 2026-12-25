@@ -205,6 +205,7 @@ static func allowed(car:String,slot:String,v:int)->bool:
 		"turbo":return s.get("engine","")!="ev"
 		"armour":return not bare
 		"livery":return not bare
+		"height":return v>=-lowest({"spec":s})
 	return true
 
 # Tavanında zaten bir şey duran araba.

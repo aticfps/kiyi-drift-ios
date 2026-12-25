@@ -66,8 +66,8 @@ const ARENA:=[[-.8,60],[-.3,300],[0.,430],[.2,550],[.45,700],[.9,850],[1.5,950],
 
 const ORDERS:=[["price","FİYAT"],["pace","HIZ"],["drift","DRİFT"]]
 # Galerideki sıra. which: "" hepsi, "own" sahip olunanlar ya da bir sınıf.
-static func shelf(which:String,order:String,own:Array)->Array:
-	var out=CARS.filter(func(c):return which=="" or c["class"]==which or which=="own" and c.id in own)
+static func shelf(which:String,order:String,own:Array,fav:=[])->Array:
+	var out=CARS.filter(func(c):return which=="" or c["class"]==which or which=="own" and c.id in own or which=="fav" and c.id in fav)
 	var by={}
 	for c in out:by[c.id]=float(c.price) if order=="price" else (-points(c.id).race if order=="pace" else -points(c.id).drift)
 	# Eşitlerde sıra hep aynı kalsın.

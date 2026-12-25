@@ -47,6 +47,7 @@ var view:=View.new()
 var survey:=preload("res://race/survey.gd").new()
 var layer:=CanvasLayer.new()
 var hud=Hud.new()
+var garage:=preload("res://race/garage.gd").new()
 var cloud=null
 var lamps=Lamps.new()
 # Hava (race/sky.gd), ışığı ve sesi (race/day.gd), yağanlar (ui/fall.gd).
@@ -69,7 +70,6 @@ var show:="coupe"
 # Satın almadan denenen araba; boşsa oyuncunun kendi arabası sürülür.
 var trying:=""
 var trying_paint=null
-var spin:=0.
 var astray:=false
 var idle:=0.
 var wrong:=0.
@@ -124,6 +124,8 @@ func _ready():
 	top.add_child(fall)
 	hud.game=self
 	top.add_child(hud)
+	add_child(garage)
+	garage.setup(self)
 	add_child(engine_audio)
 	add_child(fx)
 	add_child(tones)
@@ -169,7 +171,7 @@ func fit_resolution():
 	if not sharp and size.y>0.:
 		port.scaling_3d_scale=clampf((lines+.02)/size.y,.05,1.)
 		# Dik izdüşümde ızgara yere bağlıdır; perspektifte uzak çizgiler kenar yumuşatmayla durulur.
-		port.msaa_3d=Viewport.MSAA_4X if view.deep() else Viewport.MSAA_DISABLED
+		port.msaa_3d=Viewport.MSAA_4X if view.deep() or view.kind==View.ROOM else Viewport.MSAA_DISABLED
 	else:
 		port.scaling_3d_scale=1.
 		port.msaa_3d=Viewport.MSAA_2X
@@ -254,6 +256,7 @@ func bare_car(r,dt:float,falling:Dictionary):
 		for i in clampi(int(s[1]*.4),1,4):cloud.cast_off(L.xyz(from+along.orthogonal()*randf_range(-.8,.8),high*.8),Vector3(way.x,0.,way.y),s[1],clampi(int(s[1]*.7),2,8))
 
 func clear_racers():
+	garage.leave()
 	for r in racers:r.leave()
 	racers.clear()
 	order.clear()
@@ -407,14 +410,15 @@ func to_garage():
 	fine.merge({"sky":"clear","season":track_data().home.season,"class":"dry"},true)
 	sky.begin(track_data(),fine)
 	clear_racers()
-	show=mine()
+	show=Shop.Kit.base(mine())
 	trying=""
+	trying_paint=null
 	if not page in ["car","cars"]:page_was=page
 	page="car"
 	me=add_racer("SEN",show,my_paint(show))
-	me.start(-24.,0.)
-	spin=2.5
 	rivals_on=false
+	garage.enter()
+	garage.open(show)
 	fresh()
 
 func remove_racer(id:int):
@@ -439,7 +443,13 @@ func line_net():
 			r=rival(bots,[c.name,c.colour,c.car])
 			bots+=1
 		else:
-			r=add_racer(c.name,c.car,c.colour)
+			# İstenirse başkalarının plaka yazısı görünmez.
+			var ride=c.car
+			if c.id!=net.my_id and not store.d.plates:
+				var b=Shop.Kit.read(ride)
+				b.erase("text")
+				ride=Shop.Kit.write(Shop.Kit.base(ride),b)
+			r=add_racer(c.name,ride,c.colour)
 			if c.id==net.my_id:
 				me=r
 				ride_mine(r)
@@ -580,25 +590,13 @@ func act(id:String):
 		# Galerideki süzgeçle ve sırayla gezilir.
 		var row=hud.row()
 		show=row[posmod(hud.spot(row)+(1 if id=="next" else -1),row.size())].id
-		me.dress(show,my_paint(show))
+		garage.open(show)
+	elif id.begins_with("g_"):garage.act(id.substr(2))
 	elif id.begins_with("car_"):
 		show=id.substr(4)
 		page="car"
 		hud.opened=0.
-		me.dress(show,my_paint(show))
-	elif id.begins_with("paint"):
-		store.d.paint[show]=int(id.substr(5))
-		me.dress(show,my_paint(show))
-		store.keep()
-	elif id.begins_with("up"):
-		var i=int(id.substr(2))
-		var ups=store.ups(show)
-		var price=Shop.cost(i,ups[i],show)
-		if ups[i]<3 and store.d.money>=price and store.has(show):
-			ups[i]+=1
-			store.d.ups[show]=ups
-			store.money(-price)
-			tones.coin()
+		garage.open(show)
 	else:
 		match id:
 			"go","again":fade(to_grid)
@@ -609,7 +607,8 @@ func act(id:String):
 				else:fade(to_menu)
 			"garage":fade(to_garage)
 			"try":
-				trying=show
+				trying=garage.code()
+				trying_paint=Shop.colour(show,garage.colour)
 				fade(to_grid)
 			"all_cars":turn_to("cars")
 			"one_car":turn_to("car")
@@ -634,6 +633,7 @@ func act(id:String):
 					store.d.car=show
 					store.money(-c.price)
 					tones.coin()
+					garage.open(show)
 			"use":
 				store.d.car=show
 				store.keep()
@@ -700,6 +700,7 @@ func _notification(what):
 			else:pause()
 
 func _unhandled_input(e):
+	if e is InputEventMouseButton and mode=="garage" and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:garage.zoom(.92 if e.button_index==MOUSE_BUTTON_WHEEL_UP else 1.08)
 	if e is InputEventKey and e.pressed and not e.echo:
 		match e.keycode:
 			KEY_ESCAPE,KEY_P:
@@ -708,7 +709,8 @@ func _unhandled_input(e):
 				elif mode=="menu" and page=="room":act("net_leave")
 				elif mode=="pause":act("resume")
 				elif mode=="garage" and page=="cars":act("one_car")
-				elif mode in ["garage","settings"]:act("menu")
+				elif mode=="garage":act("g_back")
+				elif mode=="settings":act("menu")
 				elif mode=="menu" and page!="home":act("home" if page=="tracks" else "to_tracks")
 			KEY_ENTER:
 				if mode=="menu" and page in ["net","room"]:pass
@@ -940,6 +942,8 @@ func finish():
 	result.gift=result.fresh*int(d.pay[0]*.3/50.)*50
 	result.opened=store.open_all().filter(func(i):return not i in had_open).map(func(i):return Tracks.LIST[i].name)
 	result.pay+=result.gift
+	store.tally(play)
+	if play=="race" and me.place==1:store.tally("win")
 	store.money(result.pay)
 	mode="end"
 	tones.fanfare(result.stars>=(3 if play=="race" else 2))
@@ -947,7 +951,6 @@ func finish():
 
 # --- Kamera -------------------------------------------------------------------------------
 func view_size()->float:
-	if mode=="garage":return 9.6
 	if mode in ["menu","settings"]:return 33.
 	return view.size_at(me.sim.v.length())
 
@@ -961,7 +964,6 @@ func record_eye(now:=false):
 	if mode in ["menu","settings"]:
 		# Düğmeler solda durur; viraj sağda görünsün.
 		want=L.xyz(show_at(),0.)-Vector3(13.,0.,0.)
-	elif mode=="garage":want+=Vector3(0.,.5,.4)
 	else:
 		# Gidilen yönde ileriye bakar; yukarısı kısa olduğu için orada daha çok.
 		want+=view.ahead(sim.v)
@@ -981,6 +983,11 @@ func eye_flat()->Vector2:return Vector2(aim.x,aim.z)
 func place_camera():
 	var part=Engine.get_physics_interpolation_fraction()
 	var m=pixel.material
+	if view.kind==View.ROOM:
+		if garage.here:garage.place()
+		m.set_shader_parameter("origin",Vector2.ZERO)
+		m.set_shader_parameter("shift",Vector2.ZERO)
+		return
 	if view.deep():
 		view.place(part)
 		m.set_shader_parameter("origin",Vector2.ZERO)
@@ -1012,6 +1019,9 @@ func place_camera():
 # --- Işık ---------------------------------------------------------------------------------
 # Güneş, hava ve malzemeler race/day.gd içinde.
 func shine(dt:float):
+	if garage.here:
+		garage.shine(dt)
+		return
 	day.paint(dt)
 	view.paint(day.sun)
 	view.drops.paint(day.sun,0. if mode=="pause" else dt)
@@ -1035,10 +1045,8 @@ func _process(dt):
 		veil_to=0.
 		what.call()
 	if mode=="garage":
-		spin+=dt*.5
-		me.sim.yaw=wrapf(spin,-PI,PI)
-		me.sim.springs.settle(me.sim.p,me.sim.yaw)
-	if sky.lying>.3 and tracks_of!=me.sim.pack.texture:
+		if garage.here:garage.frame(step)
+	if sky.lying>.3 and not garage.here and tracks_of!=me.sim.pack.texture:
 		tracks_of=me.sim.pack.texture
 		for m in [circuit.road,circuit.coast]:m.set_shader_parameter("tracks",tracks_of)
 		me.sim.pack.origin=Vector2i(999,999)
@@ -1058,4 +1066,4 @@ func _process(dt):
 				revs=(r.sim.rpm-r.sim.IDLE)/(r.sim.REDLINE-r.sim.IDLE)
 	tones.rival(close,revs,dt)
 	day.listen(dt)
-	if mode in ["menu","settings","garage","pause"]:engine_audio.silence()
+	if mode in ["menu","settings","pause"]:engine_audio.silence()
