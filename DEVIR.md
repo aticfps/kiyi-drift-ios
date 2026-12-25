@@ -45,6 +45,13 @@
 - Silahlı başka insanlar aynı tutuşu ve tabanca sesini kullanır; alev ve duman yalnız oyuncuda.
 - Testler: `tests/arsenal.gd` `held()`.
 
+### Açılıştaki nadir çökme (25 Aralık 2026)
+
+- **Belirti:** ARM'da `craft` ve `events` parçaları yaklaşık 150 açılışta bir, ilk saniyelerde `signal 11` ile kesiliyordu; hep yolların ilk planlanışında (`ranks.gd` `survey`). Eski bir hata, `fe31d7d` ile de oluyor.
+- **Sebep Godot 4.8'in kendisinde:** türü yazılmamış bir işlem (`a.x+b`) ilk çalıştığında motor, nasıl yapılacağını kodun içine not eder ve "hazır" işaretini adresten önce koyar (`gdscript_vm.cpp`, `OPCODE_OPERATOR`). İki çekirdek aynı satırı ilk kez aynı anda çalıştırırsa biri boş adrese gider. Kanıtı `deney/yaris_kaniti.gd`: 108 denemenin 102'si çöktü; aynı kod önce bir kez tek çekirdekte çalışınca 96'da 0, türler yazılınca 74'te 0.
+- **Önlem:** oturumun ilk işini tek çekirdek yapar. `Ranks.survey` önce her boydan bir yeri, `World.practise` ilk parçayı tek başına hesaplar. Açılış süresi aynı kaldı (Linux'ta 7,5–8,3 sn, sonra 7,5–7,6 sn).
+- **Ders:** yeni bir işi aynı anda birçok çekirdeğe vermeden önce bir kez tek çekirdekte çalıştır; işçilerde koşan sık kodda türleri yaz.
+
 ### Ücretsiz model denemesi (25 Aralık 2026, beşinci adım)
 
 - **Karar: bugünkü modeller kalıyor.** Poly Haven'ın CC0 kanepe, koltuk, masa, sandalye ve bitkisi 330–690 üçgene indirildi, oyunun renklerine boyandı ve aynı odada, aynı ışıkta gündüz ve gece çekildi. Bu piksel boyunda yuvarlak hatlar lekeye dönüyor; düz kutulardan kurulan mobilya daha okunaklı ve daha hafif (kanepe yaklaşık 72 üçgen).
