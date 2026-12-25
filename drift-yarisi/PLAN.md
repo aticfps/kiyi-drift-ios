@@ -126,6 +126,8 @@ karlı dağ 8 · otoyol ve viyadük 7.
 - Her grupta karşılaştırılır: kare işi, çizim çağrısı, üçgen, bellek, uygulama boyutu, açılış ve pist yükleme.
 - Bellek pist ve araba sayısıyla büyümemeli: yalnız seçili pist ve sahnedeki arabalar yüklenir.
 - Duman ve toz (`drive/cloud.gd`) yola göre eşit aralıkla çıkar, yumuşak belirir, saati kare arasına yumuşatılır; havuz dolarken seyrelir.
+  Piksel görünümde bütün duman paletin tek bir rengidir: `drive/dust.gdshader` filtrenin yaptığı her şeyi (`drive/pixel.gdshader`: gölge,
+  pus, kenar karartması, nokta deseni) tersinden geri alır. Filtre değişirse `unfiltered()` de değişmeli, yoksa duman noktalanıp titrer.
 - Piksel ızgarası kameranın gittiği yolla ilerler (`game.gd place_camera`). Konumu her karede kamera boyutuna bölmek, hız
   değişirken bütün görüntüyü titretir.
 - 100 pistin taraması (bilgisayarda): karede en çok 407 bin üçgen ve 221 çizim, bellek en çok 163 MB; 100 pist gezildiğinde

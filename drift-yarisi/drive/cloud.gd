@@ -182,6 +182,9 @@ func tick(dt:float,car,sim,gas:float,state:Dictionary,much:=1.):
 	# Parçalar fizik adımına değil yola göre çıkar: aralıkları eşit, iki yan sırayla.
 	var moved=state.get("last",sim.p).distance_to(sim.p)
 	state.last=sim.p
+	# Lastik dumanı bir başladı mı kayma iyice bitene kadar sürer; sınırda yanıp sönmez.
+	var burn=clampf(sim.slip*1.1+sim.spin*.8-.35+.5*sim.slide,0.,1.4)
+	state.burn=burn>(.07 if state.get("burn",false) else .2)
 	var step=0.
 	for i in 4:step=maxf(step,had[i].distance_to(car.marks[i]))
 	if step>3. or speed<1.05 or sim.flying:
@@ -200,21 +203,22 @@ func tick(dt:float,car,sim,gas:float,state:Dictionary,much:=1.):
 	while at<=gone:
 		var part=clampf(at/gone,0.,1.)
 		state.side=2-state.get("side",0)
-		for i in [state.side,state.side+1]:wheel_puff(i,had[i].lerp(car.marks[i],part),elapsed-(1.-part)*dt,sim,speed,paving,k,much)
+		for i in [state.side,state.side+1]:wheel_puff(i,had[i].lerp(car.marks[i],part),elapsed-(1.-part)*dt,sim,speed,paving,k,much,burn if state.burn else 0.)
 		at+=gap
 	state.owed=fmod(state.owed,gap)
 
-func wheel_puff(i:int,pt:Vector2,when:float,sim,speed:float,paving:float,k:float,much:float):
+func wheel_puff(i:int,pt:Vector2,when:float,sim,speed:float,paving:float,k:float,much:float,slid:float):
 	var out=Vector2.RIGHT.rotated(sim.yaw)*(1 if i>=2 else -1)
 	var back=Vector2.DOWN.rotated(sim.yaw)*signf(sim.forward_speed)
 	if sim.frost>.04:emit_snow(pt,out,back,sim,i%2==0,when)
 	if i%2==0 or sim.frost>.6:return
 	# Lastik dumanı: yan gidildikçe koyulaşır, patinajda da çıkar.
-	var burn=clampf(sim.slip*1.1+sim.spin*.8-.35+.5*sim.slide,0.,1.4)*paving*(1.-smoothstep(.1,.5,damp))
-	if burn>.08:puff(Flyover.xyz(pt+back*.2,.12),Vector3(back.x+out.x*.4,0.,back.y+out.y*.4)*1.5+Vector3(sim.v.x,0.,sim.v.y)*.12,rng.randf_range(1.2,1.6),rng.randf_range(.45,.51)*(.6+burn),.52*minf(burn,1.)*(.6+.4*much),VAPOUR,when)
+	var show=paving*(1.-smoothstep(.1,.5,damp))
+	var burn=maxf(slid,.3)*show
+	if slid>0. and show>.08:puff(Flyover.xyz(pt+back*.2,.12),Vector3(back.x+out.x*.4,0.,back.y+out.y*.4)*1.5+Vector3(sim.v.x,0.,sim.v.y)*.12,rng.randf_range(1.2,1.6),rng.randf_range(.45,.51)*(.6+burn),.52*minf(burn,1.)*(.6+.4*much),VAPOUR,when)
 	if damp>.25 and speed>7. and sim.frost<.3:
 		var mist=smoothstep(7.,20.,speed)*damp*(.55+.6*sim.slip)*(.45+.55*minf(paving,1.))
-		puff(Flyover.xyz(pt+back*.5,.25),Vector3(sim.v.x,0.,sim.v.y)*.34+Vector3(back.x+out.x*.7,.5,back.y+out.y*.7)*(1.+1.6*mist),rng.randf_range(.45,.8),rng.randf_range(.3,.5)*(.7+mist),.34*mist*much,VAPOUR,when)
+		puff(Flyover.xyz(pt+back*.5,.25),Vector3(sim.v.x,0.,sim.v.y)*.34+Vector3(back.x+out.x*.7,.5,back.y+out.y*.7)*(1.+1.6*mist),rng.randf_range(.6,.75),rng.randf_range(.38,.43)*(.7+mist),.4*mist*much,VAPOUR,when)
 	if paving>.97:return
 	var fly:Vector2=back*rng.randf_range(1.8,4.5)+out*rng.randf_range(.17,1.53)-out*sim.v.dot(out)*.63
 	var start=Flyover.xyz(pt+back*.24,.22)
@@ -242,10 +246,12 @@ func draw_puffs(part:=1.):
 
 # Piksel filtresinin nokta deseni (drive/pixel.gdshader) yere bağlıdır; duman arabayla gelirken
 # altından kayar ve titretir. Duman kendi payını geri alır: koyu olduğu yerde desen kalmaz.
-func set_dots(origin:Vector2,lift,on:bool):
+func set_dots(origin:Vector2,lift,on:bool,grid:=Vector2.ONE,haze=null):
 	var m=smoke.mesh.material
 	m.set_shader_parameter("dots",Vector4(origin.x,origin.y,0.,float(on)))
 	m.set_shader_parameter("lift",1. if lift==null else lift)
+	m.set_shader_parameter("grid",grid)
+	if haze!=null:m.set_shader_parameter("haze",haze)
 
 func set_light(sun:Vector3,lights):
 	if smoke.mesh:

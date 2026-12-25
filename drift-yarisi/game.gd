@@ -973,7 +973,7 @@ func place_camera():
 		shift=Vector2(x-roundf(x),y-roundf(y))
 		var origin=Vector2(posmod(roundi(x),4),posmod(roundi(y),4))
 		pixel.material.set_shader_parameter("origin",origin)
-		cloud.set_dots(origin,pixel.material.get_shader_parameter("lift"),true)
+		cloud.set_dots(origin,pixel.material.get_shader_parameter("lift"),true,pixel.material.get_shader_parameter("grid"),pixel.material.get_shader_parameter("haze"))
 		eye-=(right*shift.x+up*shift.y)*texel
 	pixel.material.set_shader_parameter("shift",shift)
 	camera.position=eye

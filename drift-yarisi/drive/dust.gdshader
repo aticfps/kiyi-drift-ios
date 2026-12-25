@@ -14,20 +14,28 @@ uniform sampler2D palette:filter_nearest,repeat_disable;
 uniform float lift=1.;
 varying vec4 data;
 varying vec3 tone;
-vec3 coded(vec3 c){return 1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055;}
-// Filtreden geçince paletin bir rengi çıkacak renk. Palet iki rengin sınırında kalan dumanı nokta
-// nokta birinden ötekine atlatır; duman o yüzden baştan paletin rengindedir.
+// Resmin boyu; VIEWPORT_SIZE küçültülmemiş ekranı verebilir.
+uniform vec2 grid=vec2(620.,286.);
+uniform vec3 haze=vec3(.8,.84,.9);
+const vec3 BRIGHT=vec3(.24,.66,.1);
+const vec3 TINT=vec3(1.05,1.,.96);
+vec3 lifted(float l){return vec3(.024,.034,.081)*lift*(1.-smoothstep(.04,.53,l));}
+// Dumanın filtreden sonraki rengi. Palet iki rengin sınırında kalan dumanı nokta nokta birinden
+// ötekine atlatır; duman o yüzden baştan paletin bir rengidir.
 vec3 settled(vec3 c){
-	const vec3 bright=vec3(.24,.66,.1);
-	float l=dot(c,bright);
-	c=mix(vec3(l),c,1.09);
-	c=clamp(c*vec3(1.05,1.,.96)+vec3(.024,.034,.081)*lift*(1.-smoothstep(.04,.53,l)),0.,1.);
+	float l=dot(c,BRIGHT);
+	c=clamp(mix(vec3(l),c,1.09)*TINT+lifted(l),0.,1.);
 	vec3 q=clamp(floor(c*32.),0.,31.);
-	c=textureLod(palette,vec2((q.b*32.+q.r+.5)/1024.,(q.g+.5)/32.),0.).rgb;
-	l=dot(c,bright);
-	c=(c-vec3(.024,.034,.081)*lift*(1.-smoothstep(.04,.53,l)))/vec3(1.05,1.,.96);
-	l=dot(c,bright);
-	return mix(vec3(l),c,1./1.09);
+	return textureLod(palette,vec2((q.b*32.+q.r+.5)/1024.,(q.g+.5)/32.),0.).rgb;
+}
+// Filtrenin tersi: ekranın bu yerinde (p, -1..1) süzülünce c çıkaracak renk. Kenar karartması ve
+// uzaktaki pus da geri alınır; yoksa duman ekranın ortasından uzaklaştıkça noktalanır.
+vec3 unfiltered(vec3 c,vec2 p){
+	float far=.16*smoothstep(-.15,-1.,p.y);
+	c=(c/(1.-.162*dot(p,p))-haze*far)/(1.-far);
+	vec3 x=c;
+	for(int i=0;i<3;i++)x=(c-lifted(dot(x,BRIGHT)))/TINT;
+	return mix(vec3(dot(x,BRIGHT)),x,1./1.09);
 }
 // g: rengin açığı koyusu. what: 0..0.5 kum ve serpinti, 0.62 motor dumanı, 0.7 buhar ve lastik, 1 kar.
 vec3 hue(float g,float what,float old){
@@ -51,8 +59,11 @@ void vertex(){
 	lit=mix(daylight,vec3(1.),.3*smoothstep(.02,.3,daylight.g));
 	if(!there)MODELVIEW_MATRIX=mat4(vec4(0.),vec4(0.),vec4(0.),vec4(0.,0.,0.,1.));
 	else{
-		if(dark>.001)lit+=beams(p,vec3(0.,1.,0.),1.)*.8;
-		if(dots.w>.5)tone=settled(coded(hue(MODEL_MATRIX[3].z>.66 && MODEL_MATRIX[3].z<.75?.25:.35,MODEL_MATRIX[3].z,0.)*lit));
+		// Piksel görünümde bütün duman tek renktir. Lambaya göre ayrı ayrı boyansaydı parçalar lambanın
+		// yanından geçerken paletin bir renginden ötekine atlar, duman kırmızı yeşil kaynardı.
+		if(dots.w>.5)lit+=vec3(.31,.29,.29)*dark;
+		else if(dark>.001)lit+=beams(p,vec3(0.,1.,0.),1.)*.8;
+		if(dots.w>.5)tone=settled((hue(MODEL_MATRIX[3].z>.66 && MODEL_MATRIX[3].z<.75?.25:.35,MODEL_MATRIX[3].z,0.)*lit));
 		MODELVIEW_MATRIX=VIEW_MATRIX*mat4(INV_VIEW_MATRIX[0]*size,INV_VIEW_MATRIX[1]*size*.82,INV_VIEW_MATRIX[2],vec4(p,1.));
 	}
 }
@@ -65,8 +76,9 @@ void fragment(){
 		ivec2 cell=ivec2(FRAGCOORD.xy)+ivec2(int(dots.x),-int(dots.y));
 		cell=ivec2(cell.x&3,cell.y&3);
 		float dot4=(BAYER[cell.y*4+cell.x]/16.-.47)/24.;
-		vec3 seen=tone-dot4;
-		ALBEDO=pow(max(seen+.055,vec3(0.))/1.055,vec3(2.4));
+		vec3 seen=unfiltered(tone-dot4,FRAGCOORD.xy*2./grid-1.);
+		// Oyunun renkleri ekrana olduğu gibi yazılır; araya sRGB çevrimi girmez.
+		ALBEDO=max(seen,vec3(0.));
 	}else ALBEDO=hue(puff.r,data.g,data.r*.078-.13*(UV.y-.5))*lit;
 	float thick=clamp((puff.g+.21*puff.b)*data.a*1.8,0.,.95);
 	// En ince kenar paletin kahverengisine denk gelir ve nokta nokta yanıp söner; orası hiç çizilmez.
