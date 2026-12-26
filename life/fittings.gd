@@ -95,8 +95,8 @@ func refresh(p:Vector2):
 		var list=[]
 		for id in f.gaps:
 			var o=f.gaps[id]
-			# The sheet on a door swings away with it.
-			if o.get("plate",false) and (int(house.doors.get(key,[0,0])[0])>>int(id))&1==1:
+			# The sheet on a door swings away with it, and at hand it is part of it (life/leaves.gd).
+			if o.get("plate",false) and (house.ready_ and key==house.key_of(house.s) or (int(house.doors.get(key,[0,0])[0])>>int(id))&1==1):
 				o=o.duplicate()
 				o.ajar=true
 			list.append([f.gaps[id].g,o])
@@ -130,6 +130,8 @@ func refresh(p:Vector2):
 func print_of(key,list:Array)->int:
 	return hash([list,house.ready_ and key==house.key_of(house.s)])
 
+# How high the walls of the house at hand are left standing for one who is outside; 0 for all.
+var stub:=0.
 func draw(dt:float):
 	scan-=dt
 	if scan<=0.:
@@ -138,6 +140,7 @@ func draw(dt:float):
 	var own=house.key_of(house.s) if house.ready_ else null
 	var low={}
 	for v in house.game.cutaway.down.values():low[house.key_of(v.it.build)]=true
+	stub=house.game.cutaway.STUB-Plans.FLOOR if low.has(own) else 0.
 	for key in shown:
 		var m=shown[key][0].material_override
 		var here=house.inside and key==own

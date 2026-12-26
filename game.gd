@@ -568,6 +568,8 @@ func _physics_process(dt):
 		return
 	controls()
 	var velocity=sim.v
+	# Not before he sits at the wheel.
+	if not doorway.seated():gas=0.
 	if life.on and sim.power<=0. and gas>0. and life.cars.driving.on==false and sim.forward_speed<.5:gas=0.
 	sim.step(dt,gas,steer,braking)
 	if sim.sunk>0.:
@@ -1312,7 +1314,7 @@ func paint():
 		seek=Vector4(roof.x,roof.y,roof.z,3.1)
 	# The walls of the room he is in are cut low before him (world/rooms.gdshader).
 	life.house.sight.feed(self,lit())
-	for m in [scene.mat,life.builds.mat,life.house.mat]+life.house.fittings.lit():
+	for m in [scene.mat,life.builds.mat,life.house.mat]+life.house.fittings.lit()+[life.house.leaves.mat]:
 		tell(m,&"seek",seek)
 		tell(m,&"toward",camera.basis.z)
 	# Buildings come down as a whole, and only those that hide him.
@@ -1699,6 +1701,7 @@ func step_on_foot(dt):
 		quick=not Input.is_key_pressed(KEY_SHIFT)
 	walker.weather(dt,self)
 	settle_car(dt)
+	if not doorway.free_():move=Vector2.ZERO
 	if life.on:life.step(dt,move,quick)
 	else:
 		walker.step(dt,self,move,quick)
@@ -1721,6 +1724,7 @@ func change_seat(boarding):
 	fx.reset()
 	paused=false
 	var was=walker.hero.p
+	life.grip.clear()
 	doorway.stop(self)
 	if boarding:
 		# The view goes over from him to the car by itself.
@@ -1734,11 +1738,14 @@ func change_seat(boarding):
 			life.cars.get_out()
 			life.time=climate.time
 			walker.extra.assign(life.builds.discs(sim.p)+life.cars.discs(sim.p))
-			walker.start(self,sim.p+Vector2(-1.3-sim.body.x,.2).rotated(sim.yaw),sim.stand())
+			walker.start(self,sim.p,sim.stand())
+			walker.set_down(self,doorway.landing(self))
 			engine_audio.silence()
 			life.dress()
 			life.sense=0.
-		else:walker.start(self)
+		else:
+			walker.start(self)
+			walker.set_down(self,doorway.landing(self))
 		doorway.start(self,false,walker.hero.p)
 
 # Step out anywhere once the car has nearly stopped.

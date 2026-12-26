@@ -5,6 +5,7 @@ extends RefCounted
 const F=preload("res://life/figure.gd")
 const Hurts=preload("res://life/hurts.gd")
 const Scramble=preload("res://drive/scramble.gd")
+const Staged=preload("res://life/staged.gd")
 
 # What the body is doing, set by whoever moves it.
 var speed:=0.
@@ -84,6 +85,25 @@ var was_yaw:=NAN
 var shuffled:=0.
 # What he is getting over (drive/scramble.gd).
 var over:={}
+# A movement that fits a thing (life/staged.gd): {"play", "t", "w": how far it has taken over,
+# "frame": the thing in the world, "spots"}. Empty without one.
+var stage:={}
+# Each palm at a place of the world while he does something else: [where, how firmly].
+var grips:=[[Vector3.ZERO,0.,0.],[Vector3.ZERO,0.,0.]]
+# What the back does meanwhile: bent forward, turned, leaning over, the head down.
+var heave:=PackedFloat32Array([0.,0.,0.,0.])
+# How far his weight goes over feet that stay where they are, in the world.
+var lunge:=Vector3.ZERO
+# One foot this far before, the other as far behind.
+var brace:=0.
+# While his hands are at something his soles stay where they stand and he takes real steps: asked
+# for by whoever moves him about without walking. Each sole: {"at", "yaw", "t": 1 on the ground,
+# "from", "turned"}.
+var treads:=false
+var soles:=[]
+var tread_w:=0.
+var trod:=Vector3.ZERO
+var sunk:=0.
 const HIT:=.62
 
 var figure
@@ -486,9 +506,221 @@ func tick(dt:float,share:=1.):
 	# Up a slope he leans into it, down one back.
 	q[F.BEND]-=.38*clampf(steep,-.5,.5)*weight.go
 	q[F.NOD]+=.38*clampf(steep,-.5,.5)*weight.go
+	q[F.BEND]-=heave[0]
+	q[F.TWIST]+=heave[1]
+	q[F.LEAN]+=heave[2]
+	q[F.NOD]+=.6*heave[0]-heave[3]
+	q[F.LOOK]-=.7*heave[1]
 	figure.bend(q)
 	plant(dt,maxf(-figure.lowest(),floor_lift)+q[F.LIFT])
+	tread(dt)
+	if (lunge!=Vector3.ZERO or brace>0.) and stage.is_empty():throw_weight(lunge,brace)
+	if not stage.is_empty():play(q)
+	elif grips[0][1]+grips[1][1]>.002 or leant.length()>.002:hold_on(dt)
+	else:leant=Vector3.ZERO
 	figure.send()
+
+# One foot after the other to where the legs would have them, the other one still meanwhile.
+const SPACE:=.15
+func tread(dt:float):
+	var node=figure.node
+	# play() keeps count of them itself.
+	if not stage.is_empty():return
+	if not treads and tread_w<=0. or node==null or not node.is_inside_tree() or stance!="" or not over.is_empty():
+		tread_w=0.
+		sunk=0.
+		soles=[]
+		return
+	var body=node.get_global_transform_interpolated()
+	var yaw=body.basis.get_euler().y
+	var rest=[]
+	for s in 2:rest.append(body*figure.at[F.FOOT_L+s])
+	# Put down somewhere else he stands there anew.
+	if not soles.is_empty() and Vector2(body.origin.x-trod.x,body.origin.z-trod.z).length()>.5:soles=[]
+	if soles.is_empty():
+		for s in 2:soles.append({"at":rest[s],"yaw":yaw,"t":1.,"from":rest[s],"turned":yaw})
+		trod=body.origin
+	var going=(body.origin-trod)/dt if dt>.0001 else Vector3.ZERO
+	trod=body.origin
+	going.y=0.
+	if going.length()>6.:going=Vector3.ZERO
+	var calm=going.length()<.08
+	# Whoever walks off does it with his own gait.
+	var walks=speed>.05
+	var off=[0.,0.]
+	for s in 2:
+		var o=soles[s]
+		off[s]=Vector2(o.at.x-rest[s].x,o.at.z-rest[s].z).length()+.22*absf(wrapf(yaw-o.yaw,-PI,PI))
+	if not walks and soles[0].t>=1. and soles[1].t>=1.:
+		var s=0 if off[0]>off[1] else 1
+		if off[s]>(.035 if calm else lerpf(SPACE,.09,weight.low)):
+			soles[s].t=0.
+			soles[s].from=soles[s].at
+			soles[s].turned=soles[s].yaw
+	var settled=off[0]<.05 and off[1]<.05 and soles[0].t>=1. and soles[1].t>=1.
+	tread_w=1. if treads and not walks else move_toward(tread_w,0.,dt*(9. if walks else (7. if settled else 0.)))
+	var low=0.
+	var at_=[]
+	for s in 2:
+		var o=soles[s]
+		if o.t<1.:
+			o.t=minf(1.,o.t+dt*lerpf(3.6,9.,clampf((going.length()-.4)/2.2,0.,1.)))
+			var u=smoothstep(0.,1.,o.t)
+			# It comes down ahead of him by what he will have gone on by then, and half a step.
+			var to=rest[s]+(going*(.09+.1*(1.-o.t))).limit_length(lerpf(.3,.06,weight.low))
+			o.at=o.from.lerp(to,u)
+			o.yaw=lerp_angle(o.turned,yaw,u)
+		var p:Vector3=body.affine_inverse()*o.at
+		p.y=figure.at[F.FOOT_L+s].y+(.075*sin(PI*o.t) if o.t<1. else 0.)
+		p=figure.at[F.FOOT_L+s].lerp(p,tread_w)
+		at_.append(p)
+		# Legs apart, the hips come down.
+		var hip=figure.at[F.THIGH_L+s]
+		var flat_=Vector2(p.x-hip.x,p.z-hip.z).length()
+		low=maxf(low,hip.y-p.y-sqrt(maxf(.04,(THIGH+SHANK-.006)*(THIGH+SHANK-.006)-flat_*flat_)))
+	sunk=lerpf(sunk,low,1.-exp(-dt*14.))
+	for b in figure.at.size():figure.at[b].y-=sunk
+	for s in 2:figure.leg(s,at_[s],Quaternion(Vector3.UP,wrapf(soles[s].yaw-yaw,-PI,PI)*tread_w),1.)
+
+# --- Fitting a thing ---------------------------------------------------------------------
+
+# Shoulder to fist, the arm stretched.
+const ARM:=.645
+func throw_weight(to:Vector3,split:float):
+	if figure.node==null or not figure.node.is_inside_tree():return
+	var by=figure.node.get_global_transform_interpolated().basis.inverse()*to
+	by.y-=.12*Vector2(by.x,by.z).length()+.2*split
+	var foot=[figure.at[F.FOOT_L],figure.at[F.FOOT_L+1]]
+	for b in figure.at.size():figure.at[b]+=by
+	for s in 2:figure.leg(s,foot[s]+Vector3(0.,.25*split*(1.-split/.17),-split if s==0 else split),Quaternion.IDENTITY,1.)
+
+const NEAR:=[Vector3(-.3,-.95,-.05),Vector3(.3,-.95,-.05)]
+const POLE:=[Vector3(-.75,-.7,.3),Vector3(.75,-.7,.3)]
+# At a door the elbow hangs down and back, also with the hand close to him.
+const HANGS:=[Vector3(-.3,-1.,.7),Vector3(.3,-1.,.7)]
+var leant:=Vector3.ZERO
+func hold_on(dt:float):
+	if figure.node==null or not figure.node.is_inside_tree():return
+	var own=figure.node.get_global_transform_interpolated().affine_inverse()
+	# What is a little too far he leans to, over his feet; what is much too far he does not hold.
+	var far=[0.,0.]
+	var way=Vector3.ZERO
+	for s in 2:
+		if grips[s][1]>.002:
+			var d:Vector3=own*grips[s][0]-figure.at[F.ARM_L+s]
+			far[s]=d.length()-ARM
+			way+=d.normalized()*clampf(far[s]+.02,0.,.24)*grips[s][1]
+	way.y=clampf(way.y,-.04,0.)
+	# He leans over and comes back, both in his own time.
+	leant=leant.lerp(own.basis.inverse()*way.limit_length(.26),1.-exp(-dt*11.))
+	if leant.length()>.002:
+		throw_weight(leant,0.)
+		for s in 2:if grips[s][1]>.002:far[s]=(own*grips[s][0]-figure.at[F.ARM_L+s]).length()-ARM
+	for s in 2:
+		grips[s][2]=grips[s][1]*(1.-smoothstep(.005,.12,far[s]))*smoothstep(.1,.2,far[s]+ARM) if grips[s][1]>.002 else 0.
+		if grips[s][2]>.002:
+			figure.arm(s,own*grips[s][0],HANGS[s],grips[s][2])
+			figure.follow(s)
+	if grips[1][1]>.002:figure.hang()
+
+func play(q):
+	if figure.node==null or not figure.node.is_inside_tree():return
+	var w:float=stage.w
+	if stage.get("begins",false) and stage.t<=0.:
+		# Where his feet are on the last of his way.
+		if speed>0. or not stage.has("feet"):
+			var node=figure.node.get_global_transform_interpolated()
+			stage.feet=[node*figure.at[F.FOOT_L],node*figure.at[F.FOOT_R]]
+		else:
+			var back=figure.node.get_global_transform_interpolated().affine_inverse()
+			for i in 2:figure.leg(i,back*stage.feet[i],Quaternion.IDENTITY,1.)
+		return
+	var was_turn=figure.turn.duplicate()
+	var was_at=figure.at.duplicate()
+	var p=stage.play
+	var t:float=stage.t
+	var own=figure.node.get_global_transform_interpolated().affine_inverse()*stage.frame
+	var s=F.stand()
+	for k in [F.SWING_L,F.SWING_R]:
+		for i in 4:s[k+i]=q[k+i]
+	for k in [F.STEP_L,F.STEP_R]:
+		s[k]=.55
+		s[k+2]=.95
+	for a in p.turns:s[a]=Staged.at(p.turns[a],t)
+	var gun=figure.gun_w
+	figure.gun_w=0.
+	figure.bend(s)
+	figure.gun_w=gun
+	# As the thing stands, or upright on his own feet.
+	var tipped=own.basis.orthonormalized()
+	var level=Basis(Vector3.UP,atan2(-tipped.x.z,tipped.x.x))
+	var all=Basis(level.get_rotation_quaternion().slerp(tipped.get_rotation_quaternion(),clampf(Staged.at(p.tilt,t),0.,1.)))
+	all=all*Basis(Vector3.UP,Staged.at(p.yaw,t))
+	var hip=own*Staged.at(p.hip,t)
+	var from=figure.at[F.HIP]
+	for b in F.BONES:
+		figure.turn[b]=all*figure.turn[b]
+		figure.at[b]=hip+all*(figure.at[b]-from)
+	if stage.get("begins",false) and not stage.has("from"):
+		take_up(own)
+		p=stage.play
+	var goals=[]
+	for i in 2:
+		var sole=Staged.step(p.feet[i],t)
+		var goal=own*sole
+		if ground.is_valid():
+			# On the ground it is the ground that counts, not the thing.
+			var there=figure.node.get_global_transform_interpolated()*goal
+			var on=1.-smoothstep(.12,.4,sole.y)
+			goal.y+=(ground.call(Vector2(there.x,there.z))+sole.y-there.y)*on
+		goal+=Vector3.UP*ANKLE_AT
+		goals.append(goal)
+		figure.leg(i,goal,Quaternion.IDENTITY,1.)
+		figure.turn[F.FOOT_L+i]=all*Basis(Vector3.RIGHT,-.25*smoothstep(0.,.12,sole.y-Staged.step(p.feet[i],t+.05).y))
+	# Within the walls the elbows stay with him.
+	var tight=smoothstep(.75,.5,absf(Staged.at(p.hip,t).x))
+	for i in 2:
+		var h=Staged.hand(p.hands[i],t,stage.spots)
+		if h[1]>.002:figure.arm(i,own*h[0],POLE[i].lerp(NEAR[i],tight),h[1])
+		figure.follow(i)
+	if w<.998:
+		figure.mix(was_turn,was_at[F.HIP],w)
+		# His soles do not glide from the one to the other.
+		for i in 2:figure.leg(i,goals[i],Quaternion.IDENTITY,1.)
+	figure.hang()
+	soles=[]
+	if not stage.get("begins",false):
+		# From here on he stands as he was left, and sets his feet right.
+		var node=figure.node.get_global_transform_interpolated()
+		var yaw=node.basis.get_euler().y
+		for i in 2:
+			var there=node*goals[i]
+			soles.append({"at":there,"yaw":yaw,"t":1.,"from":there,"turned":yaw})
+		trod=node.origin
+		tread_w=1.
+
+# The first step goes from where his feet are, not from where they were thought to be. One that
+# is in the air comes down first.
+func take_up(own:Transform3D):
+	var node=figure.node.get_global_transform_interpolated().affine_inverse()
+	var at=[node*stage.feet[0],node*stage.feet[1]] if stage.has("feet") else [figure.at[F.FOOT_L],figure.at[F.FOOT_R]]
+	var into=own.affine_inverse()
+	stage.play=stage.play.duplicate(true)
+	stage.from=true
+	for i in 2:
+		var is_=into*(at[i]-Vector3.UP*ANKLE_AT)
+		var track=stage.play.feet[i]
+		var meant:Vector3=track[0][1]
+		var off=Vector3(is_.x-meant.x,0.,is_.z-meant.z).limit_length(.42)
+		var high=maxf(0.,at[i].y-minf(at[0].y,at[1].y))
+		var here=meant+off
+		if high<.03:
+			track[0][1]=here
+			track[1][1]=here
+		else:
+			track[0][1]=here+Vector3.UP*high
+			track.insert(1,[minf(.13,track[1][0]*.7),meant+off*.35,0.])
+			track[2][1]=meant+off*.35
 
 static func blend(q:PackedFloat32Array,to:PackedFloat32Array,w:float):
 	for i in F.COUNT:q[i]=lerpf(q[i],to[i],w)

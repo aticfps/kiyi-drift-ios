@@ -237,7 +237,7 @@ func body_of(what:String):
 		"pickup":pickup(b)
 		"van":van(b)
 		_:coupe(b)
-	cabin(b,m.door,m.half.x)
+	cabin(b,m.door,m.half.x,m.seat)
 	belly(b,m)
 	return b
 
@@ -267,12 +267,12 @@ func belly(b,m:Dictionary):
 	b.box(Vector3(-.22,y-.045,a+.5),Vector3(.62,.12,.42),UNDER.lightened(.12))
 
 # Floor, front seats and wheel: seen while a door stands open.
-func cabin(b,door:Array,half:float):
+func cabin(b,door:Array,half:float,seat:float):
 	var back=door[1]-.12
 	b.box(Vector3(0,.44,(door[0]+back)*.5),Vector3(half*1.7,.04,back-door[0]+.3),HOLE)
 	for s in [-1,1]:
-		b.box(Vector3(s*.4,.6,back-.28),Vector3(.5,.18,.52),SEAT)
-		b.box(Vector3(s*.4,.92,back+.02),Vector3(.48,.66,.13),SEAT,Basis(Vector3.RIGHT,.16))
+		b.box(Vector3(s*.4,(.46+seat)*.5,back-.28),Vector3(.5,seat-.46,.52),SEAT)
+		b.box(Vector3(s*.4,seat+.25,back+.02),Vector3(.48,.6,.13),SEAT,Basis(Vector3.RIGHT,.16))
 	b.rod(Vector3(-.4,1.1,door[0]+.28),Vector3(-.4,1.12,door[0]+.31),.17,BLACK,10)
 
 func coupe(b):

@@ -134,6 +134,7 @@ var resting:=false
 var onair=preload("res://life/onair.gd").new()
 var lastday=preload("res://life/lastday.gd").new()
 var hush=preload("res://life/hush.gd").new()
+var grip=preload("res://life/grip.gd").new()
 var deeds=preload("res://life/deeds.gd").new()
 var low:=false
 var fainted:=false
@@ -188,6 +189,7 @@ func setup(to):
 	blast.setup(self)
 	add_child(blast)
 	hush.setup(self)
+	grip.setup(self)
 	deeds.setup(self)
 	onair.setup(self)
 	lastday.setup(self)
@@ -351,6 +353,7 @@ func blank():
 	onair.clear()
 	builds.clear()
 	house.clear()
+	grip.clear()
 	cars.clear()
 	depths.clear()
 	fate.clear()
@@ -385,6 +388,7 @@ func leave():
 	onair.clear()
 	builds.clear()
 	house.clear()
+	grip.clear()
 	cars.leave()
 	creative.finish()
 	for part in [wild,hunt,angling,larder,undead,havens,folk,blaze,events,fight,kit,stock,power,story,arrival]:part.clear()
@@ -1641,6 +1645,10 @@ func start(what:String,arg=null,text:=""):
 		"smash":m.act("push",.45)
 		"nailup","bars","plate","unbar":m.act("hew",secs)
 		"glaze":m.act("push",.8)
+	if what=="break" and arg is int and arg<house.leaves.all.size() and not has("crowbar"):
+		m.gesture=""
+		m.left=0.
+		grip.ram(house.leaves.all[arg],secs)
 	if what in ["force","break"]:
 		game.fx.play_sound("wood",.35,.8)
 		sound(here(),30.)
@@ -1712,6 +1720,7 @@ func stop():
 	if doing.is_empty() and not resting:return
 	if astride():off_the_sill()
 	if doing.has("job"):works.leave_off()
+	grip.leave_off()
 	doing={}
 	resting=false
 	game.walker.motion.stance=idle_stance()
@@ -1900,6 +1909,7 @@ func finish():
 			body.breath=maxf(0.,body.breath-(.35 if not has("crowbar") else .12))
 			if dice.randf()<(.45 if not has("crowbar") and not has("sledge") else .85):
 				house.set_door(arg,true)
+				house.leaves.fly(arg)
 				say("Kilit kırıldı, kapı açıldı")
 			else:
 				if dice.randf()<.12:
@@ -2287,7 +2297,8 @@ func outlook()->float:
 func swing_door(k:Vector3i):
 	var q=builds.pieces[k]
 	var two=[k] if not q.has("hinge") else [k,builds.mate(k,q)]
-	if q.open and two.any(func(o):return builds.gap(o,here())<.62):
+	# Beside it he is taken along by the leaf; only right in the way he has to step aside.
+	if q.open and two.any(func(o):return builds.gap(o,here())<.34):
 		say("Kapının önünden çekil")
 		return
 	if q.open and q.has("hinge") and cars.list.any(func(c):return two.any(func(o):return Builds.middle(o).distance_to(c.p)<2.6)):
@@ -2296,7 +2307,9 @@ func swing_door(k:Vector3i):
 	q.open=not q.open
 	if q.has("hinge"):builds.twin(k).open=q.open
 	builds.touch(k)
-	game.fx.play_sound("wood",.22 if not q.has("hinge") else .5,(1.25 if q.open else 1.05)*(1. if not q.has("hinge") else .72))
+	var leaves=builds.swing(k)
+	var how=grip.begin(leaves,q.open)
+	for i in leaves.size():leaves[i].work(1. if q.open else 0.,how[1]+.06*i,how[2],how[0])
 	sense=0.
 
 func climb(k:Vector3i):
@@ -2506,6 +2519,8 @@ func step(dt:float,stick:Vector2,quick:bool):
 	if angling.stage!="":haste=goal
 	haste=maxf(haste,creative.rush())
 	creative.guard()
+	grip.step(dt,stick)
+	builds.turn_doors(dt)
 	wade(dt)
 	if stick.length()>.25 and not body.asleep:
 		if home.is_empty():

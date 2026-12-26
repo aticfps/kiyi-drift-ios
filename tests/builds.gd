@@ -185,10 +185,13 @@ func rooms():
 	stand(at(3.,3.))
 	t.test(g.walker.inside(Builds.middle(door.at),.3),"a shut door is a wall")
 	by.take_offer(g,h,"swing")
+	# It takes its time to swing.
+	for i in 60:b.turn_doors(.05)
 	s.feel()
 	g.weather.gust=1.
 	t.test(door.open and not g.walker.inside(Builds.middle(door.at),.34) and s.around().wind>e.wind,"open it lets him through, and the wind")
 	by.take_offer(g,h,"swing")
+	for i in 60:b.turn_doors(.05)
 	g.weather.rain=0.
 	g.weather.gust=0.
 	# A winter night: outside, by the fire, and after it went out.

@@ -422,6 +422,12 @@ func run_for(k:float)->float:
 	var from=s.here()
 	steps(240,Vector2(0,-1),true)
 	c.rules.pace=1.
+	# Whatever stopped him is named, should he not get far.
+	var w=g.walker
+	for o in w.blocks+w.extra:
+		if s.here().distance_to(Vector2(o.x,o.y))<o.z+.6:
+			var own={"wrecks":s.cars.discs(s.here()),"builds":s.builds.discs(s.here()),"folk":s.folk.discs(s.here()),"events":s.events.discs(s.here()),"story":s.story.discs(s.here())}
+			print("in his way: %s of %s"%[o,own.keys().filter(func(q):return own[q].any(func(v):return Vector2(v.x,v.y).distance_to(Vector2(o.x,o.y))<.01))])
 	return s.here().distance_to(from)
 
 # Work without material, without tools, without having learned it.

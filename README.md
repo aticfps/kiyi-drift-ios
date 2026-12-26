@@ -22,6 +22,7 @@ Solda yuvarlak bir harita durur; dokununca bütün ekranı kaplar ve oyun bekler
 - **ÇÖMEL** düğmesiyle sessizce yürünür; farkında olmayan zombiye arkadan tek vuruş yeter. Bulunan evlerin pencerelerinden girilir, kapı ve pencerelere tahta çakılır, perde çekilir (`life/indoors.gd`, `life/fittings.gd`).
 - `life/person.gd` kişiyi tutar: meslek, özellikler, görünüş, zorluk; `life/maker.gd` seçim ekranını, `life/lesson.gd` ilk adımları çizer.
 - `life/folk.gd` başka insanları tutar: kamplar, takas, yardım, haydutlar; `life/talk.gd` konuşma ve takas ekranını çizer.
+- `drive/doorway.gd` araca binip inmeyi, `life/grip.gd`, `life/leaves.gd` ve `life/leaf.gd` kapıları yürütür: eli kolda, kanat araya girende durur, çarpılan kapı duyulur.
 - `drive/makes.gd` araç türlerinin sayılarını tutar (araba, kamyonet, minibüs), `life/tow.gd` halatla araç çekmeyi yürütür.
 - `life/blaze.gd` yayılan yangını, `life/events.gd` helikopteri, sandıkları ve büyük sürüyü yürütür.
 - `life/mind.gd` ruh hâlini tutar: panik, stres, can sıkıntısı, mutsuzluk; nedenleri ve çareleri VÜCUT panelinde yazar.
@@ -101,6 +102,10 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 - [greatsoundstube – handbrake on](https://freesound.org/people/greatsoundstube/sounds/629323/) el freni (`handbrake`)
 - [soundman9826 – car stop muffler 2](https://freesound.org/people/soundman9826/sounds/410142/) kontak kapanması (`engine_off`)
 - [sengjinn – AMBIENCE NIGHT FIELD CRICKET 01](https://freesound.org/people/sengjinn/sounds/175020/) gece cırcır böcekleri (`night_crickets`)
+
+### Kapı kayıtları
+
+[Kenney](https://kenney.nl) kayıtları, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): [RPG Audio](https://kenney.nl/assets/rpg-audio) ve [Impact Sounds](https://kenney.nl/assets/impact-sounds). Kapı sesleri (`door_open0`, `1`, `door_handle`, `door_shut0`–`2`, `door_slam`, `door_rattle`, `door_groan`, `door_boom`, `door_slide`) bunlardan, araba kapısı (`car_open`, `car_shut`) `panel` ve `stalk` kayıtlarından kesildi (`deney/b5_kapi/sesler.py`).
 
 ### Ortam kayıtları
 

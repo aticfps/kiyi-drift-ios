@@ -1191,9 +1191,10 @@ func crowds():
 	for k in 5:put(Vector2.from_angle(k*1.25)*1.2)
 	var time=0.
 	while s.over=="" and time<90.:
-		play(1.)
-		time+=1.
-	t.test(s.over!="" and time>5.,"five of them kill him in %d s: %s"%[time,s.over])
+		play(.25)
+		time+=.25
+	# Measured over 24 tries: 5 to 7.75 s.
+	t.test(s.over!="" and time>4.4,"five of them kill him in %.1f s: %s"%[time,s.over])
 	# The free drive knows nothing of them.
 	g.on_action("home")
 	g.on_action("start")

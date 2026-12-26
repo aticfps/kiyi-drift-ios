@@ -37,6 +37,14 @@ uniform vec2 veil_half[MOST];
 uniform float veil_fill[MOST];
 // One bit for every door that stands open.
 uniform int ajar=0;
+// Openings in the front whose door has gone over to life/leaves.gd: across, half as wide, from,
+// to; and where the front is.
+uniform int holes=0;
+uniform vec4 hole[3];
+uniform float hole_z=0.;
+// The roof over the door he stands at comes down to a stub like a house that hides him: across,
+// half as wide, height of the cut, and how high the porch reaches (0: none).
+uniform vec4 porch=vec4(0.);
 // What the roofs have let go of, and the length of the ice at their eaves, by cold.
 uniform float roof_shed[13];
 uniform float ice_hang[13];
@@ -180,6 +188,12 @@ void fragment(){
 	float height_m=local.y;
 	if(!IN_SHADOW_PASS && opened(pos,FRAGCOORD.xy,.9))discard;
 	if(!IN_SHADOW_PASS && pos.y>cut)discard;
+	if(porch.w>0. && !IN_SHADOW_PASS && local.z>hole_z+.12 && local.y>porch.z && local.y<porch.w && abs(local.x-porch.x)<porch.y)discard;
+	if(holes>0 && abs(local.z-hole_z)<.09){
+		for(int k=0;k<3;k++){
+			if(k<holes && abs(local.x-hole[k].x)<hole[k].y && local.y>hole[k].z && local.y<hole[k].w)discard;
+		}
+	}
 	bool section=false;
 	float rim=0.;
 	if(!IN_SHADOW_PASS && lowered>=0 && pos.y>veil[lowered].z){
@@ -211,7 +225,7 @@ void fragment(){
 		finish=14.;
 	}
 	if(finish>19.5){
-		if((ajar>>int(finish-19.5))%2==1)discard;
+		if((ajar>>int(finish-19.5))%2==1 && local.y<hole[0].w)discard;
 		finish=0.;
 	}
 	float fade=1.-smoothstep(.105,.34,length(fwidth(UV)));

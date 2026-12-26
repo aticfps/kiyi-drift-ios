@@ -60,6 +60,7 @@ var gaps=[]
 # "clear","open","free","boards","wear","hits","curtain"}}}.
 var fits={}
 var fittings=preload("res://life/fittings.gd").new()
+var leaves=preload("res://life/leaves.gd").new()
 # What he sees of it from inside.
 # He has just gone out, and the rooms still show.
 var leaving:=false
@@ -73,6 +74,8 @@ func setup(to):
 	mat.set_shader_parameter("recalls",1.)
 	add_child(fittings)
 	fittings.setup(self)
+	add_child(leaves)
+	leaves.setup(self)
 	sight.setup(self)
 	game.cutaway.memory=sight
 
@@ -133,6 +136,7 @@ func take(it):
 func drop():
 	for f in pending:WorkerThreadPool.wait_for_task_completion(pending[f][0])
 	pending.clear()
+	leaves.clear()
 	for f in ahead:WorkerThreadPool.wait_for_task_completion(ahead[f][0])
 	ahead={}
 	for f in storeys:storeys[f].node.queue_free()
@@ -209,7 +213,7 @@ func collect(f:int,now:=false):
 		skin=(item.paint if item.paint!=null else game.scene.settlement.intact).duplicate()
 		item.node.material_override=skin
 		find_gaps()
-		show_doors()
+		leaves.build()
 		game.walker.gathered_version=-2
 
 func storey(f:int)->Dictionary:
@@ -302,10 +306,12 @@ func pound(k:int,share:float)->bool:
 		life.say("Pencerenin parmaklığını söktüler!",5.)
 		fittings.scan=0.
 	if k>=WIN:return true
+	leaves.shake(k,clampf(share*9.,.3,1.))
 	var key=[key_of(s),k]
 	knocks[key]=knocks.get(key,0.)+share/(PLATED if o.get("plate",false) else 1.)
 	if knocks[key]<1.:return false
 	break_door(k)
+	leaves.fly(k)
 	game.fx.play_sound("crush",.6,1.2)
 	life.say("Kapı kırıldı!",5.)
 	return true
@@ -315,10 +321,7 @@ func set_door(k:int,open:bool):
 	b[0]=(int(b[0])|(1<<k)) if open else (int(b[0])&~(1<<k))
 	b[1]=int(b[1])|(1<<k)
 	doors[key_of(s)]=b
-	show_doors()
-
-func show_doors():
-	if skin!=null:skin.set_shader_parameter("ajar",int(bits()[0]))
+	leaves.snap(k)
 
 # The number of the way in within reach, -1 without one.
 func door_at(p:Vector2,reach:=1.25)->int:
@@ -597,7 +600,7 @@ func hits(p:Vector2,r:float)->bool:
 		if d.x*d.x+d.y*d.y<r*r:return true
 	if floor_==0:
 		for k in ways.size():
-			if is_open(k):continue
+			if leaves.clear_of(k):continue
 			var o=ways[k]
 			var d=Vector2(maxf(absf(q.x-o.x)-o.w*.5,0.),maxf(absf(q.y-o.z+.1)-.12,0.))
 			if d.x*d.x+d.y*d.y<r*r:return true
@@ -616,7 +619,7 @@ func hits_on(f:int,p:Vector2,r:float,walls_only:=false)->bool:
 		if x*x+y*y<r*r:return true
 	if f!=0:return false
 	for k in ways.size():
-		if is_open(k):continue
+		if leaves.clear_of(k):continue
 		var x=maxf(absf(q.x-ways[k].x)-ways[k].w*.5,0.)
 		var y=maxf(absf(q.y-ways[k].z+.1)-.12,0.)
 		if x*x+y*y<r*r:return true
@@ -640,6 +643,7 @@ func step(dt:float,p:Vector2):
 		return
 	for f in pending.keys():collect(f)
 	if not ready_:return
+	leaves.tick(dt)
 	life.builds.fit_in()
 	var q=to_own(p)
 	var was=inside
@@ -807,6 +811,8 @@ func use_door(k:int):
 	var open=not is_open(k)
 	if open and not inside and life.havens.bolted(life.here()):
 		life.say("Kapı içeriden sürgülü: ev halkı içeride")
+		life.grip.rattle(leaves.all[k])
+		leaves.shake(k)
 		game.fx.play_sound("knap",.35,.8)
 		return
 	if not open and hits_leaf(k):
@@ -816,8 +822,12 @@ func use_door(k:int):
 		life.say("Kapı kapanmıyor, arada biri var")
 		game.fx.play_sound("knap",.4,.7)
 		return
-	set_door(k,open)
-	game.fx.play_sound("wood",.24,1.2 if open else 1.)
+	var b=bits().duplicate()
+	b[0]=(int(b[0])|(1<<k)) if open else (int(b[0])&~(1<<k))
+	b[1]=int(b[1])|(1<<k)
+	doors[key_of(s)]=b
+	var how=life.grip.begin(leaves.all[k],open)
+	leaves.work(k,how[1],how[2],how[0])
 	life.sense=0.
 
 func hits_leaf(k:int)->bool:
@@ -913,7 +923,8 @@ func draw(dt:float):
 	var before_=game.cutaway.down.get(s.p) if not s.is_empty() else null
 	if inside:leaving=true
 	elif leaving:leaving=ready_ and floor_==0 and (cut<s.y+3. if before_==null else before_.node==null)
-	for f in storeys:storeys[f].node.visible=(inside or leaving) and f==floor_
+	for f in storeys:storeys[f].node.visible=(inside or leaving or f==0 and leaves.any()) and f==floor_
+	leaves.draw(fittings.stub)
 	if skin==null:return
 	var level=s.y+Plans.level(s,floor_)
 	if inside:
@@ -941,4 +952,4 @@ func clear_stairs(dt:float):
 	if not f.is_empty():mat.set_shader_parameter("flight",Vector4(f.x,f.b,f.x+Plans.FLIGHT,f.a))
 
 func lit()->Array:
-	return ([mat] if skin==null else [mat,skin])+fittings.lit()
+	return ([mat] if skin==null else [mat,skin])+fittings.lit()+[leaves.mat]

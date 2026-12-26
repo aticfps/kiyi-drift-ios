@@ -109,7 +109,7 @@ static func concrete(b,dice,a:Vector3,dir:Vector3,n:int,low:float,worn:int):
 	else:b.box(a+dir+Vector3(0,high+.03,0),Vector3(2.02,.07,.32),CEMENT*1.06,way)
 
 # One wing of a gate wide enough for a lorry. hinge: at which end it hangs, 0 or 1.
-static func gate(b,dice,a:Vector3,dir:Vector3,n:int,low:float,open:bool,hinge:int,worn:int):
+static func gate(b,dice,a:Vector3,dir:Vector3,n:int,low:float,open:float,hinge:int,worn:int,leaf=null):
 	var side=Vector3(-dir.z,0,dir.x)
 	var root=a+dir*2.*hinge
 	var along=dir*(1. if hinge==0 else -1.)
@@ -118,10 +118,16 @@ static func gate(b,dice,a:Vector3,dir:Vector3,n:int,low:float,open:bool,hinge:in
 	b.rod(root+Vector3(0,2.62,0),root+Vector3(0,2.7,0),.17,DARK,8)
 	b.rod(root-along*.0+side*.95+Vector3(0,low,0),root+Vector3(0,1.7,0),.07,LOG*.9,6)
 	if n<2:return
-	var way=along.rotated(Vector3.UP,1.62*(-1. if hinge==0 else 1.)) if open else along
+	var from=root+along*.2
+	var way=along
+	if leaf!=null:
+		b=leaf
+		from=Vector3.ZERO
+		way=Vector3.RIGHT
+	elif is_nan(open):return
+	else:way=along.rotated(Vector3.UP,open*(1. if hinge==0 else -1.))
 	var flat=Vector3(-way.z,0,way.x)
 	var turn=Basis(way,Vector3.UP,flat)
-	var from=root+way*.2
 	for x in [.06,1.72]:b.box(from+way*x+Vector3(0,1.16,0),Vector3(.12,1.96,.1),PINE*.6,turn)
 	for h in [.26,1.16,2.06]:b.box(from+way*.89+Vector3(0,h,0),Vector3(1.78,.12,.08),PINE*.64,turn)
 	for i in 8:
@@ -138,7 +144,7 @@ static func gate(b,dice,a:Vector3,dir:Vector3,n:int,low:float,open:bool,hinge:in
 	b.box(from+way*1.6+flat*.13+Vector3(0,1.2,0),Vector3(.2,.12,.05),STEEL,turn)
 
 # A light gate for a garden fence.
-static func wicket(b,dice,a:Vector3,dir:Vector3,n:int,low:float,open:bool):
+static func wicket(b,dice,a:Vector3,dir:Vector3,n:int,low:float,open:float,leaf=null):
 	var stick=Color("6b4c33")
 	for t in [0.,.42,1.58,2.]:b.rod(a+dir*t+Vector3(0,low-.2,0),a+dir*t+Vector3(0,1.2,0),.05 if t in [.42,1.58] else .042,stick*dice.randf_range(.85,1.1),5,.04)
 	for h in [.4,.86]:
@@ -147,7 +153,13 @@ static func wicket(b,dice,a:Vector3,dir:Vector3,n:int,low:float,open:bool):
 	for t in [.14,.28,1.72,1.86]:b.rod(a+dir*t+Vector3(0,low,0),a+dir*t+Vector3(0,dice.randf_range(1.,1.15),0),.024,stick*1.15,4,.017)
 	if n<2:return
 	var hinge=a+dir*.47
-	var way=dir.rotated(Vector3.UP,1.7) if open else dir
+	var way=dir
+	if leaf!=null:
+		b=leaf
+		hinge=Vector3.ZERO
+		way=Vector3.RIGHT
+	elif is_nan(open):return
+	else:way=dir.rotated(Vector3.UP,open)
 	var turn=way_of(way)
 	for h in [.3,.88]:b.box(hinge+way*.53+Vector3(0,h,0),Vector3(1.04,.08,.045),PINE*.72,turn)
 	b.box(hinge+way*.53+Vector3(0,.59,0),Vector3(1.14,.07,.04),PINE*.66,turn*Basis(Vector3.BACK,.5))

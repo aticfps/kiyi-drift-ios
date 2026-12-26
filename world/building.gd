@@ -337,17 +337,28 @@ static func leaf(b,s:Dictionary,o:Dictionary,k:int,h:float,col:Color,glazed:bool
 	card(b,s,0,o.x+o.w*.38,Plans.FLOOR+1.02,.07,.07,.16,Color("b9a878"))
 	b.tag.x=0.
 
+# Colour of a door, how high it is, whether it has a pane.
+static func door_look(s:Dictionary,o:Dictionary)->Array:
+	match o.k:
+		"core":return [Color("4b3a2c") if int(s.seed)%2==0 else Color("41494c"),2.3,true]
+		"shop":return [Color("52585a"),2.3,true]
+		"home":return [s.trim if s.trim.v<.6 else Color("6b4a33"),2.15,false]
+		"public":return [s.trim*.8,2.5,true]
+		"show":return [s.trim*.8,2.3,true]
+		"market":return [Color("52585a"),2.5,true]
+	return [s.trim*.8,2.15,false]
+
 static func entrance(b,s:Dictionary,rng:RandomNumberGenerator,o:Dictionary,k:int):
-	var h=2.15
-	var col=s.trim
+	var look=door_look(s,o)
+	leaf(b,s,o,k,look[1],look[0],look[2])
 	match o.k:
 		"core":
-			leaf(b,s,o,k,2.3,Color("4b3a2c") if rng.randf()<.5 else Color("41494c"),true)
+			# The dice go on as they did.
+			rng.randf()
 			block(b,s,0,o.x,Plans.FLOOR+2.62,.55,o.w+.9,.14,1.1,s.trim)
 			card(b,s,0,o.x+o.w*.5+.36,Plans.FLOOR+1.4,.03,.26,.4,Color("9a9c98"))
-		"shop":leaf(b,s,o,k,2.3,Color("52585a"),true)
+		"shop":pass
 		"home":
-			leaf(b,s,o,k,h,col if col.v<.6 else Color("6b4a33"),false)
 			if s.use=="house":
 				# A hood on two posts.
 				var deep=1.5
@@ -357,7 +368,6 @@ static func entrance(b,s:Dictionary,rng:RandomNumberGenerator,o:Dictionary,k:int
 				var foot=.2+s.stoops[k].drop
 				for x in [-1.,1.]:b.box(Vector3(o.x+x*(o.w*.5+.5),2.53-(2.33+foot)*.5,s.d*.5+deep-.1),Vector3(.13,2.33+foot,.13),s.trim)
 		"public":
-			leaf(b,s,o,k,2.5,s.trim*.8,true)
 			block(b,s,0,o.x,3.05,1.1,5.2,.2,2.2,s.trim)
 			for x in [-2.3,2.3]:b.box(Vector3(o.x+x,1.55,s.d*.5+1.85),Vector3(.26,3.,.26),s.wall.lerp(Color.WHITE,.2))
 		"show":
@@ -367,7 +377,6 @@ static func entrance(b,s:Dictionary,rng:RandomNumberGenerator,o:Dictionary,k:int
 				var x=((j+.5)/n-.5)*(s.w-.5)
 				if absf(x-o.x)>(o.w+(s.w-.5)/n)*.5-.1 and s.kind!="ghost":card(b,s,0,x,1.72,.04,(s.w-.5)/n-.16,1.7,GLASS.lerp(PALE,.22))
 			b.tag.x=0.
-			leaf(b,s,o,k,2.3,s.trim*.8,true)
 			block(b,s,0,0.,2.86,.12,s.w-.1,1.,.14,s.trim)
 			Sign.board(b,0.,3.2,s.d*.5+.5,s.label,minf(1.2,(s.w-.4)/(s.label.length()*.44)))
 		"market":
@@ -375,11 +384,9 @@ static func entrance(b,s:Dictionary,rng:RandomNumberGenerator,o:Dictionary,k:int
 			var n=roundi((s.w-.8)/2.4)
 			for j in n:card(b,s,0,((j+.5)/n-.5)*(s.w-.8),1.75,.04,(s.w-.8)/n-.12,2.9,GLASS.lerp(PALE,.25))
 			b.tag.x=0.
-			leaf(b,s,o,k,2.5,Color("52585a"),true)
 			block(b,s,0,0.,3.72,.35,s.w-.2,.85,.7,s.trim)
 			Sign.board(b,0.,3.72,s.d*.5+.72,"MARKET",1.5)
 		_:
-			leaf(b,s,o,k,2.15,s.trim*.8,false)
 			# The big gate stays shut; people use the small door.
 			var gw=minf(4.2,s.w*.4)
 			var gh=minf(3.9,s.h0-.7)

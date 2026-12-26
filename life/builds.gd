@@ -3,6 +3,7 @@ extends Node3D
 # Pieces stand on a grid of CELL metres that lies along the world's axes: walls on the edges
 # of its cells, roofs and furniture in them. Each goes up in steps, one load of material and
 # some work at a time. Walls that close, under a roof, make a room that keeps warmth.
+const Leaf=preload("res://life/leaf.gd")
 const L=preload("res://world/land.gd")
 const Items=preload("res://life/items.gd")
 const Batch=preload("res://world/batch.gd")
@@ -208,6 +209,8 @@ func clear():
 	for k in caps:caps[k].queue_free()
 	caps.clear()
 	stale.clear()
+	for k in swinging:swinging[k].node.queue_free()
+	swinging.clear()
 	placing=""
 	ghost.hide()
 	version+=1
@@ -919,7 +922,7 @@ func discs_within(p:Vector2,far:float)->Array:
 		if s<=ACROSS:
 			if q.n<(1 if q.kind in ["stone","sandbags","concrete","barricade"] else 2):continue
 			var e=ends(q.at)
-			for i in ([0.,.2,.4,.6,.8,1.] if not q.open else ([float(q.get("hinge",0))] if q.kind=="gate" else [0.,.11,.89,1.])):
+			for i in ([0.,.2,.4,.6,.8,1.] if not passable(q) else ([float(q.get("hinge",0))] if q.kind=="gate" else [0.,.11,.89,1.])):
 				var at=e[0].lerp(e[1],i)
 				out.append(Vector3(at.x,at.y,.2))
 				tops[out.back()]=HIGH.get(q.kind,2.3)
@@ -1002,6 +1005,8 @@ func draw(p:Vector2):
 		if pieces.has(looked):redraw(looked)
 		looked=null
 	if not stale.is_empty():refresh()
+	for n in hung:n.queue_free()
+	hung.clear()
 	show_sets()
 	var c=cell_of(p)
 	var inside=-1
@@ -1087,7 +1092,8 @@ static func dice_of(k:Vector3i)->RandomNumberGenerator:
 	dice.seed=hash(k)
 	return dice
 
-func model(b,q:Dictionary,from:Vector3,flat:=false):
+# leaf: where to put what turns of a door when it is wanted by itself, its hinge at the origin.
+func model(b,q:Dictionary,from:Vector3,flat:=false,leaf=null):
 	var dice=dice_of(q.at)
 	b.tag=Vector2(0.,.3)
 	var base=Vector3(q.at.x*CELL,q.level,q.at.y*CELL)-from
@@ -1105,7 +1111,7 @@ func model(b,q:Dictionary,from:Vector3,flat:=false):
 			"fence":fence(b,dice,base,dir,q.n,low,worn)
 			"wattle":wattle(b,dice,base,dir,q.n,low,worn,q.daub)
 			"logs":log_wall(b,dice,base,dir,q.n,low,worn,q.daub)
-			"door":door(b,dice,base,dir,q.n,low,q.open,q.daub)
+			"door":door(b,dice,base,dir,q.n,low,ajar(q),q.daub,leaf)
 			"stone":stone_wall(b,dice,base,dir,q.n,low,q.daub)
 			"palisade":palisade(b,dice,base,dir,q.n,low,worn,q.daub)
 			"planks":planks(b,dice,base,dir,q.n,low,worn)
@@ -1113,8 +1119,8 @@ func model(b,q:Dictionary,from:Vector3,flat:=false):
 			"chainlink":Stead.chainlink(b,dice,base,dir,q.n,low,worn)
 			"sheet":Stead.sheet_wall(b,dice,base,dir,q.n,low,worn)
 			"concrete":Stead.concrete(b,dice,base,dir,q.n,low,worn)
-			"gate":Stead.gate(b,dice,base,dir,q.n,low,q.open,q.get("hinge",0),worn)
-			"wicket":Stead.wicket(b,dice,base,dir,q.n,low,q.open)
+			"gate":Stead.gate(b,dice,base,dir,q.n,low,ajar(q),q.get("hinge",0),worn,leaf)
+			"wicket":Stead.wicket(b,dice,base,dir,q.n,low,ajar(q),leaf)
 			"spikes":Stead.spikes(b,dice,base,dir,q.n,low,worn)
 			"sandbags":Stead.sandbags(b,dice,base,dir,q.n,low,worn)
 			"barricade":Stead.barricade(b,dice,base,dir,q.n,low,worn)
@@ -1468,7 +1474,13 @@ func bricks(b,dice,a:Vector3,dir:Vector3,n:int,low:float):
 			b.box(a+dir*(from+to)*.5+Vector3(0,.07+r*.1375,0),Vector3(to-from,.108,.235),Color("9c5138")*dice.randf_range(.78,1.16),way)
 	b.tag=Vector2(0.,.3)
 
-func door(b,dice,a:Vector3,dir:Vector3,n:int,low:float,open:bool,daub:int):
+# How far a door of his turns, and to which side. NAN: the leaf is under way (turn_doors()).
+const SWING:={"door":1.85,"wicket":1.7,"gate":1.62}
+func ajar(q:Dictionary)->float:
+	if swinging.has(q.at):return NAN
+	return SWING[q.kind]*q.get("away",1) if q.open else 0.
+
+func door(b,dice,a:Vector3,dir:Vector3,n:int,low:float,open:float,daub:int,leaf=null):
 	var side=Vector3(-dir.z,0,dir.x)
 	for t in [.0,.36,CELL-.36,CELL]:
 		if n<2 and (t==0. or t==CELL):continue
@@ -1481,13 +1493,90 @@ func door(b,dice,a:Vector3,dir:Vector3,n:int,low:float,open:bool,daub:int):
 	if n<3:return
 	# Split logs on two cross bars, hung at one post.
 	var hinge=a+dir*.44
-	var way=dir.rotated(Vector3.UP,1.85) if open else dir
+	var way=dir
+	if leaf!=null:
+		b=leaf
+		hinge=Vector3.ZERO
+		way=Vector3.RIGHT
+	elif is_nan(open):return
+	else:way=dir.rotated(Vector3.UP,open)
 	var flat=Vector3(-way.z,0,way.x)
 	for i in 5:
 		var p=hinge+way*(.11+i*.225)
 		b.box(p+Vector3(0,1.03,0),Vector3(.21,1.9+dice.randf_range(-.03,.03),.07),WOOD*dice.randf_range(.62,.8),Basis(way,Vector3.UP,flat))
 	for h in [.45,1.6]:b.box(hinge+way*.56+flat*.06+Vector3(0,h,0),Vector3(1.06,.13,.06),LOG*1.1,Basis(way,Vector3.UP,flat))
-	b.rod(hinge+way*.98+flat*.05+Vector3(0,1.02,0),hinge+way*.98+flat*.16+Vector3(0,1.02,0),.03,LOG*.7,5)
+	for f in [-1.,1.]:b.rod(hinge+way*.98+flat*.05*f+Vector3(0,1.02,0),hinge+way*.98+flat*.16*f+Vector3(0,1.02,0),.03,LOG*.7,5)
+
+# --- Doors that turn --------------------------------------------------------------------------
+
+# Place of a door on its way -> its leaf (life/leaf.gd), until it hangs still again.
+var swinging:={}
+var hung:=[]
+
+# Opened or shut: always away from him who opens it. Gives back the leaves, two for a gate.
+func swing(k:Vector3i)->Array:
+	var q=pieces[k]
+	var all=[k] if not q.has("hinge") else [k,mate(k,q)]
+	var here:Vector2=life.here()
+	var e=ends(k)
+	var line:Vector2=(e[1]-e[0]).normalized()
+	# The way it goes for "away" 1: a quarter turn from the edge.
+	var turned=Vector2(line.y,-line.x)
+	if q.open:
+		var away=1 if turned.dot(here-e[0])<0. else -1
+		for o in all:if pieces.has(o):pieces[o].away=away
+	var out=[]
+	for o in all:
+		if not pieces.has(o):continue
+		var piece=pieces[o]
+		var leaf=swinging.get(o)
+		if leaf==null:
+			leaf=Leaf.new()
+			var side=int(piece.get("hinge",0))
+			var ends_=ends(o)
+			var from:Vector2=ends_[side]
+			leaf.along=line if side==0 else -line
+			leaf.hinge=from+leaf.along*{"door":.44,"wicket":.47,"gate":.2}[piece.kind]
+			leaf.wide={"door":1.12,"wicket":1.08,"gate":1.78}[piece.kind]
+			leaf.low=piece.level
+			leaf.heavy=piece.kind=="gate"
+			var rest=Batch.new()
+			var b=Batch.new()
+			b.chill=L.cold(middle(o))
+			model(rest,piece,Vector3.ZERO,true,b)
+			leaf.node=b.put(self,mat)
+			swinging[o]=leaf
+			leaf.jump(0. if piece.open else 1.)
+		leaf.most=SWING[piece.kind]
+		leaf.out=turned*piece.get("away",1)
+		leaf.pose()
+		redraw(o)
+		out.append(leaf)
+	return out
+
+func turn_doors(dt:float):
+	for k in swinging.keys():
+		var leaf=swinging[k]
+		if not pieces.has(k):
+			drop_leaf(k)
+			continue
+		var was=leaf.turn>.5
+		leaf.least=0.
+		leaf.far=1.
+		leaf.give_way(life.house.leaves.those_near(leaf.hinge,2.6),dt,life.house.leaves.push)
+		var word=leaf.tick(dt)
+		if word!="" and (not pieces[k].has("hinge") or pieces[k].hinge==0):life.house.leaves.sounds(leaf,word)
+		if (leaf.turn>.5)!=was:version+=1
+		if not leaf.moving():drop_leaf(k)
+
+# The piece draws it again; the leaf goes when that is done.
+func drop_leaf(k:Vector3i):
+	hung.append(swinging[k].node)
+	swinging.erase(k)
+	touch(k)
+
+# Is there a way through?
+func passable(q:Dictionary)->bool:return q.open and (not swinging.has(q.at) or swinging[q.at].turn>.5 or swinging[q.at].goal<=0.)
 
 func stone_wall(b,dice,a:Vector3,dir:Vector3,n:int,low:float,daub:int):
 	var side=Vector3(-dir.z,0,dir.x)

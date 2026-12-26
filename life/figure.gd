@@ -236,6 +236,21 @@ func arm(s:int,goal:Vector3,pole:Vector3,share_:float):
 	at[low]=from+turn[up]*upper
 	turn[low]=shift((turn[low]*lower).normalized(),(hand-at[low]).normalized(),share_)*turn[low]
 
+# A hand goes where its forearm went.
+func follow(s:int):
+	turn[HAND_L+s]=turn[FORE_L+s]
+	at[HAND_L+s]=place(FORE_L+s,JOINT[HAND_L+s])
+
+# What he holds hangs from the fist again, wherever that went.
+func hang():
+	gun_at=Transform3D(turn[FORE_R]*Basis(Vector3.RIGHT,-PI*.5),place(FORE_R,FIST_R+Vector3(span,0,0)))
+
+# Partly back to what the joints were before, share: how much of the new stays.
+func mix(before:Array[Basis],hip_:Vector3,share_:float):
+	for b in BONES:turn[b]=Basis(before[b].get_rotation_quaternion().slerp(turn[b].get_rotation_quaternion(),share_))
+	at[HIP]=hip_.lerp(at[HIP],share_)
+	for b in ORDER:at[b]=at[PARENT[b]]+turn[PARENT[b]]*(JOINT[b]-JOINT[PARENT[b]])
+
 func lowest()->float:
 	var low=INF
 	for t in TOUCH:low=minf(low,place(t[0],t[1]).y)

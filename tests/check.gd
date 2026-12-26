@@ -2293,14 +2293,21 @@ func doorway_tests(g):
 		widest=maxf(widest,g.car.panels.material.get_shader_parameter("ajar").x)
 		frames+=1
 	print("Door ",widest," in ",frames*dt," s ",g.car.panels.leaf," ",g.walker.visible," ",g.walker.position)
-	test(widest>.95 and frames*dt<1. and g.car.panels.leaf==null and g.walker.visible and g.walker.position==Vector3.ZERO,"the door opens wide and shuts within a second")
+	test(widest>.75 and frames*dt<2.1 and g.car.panels.leaf==null and g.walker.visible and g.walker.position==Vector3.ZERO,"the door opens wide and shuts within two seconds")
 	g.change_seat(true)
 	var seen=g.walker.visible and g.walker.passing and not g.walker.active
-	for i in int(.4/dt):g._physics_process(dt)
-	var ajar=g.car.panels.material.get_shader_parameter("ajar").x
+	var ajar=0.
+	for i in int(3./dt):
+		g._physics_process(dt)
+		ajar=g.car.panels.material.get_shader_parameter("ajar").x
+		if ajar>.5:break
+	# The pedals wait for him.
+	var waits=not way.seated()
 	g.sim.v=Vector2.UP.rotated(g.sim.yaw)*6.
 	g._physics_process(dt)
-	test(seen and ajar>.5 and way.t<0. and not g.walker.visible and not g.walker.passing,"he is seen climbing in; driving off shuts the door at once")
+	test(seen and waits and ajar>.5 and way.t<0. and not g.walker.visible and not g.walker.passing,"he is seen climbing in; driving off shuts the door at once")
+	g.sim.v=Vector2.ZERO
+	boarding_tests(g)
 	# All three kinds have a door their body fits.
 	for kind in g.car.Makes.KINDS:
 		var m=g.car.Makes.KINDS[kind]
@@ -2339,6 +2346,69 @@ func doorway_tests(g):
 	var hub=g.car.body.basis.inverse()*g.car.wheels[0][0].position
 	test(absf(hub.x-g.car.axles[0].x)<.01 and absf(hub.z-g.car.axles[0].y)<.01,"wheels stay in their arches however far it leans")
 	teleport(g,p)
+
+# Every way in and out of every kind of car, in numbers: what hand, foot and head do.
+func boarding_tests(g):
+	var way=g.doorway
+	var F=g.walker.figure
+	var Fig=F.get_script()
+	var bad=[]
+	var hands=0.
+	var held=0
+	var slid=0.
+	var leapt=0.
+	var longest=0.
+	var tried=0
+	for kind in way.Makes.KINDS:
+		var m=way.Makes.KINDS[kind]
+		for how in ["leg","seat","hurt","haste"]:
+			for side in [-1.,1.]:
+				for entering in [true,false]:
+					var play=way.getting_in(m,how) if entering else way.getting_out(m,how)
+					if side>0.:play=way.mirror(play)
+					var name_="%s %s %s %d"%[kind,how,"in" if entering else "out",int(side)]
+					tried+=1
+					way.side=side
+					longest=maxf(longest,play.secs)
+					var was=[]
+					var hip_was=Vector3.INF
+					var spots={}
+					var time=0.
+					while time<=play.secs:
+						var open=way.door(play.door,time)
+						way.open_=open
+						var a=open*way.ARC
+						var long=m.door[1]-m.door[0]
+						spots={"grip":way.on_door(m,long-.12,.88,.05),"pull":way.on_door(m,long*.56,.84,-.07),"edge":way.on_door(m,long+.02,1.,.02),"face":way.on_door(m,long*.8,1.02,.05)}
+						var hip=way.Staged.at(play.hip,time)
+						if hip_was!=Vector3.INF:leapt=maxf(leapt,hip.distance_to(hip_was)*30.)
+						hip_was=hip
+						# Shut means that all of him is on one side of it.
+						for i in 2:
+							var foot=way.Staged.step(play.feet[i],time)
+							var out=absf(foot.x)>m.half.x+.02
+							var mid=absf(foot.x)>.72 and not out
+							if open<.08 and time>.4 and mid and foot.y<1.:bad.append("%s: foot in the shut door at %.2f"%[name_,time])
+							if open<.08 and time>.4 and out!=(absf(hip.x)>m.half.x):bad.append("%s: a foot left on the other side at %.2f"%[name_,time])
+							# A sole on the ground stays where it is.
+							if was.size()==2 and foot.y<.005 and was[i].y<.005:slid=maxf(slid,Vector2(foot.x-was[i].x,foot.z-was[i].z).length()*30.)
+							if was.size()==2:was[i]=foot
+						if was.is_empty():for i in 2:was.append(way.Staged.step(play.feet[i],time))
+						# On his feet he has one of them on the ground.
+						var stands=time<play.seated-(.5 if how=="seat" else 0.)*(1.3 if how=="hurt" else 1.) if entering else time>=play.stands
+						if stands and how!="haste" and absf(hip.x)>m.half.x+.1:
+							if way.Staged.step(play.feet[0],time).y>.004 and way.Staged.step(play.feet[1],time).y>.004:bad.append("%s: both feet up at %.2f"%[name_,time])
+						for i in 2:
+							var h=way.Staged.hand(play.hands[i],time,spots)
+							if h[1]>.98:
+								held+=1
+								hands=maxf(hands,h[0].distance_to(hip+Vector3(0,.45,0)))
+						time+=1./30.
+					way.open_=0.
+	print("Ways in and out ",tried,", hands held ",held,", farthest ",snappedf(hands,.01),", a sole slides ",snappedf(slid,.01)," m/s, hip at most ",snappedf(leapt,.1)," m/s, longest ",snappedf(longest,.01)," s ",bad.slice(0,4))
+	test(tried==48 and bad.is_empty(),"nobody is caught in a car door as it shuts: %d ways in and out"%tried)
+	test(slid<.25 and leapt<4.5,"nobody slides on his soles or leaps to the seat")
+	test(longest<2.8,"none of it takes long")
 
 func breakable_tests(g):
 	var s=g.scene.settlement

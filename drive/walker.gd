@@ -186,6 +186,15 @@ func start(game,at:=Vector2.INF,high:=-INF):
 	hero.body.reset_physics_interpolation()
 	reset_physics_interpolation()
 
+# Where he has just been put, a little to the side of it. at: [place, which way he faces].
+func set_down(game,at:Array):
+	hero.p=at[0]
+	face(Vector2.UP.rotated(-at[1]))
+	lift=game.scene.raised(hero.p,feet) if on_deck() else 0.
+	pose()
+	motion.snap()
+	hero.body.reset_physics_interpolation()
+
 func face(dir:Vector2):
 	hero.aim=dir
 	heading=-Vector2.UP.angle_to(dir)

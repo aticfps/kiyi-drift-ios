@@ -16,9 +16,21 @@ uniform float flight_high=9.;
 uniform float stub=0.;
 // 1 for boards and curtains of a house seen from outside: nothing gives way.
 uniform float whole=0.;
+// At least so much of a door is seen while he has his hand on it.
+uniform float handy=0.;
 // 1 for rooms: seen from outside, only those he knows show what is in them.
 uniform float recalls=0.;
 uniform sampler2D weathering : repeat_enable, filter_linear_mipmap;
+// Seen through its open door from the street: middle of the house and half its size, which way it
+// is turned, and the door the light falls in by (w: how much of it). The outer walls are drawn by
+// the house itself (world/house.gdshader).
+uniform vec4 shell=vec4(0.);
+uniform vec2 shell_way=vec2(1.,0.);
+// The sides of that opening stay: across, half as wide.
+uniform vec2 shell_door=vec2(0.);
+uniform vec4 door_light=vec4(0.);
+// How much of the light of a room lies on a thing that may also stand in the street.
+uniform float indoors=1.;
 varying vec2 glow;
 // How high the walls of this storey are.
 uniform float head=2.5;
@@ -38,6 +50,11 @@ void fragment(){
 	if(wall)finish-=10.;
 	float up=pos.y-ground;
 	if(up>ceiling || (stub>0. && up>stub))discard;
+	if(shell.z>0. && wall){
+		vec2 out_=pos.xz-shell.xy;
+		out_=vec2(out_.x*shell_way.x+out_.y*shell_way.y,out_.y*shell_way.x-out_.x*shell_way.y);
+		if(max(abs(out_.x)-shell.z,abs(out_.y)-shell.w)>-.2 && (up>2.07||out_.y<0.||abs(out_.x-shell_door.x)>shell_door.y))discard;
+	}
 	if(flight_high<4.&&!wall){
 		vec2 own=sight_own(pos.xz-sight_house.xy);
 		vec2 deep=min(own-flight.xy,flight.zw-own);
@@ -49,6 +66,7 @@ void fragment(){
 	if(wall||tall<1.){
 		// Sawn off for one who stands outside; they rise to the ceiling as he comes in.
 		float keep=stub>0.?stub:whole>.5?99.:mix(1.1,mix(.34,head+.1,tall),sight.z);
+		if(handy>0.)keep=max(keep,min(handy,head));
 		if(up>keep)discard;
 		rim=wall&&(up>min(keep,head)-.05||!FRONT_FACING);
 		// Inside of the cut wall.
@@ -83,6 +101,8 @@ void fragment(){
 	vec2 here=pos.xz+way.xz*(wall?.1:.03);
 	float seen=1.;
 	if(recalls>.5)seen=max(.035,recalled(here));
+	float doorlit=door_light.w>0.?door_light.w*(1.-smoothstep(.4,door_light.z,length(pos.xz-door_light.xy))):0.;
+	seen=max(seen,doorlit);
 	if(sight.z>0.)seen=mix(seen,max(.035,mix(max(recalled(here),0.)*RECALLED,1.,in_sight(here))),sight.z);
 	// Furniture he knows nothing of does not stand out black before a room he sees.
 	if(!wall&&stub<=0.&&up>.3&&sight.z>.5&&seen<.06)discard;
@@ -100,5 +120,5 @@ void fragment(){
 	if(finish>2.5 && finish<3.5){
 		ALBEDO=c*.25;
 		EMISSION=street?vec3(0.):c*daylight*1.05;
-	}else EMISSION=c*daylight*clamp(glow.x,0.,2.)*vec3(.62,.6,.55);
+	}else EMISSION=c*daylight*(clamp(glow.x,0.,2.)*indoors*vec3(.62,.6,.55)+.3*doorlit);
 }
