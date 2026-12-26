@@ -1115,6 +1115,20 @@ func creeping():
 				if n==1:din.append(s.wild.din)
 		blows.append(n/12.)
 	t.test(blows[1]<1.4 and blows[0]>blows[1]*1.5 and din[1]<din[0]*.4,"from behind one stab is enough, and hardly heard: %.1f against %.1f"%[blows[1],blows[0]])
+	# The spear as well: it used to stop short there.
+	stand(field)
+	s.bag=[Items.make("spear")]
+	s.hunt.arm="spear"
+	s.low=true
+	z=put(Vector2(1.5,0),0,false)
+	z.yaw+=PI
+	z.aim=z.yaw
+	s.hunt.jab=0.
+	s.hunt.way=Vector2.RIGHT
+	s.hunt.thrust()
+	t.test(z.hp<=0. or z.hp<.2,"a spear from behind goes home too: %.2f left"%z.hp)
+	s.hunt.arm=""
+	s.low=false
 	# It is learned by doing.
 	stand(field)
 	z=put(Vector2(9,0),0,false)
@@ -1150,6 +1164,209 @@ func cars():
 	u.run_over()
 	t.test(u.list.has(z) and z.mood=="down","slowly it only knocks it over")
 	sim.v=Vector2.ZERO
+	z=put(Vector2(.3,-2.),0,false)
+	z.mood="idle"
+	u.run_over()
+	t.test(absf(z.p.y-sim.p.y)>=sim.body.y+.29 or absf(z.p.x-sim.p.x)>=sim.body.x+.29,"none of them stands inside a car that has stopped")
+	limp()
+	dirt()
+
+# Hit by the car they fall as they are hit (life/limp.gd).
+func limp():
+	var sim=g.sim
+	g.board_car(preload("res://drive/mechanic.gd").blank(field,0.))
+	g.doorway.stop(g)
+	var ways=[]
+	var bad=[]
+	var deep=0.
+	var where=[]
+	var met=0
+	for v in [5.,9.,14.,22.]:
+		for side in [-.7,0.,.6]:
+			u.list=[]
+			u.bodies.clear()
+			u.loose.clear()
+			sim.reset(field,0.)
+			var z=put(Vector2(side,-7.),0,false)
+			sim.v=Vector2(0.,-v)
+			var body=null
+			var high=0.
+			var torn=0.
+			var last=0.
+			for i in 1000:
+				sim.p+=sim.v*dt
+				if i>150:sim.v=sim.v.move_toward(Vector2.ZERO,8.*dt)
+				u.run_over()
+				if body==null and not u.loose.is_empty():body=u.loose[0].limp
+				u.fall_on(dt)
+				if body==null:continue
+				var h=body.hips()
+				high=maxf(high,h.y-L.y(Vector2(h.x,h.z)))
+				for k in body.STICKS.size():
+					var s_=body.STICKS[k]
+					torn=maxf(torn,absf(body.p[s_[0]].distance_to(body.p[s_[1]])-body.long_[k]))
+				if not body.under and body.beat<body.TICK:
+					if body.on_car:met+=1
+					var car=u.car_now()
+					var back=car.frame.affine_inverse()
+					for k in body.N:
+						# Under its floor is not in it.
+						var in_=body.out_of(car.shell,back*(body.base+body.p[k]),0.).length() if (back*(body.base+body.p[k])).y>.36 else 0.
+						if in_>deep:
+							deep=in_
+							where=[v,side,k,snappedf(body.age,.01),(back*(body.base+body.p[k])).snappedf(.01)]
+				if body.rest_:break
+				last=body.age
+			if body==null or not body.rest_ or high>3.4 or torn>.3 or last>5.1:bad.append([v,side,snappedf(high,.01),snappedf(torn,.01),snappedf(last,.01)])
+			if body!=null:ways.append(snappedf(body.middle().distance_to(field+Vector2(side,-7.)),.1))
+	t.test(bad.is_empty(),"whoever the car hits falls, comes to rest and stays whole %s"%[bad])
+	t.test(met>100 and deep<.05,"nobody sinks into the metal: %.3f m %s"%[deep,where])
+	# What they fall on is the car one sees, mirrors and rails aside.
+	var off_=[]
+	for kind in u.Makes.KINDS:
+		var m=u.Makes.KINDS[kind]
+		var shell=u.Limp.shell_of(m.rings,m.get("walls",[]))
+		var out_=0.
+		var most_=null
+		for w in g.car.body_of(kind).verts:
+			if w.y<.45 or absf(w.x)>m.half.x+.03 or kind!="coupe" and w.y>m.rings[1].back()[0] or kind=="pickup" and w.y>1.25 and w.z>.5:continue
+			var far=INF
+			for piece in shell:
+				var by=-INF
+				for plane in piece:by=maxf(by,plane.distance_to(Vector3(absf(w.x),w.y,w.z)))
+				far=minf(far,by)
+			if far>out_:
+				out_=far
+				most_=w.snappedf(.01)
+		if out_>.11:off_.append([kind,snappedf(out_,.01),most_])
+	t.test(off_.is_empty(),"the car they meet is the one that is drawn %s"%[off_])
+	var kinds={}
+	for w in ways:kinds[w]=true
+	t.test(kinds.size()>=9,"no two of them alike: %s m"%[ways])
+	t.test(u.bodies.size()==1 and u.bodies[0].has("pose") and not u.bodies[0].has("limp"),"a dead one keeps the pose it came to lie in")
+	var kept=u.pack().bodies[0]
+	t.test(kept.pose.size()==39 and not kept.has("slot") and var_to_bytes(kept).size()<1400,"the save has it in %d bytes"%var_to_bytes(kept).size())
+	u.draw(dt)
+	var row=u.bodies[0].slot
+	var before=u.limp_rows.slice(row*204,(row+1)*204)
+	u.unpack(u.pack())
+	u.draw(dt)
+	row=u.bodies[0].get("slot",0)
+	var after_=u.limp_rows.slice(row*204,(row+1)*204)
+	var off=0.
+	for i in 204:off=maxf(off,absf(before[i]-after_[i]))
+	t.test(off<.03,"and lies the same way when it is loaded: %.3f"%off)
+	# Saved while it is still in the air.
+	u.list=[]
+	u.bodies.clear()
+	u.loose.clear()
+	sim.reset(field,0.)
+	put(Vector2(0,-3.),0,false)
+	sim.v=Vector2(0.,-15.)
+	for i in 20:
+		sim.p+=sim.v*dt
+		u.run_over()
+		u.fall_on(dt)
+	t.test(u.loose.size()==1 and var_to_bytes(u.pack()).size()<4000 and not u.pack().bodies[0].has("limp"),"one saved on its way down is saved lying")
+	# Slowly: alive, down, up again by itself.
+	u.list=[]
+	u.bodies.clear()
+	u.loose.clear()
+	sim.reset(field,0.)
+	var z=put(Vector2(0,-3.2),0,false)
+	z.hp=1.
+	sim.v=Vector2(0.,-4.4)
+	for i in 700:
+		sim.p+=sim.v*dt
+		sim.v=sim.v.move_toward(Vector2.ZERO,5.*dt)
+		u.run_over()
+		u.fall_on(dt)
+	t.test(u.list.has(z) and z.hp<.8 and z.mood=="down" and not z.has("limp"),"at walking pace it lives and lies there")
+	# The film it gets up by begins where it lies.
+	var film=u.Husk.held(z.row,0,0.)
+	var lying=u.limp_rows.slice(z.slot*204,(z.slot+1)*204)
+	var gap=0.
+	for b in [u.Husk.F.HIP,u.Husk.F.CHEST]:
+		var a=u.Limp.row(film,b)*u.Husk.F.JOINT[b]
+		var c=u.Limp.row(lying,b)*u.Husk.F.JOINT[b]
+		gap=maxf(gap,Vector2(a.x-c.x,a.z-c.z).length())
+	t.test(gap<.2,"it gets up from where it lies: %.2f m"%gap)
+	for i in 900:u.step(dt)
+	t.test(not z.mood in ["down","rise"] or z.low,"and gets up again: %s"%z.mood)
+	# A whole crowd: no more than so many at a time.
+	u.list=[]
+	u.bodies.clear()
+	sim.reset(field,0.)
+	for i in 20:put(Vector2(-1.+.1*i,-3.-.2*i),0,false)
+	sim.v=Vector2(0.,-16.)
+	var most=0
+	for i in 200:
+		sim.p+=sim.v*dt
+		u.run_over()
+		u.fall_on(dt)
+		most=maxi(most,u.loose.size())
+	t.test(most<=u.LOOSE and most>=3,"in a crowd %d of them at a time"%most)
+	u.list=[]
+	u.bodies.clear()
+	u.loose.clear()
+	sim.v=Vector2.ZERO
+
+# What stays on the car and on the ground.
+func dirt():
+	var sim=g.sim
+	g.grime.clear()
+	s.stains.clear()
+	sim.reset(field,0.)
+	put(Vector2(.6,-3.2),0,false)
+	sim.v=Vector2(0.,-13.)
+	for i in 120:
+		sim.p+=sim.v*dt
+		u.run_over()
+		u.fall_on(dt)
+	var b=g.grime.blood
+	t.test(b.size()>0 and b[0][0].z<-1.8 and absf(b[0][0].x-.6)<.35,"blood where it was hit: %s"%[b[0][0] if b.size()>0 else null])
+	t.test(s.stains.list.size()>=2,"and on the road: %d"%s.stains.list.size())
+	s.cars.store()
+	var kept=s.cars.driving.grime.duplicate(true)
+	g.grime.clear()
+	g.grime.unpack(kept)
+	t.test(g.grime.blood.size()==b.size() and g.grime.pack()==kept,"the car keeps it")
+	var dry={"rain":0.,"wet":0.,"soft":false,"ford":0.}
+	var rain={"rain":1.,"wet":1.,"soft":false,"ford":0.}
+	g.grime.mud=.9
+	for i in 60:g.grime.step(1.,.02,dry)
+	var still=g.grime.blood.size()
+	var much=g.grime.blood[0][2]
+	for i in 60:g.grime.step(1.,.02,rain)
+	t.test(still==b.size() and (g.grime.blood.is_empty() or g.grime.blood[0][2]<much*.6) and g.grime.mud<.6,"dry it stays, rain washes it bit by bit")
+	for i in 400:g.grime.step(1.,.02,rain)
+	t.test(g.grime.blood.is_empty() and g.grime.mud<.01,"until nothing is left")
+	for i in 60:g.grime.step(1.,.0,{"rain":0.,"wet":1.,"soft":true,"ford":0.},14.)
+	t.test(g.grime.mud>.5,"a wet field makes it muddy: %.2f"%g.grime.mud)
+	var n=s.stains.list.size()
+	s.stains.rained+=9.
+	s.stains.fresh=true
+	s.stains.draw(dt)
+	t.test(n>0 and s.stains.list.is_empty(),"rain takes it from the road")
+	s.stains.lay(field,s.stains.POOL,.5)
+	var again=s.stains.pack()
+	s.stains.unpack(again)
+	t.test(s.stains.list.size()==1,"pools are saved")
+	for i in 400:s.stains.lay(field+Vector2(i%20,i/20)*1.3,s.stains.DROP,.1)
+	t.test(s.stains.list.size()<=s.stains.MOST and s.stains.list[0][3]==s.stains.POOL,"never more than %d, the drops go first"%s.stains.MOST)
+	s.stains.clear()
+	g.gore=0
+	s.stains.lay(field,s.stains.POOL,.5)
+	u.marked(field,.7,.3,.5)
+	t.test(s.stains.list.is_empty() and g.grime.blood.is_empty(),"none at all for who wants none")
+	g.gore=2
+	g.grime.clear()
+	s.stains.clear()
+	u.bodies.clear()
+	u.loose.clear()
+	sim.v=Vector2.ZERO
+	if s.driving():g.change_seat(false)
+	g.doorway.stop(g)
 
 func crowds():
 	stand(field)

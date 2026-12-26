@@ -7,6 +7,8 @@ const L=preload("res://world/land.gd")
 const Flyover=preload("res://world/flyover.gd")
 const Husk=preload("res://life/husk.gd")
 const Hurts=preload("res://life/hurts.gd")
+const Limp=preload("res://life/limp.gd")
+const Makes=preload("res://drive/makes.gd")
 const Field=preload("res://life/field.gd")
 const Plans=preload("res://world/plans.gd")
 const Loot=preload("res://life/loot.gd")
@@ -90,6 +92,18 @@ var plan_in:=0.
 # Solved at once instead of on a worker: for the checks, which run faster than time.
 var at_once:=false
 
+# Bodies without a will (life/limp.gd): so many move at a time, and so many can lie as they fell.
+const LOOSE:=6
+const POSES:=32
+const LIMP_SEEN:=46.
+# Those that move just now, each the same dictionary as in list or bodies.
+var loose:=[]
+# Whose pose each row holds.
+var slots:=[]
+var limp_rows:=PackedFloat32Array()
+var limp_film:ImageTexture
+var limp_new:=false
+
 func setup(to):
 	life=to
 	game=to.game
@@ -102,6 +116,12 @@ func setup(to):
 	ink.set_shader_parameter("film",Husk.film)
 	mat.shader=preload("res://life/husk.gdshader")
 	mat.set_shader_parameter("film",Husk.film)
+	limp_rows.resize(POSES*Husk.F.BONES*12)
+	limp_film=ImageTexture.create_from_image(limp_picture())
+	slots.resize(POSES)
+	for m in [mat,ink]:
+		m.set_shader_parameter("limp",limp_film)
+		m.set_shader_parameter("films",limp_from())
 	for mesh in Husk.meshes:
 		sheets.append(life.wild.sheet(mesh,mat,true,SHEET))
 		# They belong here, not to the herds.
@@ -123,6 +143,8 @@ func clear():
 	shores.clear()
 	list=[]
 	bodies=[]
+	loose=[]
+	slots.fill(null)
 	shift={}
 	about={}
 	coming=[]
@@ -148,7 +170,7 @@ func _exit_tree():finish_tasks()
 func pack()->Dictionary:
 	var up=[]
 	for z in list:up.append([z.p.snappedf(.01),snappedf(z.yaw,.01),z.look,z.who,z.kind,snappedf(z.hp,.01),snappedf(z.gore,.01),z.home,z.floor,z.low,snappedf(z.y,.01)])
-	return {"up":up,"bodies":bodies,"shift":shift,"coming":coming,"housed":housed,"siege":siege_day}
+	return {"up":up,"bodies":bodies.map(laid),"shift":shift,"coming":coming,"housed":housed,"siege":siege_day}
 
 func unpack(from:Dictionary):
 	clear()
@@ -735,6 +757,7 @@ func step(dt:float):
 		for b in bodies.duplicate():
 			if life.time-b.day>5.:bodies.erase(b)
 	ask_around()
+	fall_on(dt if life.haste<=30. else 9.)
 	if life.haste>30.:return
 	holding=0
 	chasing=0
@@ -840,6 +863,7 @@ func quick(z:Dictionary)->float:
 
 func go(z:Dictionary,dt:float,p:Vector2):
 	z.was=z.p
+	if z.has("limp"):return
 	z.fade=minf(1.,z.fade+dt*5.)
 	z.stay-=dt
 	var k=KIND[z.kind]
@@ -1422,6 +1446,7 @@ func wound(z:Dictionary,harm:float,way:Vector2,push:float,with:={})->String:
 	z.bored=0.
 	z.goal=life.here()
 	life.wild.spill(z.p+way*.4,.8)
+	bleed_out(z,harm,way,with)
 	if z.hp<=0.:
 		fell(z,way)
 		return "dead"
@@ -1434,6 +1459,13 @@ func wound(z:Dictionary,harm:float,way:Vector2,push:float,with:={})->String:
 		# It answers at once.
 		z.fade=.4
 	return "hit"
+
+# What a blow throws out of it: steel and lead much of it, a fist hardly any.
+func bleed_out(z:Dictionary,harm:float,way:Vector2,with:Dictionary):
+	var much={"blade":1.,"iron":.8,"shot":1.1,"wood":.55,"point":.6,"arrow":.4,"fist":.12,"kick":.08}.get(with.get("kind",""),.4)*clampf(.4+harm,.4,1.3)
+	if much>.25:life.stains.lay(z.p+way*(.35+.5*much),1,.30+.30*much,way,z)
+	# Those within reach of it get their share.
+	if with.get("kind","") in ["blade","iron","wood","point"]:life.bloody=minf(1.,life.bloody+.07*much)
 
 # How it takes a blow: life/hurts.gd says, from where it lands, whence it comes, how hard it is and
 # what it was doing.
@@ -1494,7 +1526,8 @@ func fell(z:Dictionary,way:Vector2):
 	if not z.over.is_empty():off_sill(z)
 	throats.cry(z,"end")
 	list.erase(z)
-	var lies=z.clip in ["back","front","crawl"] or z.clip in ["rise","rise_back"] and z.t<.45
+	var limp=z.get("limp")
+	var lies=limp!=null or z.clip in ["back","front","crawl"] or z.clip in ["rise","rise_back"] and z.t<.45
 	var row=z.row
 	var from=z.p
 	if z.clip in ["crawl","rise","rise_back"] and lies:
@@ -1505,11 +1538,14 @@ func fell(z:Dictionary,way:Vector2):
 		z.t=0.
 	# Where it comes to rest; until then it is drawn on its way there.
 	var t=z.t
-	for k in 8:tumble(z,(1.-t)/8.+.001)
+	if limp==null:
+		for k in 8:tumble(z,(1.-t)/8.+.001)
 	bodies.append({"p":z.p.snappedf(.01),"y":snappedf(z.y,.01),"yaw":snappedf(z.yaw,.01),"look":z.look,"who":z.who,"clip":z.clip,"day":snappedf(life.time,.001),"home":z.home if z.floor>=0 else Vector2i.ZERO,"floor":z.floor,"size":z.size,"gore":z.gore,"t":t,"from":from-z.p,"turned":z.get("turned",0.) if t<1. else 0.,"row":row,"fade":0. if t in [0.,1.] else 1.})
+	if limp!=null:hand_on(z,bodies.back())
 	if bodies.size()>BODIES:bodies.pop_front()
 	if z.floor>=0 and housed.has(z.home):housed[z.home][z.floor]=maxi(0,housed[z.home].get(z.floor,1)-1)
 	life.wild.spill(z.p,1.5)
+	if limp==null:life.stains.lay(z.p+Vector2.UP.rotated(z.yaw)*(.6 if z.clip=="front" else -.6),2,.3+.25*z.gore,Vector2.ZERO,z)
 
 # On a deck above or below somebody whose feet are at this height.
 func apart(z:Dictionary,feet:float)->bool:
@@ -1552,19 +1588,49 @@ func met(from:Vector3,to:Vector3)->Array:
 	return []
 
 # In front of the car, and behind it.
+# None of them stands in the metal of a car that hardly moves: they press against it.
+func keep_off():
+	var sim=game.sim
+	if sim.v.length()>=2.:return
+	var way=Vector2.UP.rotated(sim.yaw)
+	var side=way.orthogonal()
+	for z in list:
+		if z.floor>=0 or z.has("limp") or z.mood in ["down","rise"] or z.p.distance_squared_to(sim.p)>16. or apart(z,sim.stand()):continue
+		var to=z.p-sim.p
+		var x=to.dot(side)
+		var y=to.dot(way)
+		var out=Vector2(sim.body.x+.3-absf(x),sim.body.y+.3-absf(y))
+		if out.x<=0. or out.y<=0.:continue
+		if out.x<out.y:z.p+=side*signf(x+.0001)*out.x
+		else:z.p+=way*signf(y+.0001)*out.y
+
 func run_over():
 	var sim=game.sim
 	var v=sim.v.length()
+	keep_off()
 	if v<2.:return
 	var way=Vector2.UP.rotated(sim.yaw)
 	for z in list.duplicate():
-		if z.floor>=0 or z.mood=="down" and z.stay<1.8 and v<4. or apart(z,sim.stand()):continue
+		if z.floor>=0 or z.has("limp") or z.mood=="down" and z.stay<1.8 and v<4. or apart(z,sim.stand()):continue
 		var to=z.p-sim.p
-		if absf(to.dot(way.orthogonal()))>sim.body.x+.12 or absf(to.dot(way))>sim.body.y+.05:continue
+		if absf(to.dot(way.orthogonal()))>sim.body.x+.2 or absf(to.dot(way))>sim.body.y+(.36+v*.0085 if to.dot(sim.v)>0. else .05):continue
 		var away=(sim.v.normalized()+to.normalized()*.4).normalized()
 		life.deeds.struck(z,"","car")
 		game.fx.play_sound("dent" if v>7. else "thud",clampf(v/22.,.25,.75),.9)
-		if v>6.5 or z.mood=="down":
+		if z.mood!="down" and v>2.2 and go_limp(z):
+			# Its weight and how it stands to the car do the rest (life/limp.gd).
+			z.limp.push(Vector3(dice.randf_range(-.5,.5),0.,dice.randf_range(-.5,.5)),0.,2.)
+			# From below the hips: fast, the legs are swept up and it goes over the roof.
+			var lift=smoothstep(9.,20.,v)
+			if lift>0.:z.limp.sweep(Vector3(sim.v.x,0.,sim.v.y)*.12*lift+Vector3.UP*3.6*lift)
+			z.hp-=1.35*pow(v/7.5,2.)
+			z.gore=minf(.98,maxf(z.gore,.3)+.05*v)
+			life.wild.spill(z.p,.7+v*.05)
+			life.stains.lay(z.p+way*.8,1,clampf(.35+v*.035,.4,1.),way,z)
+			marked(z.p,.62+.2*z.size,.10+.008*v,.16+.022*v)
+			if v>8.:game.car.panels.bash(on_car(z.p,.74),.035+.004*v)
+			if z.hp<=0.:fell(z,away)
+		elif v>6.5 or z.mood=="down":
 			z.p+=away*minf(1.6,v*.08)
 			fell(z,away)
 		else:
@@ -1574,6 +1640,201 @@ func run_over():
 		sim.v*=1.-clampf(75./(75.+1050.)*1.35,0.,.5)
 		if v>8.:sim.damage=minf(1.,sim.damage+.0016*v)
 		if v>14.:life.jolted(clampf(v/60.,0.,.34))
+
+# --- Without a will ---------------------------------------------------------------------
+
+func limp_from()->int:return Husk.film.get_height()
+func limp_picture()->Image:return Image.create_from_data(Husk.F.BONES*3,POSES,false,Image.FORMAT_RGBAF,limp_rows.to_byte_array())
+
+func stand_of(z:Dictionary)->Transform3D:
+	var thin=.94+.12*fposmod(z.who*.317,1.)
+	return Transform3D(Basis(Vector3.UP,-(z.yaw+still_turned(z))).scaled_local(Vector3(thin,1.,thin)*z.size),Vector3(z.p.x,z.y,z.p.y))
+
+# It loses its footing as it stands there. False when enough of them do already, or too far away.
+func go_limp(z:Dictionary)->bool:
+	if loose.size()>=LOOSE or z.floor>=0 or z.clip=="" or z.p.distance_to(life.here())>LIMP_SEEN:return false
+	off_sill(z)
+	z.climb=[]
+	z.vault=[]
+	var row=slot_for(z)
+	if row<0:return false
+	var at=Husk.frame(z.clip,z.t,Husk.way(z.who,z.kind==RUNNER))
+	var body=Limp.new()
+	var up=game.scene.raised(z.p,z.y)
+	if up>.05:
+		var high=z.y
+		body.deck=func(c):return L.y(c)+game.scene.raised(c,high)
+	body.begin(Husk.held(int(at.x),int(at.y),at.z),stand_of(z),z.size,.94+.12*fposmod(z.who*.317,1.),Vector3.ZERO)
+	z.limp=body
+	z.slot=row
+	z.mood="down"
+	z.stay=9.
+	z.trail=z.p
+	loose.append(z)
+	return true
+
+# A row for its pose: a free one, or that of whoever lies farthest away.
+func slot_for(z:Dictionary)->int:
+	var best=-1
+	var far=0.
+	for i in POSES:
+		var o=slots[i]
+		if o==null or not o.has("slot") or o.slot!=i or not (bodies.any(func(b):return is_same(b,o)) or list.any(func(b):return is_same(b,o))):
+			slots[i]=z
+			return i
+		var d=o.p.distance_to(life.here())
+		if d>far and not loose.any(func(b):return is_same(b,o)):
+			far=d
+			best=i
+	if best>=0:
+		flatten(slots[best])
+		slots[best]=z
+	return best
+
+# Lying the usual way again, about as it lay.
+func flatten(b:Dictionary):
+	for k in ["pose","slot","drawn"]:b.erase(k)
+
+# What was one of them is a body now, or the other way round.
+func hand_on(from:Dictionary,to:Dictionary):
+	for k in ["limp","slot","trail"]:
+		to[k]=from[k]
+		from.erase(k)
+	to.erase("from")
+	slots[to.slot]=to
+	for i in loose.size():if is_same(loose[i],from):loose[i]=to
+
+# As it is saved: without what only lives.
+func laid(b:Dictionary)->Dictionary:
+	if not (b.has("limp") or b.has("slot")):return b
+	var c=b.duplicate()
+	if c.has("limp"):set_pose(c,c.limp)
+	for k in ["limp","slot","trail","drawn"]:c.erase(k)
+	return c
+
+func set_pose(b:Dictionary,body):
+	body.base-=Vector3(b.p.x,b.y,b.p.y)
+	var move=body.base
+	for i in Limp.N:body.p[i]+=move
+	body.q=body.p.duplicate()
+	body.base=Vector3(b.p.x,b.y,b.p.y)
+	b.pose=body.pack()
+
+# The place on the car, as it was when new, of a point in the world so high over the road.
+func on_car(p:Vector2,high:float)->Vector3:
+	var to=(p-game.sim.p).rotated(-game.sim.yaw)
+	return Vector3(clampf(to.x,-game.sim.body.x,game.sim.body.x),high,clampf(to.y,-game.sim.body.y,game.sim.body.y))
+func marked(p:Vector2,high:float,wide:float,much:float):
+	if game.gore>0:game.grime.splash(on_car(p,high),wide,much)
+
+var shell=[]
+var shell_kind:=""
+func car_now()->Dictionary:
+	if not life.driving():return {}
+	var sim=game.sim
+	var m=Makes.KINDS[sim.kind]
+	if shell_kind!=sim.kind:
+		shell_kind=sim.kind
+		shell=Limp.shell_of(m.rings,m.get("walls",[]))
+	var low=sim.stand()
+	var over=sim.springs.spill.over()
+	var lean=Basis.from_euler(Vector3(0.,-sim.yaw,0.) if over else Vector3(sim.springs.tilt,0.,sim.springs.roll))
+	return {"p":sim.p,"yaw":sim.yaw,"v":sim.v,"half":sim.body,"seams":m.seams,"low":low,"shell":shell,
+		"box":AABB(Vector3(-sim.body.x,0.,-sim.body.y),Vector3(sim.body.x*2.,m.rings[1].back()[0],sim.body.y*2.)).grow(.2),
+		"frame":Transform3D(lean if over else Basis(Vector3.UP,-sim.yaw)*lean,Vector3(sim.p.x,low,sim.p.y))}
+
+func hard_by(c:Vector2,r:float)->Array:
+	return (game.scene.solids_near(c,r)+life.builds.discs(c)+life.cars.discs(c,life.cars.driving)).filter(func(o):return c.distance_to(Vector2(o.x,o.y))<o.z+r)
+
+func fall_on(dt:float):
+	if loose.is_empty():return
+	var car=car_now()
+	for i in loose.size():
+		for k in i:
+			if not loose[i].limp.rest_ and not loose[k].limp.rest_:loose[i].limp.beside(loose[k].limp)
+	for z in loose.duplicate():
+		var body=z.limp
+		if dt>1.:body.rest_=true
+		body.step(dt,car,hard_by)
+		var h=body.hips()
+		z.p=Vector2(h.x,h.z)
+		z.y=body.ground_at(z.p)
+		z.drawn=false
+		if body.knocks>2.2 and body.age-z.get("rung",-1.)>.16:
+			z.rung=body.age
+			game.fx.play_sound("dent" if body.on_car else "thud",clampf(body.knocks/14.,.08,.4),dice.randf_range(.85,1.1))
+		# It leaves some of itself where it slides.
+		if body.lies and z.p.distance_to(z.trail)>.55:
+			z.trail=z.p
+			life.stains.lay(z.p-body.facing()*0.,3,.42,body.moving(),{"floor":-1,"y":z.y})
+		# Its head and shoulders against the windscreen; blood where it lies on the metal.
+		if body.on_car and body.knocks>2.5 and not car.is_empty():
+			var top=body.base+(body.p[Limp.HEAD] if body.p[Limp.HEAD].y>body.p[Limp.HIP_L].y else body.p[Limp.SHO_L])
+			var here=on_car(Vector2(top.x,top.z),top.y-car.low)
+			if Rect2(-car.half,car.half*2.).grow(.2).has_point(Vector2(here.x,here.z)):
+				here.y=minf(here.y,Limp.roof(car,here)+.05)
+				game.grime.splash(here,.08+.007*body.knocks,.12+.02*body.knocks)
+				if here.z>car.seams[0]-.15 and here.z<car.seams[1]+.2 and body.knocks>4.5:
+					game.grime.screen=Vector3(here.x,here.y,minf(1.,game.grime.screen.z+.06*body.knocks))
+					game.fx.play_sound("shards",.35,.8)
+		if body.rest_:come_to_rest(z)
+
+func come_to_rest(z:Dictionary):
+	loose=loose.filter(func(o):return not is_same(o,z))
+	var body=z.limp
+	z.clip="back" if body.on_back() else "front"
+	z.t=1.
+	z.yaw=Vector2.UP.angle_to(body.facing())
+	z.erase("rung")
+	if z.has("mood") and z.mood!="dead":
+		# It gathers itself from there.
+		z.turned=0.
+		z.aim=z.yaw
+		# So that its hips are where the film of getting up has them, and its head as well.
+		var last_=Husk.held(int(Husk.frame(z.clip,1.,Husk.way(z.who,z.kind==RUNNER)).y),0,0.)
+		var hip=Limp.row(last_,Husk.F.HIP)*Husk.F.JOINT[Husk.F.HIP]
+		z.p-=Vector2(hip.x,hip.z).rotated(z.yaw)*z.size
+		z.was=z.p
+		z.y_at=Vector2(1e9,1e9)
+		body.rows(stand_of(z),limp_rows,z.slot*Husk.F.BONES*12)
+		limp_new=true
+		z.from=limp_from()+z.slot
+		z.row=int(Husk.frame(z.clip,1.,Husk.way(z.who,z.kind==RUNNER)).y)
+		z.fade=0.
+		z.stay=dice.randf_range(.7,2.4)
+		if z.clip=="front" and z.hp<.45 and dice.randf()<.5:z.low=true
+	else:
+		z.yaw=snappedf(z.yaw,.01)
+		z.p=z.p.snappedf(.01)
+		z.y=snappedf(z.y,.01)
+		z.turned=0.
+		set_pose(z,body)
+		z.drawn=false
+		var chest=body.base+(body.p[Limp.SHO_L]+body.p[Limp.SHO_R])*.5
+		life.stains.lay(Vector2(chest.x,chest.z),2,.34+.3*z.gore,Vector2.ZERO,z)
+		for k in ["row","fade"]:z.erase(k)
+	z.erase("limp")
+	z.erase("trail")
+
+# Rows of those that move or have just come into view.
+func pose_of(b:Dictionary)->int:
+	if b.has("limp"):
+		if not b.get("drawn",false):
+			b.limp.rows(Transform3D(Basis.IDENTITY,Vector3(b.p.x,b.y,b.p.y)),limp_rows,b.slot*Husk.F.BONES*12,(1.-Engine.get_physics_interpolation_fraction())/Engine.physics_ticks_per_second)
+			limp_new=true
+		return limp_from()+b.slot
+	if not b.has("slot"):
+		var row=slot_for(b)
+		if row<0:return -1
+		b.slot=row
+		b.drawn=false
+	if not b.get("drawn",false):
+		var body=Limp.new()
+		body.unpack(b.pose,Vector3(b.p.x,b.y,b.p.y),b.size,.94+.12*fposmod(b.who*.317,1.))
+		body.rows(Transform3D(Basis.IDENTITY,body.base),limp_rows,b.slot*Husk.F.BONES*12)
+		b.drawn=true
+		limp_new=true
+	return limp_from()+b.slot
 
 # --- In houses --------------------------------------------------------------------------
 
@@ -1656,6 +1917,7 @@ func draw(dt:float):
 	var now=beat_now()
 	var eye=life.here()
 	var house=life.house
+	var red=0. if game.gore<=0 else 1.
 	mat.set_shader_parameter("snow_on",clampf(game.weather.snowfall*.7,0.,.6))
 	for z in list:
 		if z.p.distance_squared_to(eye)>3600.:continue
@@ -1663,9 +1925,14 @@ func draw(dt:float):
 		if not house.sight.sees(p_now(z,now,f)):continue
 		if z.kind==RUNNER and z.look<Husk.LOOKS.size():z.look=Husk.running(z.who)
 		if n[z.look]>=SHEET:continue
+		if z.has("limp"):
+			var row=pose_of(z)
+			place(z.look,n[z.look],Vector3(z.p.x,z.y,z.p.y),0.,1.,z.who,Color(row,row,0.,z.who+.98*z.gore*red),false,true)
+			n[z.look]+=1
+			continue
 		var at=Husk.frame(z.clip,z.t,Husk.way(z.who,z.kind==RUNNER)) if z.clip!="" else Vector3.ZERO
 		z.row=int(at.y if at.z>.5 else at.x)
-		var how=Color(at.x,at.y,at.z,z.who+.98*z.gore)
+		var how=Color(at.x,at.y,at.z,z.who+.98*z.gore*red)
 		if z.fade<1.:how=Color(z.from,z.row,smoothstep(0.,1.,z.fade),how.a)
 		var p=z.was.lerp(z.p,clampf((now-z.get("beat",now)+f)/z.get("every",1),0.,1.))
 		place(z.look,n[z.look],Vector3(p.x,z.y,p.y),z.yaw+still_turned(z),z.size,z.who,how)
@@ -1673,9 +1940,15 @@ func draw(dt:float):
 	for b in bodies:
 		if b.p.distance_squared_to(eye)>3600. or n[b.look]>=SHEET:continue
 		if b.floor>=0 and not (house.inside and house.floor_==b.floor and house.key_of(house.s)==b.home):continue
+		if b.has("limp") or b.has("pose"):
+			var row=pose_of(b)
+			if row>=0:
+				place(b.look,n[b.look],Vector3(b.p.x,b.y,b.p.y),0.,1.,b.who,Color(row,row,0.,b.who+.98*b.gore*red),b.has("pose"),true)
+				n[b.look]+=1
+				continue
 		var way=Husk.way(b.who,b.look>=Husk.LOOKS.size())
 		var at=Husk.frame(b.clip,b.t,way)
-		var how=Color(at.x,at.y,at.z,b.who+.98*b.gore)
+		var how=Color(at.x,at.y,at.z,b.who+.98*b.gore*red)
 		var p=b.p
 		if b.has("from"):
 			var whole=Husk.drift(b.clip,1.,way)
@@ -1687,15 +1960,19 @@ func draw(dt:float):
 		place(b.look,n[b.look],Vector3(p.x,b.y,p.y),b.yaw+still_turned(b),b.size,b.who,how,true)
 		n[b.look]+=1
 	for k in sheets.size():sheets[k].visible_instance_count=n[k]
+	if limp_new:
+		limp_new=false
+		limp_film.update(limp_picture())
 
 func p_now(z:Dictionary,now,f:float)->Vector2:
 	return z.was.lerp(z.p,clampf((now-z.get("beat",now)+f)/z.get("every",1),0.,1.))
 
-func place(k:int,i:int,at:Vector3,yaw:float,size:float,who:int,how:Color,lies:=false):
+func place(k:int,i:int,at:Vector3,yaw:float,size:float,who:int,how:Color,lies:=false,own:=false):
 	how.r-=Husk.HALF
 	how.g-=Husk.HALF
 	var thin=.94+.12*fposmod(who*.317,1.)
-	var stand=Transform3D(Basis(Vector3.UP,-yaw).scaled_local(Vector3(thin,1.,thin)*size),at)
+	# With a pose of its own it is as large as it is already.
+	var stand=Transform3D(Basis(Vector3.UP,-yaw).scaled_local(Vector3(thin,1.,thin)*size) if not own else Basis.IDENTITY,at)
 	sheets[k].set_instance_transform(i,stand)
 	game.lights.casts.put(sheets[k].get_meta("cast"),stand,how,.95)
 	var a=.8+.3*fposmod(who*.713,1.)

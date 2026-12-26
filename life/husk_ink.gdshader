@@ -5,10 +5,14 @@ render_mode unshaded, cull_front, shadows_disabled;
 // Rows are counted from here: life/husk.gd.
 const float HALF=1536.;
 uniform sampler2D film:filter_nearest,repeat_disable;
+// Rows from here on are bodies that lie as they fell (life/limp.gd).
+uniform sampler2D limp:filter_nearest,repeat_disable;
+uniform int films=100000;
+vec4 joint(ivec2 at){return at.y<films?texelFetch(film,at,0):texelFetch(limp,ivec2(at.x,at.y-films),0);}
 uniform float thick=1.;
 uniform vec3 daylight=vec3(1.);
 vec3 bend(int b,vec4 v,int r){
-	return vec3(dot(texelFetch(film,ivec2(b*3,r),0),v),dot(texelFetch(film,ivec2(b*3+1,r),0),v),dot(texelFetch(film,ivec2(b*3+2,r),0),v));
+	return vec3(dot(joint(ivec2(b*3,r)),v),dot(joint(ivec2(b*3+1,r)),v),dot(joint(ivec2(b*3+2,r)),v));
 }
 #include "res://world/sight.gdshaderinc"
 varying flat float shown;

@@ -381,6 +381,7 @@ func draw(dt:float,game):
 	if not game.life.hidden():game.lights.casts.person(figure,hero.body.get_global_transform_interpolated(),true)
 	figure.material.set_shader_parameter("soak",soak)
 	figure.material.set_shader_parameter("snow_on",dusted)
+	figure.material.set_shader_parameter("bloody",game.life.bloody if game.life.on and game.gore>0 else 0.)
 
 # How the driver of the free drive takes the weather: he only shows it.
 func shrug_off(game):

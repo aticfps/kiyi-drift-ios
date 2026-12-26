@@ -45,7 +45,6 @@ var clock:=0.
 var look:=0.
 var sheets=[]
 var prints=[]
-var drops:MultiMesh
 var mat=ShaderMaterial.new()
 var mats=[]
 var dice=RandomNumberGenerator.new()
@@ -80,11 +79,6 @@ func setup(to):
 			sheets.append(sheet(body.mesh,m,true,MANY))
 			mats.append(m)
 	for kind in Beasts.WHAT.size():prints.append(sheet(Beasts.track(kind).mesh(),game.scene.mat,false,PRINTS))
-	var b=Batch.new()
-	b.chill=-1.
-	b.box(Vector3(0,.004,0),Vector3(.09,.006,.07),Color("5a0f0c"))
-	b.box(Vector3(.06,.004,.05),Vector3(.04,.006,.04),Color("4a0c0a"))
-	drops=sheet(b.mesh(),game.scene.mat,false,DROPS)
 	hide()
 
 const INK=preload("res://life/beast_ink.gdshader")
@@ -116,6 +110,9 @@ func sheet(mesh:Mesh,material,shadow:bool,many:int)->MultiMesh:
 	node.multimesh=m
 	node.material_override=material
 	node.custom_aabb=AABB(Vector3(-1e5,-1e3,-1e5),Vector3(2e5,2e3,2e5))
+	# Whoever draws with it has them where they are between two steps already. The engine doing it
+	# once more showed them a moment late, and one in the place of the next when their order changed.
+	node.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
 	# Night lamps throw their shadow as well.
 	if shadow and material is ShaderMaterial:m.set_meta("cast",game.lights.casts.register(mesh,material))
 	if not shadow:node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -124,13 +121,13 @@ func sheet(mesh:Mesh,material,shadow:bool,many:int)->MultiMesh:
 
 func warm(aim:Vector3):
 	show()
-	for m in sheets+prints+[drops]:
+	for m in sheets+prints:
 		if m==null:continue
 		m.set_instance_transform(0,Transform3D(Basis().scaled(Vector3.ONE*.001),aim))
 		m.visible_instance_count=1
 
 func cool():
-	for m in sheets+prints+[drops]:
+	for m in sheets+prints:
 		if m!=null:m.visible_instance_count=0
 	hide()
 
@@ -873,6 +870,7 @@ func bleed(h:Dictionary,a:Dictionary,dt:float):
 	if a.lost>=1.:fell(h,a)
 
 func spill(p:Vector2,size:float):
+	life.stains.lay(p+Vector2.from_angle(life.stains.dice.randf()*TAU)*.12,0,.10+.13*size)
 	blood.append([(p+Vector2.from_angle(dice.randf()*TAU)*.12).snappedf(.01),snappedf(life.time,.001),snappedf(clampf(size,.5,1.8),.1)])
 	if blood.size()>DROPS:blood.pop_front()
 	printed_day=-9.
@@ -884,6 +882,7 @@ func fell(h:Dictionary,a:Dictionary):
 	# To the last digit: its coat follows from it.
 	drop(a).tone=a.tone
 	spill(a.p,1.8)
+	life.stains.lay(a.p,2,clampf(.28+.0035*Beasts.WHAT[a.kind].kg*a.size,.2,.8),Vector2.ZERO,{"floor":-1,"y":a.y})
 
 # An animal goes down where it stands, or over its own legs when it was running.
 func drop(a:Dictionary)->Dictionary:
@@ -1045,6 +1044,10 @@ func run_over():
 			if clock<a.get("bumped",-9.) or a.air>1.2 or absf(a.y-sim.stand())>2.6 and Flyover.covered(a.p,0.) or absf(to.dot(way.orthogonal()))>sim.body.x+.05+Beasts.WHAT[a.kind].body.y or absf(to.dot(way))>sim.body.y+.1:continue
 			var kg=Beasts.WHAT[a.kind].kg*a.size
 			game.fx.play_sound("dent" if kg>20. else "thud",.6)
+			if v>7.:
+				life.undead.marked(a.p,minf(.3+.008*kg,.95),clampf(.1+.0016*kg+.004*v,.1,.42),.2+.025*v)
+				life.stains.lay(a.p+way*.6,1,clampf(.2+.003*kg,.2,.9),way,{"floor":-1,"y":a.y})
+				if kg>20.:game.car.panels.bash(life.undead.on_car(a.p,.74),clampf(.0006*kg*v/10.,.02,.2))
 			# Heavy ones get away hurt from what a small one does not survive.
 			var share=v/deadly(kg)
 			a.hp-=Beasts.WHAT[a.kind].hp*share*share
@@ -1129,13 +1132,6 @@ func tracks(p:Vector2):
 		prints[q[0]].set_instance_color(counts[q[0]],Color(1.4,1.35,1.3).lerp(Color.WHITE,fade) if snow<2. else Color(1.9,2.1,2.5))
 		counts[q[0]]+=1
 	for k in prints.size():prints[k].visible_instance_count=counts[k]
-	var n=0
-	for d in blood:
-		if d[0].distance_to(p)>45. or life.time-d[1]>1.2 or n>=DROPS:continue
-		drops.set_instance_transform(n,Transform3D(Basis(Vector3.UP,d[0].x*3.).scaled(Vector3.ONE*d[2]),L.xyz(d[0],.015)))
-		drops.set_instance_custom_data(n,Color(0,0,0,0))
-		n+=1
-	drops.visible_instance_count=n
 
 const SIDES:=["sağa","sağ üste","yukarı","sol üste","sola","sol alta","aşağı","sağ alta"]
 # Which way on the screen.
@@ -1197,7 +1193,7 @@ func draw(_dt:float):
 				a.roll=lerpf(a.get("roll",0.),clampf(a.spin*a.speed*.03,-.26,.26),.2)
 				basis=basis*Basis(Vector3.RIGHT,a.rise)*Basis(Vector3.BACK,-a.roll)
 			var tint=Beasts.tint(a.kind,a.tone)
-			var tone=Color(a.tone*tint.r,a.tone*tint.g,a.tone*tint.b,a.gore)
+			var tone=Color(a.tone*tint.r,a.tone*tint.g,a.tone*tint.b,a.gore if game.gore>0 else 0.)
 			put(k,counts[k],Transform3D(basis.scaled(Vector3.ONE*a.size),Vector3(p.x,y,p.y)),tone,stance(a,clock))
 			counts[k]+=1
 	for c in dead:

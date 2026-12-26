@@ -80,6 +80,7 @@ func leave():
 	game.lights.state=game.lights.LOW_BEAM
 	game.lights.blinkers.reset()
 	game.coat.clear()
+	game.grime.clear()
 
 # What of its lamps was left on.
 func mark_lights(c:Dictionary):
@@ -244,6 +245,7 @@ var roofed:=false
 # What lies on a car, and how deep the ground was then, for when it is seen again.
 func keep_snow(c:Dictionary):
 	c.snow=game.coat.pack()+[snappedf(game.climate.snow_over(L.cold(c.p)),.1)]
+	c.grime=game.grime.pack()
 
 const Coat=preload("res://drive/coat.gd")
 func snow_on(c:Dictionary)->Coat:
@@ -281,9 +283,11 @@ func show_near(p:Vector2):
 			load_sim(shown)
 			stand(game.car,shown)
 			game.coat.unpack(snow_on(shown).pack())
+			game.grime.unpack(shown.get("grime",[]))
 	roofed=shown!=null and driving==null and life.cover(shown.p,shown.get("high",-INF))>.5
 	stand_by(near)
 
+var smeared=preload("res://drive/grime.gd").new()
 # The others close by, as copies. The one on the rope always has its own.
 func stand_by(near:Array):
 	var others=near.filter(func(c):return not is_same(c,shown))
@@ -302,6 +306,8 @@ func stand_by(near:Array):
 			if not is_same(c,tow.second) or driving==null:catch_up(c)
 			stand(node,c)
 		node.panels.snow(snow_on(c))
+		smeared.unpack(c.get("grime",[]))
+		smeared.show(node.panels.material,game.gore)
 		k+=1
 	for i in range(k,copies.size()):
 		copies[i].hide()
@@ -734,6 +740,7 @@ func board(c:Dictionary):
 		load_sim(c)
 		stand(game.car,c)
 		game.coat.unpack(snow_on(c).pack())
+		game.grime.unpack(c.get("grime",[]))
 	driving=c
 	c.mine=true
 	stand_by(all().filter(func(o):return o.p.distance_to(c.p)<SHOWN))

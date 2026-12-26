@@ -63,6 +63,7 @@ func setup(to):
 	game=to.game
 	dice.seed=77
 	flames=MultiMeshInstance3D.new()
+	flames.physics_interpolation_mode=Node.PHYSICS_INTERPOLATION_MODE_OFF
 	flames.multimesh=MultiMesh.new()
 	flames.multimesh.transform_format=MultiMesh.TRANSFORM_3D
 	flames.multimesh.use_colors=true

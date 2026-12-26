@@ -201,6 +201,8 @@ func hit(on:String,at:Vector3,aim:Vector2,force:=1.):
 
 # What flies off one that is struck, on the way the blow was going. k: how much, 0..1.
 func spatter(at:Vector3,way:Vector2,k:float):
+	if game.gore<=0:return
+	if game.gore==1:k*=.5
 	var on=Vector3(way.x,.25,way.y)
 	for i in ceili(7.*k):
 		var s=rng.randf_range(.012,.030)

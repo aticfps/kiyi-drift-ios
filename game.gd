@@ -21,6 +21,10 @@ var kept_prints={}
 var kept_atlas=preload("res://drive/atlas.gd").new()
 var look_wait:=0.
 # Snow settled on the car, 0..1.
+# How much blood is shown: 0 none, 1 little, 2 all of it. Set in the menu.
+var gore:=2
+# Mud, dust and blood on the car (drive/grime.gd).
+var grime=preload("res://drive/grime.gd").new()
 # Snow on the car (drive/coat.gd).
 var coat=preload("res://drive/coat.gd").new()
 var camera=Camera3D.new()
@@ -181,6 +185,7 @@ func _ready():
 		hud.music=sound
 		close_view=config.get_value("driver","close",true)
 		score.wanted=config.get_value("driver","music",true)
+		gore=clampi(config.get_value("driver","gore",2),0,2)
 		hud.looks.read(config)
 		read_world()
 		climate.jump(kept_time)
@@ -490,6 +495,7 @@ func restart(where:="free"):
 	weather.reset(climate)
 	exposure.clear()
 	coat.clear()
+	grime.clear()
 	for part in parts:
 		part[0].hide()
 		part[2]=0.
@@ -511,6 +517,7 @@ func recover():
 	car.panels.repair()
 	car.sag=[0.,0.,0.,0.]
 	coat.clear()
+	grime.clear()
 	scene.settlement.restore(scene)
 	var here=sim.p
 	var road=L.road_at(here)
@@ -824,6 +831,7 @@ func save_prefs():
 	if config.has_section_key("driver","pixel"):config.erase_section_key("driver","pixel")
 	config.set_value("driver","close",close_view)
 	config.set_value("driver","music",score.wanted)
+	config.set_value("driver","gore",gore)
 	if hud:hud.looks.write(config)
 	write_world()
 	config.save("user://driver.cfg")
@@ -876,6 +884,7 @@ func skip(what:String):
 	exposure.clear()
 	sim.pack.clear()
 	coat.clear()
+	grime.clear()
 
 # How cold and how damp it is where the camera looks; asked again after a few metres.
 var felt_at:=Vector2.INF
@@ -1020,6 +1029,7 @@ func wear_snow(dt:float):
 	var push=(sim.v-last_v).dot(Vector2.UP.rotated(sim.yaw))/maxf(dt,.001) if drives else 0.
 	last_v=sim.v
 	coat.step(dt,hours,around,sim.v.length() if drives else 0.,push if absf(push)<30. else 0.,drives and sim.power>0.,sim.powder if drives else 0.)
+	grime.step(dt,hours,{"rain":around.rain,"wet":weather.wetness,"soft":drives and sim.ground_kind!=L.PAVING and climate.snow_over(felt_chill)<1.,"ford":sim.wet if drives else 0.},sim.v.length() if drives else 0.)
 	if sim.hit>2. and drives:coat.jolt(sim.hit*.05)
 	elif sim.landed>2.5 and drives:coat.jolt(sim.landed*.06)
 	if coat.blown<=0. and coat.slid.is_empty():return
@@ -1276,6 +1286,7 @@ func paint():
 	tell(scene.coast,&"rain",fine(weather.rain))
 	tell(scene.coast,&"wetness",fine(weather.wetness))
 	car.panels.snow(coat)
+	grime.show(car.panels.material,gore)
 	dust.set_light(sun,lights)
 	tell(pixel.material,&"lift",fine(1.-.8*black))
 	# Also not while it lightens: then all of it is lit.
@@ -1462,7 +1473,7 @@ func on_action(what:String):
 		return
 	if what=="map" and (paused or not hud.mode in ["drive","foot"] or life.on and (life.over!="" or life.body.asleep)):return
 	hud.reset_input()
-	if not what in ["home","worlds","maker","maker_new","sound","music","film","feats","feats_back"]:
+	if not what in ["home","worlds","maker","maker_new","sound","music","gore","film","feats","feats_back"]:
 		stage.close()
 		score.play("")
 	if what=="restart" and walker.active and not life.on:what="board"
@@ -1588,6 +1599,9 @@ func on_action(what:String):
 			view_on_car(0.,true)
 		"film":
 			opening.begin(score)
+		"gore":
+			gore=(gore+2)%3
+			save_prefs()
 		"music":
 			score.wanted=not score.wanted
 			save_prefs()

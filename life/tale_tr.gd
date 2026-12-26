@@ -150,6 +150,9 @@ const WORDS:={
 "menu.film":"AÇILIŞI İZLE",
 "menu.on":"Açık",
 "menu.off":"Kapalı",
+"menu.gore":"KAN",
+"menu.little":"Az",
+"menu.full":"Tam",
 
 # --- The opening
 "opening.first":"Yedi yıl önce…",

@@ -63,6 +63,10 @@ var larder=Larder.new()
 var undead=Undead.new()
 var fight=Fight.new()
 var blast=preload("res://life/blast.gd").new()
+# Blood on the ground, and on his own clothes 0..1.
+var stains=preload("res://life/stains.gd").new()
+var bloody:=0.
+var drip:=0.
 var kit=Kit.new()
 var tools=Tools.new()
 # Others who are still alive.
@@ -188,6 +192,8 @@ func setup(to):
 	fight.setup(self)
 	blast.setup(self)
 	add_child(blast)
+	stains.setup(self)
+	add_child(stains)
 	hush.setup(self)
 	grip.setup(self)
 	deeds.setup(self)
@@ -221,11 +227,11 @@ func warm(aim:Vector3):
 		m.visible_instance_count=1
 	works.warm(aim)
 	builds.warm(aim)
-	for part in [wild,hunt,angling,undead,power,blaze,events,blast]:part.warm(aim)
+	for part in [wild,hunt,angling,undead,power,blaze,events,blast,stains]:part.warm(aim)
 
 func cool():
 	builds.cool()
-	for part in [wild,hunt,angling,undead,power,blaze,events,blast]:part.cool()
+	for part in [wild,hunt,angling,undead,power,blaze,events,blast,stains]:part.cool()
 	if on:
 		wild.show()
 		hunt.show()
@@ -391,7 +397,7 @@ func leave():
 	grip.clear()
 	cars.leave()
 	creative.finish()
-	for part in [wild,hunt,angling,larder,undead,havens,folk,blaze,events,fight,kit,stock,power,story,arrival]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,havens,folk,blaze,events,fight,kit,stock,power,story,arrival,stains]:part.clear()
 	swimming=false
 	game.walker.reach=.5
 	game.walker.swims=false
@@ -414,6 +420,9 @@ func create():
 	# Nothing at all but what is worn.
 	bag=[]
 	hunt.arm=""
+	stains.clear()
+	bloody=0.
+	red_tyres.fill(0.)
 	numb=0.
 	flare=0.
 	works.cuts={}
@@ -604,7 +613,7 @@ func pack()->Dictionary:
 	own.merge({"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"high":high,"home":home,"body":body.pack(),"bag":bag,
 		"fires":fires.list.filter(func(f):return not f.has("camp")),"folk":folk.pack(),"kit":kit.pack(),"blaze":blaze.pack(),"events":events.pack(),"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,"wrecked":wrecked,"scars":scars,"standing":STANDING,"yard":yard,"planted":PLANTED,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,"wick":wick,
-		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"deeds":deeds.pack(),"lastday":lastday.pack(),"onair":onair.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"creative":creative.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"depths":depths.pack(),"fate":fate.pack(),"saga":saga.pack(),"arrival":arrival.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"looked":house.sight.known,"floor":house.floor_ if house.inside else -1})
+		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"deeds":deeds.pack(),"lastday":lastday.pack(),"onair":onair.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"stains":stains.pack(),"bloody":snappedf(bloody,.01),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"creative":creative.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"depths":depths.pack(),"fate":fate.pack(),"saga":saga.pack(),"arrival":arrival.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"looked":house.sight.known,"floor":house.floor_ if house.inside else -1})
 	return own
 
 func unpack(from:Dictionary):
@@ -648,6 +657,8 @@ func unpack(from:Dictionary):
 	larder.unpack(from.get("larder",{}))
 	stock.unpack(from.get("stock",{}))
 	undead.unpack(from.get("undead",{}))
+	stains.unpack(from.get("stains",{}))
+	bloody=from.get("bloody",0.)
 	fight.killed=from.get("killed",0)
 	skills.unpack(from.get("skills",{}))
 	if from.has("skills") and not from.skills.has("made"):credit()
@@ -2498,6 +2509,20 @@ func check_sleep():
 
 # --- Time -------------------------------------------------------------------------------
 
+# What of it sticks to him, and what he loses himself while a wound is open.
+func blood_on(dt:float):
+	stains.tick(dt)
+	if bloody>0.:
+		var off=dt*haste*24./game.climate.DAY_SECONDS*.04
+		if home.is_empty() and not hidden():off+=dt*game.weather.rain*.006
+		if swimming:off+=dt*.12
+		bloody=maxf(0.,bloody-off)
+	if body.bleeding>.008 and not body.asleep and not swimming:
+		drip+=dt*(.35+game.walker.going*.8)*clampf(body.bleeding*22.,.3,1.6)
+		if drip>1.:
+			drip=0.
+			stains.lay(here()+Vector2.from_angle(dice.randf()*TAU)*.14,0,clampf(.07+body.bleeding*1.3,.08,.2))
+
 func step(dt:float,stick:Vector2,quick:bool):
 	var walker=game.walker
 	var m=walker.motion
@@ -2522,6 +2547,7 @@ func step(dt:float,stick:Vector2,quick:bool):
 	grip.step(dt,stick)
 	builds.turn_doors(dt)
 	wade(dt)
+	blood_on(dt)
 	if stick.length()>.25 and not body.asleep:
 		if home.is_empty():
 			if not astride():stop()
@@ -2589,6 +2615,24 @@ func step(dt:float,stick:Vector2,quick:bool):
 	if unsaved>=SAVE_EVERY:save(true)
 	show_body(dt)
 
+# Tyres that went through a pool print it on the road for some metres.
+var red_tyres:=[0.,0.,0.,0.]
+var tyre_at:=[Vector2.ZERO,Vector2.ZERO,Vector2.ZERO,Vector2.ZERO]
+func roll_through():
+	if game.sim.v.length()<1. or stains.list.is_empty():return
+	for i in 4:
+		var p:Vector2=game.car.marks[i]
+		var gone=p.distance_to(tyre_at[i])
+		if gone<.75:continue
+		var way=p-tyre_at[i]
+		tyre_at[i]=p
+		if gone>3.:continue
+		var wet=stains.deep_at(p)
+		if wet>.2:red_tyres[i]=wet
+		elif red_tyres[i]>.08:
+			red_tyres[i]*=.8
+			stains.lay(p-way*.5,3,.45*(.55+.45*red_tyres[i]),way,{"floor":-1,"y":game.sim.stand()})
+
 # At the wheel: the body and the hours go on, the hands are busy.
 func ride(dt:float):
 	time=game.climate.time
@@ -2611,6 +2655,8 @@ func ride(dt:float):
 	wild.run_over()
 	undead.step(dt)
 	undead.run_over()
+	stains.tick(dt)
+	roll_through()
 	if over!="":return
 	hunt.step(dt)
 	owed+=dt*haste
@@ -2800,6 +2846,7 @@ func draw(dt:float):
 	stations.draw(dt)
 	hunt.draw()
 	undead.draw(dt)
+	stains.draw(dt)
 	folk.draw(dt)
 	blaze.draw(dt)
 	events.draw(dt)
@@ -2851,7 +2898,7 @@ func warm_ones()->Array:
 	return [game.walker.figure.material]+wild.lit()+folk.lit()
 
 func lit()->Array:
-	var out=house.lit()+cars.materials()+wild.lit()+undead.lit()+folk.lit()+blast.lit()
+	var out=house.lit()+cars.materials()+wild.lit()+undead.lit()+folk.lit()+blast.lit()+stains.lit()
 	for h in heaps.values():
 		if h.has_meta("figure"):out.append(h.get_meta("figure").material)
 	return out

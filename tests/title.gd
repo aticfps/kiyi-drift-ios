@@ -52,7 +52,7 @@ func menu():
 	var was=[g.sound,g.score.wanted]
 	for k in ["sound","music"]:touch(t.line_of(h,k))
 	t.test([g.sound,g.score.wanted]==was.map(func(x):return not x) and m.page=="tune","sound and music are switched there")
-	t.test(m.lines().map(func(l):return l[0])==["sound","music","film"],"the picture of the game is no matter of choice")
+	t.test(m.lines().map(func(l):return l[0])==["sound","music","gore","film"],"the picture of the game is no matter of choice")
 	for k in ["sound","music"]:touch(t.line_of(h,k))
 	touch(m.back_box().get_center())
 	t.test(m.page=="" and [g.sound,g.score.wanted]==was,"and back again")

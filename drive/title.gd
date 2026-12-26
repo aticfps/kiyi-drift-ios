@@ -45,7 +45,7 @@ func lines()->Array:
 	var g=hud.game
 	match page:
 		"modes":return [["free",Tale.say("menu.free")],["snow",Tale.say("menu.snow")],["creative",Tale.say("menu.creative")],["worlds",Tale.say("menu.worlds")]]
-		"tune":return [["sound",Tale.say("menu.sound")],["music",Tale.say("menu.music")],["film",Tale.say("menu.film")]]
+		"tune":return [["sound",Tale.say("menu.sound")],["music",Tale.say("menu.music")],["gore",Tale.say("menu.gore")],["film",Tale.say("menu.film")]]
 		"names":return []
 	var out=[]
 	if hud.waiting!="":out.append(["life",Tale.say("menu.go_on")])
@@ -111,7 +111,10 @@ func draw():
 		var x=r.position.x+14.
 		var y=r.position.y+26.
 		spaced(Vector2(x,y),all[i][1],17,Color(col,k*t))
-		if what=="life":
+		if what=="gore":
+			quiet(Vector2(LEFT+224.,y-1.),Tale.say(["menu.off","menu.little","menu.full"][hud.game.gore]),13,Color(PALE if hud.game.gore>0 else FAINT,k*t))
+			hud.draw_rect(Rect2(LEFT+208.,y-9.,7.,7.),Color(EMBER if hud.game.gore>0 else FAINT,[.4,.65,1.][hud.game.gore]*k*t))
+		elif what=="life":
 			quiet(Vector2(x+width(all[i][1],17)+16.,y-1.),hud.waiting,12,Color(FAINT,k*t))
 		elif what=="feats":
 			quiet(Vector2(x+width(all[i][1],17)+16.,y-1.),"%d / %d"%[hud.feats.count(),hud.feats.ALL.size()],12,Color(FAINT,k*t))

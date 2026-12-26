@@ -122,6 +122,8 @@ func become(what:String):
 	panels.cover.mesh=shape.cover
 	var z=Makes.KINDS[what].seams
 	panels.material.set_shader_parameter("seams",Vector4(z[0],z[1],z[2],z[3]))
+	z=Makes.KINDS[what].glass
+	panels.material.set_shader_parameter("pane",Vector4(z[0],z[1],z[2],z[3]))
 	var d=Makes.KINDS[what].door
 	panels.material.set_shader_parameter("door",Vector4(d[0],d[1],d[2],d[3]))
 	panels.material.set_shader_parameter("pillar",d[4])

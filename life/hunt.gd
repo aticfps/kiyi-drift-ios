@@ -271,7 +271,7 @@ func thrust():
 	life.body.breath=maxf(0.,life.body.breath-.06)
 	var z=life.fight.before(life.here(),way,2.5,.75)
 	if z!=null:
-		life.fight.hit(z,{"harm":.75*life.find("spear").get("sharp",1.),"push":.2,"sound":"thud"},1.)
+		life.fight.hit(z,{"harm":.75*life.find("spear").get("sharp",1.),"push":.2,"sound":"thud","reach":2.5},1.)
 		dull("spear",3)
 	elif stab(way,2.5,1.05*life.body.grip()*life.find("spear").get("sharp",1.)):dull("spear",3)
 

@@ -39,6 +39,21 @@ uniform vec4 blink=vec4(0.);
 // The axles before and behind the middle, where the arches end inside, how round they are.
 uniform vec4 arch=vec4(0.);
 varying vec3 plain;
+// What sticks to it (drive/grime.gd): mud, dust of the road, and blood where somebody was hit: the
+// place and how wide, how much and how dry. The windscreen: where it was struck, how badly.
+uniform float mud=0.;
+uniform float road_dust=0.;
+uniform int bloods=0;
+uniform vec4 blood_at[12];
+uniform vec2 blood_how[12];
+uniform vec3 crazed=vec3(0.);
+uniform vec4 pane=vec4(1.02,-1.13,1.53,-.54);
+float speck(vec3 p){return fract(sin(dot(floor(p),vec3(12.99,78.23,37.71)))*43758.55);}
+float smooth_noise(vec3 p){
+	vec3 i=floor(p);vec3 f=fract(p);f=f*f*(3.-2.*f);
+	return mix(mix(mix(speck(i),speck(i+vec3(1.,0.,0.)),f.x),mix(speck(i+vec3(0.,1.,0.)),speck(i+vec3(1.,1.,0.)),f.x),f.y),
+		mix(mix(speck(i+vec3(0.,0.,1.)),speck(i+vec3(1.,0.,1.)),f.x),mix(speck(i+vec3(0.,1.,1.)),speck(i+vec3(1.)),f.x),f.y),f.z);
+}
 // The front doors: hinge and lock along the car, how far out they begin, their top; how wide
 // the left and the right one stand open, 0..1.
 uniform vec4 door=vec4(0.);
@@ -82,6 +97,7 @@ void vertex(){
 	if(distance(paint,vec3(.925,.51,.11))<.03)glass=(VERTEX.x<0.?6.:7.)+(VERTEX.z>0.?2.:0.);
 	body=distance(paint,vec3(1.,.973,.914))<.03?1.:0.;
 	if(body>.5)paint=coat;
+	else if(distance(paint,vec3(.149,.188,.231))<.03)body=2.;
 	vec3 own=paint;
 	plain=VERTEX;
 	cover_of=COLOR.a<.5?1.:0.;
@@ -142,7 +158,51 @@ void fragment(){
 		float low=smoothstep(1.1,.35,rest.y);
 		c=mix(c,vec3(.52,.47,.39),dust*(.18+.42*low));
 		// Rust comes through along the sills and in spots.
-		c=mix(c,vec3(.42,.24,.15)*(.8+.4*grain),body*step(1.-dust*(.05+.42*low),grain));
+		c=mix(c,vec3(.42,.24,.15)*(.8+.4*grain),step(body,1.5)*body*step(1.-dust*(.05+.42*low),grain));
+	}
+	if(crazed.z>.01 && body>1.5 && plain.z<pane.w+.12 && plain.z>pane.y-.12 && abs(plain.y-mix(pane.x,pane.z,(plain.z-pane.y)/(pane.w-pane.y)))<.07){
+		// Cracks from where a body struck it: a web, white where it is thickest.
+		vec2 d=vec2(plain.x-crazed.x,(plain.y-crazed.y)*1.15);
+		float r=length(d);
+		float reach=.16+.75*crazed.z;
+		float a=atan(d.y,d.x)*2.23;
+		float ray=abs(fract(a+.35*sin(r*9.))-.5);
+		float ring=abs(fract(r*(9.-3.*crazed.z)+.25*sin(a*3.))-.5);
+		float web=max(step(ray,.055+.02/max(r,.05)*.25),step(ring,.09)*step(r,reach*.6));
+		c=mix(c,vec3(.62,.68,.70),web*(1.-smoothstep(reach*.55,reach,r))*.85);
+		c=mix(c,vec3(.72,.77,.78),(1.-smoothstep(.03,.11,r))*crazed.z);
+	}
+	if(road_dust>.01 || mud>.01){
+		float n=.6*smooth_noise(rest*vec3(6.,7.,5.))+.4*smooth_noise(rest*17.);
+		float up=max(0.,facing);
+		// Dust lies on all of it, most on what faces up and at the tail.
+		c=mix(c,vec3(.56,.49,.38),road_dust*(.16+.28*up+.22*smoothstep(1.2,2.5,plain.z))*(.55+.9*n)*(glass>.5?.4:1.));
+		// Mud flies off the wheels: fans behind each of them, along the sills, up the tail.
+		float wheel=max(exp(-3.2*abs(plain.z+arch.x-.42)),exp(-3.2*abs(plain.z-arch.y-.42)));
+		float height=.30+mud*(.24+.52*wheel)+.38*mud*smoothstep(1.9,2.4,plain.z);
+		float in_=smoothstep(height+.12,height-.08,rest.y+.5*(n-.5));
+		float flecks=step(1.-.22*mud*wheel*smoothstep(height+.55,height,rest.y),speck(rest*22.));
+		float wet_mud=clamp(max(in_*smoothstep(.02,.3,mud),flecks),0.,1.)*(glass>.5?.6:1.);
+		c=mix(c,mix(vec3(.40,.295,.19),vec3(.28,.20,.13),smooth_noise(rest*9.)),wet_mud*.94);
+	}
+	for(int k=0;k<12;k++){
+		if(k>=bloods)break;
+		vec3 d=plain-blood_at[k].xyz;
+		float wide=blood_at[k].w;
+		// It runs down where the sheet stands upright, and is drawn out backwards by the wind.
+		float steep=1.-smoothstep(.35,.8,facing);
+		float run=max(0.,-d.y)*steep;
+		float lane=smooth_noise(vec3(plain.x*15.,plain.z*15.,float(k)*3.));
+		vec3 e=vec3(d.x,d.y>0.?d.y*1.25:d.y*mix(1.2,.42+.5*(1.-lane),steep),d.z*(d.z>0.?.62:1.1));
+		float far=length(e)/wide;
+		if(far>1.6)continue;
+		float n=.55*smooth_noise(plain*8.+float(k)*7.)+.45*smooth_noise(plain*21.);
+		float much=blood_how[k].x;
+		float in_=much*(1.35-far)+.75*(n-.55)-.18-.2*step(.0001,run)*step(lane,.42);
+		float drops=step(1.-.09*much*(1.-smoothstep(.7,1.6,far)),speck(plain*30.+float(k)));
+		float on=max(smoothstep(.0,.06,in_),drops);
+		vec3 red=mix(mix(vec3(.34,.04,.03),vec3(.20,.015,.014),smoothstep(.05,.45,in_)),mix(vec3(.24,.10,.065),vec3(.13,.05,.038),smoothstep(.05,.45,in_)),blood_how[k].y);
+		c=mix(c,red,on*mix(.72,.95,smoothstep(0.,.3,in_)));
 	}
 	if(lies>.02 || sprayed>.01){
 		vec3 cell=floor(rest*9.);

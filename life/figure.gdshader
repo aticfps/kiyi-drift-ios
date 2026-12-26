@@ -16,6 +16,8 @@ uniform vec4 bones[54];
 // Wet through, and snow lying on hat and shoulders, 0..1.
 uniform float soak=0.;
 uniform float snow_on=0.;
+// Blood of others on his clothes and hands, 0..1.
+uniform float bloody=0.;
 // Seen through glasses for warmth: living skin and clothes shine (life/kit.gd).
 uniform float warm=0.;
 uniform vec3 hair=vec3(.12,.085,.07);
@@ -108,6 +110,16 @@ void fragment(){
 		}else if(abs(d.y)<r&&length(d.xz)<.11){
 			c=vec3(.86,.83,.75)*(.93+.07*sin(rest.y*320.));
 		}
+	}
+	if(bloody>.02&&kind>.35){
+		// Most of it in front, on the forearms and hands; it dries dark.
+		vec2 p=rest.xy*vec2(1.,.8)+rest.z*.6;
+		vec2 i=floor(p*26.);
+		vec2 j=floor(p*9.);
+		float n=.45*fract(sin(dot(i,vec2(12.99,78.23)))*43758.55)+.55*fract(sin(dot(j,vec2(39.35,11.13)))*24634.63);
+		float where=mix(.35,1.,smoothstep(.02,-.06,rest.z))*mix(.55,1.,smoothstep(.12,.2,abs(rest.x)))*(kind<.5?.45:1.);
+		float on=step(1.-.62*bloody*where,n);
+		c=mix(c,mix(vec3(.30,.04,.03),vec3(.16,.035,.028),step(.5,fract(n*7.))),on*.88);
 	}
 	float cover=snow_on*smoothstep(.45,.8,facing.y)*step(.35,kind);
 	// A face and bare hands keep a little light of their own.

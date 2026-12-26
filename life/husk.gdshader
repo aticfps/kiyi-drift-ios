@@ -15,6 +15,10 @@ render_mode specular_disabled, ambient_light_disabled;
 // Rows are counted from here: life/husk.gd.
 const float HALF=1536.;
 uniform sampler2D film:filter_nearest,repeat_disable;
+// Rows from here on are bodies that lie as they fell (life/limp.gd).
+uniform sampler2D limp:filter_nearest,repeat_disable;
+uniform int films=100000;
+vec4 joint(ivec2 at){return at.y<films?texelFetch(film,at,0):texelFetch(limp,ivec2(at.x,at.y-films),0);}
 uniform float snow_on=0.;
 varying vec3 rest;
 varying vec3 facing;
@@ -27,8 +31,8 @@ varying flat float shown;
 #endif
 
 vec3 bend(int b,vec4 v,int ra,int rb,float k){
-	vec3 a=vec3(dot(texelFetch(film,ivec2(b*3,ra),0),v),dot(texelFetch(film,ivec2(b*3+1,ra),0),v),dot(texelFetch(film,ivec2(b*3+2,ra),0),v));
-	vec3 c=vec3(dot(texelFetch(film,ivec2(b*3,rb),0),v),dot(texelFetch(film,ivec2(b*3+1,rb),0),v),dot(texelFetch(film,ivec2(b*3+2,rb),0),v));
+	vec3 a=vec3(dot(joint(ivec2(b*3,ra)),v),dot(joint(ivec2(b*3+1,ra)),v),dot(joint(ivec2(b*3+2,ra)),v));
+	vec3 c=vec3(dot(joint(ivec2(b*3,rb)),v),dot(joint(ivec2(b*3+1,rb)),v),dot(joint(ivec2(b*3+2,rb)),v));
 	return mix(a,c,k);
 }
 float noise(vec3 p){

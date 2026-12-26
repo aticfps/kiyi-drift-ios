@@ -367,7 +367,10 @@ func to_car(what:String)->String:
 		if life.driving():
 			game.sim.v=v
 			game.sim.power=1. if c.on else 0.
-		if what=="mend":game.car.panels.repair()
+		if what=="mend":
+			game.car.panels.repair()
+			game.grime.clear()
+			c.grime=[]
 		life.cars.stand(game.car,c)
 	life.cars.show_near(life.here())
 	return {"mend":"Araç onarıldı","fill":"Depo dolu","harm":"Araç hasarlandı","paint":"Boyandı","drop":"Araç kaldırıldı"}[what]

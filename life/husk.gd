@@ -95,6 +95,7 @@ static func drift(name:String,t:float,way:=0)->Vector2:
 	return gone[int(r.x)].lerp(gone[int(r.y)],r.z)
 static func drifts(name:String)->bool:return name in ["back","front","rise","rise_back"]
 static var film:ImageTexture
+static var kept:=PackedFloat32Array()
 static var meshes=[]
 
 # First row, count, round.
@@ -149,6 +150,15 @@ static func make():
 				# Without the bone of a gun: they carry none.
 				for v in f.rows.slice(0,F.BONES*3):data.append_array([v.x,v.y,v.z,v.w])
 	film=ImageTexture.create_from_image(Image.create_from_data(F.BONES*3,rows*WAYS,false,Image.FORMAT_RGBAF,data.to_byte_array()))
+	kept=data
+
+# One moment of it as numbers, between two rows: what a body that goes limp begins from.
+static func held(a:int,b:int,k:float)->PackedFloat32Array:
+	var n=F.BONES*12
+	var out=kept.slice(a*n,(a+1)*n)
+	if k>0. and a!=b:
+		for i in n:out[i]=lerpf(out[i],kept[b*n+i],k)
+	return out
 
 static func body(f,look:Dictionary)->ArrayMesh:
 	var outfit={}
