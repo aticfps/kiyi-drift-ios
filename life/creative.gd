@@ -244,7 +244,7 @@ func shelf(id:String,item:Dictionary)->String:
 	if id in PARTS:return "ARAÇ"
 	if id in ["letter","book","magazine","seeds","novel","paper"]:return "KİTAP"
 	if Items.DEF[id].get("tool","") in ["pick","sledge","rake","fork","driver","motor","sickle","spade"] or id=="multitool":return "ALET"
-	if Fight.HAND.has(id) or Fight.GUN.has(id) or id in ["bow","arrow","fletched","spear","sling","molotov","grenade","mil_rounds","rounds","shells","cartridges","gun_oil"] or Fight.FIT.has(id):return "SİLAH"
+	if Fight.HAND.has(id) or Fight.GUN.has(id) or id in ["bow","arrow","fletched","spear","sling","lasso","molotov","grenade","mil_rounds","rounds","shells","cartridges","gun_oil"] or Fight.FIT.has(id):return "SİLAH"
 	return game.hud.life_screen.cards.pouch(item)
 
 func stock()->Array:

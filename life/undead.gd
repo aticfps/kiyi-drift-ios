@@ -1624,6 +1624,14 @@ func bones(z:Dictionary)->Array:
 	var at=Husk.frame(z.clip if z.clip!="" else "idle",z.t,Husk.way(z.who,z.kind==RUNNER))
 	return [Husk.held(int(at.x),int(at.y),at.z),0,stand_of(z)]
 
+# The same of one that lies dead.
+func bones_lying(b:Dictionary)->Array:
+	if b.has("limp") or b.has("pose"):
+		var row=pose_of(b)
+		if row>=0:return [limp_rows,(row-limp_from())*Husk.F.BONES*12,Transform3D(Basis.IDENTITY,Vector3(b.p.x,b.y,b.p.y))]
+	var at=Husk.frame(b.clip,b.t,Husk.way(b.who,b.look>=Husk.LOOKS.size()))
+	return [Husk.held(int(at.x),int(at.y),at.z),0,stand_of(b)]
+
 # Which part of it a line meets first: [part, how far, where], or nothing.
 func touch(z:Dictionary,from:Vector3,to:Vector3,room:=0.)->Array:
 	var k=bones(z)

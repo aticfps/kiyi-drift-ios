@@ -45,6 +45,9 @@ var left:=0.
 var aim:=0.
 var arm:=""
 var pull:=0.
+# Where the noose is on its round, and how far it has come up from his side (0) over his head (1).
+var whirl:=0.
+var aloft:=0.
 var fishing:=0.
 # How hard a fish pulls.
 var tug:=0.
@@ -1347,6 +1350,24 @@ func take_aim(q,w:float):
 		s[F.SWING_L]=1.25
 		s[F.ELBOW_L]=.25
 		s[F.IN_L]=.2
+	elif arm=="lasso":
+		# It begins as a swing beside the hip. The faster it goes the higher it climbs, out past
+		# the shoulder, until the whole arm goes round above his head. The hand leads the noose.
+		var h=aloft
+		var fore=cos(whirl+1.)
+		var top=sin(whirl+1.)
+		var by=sin(PI*h)
+		s[F.TWIST]=lerpf(-.1+.07*fore,-.12-.09*top,h)
+		s[F.LOOK]=.1
+		s[F.BEND]=lerpf(-.09,-.04,h)
+		s[F.LEAN]=lerpf(s[F.LEAN],.05,h)
+		s[F.SWING_R]=lerpf(.42+.26*fore,2.42-.22*fore,h)
+		s[F.ELBOW_R]=lerpf(.5+.16*top,.66-.14*top,h)+.95*by
+		s[F.OUT_R]=lerpf(.26,.36-.18*top,h)+.42*by
+		s[F.IN_R]=-.1*h
+		s[F.SWING_L]=lerpf(.5,.75,h)
+		s[F.ELBOW_L]=lerpf(1.2,1.05,h)
+		s[F.IN_L]=.35
 	else:
 		var turned=.95
 		s[F.TWIST]=-turned
@@ -1733,7 +1754,17 @@ func hands(q):
 				q[F.ELBOW_R]=lerpf(q[F.ELBOW_R],lerpf(1.1,.08,out),w)
 				q[F.STEP_L]+=.4*out*w
 			"loose":
-				if arm=="spear":
+				if arm=="lasso":
+					# Forward out of the round, and the open hand points after it.
+					q[F.TWIST]=lerpf(q[F.TWIST],.42,w)
+					q[F.BEND]-=.26*w
+					q[F.SWING_R]=lerpf(q[F.SWING_R],1.62,w)
+					q[F.ELBOW_R]=lerpf(q[F.ELBOW_R],.1,w)
+					q[F.IN_R]=lerpf(q[F.IN_R],.1,w)
+					q[F.STEP_L]+=.34*w
+					q[F.KNEE_L]+=.22*w
+					q[F.STEP_R]-=.2*w
+				elif arm=="spear":
 					q[F.TWIST]=lerpf(q[F.TWIST],.5,w)
 					q[F.BEND]-=.3*w
 					q[F.SWING_R]=lerpf(q[F.SWING_R],1.2,w)

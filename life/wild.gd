@@ -56,6 +56,8 @@ var howl:=60.
 
 # How far from where it was struck each kind comes to lie: by sheet, then by clip.
 var gones={}
+# By sheet: the film of neck and nape.
+var necks={}
 
 func setup(to):
 	life=to
@@ -74,8 +76,11 @@ func setup(to):
 				continue
 			var body=Beasts.body(kind,male==1)
 			var key=Limbs.key(kind,male==1)
-			dress(m,body.form,Limbs.picture(films,key))
+			var picture=Limbs.picture(films,key)
+			dress(m,body.form,picture)
 			gones[kind*2+male]=films.get_meta(key)[1]
+			# Neck and nape, for what is laid round them.
+			necks[kind*2+male]=picture.get_region(Rect2i(Limbs.NECK*3,0,6,Limbs.ROWS))
 			sheets.append(sheet(body.mesh,m,true,MANY))
 			mats.append(m)
 	for kind in Beasts.WHAT.size():prints.append(sheet(Beasts.track(kind).mesh(),game.scene.mat,false,PRINTS))
@@ -417,6 +422,7 @@ func mind(h:Dictionary,a:Dictionary,p:Vector2):
 	var kind=a.kind
 	var d=a.p.distance_to(p)
 	a.wait-=.2
+	if a.has("rope") and life.lasso.rules(a,p):return
 	if a.mood in ["charge","bite"]:return
 	if ties.mind(h,a,p):return
 	if Beasts.tame(kind) and life.stock.luring>0. and a.p.distance_to(life.stock.bait)<20. and game.walker.going<2.9:
@@ -1182,19 +1188,14 @@ func draw(_dt:float):
 			if a.p.distance_squared_to(eye)>4900. or a.get("hidden",false) or not life.house.sight.sees(a.p):continue
 			var k=a.kind*2+(1 if a.male and a.kind in SEXED else 0)
 			if counts[k]>=MANY:continue
-			var p=a.was.lerp(a.p,f)
-			var y=a.y+a.air
-			if a.kind==Beasts.DUCK and a.air<=0. and L.dist(p)<-.3:y-=.07
-			var basis=Basis(Vector3.UP,-a.yaw)
 			if a.air<=0. and a.get("floor",-1)<0:
 				# Uphill the head end is the higher one; into a bend it leans.
 				var lay_=a.get("lay",Vector2.ZERO)
 				a.rise=lerpf(a.get("rise",0.),clampf(atan(lay_.dot(Vector2.UP.rotated(a.yaw))),-.6,.6),.12)
 				a.roll=lerpf(a.get("roll",0.),clampf(a.spin*a.speed*.03,-.26,.26),.2)
-				basis=basis*Basis(Vector3.RIGHT,a.rise)*Basis(Vector3.BACK,-a.roll)
 			var tint=Beasts.tint(a.kind,a.tone)
 			var tone=Color(a.tone*tint.r,a.tone*tint.g,a.tone*tint.b,a.gore if game.gore>0 else 0.)
-			put(k,counts[k],Transform3D(basis.scaled(Vector3.ONE*a.size),Vector3(p.x,y,p.y)),tone,stance(a,clock))
+			put(k,counts[k],stands(a,f),tone,stance(a,clock))
 			counts[k]+=1
 	for c in dead:
 		if c.p.distance_squared_to(eye)>4900.:continue
@@ -1211,6 +1212,59 @@ func draw(_dt:float):
 		counts[k]+=1
 	for k in sheets.size():
 		if sheets[k]!=null:sheets[k].visible_instance_count=counts[k]
+
+# Where it is drawn, f of the way from the last step to this one.
+func stands(a:Dictionary,f:=1.)->Transform3D:
+	var p=a.was.lerp(a.p,f)
+	var y=a.y+a.air
+	if a.kind==Beasts.DUCK and a.air<=0. and L.dist(p)<-.3:y-=.07
+	var basis=Basis(Vector3.UP,-a.yaw)
+	if a.air<=0. and a.get("floor",-1)<0:basis=basis*Basis(Vector3.RIGHT,a.get("rise",0.))*Basis(Vector3.BACK,-a.get("roll",0.))
+	return Transform3D(basis.scaled(Vector3.ONE*a.size),Vector3(p.x,y,p.y))
+
+# How a noose lies round its neck: the middle, half the width across, along the neck, half the
+# height. Read off the same film as the coat is drawn from, so that it goes with every nod.
+# At rest, by sheet: height and place of the middle, which way the neck goes there, half width
+# and half height. Measured on the skin where it hangs GRIP on the nape and the rest on the neck;
+# tests/lasso.gd measures it again.
+const GRIP:=.3
+const NECKS:={0:[1.325,-0.670,0.902,-0.431,0.063,0.097],1:[1.320,-0.680,0.911,-0.413,0.077,0.108],2:[0.188,-0.133,0.658,-0.753,0.032,0.034],4:[0.605,-0.540,0.003,-1.000,0.134,0.175],5:[0.605,-0.540,0.003,-1.000,0.134,0.175],6:[0.888,-0.528,0.739,-0.673,0.102,0.128],10:[0.234,-0.132,0.934,-0.358,0.027,0.028],11:[0.234,-0.132,0.934,-0.358,0.027,0.028],12:[0.778,-0.458,0.772,-0.636,0.082,0.097],13:[0.778,-0.458,0.772,-0.636,0.082,0.097],14:[0.349,-0.121,0.965,-0.262,0.038,0.040],15:[0.358,-0.121,0.986,-0.168,0.038,0.040],16:[0.904,-0.736,-0.040,-0.999,0.188,0.215],18:[0.510,-0.307,0.709,-0.705,0.055,0.068],20:[0.774,-0.479,0.631,-0.776,0.095,0.117],24:[0.869,-0.432,0.883,-0.469,0.052,0.070],25:[0.869,-0.432,0.883,-0.469,0.052,0.070],26:[1.195,-0.881,0.467,-0.884,0.107,0.179],27:[1.202,-0.878,0.454,-0.891,0.118,0.186]}
+func collar(a:Dictionary,f:=1.)->Transform3D:
+	# Cat and partridge have no neck to speak of; only a dead one can be meant.
+	if not NECKS.has(sheet_of(a)):return Transform3D(Basis.from_scale(Vector3(.05,1.,.05)),L.xyz(a.p,.06))
+	if a.has("was"):return round_neck(sheet_of(a),stands(a,f),stance(a,clock))
+	var clip=Limbs.CLIPS[a.get("how","fall")]
+	return round_neck(sheet_of(a),Transform3D(bed(a.p,1.)*Basis(Vector3.UP,-a.yaw).scaled(Vector3.ONE*a.size),L.xyz(a.p)),Color(clip[0]+clip[1]-1,0.,0.,0.))
+
+static func sheet_of(a:Dictionary)->int:return a.kind*2+(1 if a.male and a.kind in SEXED else 0)
+
+func round_neck(k:int,at:Transform3D,how:Color)->Transform3D:
+	var g=NECKS[k]
+	var film=necks[k]
+	var out=Transform3D(Basis(),Vector3.ZERO)
+	var a=joint_of(film,0,how)
+	var b=joint_of(film,2,how)
+	var m=func(v,w):return Vector3(a[0].dot(v),a[1].dot(v),a[2].dot(v))*(1.-GRIP)+Vector3(b[0].dot(v),b[1].dot(v),b[2].dot(v))*GRIP+w
+	var lead=Vector3(a[0].w,a[1].w,a[2].w)*(1.-GRIP)+Vector3(b[0].w,b[1].w,b[2].w)*GRIP
+	var v3=func(v):return m.call(Vector4(v.x,v.y,v.z,0.),Vector3.ZERO)
+	out.origin=v3.call(Vector3(0,g[0],g[1]))+lead
+	var along=v3.call(Vector3(0,g[2],g[3])).normalized()
+	var across=v3.call(Vector3.RIGHT)
+	across=(across-along*across.dot(along)).normalized()
+	out.basis=Basis(across*g[4],along,across.cross(along)*g[5])
+	return at*out
+
+static func joint_of(film:Image,b:int,how:Color)->Array:
+	var out=[]
+	for i in 3:
+		var x=b/2*3+i
+		var one=func(row):
+			var n=clampi(floori(row),0,Limbs.ROWS-2)
+			return film.get_pixel(x,n).lerp(film.get_pixel(x,n+1),clampf(row-n,0.,1.))
+		var c=one.call(how.r)
+		if how.b>.004:c=c.lerp(one.call(how.g),how.b)
+		out.append(Vector4(c.r,c.g,c.b,c.a))
+	return out
 
 # It lies along the slope, not level in the air above it.
 var beds={}

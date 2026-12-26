@@ -268,6 +268,7 @@ const DEF:={
 	"snowshoes":{"name":"Kar raketi","kg":1.6},
 	"nailed_bat":{"name":"Çivili sopa","kg":1.2,"uses":160,"tool":"club"},
 	"molotov":{"name":"Yanıcı şişe","kg":.35},
+	"lasso":{"name":"Kement","kg":.9,"uses":40},
 	"sling":{"name":"Sapan","kg":.1,"uses":160},
 	"iron_arrow":{"name":"Demir uçlu ok","kg":.05},
 	"alarm":{"name":"Teneke alarm","kg":.6},

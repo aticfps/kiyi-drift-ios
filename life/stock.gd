@@ -361,6 +361,7 @@ func mind(a:Dictionary,p:Vector2):
 	a.yard=ring(a.p)
 	a.hard=solids.filter(func(o):return absf(o.x-a.p.x)<4. and absf(o.y-a.p.y)<4.)
 	var hour=game.climate.hour_of(life.time)
+	if a.has("rope") and life.lasso.rules(a,p):return
 	if a.led:
 		if life.home.is_empty() and not life.driving() and not life.house.inside:
 			var d=a.p.distance_to(p)

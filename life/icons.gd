@@ -382,6 +382,12 @@ static func draw(hud,i:Dictionary,c:Vector2)->bool:
 			poly(hud,c,[v(-6,11),v(-6,0),v(-2,-4),v(-2,-8),v(2,-8),v(2,-4),v(6,0),v(6,11)],Color("7fa08a"))
 			poly(hud,c,[v(-5,10),v(-5,3),v(5,3),v(5,10)],Color("d9a441"))
 			poly(hud,c,[v(-3,-7),v(-4,-11),v(0,-15),v(4,-10),v(3,-7)],Color("ff8a3c"))
+		"lasso":
+			var rope=Color("c9b182")
+			hud.pen.arc(c+v(-3,3),7.4,0.,TAU,22,rope,2.4,true)
+			hud.pen.arc(c+v(-2,2),5.2,.5,TAU-.4,18,rope.darkened(.22),1.8,true)
+			hud.pen.arc(c+v(6,-7),4.2,0.,TAU,16,rope.lightened(.12),1.8,true)
+			line(hud,c,v(3,-3),v(4,-4),rope,2.2)
 		"sling":
 			hud.pen.arc(c+v(0,-2),7.,-.4,PI+.4,14,HIDE.lightened(.2),1.8,true)
 			line(hud,c,v(-6,-5),v(2,-11),HIDE.lightened(.2),1.8)

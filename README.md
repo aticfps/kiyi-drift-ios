@@ -28,6 +28,7 @@ Solda yuvarlak bir harita durur; dokununca bütün ekranı kaplar ve oyun bekler
 - `drive/makes.gd` araç türlerinin sayılarını tutar (araba, kamyonet, minibüs), `life/tow.gd` halatla araç çekmeyi yürütür.
 - `life/blaze.gd` yayılan yangını, `life/events.gd` helikopteri, sandıkları ve büyük sürüyü yürütür.
 - `life/surge.gd` bazı gecelerde bir kasabaya birkaç saniyeliğine geri gelen elektriği yürütür; ışığını `world/glimmer.gd` toplar.
+- `life/lasso.gd` kementtir: ipin hareketi, kimin kimi çektiği, ağaca ya da arabaya bağlama. İlmek hayvanın boynunu, zombinin ayak bileğini takip eder.
 - `life/mind.gd` ruh hâlini tutar: panik, stres, can sıkıntısı, mutsuzluk; nedenleri ve çareleri VÜCUT panelinde yazar.
 - `life/shelter.gd` barınağı kurar: çatısı kapandıkça yağmur ve rüzgâr kesilir, önündeki ateşin ısısını geri yansıtır, zamanla ve fırtınada seyrelir.
 - `life/cards.gd` YAP ve ÇANTA ekranlarıdır: sayfalar, liste ve seçilenin kartı. Bazı tarifler çalışma masası ister; masa başında yakındaki sandık ve yığınlar da sayılır. Yapıların küçük resimleri `art/builds.png` içindedir, `tests/icons.gd` onları oyunun modellerinden çizer.
@@ -114,6 +115,16 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 - [Qvantor – Fluorescent Light Flicker On](https://freesound.org/people/Qvantor/sounds/881763/) lambaların yanması (`mains_on`)
 - [Qvantor – Big Switch Off with Hum](https://freesound.org/people/Qvantor/sounds/886834/) elektriğin gitmesi (`mains_off`)
 - [kyles – switch breaker flip on off click close various](https://freesound.org/people/kyles/sounds/637863/) şalter (`breaker0`, `breaker1`)
+
+### Kement kayıtları
+
+Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) ile paylaşılmıştır. Yüksek kaliteli önizlemelerden kesildi, süzüldü ve ses düzeyleri eşitlendi (`deney/b5_kement/sesler.py`).
+
+- [Vrymaa – Lasso - Rope](https://freesound.org/people/Vrymaa/sounds/794213/) ipin dönüşü (`rope_turn0`–`3`) ve fırlatma (`rope_throw`)
+- [ValentinPetiteau – Rope - leash - slide - tie - swoosh - movement - handle](https://freesound.org/people/ValentinPetiteau/sounds/624488/) fırlatma, yakalama, yere düşme, çekme (`rope_haul0`–`2`), sürünme (`rope_drag`), düğüm (`rope_knot`)
+- [Vrymaa – Rope - Quick snatch](https://freesound.org/people/Vrymaa/sounds/802697/) ilmeğin sıkışması (`rope_catch`) ve düğüm
+- [MWsfx – Rope Pulling:Handling](https://freesound.org/people/MWsfx/sounds/574153/) yere düşme (`rope_land`)
+- [6polnic – hamp rope creaks](https://freesound.org/people/6polnic/sounds/231438/) gerilen ip (`rope_creak0`–`3`)
 
 ### Kapı kayıtları
 

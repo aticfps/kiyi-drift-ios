@@ -143,7 +143,7 @@ static func pouch(i:Dictionary)->String:
 	if i.id in ["raw_jug","solder"]:return "MALZEME"
 	if i.id in ["magazine","dynamo","lure","sensor","solar","filter","batteries","binoculars","field_radio","mil_rounds","grenade"] or i.id.begins_with("dead_"):return "ALET"
 	if d.has("kcal") or d.has("litres") or d.has("holds") or d.has("empties") or i.id in ["tea_bag","linden","salt","flour","wheat","drybean"]:return "YİYECEK"
-	if d.has("tool") or i.id in ["bow","arrow","fletched","spear","rod","snare","basket","rounds","shells","cartridges","gun_oil","scope","silencer","choke","gunlamp","strap","torch","flashlight","lighter","matches","radio","pot","bucket","book","novel","harmonica","cards","letter","jack","pump","patch","sling","iron_arrow","alarm","candle","oil_lamp","whetstone","snowshoes","clay_pot"]:return "ALET"
+	if d.has("tool") or i.id in ["bow","arrow","fletched","spear","rod","snare","basket","rounds","shells","cartridges","gun_oil","scope","silencer","choke","gunlamp","strap","torch","flashlight","lighter","matches","radio","pot","bucket","book","novel","harmonica","cards","letter","jack","pump","patch","sling","lasso","iron_arrow","alarm","candle","oil_lamp","whetstone","snowshoes","clay_pot"]:return "ALET"
 	return "MALZEME"
 
 func same(a,r:Dictionary)->bool:

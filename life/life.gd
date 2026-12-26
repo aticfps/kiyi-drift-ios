@@ -76,6 +76,7 @@ var havens=preload("res://life/haven.gd").new()
 var blaze=preload("res://life/blaze.gd").new()
 var events=preload("res://life/events.gd").new()
 var surge=preload("res://life/surge.gd").new()
+var lasso=preload("res://life/lasso.gd").new()
 # Beds, seeds and harvests.
 var farm=Farm.new()
 # Hens and sheep of one's own.
@@ -187,7 +188,7 @@ func setup(to):
 	house.setup(self)
 	add_child(cars)
 	cars.setup(self)
-	for part in [wild,hunt,angling,larder,undead,havens,folk,farm,stock,power,story,stations,blaze,events,surge,arrival]:
+	for part in [wild,hunt,lasso,angling,larder,undead,havens,folk,farm,stock,power,story,stations,blaze,events,surge,arrival]:
 		add_child(part)
 		part.setup(self)
 	fight.setup(self)
@@ -228,11 +229,11 @@ func warm(aim:Vector3):
 		m.visible_instance_count=1
 	works.warm(aim)
 	builds.warm(aim)
-	for part in [wild,hunt,angling,undead,power,blaze,events,blast,stains]:part.warm(aim)
+	for part in [wild,hunt,lasso,angling,undead,power,blaze,events,blast,stains]:part.warm(aim)
 
 func cool():
 	builds.cool()
-	for part in [wild,hunt,angling,undead,power,blaze,events,blast,stains]:part.cool()
+	for part in [wild,hunt,lasso,angling,undead,power,blaze,events,blast,stains]:part.cool()
 	if on:
 		wild.show()
 		hunt.show()
@@ -364,7 +365,7 @@ func blank():
 	cars.clear()
 	depths.clear()
 	fate.clear()
-	for part in [wild,hunt,angling,larder,undead,havens,folk,blaze,events,surge,fight,kit,skills,lesson,mind,stock,power,story,stations,saga,arrival]:part.clear()
+	for part in [wild,hunt,lasso,angling,larder,undead,havens,folk,blaze,events,surge,fight,kit,skills,lesson,mind,stock,power,story,stations,saga,arrival]:part.clear()
 	arrival.houses=[]
 	saga.eden={}
 	upstairs=-1
@@ -398,7 +399,7 @@ func leave():
 	grip.clear()
 	cars.leave()
 	creative.finish()
-	for part in [wild,hunt,angling,larder,undead,havens,folk,blaze,events,surge,fight,kit,stock,power,story,arrival,stains]:part.clear()
+	for part in [wild,hunt,lasso,angling,larder,undead,havens,folk,blaze,events,surge,fight,kit,stock,power,story,arrival,stains]:part.clear()
 	swimming=false
 	game.walker.reach=.5
 	game.walker.swims=false
@@ -614,7 +615,7 @@ func pack()->Dictionary:
 	own.merge({"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"high":high,"home":home,"body":body.pack(),"bag":bag,
 		"fires":fires.list.filter(func(f):return not f.has("camp")),"folk":folk.pack(),"kit":kit.pack(),"blaze":blaze.pack(),"events":events.pack(),"surge":surge.pack(),"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,"wrecked":wrecked,"scars":scars,"standing":STANDING,"yard":yard,"planted":PLANTED,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,"wick":wick,
-		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"deeds":deeds.pack(),"lastday":lastday.pack(),"onair":onair.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"stains":stains.pack(),"bloody":snappedf(bloody,.01),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"creative":creative.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"depths":depths.pack(),"fate":fate.pack(),"saga":saga.pack(),"arrival":arrival.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"looked":house.sight.known,"floor":house.floor_ if house.inside else -1})
+		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"lasso":lasso.pack(),"deeds":deeds.pack(),"lastday":lastday.pack(),"onair":onair.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"stains":stains.pack(),"bloody":snappedf(bloody,.01),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"creative":creative.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"depths":depths.pack(),"fate":fate.pack(),"saga":saga.pack(),"arrival":arrival.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"looked":house.sight.known,"floor":house.floor_ if house.inside else -1})
 	return own
 
 func unpack(from:Dictionary):
@@ -655,6 +656,7 @@ func unpack(from:Dictionary):
 	cars.unpack(from.get("cars",{}))
 	wild.unpack(from.get("wild",{}))
 	hunt.unpack(from.get("hunt",{}))
+	lasso.unpack(from.get("lasso",{}))
 	larder.unpack(from.get("larder",{}))
 	stock.unpack(from.get("stock",{}))
 	undead.unpack(from.get("undead",{}))
@@ -1114,6 +1116,7 @@ func find_offers()->Array:
 	out.append_array(events.offers(p))
 	out.append_array(story.offers(p))
 	out.append_array(papers.offers(p))
+	out.append_array(lasso.offers(p))
 	out.append_array(hunt.offers(p))
 	out.append_array(house.offers(p))
 	var hearth=fires.nearest(p,1.9)
@@ -1408,7 +1411,7 @@ func list_crafts()->Array:
 	return out
 
 # Seconds and pose of each piece of work.
-const WORK:={"hitch":[4.,"kneel"],"unhitch":[2.4,"kneel"],"vault":[1.5,""],"smash":[1.1,""],"shards":[2.6,""],"curtain":[2.6,""],"nailup":[3.6,""],"bars":[7.,""],"unbar":[4.,""],"plate":[7.,""],"glaze":[6.,""],"unboard":[3.,""],"frisk":[2.6,"kneel"],"fix":[7.,""],"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
+const WORK:={"rope_tie":[1.4,"kneel"],"rope_off":[.35,""],"rope_keep":[1.2,""],"hitch":[4.,"kneel"],"unhitch":[2.4,"kneel"],"vault":[1.5,""],"smash":[1.1,""],"shards":[2.6,""],"curtain":[2.6,""],"nailup":[3.6,""],"bars":[7.,""],"unbar":[4.,""],"plate":[7.,""],"glaze":[6.,""],"unboard":[3.,""],"frisk":[2.6,"kneel"],"fix":[7.,""],"rummage":[4.,""],"break":[4.5,""],"pick":[1.,"kneel"],"drink":[2.4,"kneel"],"fill":[2.,"kneel"],"feed":[.7,"kneel"],"relight":[3.,"kneel"],"fire":[6.5,"kneel"],
 	"search":[4.,""],"force":[5.,""],"boil":[10.,"kneel"],"tea":[9.,"kneel"],"roast":[7.,"kneel"],"broth":[9.,"kneel"],"boil_salt":[10.,"kneel"],"stew":[11.,"kneel"],"bake":[8.,"kneel"],"water":[2.4,""],"pour":[1.8,""],"quench":[1.3,""],"smother":[2.,""],"stamp":[2.8,""],"alight":[1.6,"kneel"],"unpack":[3.,"kneel"],"grab":[.9,"kneel"],"noose":[1.4,""],"slay":[2.4,"kneel"],"fodder":[2.,""],"pull":[1.5,""],"refuel":[2.6,"kneel"],"cell":[2.4,"kneel"],"eggs":[1.8,"kneel"],"muck":[3.,""],"salt":[5.,"kneel"],
 	"hang":[4.,""],"unhang":[3.,""],"unrack":[4.,""],"empty":[1.6,"kneel"],"unset":[2.,"kneel"],"pluck":[.6,""],"trap":[4.,"kneel"],"dressing":[8.,"kneel"],
 	"tune":[2.6,""],"crank":[7.,"kneel"],"call":[3.,""],"aboard":[1.6,""],"stay":[1.2,""],"eat":[2.6,""],"sip":[1.8,""],"wear":[2.4,""],"off":[1.6,""],"dose":[1.4,""],"kit":[2.2,""],"fillup":[3.,"kneel"],"wash":[3.,"kneel"],"clean":[2.4,""],"poultice":[3.2,""],"oil":[2.6,""],"splint":[5.,"kneel"],"charge":[5.,"kneel"],"uncharge":[3.4,"kneel"],"rake":[2.6,"kneel"],"wrap":[3.6,""],"tear":[2.4,""],"attach":[2.6,""],"detach":[2.2,""],"scour":[7.,"kneel"],"sawoff":[8.,"kneel"]}
@@ -1818,6 +1821,9 @@ func finish():
 		"hitch":
 			cars.tow.tie(arg)
 			offers=find_offers()
+		"rope_tie":lasso.tie(arg)
+		"rope_off":lasso.let_go()
+		"rope_keep":lasso.keep()
 		"unhitch":
 			cars.tow.untie()
 			offers=find_offers()
@@ -2561,7 +2567,7 @@ func step(dt:float,stick:Vector2,quick:bool):
 	var run=quick and not low and logs<=0. and wet_to<.25 and not hunt.aiming and angling.stage=="" and not body.winded and body.breath>body.SPENT and body.leg()<.55
 	var carried=load_share()
 	if home.is_empty():
-		walker.step(dt,game,stick if free and angling.stage=="" else Vector2.ZERO,run,body.able()*(1.-.3*carried)*maxf(.35,1.-.22*logs)*(.5 if hunt.aiming else 1.)*(.56+.16*skills.share("sneak") if low else 1.)*stroke()*fight.freedom()*(body.sprint_left() if run else 1.)*creative.pace())
+		walker.step(dt,game,stick if free and angling.stage=="" else Vector2.ZERO,run,body.able()*(1.-.3*carried)*maxf(.35,1.-.22*logs)*(.5 if hunt.aiming else 1.)*lasso.slows()*(.56+.16*skills.share("sneak") if low else 1.)*stroke()*fight.freedom()*(body.sprint_left() if run else 1.)*creative.pace())
 		if astride():over_the_sill()
 		at=walker.hero.p
 	else:walker.going=0.
@@ -2588,6 +2594,7 @@ func step(dt:float,stick:Vector2,quick:bool):
 		if over!="":return
 		events.step(dt)
 		surge.step(dt)
+	lasso.step(dt)
 	hunt.step(dt)
 	fight.step(dt)
 	kit.step(dt)
@@ -2661,6 +2668,7 @@ func ride(dt:float):
 	stains.tick(dt)
 	roll_through()
 	if over!="":return
+	lasso.step(dt)
 	hunt.step(dt)
 	owed+=dt*haste
 	if owed>=.1 or haste>2.:
@@ -2832,6 +2840,9 @@ func show_body(dt:float):
 	m.alert=1. if gun and hunt.poised>0. else 0.
 	if hunt.arm!="":m.arm={"revolver":"pistol","rifle":"shotgun","sawn":"shotgun","carbine":"shotgun","smg":"shotgun","grenade":"molotov"}.get(hunt.arm,hunt.arm)
 	m.pull=hunt.pull
+	m.whirl=lasso.spun
+	# Thrown from where it was, not from where the next round will begin.
+	if hunt.aiming:m.aloft=lasso.aloft()
 	m.tug_of=minf(1.,undead.holding)
 	m.fishing=1. if angling.stage!="" else 0.
 	m.tug=clampf(angling.strain,0.,1.) if angling.stage=="fight" else 0.
@@ -2849,6 +2860,7 @@ func draw(dt:float):
 	power.draw()
 	stations.draw(dt)
 	hunt.draw()
+	lasso.draw()
 	undead.draw(dt)
 	stains.draw(dt)
 	folk.draw(dt)

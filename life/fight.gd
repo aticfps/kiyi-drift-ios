@@ -102,7 +102,7 @@ static func hand(id:String)->bool:
 
 # Everything that can be taken in hand, best first.
 func arms()->Array:
-	return ["bow","spear","sling","carbine","smg","rifle","shotgun","sawn","revolver","pistol","molotov","grenade"].filter(func(id):return life.has(id))+HAND.keys().filter(func(id):return life.has(id))
+	return ["bow","spear","sling","lasso","carbine","smg","rifle","shotgun","sawn","revolver","pistol","molotov","grenade"].filter(func(id):return life.has(id))+HAND.keys().filter(func(id):return life.has(id))
 
 # --- Blows ------------------------------------------------------------------------------
 
@@ -429,7 +429,7 @@ var ahead:=0.
 func look_ahead(dt:float)->Vector2:
 	var on=life.hunt.aiming and GUN.has(life.hunt.arm) and life.find(life.hunt.arm).get("fit",{}).has("scope")
 	ahead=move_toward(ahead,12.5 if on else 0.,dt*26.)
-	return life.hunt.way*ahead+life.kit.lead(dt)
+	return life.hunt.way*ahead+life.kit.lead(dt)+life.lasso.lead(dt)
 
 func fire(way:Vector2,steady:float):
 	var id=life.hunt.arm

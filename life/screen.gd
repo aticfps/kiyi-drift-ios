@@ -123,7 +123,7 @@ func arm_name()->String:
 	var id=life.hunt.arm
 	for table in [life.fight.HAND,life.fight.GUN]:
 		if table.has(id):return table[id].word
-	return {"":"SİLAH AL","bow":"YAY","spear":"MIZRAK","sling":"SAPAN","molotov":"ŞİŞE","grenade":"BOMBA"}[id]
+	return {"":"SİLAH AL","bow":"YAY","spear":"MIZRAK","sling":"SAPAN","lasso":"KEMENT","molotov":"ŞİŞE","grenade":"BOMBA"}[id]
 # Pushes the dead away, or treads on one that lies there.
 func shove_at()->Vector2:
 	return Vector2(hud.size.x-141,hud.size.y-168)
@@ -131,7 +131,7 @@ func shove_at()->Vector2:
 func aim_button()->Rect2:
 	return Rect2(hud.size.x-226,hud.size.y-254,46,76)
 func aims()->bool:
-	return life.angling.stage=="" and (life.hunt.arm!="" and at_ready() and not life.hunt.arm in ["molotov","grenade"] or life.fight.bare() and life.fight.close()!="")
+	return life.angling.stage=="" and (life.hunt.arm!="" and at_ready() and not life.hunt.arm in ["molotov","grenade","lasso"] or life.fight.bare() and life.fight.close()!="")
 # Finger on the big button while aiming: [id, moved].
 var aim_finger=[]
 # Small troubles wait until he looks (the button with the dots), unless they are new.
@@ -241,7 +241,7 @@ const WOUND={"scratch":"çizik","cut":"kesik","deep":"derin yara","burn":"yanık
 const GOOD:={"mesh":"tel çit olur","barbed":"tel çitin üstüne gerilir","cement":"beton duvar ve sağlam temel olur","lime":"çimento yerine geçer","raw_lime":"çömlek fırınında kireç olur","tin":"sac duvar, çatı, soba ve su deposu olur","glass":"kırık pencereye takılır","sack":"toprakla dolunca siper olur","pickaxe":"kaya kırar, kütük söker","iron_pick":"kaya kırar, kütük söker","sledge":"duvar yıkar, kapı ve mobilya kırar","screwdriver":"cihaz ve makine söker, araba işini hızlandırır","pliers":"araba ve cihaz işini hızlandırır","multitool":"bıçak, tornavida ve pense yerine geçer","rake":"tarladaki otu ve yaprağı temizler","pitchfork":"gübre ve ot taşır, uzağa saplar","scythe":"ot ve ekini çok çabuk biçer","tape":"alet sapını onarır","chainsaw":"ağacı dakikada keser; çok gürültülü, benzin yakar","power_drill":"ahşap yapıyı çabuk çatar; jeneratörde dolar","grinder":"hurda araç ve demir eşya keser; gürültülü, jeneratörde dolar","helmet":"kafana gelen dişi ve mermiyi tutar","gasmask":"kötü havada solutur, filtresi biter","nvg":"karanlıkta gösterir, pille çalışır","heatgog":"canlıların ısısını gösterir; ölüler soğuktur","plate_vest":"göğse gelen mermiyi tutar, ağırdır","camo_top":"ağaç ve çalıda seni saklar","camo_legs":"ağaç ve çalıda seni saklar","combat_boots":"diş ve su geçirmez","filter":"gaz maskesine takılır","batteries":"gözlüğe ve telsize takılır","binoculars":"uzağı görür, yönünü çubukla çevirirsin","field_radio":"telsiz; pili üç kat uzun gider","medkit":"yarayı temizler, sarar, ağrıyı keser","ration":"bir günün yemeği, bozulmaz","mil_rounds":"piyade tüfeği mermisi","grenade":"üç saniyede patlar, 7 metreye yeter","scope":"mavzere takılır: uzağı görür, ince nişan alırsın","silencer":"tabanca ya da mavzere: sesi dörtte bire iner, atışla yıpranır","choke":"av tüfeğine: saçma dar gider, uzağa yeter","gunlamp":"her ateşli silaha: namlunun önünü aydınlatır","strap":"uzun silaha: omza asılır, yarı ağırlık","gun_oil":"bezle birlikte silahı tertemiz eder","vitamins":"meyve sebze bulamayınca","cartridges":"mavzer mermisi","bark":"deri sepiler","willow_bark":"kaynatınca ağrı keser","resin":"zift olur","pitch":"yapıştırır, su geçirmez","reed":"şapka, yağmurluk ve çatı olur","nettle":"ip, iplik ve çorba olur","yarrow":"ezince kanı durdurur","wort":"yağı yanığa iyi gelir","thyme":"çayı öksürüğü yumuşatır",
 	"thread":"dikiş ve yama ister","cloth":"giysi ve çanta dikilir","scraped":"sepi teknesine girer, sırım olur","leather":"ayakkabı, ceket, çanta ve körük olur","lace":"ipten sıkı bağlar","plank":"duvar olur","nail":"tahta çakar","scrap":"demirci ocağında dövülür","can":"beşi bir hurda, üçü alarm olur",
 	"coal":"zift ve demirci ocağı ister","ash":"sabun olur","clay_pot":"su kaynatır, yemek pişirir","clay_jug":"bir litre su taşır","clay_jar":"turşu ve reçel saklar","clay_lamp":"iç yağıyla dolar","brick":"en sağlam duvar olur","flask":"bir litre su taşır","whetstone":"demir aleti biler","snowshoes":"yanındayken kara batmazsın",
-	"sling":"yerdeki taşı atar","molotov":"atıldığı yer yanar","iron_arrow":"derin saplanır","alarm":"zombi çarpınca uyandırır","candle":"kapalı yerde yanar","oil_lamp":"bitince yağla yeniden dolar","poultice":"kanı durdurur, yarayı temizler","wort_oil":"yanık ve yara çabuk iyileşir","splint":"burkulan bacağı sabitler","soap":"yarayı yıkarken kullanılır",
+	"lasso":"hayvan ve zombi yakalar, yük çeker","sling":"yerdeki taşı atar","molotov":"atıldığı yer yanar","iron_arrow":"derin saplanır","alarm":"zombi çarpınca uyandırır","candle":"kapalı yerde yanar","oil_lamp":"bitince yağla yeniden dolar","poultice":"kanı durdurur, yarayı temizler","wort_oil":"yanık ve yara çabuk iyileşir","splint":"burkulan bacağı sabitler","soap":"yarayı yıkarken kullanılır",
 	"novel":"sıkıntıyı ve stresi alır","harmonica":"için hafifler, biraz duyulur","cards":"vakit geçirir","linden":"kaynatınca sakinleştirir","linden_tea":"sakinleştirir, uyutur","calmer":"paniği ve stresi yatıştırır",
 	"willow_tea":"ağrıyı hafifletir","thyme_tea":"soğuk algınlığını yumuşatır","rosehip_tea":"içini ısıtır","hammer":"çivi çakar, demir döver","stone_hammer":"çivi çakar, demir döver","saw":"tahta biçer","flint_saw":"tahta biçer","needle":"giysi diker, yamar","bone_needle":"giysi diker, yamar","sickle":"hasadı ve ot biçmeyi hızlandırır","fat":"mum, sabun ve kandil yağı olur"}
 # Patching and sharpening, when there is something to do.
@@ -366,7 +366,7 @@ func uses(i:Dictionary)->Array:
 	var out=[]
 	if d.has("slot"):out.append(["GİY","wear",i])
 	out.append_array(mending(i))
-	if life.fight.HAND.has(i.id) or life.fight.GUN.has(i.id) or i.id in ["bow","spear","sling","molotov","grenade"]:out.append(["ELDEN BIRAK" if life.hunt.arm==i.id else "ELİNE AL","arm",i.id])
+	if life.fight.HAND.has(i.id) or life.fight.GUN.has(i.id) or i.id in ["bow","spear","sling","lasso","molotov","grenade"]:out.append(["ELDEN BIRAK" if life.hunt.arm==i.id else "ELİNE AL","arm",i.id])
 	if i.has("full"):
 		if i.id!="sea_water":out.append(["İÇ","sip",i])
 	elif d.has("litres") and d.get("kcal",0.)<200:out.append(["İÇ" if i.id=="soda" else "YE","eat",i])
@@ -627,7 +627,7 @@ func draw():
 		hud.label(Vector2(x,r.get_center().y+12.),s.name,hud.fit(s.name,10,84),hud.WHITE,true)
 
 # What a piece of work is done with, for its button.
-const WITH:={"hitch":"tow_rope","unhitch":"tow_rope","fell":"stone_axe","limb":"stone_axe","grub":"stone_axe","fire":"matches","relight":"matches","feed":"log","haul":"log","pick":"stick","strip":"stick","drink":"clean_water","fill":"clean_water","water":"clean_water",
+const WITH:={"rope_tie":"lasso","rope_off":"lasso","rope_keep":"lasso","hitch":"tow_rope","unhitch":"tow_rope","fell":"stone_axe","limb":"stone_axe","grub":"stone_axe","fire":"matches","relight":"matches","feed":"log","haul":"log","pick":"stick","strip":"stick","drink":"clean_water","fill":"clean_water","water":"clean_water",
 	"sleep":"@tired","couch":"@tired","bunk":"@tired","rest":"@hot","cast":"rod","search":"bag","frisk":"bag","rummage":"bag","boot":"bag","store":"bag","skin":"stone_knife","slay":"stone_knife","shear":"stone_knife","dig":"stone_hoe","weed":"stone_hoe","reap":"stone_hoe","quarry":"stone","build":"log","wreck":"grinder","door":"#door","charge":"coal","uncharge":"leather","rake":"ash","unmake":"stone_hammer"}
 
 # One line under the plate: what to do next, or where he is.
@@ -676,6 +676,19 @@ func draw_arms(at:Vector2):
 		var left=f.loaded(h.arm)
 		hud.label(at+Vector2(0,20),"%d / %d"%[left,f.rounds(h.arm)],11,ink if h.aiming else (RED if left==0 else hud.WHITE),true)
 		if h.aiming:aim_line(at,h)
+		return
+	if h.arm=="lasso":
+		var on=life.lasso.busy()
+		var lit=h.aiming or on and life.lasso.hauling
+		var ink=hud.INK if lit else hud.GOLD
+		big(at,hud.GOLD,lit)
+		hud.label(at+Vector2(0,3),"ÇEK" if on else ("TOPLA" if life.lasso.out() else ("FIRLAT" if h.aiming and h.pull>.3 else "ÇEVİR")),15,ink,true)
+		hud.label(at+Vector2(0,20),"basılı tut",10,ink if lit else hud.WHITE,true)
+		if on:
+			draw_breath(at)
+			var g=life.lasso.got
+			if g.get("what","")=="beast" and g.left>0.:hud.pen.arc(at,49.,-PI*.5,-PI*.5+TAU*g.left,40,hud.TEAL,3.,true)
+		elif h.aiming:aim_line(at,h)
 		return
 	big(at,hud.GOLD,h.aiming)
 	var n=Items.count(life.bag,"fletched")+Items.count(life.bag,"arrow") if h.arm=="bow" else -1

@@ -542,6 +542,16 @@ func hold(what:String):
 		"molotov","molotov_up":
 			tube([[c+Vector3(0,.07,0),.042,.042,FORE_R,FORE_R,1.],[c+Vector3(0,-.11,0),.045,.045,FORE_R,FORE_R,1.],[c+Vector3(0,-.17,0),.018,.018,FORE_R,FORE_R,1.],[c+Vector3(0,-.22,0),.017,.017,FORE_R,FORE_R,1.]],Color("7fa08a"),GEAR,7)
 			box(c+Vector3(0,-.26,0),Vector3(.045,.08,.045),Color("ffb347"),GEAR,FORE_R)
+		"lasso","lasso_up":
+			# Coiled up: three turns of rope in the hand; while the noose is whirled what is left of it.
+			for k in (3 if what=="lasso" else 1):
+				var r=.15-.012*k
+				var last=Vector3.ZERO
+				for i in 11:
+					var t=TAU*i/10.
+					var q=c+Vector3((k-1)*.022+.012*sin(t*2.),-r+cos(t)*r,sin(t)*r*.8)
+					if i>0:tube([[last,.011,.011,FORE_R,FORE_R,1.],[q,.011,.011,FORE_R,FORE_R,1.]],Color("c9b182") if k!=1 else Color("b59c6c"),GEAR,4,Vector3.RIGHT,Vector3.UP if absf(cos(t))<.7 else Vector3.BACK)
+					last=q
 		"sling","sling_up":
 			var end=Vector3(0,-.5,0) if what=="sling" else Vector3(0,.12,-.46)
 			for s in [-.014,.014]:tube([[c+Vector3(s,0,0),.005,.005,FORE_R,FORE_R,1.],[c+end+Vector3(s,0,0),.005,.005,FORE_R,FORE_R,1.]],Color("6d4a30"),GEAR,3,Vector3.RIGHT,Vector3.BACK)
