@@ -24,6 +24,7 @@ varying vec3 rest;
 varying vec3 facing;
 varying flat float weave;
 #include "res://life/cloth.gdshaderinc"
+#include "res://life/parts.gdshaderinc"
 varying flat float who;
 varying flat float gore;
 #ifndef CAST
@@ -54,18 +55,21 @@ void vertex(){
 	weave=UV2.y;
 	int ra=int(INSTANCE_CUSTOM.x+HALF+.5);
 	int rb=int(INSTANCE_CUSTOM.y+HALF+.5);
-	float k=INSTANCE_CUSTOM.z;
+	float k=fract(abs(INSTANCE_CUSTOM.z));
 	who=floor(INSTANCE_CUSTOM.w);
 	gore=fract(INSTANCE_CUSTOM.w);
 	int a=int(UV.x+.5);
 	int b=int(UV.y+.5);
-	vec4 p=vec4(VERTEX,1.);
+	float share=UV2.x;
+	vec3 here=VERTEX;
+	if(part_off(INSTANCE_CUSTOM.z,here,a,b,share))rest.y-=9.;
+	vec4 p=vec4(here,1.);
 	vec4 n=vec4(NORMAL,0.);
 	vec3 v=bend(a,p,ra,rb,k);
 	vec3 m=bend(a,n,ra,rb,k);
-	if(UV2.x<.999&&a!=b){
-		v=mix(bend(b,p,ra,rb,k),v,UV2.x);
-		m=mix(bend(b,n,ra,rb,k),m,UV2.x);
+	if(share<.999&&a!=b){
+		v=mix(bend(b,p,ra,rb,k),v,share);
+		m=mix(bend(b,n,ra,rb,k),m,share);
 	}
 	VERTEX=v;
 	NORMAL=normalize(m);
@@ -167,6 +171,11 @@ void fragment(){
 	c=mix(c,vec3(.3,.05,.04),stain*.9);
 	float cut=1.-smoothstep(.1+.16*gore,.16+.2*gore,length((rest-vec3(.05,1.45,-.08))*vec3(1.,.8,1.))+.1*rag);
 	c=mix(c,vec3(.34,.03,.025),cut*step(.05,gore));
+	// Where something came off: raw, the bone in the middle.
+	if(rest.y<-.05){
+		c=mix(vec3(.36,.035,.03),vec3(.17,.02,.022),step(.5,noise(pos*70.)));
+		c=mix(c,vec3(.72,.62,.5),step(rest.y,-6.4));
+	}
 	float cover=snow_on*smoothstep(.45,.8,facing.y);
 	c=mix(c,vec3(.88,.92,.98),cover);
 	ALBEDO=mix(c,vec3(0.),step(.01,shine));

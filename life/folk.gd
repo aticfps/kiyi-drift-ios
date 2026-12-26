@@ -9,6 +9,7 @@ const Items=preload("res://life/items.gd")
 const Loot=preload("res://life/loot.gd")
 const Person=preload("res://life/person.gd")
 const Figure=preload("res://life/figure.gd")
+const Parts=preload("res://life/parts.gd")
 const Motion=preload("res://life/motion.gd")
 const Batch=preload("res://world/batch.gd")
 const Errand=preload("res://life/errand.gd")
@@ -874,7 +875,7 @@ func wound(z:Dictionary,harm:float,push_way:Vector2,_push:float,with:={})->Strin
 	if z.hp<=0.:
 		fall(z)
 		return "dead"
-	z.motion.struck(z.p-push_way,clampf(maxf(with.get("force",0.)/3.6,harm/.8),.1,1.),with.get("kind",""),with.get("at",""))
+	z.motion.struck(z.p-push_way,clampf(maxf(with.get("force",0.)/3.6,harm/.8),.1,1.),with.get("kind",""),with.get("at",""),with.get("half",0.))
 	if z.hp<.5:
 		z.mood="flee"
 		z.stay=30.
@@ -940,7 +941,12 @@ func met_by(from:Vector3,to:Vector3)->Array:
 		if q.distance_to(z.p)>.32:continue
 		var h=(from.y+to.y)*.5-z.y
 		if h<0. or h>1.85*z.size:continue
-		return [z,q.distance_to(z.p)/.32,h>1.5*z.size]
+		var f=z.motion.figure
+		var rows=PackedFloat32Array()
+		for v in f.rows.slice(0,Parts.F.BONES*3):rows.append_array([v.x,v.y,v.z,v.w])
+		var on=Parts.meet(rows,0,f.node.global_transform,from,to,.07)
+		if on.is_empty():continue
+		return [z,q.distance_to(z.p)/.32,on[0]==Parts.HEAD,on[0],on[2]]
 	return []
 
 # His own skin.

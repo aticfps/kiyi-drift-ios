@@ -361,6 +361,8 @@ static func choose(hit:Dictionary,body:Dictionary,last:Array,dice:RandomNumberGe
 	if hurt>.5:could.knee=could.get("knee",0.)+2.*(hurt-.5)
 	var name=pick(could,last,dice)
 	var s=-signf(way) if from=="side" else (1. if dice.randf()<.5 else -1.)
-	if from!="side" and absf(sin(way))>.22:s=-signf(way)
-	if hit.has("half"):s=hit.half
+	# From the side it goes where it is driven; straight on, the arm or leg that was hit goes first.
+	if from!="side":
+		if absf(sin(way))>.22:s=-signf(way)
+		elif hit.get("half",0.)!=0.:s=hit.half
 	return [name,s,lerpf(.62,1.18,hard)*dice.randf_range(.92,1.08)]

@@ -2162,7 +2162,7 @@ func controls_tests(g,h):
 	var road=[h.PLATE,h.key_rect(),h.exit_rect(),Rect2(h.gauge_at()-Vector2(66,66),Vector2(140,96)),Rect2(h.chart.AT-full,full*2.)]
 	for what in h.looks.row("drive"):road.append(h.slot(what,"drive"))
 	for k in h.positions():road.append(Rect2(h.positions()[k]-Vector2(39,50 if k=="gas" else (29 if k=="brake" else 37)),Vector2(78,100 if k=="gas" else (58 if k=="brake" else 74))))
-	var walk=[h.PLATE,h.slot("torch","foot"),h.slot("more","foot"),u.bag_button(),u.make_button(),u.arm_button(),Rect2(u.main_button()-Vector2(46,46),Vector2(92,92)),Rect2(u.shove_at()-Vector2(32,32),Vector2(64,64)),u.side_button(0),u.side_button(1),u.side_button(2),u.sign_at(6),u.sign_at(0)]
+	var walk=[h.PLATE,h.slot("torch","foot"),h.slot("more","foot"),u.bag_button(),u.make_button(),u.arm_button(),Rect2(u.main_button()-Vector2(46,46),Vector2(92,92)),Rect2(u.shove_at()-Vector2(32,32),Vector2(64,64)),u.side_button(0),u.side_button(1),u.side_button(2),u.sign_at(6),u.sign_at(0),u.aim_button()]
 	var clear=true
 	for set in [road,walk]:
 		for i in set.size():

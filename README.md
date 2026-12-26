@@ -24,6 +24,7 @@ Solda yuvarlak bir harita durur; dokununca bütün ekranı kaplar ve oyun bekler
 - `life/folk.gd` başka insanları tutar: kamplar, takas, yardım, haydutlar; `life/talk.gd` konuşma ve takas ekranını çizer.
 - `drive/doorway.gd` araca binip inmeyi, `life/grip.gd`, `life/leaves.gd` ve `life/leaf.gd` kapıları yürütür: eli kolda, kanat araya girende durur, çarpılan kapı duyulur.
 - `life/limp.gd` arabanın çarptığı bedeni, `life/stains.gd` yerdeki kanı, `drive/grime.gd` araçtaki çamuru, tozu ve kanı tutar. Kan ana menünün ayarlarından azaltılır ya da kapatılır.
+- `life/parts.gd` bedenin on bir bölgesini tutar: isabet o anki duruşta neresi varsa oraya sayılır. Vuruş düğmesinin yanındaki figür nişanı gövde, baş, kollar ve bacaklar arasında değiştirir. Bacağından vurulan zombi topallar ya da sürünür, kolu kırılan zor tutar; uzuv kaybı yalnız zombilerdedir.
 - `drive/makes.gd` araç türlerinin sayılarını tutar (araba, kamyonet, minibüs), `life/tow.gd` halatla araç çekmeyi yürütür.
 - `life/blaze.gd` yayılan yangını, `life/events.gd` helikopteri, sandıkları ve büyük sürüyü yürütür.
 - `life/mind.gd` ruh hâlini tutar: panik, stres, can sıkıntısı, mutsuzluk; nedenleri ve çareleri VÜCUT panelinde yazar.

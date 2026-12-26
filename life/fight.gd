@@ -6,6 +6,9 @@ const L=preload("res://world/land.gd")
 const Flyover=preload("res://world/flyover.gd")
 const Items=preload("res://life/items.gd")
 const Bout=preload("res://life/bout.gd")
+const Parts=preload("res://life/parts.gd")
+# What a blow meets when he aims at nothing in particular is worth as much as it was before (deney/b6_bolge/vurus.gd).
+const EVEN:=.3
 # harm: of one of them, whose life is 1. reach in metres. secs for a blow. push: chance
 # it goes down. wide: who else is caught by the swing. dull: uses taken from the tool.
 const HAND:={
@@ -78,6 +81,8 @@ func setup(to):
 	game=to.game
 
 func clear():
+	aim_=0
+	told_part=[-1,0.]
 	blow={}
 	held=false
 	rest=0.
@@ -239,8 +244,14 @@ func hit(z:Dictionary,w:Dictionary,share:float)->String:
 	var right=Vector2(-way.y,way.x)
 	var drive=(way*maxf(.55,side.y)+right*side.x*.6).normalized()
 	game.fx.play_sound(knock(kind),(.8 if share>=1. else .5),life.dice.randf_range(.94,1.06))
-	var high=(.25 if z.mood=="down" or z.low else (1.0 if move in ["kick","thrust"] else 1.38))*z.get("size",1.)
-	var at=Vector3(z.p.x-way.x*.16,z.y+high,z.p.y-way.y*.16)
+	var on=blow_on(z,w,move,way,side)
+	var part:int=on[0]
+	if on.size()>3 and not quiet:harm*=on[3]
+	var raw=harm
+	# Less of a difference than a bullet makes; one who strikes unseen strikes well.
+	harm*=maxf(lerpf(1.,Parts.HARM[part],.6 if aim_!=Parts.ANY else EVEN),1. if quiet else 0.)
+	told_part=[part,1.1]
+	var at:Vector3=on[2]-Vector3(way.x,0.,way.y)*.05
 	life.blast.spatter(at,drive,{"fist":.25,"kick":.12,"wood":.6,"iron":.8,"point":.8,"blade":1.}[kind]*clampf(k,.4,1.2))
 	if share>=1.:
 		life.blast.swing-=way*(.10+.16*d.force)*clampf(k,.5,1.2)
@@ -248,7 +259,7 @@ func hit(z:Dictionary,w:Dictionary,share:float)->String:
 	life.wild.din=maxf(life.wild.din,3. if quiet else 14.)
 	life.undead.throats.hush=maxf(life.undead.throats.hush,.09)
 	var was=z.p
-	var how=of(z).wound(z,harm,drive,w.push*k,{"force":(d.force+(1.6 if move=="kick" else 0.))*clampf(k,.35,1.3),"kind":kind,"side":side.x,"seen":way,"over":move in ["hew","hew_back","heave"]})
+	var how=of(z).wound(z,harm,drive,w.push*k,{"force":(d.force+(1.6 if move=="kick" else 0.))*clampf(k,.35,1.3),"kind":kind,"side":side.x,"seen":way,"over":move in ["hew","hew_back","heave"],"at":Parts.ZONE[part],"half":Parts.HALF[part],"part":part,"raw":raw})
 	life.deeds.struck(z,how,"hand",quiet)
 	life.skills.practise("fight",.12)
 	if quiet:
@@ -256,6 +267,41 @@ func hit(z:Dictionary,w:Dictionary,share:float)->String:
 		if how=="dead":life.say("Sessizce indirdin",3.)
 	if how=="dead" and not z.has("folk"):fallen(was)
 	return how
+
+# Where he means to hit (life/parts.gd): the body, the head, the arms or the legs.
+var aim_:=0
+const AIM_WORDS:=["GÖVDE","BAŞ","KOLLAR","BACAKLAR"]
+func next_aim():aim_=(aim_+1)%AIM_WORDS.size()
+# What he last hit, for the picture beside the button: [part, seconds left].
+var told_part:=[-1,0.]
+
+# Which part a blow of his meets: it comes from where the arm brings it, over the shoulder, from the
+# side or straight on, and at the height he means.
+func blow_on(z:Dictionary,w:Dictionary,move:String,way:Vector2,side:Vector2)->Array:
+	if not z.has("parts"):return [Parts.TRUNK if aim_!=Parts.HIGH else Parts.HEAD,0.,Vector3(z.p.x,z.y+1.3,z.p.y)]
+	var u=life.undead
+	var eye=Vector3(life.here().x,z.y+1.3,life.here().y)
+	var on=u.mark_on(z,aim_,eye)
+	var right=Vector2(-way.y,way.x)
+	var low=z.mood in ["down","rise"] or z.low
+	if aim_==Parts.ANY:
+		on=Vector3(z.p.x,on.y,z.p.y)
+		if not low:on.y=z.y+z.size*({"kick":.85,"hew":1.45,"hew_back":1.45,"heave":1.45,"thrust":1.22}.get(move,1.38 if move!="" else 1.2))
+		# Slantwise, between the neck and the shoulder.
+		if not low and move in ["hew","hew_back"]:on+=Vector3(right.x,0.,right.y)*side.x*.42
+	# A hand is not a ruler.
+	var loose=(.05 if aim_!=Parts.HIGH else .085)*(1.6-minf(1.,strength()))*life.person.k("aim")
+	on+=Vector3(life.dice.randfn(0.,loose),life.dice.randfn(0.,loose*1.3),life.dice.randfn(0.,loose))
+	var from=on-Vector3(way.x,0.,way.y)*.7
+	if low or move in ["hew","hew_back","heave"] and aim_!=Parts.LEGS:
+		from=on-Vector3(way.x,0.,way.y)*.3-Vector3(right.x,0.,right.y)*side.x*.4+Vector3(0.,.85,0.)
+	elif not move in ["kick","thrust","stab",""]:
+		from=on-Vector3(way.x,0.,way.y)*.25-Vector3(right.x,0.,right.y)*side.x*.8+Vector3(0.,.12,0.)
+	var hit=u.touch(z,from,on+(on-from).normalized()*.35,.05)
+	if not hit.is_empty():return hit+[1.]
+	# Only grazed.
+	hit=u.touch(z,from,on+(on-from).normalized()*.6,.3)
+	return hit+[.45] if not hit.is_empty() else [Parts.TRUNK,0.,on,.45]
 
 # One within reach that knows nothing of him, for the word on the button.
 func mark()->bool:
@@ -429,25 +475,34 @@ func fire(way:Vector2,steady:float):
 	game.walker.motion.act("shoot",.3+life.blast.GUN[id].push*2.)
 	var spread=life.person.k("aim")*(g.spread+.07*(1.-steady)+.05*(1.-life.body.grip())+.05*life.body.shiver+.06*life.mind.panic+(.05 if game.walker.going>.5 else 0.)+(.04 if life.mind.in_the_dark() else 0.))
 	var base=life.dice.randfn(0.,spread*(1. if g.shots==1 else .5))
+	var up=life.dice.randfn(0.,spread*(.4 if g.shots==1 else .2))
+	var line=line_up(p,way,g.far)
 	var kinds={}
 	# The last one he has for any gun.
 	final=gun.load<=0 and not arms().any(func(a):return GUN.has(a) and (life.find(a).get("load",0)>0 or rounds(a)>0))
 	for k in g.shots*many:
-		var aim=way.rotated(base+(0. if g.shots*many==1 else life.dice.randfn(0.,g.spread)))
-		trace(p,aim,g,kinds)
+		var aim=line[0].rotated(base+(0. if g.shots*many==1 else life.dice.randfn(0.,g.spread)))
+		trace(p,aim,g,kinds,line[1]+up+(0. if g.shots*many==1 else life.dice.randfn(0.,g.spread*.4)))
 	if gun.get("load",0)<=0 and rounds(id)>0:fill(id)
 
-# Along the line until something stops it.
-func trace(p:Vector2,aim:Vector2,g:Dictionary,told:Dictionary):
-	var solids=life.hunt.in_way(p,aim,g.far) if not life.house.inside else []
-	var mark=before(p,aim,g.far,.2)
+# Which way and how steeply the barrel points: at the part he means, of the one before it.
+func line_up(p:Vector2,way:Vector2,far:float)->Array:
 	var high:float=L.y(p)+game.walker.lift+1.35
-	var slope=0.
+	var z=before(p,way,far,.2)
+	if z!=null:
+		var at=life.undead.mark_on(z,aim_,Vector3(p.x,high,p.y)) if z.has("parts") else Vector3(z.p.x,z.y+[1.25,1.66,1.1,.5][aim_]*z.size,z.p.y)
+		var to=Vector2(at.x,at.z)-p
+		var d=maxf(.6,to.length())
+		# He follows with the barrel as far as a body is wide.
+		return [way.rotated(clampf(way.angle_to(to),-.36/d,.36/d)),(at.y-high)/d]
+	var a=life.wild.quarry(p,way,far)
+	return [way,0. if a==null else (a.y+.6-high)/maxf(.6,a.p.distance_to(p))]
+
+# Along the line until something stops it.
+func trace(p:Vector2,aim:Vector2,g:Dictionary,told:Dictionary,slope:float):
+	var solids=life.hunt.in_way(p,aim,g.far) if not life.house.inside else []
+	var high:float=L.y(p)+game.walker.lift+1.35
 	var deck:bool=game.walker.on_deck()
-	if mark!=null:slope=(mark.y+(.25 if mark.mood=="down" or mark.low else 1.35)-high)/maxf(.6,mark.p.distance_to(p))
-	else:
-		var a=life.wild.quarry(p,aim,g.far)
-		if a!=null:slope=(a.y+.6-high)/maxf(.6,a.p.distance_to(p))
 	var from=Vector3(p.x+aim.x*.3,high,p.y+aim.y*.3)
 	var through=null
 	var force=1.
@@ -456,14 +511,25 @@ func trace(p:Vector2,aim:Vector2,g:Dictionary,told:Dictionary):
 		var z=met(from,to)
 		if not z.is_empty() and through!=null and is_same(z[0],through):z=[]
 		if not z.is_empty() and z[0].floor==(life.house.floor_ if life.house.inside else -1):
-			var harm=g.harm*force*life.dice.randf_range(.8,1.3)*(2.2 if z[2] else 1.)*(1.-.4*k/g.far)
+			var harm=g.harm*force*life.dice.randf_range(.8,1.3)*(1.-.4*k/g.far)
+			var part:int=z[3]
+			var raw=harm
+			# Through an arm that is held before the body it goes on into what is behind.
+			if part>=Parts.ARM_L and part<=Parts.HAND_R and aim_!=Parts.ARMS and z[0].has("parts"):
+				var on=life.undead.touch(z[0],z[4]+Vector3(aim.x,slope,aim.y).normalized()*.14,z[4]+Vector3(aim.x,slope,aim.y).normalized()*1.1,0.)
+				if not on.is_empty() and on[0]<=Parts.TRUNK:
+					life.undead.hurt_part(z[0],aim,{"part":part,"raw":raw*.4,"kind":"shot","close":g.shots>1 and k<4})
+					part=on[0]
+					harm*=.9
+			harm*=Parts.HARM[part] if aim_!=Parts.ANY else lerpf(1.2,Parts.HARM[part],.4)
+			told_part=[part,1.1]
 			var after_him=z[0].heat>0.
-			var how=of(z[0]).wound(z[0],harm,aim,.35,{"kind":"shot","at":"head" if z[2] else "","force":1.+1.6*minf(1.,g.harm*force),"side":0.,"seen":aim})
+			var how=of(z[0]).wound(z[0],harm,aim,.35,{"kind":"shot","at":Parts.ZONE[part],"half":Parts.HALF[part],"part":part,"raw":raw,"close":g.shots>1 and k<4,"force":1.+1.6*minf(1.,g.harm*force),"side":0.,"seen":aim})
 			life.deeds.struck(z[0],how,"gun")
 			if how=="dead" and not z[0].has("folk"):
 				fallen(z[0].p)
 				if final and after_him:life.deeds.last_round(z[0],p)
-			life.blast.hit("flesh",to,aim,force)
+			life.blast.hit("flesh",z[4],aim,force)
 			if not g.has("pierce") or through!=null:return
 			through=z[0]
 			force=g.pierce
@@ -612,6 +678,7 @@ func on_car(_z:Dictionary):
 # --- Every physics step -----------------------------------------------------------------
 
 func step(dt:float):
+	told_part[1]=maxf(0.,told_part[1]-dt)
 	rest=maxf(0.,rest-dt)
 	if not boom.is_empty():
 		boom[1]-=dt*2.6

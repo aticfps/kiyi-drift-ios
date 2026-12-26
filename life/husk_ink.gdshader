@@ -15,6 +15,7 @@ vec3 bend(int b,vec4 v,int r){
 	return vec3(dot(joint(ivec2(b*3,r)),v),dot(joint(ivec2(b*3+1,r)),v),dot(joint(ivec2(b*3+2,r)),v));
 }
 #include "res://world/sight.gdshaderinc"
+#include "res://life/parts.gdshaderinc"
 varying flat float shown;
 void vertex(){
 	shown=1.;
@@ -23,13 +24,17 @@ void vertex(){
 	int rb=int(INSTANCE_CUSTOM.y+HALF+.5);
 	int a=int(UV.x+.5);
 	int b=int(UV.y+.5);
-	vec4 p=vec4(VERTEX,1.);
+	float share=UV2.x;
+	vec3 here=VERTEX;
+	float k=fract(abs(INSTANCE_CUSTOM.z));
+	part_off(INSTANCE_CUSTOM.z,here,a,b,share);
+	vec4 p=vec4(here,1.);
 	vec4 n=vec4(NORMAL,0.);
-	vec3 v=mix(bend(a,p,ra),bend(a,p,rb),INSTANCE_CUSTOM.z);
+	vec3 v=mix(bend(a,p,ra),bend(a,p,rb),k);
 	vec3 m=bend(a,n,ra);
-	if(UV2.x<.999&&a!=b){
-		v=mix(mix(bend(b,p,ra),bend(b,p,rb),INSTANCE_CUSTOM.z),v,UV2.x);
-		m=mix(bend(b,n,ra),m,UV2.x);
+	if(share<.999&&a!=b){
+		v=mix(mix(bend(b,p,ra),bend(b,p,rb),k),v,share);
+		m=mix(bend(b,n,ra),m,share);
 	}
 	m=normalize(m);
 	vec4 at=MODELVIEW_MATRIX*vec4(v,1.);

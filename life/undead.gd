@@ -6,6 +6,7 @@ extends Node3D
 const L=preload("res://world/land.gd")
 const Flyover=preload("res://world/flyover.gd")
 const Husk=preload("res://life/husk.gd")
+const Parts=preload("res://life/parts.gd")
 const Hurts=preload("res://life/hurts.gd")
 const Limp=preload("res://life/limp.gd")
 const Makes=preload("res://drive/makes.gd")
@@ -143,6 +144,7 @@ func clear():
 	shores.clear()
 	list=[]
 	bodies=[]
+	pieces=[]
 	loose=[]
 	slots.fill(null)
 	shift={}
@@ -169,8 +171,8 @@ func _exit_tree():finish_tasks()
 
 func pack()->Dictionary:
 	var up=[]
-	for z in list:up.append([z.p.snappedf(.01),snappedf(z.yaw,.01),z.look,z.who,z.kind,snappedf(z.hp,.01),snappedf(z.gore,.01),z.home,z.floor,z.low,snappedf(z.y,.01)])
-	return {"up":up,"bodies":bodies.map(laid),"shift":shift,"coming":coming,"housed":housed,"siege":siege_day}
+	for z in list:up.append([z.p.snappedf(.01),snappedf(z.yaw,.01),z.look,z.who,z.kind,snappedf(z.hp,.01),snappedf(z.gore,.01),z.home,z.floor,z.low,snappedf(z.y,.01),z.code,z.parts])
+	return {"up":up,"bodies":bodies.map(laid),"shift":shift,"coming":coming,"housed":housed,"siege":siege_day,"pieces":pieces.map(func(o):return [o.look,o.who,snappedf(o.gore,.01),o.code,o.row,o.p.snappedf(.01),o.turn.get_rotation_quaternion(),o.floor,o.home,o.size])}
 
 func unpack(from:Dictionary):
 	clear()
@@ -180,6 +182,7 @@ func unpack(from:Dictionary):
 	mend()
 	housed=from.get("housed",{})
 	siege_day=from.get("siege",-1.)
+	for q in from.get("pieces",[]):pieces.append({"look":q[0],"who":q[1],"gore":q[2],"code":q[3],"row":q[4],"p":q[5],"turn":Basis(q[6]),"floor":q[7],"home":q[8],"size":q[9],"v":Vector3.ZERO,"spin":Vector3.ZERO,"lies":true})
 	for q in from.get("up",[]):
 		var z=rise(q[0],q[4],q[3])
 		z.yaw=q[1]
@@ -191,6 +194,9 @@ func unpack(from:Dictionary):
 		z.floor=q[8]
 		z.low=q[9]
 		if q.size()>10:z.y=q[10]
+		if q.size()>12:
+			z.code=q[11]
+			z.parts=q[12]
 
 func lit()->Array:
 	return [mat]
@@ -269,7 +275,9 @@ func rise(p:Vector2,kind:int,who:int)->Dictionary:
 	var z={"p":p,"was":p,"yaw":dice.randf()*TAU,"aim":0.,"look":Husk.running(who) if kind==RUNNER else Husk.pick(surroundings(p),who),"who":who,"kind":kind,"hp":KIND[kind].hp,"gore":0.,
 		"wary":0.,"vault":[],"clip":"idle","t":dice.randf(),"row":0,"from":0.,"fade":1.,"mood":"idle","heat":0.,"goal":p,"think":dice.randf()*.4,"wait":dice.randf()*8.,"pace":0.,
 		"size":dice.randf_range(.93,1.05),"home":Vector2i.ZERO,"floor":-1,"low":false,"y":L.y(p),"y_at":p,"side":1. if dice.randf()<.5 else -1.,"stuck":0.,"prey":null,"meal":null,"turn":0.,"stay":0.,
-		"climb":[],"over":{},"hits":0,"bored":0.,"sees":false,"held":false,"what":[]}
+		"climb":[],"over":{},"hits":0,"bored":0.,"sees":false,"held":false,"what":[],
+		# What was struck off or hurt: life/parts.gd.
+		"code":0,"parts":{},"leak":0.}
 	z.aim=z.yaw
 	list.append(z)
 	return z
@@ -859,13 +867,16 @@ func tumble(z:Dictionary,by:float):
 
 func quick(z:Dictionary)->float:
 	# Livelier in the dark, stiff in the frost.
-	return (1.+.14*clampf(game.lights.dark,0.,1.))*lerpf(1.,.55,smoothstep(0.,-12.,game.climate.air_at(game.felt_chill)))*(1. if z.floor<0 else .85)
+	return (.62 if lame(z) else 1.)*(1.+.14*clampf(game.lights.dark,0.,1.))*lerpf(1.,.55,smoothstep(0.,-12.,game.climate.air_at(game.felt_chill)))*(1. if z.floor<0 else .85)
 
 func go(z:Dictionary,dt:float,p:Vector2):
 	z.was=z.p
 	if z.has("limp"):return
 	z.fade=minf(1.,z.fade+dt*5.)
 	z.stay-=dt
+	if z.leak>0.:
+		if fmod(z.leak,.45)<dt:life.stains.lay(z.p,0,.13,Vector2.ZERO,z)
+		z.leak-=dt
 	var k=KIND[z.kind]
 	if not z.climb.is_empty():
 		climb(z,dt)
@@ -902,7 +913,11 @@ func go(z:Dictionary,dt:float,p:Vector2):
 			return
 		"rise":
 			tumble(z,dt/Husk.RISES[1 if z.kind==RUNNER else 0])
-			if z.t>=1.:z.mood="idle"
+			if z.low and z.t>=.42:
+				# No farther than its arms bring it.
+				z.mood="idle"
+				play(z,"crawl")
+			elif z.t>=1.:z.mood="idle"
 			return
 		"grab":
 			hold(z,dt,p)
@@ -972,6 +987,7 @@ func go(z:Dictionary,dt:float,p:Vector2):
 		if same and off.length()<.5 and off.length()>.01:slide(z,off.normalized()*(.5-off.length()))
 		var clip="crawl" if z.low else (k.hunt if z.heat>0. and (z.kind!=RUNNER or z.pace>1.8) else k.walk)
 		if z.kind==RUNNER and clip!="run" and z.heat>0.:clip="reach"
+		if lame(z) and not z.low:clip="limp" if z.heat<=0. or armless(z)>1 else "claw"
 		if z.clip!=clip:play(z,clip,z.t if z.clip!="idle" else 0.)
 		z.t=fposmod(z.t+moved/Husk.STRIDE[clip]/z.size,1.)
 	else:
@@ -1012,7 +1028,7 @@ func maul(z:Dictionary,dt:float)->bool:
 			if pen_between(z,z.p+step_*1.2):return true
 		z.stuck=dice.randf_range(.5,1.1)
 		z.side=-z.side
-	var clip="crawl" if z.low else k.hunt
+	var clip="crawl" if z.low else ("claw" if lame(z) else k.hunt)
 	if z.clip!=clip:play(z,clip)
 	z.t=fposmod(z.t+moved/Husk.STRIDE[clip]/z.size,1.)
 	settle_floor(z)
@@ -1301,7 +1317,7 @@ func off_sill(z:Dictionary):
 # --- Over fences ------------------------------------------------------------------------
 
 func climbs(z:Dictionary,to:Vector2)->bool:
-	if z.low or wet(z)>.4 or z.p.distance_squared_to(stops_at)>1600.:return false
+	if z.low or lame(z) or armless(z)>1 or wet(z)>.4 or z.p.distance_squared_to(stops_at)>1600.:return false
 	var dir=(to-z.p).normalized()
 	var discs=[]
 	var deck=Flyover.top(z.p,z.y+Flyover.STEP_UP)>-INF
@@ -1377,7 +1393,8 @@ func hold(z:Dictionary,dt:float,p:Vector2):
 	if d>.72:slide(z,(p-z.p)/d*dt*.9)
 	if z.stay<=0.:
 		z.stay=1.25
-		if d<1.15 and z.held:
+		# Without arms it seldom gets hold of him.
+		if d<1.15 and z.held and dice.randf()>=[0.,.18,.6][armless(z)]:
 			life.fight.bitten(z)
 			if life.swimming:
 				life.body.breath=maxf(0.,life.body.breath-.16)
@@ -1390,6 +1407,7 @@ func beat(z:Dictionary,dt:float):
 	z.yaw=lerp_angle(z.yaw,z.aim,1.-exp(-dt*7.))
 	if z.stay>0.:return
 	z.stay=1.25
+	if armless(z)>0 and dice.randf()<[0.,.4,.8][armless(z)]:return
 	z.hits+=1
 	if z.hits>PATIENCE+z.who%20:
 		z.hits=0
@@ -1447,12 +1465,21 @@ func wound(z:Dictionary,harm:float,way:Vector2,push:float,with:={})->String:
 	z.goal=life.here()
 	life.wild.spill(z.p+way*.4,.8)
 	bleed_out(z,harm,way,with)
+	var drops=hurt_part(z,way,with) if with.has("part") else false
 	if z.hp<=0.:
 		fell(z,way)
 		return "dead"
 	throats.cry(z,"pain")
-	if dice.randf()<push:
+	if drops or dice.randf()<push:
+		var faced=z.yaw
+		var stood=not z.clip in ["back","front","rise","rise_back"]
 		topple(z,way)
+		if drops and stood:
+			# The leg goes from under it: forward, and on from there on its arms.
+			z.yaw=faced
+			z.turned=0.
+			if z.clip!="front":play(z,"front")
+			z.stay=dice.randf_range(1.5,2.2)
 		return "down"
 	if not z.mood in ["down","rise"]:
 		shove(z,way,with.get("force",1.2),reel(z,harm,way,with))
@@ -1476,7 +1503,7 @@ func reel(z:Dictionary,harm:float,way:Vector2,with:Dictionary)->String:
 	var hard=clampf(maxf(with.get("force",0.)/3.6,harm/.9),.05,1.)
 	var going={"run":1.,"reach":.4,"claw":.3}.get(z.clip,0.)
 	if not z.has("hurts"):z.hurts=[]
-	var how=Hurts.choose({"way":to,"hard":hard,"kind":with.get("kind",""),"at":with.get("at",""),"over":with.get("over",false),
+	var how=Hurts.choose({"way":to,"hard":hard,"kind":with.get("kind",""),"at":with.get("at",""),"half":with.get("half",0.),"over":with.get("over",false),
 		"blocked":absf(to)>1.9 and z.p.distance_to(life.here())<3.2},
 		{"pace":going,"hurt":clampf(1.-z.hp,0.,1.),"heavy":(.85 if runs else 1.)*z.get("size",1.)},z.hurts,luck)
 	# How far the blow goes beside the way its feet take it.
@@ -1540,7 +1567,7 @@ func fell(z:Dictionary,way:Vector2):
 	var t=z.t
 	if limp==null:
 		for k in 8:tumble(z,(1.-t)/8.+.001)
-	bodies.append({"p":z.p.snappedf(.01),"y":snappedf(z.y,.01),"yaw":snappedf(z.yaw,.01),"look":z.look,"who":z.who,"clip":z.clip,"day":snappedf(life.time,.001),"home":z.home if z.floor>=0 else Vector2i.ZERO,"floor":z.floor,"size":z.size,"gore":z.gore,"t":t,"from":from-z.p,"turned":z.get("turned",0.) if t<1. else 0.,"row":row,"fade":0. if t in [0.,1.] else 1.})
+	bodies.append({"p":z.p.snappedf(.01),"y":snappedf(z.y,.01),"yaw":snappedf(z.yaw,.01),"look":z.look,"who":z.who,"clip":z.clip,"day":snappedf(life.time,.001),"home":z.home if z.floor>=0 else Vector2i.ZERO,"floor":z.floor,"size":z.size,"gore":z.gore,"t":t,"from":from-z.p,"turned":z.get("turned",0.) if t<1. else 0.,"row":row,"fade":0. if t in [0.,1.] else 1.,"code":z.code})
 	if limp!=null:hand_on(z,bodies.back())
 	if bodies.size()>BODIES:bodies.pop_front()
 	if z.floor>=0 and housed.has(z.home):housed[z.home][z.floor]=maxi(0,housed[z.home].get(z.floor,1)-1)
@@ -1571,21 +1598,149 @@ func before(p:Vector2,aim:Vector2,reach:float,gap:=1.1):
 func nearest(p:Vector2,reach:float):
 	return before(p,Vector2.UP,reach,9.)
 
-# What flies from one point to another meets: [who, how far off its middle].
+# What flies from one point to another meets: [who, how far off its middle, whether that is the head,
+# which part (life/parts.gd), where].
+const ROOM:=.09
 func met(from:Vector3,to:Vector3)->Array:
 	var a=Vector2(from.x,from.z)
 	var b=Vector2(to.x,to.z)
 	for z in list:
-		if z.p.distance_squared_to(b)>6.:continue
+		if z.p.distance_squared_to(b)>7.:continue
 		var q=Geometry2D.get_closest_point_to_segment(z.p,a,b)
-		if q.distance_to(z.p)>.34:continue
-		var t=0. if a.is_equal_approx(b) else a.distance_to(q)/a.distance_to(b)
-		var h=lerpf(from.y,to.y,t)-z.y
-		if h<0. or h>(.5 if z.mood=="down" or z.low else 1.85)*z.size:continue
-		var line=a+(b-a).normalized()*4.
-		var miss=Geometry2D.get_closest_point_to_segment(z.p,a,line).distance_to(z.p)/.34
-		return [z,miss,h>1.45*z.size]
+		# With its arms out it reaches as far as this, and lying down farther.
+		var off=q.distance_to(z.p)
+		if off>(1.1 if z.mood in ["down","rise"] or z.low or z.has("limp") else .75):continue
+		if maxf(from.y,to.y)<z.y or minf(from.y,to.y)>z.y+2.1*z.size:continue
+		var on=touch(z,from,to,ROOM)
+		if on.is_empty():continue
+		return [z,off/.34,on[0]==Parts.HEAD,on[0],on[2]]
 	return []
+
+# Its joints as they are just now, for life/parts.gd: [rows, where they begin, how it stands].
+func bones(z:Dictionary)->Array:
+	if z.has("limp"):
+		var row=pose_of(z)-limp_from()
+		return [limp_rows,row*Husk.F.BONES*12,Transform3D(Basis.IDENTITY,Vector3(z.p.x,z.y,z.p.y))]
+	var at=Husk.frame(z.clip if z.clip!="" else "idle",z.t,Husk.way(z.who,z.kind==RUNNER))
+	return [Husk.held(int(at.x),int(at.y),at.z),0,stand_of(z)]
+
+# Which part of it a line meets first: [part, how far, where], or nothing.
+func touch(z:Dictionary,from:Vector3,to:Vector3,room:=0.)->Array:
+	var k=bones(z)
+	return Parts.meet(k[0],k[1],k[2],from,to,room,z.code)
+
+# Where the part is that he means, seen from there; the nearer arm or leg.
+func mark_on(z:Dictionary,aim:int,from:Vector3)->Vector3:
+	var k=bones(z)
+	var best=Vector3(z.p.x,z.y+1.2,z.p.y)
+	var least=1e9
+	for part in Parts.MARK[aim]:
+		if Parts.off(z.code,part) and aim==Parts.ARMS:continue
+		var at=Parts.middle(k[0],k[1],k[2],part)
+		if at.distance_to(from)<least:
+			least=at.distance_to(from)
+			best=at
+	return best
+
+# --- Hurt in one place --------------------------------------------------------------------
+
+func lame(z:Dictionary)->bool:return z.parts.get(Parts.LEG_L,0.)>=.42 or z.parts.get(Parts.LEG_R,0.)>=.42
+# How many of its arms are of no use to it.
+func armless(z:Dictionary)->int:
+	var n=0
+	for part in [Parts.ARM_L,Parts.ARM_R]:if Parts.off(z.code,part) or Parts.hangs(z.code,part):n+=1
+	return n
+
+# What the blow did to that part. True when it can no longer stand.
+# with.part, with.raw: how hard it was before the place was counted in.
+func hurt_part(z:Dictionary,way:Vector2,with:Dictionary)->bool:
+	var part=with.part
+	var raw=with.get("raw",.3)
+	var kind=with.get("kind","")
+	var whole=Parts.whole(part)
+	if whole==Parts.TRUNK:return false
+	var sum=z.parts.get(whole,0.)+raw*(1. if part==whole else .8)
+	z.parts[whole]=snappedf(sum,.01)
+	# Steel goes through, a bullet only breaks; a whole charge of shot from close by takes it along.
+	var pellets=kind=="shot" and with.get("close",false)
+	var cuts=kind=="blade" and sum>=.7 or pellets and sum>=.95
+	if whole==Parts.HEAD:
+		# Straight down it splits; across the neck it goes through.
+		if z.hp<=0. and (kind=="blade" and sum>=.7 and dice.randf()<(.2 if with.get("over",false) else .75) or pellets and dice.randf()<.7):lose(z,whole,way)
+		return false
+	var stood=not z.low
+	if whole in [Parts.ARM_L,Parts.ARM_R]:
+		if cuts and not Parts.off(z.code,whole):lose(z,whole,way)
+		elif sum>=.5:z.code=Parts.let_hang(z.code,whole)
+		if z.mood=="grab":z.held=false
+		return false
+	if cuts and not Parts.off(z.code,whole):
+		lose(z,whole,way)
+		z.low=true
+	elif sum>=.95:z.low=true
+	return z.low and stood
+
+const PIECES:=14
+# What lies about, each like a body of which only one part is drawn.
+var pieces:=[]
+func lose(z:Dictionary,part:int,way:Vector2):
+	var k=bones(z)
+	var limb=Parts.LOOSE[part]
+	var at=Parts.at(k[0],k[1],limb[0],limb[1])
+	z.code=Parts.take(z.code,part)
+	z.leak=5.
+	z.hp-=.2
+	var c=k[2]*at
+	life.blast.spatter(c,way,1.6)
+	life.stains.lay(Vector2(c.x,c.z)+way*.3,1,.5,way,z)
+	if game.gore<2:return
+	game.fx.play_sound("snap",.5,.8)
+	# It keeps the bend it had, as far as one picture of it goes.
+	var row=z.row if not z.has("limp") else int(Husk.frame("idle",0.).x)
+	var hold=Husk.held(row,row,0.)
+	var mid=Parts.at(hold,0,limb[0],limb[1])
+	pieces.append({"look":z.look,"who":z.who,"gore":maxf(.5,z.gore),"code":Parts.OFF[part],"row":row,"p":c,"mid":mid,"size":z.size,"turn":k[2].basis.orthonormalized(),
+		"v":Vector3(way.x,0.,way.y)*dice.randf_range(1.3,2.4)+Vector3(0.,dice.randf_range(.5,1.5),0.),"spin":Vector3(way.y,dice.randf_range(-.5,.5),-way.x)*dice.randf_range(5.,9.),"floor":z.floor,"home":z.home if z.floor>=0 else Vector2i.ZERO,"under":z.y,"lies":false})
+	if pieces.size()>PIECES:pieces.pop_front()
+
+# How it lies: long side down.
+const LONG_WAY:=Vector3(0.,1.,0.)
+func fly_off(dt:float):
+	for o in pieces:
+		if o.lies:continue
+		o.v.y-=9.8*dt
+		o.p+=o.v*dt
+		if o.spin.length()>.01:o.turn=Basis(o.spin.normalized(),o.spin.length()*dt)*o.turn
+		var q=Vector2(o.p.x,o.p.z)
+		var ground=(Flyover.y(q,o.p.y+.6) if o.floor<0 else o.under)+.07
+		if o.p.y>ground:continue
+		o.p.y=ground
+		if o.v.y<-1.5:
+			o.v=Vector3(o.v.x*.5,-o.v.y*.28,o.v.z*.5)
+			o.spin*=.45
+			game.fx.play_sound("thud",.16,1.5)
+			life.stains.lay(q,0,.14,Vector2.ZERO,{"floor":o.floor,"y":ground-.07,"home":o.home})
+			continue
+		o.v=Vector3(move_toward(o.v.x,0.,dt*5.),0.,move_toward(o.v.z,0.,dt*5.))
+		# Over onto its side.
+		var up=(o.turn*LONG_WAY)
+		var flat=Vector3(up.x,0.,up.z)
+		if flat.length()<.05:flat=Vector3(1.,0.,0.)
+		flat=flat.normalized()
+		var by=up.angle_to(flat)
+		if by>.02 and o.code<36:o.turn=Basis(up.cross(flat).normalized(),minf(by,dt*9.))*o.turn
+		o.spin=Vector3.ZERO
+		if (by<=.02 or o.code>=36) and o.v.length()<.05:o.lies=true
+
+# As the number for the shader: which moment between two, and what is not there. With less blood in
+# the picture nothing comes off, it only hangs.
+func told(code:int,k:float)->float:
+	if code==0:return minf(k,.998)
+	if game.gore<2:
+		var c=0
+		for part in [Parts.ARM_L,Parts.ARM_R]:if Parts.off(code,part) or Parts.hangs(code,part):c=Parts.let_hang(c,part)
+		code=c
+	return code+minf(k,.95)
 
 # In front of the car, and behind it.
 # None of them stands in the metal of a car that hardly moves: they press against it.
@@ -1927,7 +2082,7 @@ func draw(dt:float):
 		if n[z.look]>=SHEET:continue
 		if z.has("limp"):
 			var row=pose_of(z)
-			place(z.look,n[z.look],Vector3(z.p.x,z.y,z.p.y),0.,1.,z.who,Color(row,row,0.,z.who+.98*z.gore*red),false,true)
+			place(z.look,n[z.look],Vector3(z.p.x,z.y,z.p.y),0.,1.,z.who,Color(row,row,told(z.code,0.),z.who+.98*z.gore*red),false,true)
 			n[z.look]+=1
 			continue
 		var at=Husk.frame(z.clip,z.t,Husk.way(z.who,z.kind==RUNNER)) if z.clip!="" else Vector3.ZERO
@@ -1935,6 +2090,7 @@ func draw(dt:float):
 		var how=Color(at.x,at.y,at.z,z.who+.98*z.gore*red)
 		if z.fade<1.:how=Color(z.from,z.row,smoothstep(0.,1.,z.fade),how.a)
 		var p=z.was.lerp(z.p,clampf((now-z.get("beat",now)+f)/z.get("every",1),0.,1.))
+		how.b=told(z.code,how.b)
 		place(z.look,n[z.look],Vector3(p.x,z.y,p.y),z.yaw+still_turned(z),z.size,z.who,how)
 		n[z.look]+=1
 	for b in bodies:
@@ -1943,7 +2099,7 @@ func draw(dt:float):
 		if b.has("limp") or b.has("pose"):
 			var row=pose_of(b)
 			if row>=0:
-				place(b.look,n[b.look],Vector3(b.p.x,b.y,b.p.y),0.,1.,b.who,Color(row,row,0.,b.who+.98*b.gore*red),b.has("pose"),true)
+				place(b.look,n[b.look],Vector3(b.p.x,b.y,b.p.y),0.,1.,b.who,Color(row,row,told(b.get("code",0),0.),b.who+.98*b.gore*red),b.has("pose"),true)
 				n[b.look]+=1
 				continue
 		var way=Husk.way(b.who,b.look>=Husk.LOOKS.size())
@@ -1957,8 +2113,21 @@ func draw(dt:float):
 			b.fade=minf(1.,b.fade+dt*6.)
 			if b.t>=1. and b.fade>=1.:for k in ["from","row","fade","turned"]:b.erase(k)
 		b.t=minf(1.,b.t+dt/Husk.FALLS)
+		how.b=told(b.get("code",0),how.b)
 		place(b.look,n[b.look],Vector3(p.x,b.y,p.y),b.yaw+still_turned(b),b.size,b.who,how,true)
 		n[b.look]+=1
+	if not pieces.is_empty():
+		fly_off(minf(dt,.05))
+		for o in pieces:
+			if game.gore<2 or n[o.look]>=SHEET or Vector2(o.p.x,o.p.z).distance_squared_to(eye)>2500.:continue
+			if o.floor>=0 and not (house.inside and house.floor_==o.floor and house.key_of(house.s)==o.home):continue
+			if not o.has("mid"):
+				var part=Parts.LOOSE.keys().filter(func(q):return Parts.OFF[q]==o.code)[0]
+				o.mid=Parts.at(Husk.held(o.row,o.row,0.),0,Parts.LOOSE[part][0],Parts.LOOSE[part][1])
+			var b_=o.turn.scaled(Vector3.ONE*o.size)
+			var how=Color(o.row-Husk.HALF,o.row-Husk.HALF,-float(o.code),o.who+.98*o.gore*red)
+			put_in(o.look,n[o.look],Transform3D(b_,o.p-b_*o.mid),o.who,how,true)
+			n[o.look]+=1
 	for k in sheets.size():sheets[k].visible_instance_count=n[k]
 	if limp_new:
 		limp_new=false
@@ -1973,6 +2142,9 @@ func place(k:int,i:int,at:Vector3,yaw:float,size:float,who:int,how:Color,lies:=f
 	var thin=.94+.12*fposmod(who*.317,1.)
 	# With a pose of its own it is as large as it is already.
 	var stand=Transform3D(Basis(Vector3.UP,-yaw).scaled_local(Vector3(thin,1.,thin)*size) if not own else Basis.IDENTITY,at)
+	put_in(k,i,stand,who,how,lies)
+
+func put_in(k:int,i:int,stand:Transform3D,who:int,how:Color,lies:bool):
 	sheets[k].set_instance_transform(i,stand)
 	game.lights.casts.put(sheets[k].get_meta("cast"),stand,how,.95)
 	var a=.8+.3*fposmod(who*.713,1.)

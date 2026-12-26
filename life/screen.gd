@@ -127,6 +127,11 @@ func arm_name()->String:
 # Pushes the dead away, or treads on one that lies there.
 func shove_at()->Vector2:
 	return Vector2(hud.size.x-141,hud.size.y-168)
+# Beside the big one: which part of a body he means to hit.
+func aim_button()->Rect2:
+	return Rect2(hud.size.x-226,hud.size.y-254,46,76)
+func aims()->bool:
+	return life.angling.stage=="" and (life.hunt.arm!="" and at_ready() and not life.hunt.arm in ["molotov","grenade"] or life.fight.bare() and life.fight.close()!="")
 # Finger on the big button while aiming: [id, moved].
 var aim_finger=[]
 # Small troubles wait until he looks (the button with the dots), unless they are new.
@@ -469,6 +474,9 @@ func touch(id:int,p:Vector2,down:bool,drag:bool)->bool:
 		if k==all.size()-1:life.start("arm",all[k])
 		else:life.start("arm",all[k+1])
 		return true
+	if aims() and aim_button().has_point(p):
+		life.fight.next_aim()
+		return true
 	if p.distance_to(shove_at())<38 and life.fight.close()!="":
 		life.fight.shove()
 		return true
@@ -654,6 +662,7 @@ func draw_arms(at:Vector2):
 		return
 	var h=life.hunt
 	var f=life.fight
+	if aims():draw_aim()
 	if f.HAND.has(h.arm) or h.arm=="":
 		big(at,hud.GOLD,not f.blow.is_empty())
 		hud.label(at+Vector2(0,6),"SESSİZ" if f.mark() else ("VUR" if h.arm!="" else "YUMRUK"),14 if f.mark() or h.arm=="" else 18,hud.INK if not f.blow.is_empty() else hud.GOLD,true)
@@ -674,6 +683,39 @@ func draw_arms(at:Vector2):
 	hud.label(at+Vector2(0,3),("BIRAK" if h.pull>.3 else "GER") if h.aiming and h.arm=="bow" else ("FIRLAT" if h.aiming and h.pull>.3 else ("NİŞAN" if h.arm=="bow" else "SAPLA")),15,ink,true)
 	hud.label(at+Vector2(0,20),"%d ok"%n if n>=0 else ("basılı tut: fırlat" if not h.aiming else ""),10,ink if h.aiming else (RED if n==0 else hud.WHITE),true)
 	if h.aiming:aim_line(at,h)
+
+# A body no taller than a thumb: gold is what he means to hit, red what he last hit.
+const SHAPE:=[[[0],Vector2(0,-25),Vector2(0,-23),4.6],[[1],Vector2(0,-19),Vector2(0,-17),2.],[[2],Vector2(-3,-13),Vector2(3,-13),3.6],[[2],Vector2(0,-12),Vector2(0,-1),5.],
+	[[3],Vector2(-9,-13),Vector2(-10.5,-3),2.2],[[5],Vector2(-11,1),Vector2(-11,2.5),2.2],[[4],Vector2(9,-13),Vector2(10.5,-3),2.2],[[6],Vector2(11,1),Vector2(11,2.5),2.2],
+	[[7],Vector2(-3.4,5),Vector2(-4.4,20),2.7],[[9],Vector2(-5.4,25),Vector2(-6.4,25),2.],[[8],Vector2(3.4,5),Vector2(4.4,20),2.7],[[10],Vector2(5.4,25),Vector2(6.4,25),2.]]
+func draw_aim():
+	var r=aim_button()
+	var f=life.fight
+	hud.glass(r,16)
+	var c=r.get_center()+Vector2(0,-3)
+	var meant=f.Parts.AIMS[f.aim_]
+	for s in SHAPE:
+		var col=Color(hud.WHITE,.34)
+		if s[0][0] in meant:col=hud.GOLD
+		if f.told_part[1]>0. and f.told_part[0]==s[0][0]:col=col.lerp(RED,minf(1.,f.told_part[1]*2.5))
+		hud.pen.line(c+s[1],c+s[2]+Vector2(0,.01),col,s[3]*2.,true)
+		for q in [s[1],s[2]]:hud.pen.circle(c+q,s[3],col,true,-1,true)
+	if hud.looks.names():hud.word(Vector2(c.x,r.end.y+10),f.AIM_WORDS[f.aim_],9,hud.WHITE,true)
+	var h=life.hunt
+	var gun=f.GUN.has(h.arm) or h.ARMS.has(h.arm)
+	if gun and not h.aiming or not gun and f.aim_==0:return
+	# Four corners about it, on the one that is meant.
+	var p=life.here()
+	var z=life.undead.before(p,h.way,h.far(),.2) if gun else life.undead.before(p,life.game.walker.hero.aim,f.blow_of(h.arm if h.arm!="" else "fist","jab").reach+.5,2.2)
+	if z==null:return
+	var at=hud.spot(life.undead.mark_on(z,f.aim_,life.L.xyz(p,1.3)))
+	var wide=[11.,7.,7.,8.][f.aim_]*(1.35-.35*(h.pull if gun else 1.))
+	var col=Color(hud.TEAL if gun and h.pull>=.999 else hud.WHITE,.95)
+	for k in 4:
+		var s=Vector2(1. if k in [0,1] else -1.,1. if k in [0,3] else -1.)
+		var q=at+s*wide
+		hud.pen.line(q,q-Vector2(s.x*4.5,0),col,1.7,true)
+		hud.pen.line(q,q-Vector2(0,s.y*4.5),col,1.7,true)
 
 # How much breath is left for the next blow.
 func draw_breath(at:Vector2):

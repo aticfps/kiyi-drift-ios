@@ -7,6 +7,7 @@ const Items=preload("res://life/items.gd")
 const Beasts=preload("res://life/beasts.gd")
 const Batch=preload("res://world/batch.gd")
 const Fight=preload("res://life/fight.gd")
+const Parts=preload("res://life/parts.gd")
 # speed: m/s at full draw. draw: seconds to get there. far: metres it is any use.
 const ARMS:={"bow":{"speed":38.,"draw":1.1,"harm":.95,"far":32.},"spear":{"speed":15.,"draw":.7,"harm":1.35,"far":13.},"sling":{"speed":30.,"draw":.8,"harm":.42,"far":24.},"molotov":{"speed":12.,"draw":.6,"harm":.2,"far":13.},"pistol":{"draw":.7,"far":30.},"shotgun":{"draw":.8,"far":22.},"revolver":{"draw":.8,"far":26.},"sawn":{"draw":.6,"far":11.},"rifle":{"draw":1.15,"far":42.},"carbine":{"draw":.85,"far":38.},"smg":{"draw":.6,"far":24.},"grenade":{"speed":13.,"draw":.6,"harm":.05,"far":17.}}
 const AMMO:=["iron_arrow","fletched","arrow"]
@@ -244,7 +245,7 @@ func loose():
 	to.y=Flyover.y(Vector2(to.x,to.z),game.walker.feet+Flyover.STEP_UP)+.4
 	var foe=life.fight.before(p,way,a.far+6.,.16)
 	if foe!=null and (mark==null or absf(way.angle_to(mark.p-p))>=.16 or foe.p.distance_to(p)<mark.p.distance_to(p)):
-		to=Vector3(foe.p.x,foe.y+(.25 if foe.mood=="down" or foe.low else 1.3)*foe.size,foe.p.y)
+		to=life.undead.mark_on(foe,life.fight.aim_,from) if foe.has("parts") else Vector3(foe.p.x,foe.y+1.3*foe.size,foe.p.y)
 		aim=(foe.p+Vector2.UP.rotated(foe.yaw)*foe.pace*from.distance_to(to)/v-p).normalized().rotated(life.dice.randfn(0.,spread))
 	elif mark!=null and absf(way.angle_to(mark.p-p))<.16:
 		to=Vector3(mark.p.x,mark.y+mark.air+Beasts.WHAT[mark.kind].high*mark.size,mark.p.y)
@@ -307,7 +308,7 @@ func step(dt:float):
 	if aiming:
 		if not ready():aiming=false
 		else:
-			pull=minf(1.,pull+dt/ARMS[arm].draw/life.fight.slow(arm)*life.body.grip())
+			pull=minf(1.,pull+dt/ARMS[arm].draw/[1.,1.3,1.12,1.06][life.fight.aim_]/life.fight.slow(arm)*life.body.grip())
 			# An arm that holds too long begins to shake.
 			game.walker.face(way)
 	for f in flying.duplicate():fly(f,dt)
@@ -417,8 +418,10 @@ func fly(f:Dictionary,dt:float):
 		if not foe.is_empty():
 			flying.erase(f)
 			game.fx.play_sound("hack",.6)
-			var how=life.fight.of(foe[0]).wound(foe[0],f.harm*{"arrow":.8,"stone":1.}.get(f.id,.75)*(1.7 if foe[2] else 1.)*life.dice.randf_range(.85,1.2),Vector2(f.v.x,f.v.z).normalized(),.2,{"kind":"fist" if f.id=="stone" else "arrow","at":"head" if foe[2] else "","force":1.2,"side":0.,"seen":Vector2(f.v.x,f.v.z).normalized()})
-			if not f.has("by"):life.deeds.struck(foe[0],how,"shot")
+			var how=life.fight.of(foe[0]).wound(foe[0],f.harm*{"arrow":.8,"stone":1.}.get(f.id,.75)*lerpf(1.,Parts.HARM[foe[3]],.7)*life.dice.randf_range(.85,1.2),Vector2(f.v.x,f.v.z).normalized(),.2,{"kind":"fist" if f.id=="stone" else "arrow","at":Parts.ZONE[foe[3]],"half":Parts.HALF[foe[3]],"part":foe[3],"raw":f.harm*.8,"force":1.2,"side":0.,"seen":Vector2(f.v.x,f.v.z).normalized()})
+			if not f.has("by"):
+				life.deeds.struck(foe[0],how,"shot")
+				life.fight.told_part=[foe[3],1.1]
 			if how=="dead" and not foe[0].has("folk") and not f.has("by"):life.fight.fallen(foe[0].p)
 			if life.dice.randf()<(.5 if f.id=="arrow" else .9):land(f,foe[0].p+Vector2(.3,.2))
 			return

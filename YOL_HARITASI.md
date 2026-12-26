@@ -277,7 +277,7 @@ Oyuncunun 16 maddelik belgesi. Kural: "Öncelikle değerlendirme ve aşamalı ge
 3. **Yapıldı (çalışma dalında, önizlemeden sonra onayla).** Hareket temeli (ortak seçici, 13 yerine 17 eklem) ve bütün canlıların hasar alma tepkileri.
 4. **Yapıldı (çalışma dalında, önizlemelerden sonra onayla).** Kapılar ve araca binme: elle tutulan, yarım saniyede dönen kapılar; araca açarak, oturarak, kapatarak binme ve inme; gerçek kapı sesleri.
 5. **Yapıldı (çalışma dalında, önizlemelerden sonra onayla).** Zombiye çarpma (en yakın 6 bedende hafif fizik, aracın gerçek biçimine göre), yerde ve üstte kan, KAN ayarı, araçta çamur, toz ve kan.
-6. Bölgesel hasar ve nişan; uzuv kopması yalnız zombilerde.
+6. **Yapıldı (çalışma dalında, önizlemeden sonra onayla).** Bölgesel hasar, nişan düğmesi, topallama ve sürünme; uzuv kopması yalnız zombilerde.
 7. Elektriğin kısa süre geri gelmesi ve kement.
 8. Salgının ilk günü: ana menüden ayrı, isteğe bağlı mod, tek mahalle.
 

@@ -3,6 +3,7 @@ extends RefCounted
 # notice, the way around and through walls, fighting, guns, houses, cars and the save.
 const L=preload("res://world/land.gd")
 const Items=preload("res://life/items.gd")
+const Flyover=preload("res://world/flyover.gd")
 const Loot=preload("res://life/loot.gd")
 const Husk=preload("res://life/husk.gd")
 const Field=preload("res://life/field.gd")
@@ -1170,6 +1171,7 @@ func cars():
 	t.test(absf(z.p.y-sim.p.y)>=sim.body.y+.29 or absf(z.p.x-sim.p.x)>=sim.body.x+.29,"none of them stands inside a car that has stopped")
 	limp()
 	dirt()
+	parts()
 
 # Hit by the car they fall as they are hit (life/limp.gd).
 func limp():
@@ -1416,3 +1418,134 @@ func crowds():
 	g.on_action("home")
 	g.on_action("start")
 	t.test(not s.on and u.list.is_empty() and not u.visible,"the free drive is as it was")
+
+# --- Where it lands (life/parts.gd) -----------------------------------------------------
+
+const Parts=preload("res://life/parts.gd")
+func parts():
+	# A line at the middle of a part meets that part, whatever the body does.
+	var wrong=[]
+	var n=0
+	for clip in ["idle","reach","claw","run","crawl","back","rise"]:
+		for part in Parts.COUNT:
+			stand(field)
+			var z=put(Vector2(5.,0),0,false)
+			z.clip=clip
+			z.t=.4
+			var k=u.bones(z)
+			var at=Parts.middle(k[0],k[1],k[2],part)
+			# Seen from where nothing of itself is before it.
+			var met_=0
+			for turn in 12:
+				var from=at+Vector3.RIGHT.rotated(Vector3.UP,turn*TAU/12.)*1.2+Vector3(0.,.5,0.)
+				var on=u.touch(z,from,at)
+				if not on.is_empty() and on[0]==part:met_+=1
+			n+=1
+			if met_==0:wrong.append([clip,part])
+	t.test(wrong.is_empty(),"every one of %d parts is where the body has it: %s"%[n,wrong])
+	var other=stand_with(Vector2(4.,0))
+	var up=u.touch(other,L.xyz(s.here(),2.4),L.xyz(other.p+Vector2(.5,0),2.4))
+	t.test(up.is_empty() and u.met(L.xyz(other.p-Vector2(.6,1.),1.3),L.xyz(other.p-Vector2(.6,-1.),1.3)).is_empty(),"what passes over it or beside it does not touch it")
+	# He means the head, the arms, the legs, and it is what he mostly gets; not always.
+	s.hunt.arm=""
+	s.bag=[Items.make("rifle"),Items.make("axe")]
+	var share=[]
+	for aim in 4:
+		var got=0
+		for i in 40:
+			var z=stand_with(Vector2(8.,0))
+			# A fresh start means the body.
+			s.fight.aim_=aim
+			z.t=i/40.
+			z.hp=9.
+			s.fight.told_part=[-1,0.]
+			var line=s.fight.line_up(s.here(),Vector2.RIGHT,40.)
+			s.fight.trace(s.here(),line[0].rotated(s.dice.randfn(0.,.02)),s.fight.GUN.rifle,{},line[1]+s.dice.randfn(0.,.012))
+			if s.fight.told_part[0] in Parts.AIMS[aim]:got+=1
+		share.append(got)
+	t.test(share.min()>=16 and share[1]<40,"aimed at the body, head, arms and legs from 8 m, so many of 40 land there: %s"%[share])
+	# What it does to them.
+	var z=stand_with(Vector2(4.,0))
+	var whole_=u.quick(z)
+	u.wound(z,.1,Vector2.RIGHT,0.,{"kind":"shot","part":Parts.LEG_L,"raw":.6})
+	t.test(u.lame(z) and u.quick(z)<whole_*.7 and not z.low and not u.climbs(z,s.here()),"shot in the leg it limps and climbs over nothing")
+	u.wound(z,.1,Vector2.RIGHT,0.,{"kind":"shot","part":Parts.LEG_L,"raw":.6})
+	t.test(z.low and z.mood=="down","the second time the leg no longer carries it")
+	z=stand_with(Vector2(4.,0))
+	u.wound(z,.1,Vector2.RIGHT,0.,{"kind":"wood","part":Parts.HAND_R,"raw":.8})
+	t.test(u.armless(z)==1 and Parts.hangs(z.code,Parts.ARM_R) and not Parts.off(z.code,Parts.ARM_R),"a club breaks an arm, it does not take it off")
+	z=stand_with(Vector2(4.,0))
+	z.hp=3.
+	u.pieces.clear()
+	s.game.gore=2
+	for part in [Parts.ARM_L,Parts.ARM_R,Parts.LEG_R]:u.wound(z,.1,Vector2.RIGHT,0.,{"kind":"blade","part":part,"raw":.9})
+	t.test(u.armless(z)==2 and Parts.off(z.code,Parts.LEG_R) and z.low and u.pieces.size()==3 and z.code<36,"steel takes both arms and a leg, and it crawls on: %d, %d pieces"%[z.code,u.pieces.size()])
+	for k in 240:u.fly_off(1./60.)
+	t.test(u.pieces.all(func(o):return o.lies and absf(o.p.y-Flyover.y(Vector2(o.p.x,o.p.z),o.p.y+.5))<.12 and Vector2(o.p.x,o.p.z).distance_to(z.p)<4.),"the pieces come to lie on the ground near by")
+	# Three of four when it comes from the side.
+	for k in 40:
+		u.dice.seed=k
+		if u.dice.randf()<.7:
+			u.dice.seed=k
+			break
+	z.parts[Parts.HEAD]=.9
+	z.hp=0.
+	u.hurt_part(z,Vector2.RIGHT,{"kind":"blade","part":Parts.HEAD,"raw":.9})
+	t.test(z.code>=36 and u.pieces.size()==4,"and at last its head")
+	u.wound(z,9.,Vector2.RIGHT,0.,{"kind":"blade","part":Parts.TRUNK,"raw":.9})
+	# A bullet breaks, a charge of shot from close by tears off.
+	var torn=[]
+	for how in [[1.7,false],[.42,false],[.42,true]]:
+		var o=u.rise(s.here()+Vector2(5.,2.),0,40)
+		o.hp=9.
+		for k in 3:u.hurt_part(o,Vector2.RIGHT,{"kind":"shot","part":Parts.ARM_L,"raw":how[0],"close":how[1]})
+		torn.append(Parts.off(o.code,Parts.ARM_L))
+		u.list.erase(o)
+	u.pieces.resize(4)
+	t.test(torn==[false,false,true],"bullets break an arm, shot from close by takes it off: %s"%[torn])
+	u.draw(.016)
+	# Saved and loaded.
+	var kept=str_to_var(var_to_str(u.pack()))
+	var code=u.bodies.back().code
+	z=stand_with(Vector2(4.,0))
+	u.unpack(kept)
+	t.test(u.bodies.back().code==code and u.pieces.size()==4,"it stays so in the save")
+	for q in kept.up:q.resize(11)
+	kept.erase("pieces")
+	u.unpack(kept)
+	u.draw(.016)
+	t.test(u.pieces.is_empty() and u.list.all(func(q):return q.code==0),"one from before knows nothing of it and loads")
+	# With less blood in the picture it goes the same way, only nothing comes off.
+	s.game.gore=1
+	z=stand_with(Vector2(4.,0))
+	z.hp=3.
+	u.pieces.clear()
+	u.wound(z,.1,Vector2.RIGHT,0.,{"kind":"blade","part":Parts.ARM_L,"raw":.9})
+	t.test(u.armless(z)==1 and u.pieces.is_empty() and int(u.told(z.code,.5))==Parts.HANGS[Parts.ARM_L],"with the blood turned down an arm only hangs")
+	s.game.gore=2
+	# A number and the time between two moments share one half float.
+	var fits=true
+	for c in 36:
+		for k in [0.,.3,.7,1.]:
+			var v=u.told(c,k)
+			var half=roundf(v*pow(2.,10-floorf(log(maxf(v,.001))/log(2.))))/pow(2.,10-floorf(log(maxf(v,.001))/log(2.)))
+			fits=fits and int(half)==c
+	t.test(fits,"what is off and the time between two moments do not mix")
+	# The button.
+	stand(field)
+	s.bag=[Items.make("axe")]
+	s.hunt.arm="axe"
+	s.fight.aim_=0
+	h.life_screen.close()
+	var seen=[]
+	for k in 4:
+		by.press(h,9,h.life_screen.aim_button().get_center())
+		seen.append(s.fight.aim_)
+	t.test(seen==[1,2,3,0],"the button beside the big one goes round head, arms, legs and body")
+	s.hunt.arm=""
+	s.bag=[]
+	u.pieces.clear()
+
+func stand_with(at:Vector2)->Dictionary:
+	stand(field)
+	return put(at,0,false)
