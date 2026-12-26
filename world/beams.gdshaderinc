@@ -24,6 +24,12 @@ uniform vec4 glow_at[GLOWS];
 uniform vec4 glow_tint[GLOWS];
 uniform vec4 glow_to[GLOWS];
 
+// The lamps of a town while it has current, seen from above (world/glimmer.gd): corner of the
+// sheet, one over its span, how bright; w is 0 while everything is dark. And the height of the
+// street under them.
+uniform sampler2D town_light : filter_linear, repeat_disable;
+uniform vec4 town_box=vec4(0.);
+uniform float town_floor=0.;
 // People, the dead and animals as each lamp sees them (drive/casts.gd): distances. And
 // between which directions there are any at all; z is 0 where there are none.
 uniform sampler2D cast_map : filter_nearest, repeat_disable;
@@ -139,6 +145,16 @@ vec3 beams(vec3 p,vec3 n,float flat_ground){
 		}
 		if(glow_to[i].z>.5)f*=smoothstep(-.1,.55,dot(rel.xz,glow_to[i].xy)/max(len,.01));
 		sum+=glow_tint[i].rgb*(power*f);
+	}
+	if(town_box.w>0.){
+		vec2 uv=(p.xz-town_box.xy)*town_box.z;
+		if(all(greaterThan(uv,vec2(0.)))&&all(lessThan(uv,vec2(1.)))){
+			float f=town_box.w;
+			// From above: a wall gets less than the street, and over the lamps only what the street
+			// throws back up at it.
+			if(flat_ground<.5)f*=(.62+.42*max(n.y,0.))*mix(1.,.24*(1.-.8*max(n.y,0.)),smoothstep(3.4,7.5,p.y-town_floor));
+			sum+=textureLod(town_light,uv,0.).rgb*f;
+		}
 	}
 	return sum*dark;
 }

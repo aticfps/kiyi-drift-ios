@@ -215,7 +215,7 @@ func lines()->Array:
 			out.append(["MEVSİM",range(4).map(func(k):return [Climate.SEASONS[k],"season",k,g.climate.season()==k])])
 			out.append(["HAVA",range(Creative.SKIES.size()).map(func(k):return [Creative.SKY_NAMES[k],"sky",k,r.sky==k])])
 			out.append(["KAR",[["Yok","snow",0.],["10 cm","snow",10.],["40 cm","snow",40.],["80 cm","snow",80.]]])
-			out.append(["OLAY",[["Kamp ateşi","fire",null],["Yangın","burn",null],["Helikopter","heli",null],["Yardım sandığı","crate",null],["Büyük sürü","march",40],["Yıldırım","bolt",null]]])
+			out.append(["OLAY",[["Kamp ateşi","fire",null],["Yangın","burn",null],["Helikopter","heli",null],["Yardım sandığı","crate",null],["Büyük sürü","march",40],["Yıldırım","bolt",null],["Elektrik gelsin","surge",null]]])
 		"body":
 			out.append(["",[["Tamamen iyileş","heal",null],["Çantayı boşalt","empty",null]]])
 			out.append(["AÇLIK",[["Tok","set",["food",0.]],["Acıkmış","set",["food",1500.]],["Bitkin","set",["food",3200.]]]])
@@ -390,6 +390,10 @@ func run(what:String,with):
 		"burn":out="" if c.burn() else "Burada yangın tutmaz"
 		"heli":life.events.fly_in()
 		"crate":life.events.drop()
+		"surge":
+			if not life.surge.dark():out="Önce geceyi getir"
+			elif life.surge.poles(life.here()).is_empty():out="Burada sokak lambası yok"
+			else:life.surge.begin(life.surge.town(life.here()))
 		"march":life.events.set_out(with)
 		"hour":c.to_hour(with)
 		"days":c.jump_to(life.time+with)

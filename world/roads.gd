@@ -481,6 +481,8 @@ static func traffic_light(p:Vector2,face_a:Vector2,face_b:Vector2,wear:float,chi
 	b.tag=Vector2(5.,.3+.5*wear)
 	var grey=Color("4a4e50")
 	b.box(Vector3(0,1.7,0),Vector3(.12,3.4,.12),grey)
+	# The top lens of each head, and which way it looks.
+	var heads=[]
 	for face in [face_a,face_b]:
 		var start=b.verts.size()
 		b.box(Vector3(0,3.,.2),Vector3(.32,.95,.22),Color("2a2c2d"))
@@ -489,10 +491,14 @@ static func traffic_light(p:Vector2,face_a:Vector2,face_b:Vector2,wear:float,chi
 		for k in 3:b.rod(Vector3(0,3.3-k*.3,.31),Vector3(0,3.3-k*.3,.33),.1,lamps[k],8)
 		var yaw=atan2(-face.x,face.y)
 		b.place(start,Vector3.ZERO,Basis(Vector3.UP,-yaw),Vector3.ZERO)
+		heads.append(Transform3D(Basis(Vector3.UP,-yaw),Vector3.ZERO)*Transform3D(Basis.IDENTITY,Vector3(0,3.3,.36)))
 	var lean=L.hash2(int(p.x*7.),int(p.y*7.),905)
-	if lean<.3*wear:b.place(0,Vector3.ZERO,Basis(Vector3(face_a.x,0,face_a.y),.25*(lean/.3+.3)),Vector3.ZERO)
+	if lean<.3*wear:
+		var tilt=Basis(Vector3(face_a.x,0,face_a.y),.25*(lean/.3+.3))
+		b.place(0,Vector3.ZERO,tilt,Vector3.ZERO)
+		for k in 2:heads[k]=Transform3D(tilt,Vector3.ZERO)*heads[k]
 	b.place(0,Vector3.ZERO,Basis.IDENTITY,L.xyz(p))
-	return {"kind":"pole","batch":b,"p":p,"solids":[Vector3(p.x,p.y,.14)],"strength":.7,"sign":"signal"}
+	return {"kind":"pole","batch":b,"p":p,"solids":[Vector3(p.x,p.y,.14)],"strength":.7,"sign":"signal","heads":heads}
 
 # Blue direction board for drivers leaving: the next town and the distance in km,
 # the state road number on a small plate above.

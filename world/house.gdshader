@@ -42,6 +42,9 @@ uniform int ajar=0;
 uniform int holes=0;
 uniform vec4 hole[3];
 uniform float hole_z=0.;
+// Current in each of the town's circuits (life/surge.gd), and the clock its lamps flicker by.
+uniform float mains[6];
+uniform float mains_clock=0.;
 // The roof over the door he stands at comes down to a stub like a house that hides him: across,
 // half as wide, height of the cut, and how high the porch reaches (0: none).
 uniform vec4 porch=vec4(0.);
@@ -315,6 +318,34 @@ void fragment(){
 	}
 	// Nothing is brighter than snow, whatever the numbers at the rim of a wall say.
 	ALBEDO=clamp(mix(col,vec3(.95,1.,1.06),slab||finish>13.5||bared?0.:roof_snow),0.,1.2);
+	if(finish>2.5 && finish<3.5 && dark>.001){
+		float circuit=mod(floor(MODEL_MATRIX[3].x/52.)*2.+floor(MODEL_MATRIX[3].z/52.)*3.,6.);
+		float on=mains[int(circuit+.5)];
+		// Few of them: somebody left a light on, seven years ago.
+		float pick=fract(share.r*13.7+share.g*5.3+circuit*.17);
+		if(on>.001 && pick<.42){
+			// Curtains hang in folds before it; it is brightest under the lamp.
+			float drape=.8+.2*cos(UV.x*19.+3.*sin(UV.x*4.3));
+			float under=.55+.45*smoothstep(0.,1.,fract(UV.y*.6));
+			vec3 warm=mix(vec3(1.,.63,.3),vec3(1.,.8,.52),fract(share.b*7.1));
+			float beat=1.;
+			if(pick<.06){
+				// A television nobody watches.
+				warm=vec3(.42,.58,.95);
+				beat=.55+.45*fract(sin(floor(mains_clock*7.+pick*900.))*437.5);
+			}
+			EMISSION=warm*(on*beat*drape*under*.78*dark);
+		}
+	}
+	if(finish>6.5 && finish<7.5 && dark>.001){
+		// The signs of the shops: a tube behind each, and few of them still hold.
+		float on=mains[int(mod(floor(MODEL_MATRIX[3].x/52.)*2.+floor(MODEL_MATRIX[3].z/52.)*3.,6.)+.5)];
+		float tube=fract(MODEL_MATRIX[3].x*.731+MODEL_MATRIX[3].z*.417);
+		if(on>.001 && tube<.62){
+			float beat=tube<.3?step(.3,fract(sin(floor(mains_clock*(8.+tube*20.)))*437.5+tube*9.)):.9+.1*sin(mains_clock*40.);
+			EMISSION=ALBEDO*ALBEDO*(1.9*on*beat*dark);
+		}
+	}
 	if(section){
 		// Sawn walls round a dark inside.
 		vec3 shown=rim<.26?vec3(.43,.4,.35):vec3(.17,.16,.145);

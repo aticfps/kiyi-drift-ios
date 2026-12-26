@@ -27,6 +27,7 @@ Solda yuvarlak bir harita durur; dokununca bütün ekranı kaplar ve oyun bekler
 - `life/parts.gd` bedenin on bir bölgesini tutar: isabet o anki duruşta neresi varsa oraya sayılır. Vuruş düğmesinin yanındaki figür nişanı gövde, baş, kollar ve bacaklar arasında değiştirir. Bacağından vurulan zombi topallar ya da sürünür, kolu kırılan zor tutar; uzuv kaybı yalnız zombilerdedir.
 - `drive/makes.gd` araç türlerinin sayılarını tutar (araba, kamyonet, minibüs), `life/tow.gd` halatla araç çekmeyi yürütür.
 - `life/blaze.gd` yayılan yangını, `life/events.gd` helikopteri, sandıkları ve büyük sürüyü yürütür.
+- `life/surge.gd` bazı gecelerde bir kasabaya birkaç saniyeliğine geri gelen elektriği yürütür; ışığını `world/glimmer.gd` toplar.
 - `life/mind.gd` ruh hâlini tutar: panik, stres, can sıkıntısı, mutsuzluk; nedenleri ve çareleri VÜCUT panelinde yazar.
 - `life/shelter.gd` barınağı kurar: çatısı kapandıkça yağmur ve rüzgâr kesilir, önündeki ateşin ısısını geri yansıtır, zamanla ve fırtınada seyrelir.
 - `life/cards.gd` YAP ve ÇANTA ekranlarıdır: sayfalar, liste ve seçilenin kartı. Bazı tarifler çalışma masası ister; masa başında yakındaki sandık ve yığınlar da sayılır. Yapıların küçük resimleri `art/builds.png` içindedir, `tests/icons.gd` onları oyunun modellerinden çizer.
@@ -104,6 +105,15 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 - [greatsoundstube – handbrake on](https://freesound.org/people/greatsoundstube/sounds/629323/) el freni (`handbrake`)
 - [soundman9826 – car stop muffler 2](https://freesound.org/people/soundman9826/sounds/410142/) kontak kapanması (`engine_off`)
 - [sengjinn – AMBIENCE NIGHT FIELD CRICKET 01](https://freesound.org/people/sengjinn/sounds/175020/) gece cırcır böcekleri (`night_crickets`)
+
+### Elektrik kayıtları
+
+Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) ile paylaşılmıştır. Yüksek kaliteli önizlemelerden kesildi, süzüldü ve ses düzeyleri eşitlendi.
+
+- [chungus43A – 50Hz electrical mains hum](https://freesound.org/people/chungus43A/sounds/733736/) ve [ThabzMalik – Fluorescent lights turning on and off](https://freesound.org/people/ThabzMalik/sounds/767055/) şebeke uğultusu (`mains_hum`)
+- [Qvantor – Fluorescent Light Flicker On](https://freesound.org/people/Qvantor/sounds/881763/) lambaların yanması (`mains_on`)
+- [Qvantor – Big Switch Off with Hum](https://freesound.org/people/Qvantor/sounds/886834/) elektriğin gitmesi (`mains_off`)
+- [kyles – switch breaker flip on off click close various](https://freesound.org/people/kyles/sounds/637863/) şalter (`breaker0`, `breaker1`)
 
 ### Kapı kayıtları
 

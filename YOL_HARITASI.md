@@ -278,7 +278,7 @@ Oyuncunun 16 maddelik belgesi. Kural: "Öncelikle değerlendirme ve aşamalı ge
 4. **Yapıldı (çalışma dalında, önizlemelerden sonra onayla).** Kapılar ve araca binme: elle tutulan, yarım saniyede dönen kapılar; araca açarak, oturarak, kapatarak binme ve inme; gerçek kapı sesleri.
 5. **Yapıldı (çalışma dalında, önizlemelerden sonra onayla).** Zombiye çarpma (en yakın 6 bedende hafif fizik, aracın gerçek biçimine göre), yerde ve üstte kan, KAN ayarı, araçta çamur, toz ve kan.
 6. **Yapıldı (çalışma dalında, önizlemeden sonra onayla).** Bölgesel hasar, nişan düğmesi, topallama ve sürünme; uzuv kopması yalnız zombilerde.
-7. Elektriğin kısa süre geri gelmesi ve kement.
+7. **Elektrik yapıldı (çalışma dalında, önizlemeden sonra onayla).** Gece bir kasabada elektrik 4 ile 40 saniye geri gelir: sokak lambaları, pencereler, tabelalar, trafik ışıkları, televizyon ve radyo. **Kement hazırlanıyor**, önce önizleme.
 8. Salgının ilk günü: ana menüden ayrı, isteğe bağlı mod, tek mahalle.
 
 Kabul edilen öneriler: AnimationTree yerine kendi seçicimiz; uzuv kopması yalnız zombilerde; salgının ayrı mod olması. Build 26 telefonda denenecek.

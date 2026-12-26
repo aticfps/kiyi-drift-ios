@@ -660,7 +660,7 @@ func sees(z:Dictionary,p:Vector2,d:float)->bool:
 	if lamp or life.driving():far=maxf(far,26.)
 	for f in life.fires.list:
 		if f.lit and f.p.distance_to(p)<5.:far=maxf(far,20.)
-	if life.power.lamp_near(p,7.):far=maxf(far,22.)
+	if life.power.lamp_near(p,7.) or life.surge.lamp_near(p,7.):far=maxf(far,22.)
 	if life.low:far*=.46*(1.-.35*life.skills.share("sneak"))*(.8 if game.walker.going<.15 else 1.)
 	else:far*=.62 if game.walker.going<1.1 and not life.driving() else 1.
 	far*=(1.-.35*life.canopy)*life.kit.camouflage()*game.exposure.plain(game.weather)

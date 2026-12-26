@@ -378,14 +378,18 @@ static func entrance(b,s:Dictionary,rng:RandomNumberGenerator,o:Dictionary,k:int
 				if absf(x-o.x)>(o.w+(s.w-.5)/n)*.5-.1 and s.kind!="ghost":card(b,s,0,x,1.72,.04,(s.w-.5)/n-.16,1.7,GLASS.lerp(PALE,.22))
 			b.tag.x=0.
 			block(b,s,0,0.,2.86,.12,s.w-.1,1.,.14,s.trim)
+			b.tag.x=7.
 			Sign.board(b,0.,3.2,s.d*.5+.5,s.label,minf(1.2,(s.w-.4)/(s.label.length()*.44)))
+			b.tag.x=0.
 		"market":
 			b.tag.x=3.
 			var n=roundi((s.w-.8)/2.4)
 			for j in n:card(b,s,0,((j+.5)/n-.5)*(s.w-.8),1.75,.04,(s.w-.8)/n-.12,2.9,GLASS.lerp(PALE,.25))
 			b.tag.x=0.
 			block(b,s,0,0.,3.72,.35,s.w-.2,.85,.7,s.trim)
+			b.tag.x=7.
 			Sign.board(b,0.,3.72,s.d*.5+.72,"MARKET",1.5)
+			b.tag.x=0.
 		_:
 			# The big gate stays shut; people use the small door.
 			var gw=minf(4.2,s.w*.4)
@@ -396,7 +400,10 @@ static func entrance(b,s:Dictionary,rng:RandomNumberGenerator,o:Dictionary,k:int
 			b.tag.x=0.
 			if s.kind=="barn":
 				for x in [-1.,1.]:b.box(Vector3(s.w*.16,gh*.5+.1,s.d*.5+.09),Vector3(Vector2(gw,gh).length()*.94,.16,.04),s.trim,Basis(Vector3.BACK,x*atan2(gh,gw)))
-			if s.label!="":Sign.board(b,s.w*.16,gh+.62,s.d*.5+.08,s.label,1.2)
+			if s.label!="":
+				b.tag.x=7.
+				Sign.board(b,s.w*.16,gh+.62,s.d*.5+.08,s.label,1.2)
+				b.tag.x=0.
 	Stoop.draw(b,s,s.stoops[k],k)
 
 static func shopfront(b,s:Dictionary,rng:RandomNumberGenerator,span:Vector2,label:String):
@@ -419,7 +426,9 @@ static func shopfront(b,s:Dictionary,rng:RandomNumberGenerator,span:Vector2,labe
 			b.tag.x=3.
 			for k in n:card(b,s,0,gx+((k+.5)/n-.5)*gw,y+1.42,.03,gw/n-.08,2.2,GLASS.lerp(PALE,.2))
 			b.tag.x=0.
+	b.tag.x=7.
 	Sign.board(b,x,y+2.78,z+.1,label,minf(1.05,w/4.2))
+	b.tag.x=0.
 	if label in ["BAKKAL","FIRIN","KAFE","GIYIM"] and rng.randf()<.7:
 		var n=int(w/.55)
 		for k in n:
@@ -703,7 +712,9 @@ static func features(b,s:Dictionary,rng:RandomNumberGenerator,top:float):
 			if rng.randf()<.6:b.rod(Vector3(hw*.5,top,-hd*.4),Vector3(hw*.5,top+1.9,-hd*.4),.1,Color("4a4d4c"),6)
 		"public" when s.kind in Plans.BURIED:mound(b,s,rng,top)
 		"public":
+			b.tag.x=7.
 			Sign.board(b,0.,4.05,hd+.06,s.label,1.5)
+			b.tag.x=0.
 			if not s.kind in ["office","tower","mall","carpark","cinema","hotel","bank"]:
 				var pole=Vector3(-minf(hw-.6,6.5),0,hd+1.6+2.4*float(not Facade.columns(s).is_empty()))
 				b.rod(pole,pole+Vector3.UP*8.,.05,Color("c8ccd0"),5)

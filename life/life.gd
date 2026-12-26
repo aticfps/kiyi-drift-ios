@@ -75,6 +75,7 @@ var havens=preload("res://life/haven.gd").new()
 # Fire that got away, and what comes from outside.
 var blaze=preload("res://life/blaze.gd").new()
 var events=preload("res://life/events.gd").new()
+var surge=preload("res://life/surge.gd").new()
 # Beds, seeds and harvests.
 var farm=Farm.new()
 # Hens and sheep of one's own.
@@ -186,7 +187,7 @@ func setup(to):
 	house.setup(self)
 	add_child(cars)
 	cars.setup(self)
-	for part in [wild,hunt,angling,larder,undead,havens,folk,farm,stock,power,story,stations,blaze,events,arrival]:
+	for part in [wild,hunt,angling,larder,undead,havens,folk,farm,stock,power,story,stations,blaze,events,surge,arrival]:
 		add_child(part)
 		part.setup(self)
 	fight.setup(self)
@@ -363,7 +364,7 @@ func blank():
 	cars.clear()
 	depths.clear()
 	fate.clear()
-	for part in [wild,hunt,angling,larder,undead,havens,folk,blaze,events,fight,kit,skills,lesson,mind,stock,power,story,stations,saga,arrival]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,havens,folk,blaze,events,surge,fight,kit,skills,lesson,mind,stock,power,story,stations,saga,arrival]:part.clear()
 	arrival.houses=[]
 	saga.eden={}
 	upstairs=-1
@@ -397,7 +398,7 @@ func leave():
 	grip.clear()
 	cars.leave()
 	creative.finish()
-	for part in [wild,hunt,angling,larder,undead,havens,folk,blaze,events,fight,kit,stock,power,story,arrival,stains]:part.clear()
+	for part in [wild,hunt,angling,larder,undead,havens,folk,blaze,events,surge,fight,kit,stock,power,story,arrival,stains]:part.clear()
 	swimming=false
 	game.walker.reach=.5
 	game.walker.swims=false
@@ -611,7 +612,7 @@ func pack()->Dictionary:
 	keeper.look_around()
 	var own=keeper.pack()
 	own.merge({"version":VERSION,"time":time,"began":began,"lives":lives,"over":over,"at":at,"high":high,"home":home,"body":body.pack(),"bag":bag,
-		"fires":fires.list.filter(func(f):return not f.has("camp")),"folk":folk.pack(),"kit":kit.pack(),"blaze":blaze.pack(),"events":events.pack(),"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,"wrecked":wrecked,"scars":scars,"standing":STANDING,"yard":yard,"planted":PLANTED,
+		"fires":fires.list.filter(func(f):return not f.has("camp")),"folk":folk.pack(),"kit":kit.pack(),"blaze":blaze.pack(),"events":events.pack(),"surge":surge.pack(),"taken":forage.taken,"searched":searched,"piles":piles,"felled":felled,"wrecked":wrecked,"scars":scars,"standing":STANDING,"yard":yard,"planted":PLANTED,
 		"shelters":shelters.list,"cuts":works.cuts,"stripped":works.stripped,"flare":flare,"wick":wick,
 		"builds":builds.pack(),"chipped":works.chipped,"cars":cars.pack(),"wild":wild.pack(),"hunt":hunt.pack(),"deeds":deeds.pack(),"lastday":lastday.pack(),"onair":onair.pack(),"larder":larder.pack(),"stock":stock.pack(),"undead":undead.pack(),"stains":stains.pack(),"bloody":snappedf(bloody,.01),"killed":fight.killed,"skills":skills.pack(),"mind":mind.pack(),"creative":creative.pack(),"person":person.pack(),"lesson":lesson.pack(),"story":story.pack(),"depths":depths.pack(),"fate":fate.pack(),"saga":saga.pack(),"arrival":arrival.pack(),"map":atlas.pack(),"fell":fell,"numb":snappedf(numb,.01),"doors":house.doors,"fits":house.fits,"looked":house.sight.known,"floor":house.floor_ if house.inside else -1})
 	return own
@@ -667,6 +668,7 @@ func unpack(from:Dictionary):
 	kit.unpack(from.get("kit",{}))
 	blaze.unpack(from.get("blaze",{}))
 	events.unpack(from.get("events",{}))
+	surge.unpack(from.get("surge",{}))
 	known()
 	mind.unpack(from.get("mind",{}))
 	creative.unpack(from.get("creative",{}))
@@ -2585,6 +2587,7 @@ func step(dt:float,stick:Vector2,quick:bool):
 		blaze.step(dt)
 		if over!="":return
 		events.step(dt)
+		surge.step(dt)
 	hunt.step(dt)
 	fight.step(dt)
 	kit.step(dt)
@@ -2747,6 +2750,7 @@ func live(h:float):
 		folk.hours(h)
 		blaze.hours(h)
 		events.hours(h)
+		surge.hours(h)
 	mind.hours(h)
 	if body.asleep:body.rest(h*mind.slumber(),bed())
 	if not is_equal_approx(game.walker.figure.girth,body.girth()):dress()
@@ -2850,6 +2854,7 @@ func draw(dt:float):
 	folk.draw(dt)
 	blaze.draw(dt)
 	events.draw(dt)
+	surge.draw(dt)
 	angling.draw()
 	var marks=PackedVector4Array()
 	marks.resize(6)

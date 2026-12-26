@@ -190,10 +190,15 @@ func near_fires(game,eye:Vector2):
 	for k in fires.list.size():
 		if fires.bright.size()>k and fires.bright[k]>.02:order.append([fires.list[k].p.distance_squared_to(eye),k])
 	# Lamps of one's own share the slots with the fires.
-	for l in game.life.power.lit+game.life.stations.lit+game.life.blaze.lit+game.life.havens.lit+game.life.arrival.lit+game.life.depths.lit+game.stage.lit:order.append([l[0].distance_squared_to(eye),l])
+	for l in game.life.power.lit+game.life.stations.lit+game.life.blaze.lit+game.life.havens.lit+game.life.arrival.lit+game.life.depths.lit+game.life.surge.lit+game.stage.lit:order.append([l[0].distance_squared_to(eye),l])
 	order.sort_custom(func(a,b):return a[0]<b[0])
 	for i in mini(order.size(),GLOWS-from):
 		if order[i][0]>1600.:break
+		if order[i][1] is Array and order[i][1].size()>2 and order[i][1][1] is Vector2:
+			# One with a colour of its own (life/surge.gd).
+			var c=order[i][1]
+			set_glow(from+i,L.xyz(c[0],c[1].y),1.25*c[1].x,c[2],7.)
+			continue
 		if order[i][1] is Array and order[i][1].size()>2:
 			set_glow(from+i,L.xyz(order[i][1][0],order[i][1][1]),order[i][1][2]*2.,fires.GLOW,order[i][1][3] if order[i][1].size()>3 else 6.5)
 			continue
@@ -340,9 +345,28 @@ func lit(x:float,z:float)->float:
 		if t<1.:best=maxf(best,power*(1.-t)*(1.-ahead/dir.z)*1.6)
 	for i in glowing:
 		if glow_at[i].w>.001:best=maxf(best,glow_at[i].w*.6*(1.-Vector2(x-glow_at[i].x,z-glow_at[i].z).length()/glow_tint[i].w))
+	for l in town_lamps:
+		var d=Vector2(x-l[0].x,z-l[0].y).length()/l[1]
+		if d<1.:best=maxf(best,l[2]*(1.-d))
 	return minf(best,1.)
 
+# The lamps of the town (world/glimmer.gd), and where they stand: [place, reach, brightness].
+var town=preload("res://world/glimmer.gd").new()
+var town_floor:=0.
+var town_lamps=[]
+# Current in the blocks of it, for lit windows (world/house.gdshader), and who has been told.
+var mains=PackedFloat32Array([0.,0.,0.,0.,0.,0.])
+var mains_clock:=0.
+var mains_count:=0
+var mains_known={}
 var by_day:={}
+func set_mains(level:PackedFloat32Array,at_:float):
+	if at_==0. and mains_count==0:return
+	mains=level.duplicate()
+	mains_clock=at_
+	mains_count+=1
+	if mains_known.size()>600:mains_known.clear()
+
 func feed(material:ShaderMaterial):
 	var id=material.get_instance_id()
 	if dark<=.001:
@@ -364,3 +388,11 @@ func feed(material:ShaderMaterial):
 	material.set_shader_parameter("glow_to",glow_to)
 	material.set_shader_parameter("cast_map",casts.get_texture())
 	material.set_shader_parameter("cast_box",casts.box)
+	material.set_shader_parameter("town_box",town.box)
+	if mains_known.get(id,0)!=mains_count:
+		mains_known[id]=mains_count
+		material.set_shader_parameter("mains",mains)
+		material.set_shader_parameter("mains_clock",mains_clock)
+	if town.box.w>0.:
+		material.set_shader_parameter("town_light",town.get_texture())
+		material.set_shader_parameter("town_floor",town_floor)

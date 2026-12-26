@@ -138,6 +138,7 @@ func _ready():
 	coarse.setup(self)
 	# Their shadows have to be there before the land is drawn.
 	coarse.add_child(lights.casts)
+	coarse.add_child(lights.town)
 	grade.add_child(coarse.sheet)
 	coarse.add_child(pixel)
 	pixel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

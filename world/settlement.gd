@@ -215,6 +215,9 @@ func place(spec:Dictionary)->Dictionary:
 		entries[s]=item
 		item.solids.append(s)
 	if spec.kind=="pole":item.solid=spec.solids[0]
+	# Where its lamp is, for the nights the current comes back (life/surge.gd).
+	for k in ["bulb","heads"]:
+		if spec.has(k):item[k]=spec[k]
 	if spec.has("station"):connect_pole(item,spec)
 	if spec.has("loose"):
 		var node=MeshInstance3D.new()

@@ -189,7 +189,7 @@ static func lamp(p:Vector2,chill:float)->Dictionary:
 	b.rod(at,at+Vector3.UP*4.2,.07,Color("2d3134"),6,.05)
 	b.box(at+Vector3(0,4.25,0),Vector3(.5,.16,.34),Color("2d3134"))
 	b.box(at+Vector3(0,4.14,0),Vector3(.36,.06,.24),Color("ffe2a1"))
-	return {"kind":"pole","batch":b,"p":p,"solids":[Vector3(p.x,p.y,.12)],"strength":.7}
+	return {"kind":"pole","batch":b,"p":p,"solids":[Vector3(p.x,p.y,.12)],"strength":.7,"bulb":Vector3(0,4.08,0)}
 
 # Columns cast up to a stub with steel starter bars standing out of them.
 static func rebar(b,w,d,top,rng:RandomNumberGenerator):
