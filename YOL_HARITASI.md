@@ -272,13 +272,13 @@ Sırada bekleyen: hasar alma hareketleri (bizim karakter, hayvanlar, kurşun yiy
 
 Oyuncunun 16 maddelik belgesi. Kural: "Öncelikle değerlendirme ve aşamalı geliştirme planını benimle paylaş. Onayımdan sonra uygulamaya geç." Değerlendirme sayfası oyuncuya verildi: https://claude.ai/artifact/59YVhdUfxkytpaZRZarah7. Onay, 25 Aralık 2026: "Evet, düzeltmelere ve yeni sisin önizlemesine başla". Her aşama: geri dönüş noktası, eski ve yeni yan yana video, onay, oyuna ekleme, bütün testler.
 
-1. **Yapıldı (main'de).** Hızlı düzeltmeler: hayvan ve arabada ağırlık (`wild.run_over()` v≥4'te hep öldürüyor), kapının zombinin içinden kapanması (`indoors.hits_leaf()` yalnız oyuncuya bakıyor), başarım sayfasının arkasında süren arazi çizimi (`coarse.show_land`).
-2. **Yapıldı (main'de, önizlemeden sonra onayla).** Yeni sis: eski örtü yerine yükseklik ve uzaklığa göre, küçük bir sis haritasından gelen dünya içi sis.
-3. **Yapıldı (çalışma dalında, önizlemeden sonra onayla).** Hareket temeli (ortak seçici, 13 yerine 17 eklem) ve bütün canlıların hasar alma tepkileri.
-4. **Yapıldı (çalışma dalında, önizlemelerden sonra onayla).** Kapılar ve araca binme: elle tutulan, yarım saniyede dönen kapılar; araca açarak, oturarak, kapatarak binme ve inme; gerçek kapı sesleri.
-5. **Yapıldı (çalışma dalında, önizlemelerden sonra onayla).** Zombiye çarpma (en yakın 6 bedende hafif fizik, aracın gerçek biçimine göre), yerde ve üstte kan, KAN ayarı, araçta çamur, toz ve kan.
-6. **Yapıldı (çalışma dalında, önizlemeden sonra onayla).** Bölgesel hasar, nişan düğmesi, topallama ve sürünme; uzuv kopması yalnız zombilerde.
-7. **Elektrik yapıldı (çalışma dalında, önizlemeden sonra onayla).** Gece bir kasabada elektrik 4 ile 40 saniye geri gelir: sokak lambaları, pencereler, tabelalar, trafik ışıkları, televizyon ve radyo. **Kement yapıldı (çalışma dalında, önizlemelerden sonra onayla).** İlmek hayvanın boynuna, zombinin bileğine oturur; ip ağaca ya da arabaya bağlanır, evcil hayvan sürüye katılır, leş ve ceset çekilir.
+1. **Yapıldı (Build 27'de).** Hızlı düzeltmeler: hayvan ve arabada ağırlık (`wild.run_over()` v≥4'te hep öldürüyor), kapının zombinin içinden kapanması (`indoors.hits_leaf()` yalnız oyuncuya bakıyor), başarım sayfasının arkasında süren arazi çizimi (`coarse.show_land`).
+2. **Yapıldı (Build 27'de, önizlemeden sonra onayla).** Yeni sis: eski örtü yerine yükseklik ve uzaklığa göre, küçük bir sis haritasından gelen dünya içi sis.
+3. **Yapıldı (Build 27'de, önizlemeden sonra onayla).** Hareket temeli (ortak seçici, 13 yerine 17 eklem) ve bütün canlıların hasar alma tepkileri.
+4. **Yapıldı (Build 27'de, önizlemelerden sonra onayla).** Kapılar ve araca binme: elle tutulan, yarım saniyede dönen kapılar; araca açarak, oturarak, kapatarak binme ve inme; gerçek kapı sesleri.
+5. **Yapıldı (Build 27'de, önizlemelerden sonra onayla).** Zombiye çarpma (en yakın 6 bedende hafif fizik, aracın gerçek biçimine göre), yerde ve üstte kan, KAN ayarı, araçta çamur, toz ve kan.
+6. **Yapıldı (Build 27'de, önizlemeden sonra onayla).** Bölgesel hasar, nişan düğmesi, topallama ve sürünme; uzuv kopması yalnız zombilerde.
+7. **Elektrik yapıldı (Build 27'de, önizlemeden sonra onayla).** Gece bir kasabada elektrik 4 ile 40 saniye geri gelir: sokak lambaları, pencereler, tabelalar, trafik ışıkları, televizyon ve radyo. **Kement yapıldı (Build 27'de, önizlemelerden sonra onayla).** İlmek hayvanın boynuna, zombinin bileğine oturur; ip ağaca ya da arabaya bağlanır, evcil hayvan sürüye katılır, leş ve ceset çekilir.
 8. Salgının ilk günü: ana menüden ayrı, isteğe bağlı mod, tek mahalle.
 
-Kabul edilen öneriler: AnimationTree yerine kendi seçicimiz; uzuv kopması yalnız zombilerde; salgının ayrı mod olması. Build 26 telefonda denenecek.
+Kabul edilen öneriler: AnimationTree yerine kendi seçicimiz; uzuv kopması yalnız zombilerde; salgının ayrı mod olması. Build 27 telefonda denenecek.
