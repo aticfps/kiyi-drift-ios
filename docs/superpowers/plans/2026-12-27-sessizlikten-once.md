@@ -1,6 +1,6 @@
 # "Sessizlikten Önce" Uygulama Planı
 
-> **Uygulayan:** bu oturum, görev görev, alt ajan olmadan. Adımlar `- [ ]` ile işaretlenir.
+> **Uygulayan:** bu oturum, görev görev, alt ajan olmadan. Adımlar `- [x]` ile işaretlenir.
 
 **Hedef:** Oyunun hikâyesinden yedi yıl önce geçen, ana menüden açılan, isteğe bağlı altı bölümlük mod.
 
@@ -36,4 +36,4 @@
 - [x] **5. Ekran ve menü.** `once_page.gd`, `drive/title.gd`. Test: düğmeler 59 px çentik payında, en az 32 px, üst üste binmiyor.
 - [x] **6. Yedi yıl sonra ve izler.** `echo.gd`. Test: her seçimin izi var, başka tohumda yok, ana kayda yazılmıyor.
 - [x] **7. Sesler.** Kalabalık, trafik, siren, anons; kaynakları README'de.
-- [ ] **8. Denetim.** Tam test takımı, Apple graphics, belgeler, video; `ci/preview8` silinir.
+- [x] **8. Denetim.** Tam test takımı, Apple graphics, belgeler, video; `ci/preview8` silinir.
