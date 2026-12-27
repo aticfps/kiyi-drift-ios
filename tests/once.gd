@@ -138,7 +138,9 @@ func play(tree:SceneTree,day:int):
 	var guard=0
 	var chosen=-1
 	var said={}
-	var stuck=o.people.all.filter(func(q):return g.walker.inside(q.p,.12,g.scene.solids_near(q.p,4.)))
+	# Those on the chairs of the café sit among its tables.
+	g.walker.extra=[]
+	var stuck=o.people.all.filter(func(q):return not q.clip.begins_with("sit") and g.walker.inside(q.p,.12,g.scene.solids_near(q.p,4.)))
 	t.test(stuck.is_empty() and not g.walker.inside(g.walker.hero.p,.27,g.scene.solids_near(g.walker.hero.p,4.)),"day %d: nobody stands in a wall %s"%[day,stuck.map(func(q):return q.p-o.place.o)])
 	while o.state.chapter==chapter and not o.ending and guard<6000:
 		guard+=1

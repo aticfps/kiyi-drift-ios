@@ -32,9 +32,9 @@ func touch(p:Vector2):
 
 func menu():
 	var m=h.title
-	t.test(h.mode=="home" and m.lines().map(func(o):return o[0])==["new","modes","feats","tune","names"],"five lines when nobody is waiting")
+	t.test(h.mode=="home" and m.lines().map(func(o):return o[0])==["new","before","modes","feats","tune"],"five lines when nobody is waiting")
 	h.waiting="Yaz 3. gün"
-	t.test(m.lines().map(func(o):return o[0])==["life","new","modes","feats","tune","names"],"six when somebody is: go on, new game, free modes, achievements, settings, names")
+	t.test(m.lines().map(func(o):return o[0])==["life","new","before","modes","feats","tune"],"six when somebody is: go on, new game, the days before, free modes, achievements, settings")
 	var good=true
 	var clash=[]
 	for page in ["","modes","tune","names"]:
@@ -52,13 +52,16 @@ func menu():
 	var was=[g.sound,g.score.wanted]
 	for k in ["sound","music"]:touch(t.line_of(h,k))
 	t.test([g.sound,g.score.wanted]==was.map(func(x):return not x) and m.page=="tune","sound and music are switched there")
-	t.test(m.lines().map(func(l):return l[0])==["sound","music","gore","film"],"the picture of the game is no matter of choice")
+	t.test(m.lines().map(func(l):return l[0])==["sound","music","gore","film","names"],"the picture of the game is no matter of choice")
 	for k in ["sound","music"]:touch(t.line_of(h,k))
 	touch(m.back_box().get_center())
 	t.test(m.page=="" and [g.sound,g.score.wanted]==was,"and back again")
+	touch(t.line_of(h,"tune"))
 	touch(t.line_of(h,"names"))
 	var rows=Tale.get_("credits").map(func(r):return r[1])
 	t.test(m.page=="names" and rows.any(func(x):return "Godot" in x) and rows.any(func(x):return "MIT" in x) and "Muhammed Göçer" in rows,"who made it, and with what")
+	touch(m.back_box().get_center())
+	t.test(m.page=="tune","from there one is back in the settings")
 	touch(m.back_box().get_center())
 	touch(t.line_of(h,"modes"))
 	t.test(m.page=="modes" and m.lines().map(func(o):return o[0])==["free","snow","creative","worlds"],"all the free modes and the worlds are still there")

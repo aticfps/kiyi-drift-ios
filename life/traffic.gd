@@ -45,6 +45,9 @@ func at(name:String,s:float)->Array:
 		s-=d
 	return []
 
+# Drawn like the car one drives, with wheels that turn.
+static func is_whole(kind:String)->bool:return Makes.KINDS.has(kind) or Makes.STREET.has(kind)
+
 static func big(kind:String,col:Color)->ArrayMesh:
 	var o=Block.new()
 	if kind in ["med","bus","sedan"]:
@@ -59,14 +62,14 @@ static func big(kind:String,col:Color)->ArrayMesh:
 
 func car(name:String,s:float,kind:="coupe",colour:=0,speed:=8.)->Dictionary:
 	var c={"route":name,"s":s,"kind":kind,"v":speed,"top":speed,"p":Vector2.ZERO,"w":Vector2.RIGHT,"bend":0.,"flash":false,"stop":-1.,"half":2.3,"look":0.,"room":60.}
-	if Makes.KINDS.has(kind):
+	if is_whole(kind):
 		var node=preload("res://drive/coupe.gd").new()
 		add_child(node)
 		node.copy(game.car)
 		node.become(kind)
 		node.dress(Color(COLOURS[colour%COLOURS.size()]),.04,[0.,0.,0.,0.])
 		c.node=node
-		c.half=Makes.KINDS[kind].half.y
+		c.half=Makes.body(kind).half.y
 	else:
 		var node=MeshInstance3D.new()
 		node.mesh=big(kind,Color({"med":"ece8dc","bus":"d8d2be"}.get(kind,"6a7180")))
@@ -87,7 +90,7 @@ func put(c:Dictionary,dt:float,first:=false):
 	if c.has("off"):c.p+=Vector2(-w.y,w.x)*c.off
 	if c.has("skew"):w=w.rotated(c.skew)
 	var yaw=Vector2.UP.angle_to(w)
-	if Makes.KINDS.has(c.kind):
+	if is_whole(c.kind):
 		c.node.pose(c.p,yaw,0.,c.v,0.,0.,maxf(dt,.01),first)
 	else:
 		c.node.position=L.xyz(c.p,.06)

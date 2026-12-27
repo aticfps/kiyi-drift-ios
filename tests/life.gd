@@ -677,7 +677,7 @@ func played(tree:SceneTree):
 	s.file=FILE
 	s.dice.seed=4
 	g.on_action("home")
-	t.test(h.options()[0]==["new","YENİ OYUN"] and h.waiting=="" and h.options().size()==5 and h.options()[2][0]=="feats","menu: nobody to go on with yet")
+	t.test(h.options()[0]==["new","YENİ OYUN"] and h.waiting=="" and h.options().size()==5 and h.options()[1][0]=="before" and h.options()[3][0]=="feats","menu: nobody to go on with yet")
 	var date=g.kept_time
 	press(h,9,h.menu_rect(0).get_center())
 	t.test(h.mode=="maker" and not s.on,"who he is comes first")

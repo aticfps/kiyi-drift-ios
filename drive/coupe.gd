@@ -92,7 +92,7 @@ func frame():
 
 # The order of the wheels everywhere: front left, rear left, front right, rear right.
 func finish(what:String):
-	var m=Makes.KINDS[what]
+	var m=Makes.body(what)
 	var shape=shapes[what]
 	var plane=PlaneMesh.new()
 	plane.size=Vector2(2.*m.half.x+1.01,2.*m.half.y+1.03)
@@ -116,18 +116,18 @@ func become(what:String):
 	if kind==what:return
 	ready_shape(what)
 	kind=what
-	springs.fit(Makes.KINDS[what])
+	springs.fit(Makes.body(what))
 	var shape=shapes[what]
 	panels.wear(shape.skin)
 	panels.cover.mesh=shape.cover
-	var z=Makes.KINDS[what].seams
+	var z=Makes.body(what).seams
 	panels.material.set_shader_parameter("seams",Vector4(z[0],z[1],z[2],z[3]))
-	z=Makes.KINDS[what].glass
+	z=Makes.body(what).glass
 	panels.material.set_shader_parameter("pane",Vector4(z[0],z[1],z[2],z[3]))
-	var d=Makes.KINDS[what].door
+	var d=Makes.body(what).door
 	panels.material.set_shader_parameter("door",Vector4(d[0],d[1],d[2],d[3]))
 	panels.material.set_shader_parameter("pillar",d[4])
-	panels.material.set_shader_parameter("arch",Vector4(Makes.KINDS[what].fore,Makes.KINDS[what].aft,INNER+.03,ARCH))
+	panels.material.set_shader_parameter("arch",Vector4(Makes.body(what).fore,Makes.body(what).aft,INNER+.03,ARCH))
 	contact.mesh=shape.contact
 	for i in 4:
 		wheels[i][1].mesh=shape.wheels[i]
@@ -195,7 +195,7 @@ func wipe(dt:float,on:bool):
 			wipers.append(w)
 	sweep+=dt/1.15
 	if sweep>=1.:sweep=sweep-1. if on else 0.
-	var m=Makes.KINDS[kind]
+	var m=Makes.body(kind)
 	# The glass, from its lower edge to the roof.
 	var low=Vector3(0,m.glass[0],m.glass[1])
 	var up=Vector3(0,m.glass[2],m.glass[3])-low
@@ -232,7 +232,7 @@ func rim(s:int,what:String)->ArrayMesh:
 
 func body_of(what:String):
 	var b=Batch.new()
-	var m=Makes.KINDS[what]
+	var m=Makes.body(what)
 	for s in [-1,1]:
 		for z in [-m.fore,m.aft]:b.rod(Vector3(s*(INNER-.04),.47,z),Vector3(s*INNER,.47,z),ARCH+.03,HOLE,18)
 	match what:

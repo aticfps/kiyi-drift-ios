@@ -72,7 +72,7 @@ func over(p:Vector2)->int:
 func at(p:Vector2)->String:
 	var i=over(p)
 	if i==100:
-		go("")
+		back()
 		return ""
 	if i<0:return ""
 	var what=lines()[i][0]
@@ -83,8 +83,11 @@ func at(p:Vector2)->String:
 			return ""
 	return what
 
+# The credits are reached from the settings, and lead back there.
+func back():go("tune" if page=="names" else "")
+
 func strike(e:InputEventKey):
-	if e.keycode==KEY_ESCAPE and page!="":go("")
+	if e.keycode==KEY_ESCAPE and page!="":back()
 	elif e.keycode in [KEY_ENTER,KEY_KP_ENTER] and page=="":hud.action.emit("life" if hud.waiting!="" else "maker_new")
 
 func tick(dt:float):
