@@ -9,12 +9,12 @@ Bu dosya yalnız `drift-yarisi/` içindeki oyun içindir. Kökteki `DEVIR.md` Th
 - **Build 4 TestFlight'ta** (`2c90d89`, "APEX Dahili", 25 Aralık). Yalnız 1. aşamayı içerir. Telefondaki ölçüm turunun sonucu bekleniyor: Ayarlar > Ölçüm turu > BAŞLAT, üç dakika, sonuç ekranının görüntüsü.
 - Oyuncu 2. aşamayı **parça ekranı A** ile onayladı, videoyu görünce "Maine al gönder" dedi: **2. aşama `main`'de**, **build 5 TestFlight'ta** (`ea2b49c`, "APEX Dahili", doğrulandı, geçici sertifika silindi). Telefon sonucu henüz yok.
 - 2. aşamanın parçaları: `cars/kit.gd` (yuvalar, kurulum kodu, ayarlar), `cars/smith.gd` (parça çizimi), `race/garage.gd` ve `race/room.gd` (garaj), `ui/workshop.gd` (ekranları), `store.gd` (profiller, sahip olunan parçalar), `race/shop.gd` (üç puan, D–X). İlk taslaklar `deney/v3_garaj/` içinde.
-- Oyuncu 3. aşamayı (zemin ve hava) **A göstergesi ve Hava ve Lastik ekranıyla** onayladı: kod çalışma dalında bitti, `main`'de ve telefonda **değil**. Video gösterildi, `main` ve build 6 için onay bekleniyor.
+- Oyuncu 3. aşamayı (zemin ve hava) **A göstergesi ve Hava ve Lastik ekranıyla** onayladı: video gösterildi, oyuncu `main` ve build 6 için "Evet" dedi (27 Aralık): **3. aşama `main`'de.**
 - 3. aşamanın parçaları: `race/skin.gd` yolun derisi (16 sütunluk ızgara: çukur, aşınma, leke, buz; sürüş ve `world/road.gdshader` aynı ızgaradan okur; tabanı pist başına bir kez kurulur), `race/tyres.gd` (gerçek hava tahmini ve lastik önerisi), `ui/prep.gd` (Hava ve Lastik ekranı; tek başına BAŞLA'dan önce, odada LASTİK düğmesiyle), `ui/dial.gd` `road` parçası (gösterge; kuru ve temiz yolda görünmez), `race/sky.gd` `turn`/`at` (yarış içinde dönen hava, tariften), `game.gd` `weather()` ve `tread()`. Önizlemedeki eski deneme `deney/v3_zemin/`, artık geçersiz.
 - Hava dönüşü: rastgele havada her türlü; pistin kendi ikliminde yalnız zaten ıslak ya da karlı başlayan döner (kuru yarış payı düşmesin diye); elle seçilen hava dönmez, orada "Yağmur geliyor" ve "Yağmur dindi" vardır.
 - Rakipler: suyu ve buzu görüp çizgi ve hız seçer (`race/brain.gd`). Hava lastiğini oyuncuda da varsa sık, yoksa yalnız en iyisi yarı yarıya takar.
 - Oda: haritanın başı tariften çıkar, aşınmayı kuran dilim dilim yollar (`net.gd` dördüncü kanal, sürüm 3; build 5 ile build 6 aynı odaya giremez).
-- Sırada: oyuncunun videoya cevabı → `main` ve build 6 (ayrı ayrı onay). Build 5 ölçüm turunun sonucu hâlâ bekleniyor; 4. aşama ayrı onay ister.
+- Sırada: telefonda ölçüm turu (Ayarlar > Ölçüm turu > BAŞLAT) ve yeni zeminin denemesi; 4. aşama (büyük pist) ayrı onay ister.
 - Geri dönüş noktaları: 3. aşamadan önceki `main` `a40adb2`, 2. aşamadan önceki `main` `685faec`, 1. aşamadan önceki `50241f5`.
 - Yeni drift ve duman düzeltmesi build 4 ve 5 ile ilk kez telefona gidiyor; sonucu henüz bilinmiyor.
 
