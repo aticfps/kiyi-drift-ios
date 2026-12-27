@@ -6,7 +6,8 @@ const BANK={
 	"buckling":preload("res://art/buckling.ogg"),
 	"crush":preload("res://art/crush.ogg"),
 	"shards":preload("res://art/shards.ogg"),
-	"wood":preload("res://art/field_wood.ogg")}
+	"wood":preload("res://art/field_wood.ogg"),
+	"splash":preload("res://art/splash.ogg")}
 var voices=[]
 var pending=[]
 var cooldown=0.

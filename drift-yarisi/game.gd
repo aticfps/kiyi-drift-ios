@@ -10,6 +10,8 @@ const Tracks=preload("res://race/tracks.gd")
 const Shop=preload("res://race/shop.gd")
 const Skies=preload("res://race/sky.gd")
 const Score=preload("res://race/score.gd")
+const Crust=preload("res://race/skin.gd")
+const Tyres=preload("res://race/tyres.gd")
 const Cloud=preload("res://drive/cloud.gd")
 const Lamps=preload("res://drive/lamps.gd")
 const L=preload("res://world/land.gd")
@@ -52,6 +54,7 @@ var cloud=null
 var lamps=Lamps.new()
 # Hava (race/sky.gd), ışığı ve sesi (race/day.gd), yağanlar (ui/fall.gd).
 var sky=Skies.new()
+var skin=Crust.new()
 var day=preload("res://race/day.gd").new()
 var fall=preload("res://ui/fall.gd").new()
 var meter=preload("res://drive/meter.gd").new()
@@ -201,17 +204,36 @@ func load_track():
 # --- Hava ---------------------------------------------------------------------------------
 # Menüde görünen hava yarışınkidir; menüye her dönüşte yenisi çıkar.
 func roll_sky():
-	if net.role=="guest" and not net.recipe.is_empty():sky.begin(track_data(),net.recipe)
-	else:sky.begin(track_data(),Skies.plan(track_data(),store.d.sky,randi()&0x7fffffff))
+	if net.role=="guest" and not net.recipe.is_empty():weather(net.recipe)
+	else:weather(Skies.plan(track_data(),store.d.sky,randi()&0x7fffffff))
+
+# Bir tarifi baştan başlatır: hava ve onun yolu (race/skin.gd).
+func weather(recipe:Dictionary):
+	sky.begin(track_data(),recipe)
+	advice={}
+	skin=Crust.new()
+	skin.lay(circuit.track,track_data(),sky.recipe.seed,sky.look)
+	skin.tick(0.,sky.weather,sky.lying,sky.climate.air_at(track_data().chill))
+	skin.show(circuit.road)
+
+# Yarış öncesi hava ve lastik ekranının bildikleri (race/tyres.gd); açılınca bir kez hesaplanır.
+var advice:={}
+func ask_tyres()->Dictionary:
+	if advice.get("car","")!=Shop.Kit.base(mine()):
+		advice=Tyres.advise(self)
+		advice.car=Shop.Kit.base(mine())
+	return advice
 
 # Saniyede otuz kez. Çok oyunculuda herkes aynı adımları atar.
 func step_sky(dt:float):
 	sky_steps+=1
 	if sky_steps%4!=0:return
 	dt*=4.
+	var had=sky.name()
 	sky.tick(dt,mode=="drive")
+	if had!=sky.name() and mode=="drive":hud.say("Hava değişti: "+sky.name())
 	day.thunder()
-	cloud.damp=sky.weather.wetness*(1.-smoothstep(.2,2.,sky.lying))
+	skin.tick(dt,sky.weather,sky.lying,sky.climate.air_at(track_data().chill))
 	var w=sky.weather
 	var pack=me.sim.pack
 	if sky.lying<.3:
@@ -298,7 +320,11 @@ func rival(i:int,pick:Array):
 	r.sim.top*=.925+.075*level
 	return r
 
-func cast()->Array:
+# dressed: hava lastiği isteyen günde rakiplerin bir kısmı onu takar; iyi süren daha çok.
+# Oyuncuda o lastik yoksa yalnız en iyisi, o da yarı yarıya: lastiksiz yarış kaybedilmiş sayılmaz.
+func cast(dressed:=false)->Array:
+	var tyre=ask_tyres().best if dressed else 0
+	var fair=int(Shop.Kit.read(mine()).get("tyre",0))==tyre
 	var names=NAMES.duplicate()
 	var cols=FACES.duplicate()
 	names.shuffle()
@@ -312,7 +338,9 @@ func cast()->Array:
 		var own=Shop.car(kinds[i]).own
 		# Yarısı kendi fabrika renginde.
 		var col=cols[i%cols.size()] if own=="" or randf()<.4 or absf(Color(own).h-mine.h)+absf(Color(own).s-mine.s)+absf(Color(own).v-mine.v)<.2 else Color(own)
-		out.append([names[i],col,kinds[i]])
+		var kind=kinds[i]
+		if tyre>=3 and randf()<((.35+.2*i) if fair else .5*float(i==2)):kind=Shop.Kit.write(kind,{"tyre":tyre})
+		out.append([names[i],col,kind])
 	return out
 
 func grid_spot(i:int)->Array:return [-3.4-6.5*i-1.6,2.1 if i%2==1 else -2.1]
@@ -408,7 +436,7 @@ func to_garage():
 	# Garajda hava hep açık, saat pistin saati.
 	var fine=Skies.plan(track_data(),{"how":"track"},1)
 	fine.merge({"sky":"clear","season":track_data().home.season,"class":"dry"},true)
-	sky.begin(track_data(),fine)
+	weather(fine)
 	clear_racers()
 	show=Shop.Kit.base(mine())
 	trying=""
@@ -433,7 +461,7 @@ func remove_racer(id:int):
 func line_net():
 	trying=""
 	play=store.d.mode
-	sky.begin(track_data(),net.recipe)
+	weather(net.recipe)
 	clear_racers()
 	rivals_on=true
 	var bots=0
@@ -469,13 +497,13 @@ func to_grid():
 	mode="grid"
 	play="free" if trying!="" else store.d.mode
 	# Aynı tarif baştan: tekrar aynı havada yapılır.
-	sky.begin(track_data(),sky.recipe)
+	weather(sky.recipe)
 	clear_racers()
 	me=add_racer("SEN",mine(),my_paint(mine()))
 	ride_mine(me)
 	rivals_on=play=="race"
 	if rivals_on:
-		var pick=cast()
+		var pick=cast(true)
 		for i in 3:rival(i,pick[i])
 	for i in racers.size():
 		# Oyuncu en arkadan başlar.
@@ -586,6 +614,7 @@ func act(id:String):
 		store.keep()
 		hud.say("Kamera: "+View.NAMES[store.d.view])
 	elif id.begins_with("hud_"):hud.layout.act(id.substr(4))
+	elif id.begins_with("tyre_"):hud.prep.act(id.substr(5))
 	elif id=="next" or id=="last":
 		# Galerideki süzgeçle ve sırayla gezilir.
 		var row=hud.row()
@@ -599,7 +628,14 @@ func act(id:String):
 		garage.open(show)
 	else:
 		match id:
-			"go","again":fade(to_grid)
+			"go":
+				hud.prep.picked=-1
+				turn_to("prep")
+			"start","again":fade(to_grid)
+			"prep":
+				hud.prep.picked=-1
+				turn_to("prep")
+			"to_room":turn_to("room")
 			"menu":
 				if mode in ["settings"]:
 					mode="menu"
@@ -711,10 +747,10 @@ func _unhandled_input(e):
 				elif mode=="garage" and page=="cars":act("one_car")
 				elif mode=="garage":act("g_back")
 				elif mode=="settings":act("menu")
-				elif mode=="menu" and page!="home":act("home" if page=="tracks" else "to_tracks")
+				elif mode=="menu" and page!="home":act("home" if page=="tracks" else ("to_room" if page=="prep" and net.on() else "to_tracks"))
 			KEY_ENTER:
 				if mode=="menu" and page in ["net","room"]:pass
-				elif mode=="menu":act("play_race" if page=="home" else "go")
+				elif mode=="menu":act({"home":"play_race","prep":"to_room" if net.on() else "start"}.get(page,"go"))
 				elif mode=="end":act("again")
 			KEY_R:
 				if mode=="drive":act("back")
@@ -788,7 +824,8 @@ func _physics_process(dt):
 			# Uzaktaki rakip biraz bekler, geride kalan biraz hızlanır.
 			var gap=r.travel-pace
 			if racing and play=="race":r.sim.engine_up=1.+clampf(-gap*.0018,-.07,.07)+(r.get_meta("level")-.62)*.16
-		r.sim.slick=sky.grip(r.sim.v.length(),r.sim.ground.x)
+		r.sim.skin=skin
+		r.sim.slick=1.-.24*sky.weather.pellets
 		var lapped=r.move(dt,racing,now)
 		# Odada süre herkesin ortak saatidir.
 		if net.racing and not r.done and racing:r.clock=maxf(0.,now-net.go_at)
@@ -824,6 +861,7 @@ func felt(r,dt:float):
 	if mine and mode=="drive" and store.d.sound and (sim.hit>0. or sim.scraped>5.):fx.collide(sim.hit,sim.scraped,"wall")
 	if sim.scraped>7. and Engine.get_physics_frames()%5==0 and sky.lying<.5 and sky.weather.wetness<.4:
 		cloud.puff(L.xyz(sim.p+(sim.point as Vector2).rotated(sim.yaw),.5),Vector3(sim.v.x,1.,sim.v.y)*.3,.5,.4,.5)
+	tread(r,dt)
 	cloud.tick(dt,r.car,sim,r.gas,r.puffs,1. if mine else .45)
 	if mine:cloud.exhaust(dt,r.car,sim,maxf(r.gas,0.),sky.climate.air_at(track_data().chill),r.puffs)
 	if sim.boost>.2:cloud.rush(dt,sim,r.puffs)
@@ -833,6 +871,33 @@ func felt(r,dt:float):
 		pack.last=r.prints
 		pack.print_wheels(r.car.marks,sim.slip,sky.lying)
 		r.prints=pack.last
+
+# Lastiğin yolda yaptığı: suyu atar, karı ezer, birikintiye girince sıçratır.
+func tread(r,dt:float):
+	var sim=r.sim
+	var speed=sim.v.length()
+	var road=L.road_at(sim.p)
+	if road[9]>90.:
+		cloud.damp=0.
+		return
+	var off=road[7]/road[10]
+	var deep=Crust.water(skin.read(road[3],off),skin.wet,skin.rain) if skin.wet>.01 and absf(off)<Crust.EDGE else skin.wet*.5
+	cloud.damp=minf(1.,deep*1.5)*(1.-smoothstep(.2,2.,sky.lying))
+	if deep>.66 and r.pool<=.66 and speed>8. and skin.hard and sky.lying<.5:
+		var f=Vector2.UP.rotated(sim.yaw)
+		for i in 10:
+			var s=-1. if i%2==0 else 1.
+			var out=f.orthogonal()*-s
+			var at=sim.p+f*randf_range(.4,sim.fore+.3)+out*sim.track
+			var way=out*randf_range(1.6,3.6)*minf(1.4,speed/14.)+sim.v*.3
+			cloud.puff(L.xyz(at,.2),Vector3(way.x,randf_range(1.2,2.6),way.y),randf_range(.5,.8),randf_range(.4,.62),.6 if r==me else .4)
+		if r==me and mode=="drive" and store.d.sound:fx.play_sound("splash",minf(.34,.012*speed),randf_range(.9,1.1))
+	r.pool=deep
+	# İki adımda bir, iki kat: her arabanın dört tekerleği aynı yolu okur.
+	if speed<2. or r.tick_%2==0:return
+	var across=Vector2(road[4],road[5]).orthogonal()*-1.
+	var much=speed/skin.step/60.*(.02 if sky.lying<.5 else .05)
+	for m in r.car.marks:skin.press(road[3],road[7]+(m-sim.p).dot(across),road[10],much)
 
 # Rakip önündekine çarpmamak için yana kayar.
 func dodge(r):

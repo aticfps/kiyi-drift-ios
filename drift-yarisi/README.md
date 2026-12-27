@@ -68,6 +68,7 @@ godot --headless --path . --import
 godot --headless --path . --script tests/check.gd
 godot --headless --path . --script tests/race.gd -- 0 race .6
 godot --headless --path . --script tests/weather.gd
+godot --headless --path . --script tests/skin.gd -- 1/3
 godot --headless --path . --script tests/parts.gd -- 1/12
 godot --headless --path . --script tests/tune.gd -- coupe
 godot --headless --path . --script tests/garage.gd -- 1/8
@@ -133,6 +134,7 @@ orada yazar. `cars/smith.gd` gövdeyi bu ölçülerden kurar, `cars/engines.gd` 
 `cars/motor.py` motor seslerini hesaplayıp `art/motor_*.ogg` olarak yazar (kayıt kullanılmaz).
 Markalar ve adlar uydurmadır; gerçek amblem, ad ve desen kullanılmaz.
 
+- `tests/skin.gd -- [k/n]`: yolun derisi; aynı virajda kuru, ıslak, karlı ve buzlu fren, lastiklerin yeri, her pistte haritanın aynılığı ve birikintiler arasındaki geçit, değişen hava.
 - `tests/shapes.gd`: üçgen bütçesi, lambalar, tekerleklerin yeri, siluetlerin birbirinden farkı.
 - `tests/roster.gd -- 0/3`: hızlanma, drift açısı, toplama ve dört pistte tur süresi (üçe bölünmüş).
 - `tests/thumbs.gd -- [id ...]`: galerideki küçük resimleri (`art/cars/`) yeniden alır; `check.gd` eskiyeni söyler.

@@ -122,7 +122,7 @@ func paint(dt:float):
 		tell(m,&"wetness",fine(w.wetness))
 		tell(m,&"parched",fine(c.parched))
 	tell(circuit.coast,&"ice_line",fine(c.ice))
-	tell(circuit.road,&"glaze",fine(w.glaze))
+	tell(circuit.road,&"glaze",fine(game.skin.glaze))
 	# Kapalı bir gök hiç gölge bırakmaz.
 	var soft=maxf(c.cloud*lerpf(.85,1.,smoothstep(.7,.95,c.cloud)),1.-smoothstep(-.02,.17,c.sun))
 	soft=minf(soft,1.-hard)

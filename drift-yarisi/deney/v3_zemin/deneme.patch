@@ -1,0 +1,257 @@
+--- a/drive/handling.gd
++++ b/drive/handling.gd
+@@ -35,6 +35,10 @@
+ var snow:=PackedFloat32Array()
+ # What rain, ice and hail leave of the grip of a dry road (world/exposure.gd).
+ var slick:=1.
++# Yolun derisi (race/skin.gd); boşsa yol her yerde aynıdır.
++var skin=null
++var felt_front:=[1.,0.,0.,0.,""]
++var felt_rear:=[1.,0.,0.,0.,""]
+ # Rüzgârın haritadaki hızı, m/s; arabaya etkisi boyuna ve ağırlığına bağlıdır.
+ var gale:=Vector2.ZERO
+ var pack=preload("res://drive/snowpack.gd").new()
+@@ -418,6 +422,17 @@
+ 		sf*=1.-winter
+ 		sr*=1.-winter
+ 	var film=slick+(1.-slick)*rain
++	var film_f=film
++	var film_r=film
++	if skin!=null:
++		felt_front=skin.feel(road_front,speed,rain,winter,L.ground(front,road_front).x>1.15,loose)
++		felt_rear=skin.feel(road_rear,speed,rain,winter,L.ground(rear,road_rear).x>1.15,loose)
++		film_f=slick*felt_front[0]
++		film_r=slick*felt_rear[0]
++		film=(film_f+film_r)*.5
++		# Ezilmiş kar daha iyi tutar.
++		sf*=1.-.38*felt_front[1]
++		sr*=1.-.38*felt_rear[1]
+ 	frost=(sf+sr)*.5
+ 	var df=loose_depth(front,sf,road_front,depth)
+ 	var dr=loose_depth(rear,sr,road_rear,depth)
+@@ -451,8 +466,8 @@
+ 	var spin_target=throttle*clampf(.7*sr+.23*dr+.45*fast*absf(steering)+absf(rear_scrub)*.046+.35*slide,0.,1.)
+ 	spin=lerpf(spin,spin_target,1.-exp(-dt*6.))
+ 	var lock_factor=.55/hand if brake else 1.-.39*spin-.2*fast*absf(steering)*throttle
+-	front_cap*=gf.x*lerpf(film,1.,sf)
+-	rear_cap*=gr.x*lerpf(film,1.,sr)
++	front_cap*=gf.x*lerpf(film_f,1.,sf if skin==null else sf*.4)
++	rear_cap*=gr.x*lerpf(film_r,1.,sr if skin==null else sr*.4)
+ 	# A bent corner scrubs and holds less.
+ 	front_cap*=1.-.24*front_bent
+ 	rear_cap*=1.-.36*rear_bent
+@@ -507,10 +522,13 @@
+ 	if lag>0.:spool=move_toward(spool,smoothstep(.25,.62,drive_rpm/REDLINE)*clampf(gas,0.,1.) if gas>.1 else spool*.6,dt/spool_time)
+ 	# Islakta ve buzda fren de o kadar tutar.
+ 	var bite=lerpf(film,1.,frost)*(bite_front+bite_rear)*.5
++	# Fren tutuştan daha çabuk biter.
++	if skin!=null:bite*=pow(clampf((felt_front[0]+felt_rear[0])*.5,.2,1.),.9)
+ 	if stopping:drive=gas*15.*stop*bite*packed_grip*lerpf(1.,ground.x,.8)*c
+ 	if u< -6.4 and gas<0:drive=0.
+ 	if brake:drive*=.22
+ 	var drag=(.48+speed*.064+powder*soft*(.44+.079*speed)+ground.y*soft*(1.+speed*.05))*c+AIR*(1.-.35*boost)*speed*speed
++	if skin!=null:drag+=(felt_front[3]+felt_rear[3])*.5*c
+ 	if coasting:drag+=2.45*packed_grip*c
+ 	if brake:drag+=4.*hand*bite*packed_grip*ground.x*c
+ 	# In gear the dead engine holds it back a little.
+--- a/world/road.gdshader
++++ b/world/road.gdshader
+@@ -37,6 +37,14 @@
+ uniform float rain=0.;
+ uniform float wetness=0.;
+ uniform float glaze=0.;
++// Yolun derisi (race/skin.gd): r çukur, g aşınma, b leke, a buza yatkınlık.
++uniform sampler2D skin : repeat_enable, filter_linear;
++uniform float skinned=0.;
++uniform float from_=0.;
++uniform float hidden=0.;
++uniform float stain=1.;
++uniform vec3 above=vec3(.5,.58,.66);
++uniform vec3 horizon=vec3(.7,.76,.8);
+ varying vec3 pos;
+ varying vec3 norm;
+ void vertex(){
+@@ -326,6 +334,66 @@
+ 	// Su: yol koyulaşır, çukurlarda ve tekerlek yollarında birikir; damlalar halka açar, farlar
+ 	// yansır. Oyundaki world/coast.gdshader ile aynı sayılar.
+ 	float hard=max(yard,1.-smoothstep(half_+.6,half_+1.6,off));
++	vec4 cell=vec4(0.);
++	float mirror=0.;
++	vec3 look_=normalize((INV_VIEW_MATRIX*vec4(VIEW,0.)).xyz);
++	float flat_=pow(1.-clamp(look_.y,0.,1.),3.);
++	if(skinned>.5 && off<half_*1.12+.2){
++		// Izgaranın gözleri belli olmasın: okunan yer taneyle oynar.
++		vec2 jit=vec2(.5*(fine.r-.5)+.5*(broad.b-.5),1.7*(fine.g-.5)+1.4*(broad.r-.5));
++		cell=texture(skin,vec2(clamp((UV.x+jit.x)/half_/1.12,-1.,1.)*.46875+.5,(s+jit.y-from_)/total));
++		float grain=.5*fine.b+.3*broad.g+.2*texture(grains,p*.31).r-.5;
++		// Leke: yağ gökkuşağı gibi parlar, kum yolu örter.
++		float blot=smoothstep(.3,.5,cell.b+.35*grain)*(1.-frost);
++		if(stain<1.5){
++			float film=broad.r*5.+fine.g*1.5+look_.x*2.+look_.z*1.4;
++			vec3 rainbow=.5+.5*cos(6.28*(film+vec3(0.,.33,.67)));
++			land=mix(land,mix(vec3(.075,.07,.085),rainbow*vec3(.5,.42,.6),.12+.42*flat_*smoothstep(.4,.62,broad.g+.2*fine.r)),blot*.86);
++			mirror=max(mirror,blot*.35);
++		}else if(stain<2.5)land=mix(land,sand*(.94+.1*fine.r),blot*.92);
++		// Su: önce koyulaşır, sonra parlar, çukurda gök yansır. Kuruyan çizgi açık renk kalır.
++		float water=max(0.,wetness*(.36+1.02*cell.r*cell.r*1.55)-.8*cell.g*(1.-.75*rain)*(1.-.4*wetness))*(1.-frost);
++		water+=.22*grain*smoothstep(.03,.3,water);
++		float damp=smoothstep(.06,.3,water);
++		float pool=smoothstep(.62,.74,water)*smoothstep(.95,.99,norm.y);
++		if(kind>2.5){
++			land*=mix(1.+.16*smoothstep(.1,.5,wetness),.46,damp);
++			mirror=max(mirror,damp*.4);
++			mirror=max(mirror,pool);
++			land=mix(land,vec3(.1,.115,.135),pool*.6);
++			// Kıyısında ince parlak bir çizgi.
++			land+=.13*smoothstep(.56,.62,water)*(1.-smoothstep(.62,.7,water));
++		}else{
++			float mud=smoothstep(.26,.46,water);
++			land=mix(land*(1.-.25*damp),vec3(.2,.135,.085)+.09*(fine.g-.5)+.05*(broad.r-.5),mud*.85);
++			mirror=max(mirror,max(mud*.18,smoothstep(.7,.82,water)*.85));
++			// Tekerleklerin açtığı oluklar.
++			land*=1.-.3*mud*smoothstep(.55,.62,fract(UV.x*.9+.25*(broad.r-.5)))*(1.-smoothstep(.8,.9,fract(UV.x*.9+.25*(broad.r-.5))));
++		}
++		vec3 sky_=mix(above,horizon,flat_);
++		float bright=mirror*mix(.16+.84*flat_,.62+.38*flat_,smoothstep(.55,.7,mirror));
++		if(rain>.1 && pool>.2){
++			vec2 at_=p*1.62;
++			float age=fract(TIME*1.93+hash(floor(at_)));
++			float ring=abs(length(fract(at_)-.5)-age*.45);
++			sky_+=vec3(.3)*(1.-smoothstep(.018,.054,ring))*(1.-age)*rain;
++		}
++		land=mix(land,sky_/max(daylight,vec3(.2)),clamp(bright*.8,0.,.85));
++		for(int i=0;i<2;i++){
++			vec2 delta=p-beam_at[i].xz;
++			float along=dot(delta,beam_to[i].xy);
++			float lateral=abs(dot(delta,vec2(-beam_to[i].y,beam_to[i].x)));
++			float streak=(1.-smoothstep(.1,.8,lateral))*smoothstep(.2,1.4,along)*(1.-smoothstep(3.,12.,along));
++			land+=vec3(1.,.81,.51)*streak*min(beam_at[i].w,1.)*.5*dark*mirror;
++		}
++		// Buz: gizli olan asfalttan az koyu, camsı ve soğuk; yakından ve ışıkta seçilir.
++		float ice=smoothstep(0.,.1,cell.a+.16*grain-(.84-.62*glaze))*min(1.,glaze*6.)*(1.-.8*frost);
++		vec3 rink=mix(vec3(.30,.37,.44),vec3(.62,.72,.79),smoothstep(.5,.72,fine.r+.35*(broad.b-.5)));
++		float vein=1.-smoothstep(.0,.03,abs(texture(grains,p*.21).g-.5));
++		rink=mix(rink,vec3(.8,.88,.94),vein*.5);
++		land=mix(land,rink,ice*mix(.42,.72,smoothstep(.2,.7,glaze)));
++		land=mix(land,sky_/max(daylight,vec3(.2))*vec3(.95,1.03,1.1),ice*flat_*.5);
++	}else{
+ 	if(wetness>.005){
+ 		float damp=wetness*(1.-frost);
+ 		land*=1.-damp*mix(.14,.36,hard);
+@@ -357,6 +425,7 @@
+ 		vec3 rink=mix(vec3(.47,.57,.66),vec3(.74,.83,.89),smoothstep(.45,.7,fine.r+.3*(broad.b-.5)));
+ 		land=mix(land,rink,.62*ice);
+ 	}
++	}
+ 	vec3 col=land;
+ 	if(frost>.001){
+ 		vec3 grit=texture(grains,p*.37).rgb;
+@@ -365,6 +434,9 @@
+ 		vec3 white=vec3(.885,.93,.985)+.09*(broad.b-.5)+.05*(fine.g-.5)+.035*(grit.b-.5);
+ 		white-=vec3(.13,.105,.06)*on_road;
+ 		white-=vec3(.05,.045,.03)*on_road*smoothstep(.4,.7,texture(grains,vec2(UV.x*.31,s*.021)).g);
++		float trod=skinned*smoothstep(.12,.7,cell.g+.3*(fine.g-.5));
++		white=mix(white,vec3(.70,.755,.83)+.07*(fine.r-.5)+.05*(broad.g-.5),trod*.85);
++		white=mix(white,land*.5+vec3(.30,.33,.38),trod*smoothstep(.62,.95,cell.g+.35*(broad.r-.5))*(1.-smoothstep(9.,18.,pack))*.8);
+ 		col=mix(land,white,smoothstep(.24,.6,frost+.5*(grit.g-.5)));
+ 		vec2 uv=(p-track_corner+.126*(grit.rb-.5))/96.;
+ 		if(min(uv.x,uv.y)>0. && max(uv.x,uv.y)<1.){
+--- a/game.gd
++++ b/game.gd
+@@ -203,6 +203,23 @@
+ func roll_sky():
+ 	if net.role=="guest" and not net.recipe.is_empty():sky.begin(track_data(),net.recipe)
+ 	else:sky.begin(track_data(),Skies.plan(track_data(),store.d.sky,randi()&0x7fffffff))
++	lay_skin()
++
++var skin=null
++var no_skin:=OS.get_environment("DERI")=="0"
++func lay_skin():
++	skin=null
++	circuit.road.set_shader_parameter("skinned",0. if no_skin else 1.)
++	if no_skin:return
++	skin=load("res://race/skin.gd").new()
++	var look=sky.look.duplicate()
++	look.worn={"after":.95,"snow":.75,"blizzard":.3,"drizzle":.35,"ice":.2}.get(sky.look.id,0.)
++	if OS.has_environment("YAG"):look.oil=true
++	skin.build(circuit.track,track_data(),sky.recipe.seed,look)
++	skin.air=sky.climate.air_at(track_data().chill)
++	skin.tick(0.,sky.weather,sky.lying)
++	circuit.road.set_shader_parameter("hidden",skin.glaze)
++	for k in [["skin",skin.texture],["from_",circuit.track.first],["stain",float(skin.stain)],["total",circuit.track.length if not circuit.track.open_ else skin.rows*skin.step]]:circuit.road.set_shader_parameter(k[0],k[1])
+ 
+ # Saniyede otuz kez. Çok oyunculuda herkes aynı adımları atar.
+ func step_sky(dt:float):
+@@ -211,6 +228,7 @@
+ 	dt*=4.
+ 	sky.tick(dt,mode=="drive")
+ 	day.thunder()
++	if skin!=null:skin.tick(dt,sky.weather,sky.lying)
+ 	cloud.damp=sky.weather.wetness*(1.-smoothstep(.2,2.,sky.lying))
+ 	var w=sky.weather
+ 	var pack=me.sim.pack
+@@ -788,7 +806,8 @@
+ 			# Uzaktaki rakip biraz bekler, geride kalan biraz hızlanır.
+ 			var gap=r.travel-pace
+ 			if racing and play=="race":r.sim.engine_up=1.+clampf(-gap*.0018,-.07,.07)+(r.get_meta("level")-.62)*.16
+-		r.sim.slick=sky.grip(r.sim.v.length(),r.sim.ground.x)
++		r.sim.skin=skin
++		r.sim.slick=sky.grip(r.sim.v.length(),r.sim.ground.x) if skin==null else 1.-.24*sky.weather.pellets
+ 		var lapped=r.move(dt,racing,now)
+ 		# Odada süre herkesin ortak saatidir.
+ 		if net.racing and not r.done and racing:r.clock=maxf(0.,now-net.go_at)
+@@ -828,6 +847,8 @@
+ 	if mine:cloud.exhaust(dt,r.car,sim,maxf(r.gas,0.),sky.climate.air_at(track_data().chill),r.puffs)
+ 	if sim.boost>.2:cloud.rush(dt,sim,r.puffs)
+ 	r.trail.tick(r.car,sim)
++	if skin!=null and sim.v.length()>2.:
++		for m in r.car.marks:skin.press(L.road_at(m),sim.v.length()/skin.step/120.*(.02 if sky.lying<.5 else .05))
+ 	if sky.lying>.5:
+ 		var pack=sim.pack
+ 		pack.last=r.prints
+--- a/race/view.gd
++++ b/race/view.gd
+@@ -206,6 +206,8 @@
+ 	paint_.set_shader_parameter("haze",haze)
+ 	paint_.set_shader_parameter("zenith",top)
+ 	paint_.set_shader_parameter("light",sun)
++	game.circuit.road.set_shader_parameter("above",top.lerp(haze,.35))
++	game.circuit.road.set_shader_parameter("horizon",haze)
+ 	paint_.set_shader_parameter("cloud",shut)
+ 	paint_.set_shader_parameter("night",game.day.night())
+ 	paint_.set_shader_parameter("shut",clampf(thick*1.4,0.,1.))
+--- a/race/day.gd
++++ b/race/day.gd
+@@ -122,7 +122,7 @@
+ 		tell(m,&"wetness",fine(w.wetness))
+ 		tell(m,&"parched",fine(c.parched))
+ 	tell(circuit.coast,&"ice_line",fine(c.ice))
+-	tell(circuit.road,&"glaze",fine(w.glaze))
++	tell(circuit.road,&"glaze",fine(w.glaze if game.skin==null else game.skin.glaze))
+ 	# Kapalı bir gök hiç gölge bırakmaz.
+ 	var soft=maxf(c.cloud*lerpf(.85,1.,smoothstep(.7,.95,c.cloud)),1.-smoothstep(-.02,.17,c.sun))
+ 	soft=minf(soft,1.-hard)
+--- a/cars/kit.gd
++++ b/cars/kit.gd
+@@ -37,7 +37,7 @@
+ "exhaust":{"page":"motor","name":"Egzoz","opts":[["Fabrika",0],["Tek büyük",800,{"pull":1.01,"eq":[3.,2.,-1.,0.],"pop":1.5}],["İkili",900,{"pull":1.01,"eq":[1.,2.5,1.,0.],"pop":1.3}],["Dörtlü",1400,{"pull":1.014,"eq":[0.,2.,2.5,2.],"pop":1.3}],["Yandan",1100,{"pull":1.012,"eq":[4.,3.,0.,-1.],"pop":2.}]]},
+ "tank":{"page":"motor","name":"Turbo deposu","step":[500,.28],"opts":[["Fabrika",0],["Orta",0,{"tank":1.28}],["Büyük",0,{"tank":1.56}],["Çok büyük",0,{"tank":1.84}]]},
+ "light":{"page":"motor","name":"Hafifletme","opts":[["Fabrika",0],["Az",1100,{"kg":.96}],["Orta",2600,{"kg":.92}],["Çok",5200,{"kg":.87,"armour":-.06}]]},
+-"tyre":{"page":"drive","name":"Lastik","opts":[["Fabrika",0],["Yarı kaygan",1900,{"gf":.03,"gr":.03,"rain":-.35,"winter":-.15,"loose":-.03}],["Drift",1200,{"gf":.012,"gr":-.03,"angle":.05,"save":1.04,"rain":-.1}],["Yağmur",1300,{"gf":-.02,"gr":-.02,"rain":.55}],["Kar",1300,{"gf":-.045,"gr":-.045,"rain":.2,"winter":.5,"loose":.03}],["Arazi",1500,{"gf":-.05,"gr":-.05,"top":.985,"rain":.1,"winter":.2,"loose":.1}]]},
++"tyre":{"page":"drive","name":"Lastik","opts":[["Fabrika",0],["Yarı kaygan",1900,{"gf":.03,"gr":.03,"rain":-.35,"winter":-.15,"loose":-.03}],["Drift",1200,{"gf":.012,"gr":-.03,"angle":.05,"save":1.04,"rain":-.1}],["Yağmur",1300,{"gf":-.05,"gr":-.05,"rain":.66}],["Kar",1300,{"gf":-.075,"gr":-.075,"rain":.2,"winter":.55,"loose":.03}],["Arazi",1500,{"gf":-.05,"gr":-.05,"top":.985,"rain":.1,"winter":.2,"loose":.12}]]},
+ "grip":{"page":"drive","name":"Lastik hamuru","step":[600,.035],"opts":[["Fabrika",0],["Orta",0,{"hold":1.035}],["Yumuşak",0,{"hold":1.07}],["Çok yumuşak",0,{"hold":1.105}]]},
+ "brake":{"page":"drive","name":"Fren","opts":[["Fabrika",0],["Spor",900,{"stop":1.08}],["Yarış",2200,{"stop":1.17,"kg":.997}]]},
+ "tint":{"page":"inside","name":"Cam filmi","opts":[["Fabrika",0],["Açık",200],["Koyu",200],["Ayna",450]]},
+--- a/ui/dial.gd
++++ b/ui/dial.gd
+@@ -182,7 +182,10 @@
+ 	if game.wrong>1.:text(hud.size.x*.5,130.,"TERS YÖN",36,RED,1,true)
+ 	for id in PADS:
+ 		if shown(id):draw_pad(id,me)
++	zemin.draw(seen_,me)
+ 
++var zemin=load("res://ui/zemin.gd").new(self)
++var seen_:=OS.get_environment("ZEMIN")
+ func draw_pad(id:String,me):
+ 	begin(id)
+ 	var s=PARTS[id][3]

@@ -140,6 +140,16 @@ func run():
 		check(g.store.d.money>money,"para kazandı")
 		check(g.store.d.places.size()<=1 and g.store.d.stars.is_empty(),"odada yıldız yok")
 		print("%s SONUC %s"%[who,str(g.order.map(func(r):return [r.id,snappedf(r.finish,.01),r.points,r.done]))])
+	# Yolun haritası: değişmeyen yanı bire bir, aşınması neredeyse aynı olmalı.
+	var skin=g.skin
+	var still=PackedByteArray()
+	var worn=[]
+	for i in skin.rows*skin.W:
+		still.append_array([skin.cells[i*4],skin.cells[i*4+2],skin.cells[i*4+3]])
+		var k=int(i*40./(skin.rows*skin.W))
+		if worn.size()<=k:worn.append(0.)
+		worn[k]+=skin.cells[i*4+1]/255./(skin.rows*skin.W/40.)
+	print("%s DERI %d %s"%[who,hash(still),",".join(worn.map(func(v):return "%.3f"%v))])
 	print("%s HAVA %.2f %.3f %.2f"%[who,g.sky.gone,g.sky.weather.wetness,g.sky.lying])
 	# Kuran biraz bekler ki ötekiler sonucu görsün.
 	await create_timer(3. if host else 1.).timeout
