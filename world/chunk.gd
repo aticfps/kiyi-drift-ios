@@ -912,7 +912,12 @@ func grow(p:Vector2,height:float,kind:int,chill:float,sort:=Flora.USUAL):
 
 func tuft(p:Vector2,size:float,chill:float,dry:=0.):
 	flat.chill=chill
+	var from=flat.verts.size()
 	Flora.blades(flat,rng,floor_at(p,-.055),size*rng.randf_range(.8,1.15),Flora.TUFT,dry)
+	# While somebody still swept the pavements. The dice fall as they would have.
+	if Decay.Era.whole>0.:
+		var town=L.nearest_node(p)
+		if not town.is_empty() and p.distance_to(town.p)<town.radius+30.:flat.cut(from)
 
 func fern(p:Vector2,chill:float):
 	flat.chill=chill

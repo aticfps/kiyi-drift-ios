@@ -16,6 +16,7 @@ uniform vec2 track_corner=vec2(9999.);
 varying vec3 pos;
 varying vec3 norm;
 uniform vec3 daylight=vec3(1.);
+uniform float whole=0.;
 #include "res://world/beams.gdshaderinc"
 uniform vec4 flash=vec4(0.);
 uniform float winter=0.;
@@ -230,7 +231,7 @@ void fragment(){
 		land=mix(land,mix(court,land,smoothstep(8.6,11.4,across+2.6*(fine.r-.5)+1.6*(broad.b-.5))),made.x<.5?1.:smoothstep(.3,.62,made.y+.5*(broad.r-.5)));
 	}
 	// How far nature has taken the roads back here: the same sum as Land.forsaken.
-	float lost=smoothstep(-.7,1.5,sin(p.x*.021+1.7*sin(p.y*.0131))+sin(p.y*.0243-1.3*sin(p.x*.0117)+2.1));
+	float lost=(1.-1.6*whole)*smoothstep(-.7,1.5,sin(p.x*.021+1.7*sin(p.y*.0131))+sin(p.y*.0243-1.3*sin(p.x*.0117)+2.1));
 	// The bed of a railway: grey stone, rusty between the rails, weeds from the sides.
 	bool track=made.x>.5?made.y<-.5:kind>2.12 && kind<2.38;
 	if(track && across<5.){
@@ -276,25 +277,26 @@ void fragment(){
 			paving=mix(paving,vec3(.184,.19,.208)+.06*(fine.b-.5),repaired*.65);
 			float split=abs(broad.b-.5+.065*(fine.g-.5));
 			float fracture=(1.-smoothstep(.002,.014,split))*smoothstep(.55,.68,broad.g);
-			paving*=1.-.32*fracture;
-			road=mix(paving,road*.64,smoothstep(.66,.82,cracks));
+			paving*=1.-.32*fracture*(1.-whole);
+			paving=mix(paving,vec3(.225,.23,.25)+.05*(fine.r-.5)+.03*(broad.g-.5)+rut*.02,.75*whole);
+			road=mix(paving,road*.64,smoothstep(.66,.82,cracks)*(1.-whole));
 			// Long cracks the frost opened, in plates; dark at first, then full of moss.
 			vec2 warp=p*.31+.9*(broad.rg-.5);
 			vec2 gap=abs(fract(warp+vec2(.5*mod(floor(warp.y),2.),0.))-.5);
 			float plates=smoothstep(.5-.022-.03*lost,.5-.006,max(gap.x,gap.y)+.05*(fine.b-.5))*smoothstep(.36,.6,broad.r+.5*lost-.1);
-			road=mix(road,mix(vec3(.13,.13,.135),vec3(.24,.29,.15)+.08*(fine.g-.5),smoothstep(.25,.7,lost)),plates*.85);
+			road=mix(road,mix(vec3(.13,.13,.135),vec3(.24,.29,.15)+.08*(fine.g-.5),smoothstep(.25,.7,lost)),plates*.85*(1.-whole));
 			road+=vec3(.16,.14,.116)*smoothstep(3.58,4.6,across);
 			// Earth and old leaves washed against the kerb, and what grows in them.
 			float edge_=smoothstep(4.35-1.5*lost,4.5,across+1.3*(broad.g-.5)+.7*(fine.r-.5));
-			road=mix(road,vec3(.33,.27,.185)+.12*(fine.g-.5),edge_*(.3+.6*lost));
+			road=mix(road,vec3(.33,.27,.185)+.12*(fine.g-.5),edge_*(.3+.6*lost)*(1.-.9*whole));
 			float green_=smoothstep(.62,.8,fine.b*.5+broad.r*.5+.42*lost*edge_+.12*(lost-.5));
-			road=mix(road,vec3(.27,.34,.17)+.1*(fine.r-.5),green_*(.25+.6*lost));
+			road=mix(road,vec3(.27,.34,.17)+.1*(fine.r-.5),green_*(.25+.6*lost)*(1.-whole));
 		}else{
 			// Nobody drives here: green comes in from the sides and up the middle.
 			float half_=kind<1.5?2.7:4.1;
 			float in_=smoothstep(half_-1.7*lost-.2,half_+.3,across+1.1*(fine.g-.5)+.9*(broad.r-.5));
 			float mid_=(1.-smoothstep(.22+.32*lost,.5+.42*lost,across+.3*(fine.r-.5)))*(kind<1.5?1.:.45);
-			road=mix(road,land,max(in_,mid_)*(.25+.65*lost));
+			road=mix(road,land,max(in_,mid_)*(.25+.65*lost)*(1.-whole));
 		}
 		float width=kind<1.5?3.:4.6;
 		if(fast){
@@ -311,9 +313,9 @@ void fragment(){
 			float seam=smoothstep(.442,.498,max(joints.x,joints.y));
 			vec3 walk=vec3(.56,.535,.493)+.085*(fine.g-.5)-.074*seam;
 			// Moss in the joints, some slabs gone.
-			walk=mix(walk,vec3(.3,.35,.19)+.1*(fine.r-.5),seam*(.2+.7*lost)*smoothstep(.35,.6,broad.g+.25*lost));
+			walk=mix(walk,vec3(.3,.35,.19)+.1*(fine.r-.5),seam*(.2+.7*lost)*(1.-whole)*smoothstep(.35,.6,broad.g+.25*lost));
 			float slab=hash(floor(p*.82-.5));
-			walk=mix(walk,vec3(.36,.31,.225)+.12*(fine.b-.5),step(.985-.09*lost,slab));
+			walk=mix(walk,vec3(.36,.31,.225)+.12*(fine.b-.5),step(.985-.09*lost,slab)*(1.-whole));
 			// The kerb: a row of pale stones a hand high, and the gutter they shade.
 			float stones=1.-smoothstep(.12,.17,abs(UV.y-4.74));
 			float joint=smoothstep(.46,.49,abs(fract((p.x*.71+p.y*.71)*.9)-.5));
@@ -328,7 +330,7 @@ void fragment(){
 
 	// Holes: broken edge, bare grit inside, the far wall lit and the near one in shade.
 	float hole=0.;
-	if(across<half_way-.1){
+	if(whole<.5 && across<half_way-.1){
 		vec3 pit=pit_at(p);
 		float rim=pit.x+.62*(texture(grains,p*.31).r-.5)+.4*(fine.r-.5);
 		if(rim<1.25){

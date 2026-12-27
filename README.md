@@ -28,6 +28,7 @@ Solda yuvarlak bir harita durur; dokununca bütün ekranı kaplar ve oyun bekler
 - `drive/makes.gd` araç türlerinin sayılarını tutar (araba, kamyonet, minibüs), `life/tow.gd` halatla araç çekmeyi yürütür.
 - `life/blaze.gd` yayılan yangını, `life/events.gd` helikopteri, sandıkları ve büyük sürüyü yürütür.
 - `life/surge.gd` bazı gecelerde bir kasabaya birkaç saniyeliğine geri gelen elektriği yürütür; ışığını `world/glimmer.gd` toplar.
+- `life/once.gd` "Sessizlikten Önce" modudur: salgının ilk günleri, kendi kaydıyla. Günler `life/once_days.gd`, kalabalık `life/citizens.gd`, trafik `life/traffic.gd`, bozulmamış kasaba `world/era.gd`. Seçimlerin ana oyundaki izlerini `life/echo.gd` tutar.
 - `life/lasso.gd` kementtir: ipin hareketi, kimin kimi çektiği, ağaca ya da arabaya bağlama. İlmek hayvanın boynunu, zombinin ayak bileğini takip eder.
 - `life/mind.gd` ruh hâlini tutar: panik, stres, can sıkıntısı, mutsuzluk; nedenleri ve çareleri VÜCUT panelinde yazar.
 - `life/shelter.gd` barınağı kurar: çatısı kapandıkça yağmur ve rüzgâr kesilir, önündeki ateşin ısısını geri yansıtır, zamanla ve fırtınada seyrelir.
@@ -115,6 +116,17 @@ Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicd
 - [Qvantor – Fluorescent Light Flicker On](https://freesound.org/people/Qvantor/sounds/881763/) lambaların yanması (`mains_on`)
 - [Qvantor – Big Switch Off with Hum](https://freesound.org/people/Qvantor/sounds/886834/) elektriğin gitmesi (`mains_off`)
 - [kyles – switch breaker flip on off click close various](https://freesound.org/people/kyles/sounds/637863/) şalter (`breaker0`, `breaker1`)
+
+### "Sessizlikten Önce" kayıtları
+
+Aşağıdaki Freesound kayıtları [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) ile paylaşılmıştır. Yüksek kaliteli önizlemelerden kesildi, süzüldü ve ses düzeyleri eşitlendi.
+
+- [tferrino – Crowd / Chatter / 30 people / Exterior / Restaurant Terrace](https://freesound.org/people/tferrino/sounds/640630/) (`once_crowd`)
+- [Tom_Kaszuba – Light traffic passing by.](https://freesound.org/people/Tom_Kaszuba/sounds/669415/) (`once_traffic`)
+- [brunoboselli – Distant Ambulance Siren](https://freesound.org/people/brunoboselli/sounds/469363/) (`once_siren`)
+- [bikesnbassboi – Bus Engine Idling](https://freesound.org/people/bikesnbassboi/sounds/540398/) (`once_bus`)
+- [Beetlemuse – Telephone Busy Signal](https://freesound.org/people/Beetlemuse/sounds/620218/) (`once_line`)
+- [IENBA – Crowd in panic](https://freesound.org/people/IENBA/sounds/491405/) (`once_panic`)
 
 ### Kement kayıtları
 

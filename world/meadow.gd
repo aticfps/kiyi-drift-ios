@@ -1,4 +1,5 @@
 extends RefCounted
+const Era=preload("res://world/era.gd")
 # The grass that covers the land: one bunch of blades, drawn many hundred times per chunk.
 # What stands where follows the land: meadows, steppe, the floor of open woods, and in the
 # fields what was sown there and has been left to itself since (land.gd plot()).
@@ -191,6 +192,12 @@ static func sow(chunk)->PackedFloat32Array:
 		var z=sin(a)*wide
 		high=minf(high*rng.randf_range(.82,1.18),TALLEST)
 		tone=tone*rng.randf_range(.88,1.1)
+		if Era.whole>0.:
+			var near=L.nearest_node(p)
+			if not near.is_empty() and p.distance_to(near.p)<near.radius+10.:
+				# Mown lawns, and none on the pavement.
+				if road<8.6 or s[8]>2.5 and road<10.:continue
+				high=minf(high,.2)
 		out.append_array(PackedFloat32Array([c,0.,z,p.x,0.,high,0.,foot.y,-z,0.,c,p.y,tone.r,tone.g,tone.b,1.,s[2],green,die,0.]))
 	return out
 
@@ -213,6 +220,7 @@ static func reclaim(chunk,out:PackedFloat32Array,rng:RandomNumberGenerator,p:Vec
 	var a=die*41.
 	var wide=rng.randf_range(.5,.85)
 	var tone=GREEN.lerp(OLIVE if die<.6 else STRAW,die)*rng.randf_range(.86,1.06)
+	if Era.whole>0.:return
 	out.append_array(PackedFloat32Array([cos(a)*wide,0.,sin(a)*wide,p.x,0.,high,0.,foot.y,-sin(a)*wide,0.,cos(a)*wide,p.y,tone.r,tone.g,tone.b,1.,s[2],.7,die,0.]))
 
 static func mark(taken:Dictionary,c:Vector2,r:float):

@@ -76,6 +76,8 @@ var shake=0.
 var parts=[]
 var lights=preload("res://drive/lights.gd").new()
 var life=preload("res://life/life.gd").new()
+# Six days before all of it (life/once.gd).
+var once=preload("res://life/once.gd").new()
 var meter=preload("res://drive/meter.gd").new()
 
 func player(sample,vol):
@@ -132,6 +134,8 @@ func _ready():
 	add_child(stage)
 	exposure.setup(self)
 	life.setup(self)
+	add_child(once)
+	once.setup(self)
 	var grade=CanvasLayer.new()
 	grade.layer=0
 	add_child(grade)
@@ -217,6 +221,17 @@ func seen():
 # every thread that asks about the land comes home: from here on it answers otherwise.
 func inhabit(code:int):
 	if Genesis.fit(code)==L.SEED:return
+	depart()
+	Genesis.use(code)
+	Ledger.recall()
+	climate.known.clear()
+	climate.refresh()
+	spawns={}
+	felt_at=Vector2.INF
+	dust.clear()
+
+# Everything that asks about the land has come home after this, and nothing of it is drawn.
+func depart():
 	cutaway.clear()
 	if hud!=null:hud.chart.leave()
 	life.still()
@@ -227,18 +242,12 @@ func inhabit(code:int):
 		snow_halt=false
 		snow_search=[]
 	scene.depart()
-	Genesis.use(code)
-	Ledger.recall()
-	climate.known.clear()
-	climate.refresh()
-	spawns={}
-	felt_at=Vector2.INF
-	dust.clear()
 
 # Which world an entry of the menu leads to; 0 if it does not matter.
 func world_of(what:String)->int:
 	match what:
 		"free","snow":return kept_seed
+		"before":return once.world()
 		"life_made":return life.next_seed
 		"life":return life.seed_in(life.file)
 		"creative":return life.next_seed if life.next_seed>0 else life.seed_in(life.creative.file_of(life.file) if life.file!="" else "")
@@ -377,7 +386,7 @@ func atlas():
 
 # The free drive, whether anybody lives in it or not (life/creative.gd, ride).
 func at_large()->bool:
-	return not life.on or life.creative.ride!=""
+	return not life.on and not once.on or life.creative.ride!=""
 
 func has_lamp()->bool:
 	return not life.on or life.has("flashlight") or life.fight.lamp()
@@ -809,6 +818,7 @@ func _process(dt):
 		lights.casts.begin()
 		walker.draw(dt,self)
 		life.draw(dt)
+		once.draw(dt)
 	if not paused or staged():paint()
 	if not paused:scene.collect()
 	if not sim.pack.tiles.is_empty():sim.pack.upload([scene.coast,scene.sward],here(),dt)
@@ -1477,6 +1487,9 @@ func on_action(what:String):
 	if not what in ["home","worlds","maker","maker_new","sound","music","gore","film","feats","feats_back"]:
 		stage.close()
 		score.play("")
+	if once.on:
+		if what=="restart":what="before_again"
+		elif what in ["map","leave","board","right","later","season","storm"]:return
 	if what=="restart" and walker.active and not life.on:what="board"
 	match what:
 		"later","season","storm":skip(what)
@@ -1529,8 +1542,21 @@ func on_action(what:String):
 		"jump":
 			if not life.creative.on or atlas().pin==Vector2.INF:return
 			if life.creative.go_to(atlas().pin):on_action("play")
+		"before","before_again":
+			snow_start=false
+			if what=="before":
+				life.leave()
+				hud.mode="foot"
+				paused=true
+				# A town that will do has to be found first, once for each world.
+				await once.begin()
+			else:once.again()
+			paused=false
+			hud.mode="foot"
+			scene.drop_stock.call_deferred()
 		"home":
 			life.leave()
+			once.leave()
 			hud.waiting=life.waiting()
 			snow_start=false
 			paused=true
@@ -1546,6 +1572,7 @@ func on_action(what:String):
 			paused=true
 			hud.mode="pause"
 			if not walker.active:inspect_car()
+			if once.on:once.sounds.hold(true)
 			life.save()
 			save_prefs()
 		"feats":
@@ -1579,6 +1606,7 @@ func on_action(what:String):
 		"play":
 			view_on_car(0.,true)
 			paused=false
+			if once.on:once.sounds.hold(false)
 			hud.mode="drive"
 			if walker.active:
 				hud.mode="foot"
@@ -1701,7 +1729,8 @@ func view_on_foot(dt,instant=false):
 		target+=Vector3(lead.x,0.,lead.y)
 	aim=target if instant else aim.lerp(target,1.-exp(-dt*8.))
 	turn_view(1.,dt,instant)
-	camera.size=FOOT_VIEW if instant else lerpf(camera.size,FOOT_VIEW*life.outlook(),1.-exp(-dt*3.))
+	var size=FOOT_VIEW*(once.VIEW if once.on else life.outlook())
+	camera.size=(FOOT_VIEW if not once.on else size) if instant else lerpf(camera.size,size,1.-exp(-dt*3.))
 	stand_off(dt,instant)
 	camera.position=aim+camera.basis.z*back
 	if instant:jump_camera()
@@ -1718,6 +1747,7 @@ func step_on_foot(dt):
 	settle_car(dt)
 	if not doorway.free_():move=Vector2.ZERO
 	if life.on:life.step(dt,move,quick)
+	elif once.on:once.step(dt,move,quick)
 	else:
 		walker.step(dt,self,move,quick)
 		walker.shrug_off(self)

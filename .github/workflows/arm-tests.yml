@@ -34,7 +34,7 @@ jobs:
           - doors flyover streets army
           - tools stead skies fog bodies homes sight
           - tale title arrival radio
-          - papers eden ranks feats
+          - papers eden ranks feats once
     steps:
       - uses: actions/checkout@v4
       - run: |

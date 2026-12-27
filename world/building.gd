@@ -417,7 +417,7 @@ static func shopfront(b,s:Dictionary,rng:RandomNumberGenerator,span:Vector2,labe
 		# Glass either side of the door, or the shutter somebody pulled down in time.
 		var gw=w*.5-.72
 		var gx=x+side*(.62+gw*.5+.02)
-		if rng.randf()<.3:
+		if rng.randf()<.3 and Decay.Era.whole<=0.:
 			b.tag.x=6.
 			card(b,s,0,gx,y+1.3,.05,gw,2.5,Color("8d9292"))
 			b.tag.x=0.

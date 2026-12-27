@@ -45,11 +45,11 @@ func lines()->Array:
 	var g=hud.game
 	match page:
 		"modes":return [["free",Tale.say("menu.free")],["snow",Tale.say("menu.snow")],["creative",Tale.say("menu.creative")],["worlds",Tale.say("menu.worlds")]]
-		"tune":return [["sound",Tale.say("menu.sound")],["music",Tale.say("menu.music")],["gore",Tale.say("menu.gore")],["film",Tale.say("menu.film")]]
+		"tune":return [["sound",Tale.say("menu.sound")],["music",Tale.say("menu.music")],["gore",Tale.say("menu.gore")],["film",Tale.say("menu.film")],["names",Tale.say("menu.names")]]
 		"names":return []
 	var out=[]
 	if hud.waiting!="":out.append(["life",Tale.say("menu.go_on")])
-	return out+[["new",Tale.say("menu.new")],["modes",Tale.say("menu.modes")],["feats",Tale.say("menu.feats")],["tune",Tale.say("menu.tune")],["names",Tale.say("menu.names")]]
+	return out+[["new",Tale.say("menu.new")],["before",Tale.say("menu.before")],["modes",Tale.say("menu.modes")],["feats",Tale.say("menu.feats")],["tune",Tale.say("menu.tune")]]
 
 func is_on(what:String)->bool:
 	var g=hud.game
@@ -116,6 +116,8 @@ func draw():
 			hud.draw_rect(Rect2(LEFT+208.,y-9.,7.,7.),Color(EMBER if hud.game.gore>0 else FAINT,[.4,.65,1.][hud.game.gore]*k*t))
 		elif what=="life":
 			quiet(Vector2(x+width(all[i][1],17)+16.,y-1.),hud.waiting,12,Color(FAINT,k*t))
+		elif what=="before":
+			quiet(Vector2(x+width(all[i][1],17)+16.,y-1.),hud.game.once.waiting(),12,Color(FAINT,k*t))
 		elif what=="feats":
 			quiet(Vector2(x+width(all[i][1],17)+16.,y-1.),"%d / %d"%[hud.feats.count(),hud.feats.ALL.size()],12,Color(FAINT,k*t))
 		elif what in ["sound","music"]:
@@ -158,7 +160,9 @@ func quiet(p:Vector2,t:String,px:int,col:Color):
 	hud.draw_string(thin,p,t,HORIZONTAL_ALIGNMENT_LEFT,-1,px,col)
 
 func width(t:String,px:int)->float:
-	return thin.get_string_size(t,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x+(t.length()-1)*2.2
+	var all=-2.2
+	for c in t:all+=thin.get_string_size(c,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x+2.2
+	return all
 
 # Set a little apart, as on the title.
 func spaced(p:Vector2,t:String,px:int,col:Color):

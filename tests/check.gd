@@ -120,7 +120,7 @@ func run():
 	if part=="" or "places" in parts:landmark_tests()
 	if part=="" or "game" in parts:await game_part(true,false)
 	if part=="" or "sky" in parts:await game_part(false,true)
-	for name in ["life","wild","undead","farm","craft","map","person","folk","events","surge","lasso","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf","flyover","streets","army","tools","stead","haven","skies","fog","bodies","homes","sight","free","tale","title","arrival","radio","papers","people","eden","ends","journey","soak","ranks","feats"]:
+	for name in ["life","wild","undead","farm","craft","map","person","folk","events","surge","lasso","garage","arsenal","living","creative","breakage","doors","over","worlds","shelf","flyover","streets","army","tools","stead","haven","skies","fog","bodies","homes","sight","free","tale","title","arrival","radio","papers","people","eden","ends","journey","soak","ranks","feats","once"]:
 		if part!="" and not name in parts:continue
 		# A script that does not load would leave the run hanging.
 		var set=load("res://tests/%s.gd"%name)
@@ -959,7 +959,7 @@ func game_part(streets:bool,sky:bool):
 	var h=g.hud
 	if streets:impact_tests(g)
 	test(h.mode=="home" and g.paused and h.size.x>h.size.y,"landscape menu")
-	test(h.options().map(func(o):return o[0])==["new","modes","feats","tune","names"],"menu: a new game, the free modes, achievements, settings and names")
+	test(h.options().map(func(o):return o[0])==["new","before","modes","feats","tune"],"menu: a new game, the days before, the free modes, achievements and settings")
 	touch(h,9,line_of(h,"free"),true)
 	test(not g.paused and h.mode=="drive","free drive")
 	test(L.ground_kind(g.sim.p)==L.GRAVEL and g.scene.chunks.size()>=9,"start on a gravel road with the ground around it")

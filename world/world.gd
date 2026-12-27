@@ -458,6 +458,10 @@ func depart():
 	scouted=Vector2.INF
 	collected_frame=-1
 
+# After the land has changed its time (world/era.gd): the ground is drawn by it as well.
+func era():
+	coast.set_shader_parameter("whole",preload("res://world/era.gd").whole)
+
 func shutdown():
 	drop_stock()
 	if scout>=0:WorkerThreadPool.wait_for_task_completion(scout)

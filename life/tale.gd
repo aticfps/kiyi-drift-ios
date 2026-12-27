@@ -2,7 +2,7 @@ extends RefCounted
 # Every word of the story, by a key: life/tale_tr.gd and life/papers_tr.gd hold the Turkish
 # ones. Another language is files with the same keys and a line in TONGUES; no code changes.
 # STORY_BIBLE.md is what all of it is written after.
-const TONGUES:={"tr":[preload("res://life/tale_tr.gd"),preload("res://life/papers_tr.gd"),preload("res://life/people_tr.gd"),preload("res://life/eden_tr.gd"),preload("res://life/ends_tr.gd")]}
+const TONGUES:={"tr":[preload("res://life/tale_tr.gd"),preload("res://life/papers_tr.gd"),preload("res://life/people_tr.gd"),preload("res://life/eden_tr.gd"),preload("res://life/ends_tr.gd"),preload("res://life/once_tr.gd")]}
 const FIRST:="tr"
 static var tongue:=FIRST
 
@@ -35,5 +35,5 @@ static func leaf(k,with:={})->Array:
 		var way=k.split(".")
 		var at=get_(way[0]+"."+way[1])
 		for i in range(2,way.size()):at=at[int(way[i])%at.size()]
-		return [at[0],at[1].format(with)]
+		return [at[0].format(with),at[1].format(with)]
 	return get_("reed.note") if k==-1 else (get_("reed.diary") if k==-2 else get_("letters")[posmod(k,letters())])

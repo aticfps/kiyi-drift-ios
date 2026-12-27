@@ -4,6 +4,7 @@ extends RefCounted
 # landmark, public buildings, the escape route and the traces of the last days.
 # Populations are game settings, not statistics.
 const L=preload("res://world/land.gd")
+const Era=preload("res://world/era.gd")
 
 # Why people settled here, by the ground the town stands on.
 const FOUNDING={
@@ -46,7 +47,7 @@ static func of(town:Dictionary)->Dictionary:
 		"founding":founding,
 		"population":population,
 		"landmark":LANDMARK[founding],
-		"fate":weighted(fates,r.call(3)),
+		"fate":weighted(fates,r.call(3)) if Era.whole<=0. else "silent",
 		"square":weighted(squares,r.call(4)),
 		"escape":exit.angle,
 		"edge":exit.edge,

@@ -16,6 +16,7 @@ var life_screen=preload("res://life/screen.gd").new()
 var maker=preload("res://life/maker.gd").new()
 var worlds=preload("res://drive/worlds.gd").new()
 var title=preload("res://drive/title.gd").new()
+var once_page=preload("res://life/once_page.gd").new()
 var records=preload("res://drive/records.gd").new()
 var feats=preload("res://life/feats.gd").new()
 var plaque=preload("res://drive/plaque.gd").new()
@@ -58,6 +59,7 @@ func _ready():
 	plaque.setup(self,feats)
 	honours.setup(self,feats)
 	title.setup(self)
+	once_page.setup(self,game.once)
 	palette.setup(self)
 	add_child(chart)
 	chart.setup(self)
@@ -158,6 +160,7 @@ func read():
 func options():
 	match mode:
 		"home":return title.lines()
+		"pause" when game.once.on:return [["play","DEVAM ET"],["restart",title.Tale.say("once.again")],["home","ANA MENÜ"]]
 		"pause":return [["play","DEVAM ET"],["home","ANA MENÜ"],["tune","GÖSTERGELER"]]+([["records","KAYITLAR"],["feats","BAŞARIMLAR"]] if not game.life.creative.on else []) if not game.at_large() else [["play","DEVAM ET"],["restart","ARACA DÖN" if game.walker.active else "ARACI TOPARLA"],["home","ANA MENÜ"],["tune","GÖSTERGELER"]]
 	return []
 
@@ -258,7 +261,7 @@ func _input(e):
 	if game.opening.running:
 		if (e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventKey) and e.pressed and not e.is_echo():game.opening.touch()
 		return
-	if game.moving_to!=0:return
+	if game.moving_to!=0 or game.once.seeking:return
 	if e is InputEventKey:
 		if e.pressed and not e.echo:
 			if mode=="worlds":
@@ -912,6 +915,9 @@ func face():
 	if mode=="map":
 		chart.full()
 		return
+	if game.once.seeking:
+		once_page.seek()
+		return
 	if game.moving_to!=0:
 		backdrop(WIDTH)
 		label(Vector2(64,size.y*.5-14),"DÜNYA KURULUYOR",28,GOLD)
@@ -1114,6 +1120,9 @@ func foot_input(id,p,down,dragged):
 			stick_id=-1
 			sprint=false
 		return
+	if game.once.on and not dragged and p.distance_to(Vector2(83,43))>=30 and once_page.touch(p):
+		queue_redraw()
+		return
 	if not dragged:
 		if p.distance_to(Vector2(83,43))<30:
 			action.emit("pause")
@@ -1143,6 +1152,9 @@ func foot_draw():
 	var a=game.walker
 	if game.life.on and game.life.arrival.quiet():
 		game.life.arrival.draw(self)
+		return
+	if game.once.on:
+		once_page.draw()
 		return
 	draw_plate()
 	draw_stick()

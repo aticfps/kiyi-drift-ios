@@ -11,7 +11,7 @@
 - **Hasar alma hareketleri Build 27'de** (25 Aralık belgesi 2, 3. aşama; önizlemeden sonra oyuncunun onayıyla: "Beğendim"). Aşağıda "Hasar alma hareketleri" bölümü. Telefonda denenmedi.
 - **Kapılar ve araca binme Build 27'de** (25 Aralık belgesi 2, 4. aşama; üç önizlemeden sonra oyuncunun onayıyla, 26 Aralık 2026: "Tamam güzel olmuş"). Aşağıda "Kapılar ve araca binme" bölümü. Telefonda denenmedi.
 - **Elektriğin kısa süre geri gelmesi Build 27'de** (25 Aralık belgesi 2, 7. aşamanın ilk yarısı; önizlemeden sonra, 26 Aralık 2026: "Elektriğin gelme sesi vs her şeyine bayıldım"). Aşağıda "Elektriğin kısa süre geri gelmesi" bölümü. Telefonda denenmedi, FPS ölçülmedi.
-- **8. aşama önizlemede, onay bekliyor** (27 Aralık 2026; "Sessizlikten Önce", salgının ilk günleri). Oyuna eklenmedi. Çalışma `ci/preview8/` içinde: `preview.patch` depo köküne `patch -p1` ile uygulanır, `film.gd.txt` altı sahnenin çekim betiği (yolları eski oturumun klasörünü gösterir), `choice.gd.txt` seçim ekranının taslağı. Uygulanınca bu klasör silinir. Yapı: `world/era.gd` (`whole`=1 salgın öncesi) aynı tohumdan aynı kasabayı bozulmamış kurar ve rastgele sırayı değiştirmez; `life/citizens.gd` yaşayan kalabalık, `life/traffic.gd` trafik, `life/surge.gd` `steady` kesintisiz elektrik. Ölçülen en yoğun sahne: 43 insan, 6 araç, 169-238 çizim, 600-720 bin üçgen; telefonda ölçülmedi, ses yok, oyun testi yazılmadı. Takvim: yıl yazla başlar, 1. gün sonbahar 2. gün, 46. gün kış.
+- **"Sessizlikten Önce" (salgının ilk günleri) çalışma dalında, main'de ve TestFlight'ta değil** (25 Aralık belgesi 2, 8. ve son aşama; önizlemeden sonra oyuncunun onayıyla, 27 Aralık 2026: "Evet"). Onay yalnız çalışma dalı içindi: main ve Build 28 için ayrı ayrı onay al. Aşağıda "Sessizlikten Önce" bölümü. Telefonda denenmedi, FPS ölçülmedi, sesler yalnız ölçüldü.
 - Elektrik geldiğinde kapı basamaklarının tabela gibi parlaması düzeltildi (`world/house.gdshader`, tabela ışığı yalnız 1,7 m'nin üstünde). Build 27'de yok.
 - **Kement Build 27'de** (25 Aralık belgesi 2, 7. aşamanın ikinci yarısı; üç önizlemeden sonra oyuncunun onayıyla, 26 Aralık 2026: "Evet ekle"). Aşağıda "Kement" bölümü. Telefonda denenmedi, FPS ölçülmedi. Sıradaki: 8. aşama, salgının ilk günü (önce önizleme).
 - **Bölgesel hasar ve nişan Build 27'de** (25 Aralık belgesi 2, 6. aşama; önizlemeden sonra oyuncunun onayıyla, 26 Aralık 2026: "Evet"). Aşağıda "Bölgesel hasar ve nişan" bölümü. Telefonda denenmedi, FPS ölçülmedi.
@@ -1369,6 +1369,21 @@ Menüde **HAYATTA KAL** (kayıt varsa **DEVAM** ve yanında **YENİ**, ikinci do
 ---
 
 (Eski not) **O zamanki çalışma dalı `codex/bolgesel-yerlesimler`.** Önce bu dalın en son hâlini al ve buradaki DEVIR.md’yi oku. `main` hâlâ `ca244b4` sürümünde. Yeni şehirler ve terk edilmiş mahalleler geliştirme dalında. Yeni bir dal gerekiyorsa bu dalın ucundan oluştur. Oyuncuyla kısa Türkçe konuş.
+
+### Sessizlikten Önce (27 Aralık 2026)
+
+Ana menüde ayrı satır (`before`). Altı bölüm: 1, 12, 19, 28, 46 ve 47. günler, sonunda yedi yıl sonra aynı sokak. Zorunlu değil, ana kayda yazmaz. Yer açmak için jenerik satırı Ayarlar'ın içine taşındı.
+
+- `life/once.gd`: akış ve kendi kaydı `user://once.save` (`state`: tohum, yer, bölüm, seçimler, iki ev; `legacy`: bitirilen oyunun izleri). Bölüm adım adım yürür: `goal, at, near, use, say, ask, cut, until, secs, go, end`. Seçim yapmayan da seçmiş sayılır (`else`). `once.on` iken `game.at_large()` yanlıştır, arabası yoktur (gizli arabanın farı `drive/lights.gd` içinde söndürülür).
+- `life/once_days.gd` günlerin kendisi, `life/once_tr.gd` bütün yazılar, `life/once_page.gd` hedef, alt yazı, seçim ve son sayfa, `life/once_sound.gd` sesler.
+- `life/once_place.gd`: `anatolian` meydanlı bir kasaba arar ve kendi eksenini kurar (`v`, `off`, `on_lot`). Dokuz tohumun dokuzunda buldu; bulamazsa `Genesis.HOME`.
+- `world/era.gd` `whole`=1: aynı tohumdan aynı kasaba bozulmamış kurulur, rastgele sıra değişmez. Çağ değişmeden önce `game.depart()` çağrılır: arka planda toprağı soran her iş (parça kurma, harita, karlı yol araması) durur. Bu olmadan `motorway.gd` çöküyordu.
+- `life/citizens.gd` kalabalığı tek çizimde verir (`life/citizen.gdshader`), `life/traffic.gd` trafiği. Sınır: 45 insan, 12 araç; testte bakılır.
+- `life/echo.gd`: ana oyunda aynı tohumda altı kâğıt, kilitli ya da açık iki kapı, boşaltılmış ev, dolapta bir kez erzak, haritada işaret. Okunan kâğıt KAYITLAR'da durur. `life/indoors.gd` `is_locked` ve `rummage` ona sorar.
+- Karakterin çevresindeki gece ışığı karda artık parlak bir halka değil: `drive/lights.gd` `white`.
+- Süre: kendi kendine oynayan betik bir bölümü 70–95 saniyede bitirir; okuyarak ve gezerek oynayana 15–20 dakika düşünülür, sözü verilen yarım saatten kısadır.
+- Eksikler: PROJE EDEN yalnız sezdirilir (çadırdaki belge, yarım kalan yayın). İçeri girilen ev yok, dövüş yok; ikisi de bilerek.
+- Test: `PART=once` (`tests/once.gd`) bütün günleri baştan sona oynar.
 
 ## Geçmiş sürüm — Build 14
 

@@ -95,6 +95,8 @@ var depths=preload("res://life/depths.gd").new()
 var fate=preload("res://life/fate.gd").new()
 var saga=Saga.new()
 var papers=preload("res://life/papers.gd").new()
+# What the days before have left behind.
+var echo=preload("res://life/echo.gd").new()
 var arrival=preload("res://life/arrival.gd").new()
 const Person=preload("res://life/person.gd")
 var person=Person.new()
@@ -208,6 +210,8 @@ func setup(to):
 	lesson.setup(self)
 	saga.setup(self)
 	papers.setup(self)
+	add_child(echo)
+	echo.setup(self)
 	add_child(depths)
 	depths.setup(self)
 	add_child(fate)
@@ -334,6 +338,7 @@ func enter(fresh:bool)->Vector2:
 	undead.clock=0.
 	swimming=false
 	under=0.
+	echo.begin()
 	game.walker.room=house
 	game.walker.extra.assign(builds.discs(at)+cars.discs(at)+short(larder.discs(),1.5)+story.discs(at))
 	return at
@@ -383,6 +388,7 @@ func leave():
 	saga.give_up()
 	save()
 	on=false
+	echo.clear()
 	person.clear()
 	haste=1.
 	home={}
@@ -1116,6 +1122,7 @@ func find_offers()->Array:
 	out.append_array(events.offers(p))
 	out.append_array(story.offers(p))
 	out.append_array(papers.offers(p))
+	out.append_array(echo.offers(p))
 	out.append_array(lasso.offers(p))
 	out.append_array(hunt.offers(p))
 	out.append_array(house.offers(p))
@@ -1523,6 +1530,9 @@ func start(what:String,arg=null,text:=""):
 			return
 		"notice":
 			papers.read_board(arg)
+			return
+		"echo":
+			echo.read(arg)
 			return
 		"switch","flick":
 			stop()
@@ -2554,6 +2564,7 @@ func step(dt:float,stick:Vector2,quick:bool):
 	creative.guard()
 	grip.step(dt,stick)
 	builds.turn_doors(dt)
+	echo.tick(here())
 	wade(dt)
 	blood_on(dt)
 	if stick.length()>.25 and not body.asleep:

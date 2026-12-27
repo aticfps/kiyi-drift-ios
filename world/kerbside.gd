@@ -6,6 +6,7 @@ extends "res://world/gear.gd"
 # A place follows from the street and the distance along it, so every chunk agrees on it and
 # nothing here draws from the dice of the chunk. One lane always stays open, and the way to
 # every door. Beside a street x runs along it and +z leads from the houses to the road.
+const Era=preload("res://world/era.gd")
 const Roads=preload("res://world/roads.gd")
 const Stoop=preload("res://world/stoop.gd")
 const Cityplan=preload("res://world/cityplan.gd")
@@ -178,6 +179,7 @@ static func at_kerb(g:Dictionary,rng:RandomNumberGenerator,p:Vector2,dir:Vector2
 	var kind=pick(THINGS,quarter,rng)
 	# Panic left more in the streets, a town that was led out in order next to nothing.
 	if kind in ["heap","cases","trolley","pram","put_out"] and g.fate in ["orderly","silent"] and rng.randf()<.75:return
+	if Era.whole>0. and kind in ["heap","cases","trolley","pram","put_out","pit","drums","pallets"]:return
 	var o=THINGS[kind]
 	if to_joint(g,p)<9.6*wide+o[4]:return
 	# The pavement of an avenue is as much wider as its lanes are.
@@ -190,7 +192,7 @@ static func set_up(g:Dictionary,kind:String,rng:RandomNumberGenerator,q:Vector2,
 	if absf(L.road_at(q)[0])<4.8:return false
 	var wear=Decay.condition_at(q)
 	var v=new(chunk,q,yaw,chunk.floor_at(q).y)
-	v.b.tag=Vector2(5.,clampf(.22+.6*wear,.25,.8))
+	v.b.tag=Vector2(5.,clampf(.22+.6*wear,.25,.8)*(1.-Era.whole))
 	# The slope of the street, so that long things lie on it.
 	match kind:
 		"bollards":v.bollards(rng)
@@ -226,6 +228,7 @@ static func set_up(g:Dictionary,kind:String,rng:RandomNumberGenerator,q:Vector2,
 
 # Every so often something lies on the road itself, never on both lanes.
 static func on_road(g:Dictionary,rng:RandomNumberGenerator,p:Vector2,dir:Vector2,wide:float,s):
+	if Era.whole>0.:return
 	var chunk=g.chunk
 	p+=dir*rng.randf_range(-11.,11.)
 	if not Rect2(chunk.origin,Vector2.ONE*64.).has_point(p):return

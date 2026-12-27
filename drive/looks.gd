@@ -117,6 +117,7 @@ func row(mode:String)->Array:
 	var out=[]
 	var more=tray()
 	var life=game.life
+	if game.once.on:return ["torch"] if dark() else []
 	if mode=="drive":
 		var l=game.lights
 		if more or l.state>0 or dark() or game.sim.lamps.min()<.75 and stirred("damage"):out.append("lights")

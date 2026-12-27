@@ -263,6 +263,8 @@ func is_open(k:int)->bool:
 
 func is_locked(k:int)->bool:
 	if (int(bits()[1])>>k)&1==1:return false
+	var told=life.echo.locked(key_of(s),k) if k<WIN else null
+	if told!=null:return told
 	return Loot.dice(s.p,31+k).randf()<SHUT[ways[k].k]
 
 # Beaten in: it hangs open until it is mended.
@@ -850,7 +852,7 @@ func rummage(k:int):
 	if word>=0:here.append(Loot.Story.letter(word))
 	var paper=life.papers.at([s.kind,room_kind(k),t.k],s.p,key_of(s),s.has("lived"))
 	if not paper.is_empty():here.append(paper)
-	var found=life.person.portion(here,to_world(t.p),floor_)
+	var found=life.echo.in_box(key_of(s),life.person.portion(here,to_world(t.p),floor_))
 	life.searched[box_key(k)]={"things":found,"day":snappedf(life.time,.01)}
 	life.havens.took(to_world(t.p),found)
 	return found

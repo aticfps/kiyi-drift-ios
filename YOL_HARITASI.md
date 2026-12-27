@@ -279,6 +279,6 @@ Oyuncunun 16 maddelik belgesi. Kural: "Öncelikle değerlendirme ve aşamalı ge
 5. **Yapıldı (Build 27'de, önizlemelerden sonra onayla).** Zombiye çarpma (en yakın 6 bedende hafif fizik, aracın gerçek biçimine göre), yerde ve üstte kan, KAN ayarı, araçta çamur, toz ve kan.
 6. **Yapıldı (Build 27'de, önizlemeden sonra onayla).** Bölgesel hasar, nişan düğmesi, topallama ve sürünme; uzuv kopması yalnız zombilerde.
 7. **Elektrik yapıldı (Build 27'de, önizlemeden sonra onayla).** Gece bir kasabada elektrik 4 ile 40 saniye geri gelir: sokak lambaları, pencereler, tabelalar, trafik ışıkları, televizyon ve radyo. **Kement yapıldı (Build 27'de, önizlemelerden sonra onayla).** İlmek hayvanın boynuna, zombinin bileğine oturur; ip ağaca ya da arabaya bağlanır, evcil hayvan sürüye katılır, leş ve ceset çekilir.
-8. Salgının ilk günü: ana menüden ayrı, isteğe bağlı mod, tek mahalle.
+8. **Yapıldı, çalışma dalında (önizlemeden sonra onayla, 27 Aralık 2026).** "Sessizlikten Önce": ana menüden ayrı, isteğe bağlı mod; altı bölüm, süreli seçimler, yedi yıl sonra ana oyunda izleri. Main ve Build 28 için onay gerekir.
 
 Kabul edilen öneriler: AnimationTree yerine kendi seçicimiz; uzuv kopması yalnız zombilerde; salgının ayrı mod olması. Build 27 telefonda denenecek.

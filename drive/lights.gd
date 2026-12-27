@@ -114,6 +114,8 @@ func tick(dt:float,game):
 	# In survival only as long as the battery of the nearest car lasts.
 	var on=0. if state==OFF else 1.
 	if game.life.on:on*=game.life.cars.current()
+	# In the days before (life/once.gd) he has no car.
+	if game.once.on:on=0.
 	for i in 2:
 		var power=on*output(sim.lamps[i],clock,float(i)*3.1)
 		lens[i]=power if sim.lamps[i]>.25 else -1.
@@ -145,7 +147,9 @@ func tick(dt:float,game):
 	# The walker, or the cabin's own faint light: just enough to find yourself.
 	var self_at=game.walker.hero.p if on_foot else sim.p
 	var up=game.walker.lift if on_foot else 0.
-	set_glow(3,(L.xyz(self_at,1.1+up) if on_foot else Vector3(sim.p.x,sim.stand()+1.1,sim.p.y)),0. if game.life.hidden() else .62 if on_foot else .12,Vector3(.8,.87,1.),2.9 if on_foot else 3.6)
+	# On snow so little is enough, and more would be a bright disc around him.
+	var white=L.covered(game.climate.snow_over(game.felt_chill)) if on_foot else 0.
+	set_glow(3,(L.xyz(self_at,1.1+up) if on_foot else Vector3(sim.p.x,sim.stand()+1.1,sim.p.y)),0. if game.life.hidden() else lerpf(.62,.2,white) if on_foot else .12,Vector3(.8,.87,1.).lerp(Vector3(.45,.68,1.),white),lerpf(2.9,4.6,white) if on_foot else 3.6)
 	var facing=game.walker.hero.aim if on_foot else Vector2.UP
 	var hand=self_at+facing*.42
 	aim_beam(2,hand,L.y(self_at)+1.15+up,facing,TORCH,1.5 if on_foot and torch and game.sight!=2 and game.has_lamp() and not game.life.hidden() else 0.,0.,HELD)

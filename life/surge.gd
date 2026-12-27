@@ -37,6 +37,16 @@ static var share:=1.
 
 var life
 var game
+# The grid as it was: every lamp burns and the signals go round. In extra what else shines:
+# [place, size, colour, core], and what it throws on the ground: [place, radius, colour].
+var steady:=false
+var extra=[]
+var extra_pools=[]
+var round_:=0.
+func phase(across:bool)->int:
+	# 0 red, 1 amber, 2 green. Sixteen seconds in all.
+	var t=fposmod(round_+(8. if across else 0.),16.)
+	return 2 if t<5.6 else (1 if t<7. else 0)
 # {"why","p","t","long","runs":[[[from,to],..] for each circuit]} while there is current.
 var now={}
 var due:=-1.
@@ -118,6 +128,9 @@ func clear():
 
 func stop():
 	now={}
+	steady=false
+	extra=[]
+	extra_pools=[]
 	word={}
 	lit=[]
 	lamps=[]
@@ -268,6 +281,7 @@ func survey(p:Vector2):
 func glow_of(l:Array)->float:
 	var v=level[l[1]]
 	if l[3]!="lamp":return v
+	if steady:return v*lerpf(.42,1.,smoothstep(0.,3.4,heat[l[1]])) if dark() else 0.
 	if l[2]<.16:return 0.
 	# Sodium has to warm up.
 	v*=lerpf(.42,1.,smoothstep(0.,3.4,heat[l[1]]))
@@ -278,7 +292,7 @@ func step(dt:float):
 	if now.is_empty():return
 	now.t+=dt
 	clock+=dt
-	if now.t>now.long+2.2 or life.over!="" or life.haste>200. or not dark():
+	if not steady and (now.t>now.long+2.2 or life.over!="" or life.haste>200. or not dark()):
 		stop()
 		return
 	var here=life.here()
@@ -292,6 +306,8 @@ func step(dt:float):
 		level[c]=current(c,now.t)
 		heat[c]=heat[c]+dt if level[c]>.1 else maxf(0.,heat[c]-dt*2.)
 		sound_of(c,was,mine,here)
+	round_+=dt
+	if steady:return
 	draw_the_dead(dt,here)
 	if not told and level[mine]>.5:
 		told=true
@@ -371,28 +387,45 @@ func draw(dt:float):
 			var early=heat[l[1]]<2.6
 			var on=early or fposmod(clock*1.1,1.)<.55
 			key.append(int(on)+2*int(early))
-			if not on:continue
 			var col=RED if early else AMBER
-			put(many,k,l[0]+Vector3.DOWN*(0. if early else .3),.62,col*(1.1*v),.24)
+			var step_down=0. if early else .3
+			if steady:
+				var ph=phase(absf(l[4].z)>absf(l[4].x))
+				on=v>.3
+				col=[RED,AMBER,Color(.12,1.,.42)][ph]
+				step_down=[0.,.3,.6][ph]
+				key.append(ph)
+			if not on:continue
+			put(many,k,l[0]+Vector3.DOWN*step_down,.62,col*(1.1*v),.24)
 			k+=1
-			pools.append([Vector2(l[0].x+l[4].x*1.6,l[0].z+l[4].z*1.6),3.6,col*(.3*v)])
+			if not steady or dark():pools.append([Vector2(l[0].x+l[4].x*1.6,l[0].z+l[4].z*1.6),3.6,col*(.3*v)])
 	for b in homes:
 		var v=level[b[2]]
 		key.append(int(v*8.+.5))
-		if v>.05:pools.append([b[0],b[1]*.5+6.,BULB*(.2*v)])
+		if v>.05 and (not steady or dark()):pools.append([b[0],b[1]*.5+6.,BULB*((.2 if not steady else .3)*v)])
+	for e in extra:
+		if k>=HALOS:break
+		put(many,k,e[0],e[1],e[2],e[3])
+		k+=1
+	pools.append_array(extra_pools)
 	many.visible_instance_count=k
 	halos.visible=k>0
 	room()
 	var sheet=game.lights.town
 	var on=level[0]+level[1]+level[2]+level[3]+level[4]+level[5]>.01
-	if not on:sheet.box=Vector4.ZERO
+	if steady:
+		if dark():sheet.lay(here,pools)
+		else:sheet.box=Vector4.ZERO
+	elif not on:sheet.box=Vector4.ZERO
 	elif key!=shown or sheet.box==Vector4.ZERO or from.distance_to(here)>7.:
 		from=here
 		shown=key
 		sheet.lay(here,pools)
 	game.lights.town_floor=L.y(here)
 	game.lights.town_lamps=spots
-	game.lights.set_mains(level,clock)
+	var told_=level.duplicate()
+	if steady:for c in CIRCUITS:told_[c]+=2.
+	game.lights.set_mains(told_,clock)
 	noise(dt,here)
 
 func put(many:MultiMesh,k:int,p:Vector3,size:float,col:Color,core:float):

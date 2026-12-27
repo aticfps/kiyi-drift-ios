@@ -238,6 +238,7 @@ func body_of(what:String):
 	match what:
 		"pickup":pickup(b)
 		"van":van(b)
+		"sedan":coupe(b,true)
 		_:coupe(b)
 	cabin(b,m.door,m.half.x,m.seat)
 	belly(b,m)
@@ -277,7 +278,7 @@ func cabin(b,door:Array,half:float,seat:float):
 		b.box(Vector3(s*.4,seat+.25,back+.02),Vector3(.48,.6,.13),SEAT,Basis(Vector3.RIGHT,.16))
 	b.rod(Vector3(-.4,1.1,door[0]+.28),Vector3(-.4,1.12,door[0]+.31),.17,BLACK,10)
 
-func coupe(b):
+func coupe(b,plain:=false):
 	loft(b,[ring(.35,.87,2.23,2.22,.19),ring(.56,.982,2.36,2.31,.12),ring(.89,.99,2.32,2.29,.1),ring(1.02,.91,2.18,2.19,.12)],PAINT)
 	loft(b,[ring(1.019,.902,1.13,1.52,.06),ring(1.535,.742,.54,1.03,.089)],GLASS)
 	loft(b,[ring(1.515,.774,.57,1.07,.094),ring(1.59,.708,.506,1.004,.13)],PAINT)
@@ -290,6 +291,7 @@ func coupe(b):
 		b.box(Vector3(s*1.006,1.09,-.792),Vector3(.245,.122,.115),BLACK)
 		b.box(Vector3(s*.62,.772,-2.355),Vector3(.55,.211,.06),Color("fff5ce"))
 		b.box(Vector3(s*.643,.785,2.323),Vector3(.502,.196,.056),Color("dc3623"))
+		if plain:continue
 		b.box(Vector3(s*.612,1.026,-1.68),Vector3(.057,.01,.95),Color("56382a"))
 		for j in 4:b.box(Vector3(s*.291,1.038,-1.49-.088*j),Vector3(.35,.025,.055),BLACK)
 		b.rod(Vector3(s*1.02,.79,-.21),Vector3(s*1.035,.79,-.21),.226,Color("cb421e"),18)
@@ -300,6 +302,7 @@ func coupe(b):
 	b.box(Vector3(0,.557,2.34),Vector3(1.931,.139,.11),BLACK)
 	b.box(Vector3(0,.785,2.329),Vector3(.475,.16,.027),Color("edad45"))
 	b.box(Vector3(0,1.074,2.132),Vector3(1.818,.093,.168),BLACK)
+	if plain:return
 	b.box(Vector3(0,1.035,-1.634),Vector3(.14,.02,1.057),Color("bf3b20"))
 	b.box(Vector3(0,1.602,.685),Vector3(.46,.055,.219),PAINT)
 	b.box(Vector3(0,1.609,.57),Vector3(.358,.042,.045),BLACK)

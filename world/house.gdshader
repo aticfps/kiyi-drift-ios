@@ -321,9 +321,12 @@ void fragment(){
 	if(finish>2.5 && finish<3.5 && dark>.001){
 		float circuit=mod(floor(MODEL_MATRIX[3].x/52.)*2.+floor(MODEL_MATRIX[3].z/52.)*3.,6.);
 		float on=mains[int(circuit+.5)];
+		// Two more than it is: the grid as it was, that nobody doubts.
+		float calm=step(1.5,on);
+		on-=2.*calm;
 		// Few of them: somebody left a light on, seven years ago.
 		float pick=fract(share.r*13.7+share.g*5.3+circuit*.17);
-		if(on>.001 && pick<.42){
+		if(on>.001 && pick<mix(.42,local.y<2.9?.95:.68,calm)){
 			// Curtains hang in folds before it; it is brightest under the lamp.
 			float drape=.8+.2*cos(UV.x*19.+3.*sin(UV.x*4.3));
 			float under=.55+.45*smoothstep(0.,1.,fract(UV.y*.6));
@@ -342,7 +345,10 @@ void fragment(){
 		// The signs of the shops: a tube behind each, and few of them still hold.
 		float on=mains[int(mod(floor(MODEL_MATRIX[3].x/52.)*2.+floor(MODEL_MATRIX[3].z/52.)*3.,6.)+.5)];
 		float tube=fract(MODEL_MATRIX[3].x*.731+MODEL_MATRIX[3].z*.417);
-		if(on>.001 && tube<.62){
+		float calm=step(1.5,on);
+		on-=2.*calm;
+		if(calm>.5&&on>.001)EMISSION=ALBEDO*ALBEDO*(2.2*on*dark);
+		else if(on>.001 && tube<.62){
 			float beat=tube<.3?step(.3,fract(sin(floor(mains_clock*(8.+tube*20.)))*437.5+tube*9.)):.9+.1*sin(mains_clock*40.);
 			EMISSION=ALBEDO*ALBEDO*(1.9*on*beat*dark);
 		}

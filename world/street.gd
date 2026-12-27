@@ -4,6 +4,7 @@ const Fleet=preload("res://world/fleet.gd")
 const Story=preload("res://world/aftermath.gd")
 const Decay=preload("res://world/decay.gd")
 const L=preload("res://world/land.gd")
+const Era=preload("res://world/era.gd")
 const Identity=preload("res://world/identity.gd")
 const TYRE=Color("22272a")
 const STEEL=Color("727a7a")
@@ -100,7 +101,7 @@ static func populate(chunk,spec,yaw,town,i,j):
 # One car in many could be made to run again. It is no part of the scenery: life/cars.gd
 # puts it there, and somebody may drive it away.
 static func runner(chunk,at:Vector2,yaw:float,share:float)->bool:
-	if L.hash2(roundi(at.x*4.),roundi(at.y*4.),1719)>=share:return false
+	if Era.whole>0. or L.hash2(roundi(at.x*4.),roundi(at.y*4.),1719)>=share:return false
 	chunk.places.append(["runner",at,[],yaw+PI*.5+(PI if L.hash2(roundi(at.x*4.),roundi(at.y*4.),1720)<.5 else 0.)])
 	return true
 
@@ -126,7 +127,8 @@ static func vehicle(b,rng,service,rich:=.5):
 	var from=b.verts.size()
 	# Nothing that stood outside for years shines any more.
 	var fresh=b.tag
-	if b.tag.x==5.:b.tag.y=maxf(b.tag.y,rng.randf_range(.52,.8))
+	if Era.whole>0.:b.tag.y=.05
+	elif b.tag.x==5.:b.tag.y=maxf(b.tag.y,rng.randf_range(.52,.8))
 	var van=rng.randf()<(.43 if service else .15)
 	var body="van" if van else "car"
 	var roll=rng.randf()
@@ -188,7 +190,7 @@ static func vehicle(b,rng,service,rich:=.5):
 			var axle=Vector3(x,.34+up*.4,.94*s)
 			b.rod(axle,axle-Vector3(0,0,.22*s),.35+up*.4,TYRE,9)
 			b.rod(axle,axle+Vector3(0,0,.02*s),.19,STEEL,7)
-	settle(b,rng,from)
+	if Era.whole<=0.:settle(b,rng,from)
 	b.tag=fresh
 
 # Years on the spot: tyres gone flat on one side, leaves and moss where the rain leaves them,

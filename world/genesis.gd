@@ -26,12 +26,23 @@ const REMEMBERED:={
 static func use(code:int)->bool:
 	code=fit(code)
 	if code==L.SEED:return false
-	for path in REMEMBERED:
-		var script=load(path)
-		for what in REMEMBERED[path]:script.get(what).clear()
+	forget()
 	load("res://life/creative.gd").meadow=Vector2.INF
 	load("res://world/flyover.gd").level=-INF
 	L.sow(code)
+	return true
+
+static func forget():
+	for path in REMEMBERED:
+		var script=load(path)
+		for what in REMEMBERED[path]:script.get(what).clear()
+
+# The same world before all of it (world/era.gd), or as it stands now. Under the same terms as use().
+static func era(whole:float)->bool:
+	var Era=load("res://world/era.gd")
+	if Era.whole==whole:return false
+	Era.whole=whole
+	forget()
 	return true
 
 # --- Numbers ------------------------------------------------------------------------------

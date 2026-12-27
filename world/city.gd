@@ -896,7 +896,7 @@ static func vehicle(chunk,town:Dictionary,rng:RandomNumberGenerator,at:Vector2,y
 	var state=rng.randf()
 	if fate=="reclaimed" and state<.7:Street.ivy(b)
 	elif fate in ["panic","flood","siege"] and state<.16:Street.overturn(b,start)
-	elif state<.4:Street.flatten(b,start)
+	elif state<.4 and Street.Era.whole<=0.:Street.flatten(b,start)
 	b.tag.y=0.
 	Street.place(chunk,at,yaw,start,1.39,.87,4,1.4)
 	chunk.places.append(["car",at,Fleet.flank(at,yaw,Vector2(2.2,.9))])
@@ -918,6 +918,7 @@ static func other(chunk,town:Dictionary,o:Dictionary,p:Vector2,yaw:float):
 			chunk.grow(p,o.h,Flora.BROAD,chill)
 			chunk.solids.append(Vector3(p.x,p.y,.25))
 		"wreck":
+			if Street.Era.whole>0.:return
 			var road=L.road_at(p)
 			if absf(road[0])>4.1 or chunk.on_forecourt(p):return
 			vehicle(chunk,town,rng,p,o.way+town.angle,.5,Decay.condition_at(p))

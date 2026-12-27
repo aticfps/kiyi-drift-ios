@@ -2,11 +2,13 @@ extends RefCounted
 # Permanent neglect is independent of the temporary collision damage. Use a
 # separate random stream so adding facade details never changes the street plan.
 const L=preload("res://world/land.gd")
+const Era=preload("res://world/era.gd")
 const Identity=preload("res://world/identity.gd")
 const IVY=[Color("394a27"),Color("53652f"),Color("697733"),Color("344529"),Color("4a612d")]
 
 static func condition_at(p):
 	# Where people live somebody mends the roof and washes the windows.
+	if Era.whole>0.:return .03+.09*L.hash2(roundi(p.x),roundi(p.y),872)
 	if L.Landmark.held(p):return .14
 	var area=L.hash2(floori(p.x/78.),floori(p.y/78.),741)
 	var lot=L.hash2(roundi(p.x),roundi(p.y),872)
