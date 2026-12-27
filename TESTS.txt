@@ -3309,6 +3309,7 @@ once   PASS day 3 is played to its end in 53 s, and he gets to everything []
 once   PASS with no more in the street than a phone can carry: 15 people, 5 cars
 once   PASS and 10 things are said
 once   PASS who does not decide has decided as well
+once   PASS no car lets him through, pushed from 8 sides []
 once   PASS day 4 follows
 once   PASS day 4: nobody stands in a wall []
 once   PASS day 4 is played to its end in 68 s, and he gets to everything []

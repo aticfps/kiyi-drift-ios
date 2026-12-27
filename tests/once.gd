@@ -68,7 +68,9 @@ func run(tree:SceneTree):
 	damaged(kept)
 	await g.on_action("before")
 	t.test(o.state.chapter==1 and o.step_==0,"and goes on with that day")
-	for day in [1,2,3,4]:await play(tree,day+1)
+	for day in [1,2,3,4]:
+		if day==3:solid()
+		await play(tree,day+1)
 	await play(tree,6)
 	await play(tree,7)
 	t.test(o.ending and o.state.chapter==0 and o.state.legacy.choices==[0,1,1,0,1,2],"all of it has been played: %s"%[o.state.legacy.get("choices")])
@@ -127,6 +129,27 @@ func soft_edge():
 	o.queue=[]
 	o.warned=0.
 	g.walker.hero.p=was
+
+# Two seconds against every parked car from both sides: he does not get through any of them.
+func solid():
+	var hero=g.walker.hero
+	var was=hero.p
+	var through=[]
+	var tried=0
+	for c in o.cars.cars.filter(func(q):return q.get("parked",false)):
+		for side in [-1.,1.]:
+			var n=c.w.rotated(c.get("skew",0.)).orthogonal()*side
+			hero.p=c.p+n*2.1
+			g.walker.gather(hero.p,g.scene.version)
+			g.walker.extra=[]
+			if g.walker.inside(hero.p,.34):continue
+			tried+=1
+			for k in 240:
+				o.collide(hero.p)
+				g.walker.move(-n*1.6/120.)
+			if (hero.p-c.p).dot(n)<.9:through.append([c.kind,side,snappedf((hero.p-c.p).dot(n),.01)])
+	t.test(tried>=4 and through.is_empty(),"no car lets him through, pushed from %d sides %s"%[tried,through])
+	hero.p=was
 
 # One day from its first to its last moment. Which way he decides differs from day to day; the
 # third one decides nothing.

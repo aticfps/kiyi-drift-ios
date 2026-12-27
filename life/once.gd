@@ -491,16 +491,19 @@ func draw(dt:float):
 	elif b.has("secs") and not b.has("ask") and beat_time>=b.secs:end_beat()
 
 # People, cars and what stands in the street. Whoever has come too close to him already does
-# not hold him.
+# not hold him. He squeezes through a crowd, slowly, so that it never locks him in; a car or a
+# table gives no way (WIDTH is what drive/walker.gd, move, keeps clear).
+const WIDTH:=.32
+const SQUEEZE:=.34
 func collide(hero:Vector2):
 	var out=[]
 	for a in people.all:
 		if a.get("gone",false) or a.rest=="down" and a.v<.1:continue
 		var d=a.p.distance_to(hero)
-		if d<4.:out.append(Vector3(a.p.x,a.p.y,minf(.26,d-.34)))
+		if d<4.:out.append(Vector3(a.p.x,a.p.y,minf(.26,d-SQUEEZE)))
 	for q in solids+cars.discs(hero,6.):
 		var d=Vector2(q.x,q.y).distance_to(hero)
-		if d<q.z+6.:out.append(Vector3(q.x,q.y,minf(q.z,d-.34)))
+		if d<q.z+6.:out.append(Vector3(q.x,q.y,minf(q.z,d-WIDTH)))
 	game.walker.extra=out.filter(func(q):return q.z>.02)
 
 func speak(dt:float):
