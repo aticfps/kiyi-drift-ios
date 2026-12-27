@@ -1,0 +1,25 @@
+extends Control
+# The choice as it would stand in the game (preview only).
+var thin:Font;var left:=1.;var show_:=0.;var on:=-1
+const PALE:=Color("d8d3c6")
+const FAINT:=Color("8d9696")
+const EMBER:=Color("c8553c")
+const ROWS=[["OTOBÜSE BİN","Kasaba arkanda kalır."],["YERİNİ ÇOCUĞA VER","Bir sonrakini beklersin."],["KASABADA KAL","Kapını kilitlersin."]]
+func _ready():
+	var f=FontVariation.new();f.base_font=ThemeDB.fallback_font;f.variation_embolden=-.35;thin=f
+func words(p:Vector2,t:String,px:float,col:Color,wide:=-1.,way:=HORIZONTAL_ALIGNMENT_LEFT):
+	draw_string(thin,p,t,way,wide,roundi(px),col)
+func _draw():
+	var k=size.y/414.
+	var a=smoothstep(0.,1.,show_)
+	var top=228.*k
+	draw_polygon(PackedVector2Array([Vector2(0,top-60*k),Vector2(size.x,top-60*k),Vector2(size.x,top+40*k),Vector2(0,top+40*k)]),PackedColorArray([Color(.012,.02,.026,0),Color(.012,.02,.026,0),Color(.012,.02,.026,.84*a),Color(.012,.02,.026,.84*a)]))
+	draw_rect(Rect2(0,top+40*k,size.x,size.y),Color(.012,.02,.026,.84*a))
+	words(Vector2(0,268*k),"Otobüste tek kişilik yer kaldı.",19*k,Color(PALE,a),size.x,HORIZONTAL_ALIGNMENT_CENTER)
+	draw_rect(Rect2(size.x*.5-120*k*left,282*k,240*k*left,1.5*k),Color(EMBER,a))
+	for i in 3:
+		var r=Rect2((79+i*250)*k,306*k,238*k,64*k)
+		draw_rect(r,Color(.09,.11,.12,(.95 if i==on else .7)*a))
+		draw_rect(Rect2(r.position,Vector2(r.size.x,1.5*k)),Color(EMBER if i==on else FAINT,(1. if i==on else .4)*a))
+		words(r.position+Vector2(0,28*k),ROWS[i][0],15*k,Color(Color.WHITE if i==on else PALE,a),r.size.x,HORIZONTAL_ALIGNMENT_CENTER)
+		words(r.position+Vector2(0,48*k),ROWS[i][1],12*k,Color(FAINT,a),r.size.x,HORIZONTAL_ALIGNMENT_CENTER)

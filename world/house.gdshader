@@ -337,7 +337,8 @@ void fragment(){
 			EMISSION=warm*(on*beat*drape*under*.78*dark);
 		}
 	}
-	if(finish>6.5 && finish<7.5 && dark>.001){
+	// Door steps are of the same finish, and nothing but stone.
+	if(finish>6.5 && finish<7.5 && dark>.001 && local.y>1.7){
 		// The signs of the shops: a tube behind each, and few of them still hold.
 		float on=mains[int(mod(floor(MODEL_MATRIX[3].x/52.)*2.+floor(MODEL_MATRIX[3].z/52.)*3.,6.)+.5)];
 		float tube=fract(MODEL_MATRIX[3].x*.731+MODEL_MATRIX[3].z*.417);
