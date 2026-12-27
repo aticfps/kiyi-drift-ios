@@ -117,7 +117,7 @@ world  PASS villages by the line have a halt
 world  PASS a station has its hall and benches, a crossing its posts ({ "house": 2, "coach": 0, "post": 21, "seat": 22, "rolling": 7 })
 world  PASS every car of a train can be searched (7)
 world  PASS and is solid
-world  PASS no piece of railway takes long to build (299 ms)
+world  PASS no piece of railway takes long to build (515 ms)
 world  PASS there is something to find in: engine
 world  PASS there is something to find in: coach
 world  PASS there is something to find in: wagon
@@ -286,7 +286,7 @@ game   PASS broken glass stays broken
 game   PASS glancing contact uses metal friction
 game   PASS reset cancels audio tails
 game   PASS landscape menu
-game   PASS menu: a new game, the free modes, achievements, settings and names
+game   PASS menu: a new game, the days before, the free modes, achievements and settings
 game   PASS free drive
 game   PASS start on a gravel road with the ground around it
 game   PASS chunks load around the car and unload behind
@@ -392,7 +392,7 @@ game   PASS the oldest lumps give way
 game   PASS no lump stays in the air
 game   PASS no script and nothing in the engine complained: 0 []
 sky    PASS landscape menu
-sky    PASS menu: a new game, the free modes, achievements, settings and names
+sky    PASS menu: a new game, the days before, the free modes, achievements and settings
 sky    PASS free drive
 sky    PASS start on a gravel road with the ground around it
 sky    PASS snow braking
@@ -842,7 +842,7 @@ undead PASS with a share of 0.5 a place holds what came to it: off by 0
 undead PASS with a share of 1.0 a place holds what came to it: off by 0
 undead PASS with a share of 1.7 a place holds what came to it: off by 0
 undead PASS numbers that ran away are mended on loading
-undead PASS a shot in a crowded world is over in 7 ms
+undead PASS a shot in a crowded world is over in 6 ms
 undead PASS they arrive when the time has passed
 undead PASS it walks up to him in 9.6 s
 undead PASS it takes hold and bites: 30 wounds in 5 x 10 s
@@ -874,7 +874,7 @@ undead PASS arrows bring one down: 4
 undead PASS through every blow both hands stay on the tool []
 undead PASS the harm is done when the tool arrives, not before [] []
 undead PASS and it stops there for as long as the tool is heavy []
-undead PASS he goes the way the blow sends him { "hew": "bow", "hew_back": "stagger", "sweep_back": "spin_l", "sweep": "spin_r", "heave": "stagger", "thrust": "reel", "strike": "reel", "strike_back": "twitch_l", "cut": "twitch_r", "cut_back": "reel", "stab": "reel", "jab": "jolt_l", "cross": "nod", "kick": "stagger" }
+undead PASS he goes the way the blow sends him { "hew": "jolt_l", "hew_back": "stagger", "sweep_back": "reel", "sweep": "spin_r", "heave": "stagger", "thrust": "reel", "strike": "reel", "strike_back": "jolt_l", "cut": "twitch_r", "cut_back": "jolt_l", "stab": "spin_l", "jab": "nod", "cross": "jolt_l", "kick": "stagger" }
 undead PASS a blow at nothing goes through
 undead PASS with nobody near the bare hands stay down
 undead PASS the pistol is loaded, shoots and kills
@@ -970,14 +970,14 @@ undead PASS every one of them is drawn: 61
 undead PASS five of them kill him in 5.2 s: Zombiler
 undead PASS the free drive is as it was
 undead PASS those that run look like none of the others, and have voices
-undead PASS the dead have throats of their own: 16 pitches, 4 voices, 49 recordings
+undead PASS the dead have throats of their own: 19 pitches, 4 voices, 49 recordings
 undead PASS farther off they are softer and duller: ["0.351/10794", "0.211/7321", "0.065/4140", "0.004/2150"]
 undead PASS they are heard on the side they are on: [0.7, -0.7, 0.0, 0.12]
 undead PASS never the same recording twice running (calm)
 undead PASS never the same recording twice running (hunt)
 undead PASS in 300 s one that wanders is heard 24 times, one that hunts 56 times
 undead PASS a blow makes it cry out, its last cry cuts that short: pain, end
-undead PASS forty that wander: 34 sounds in 30 s, at most 4 at once
+undead PASS forty that wander: 37 sounds in 30 s, at most 4 at once
 undead PASS the nearest are heard walking
 undead PASS a horde far off rumbles on its own side
 undead PASS no script and nothing in the engine complained: 0 []
@@ -1291,7 +1291,7 @@ map    PASS a house lies on both sheets it touches, once
 map    PASS kept and read again
 map    PASS a broken map is an empty one
 map    PASS a hundred kilometres of road take 44 KB
-map    PASS a sheet of coast is drawn the same twice, 7021 ms
+map    PASS a sheet of coast is drawn the same twice, 7633 ms
 map    PASS water is where the water is: 0 wrong of 400
 map    PASS two sheets meet without a seam: 0.014
 map    PASS and roads are on it
@@ -1311,7 +1311,7 @@ map    PASS no button of the map covers another, and all keep clear of the notch
 map    PASS 133 houses of the town are on the map
 map    PASS a new survivor knows nothing but the place he woke at: 45 squares
 map    PASS a special place is marked when he comes to it, and stays in the save
-map    PASS far from a tower, less at night: 260, 61, 27 m
+map    PASS far from a tower, less at night: 260, 62, 28 m
 map    PASS the survivor's map opens on foot
 map    PASS it lies as he sees the land
 map    PASS and his life was saved first
@@ -1820,7 +1820,7 @@ creative PASS down to the last one
 creative PASS coupe comes ready to drive
 creative PASS pickup comes ready to drive
 creative PASS van comes ready to drive
-creative PASS or with parts missing: Akü marşa yetmez
+creative PASS or with parts missing: Akü yok
 creative PASS the one beside him
 creative PASS is mended and filled
 creative PASS he gets in
@@ -1875,37 +1875,37 @@ creative PASS a crate falls
 creative PASS grass burns
 creative PASS field: ASHHAVEN MOORS, 0 m, found in 0 ms
 creative PASS camp: COPPERVALE FOREST, 2403 m, found in 0 ms
-creative PASS village: REDLEY, 790 m, found in 0 ms
-creative PASS town: BROOKTON, 2025 m, found in 0 ms
-creative PASS big: FOXHAM, 4628 m, found in 1070 ms
-creative PASS city: WINTERBURGH, 6605 m, found in 4 ms
+creative PASS village: REDLEY, 790 m, found in 1 ms
+creative PASS town: BROOKTON, 2025 m, found in 1 ms
+creative PASS big: FOXHAM, 4628 m, found in 1 ms
+creative PASS city: WINTERBURGH, 6605 m, found in 3 ms
 creative PASS road: ASHHAVEN FOREST, 324 m, found in 0 ms
-creative PASS bridge: REDLEY COAST, 420 m, found in 0 ms
+creative PASS bridge: REDLEY COAST, 420 m, found in 1 ms
 creative PASS river: ASHHAVEN PLAINS, 225 m, found in 0 ms
 creative PASS lake: REDLEY PLAINS, 405 m, found in 0 ms
-creative PASS kıyı: ASHHAVEN COAST, 280 m, found in 11 ms
+creative PASS kıyı: ASHHAVEN COAST, 280 m, found in 9 ms
 creative PASS orman: ASHHAVEN FOREST, 210 m, found in 0 ms
-creative PASS dağ: ASHHAVEN MOUNTAINS, 420 m, found in 11 ms
-creative PASS yayla: HIGHCROSS HIGHLANDS, 1470 m, found in 298 ms
-creative PASS bataklık: ASHHAVEN MARSHES, 420 m, found in 14 ms
+creative PASS dağ: ASHHAVEN MOUNTAINS, 420 m, found in 18 ms
+creative PASS yayla: HIGHCROSS HIGHLANDS, 1470 m, found in 275 ms
+creative PASS bataklık: ASHHAVEN MARSHES, 420 m, found in 45 ms
 creative PASS bozkır: ASHHAVEN MOORS, 210 m, found in 1 ms
 creative PASS ova: ASHHAVEN PLAINS, 210 m, found in 1 ms
-creative PASS airport: WESTDALE MOORS, 25966 m, found in 56212 ms
+creative PASS airport: WESTDALE MOORS, 25966 m, found in 58196 ms
 creative PASS port: WINTERBURGH MOORS, 4750 m, found in 0 ms
 creative PASS base: MILLRIDGE MOORS, 13225 m, found in 0 ms
 creative PASS bunker: HIGHCROSS PLAINS, 1593 m, found in 0 ms
 creative PASS vault: REDLEY PLAINS, 1015 m, found in 0 ms
 creative PASS depot: WINTERBURGH PLAINS, 4831 m, found in 0 ms
-creative PASS mill: ASHHAVEN PLAINS, 566 m, found in 1 ms
+creative PASS mill: ASHHAVEN PLAINS, 566 m, found in 0 ms
 creative PASS tower: ASHHAVEN PLAINS, 415 m, found in 0 ms
 creative PASS pier: HIGHCROSS COAST, 1184 m, found in 0 ms
-creative PASS haven: FOXHAM PLAINS, 4584 m, found in 919 ms
-creative PASS isle: COPPERCROSS COAST, 12303 m, found in 2736 ms
-creative PASS post: STEADFAST, 7299 m, found in 0 ms
-creative PASS lookout: HAVENBROOK, 11251 m, found in 2546 ms
+creative PASS haven: FOXHAM PLAINS, 4584 m, found in 710 ms
+creative PASS isle: COPPERCROSS COAST, 12303 m, found in 4484 ms
+creative PASS post: STEADFAST, 7299 m, found in 1 ms
+creative PASS lookout: HAVENBROOK, 11251 m, found in 2013 ms
 creative PASS stadium: WINTERBURGH, 5879 m, found in 0 ms
 creative PASS zoo: WINTERBURGH, 7403 m, found in 1 ms
-creative PASS fair: HIGHMINSTER, 19220 m, found in 0 ms
+creative PASS fair: HIGHMINSTER, 19220 m, found in 1 ms
 creative PASS a pin on the map can be gone to
 creative PASS and he is there
 creative PASS a house is near
@@ -2039,15 +2039,15 @@ doors  PASS nobody walks through the side of them
 doors  PASS nor do the dead sink into them
 doors  PASS steps are forgotten with their land
 doors  PASS house stands where it stood
-doors  PASS house plain open from outside: 1.2 s
-doors  PASS it turns and does not leap, his hand is on it: 10 frames, 0.011 off
+doors  PASS house plain open from outside: 1.1 s
+doors  PASS it turns and does not leap, his hand is on it: 12 frames, 0.012 off
 doors  PASS he steps and does not slide: 0.010 m
-doors  PASS house plain open from inside: 1.4 s
-doors  PASS it turns and does not leap, his hand is on it: 28 frames, 0.011 off
-doors  PASS he steps and does not slide: 0.008 m
-doors  PASS house plain shut from outside: 1.2 s
-doors  PASS it turns and does not leap, his hand is on it: 17 frames, 0.014 off
-doors  PASS he steps and does not slide: 0.018 m
+doors  PASS house plain open from inside: 1.3 s
+doors  PASS it turns and does not leap, his hand is on it: 26 frames, 0.012 off
+doors  PASS he steps and does not slide: 0.014 m
+doors  PASS house plain shut from outside: 1.3 s
+doors  PASS it turns and does not leap, his hand is on it: 19 frames, 0.015 off
+doors  PASS he steps and does not slide: 0.025 m
 doors  PASS house plain shut from inside: 1.3 s
 doors  PASS it turns and does not leap, his hand is on it: 29 frames, 0.012 off
 doors  PASS he steps and does not slide: 0.022 m
@@ -2067,8 +2067,8 @@ doors  PASS house haste open from outside: 0.6 s
 doors  PASS it turns and does not leap, his hand is on it: 14 frames, 0.012 off
 doors  PASS he steps and does not slide: 0.010 m
 doors  PASS house haste open from inside: 0.7 s
-doors  PASS it turns and does not leap, his hand is on it: 11 frames, 0.014 off
-doors  PASS he steps and does not slide: 0.023 m
+doors  PASS it turns and does not leap, his hand is on it: 11 frames, 0.011 off
+doors  PASS he steps and does not slide: 0.033 m
 doors  PASS house haste shut from outside: 0.7 s
 doors  PASS it turns and does not leap, his hand is on it: 4 frames, 0.012 off
 doors  PASS he steps and does not slide: 0.044 m
@@ -2095,7 +2095,7 @@ doors  PASS public plain shut from inside: 1.8 s
 doors  PASS it turns and does not leap, his hand is on it: 22 frames, 0.014 off
 doors  PASS he steps and does not slide: 0.016 m
 doors  PASS public quiet open from outside: 1.7 s
-doors  PASS it turns and does not leap, his hand is on it: 125 frames, 0.018 off
+doors  PASS it turns and does not leap, his hand is on it: 125 frames, 0.019 off
 doors  PASS he steps and does not slide: 0.000 m
 doors  PASS public quiet open from inside: 1.9 s
 doors  PASS it turns and does not leap, his hand is on it: 47 frames, 0.012 off
@@ -2117,7 +2117,7 @@ doors  PASS it turns and does not leap, his hand is on it: 6 frames, 0.013 off
 doors  PASS he steps and does not slide: 0.034 m
 doors  PASS public haste shut from inside: 0.7 s
 doors  PASS it turns and does not leap, his hand is on it: 0 frames, 0.000 off
-doors  PASS he steps and does not slide: 0.040 m
+doors  PASS he steps and does not slide: 0.041 m
 doors  PASS he need not wait for the door: 0.73 m in half a second
 doors  PASS he opens and walks in: 2.5 s
 doors  PASS public: a leaf never goes through one who stands in its way: 0.21, pushed 0.79
@@ -2228,7 +2228,7 @@ shelf  PASS and back again
 shelf  PASS the ground under a base is remembered
 shelf  PASS in the same version nothing is touched
 shelf  PASS a save from an older generator opens
-shelf  PASS his walls stand on the ground as it is now (-0.31 to 0.30 m, before 0.00 to 0.00)
+shelf  PASS his walls stand on the ground as it is now (-0.19 to 0.21 m, before 0.00 to 0.00)
 shelf  PASS no house and no tree has come into it
 shelf  PASS nobody wakes in a wall
 shelf  PASS from now on it is a save of this version
@@ -2269,7 +2269,7 @@ streets PASS and none stands in a wall
 streets PASS and a car always finds a way past: 5.4 m at the narrowest of 20 places 
 streets PASS and the same street has the same things every time
 streets PASS towns have their share: { 1: 12, 2: 26, 3: 65 } things in { 1: 3, 2: 3, 3: 3 } of them
-streets PASS and they cost a chunk little: 7 ms at most in the background
+streets PASS and they cost a chunk little: 8 ms at most in the background
 streets PASS a machine or a case can be searched, but nobody climbs into it
 streets PASS no script and nothing in the engine complained: 0 []
 army   PASS underground bases are few and none is at the start (7)
@@ -2285,7 +2285,7 @@ army   PASS none of it lies in homes, cars and shops
 army   PASS an army truck has the plain things only
 army   PASS a base has all of it, the best seldom (1.4% night glasses)
 army   PASS some filters are used up, some plates cracked (49 of 258, 59)
-army   PASS every sound that is asked for exists (288): []
+army   PASS every sound that is asked for exists (306): []
 army   PASS every gun has all of its sounds: []
 army   PASS plates keep teeth from the chest, not from the arms
 army   PASS a bullet loses two thirds in them (0.32)
@@ -2308,7 +2308,7 @@ army   PASS puts them down again
 army   PASS three leave it at a pull, then what is left
 army   PASS a grenade in hand
 army   PASS thrown
-army   PASS goes off after 3.4 s, 12 m away
+army   PASS goes off after 3.4 s, 10 m away
 army   PASS near him it tears him apart (0.84), at six metres hardly
 army   PASS the army's kit cleans, wraps and eases
 army   PASS he stands in the base
@@ -2347,7 +2347,7 @@ tools  PASS work empties and wears it
 tools  PASS the bag offers to fill it
 tools  PASS from the canister, litre for litre
 tools  PASS a searched wreck can be cut up
-tools  PASS once, for 6 pieces of iron
+tools  PASS once, for 5 pieces of iron
 tools  PASS and not twice
 tools  PASS a lock is cut without a scratch
 tools  PASS a good axe needs nothing
@@ -2541,10 +2541,10 @@ skies  PASS the car gets dents, not a wreck: 4, 0.09
 skies  PASS the beginning of a heat wave is told once
 skies  PASS the radio names what is coming
 skies  PASS hail is heard on the ground and on the roof of a car
-skies  PASS it is called by its name: 21°   Şiddetli fırtına
-skies  PASS it is called by its name: 22°   Dolu fırtınası
-skies  PASS it is called by its name: 27°   Kuru fırtına
-skies  PASS it is called by its name: 21°   Sağanak
+skies  PASS it is called by its name: 24°   Şiddetli fırtına
+skies  PASS it is called by its name: 25°   Dolu fırtınası
+skies  PASS it is called by its name: 30°   Kuru fırtına
+skies  PASS it is called by its name: 24°   Sağanak
 skies  PASS each storm has its own look: [[176, 0, true], [72, 230, true], [17, 0, true], [223, 0, true]]
 skies  PASS every sky can be had in the creative mode: []
 skies  PASS and the calendar comes back
@@ -2606,7 +2606,7 @@ bodies PASS and an ordinary build, as every kind has its name
 bodies PASS a broad man, with a full beard
 bodies PASS and the driver is his plain self again
 bodies PASS the line round him moves and darkens with him
-bodies PASS nothing hides him on the page of his looks (10 thickets)
+bodies PASS nothing hides him on the page of his looks (9 thickets)
 bodies PASS teeth make him flinch
 bodies PASS goats and cows give milk, a cow more
 bodies PASS a cow is tame, a wolf is not
@@ -2616,7 +2616,7 @@ homes  PASS everything on tables and walls is drawn: []
 homes  PASS no piece stands in another or in a wall: [] []
 homes  PASS no large room is empty: ["armory in hq", "wc in airport"]
 homes  PASS 146 kinds of furniture stand somewhere, at most 102 on a floor
-homes  PASS a floor is planned in 39.0 ms at worst, beside the game
+homes  PASS a floor is planned in 24.9 ms at worst, beside the game
 homes  PASS a house looks the same each time
 homes  PASS six endings, all of them happen: { "fled": 131, "looted": 84, "camp": 43, "sick": 57, "left": 198, "stood": 87 }
 homes  PASS most houses end as their town did, never all: { "orderly": 396, "silent": 396, "panic": 359, "fire": 359, "flood": 359, "siege": 337, "reclaimed": 310 }
@@ -2640,7 +2640,7 @@ sight  PASS 14777 looks through 714 rooms: 0 are not what a straight line says
 sight  PASS he sees across every room he stands in
 sight  PASS doors shut and windows covered, nobody looks out
 sight  PASS no wall is left standing before him, and a floor has at most 44 stretches of it
-sight  PASS one look round takes 0.33 ms at most
+sight  PASS one look round takes 0.29 ms at most
 sight  PASS a house in the test town
 sight  PASS a look round a room and he knows it
 sight  PASS one he has not looked into stays dark
@@ -2709,7 +2709,7 @@ tale   PASS the same app as before for the App Store and for the saves
 tale   PASS an icon of 1024 pixels
 tale   PASS without holes: the store refuses them
 tale   PASS the name, drawn
-tale   PASS every word of the story that is asked for is there: 205 []
+tale   PASS every word of the story that is asked for is there: 241 []
 tale   PASS nobody and nothing of the old names is left: []
 tale   PASS other tongues have the same gaps: []
 tale   PASS pages by their number
@@ -2725,13 +2725,14 @@ tale   PASS and the pages in his bag
 tale   PASS which still lead on
 tale   PASS no script and nothing in the engine complained: 0 []
 title  PASS five lines when nobody is waiting
-title  PASS six when somebody is: go on, new game, free modes, achievements, settings, names
+title  PASS six when somebody is: go on, new game, the days before, free modes, achievements, settings
 title  PASS every line is on the screen, wide enough for a finger, and none lies on another
 title  PASS settings are a page of the menu
 title  PASS sound and music are switched there
 title  PASS the picture of the game is no matter of choice
 title  PASS and back again
 title  PASS who made it, and with what
+title  PASS from there one is back in the settings
 title  PASS all the free modes and the worlds are still there
 title  PASS the evening behind the achievements stands still
 title  PASS the scene and the song of the menu are not ended by them
@@ -2766,7 +2767,7 @@ title  PASS every view comes in its turn
 title  PASS then the menu comes out of the dark
 title  PASS a first touch passes nothing over and reaches nothing behind it
 title  PASS a second one does
-title  PASS a mast by a road in every world ["12 ms", "9696 ms", "12927 ms", "7053 ms"] []
+title  PASS a mast by a road in every world ["14 ms", "9734 ms", "10254 ms", "5258 ms"] []
 title  PASS no script and nothing in the engine complained: 0 []
 arrival PASS each of the houses has its stove and its wireless in one room, and room to sit before them
 arrival PASS a new game begins with the broadcast, unless he chooses the woods
@@ -2776,7 +2777,7 @@ arrival PASS he sits before a stove that is about to go out
 arrival PASS a storm outside: 0.62 [0.82, 1.0, 0.62, 0.0, 0, 0.0, 0.0, 0.0, 0.0]
 arrival PASS a little wood, a long day behind him, nobody near
 arrival PASS no buttons, no lesson, no task
-arrival PASS one house, by a clearing in the woods: { "p": (6319.5, -5461.5), "yaw": 0.05, "seed": 3545, &"camp": (6344.0, -5459.0) }
+arrival PASS one house, by a clearing in the woods: { "p": (3169.0, 690.5), "yaw": -0.09, "seed": 3545, &"camp": (3146.0, 674.0) }
 arrival PASS on dry land, off the road
 arrival PASS no tree grows through it
 arrival PASS he is not stuck in anything, and there are ways out: 4
@@ -2799,14 +2800,14 @@ arrival PASS and back
 arrival PASS on he goes
 arrival PASS the stove takes wood: ["feed", "rest", "rummage"]
 arrival PASS a branch goes in: 0.30 0.85
-arrival PASS and warms the house: { (12639, -10923): 23.56 }
+arrival PASS and warms the house: { (6338, 1381): 23.56 }
 arrival PASS cold, it can be lit again
 arrival PASS kept and read again: what he heard, the house, and that it is over
 arrival PASS left in the middle, the set begins again from the first word, with all the buttons there
 arrival PASS an older save opens, without a house it never had
 arrival PASS the dead keep away from the house that night
 arrival PASS the storm goes over into the weather of the calendar, and all is as ever
-arrival PASS who comes after him has heard nothing: 2 houses
+arrival PASS who comes after him has heard nothing: 1 houses
 arrival PASS a touch, and the buttons are there
 arrival PASS the set does not speak to empty walls
 arrival PASS the first steps are shown in the woods instead
@@ -2815,7 +2816,7 @@ arrival PASS until he comes back
 arrival PASS then it says what it has to say
 arrival PASS the menu is not left in his storm
 arrival PASS in the woods, as before, for who wants that
-arrival PASS and never in the house of one before him (6 clearings, 2 houses)
+arrival PASS and never in the house of one before him (8 clearings, 1 houses)
 arrival PASS no trace of it on a free drive
 arrival PASS no script and nothing in the engine complained: 0 []
 radio  PASS 31 broadcasts have their words, voices and a place on the dial of their own: []
@@ -2824,7 +2825,7 @@ radio  PASS EDEN lies to the north, under ground that is there already: { "p": (
 radio  PASS always the same for the same beginning
 radio  PASS the numbers lead there: ["Glenport", 0, 3], 491 m off
 radio  PASS a set of the army hears more
-radio  PASS a storm drowns it: 0.76 0.38
+radio  PASS a storm drowns it: 0.58 0.20
 radio  PASS the airport's tower is only heard near an airport
 radio  PASS and better the nearer it is
 radio  PASS the army speaks to its own sets
@@ -2855,9 +2856,9 @@ radio  PASS in a storm nothing of a weak one stays
 radio  PASS nothing of what comes later is there yet
 radio  PASS what belongs to the story keeps itself
 radio  PASS one voice after the other, over some nights: ["mara", "voss", "numbers"]
-radio  PASS the numbers name a real town: ["Sayılar", "Dikkat. Dikkat.", "Westwood.", "Kuzey, bir.", "Batı, üç.", "Tekrar ediyorum."]
+radio  PASS the numbers name a real town: ["Sayılar", "Dikkat. Dikkat.", "Coppercross.", "Güney, üç.", "Batı, iki.", "Tekrar ediyorum."]
 radio  PASS a set of the army tells which way it grows
-radio  PASS and it does, the nearer he comes: 0.99 0.82
+radio  PASS and it does, the nearer he comes: 0.93 0.71
 radio  PASS living voices are rare: 47 of 200 evenings
 radio  PASS said once, walt is silent for that night
 radio  PASS said once, june is silent for that night
@@ -2881,8 +2882,8 @@ papers PASS 120 of 139 towns have a board at the way in
 papers PASS beside the road, clear of signs and stops: []
 papers PASS the first of the secret papers lies in a hospital
 papers PASS all of them come, one after the other, whatever he searches: ["memo", "plan", "manifest", "supply", "convoy", "ashcroft", "voss", "gate", "map"]
-papers PASS never more than 18 places of any kind in vain
-papers PASS the last one names the place: Damgalı: GİZLİ. Yer altı tesisi K-7 kurşun kalemle işaretlenmiş. En yakın kasaba Glenport. Kenarda ölçü: 'Kuzey 0 km, Doğu 3 km.' 
+papers PASS never more than 28 places of any kind in vain
+papers PASS the last one names the place: Damgalı: GİZLİ. Yer altı tesisi K-7 kurşun kalemle işaretlenmiş. En yakın kasaba Coppercross. Kenarda ölçü: 'Güney 3 km, Batı 2 km.' 
 papers PASS while he carries it unread there is no second
 papers PASS thrown away, it turns up again
 papers PASS the houses of a town tell its story in three papers: ["town.defence.0.1", "town.left.0", "town.defence.2.0"]
@@ -3079,29 +3080,29 @@ ends   PASS a life from before there were endings has none
 ends   PASS nor one nobody knows
 ends   PASS in the free modes nothing has to end
 ends   PASS no script and nothing in the engine complained: 0 []
-journey PASS world 1453: EDEN lies 7.5 km away
+journey PASS world 1453: EDEN lies 4.7 km away
 journey PASS world 1453: the voices reach the place he woke up at, with the small radio: { "first": 1, "mara": 2, "voss": 3, "numbers": 4 }
-journey PASS world 1453: all nine secret papers can be found, 9 searches, 17 km: [["memo", "city:townhall", 1.0], ["plan", "vault", 1.5], ["manifest", "city:hotel", 7.2], ["supply", "rail:gar", 8.1], ["convoy", "city:police", 10.9], ["ashcroft", "city:townhall", 12.4], ["voss", "city:police", 13.8], ["gate", "bunker", 15.5], ["map", "city:townhall", 17.1]]
+journey PASS world 1453: all nine secret papers can be found, 8 searches, 14 km: [["memo", "city:townhall", 1.9], ["plan", "bunker", 2.2], ["manifest", "sight:otogar", 6.0], ["supply", "rail:gar", 7.8], ["convoy", "bunker", 11.7], ["ashcroft", "bunker", 12.8], ["map", "city:townhall", 13.6], ["map", "bunker", 14.4]]
 journey PASS world 1453: then they say where the door is and how it opens
 journey PASS world 1453: the base stands there
 journey PASS world 1453: the code opens it
 journey PASS world 1453: mara is in
 journey PASS world 1453: ashcroft is in
 journey PASS world 1453: it ends, dawn
-journey PASS world 1453: and he lives on, with 31 papers
-journey PASS world 4711: EDEN lies 5.8 km away
+journey PASS world 1453: and he lives on, with 29 papers
+journey PASS world 4711: EDEN lies 7.7 km away
 journey PASS world 4711: the voices reach the place he woke up at, with the small radio: { "first": 1, "mara": 2, "voss": 3, "numbers": 4 }
-journey PASS world 4711: all nine secret papers can be found, 5 searches, 22 km: [["memo", "city:townhall", 1.8], ["manifest", "rail:gar", 10.9], ["convoy", "base", 13.1], ["voss", "city:police", 18.0], ["gate", "bunker", 21.8]]
+journey PASS world 4711: all nine secret papers can be found, 7 searches, 17 km: [["memo", "city:townhall", 0.7], ["manifest", "sight:otogar", 6.5], ["supply", "rail:gar", 6.8], ["convoy", "city:police", 11.0], ["ashcroft", "city:townhall", 12.8], ["voss", "city:police", 14.6], ["gate", "vault", 16.8]]
 journey PASS world 4711: then they say where the door is and how it opens
 journey PASS world 4711: the base stands there
 journey PASS world 4711: the code opens it
 journey PASS world 4711: mara is in
 journey PASS world 4711: ashcroft is in
 journey PASS world 4711: it ends, truth
-journey PASS world 4711: and he lives on, with 23 papers
-journey PASS world 20261224: EDEN lies 35.9 km away
+journey PASS world 4711: and he lives on, with 27 papers
+journey PASS world 20261224: EDEN lies 12.2 km away
 journey PASS world 20261224: the voices reach the place he woke up at, with the small radio: { "first": 1, "mara": 2, "voss": 3, "numbers": 4 }
-journey PASS world 20261224: all nine secret papers can be found, 8 searches, 39 km: [["memo", "city:townhall", 1.1], ["manifest", "city:hotel", 12.7], ["supply", "rail:gar", 14.4], ["convoy", "city:police", 21.0], ["ashcroft", "city:hospital", 26.5], ["voss", "city:police", 32.1], ["gate", "bunker", 37.7], ["gate", "bunker", 39.1]]
+journey PASS world 20261224: all nine secret papers can be found, 8 searches, 18 km: [["memo", "city:townhall", 1.3], ["manifest", "city:hotel", 7.2], ["supply", "rail:gar", 8.5], ["convoy", "city:police", 10.8], ["ashcroft", "city:library", 11.9], ["voss", "city:police", 13.0], ["gate", "bunker", 15.3], ["gate", "bunker", 18.1]]
 journey PASS world 20261224: then they say where the door is and how it opens
 journey PASS world 20261224: the base stands there
 journey PASS world 20261224: the code opens it
@@ -3115,14 +3116,14 @@ soak   PASS nothing is put down when nothing is being placed
 soak   PASS a broken piece in a save is left out
 soak   PASS what can be read has something written in it: []
 soak   PASS what is remembered of the land is exact: []
-soak   PASS life: 25 kinds of things done at random, nothing broke []
-soak   PASS no heap of nodes: [2753.0, 2771.0, 2823.0, 2829.0]
+soak   PASS life: 24 kinds of things done at random, nothing broke []
+soak   PASS no heap of nodes: [2412.0, 2430.0, 2430.0, 2437.0]
 soak   PASS creative: 31 kinds of things done at random, nothing broke []
-soak   PASS no heap of nodes: [2991.0, 1588.0, 2935.0, 3015.0]
+soak   PASS no heap of nodes: [2960.0, 1590.0, 2956.0, 3017.0]
 soak   PASS free: 36 kinds of things done at random, nothing broke []
-soak   PASS no heap of nodes: [1175.0, 1579.0, 921.0, 923.0]
-soak   PASS snow: 35 kinds of things done at random, nothing broke []
-soak   PASS no heap of nodes: [1205.0, 1163.0, 1112.0, 773.0]
+soak   PASS no heap of nodes: [1177.0, 1581.0, 923.0, 923.0]
+soak   PASS snow: 34 kinds of things done at random, nothing broke []
+soak   PASS no heap of nodes: [1207.0, 1225.0, 1103.0, 775.0]
 soak   PASS no script and nothing in the engine complained: 0 []
 ranks  PASS a country has main roads, village roads, gravel and tracks { 1: 3737.44970703125, 0: 39527.8261108398, 2: 26369.2704467773, 3: 18773.581817627 }
 ranks  PASS asphalt leaves the towns, and does not take over: 51 %
@@ -3140,7 +3141,7 @@ ranks  PASS and whoever asks
 ranks  PASS nothing is known of a new world
 ranks  PASS what was found is written, and only once
 ranks  PASS read again it is the same country
-ranks  PASS in a fraction of the time: 36 ms instead of 8450
+ranks  PASS in a fraction of the time: 61 ms instead of 8071
 ranks  PASS what another version found out is not believed
 ranks  PASS nor what belongs to another world
 ranks  PASS nor a broken file
@@ -3271,6 +3272,78 @@ feats  PASS what was said is kept with the life
 feats  PASS and whom he knows
 feats  PASS and since when he lives
 feats  PASS no script and nothing in the engine complained: 0 []
+once   PASS every day has three ways to answer, each with an end and a trace []
+once   PASS the last page has a line for each of them
+once   PASS the menu has a line of its own for it, and still room for all
+once   PASS it begins, and nobody's life is on
+once   PASS the land is the one of seven years before
+once   PASS in the world of the life that waits, in a town with a café on its square
+once   PASS the place is found again from what is written down
+once   PASS no switches of the free drive
+once   PASS a car that is not there throws no light
+once   PASS the pause offers to go on, to begin the day again and the menu
+once   PASS and no map
+once   PASS the day begins again
+once   PASS the three answers are wide enough for a thumb and clear of the notch
+once   PASS a finger that was already on its way chooses nothing
+once   PASS the town holds him, but not when he turns back
+once   PASS day 1 follows
+once   PASS day 1: nobody stands in a wall []
+once   PASS day 1 is played to its end in 56 s, and he gets to everything []
+once   PASS with no more in the street than a phone can carry: 20 people, 10 cars
+once   PASS and 13 things are said
+once   PASS in the menu nothing is left of it [false, 0.0, "home", true, true, false, [0.54912625375476, 0.9, 0.0, 0.0]]
+once   PASS and the land is as it was, to the last corner
+once   PASS the menu says which day comes next: 12. GÜN
+once   PASS it is read again from its file
+once   PASS a damaged file begins anew and complains about nothing
+once   PASS and goes on with that day
+once   PASS day 2 follows
+once   PASS day 2: nobody stands in a wall []
+once   PASS day 2 is played to its end in 58 s, and he gets to everything []
+once   PASS with no more in the street than a phone can carry: 25 people, 8 cars
+once   PASS and 15 things are said
+once   PASS day 3 follows
+once   PASS day 3: nobody stands in a wall []
+once   PASS day 3 is played to its end in 53 s, and he gets to everything []
+once   PASS with no more in the street than a phone can carry: 15 people, 5 cars
+once   PASS and 10 things are said
+once   PASS who does not decide has decided as well
+once   PASS day 4 follows
+once   PASS day 4: nobody stands in a wall []
+once   PASS day 4 is played to its end in 68 s, and he gets to everything []
+once   PASS with no more in the street than a phone can carry: 34 people, 5 cars
+once   PASS and 15 things are said
+once   PASS day 5 follows
+once   PASS day 5: nobody stands in a wall []
+once   PASS day 5 is played to its end in 50 s, and he gets to everything []
+once   PASS with no more in the street than a phone can carry: 6 people, 5 cars
+once   PASS and 10 things are said
+once   PASS day 6 follows
+once   PASS day 6: nobody stands in a wall []
+once   PASS day 6 is played to its end in 47 s, and he gets to everything []
+once   PASS with no more in the street than a phone can carry: 0 people, 5 cars
+once   PASS and 6 things are said
+once   PASS day 7 follows
+once   PASS day 7: nobody stands in a wall []
+once   PASS day 7 is played to its end in 14 s, and he gets to everything []
+once   PASS with no more in the street than a phone can carry: 3 people, 0 cars
+once   PASS all of it has been played: [0, 1, 1, 0, 1, 2]
+once   PASS the last page leads to the menu
+once   PASS and the menu knows
+once   PASS the life that waits has not been touched
+once   PASS in the main game the town is marked on the map
+once   PASS six papers lie there
+once   PASS each the one that belongs to what he did ["echo.0.0", "echo.1.1", "echo.2.1", "echo.3.0", "echo.4.1", "echo.5.2"]
+once   PASS and he gets to all of them
+once   PASS read once, they stand among his papers
+once   PASS two houses were lived in
+once   PASS what he left open is open
+once   PASS what was locked is locked
+once   PASS tins once in his cupboard, none at the neighbour's
+once   PASS in another world there is nothing of it
+once   PASS nor in the menu
+once   PASS no script and nothing in the engine complained: 0 []
 fog    PASS on clear calm nights fog lies on damp land and is still there in the morning
 fog    PASS and no two nights are alike
 fog    PASS it is gone by noon, stays off dry land and does not stand a gale

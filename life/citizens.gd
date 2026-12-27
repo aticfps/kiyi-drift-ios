@@ -384,6 +384,10 @@ static func aside(a:Dictionary,dir:Vector2,other:Vector2,wide:float)->Vector2:
 	return (d/r*.55+Vector2(-dir.y,dir.x)*.35)*(wide-r)
 
 func clear():
+	# Neighbours know each other: let go of it, or none of them is ever forgotten.
+	for a in all:
+		a.near=[]
+		a.erase("then")
 	all.clear()
 	turn=0
 	for s in sheets:s.visible_instance_count=0
